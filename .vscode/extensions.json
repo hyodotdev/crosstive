@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "rust-lang.rust-analyzer",
+    "swiftlang.swift-vscode",
+    "fwcd.kotlin",
+    "oven.bun-vscode",
+    "esbenp.prettier-vscode",
+    "redhat.vscode-yaml"
+  ]
+}

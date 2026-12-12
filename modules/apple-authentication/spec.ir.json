@@ -1,0 +1,117 @@
+{
+  "irVersion": 1,
+  "name": "AppleAuthentication",
+  "kind": "platform",
+  "platforms": [
+    "ios",
+    "tvos"
+  ],
+  "docs": "Sign in with Apple. Implemented in Swift; the app needs the\n`com.apple.developer.applesignin` entitlement.",
+  "members": [
+    {
+      "name": "sign_in",
+      "kind": "async",
+      "docs": "Shows Apple's sign-in sheet, asking for the user's name and email, and\nreturns what they shared, or nothing when they closed the sheet.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "AppleCredential"
+        }
+      },
+      "error": "AppleAuthenticationError"
+    }
+  ],
+  "records": [
+    {
+      "name": "AppleCredential",
+      "docs": "What Apple returns for a signed-in user.",
+      "fields": [
+        {
+          "name": "user",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the user to every app of the same team."
+        },
+        {
+          "name": "identity_token",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Signed token a server verifies."
+        },
+        {
+          "name": "authorization_code",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "One-time code a server exchanges for tokens."
+        },
+        {
+          "name": "email",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Email address, only the first time the user signs in."
+        },
+        {
+          "name": "given_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Given name, only the first time the user signs in."
+        },
+        {
+          "name": "family_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Family name, only the first time the user signs in."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "AppleAuthenticationError",
+      "docs": "Why signing in failed.",
+      "variants": [
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or a sign-in sheet is already open."
+        },
+        {
+          "name": "Failed",
+          "docs": "Apple reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

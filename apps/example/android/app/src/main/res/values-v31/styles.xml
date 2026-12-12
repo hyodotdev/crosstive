@@ -1,0 +1,9 @@
+<resources>
+
+    <!-- Android 12 and later draw the start screen from these attributes. -->
+    <style name="SplashTheme" parent="AppTheme">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_image</item>
+    </style>
+
+</resources>

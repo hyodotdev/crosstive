@@ -1,0 +1,177 @@
+{
+  "irVersion": 1,
+  "name": "InAppUpdates",
+  "kind": "platform",
+  "platforms": [
+    "android"
+  ],
+  "docs": "Updates the app from Google Play while it is in use. Implemented in\nKotlin. Only an app installed from Google Play can check for updates.",
+  "members": [
+    {
+      "name": "check",
+      "kind": "async",
+      "docs": "Returns the newer version on Google Play, or nothing when the app is\nup to date.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Update"
+        }
+      },
+      "error": "InAppUpdatesError"
+    },
+    {
+      "name": "start",
+      "kind": "async",
+      "docs": "Asks the user to update, and returns whether they agreed. A flow that\nGoogle Play does not allow for the update fails.",
+      "params": [
+        {
+          "name": "flow",
+          "type": {
+            "kind": "enum",
+            "name": "UpdateFlow"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "InAppUpdatesError"
+    },
+    {
+      "name": "install",
+      "kind": "async",
+      "docs": "Installs an update that has been downloaded, which restarts the app.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "InAppUpdatesError"
+    },
+    {
+      "name": "progress",
+      "kind": "event",
+      "docs": "Emits the state of an update that started with the flexible flow each\ntime it changes.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "UpdateProgress"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "Update",
+      "docs": "A version of the app on Google Play that is newer than the installed one.",
+      "fields": [
+        {
+          "name": "state",
+          "type": {
+            "kind": "enum",
+            "name": "UpdateState"
+          },
+          "docs": "How far the update is."
+        },
+        {
+          "name": "priority",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Importance from `0` to `5`, set when the version was published."
+        },
+        {
+          "name": "immediate_allowed",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether Google Play allows the immediate flow."
+        },
+        {
+          "name": "flexible_allowed",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether Google Play allows the flexible flow."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "UpdateState",
+      "docs": "How far an update is.",
+      "variants": [
+        {
+          "name": "Available",
+          "docs": "It can start."
+        },
+        {
+          "name": "Interrupted",
+          "docs": "An immediate update was interrupted. Start the immediate flow again."
+        },
+        {
+          "name": "Downloaded",
+          "docs": "It is ready to install."
+        }
+      ]
+    },
+    {
+      "name": "UpdateFlow",
+      "docs": "How an update runs.",
+      "variants": [
+        {
+          "name": "Immediate",
+          "docs": "Google Play covers the app until the update is installed."
+        },
+        {
+          "name": "Flexible",
+          "docs": "The update downloads while the app stays in use."
+        }
+      ]
+    },
+    {
+      "name": "UpdateProgress",
+      "docs": "What happened to a flexible update.",
+      "variants": [
+        {
+          "name": "Downloaded",
+          "docs": "It is ready to install."
+        },
+        {
+          "name": "Canceled",
+          "docs": "The user canceled it."
+        },
+        {
+          "name": "Failed",
+          "docs": "It could not be downloaded or installed."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "InAppUpdatesError",
+      "docs": "Why an InAppUpdates operation failed.",
+      "variants": [
+        {
+          "name": "NotVisible",
+          "docs": "The app is not on screen, so the question cannot be shown."
+        },
+        {
+          "name": "Failed",
+          "docs": "Google Play refused, for example because the app was not installed\nfrom it.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What Google Play reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,191 @@
+[
+  {
+    "id": "modules-on-more-platforms-2026-12-20",
+    "date": "2026-12-20",
+    "title": "Modules on more platforms, and no crash where one is missing",
+    "summary": "Seven more modules run on the web and seven more on Apple TV, and calling a member the platform lacks no longer crashes the app.",
+    "sections": [
+      {
+        "title": "Runtime and CLI",
+        "items": [
+          "A member [the platform lacks](/concepts/js-boundary-and-threads#platform-only-members) returns `null` or does nothing, and an event there never fires; only an async member still fails, by rejecting with `unavailable`.",
+          "Fixes the second tab of a web app, which stayed blank: [the tab opened last](/guides/web#modules-in-a-browser) has the app's files, and an earlier one loads again when the user returns to it.",
+          "A browser that stores no files, as some private windows do, keeps them until the page closes instead of failing."
+        ]
+      },
+      {
+        "title": "Modules",
+        "items": [
+          "[Haptics](/modules/haptics), [Location](/modules/location), [ImagePicker](/modules/image-picker), [ImageManipulator](/modules/image-manipulator), [SystemUi](/modules/system-ui), [Application](/modules/application), and [SecureStore](/modules/secure-store) run on the web.",
+          "Location, ImageManipulator, SystemUi, SecureStore, [MediaLibrary](/modules/media-library), [AppleAuthentication](/modules/apple-authentication), and [TrackingTransparency](/modules/tracking-transparency) run on Apple TV.",
+          "SecureStore on the web [encrypts with a key no script can read](/modules/secure-store#on-the-web), but a script on your page can still ask for the values."
+        ]
+      },
+      {
+        "title": "Integration notes",
+        "items": [
+          "The types of `Device.sdkIntAndroid` and `TrackingTransparency.status` now include `null`: handle it with `?? 0` or a check, because a `Platform.OS` check does not narrow the type.",
+          "Code that caught `unavailable` from a member that is not async [gets `null` instead](/concepts/js-boundary-and-threads#platform-only-members)."
+        ]
+      }
+    ],
+    "version": "0.0.3",
+    "packages": [
+      "crosstive",
+      "@crosstive/router",
+      "@crosstive/kv",
+      "@crosstive/crypto",
+      "@crosstive/device",
+      "@crosstive/audio",
+      "@crosstive/media-library",
+      "@crosstive/haptics",
+      "@crosstive/localization",
+      "@crosstive/application",
+      "@crosstive/secure-store",
+      "@crosstive/image-picker",
+      "@crosstive/image-manipulator",
+      "@crosstive/location",
+      "@crosstive/apple-authentication",
+      "@crosstive/tracking-transparency",
+      "@crosstive/in-app-updates",
+      "@crosstive/system-ui"
+    ],
+    "example": "```ts\nimport { Device } from \"@crosstive/device\";\n\n// null outside Android, where it used to throw\nconst apiLevel = Device.sdkIntAndroid();\nif (apiLevel !== null && apiLevel < 31) showLegacyNotice();\n```"
+  },
+  {
+    "id": "router-types-and-web-pages-2026-12-20",
+    "date": "2026-12-20",
+    "title": "Type-checked paths and pages rendered to HTML",
+    "summary": "The router checks every path against your files as you type, adds catch-all routes and a drawer, and can render the web app's pages to HTML files or on a server.",
+    "sections": [
+      {
+        "title": "Runtime and CLI",
+        "items": [
+          "`href` [completes in the editor](/guides/navigation#paths-are-checked) and a path no file answers does not compile; the params of a path and the names of a layout's screens are checked too.",
+          "A file named `[...path].tsx` [takes the rest of the URL](/guides/navigation#how-files-become-urls) as an array.",
+          "`Drawer`, from `@crosstive/router/drawer`, is [a layout](/guides/navigation#a-drawer) beside `Stack` and `Tabs`; only an app that uses it installs the gesture and animation libraries.",
+          "`<Link asChild>` [makes its one child](/guides/navigation#move-between-screens), such as a button, the link.",
+          "`web.output` in `crosstive.json` [renders each page to an HTML file](/guides/web#choose-what-the-build-writes) with `static`, or on a server with `server`; the default stays one page.",
+          "`Head` [adds tags](/guides/navigation#on-the-web) such as a description to a page on the web.",
+          "A module called [while a server renders](/guides/web#write-pages-a-server-can-draw) fails with `unavailable` and a message that names the member.",
+          "Fixes a page opened by its URL whose screen renders `<Redirect>`, which crashed.",
+          "Fixes fonts on a web page opened below the first level of the URL, such as `/items/42`.",
+          "A back button above a folder in parentheses no longer shows the folder's name."
+        ]
+      },
+      {
+        "title": "Integration notes",
+        "items": [
+          "A web build writes to `web/dist/` instead of `web/`: [serve that directory](/guides/web#serve-one-page), and delete `web/index.bundle.js` and `web/assets/` from an earlier build.",
+          "To have paths checked, put `withRouter` from `@crosstive/router/metro` around the config [in `metro.config.js`](/guides/navigation#paths-are-checked), and commit the `crosstive-routes.d.ts` it writes.",
+          "After that, a path in a variable of type `string` does not compile; type it as `Href`."
+        ]
+      }
+    ],
+    "version": "0.0.2",
+    "packages": [
+      "crosstive",
+      "@crosstive/router",
+      "@crosstive/kv",
+      "@crosstive/crypto",
+      "@crosstive/device",
+      "@crosstive/audio",
+      "@crosstive/media-library",
+      "@crosstive/haptics",
+      "@crosstive/localization",
+      "@crosstive/application",
+      "@crosstive/secure-store",
+      "@crosstive/image-picker",
+      "@crosstive/image-manipulator",
+      "@crosstive/location",
+      "@crosstive/apple-authentication",
+      "@crosstive/tracking-transparency",
+      "@crosstive/in-app-updates",
+      "@crosstive/system-ui"
+    ],
+    "example": "```tsx\n// Checked against the file app/items/[id].tsx\n<Link href=\"/items/42\">Open</Link>\n\n// No file answers this path, so it does not compile\n<Link href=\"/itemz/42\">Open</Link>\n\n// id is a string\nconst { id } = useLocalSearchParams<\"/items/[id]\">();\n```"
+  },
+  {
+    "id": "first-release-2026-12-20",
+    "date": "2026-12-20",
+    "title": "First release",
+    "summary": "Crosstive adds React Native modules whose API is one Rust trait and that run on iOS, Android, Apple TV, and the web, a command line tool that creates the app and its platform projects, and sixteen modules.",
+    "sections": [
+      {
+        "title": "Runtime and CLI",
+        "items": [
+          "[`crosstive generate`](/cli/generate) writes a module's TypeScript, C++, Swift, and Kotlin from its Rust spec.",
+          "A module is implemented [once in Rust](/concepts/thick-and-thin-modules), or in Swift, Kotlin, and TypeScript.",
+          "A module implemented in Rust installs [prebuilt libraries](/concepts/prebuilt-binaries) without debug info, so an app builds without a Rust toolchain and the package stays under 8 MB.",
+          "[On the web](/guides/web) an app runs on React Native for Web, and a module implemented in Rust runs as WebAssembly with the same values and errors.",
+          "Members can be synchronous, `async`, or events, with [typed errors](/concepts/js-boundary-and-threads#errors), records, enums, `ArrayBuffer` bytes, and `bigint` 64-bit integers; a bytes parameter also takes a typed array, a `DataView`, or a string as its UTF-8 bytes.",
+          "[A member the current platform does not implement](/concepts/js-boundary-and-threads#platform-only-members) throws a `CrosstiveError` with code `unavailable`; an async one returns a Promise that rejects with it.",
+          "[`crosstive create`](/cli/create) writes a React Native app on the New Architecture with the runtime installed.",
+          "Every build writes `ios/`, `android/`, and `web/` from [`crosstive.json`](/cli/build#crosstive-json) and from what the installed modules declare; no step runs before it.",
+          "An app keeps its own Swift, Kotlin, Android manifest entries, and resources [in `native/`](/getting-started/native-code), and every build puts them into the generated projects.",
+          "[`crosstive run`](/cli/run) builds the app and starts it, and [`crosstive build`](/cli/build) builds it for Android, iOS, Apple TV, or the web; a new app's `npm run ios`, `npm run android`, and `npm run web` are these commands.",
+          "A build started [in Xcode or Android Studio](/getting-started/build#build-in-xcode-or-android-studio) stops when `crosstive.json`, `native/`, or the installed modules changed after the project was written, and names the command to run.",
+          "An iOS app builds [with SwiftPM](/cli/build#swiftpm-or-cocoapods), so it needs no CocoaPods and no `pod install`.",
+          "`@crosstive/router` makes each file under `app/` a screen at the URL of its path, with stacks, tabs, params, and links to the app; a new app uses it.",
+          "An app whose `react-native` is [react-native-tvos](/cli/build#apple-tv) also gets `tvos/`, and every module runs on Apple TV from the same Swift and Rust code.",
+          "[`crosstive add`](/cli/add) installs official modules at the version of the app's `crosstive`.",
+          "[`crosstive doctor`](/cli/doctor) reports each problem in the tools or the project with a stable ID.",
+          "Every command takes `--json`, and [`crosstive schema`](/cli/schema) describes every flag.",
+          "[`crosstive init --role app`](/cli/init) prints a brief for [an AI coding agent](/guides/ai-assistants), and a new app's `AGENTS.md` and `CLAUDE.md` tell the agent to run it.",
+          "The runtime, the CLI, and every module are released together at one version, tagged `v<version>`."
+        ]
+      },
+      {
+        "title": "Modules",
+        "items": [
+          "`@crosstive/kv` adds persistent key-value storage with synchronous reads; on Apple TV it lives in the caches, which tvOS may clear.",
+          "`@crosstive/crypto` adds SHA-2 digests of bytes or UTF-8 text, and secure random bytes.",
+          "`@crosstive/device` adds the device model, system version, battery state, and biometric confirmation; the model is not on the web, the battery is not on Apple TV, and biometric confirmation is iOS and Android only.",
+          "`@crosstive/audio` records from the microphone and plays sound files and URLs; it reports a recording that a call cut off and a sound that failed, and a reload stops both. Apple TV plays but does not record.",
+          "`@crosstive/media-library` reads the photo library and writes thumbnails on iOS and Android.",
+          "`@crosstive/haptics` plays short taps and vibration patterns on iOS and Android.",
+          "`@crosstive/localization` returns the user's preferred languages.",
+          "`@crosstive/application` returns the identifier, version, and build of the installed app.",
+          "`@crosstive/secure-store` encrypts small secrets with the Keychain and the Android Keystore, and takes over the values expo-secure-store saved.",
+          "`@crosstive/image-picker` shows the system's photo and video picker, which needs no permission.",
+          "`@crosstive/image-manipulator` writes smaller JPEG copies of pictures.",
+          "`@crosstive/location` finds where the device is while the app is in use, and the address there.",
+          "`@crosstive/apple-authentication` signs the user in with Apple on iOS.",
+          "`@crosstive/tracking-transparency` asks for Apple's tracking permission on iOS.",
+          "`@crosstive/in-app-updates` runs Google Play's update prompts on Android.",
+          "`@crosstive/system-ui` sets the color the system draws behind the app."
+        ]
+      },
+      {
+        "title": "Integration notes",
+        "items": [
+          "Requires the React Native New Architecture; the old architecture is not supported.",
+          "Set [`ios.packageManager` to `cocoapods`](/cli/build#swiftpm-or-cocoapods) in `crosstive.json` when an installed library ships no `Package.swift`; an app on react-native-tvos uses CocoaPods without the key.",
+          "This is an early release: an API can change in any release before 1.0, so install an exact version."
+        ]
+      }
+    ],
+    "version": "0.0.1",
+    "packages": [
+      "crosstive",
+      "@crosstive/router",
+      "@crosstive/kv",
+      "@crosstive/crypto",
+      "@crosstive/device",
+      "@crosstive/audio",
+      "@crosstive/media-library",
+      "@crosstive/haptics",
+      "@crosstive/localization",
+      "@crosstive/application",
+      "@crosstive/secure-store",
+      "@crosstive/image-picker",
+      "@crosstive/image-manipulator",
+      "@crosstive/location",
+      "@crosstive/apple-authentication",
+      "@crosstive/tracking-transparency",
+      "@crosstive/in-app-updates",
+      "@crosstive/system-ui"
+    ],
+    "example": "```bash\nnpx crosstive create my-app\ncd my-app\nnpm install\nnpm run ios\n```"
+  }
+]

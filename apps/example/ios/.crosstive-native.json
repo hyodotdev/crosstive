@@ -1,0 +1,26 @@
+{
+  "files": [
+    ".xcode.env",
+    "CrosstiveExample.xcodeproj/project.pbxproj",
+    "CrosstiveExample.xcodeproj/xcshareddata/xcschemes/CrosstiveExample.xcscheme",
+    "CrosstiveExample/AppDelegate.swift",
+    "CrosstiveExample/CrosstiveAppHooks.swift",
+    "CrosstiveExample/CrosstiveExample.entitlements",
+    "CrosstiveExample/Images.xcassets/AppIcon.appiconset/AppIcon.png",
+    "CrosstiveExample/Images.xcassets/AppIcon.appiconset/Contents.json",
+    "CrosstiveExample/Images.xcassets/Contents.json",
+    "CrosstiveExample/Images.xcassets/SplashImage.imageset/Contents.json",
+    "CrosstiveExample/Images.xcassets/SplashImage.imageset/SplashImage.png",
+    "CrosstiveExample/Images.xcassets/SplashImage.imageset/SplashImage@2x.png",
+    "CrosstiveExample/Images.xcassets/SplashImage.imageset/SplashImage@3x.png",
+    "CrosstiveExample/Info.plist",
+    "CrosstiveExample/LaunchScreen.storyboard",
+    "CrosstiveExample/PrivacyInfo.xcprivacy",
+    "CrosstiveExample/SceneDelegate.swift",
+    "Podfile"
+  ],
+  "hashes": {
+    "CrosstiveExample.xcodeproj/project.pbxproj": "CA4327953A0DAB318F0BD708",
+    "CrosstiveExample/PrivacyInfo.xcprivacy": "1B1AB7A15D50ED5D974C0190"
+  }
+}

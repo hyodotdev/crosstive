@@ -1,0 +1,61 @@
+{
+  "module": "Haptics",
+  "cases": [
+    {
+      "name": "every tap and pattern plays",
+      "steps": [
+        {
+          "call": "impact",
+          "args": ["light"]
+        },
+        {
+          "call": "impact",
+          "args": ["medium"]
+        },
+        {
+          "call": "impact",
+          "args": ["heavy"]
+        },
+        {
+          "call": "impact",
+          "args": ["soft"]
+        },
+        {
+          "call": "impact",
+          "args": ["rigid"]
+        },
+        {
+          "call": "selection"
+        },
+        {
+          "call": "notification",
+          "args": ["success"]
+        },
+        {
+          "call": "notification",
+          "args": ["warning"]
+        },
+        {
+          "call": "notification",
+          "args": ["error"]
+        }
+      ],
+      "platforms": ["ios", "android", "web"]
+    },
+    {
+      "name": "a call elsewhere does nothing",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "selection",
+          "returns": null
+        },
+        {
+          "call": "impact",
+          "args": ["light"],
+          "returns": null
+        }
+      ]
+    }
+  ]
+}

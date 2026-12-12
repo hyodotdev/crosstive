@@ -1,0 +1,131 @@
+import { useEffect, useState } from "react";
+import { FlatList, StyleSheet } from "react-native";
+
+import { runBench } from "./bench";
+import { runConformance } from "./conformance";
+import { runFixtures, runPanicFixtures } from "./fixtures";
+import { platform } from "./platform";
+import { Button, Card, type Colors, content, Label, useColors } from "./ui";
+
+/** Marks the lines `scripts/run-*.sh` reads from the device log. */
+const TAG = "CrosstiveExample";
+
+/**
+ * Runs every check: the generator fixtures, each module's conformance suite,
+ * the benchmark, and last the fixtures that stop a module. `provides` names
+ * the conformance needs the caller arranged.
+ */
+async function runChecks(provides: string[], emit: (line: string) => void) {
+  emit(`START platform=${platform} build=${__DEV__ ? "debug" : "release"}`);
+  const fixtures = await runFixtures();
+  const report = (results: typeof fixtures) => {
+    for (const result of results) {
+      emit(`${result.ok ? "PASS" : "FAIL"} ${result.name}: ${result.detail}`);
+    }
+  };
+  report(fixtures);
+  // A script acts on this line when a case needs something during its run.
+  const conformance = await runConformance(provides, (module, name) =>
+    emit(`RUN conformance / ${module} / ${name}`),
+  );
+  for (const result of conformance) {
+    const name = `conformance / ${result.module} / ${result.case}`;
+    emit(
+      `${result.status.toUpperCase()} ${name}${result.detail && `: ${result.detail}`}`,
+    );
+  }
+  await runBench(({ name, nsPerCall }) =>
+    emit(`BENCH ${nsPerCall} ns/call ${name}`),
+  );
+  const panics = await runPanicFixtures();
+  report(panics);
+  fixtures.push(...panics);
+
+  const count = (status: string) =>
+    conformance.filter((result) => result.status === status).length;
+  const passed = fixtures.filter((result) => result.ok).length + count("pass");
+  const total = fixtures.length + conformance.length;
+  emit(`DONE passed=${passed}/${total} blocked=${count("blocked")}`);
+}
+
+const LINE_COLORS: Record<string, keyof Colors> = {
+  PASS: "green",
+  FAIL: "red",
+  BLOCKED: "amber",
+  CRASH: "red",
+};
+
+/**
+ * Every check of every module, for maintenance. A script that launched the
+ * app passes what it arranged in `autorun`, and the checks start at once.
+ */
+export function Checks({ autorun }: { autorun: string[] | null }) {
+  const colors = useColors();
+  const [lines, setLines] = useState<string[]>([]);
+  const [running, setRunning] = useState(false);
+
+  const run = (provides: string[]) => {
+    setLines([]);
+    setRunning(true);
+    const emit = (line: string) => {
+      console.log(`${TAG} ${line}`);
+      setLines((current) => [...current, line]);
+    };
+    runChecks(provides, emit)
+      .catch((error: unknown) => emit(`CRASH ${String(error)}`))
+      .finally(() => setRunning(false));
+  };
+
+  useEffect(() => {
+    if (autorun !== null) {
+      run(autorun);
+    }
+  }, [autorun]);
+
+  const done = lines.find((line) => line.startsWith("DONE"));
+  const failed = lines.filter((line) => line.startsWith("FAIL")).length;
+
+  return (
+    <FlatList
+      contentContainerStyle={[content, styles.lines]}
+      data={lines}
+      keyExtractor={(_, index) => String(index)}
+      ListHeaderComponent={
+        <Card>
+          <Label kind="title">
+            {running
+              ? "Running…"
+              : done !== undefined
+                ? `${done.slice(5)}${failed > 0 ? ` · ${failed} failed` : ""}`
+                : "Generator fixtures, conformance suites, and benchmarks"}
+          </Label>
+          <Label kind="muted">
+            The checks clear Kv, so the notes and memo list start empty
+            afterwards. Cases that need the microphone, photos, or a biometric
+            run only when a check script arranges them; here they are blocked.
+          </Label>
+          <Button
+            title="Run every check"
+            onPress={() => run([])}
+            // On the web a panic stops the fixture module until the page reloads.
+            disabled={running || (platform === "web" && done !== undefined)}
+          />
+        </Card>
+      }
+      renderItem={({ item }) => (
+        <Label
+          kind="mono"
+          color={colors[LINE_COLORS[item.split(" ")[0]] ?? "text"]}
+          style={styles.line}
+        >
+          {item}
+        </Label>
+      )}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  lines: { gap: 4 },
+  line: { fontSize: 11, lineHeight: 16 },
+});

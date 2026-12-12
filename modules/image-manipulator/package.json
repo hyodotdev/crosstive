@@ -1,0 +1,55 @@
+{
+  "name": "@crosstive/image-manipulator",
+  "version": "0.0.3",
+  "description": "Smaller JPEG copies of pictures for React Native on iOS, Android, Apple TV, and the web.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/image-manipulator",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/image-manipulator"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "image-manipulator",
+    "image-resize",
+    "image-compression",
+    "jpeg",
+    "ios",
+    "android",
+    "tvos",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveImageManipulatorSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveImageManipulator": "CrosstiveImageManipulatorProvider"
+      }
+    }
+  }
+}

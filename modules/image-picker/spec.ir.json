@@ -1,0 +1,189 @@
+{
+  "irVersion": 1,
+  "name": "ImagePicker",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Lets the user choose photos and videos with the system's own picker, which\nneeds no permission: the app receives only what they chose. Implemented in\nSwift and Kotlin, and in TypeScript on the web. Apple TV has no picker.",
+  "members": [
+    {
+      "name": "pick",
+      "kind": "async",
+      "docs": "Shows the picker and returns copies of what the user chose, in the\norder they chose it. The list is empty when they closed the picker.\n`limit` is the most they may choose; `0` means no limit. A browser\nlists files in its own order, and only those up to `limit` are returned.",
+      "params": [
+        {
+          "name": "media",
+          "type": {
+            "kind": "enum",
+            "name": "PickedMedia"
+          }
+        },
+        {
+          "name": "limit",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Asset"
+        }
+      },
+      "error": "ImagePickerError"
+    },
+    {
+      "name": "pick_cropped",
+      "kind": "async",
+      "docs": "Shows the picker for one photo, then lets the user crop it. Returns\nnothing when they closed either. iOS always crops a square; Android\nand the web crop to `aspect`.",
+      "params": [
+        {
+          "name": "aspect",
+          "type": {
+            "kind": "record",
+            "name": "Aspect"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Asset"
+        }
+      },
+      "error": "ImagePickerError"
+    }
+  ],
+  "records": [
+    {
+      "name": "Aspect",
+      "docs": "Width and height of a crop, relative to each other.",
+      "fields": [
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width, such as `4`."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height, such as `3`."
+        }
+      ]
+    },
+    {
+      "name": "Asset",
+      "docs": "A copy of a photo or video the user chose, in the cache directory, or in\nthe page's memory on the web.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "`file://` URI of the copy; a `blob:` URL on the web."
+        },
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "AssetKind"
+          },
+          "docs": "Whether it is a photo or a video."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width in pixels as shown, after rotation."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height in pixels as shown, after rotation."
+        },
+        {
+          "name": "duration_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Length of a video in milliseconds."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "PickedMedia",
+      "docs": "What the picker offers.",
+      "variants": [
+        {
+          "name": "Images",
+          "docs": "Photos only."
+        },
+        {
+          "name": "Videos",
+          "docs": "Videos only."
+        },
+        {
+          "name": "ImagesAndVideos",
+          "docs": "Photos and videos."
+        }
+      ]
+    },
+    {
+      "name": "AssetKind",
+      "docs": "Whether an asset is a photo or a video.",
+      "variants": [
+        {
+          "name": "Image",
+          "docs": "A photo."
+        },
+        {
+          "name": "Video",
+          "docs": "A video."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "ImagePickerError",
+      "docs": "Why an ImagePicker operation failed.",
+      "variants": [
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or another picker is open."
+        },
+        {
+          "name": "Failed",
+          "docs": "The chosen file could not be read.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the operating system or the browser reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "change": "updated",
+    "path": "android/.crosstive-native.json"
+  },
+  {
+    "change": "updated",
+    "path": "android/app/build.gradle"
+  },
+  {
+    "change": "removed",
+    "path": "android/app/src/main/java/com/example/myapp/CrosstiveAppHooks.kt"
+  },
+  {
+    "change": "removed",
+    "path": "android/app/src/main/java/com/example/myapp/MainActivity.kt"
+  },
+  {
+    "change": "removed",
+    "path": "android/app/src/main/java/com/example/myapp/MainApplication.kt"
+  },
+  {
+    "change": "created",
+    "path": "android/app/src/main/java/dev/hyo/demo/CrosstiveAppHooks.kt"
+  },
+  {
+    "change": "created",
+    "path": "android/app/src/main/java/dev/hyo/demo/MainActivity.kt"
+  },
+  {
+    "change": "created",
+    "path": "android/app/src/main/java/dev/hyo/demo/MainApplication.kt"
+  },
+  {
+    "change": "updated",
+    "path": "android/app/src/main/res/values/strings.xml"
+  },
+  {
+    "change": "updated",
+    "path": "ios/.crosstive-native.json"
+  },
+  {
+    "change": "updated",
+    "path": "ios/MyApp.xcodeproj/project.pbxproj"
+  },
+  {
+    "change": "updated",
+    "path": "ios/MyApp/Info.plist"
+  },
+  {
+    "change": "updated",
+    "path": "ios/MyApp/LaunchScreen.storyboard"
+  },
+  {
+    "change": "updated",
+    "path": "web/index.html"
+  },
+  {
+    "change": "updated",
+    "path": "web/index.js"
+  }
+]

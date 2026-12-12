@@ -1,0 +1,16 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/*",
+    "modules/*/spec",
+    "modules/*/rust",
+    "packages/conformance/rust",
+    "specs/module-spec/fixtures/*/spec",
+    "specs/module-spec/fixtures/*/rust",
+]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/hyodotdev/crosstive"
+publish = false

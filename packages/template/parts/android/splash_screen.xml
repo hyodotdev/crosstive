@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The window background while the app starts, before Android 12. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item
+        android:width="__SPLASH_WIDTH__dp"
+        android:height="__SPLASH_HEIGHT__dp"
+        android:gravity="center"
+        android:drawable="@drawable/splash_image" />
+</layer-list>

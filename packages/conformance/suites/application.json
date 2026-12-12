@@ -1,0 +1,28 @@
+{
+  "module": "Application",
+  "cases": [
+    {
+      "name": "the app names itself, its version, and its build",
+      "steps": [
+        {
+          "call": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "version",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "build",
+          "returns": {
+            "$type": "string"
+          }
+        }
+      ]
+    }
+  ]
+}

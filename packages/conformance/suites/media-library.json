@@ -1,0 +1,96 @@
+{
+  "module": "MediaLibrary",
+  "cases": [
+    {
+      "name": "the newest photo has a thumbnail",
+      "platforms": ["ios", "tvos", "android"],
+      "needs": ["photos"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": {
+            "$oneOf": ["granted", "limited"]
+          }
+        },
+        {
+          "call": "photos",
+          "args": [0, 1],
+          "saves": "page",
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "width": {
+                "$type": "number"
+              },
+              "height": {
+                "$type": "number"
+              },
+              "created": {
+                "$type": "number"
+              }
+            }
+          ]
+        },
+        {
+          "call": "thumbnail",
+          "args": [
+            {
+              "$saved": "page.0.id"
+            },
+            64
+          ],
+          "returns": {
+            "$type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "photos past the end are empty",
+      "platforms": ["ios", "tvos", "android"],
+      "needs": ["photos"],
+      "steps": [
+        {
+          "call": "photos",
+          "args": [100000000, 5],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "thumbnail of an unknown photo fails",
+      "platforms": ["ios", "tvos", "android"],
+      "needs": ["photos"],
+      "steps": [
+        {
+          "call": "thumbnail",
+          "args": ["999999999", 64],
+          "throws": {
+            "code": "not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the photo library is unavailable on the web",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "photos",
+          "args": [0, 1],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

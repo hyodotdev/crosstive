@@ -1,0 +1,62 @@
+{
+  "module": "AppleAuthentication",
+  "cases": [
+    {
+      "name": "signIn returns the user and a token",
+      "platforms": ["ios", "tvos"],
+      "needs": ["apple-account"],
+      "steps": [
+        {
+          "call": "signIn",
+          "returns": {
+            "user": {
+              "$type": "string"
+            },
+            "identityToken": {
+              "$type": "string"
+            },
+            "authorizationCode": {
+              "$type": "string"
+            },
+            "email": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "givenName": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "familyName": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "signIn is unavailable elsewhere",
+      "platforms": ["android", "web"],
+      "steps": [
+        {
+          "call": "signIn",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

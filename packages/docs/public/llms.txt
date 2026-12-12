@@ -1,0 +1,126 @@
+# Crosstive
+
+> Crosstive is a framework for React Native apps whose native modules are specified once, in Rust, for iOS, Android, Apple TV, and the web.
+
+Versions: crosstive 0.0.3.
+
+## Introduction
+
+- [Why Crosstive?](https://crosstive.hyo.dev/why): Why React Native needs another framework, what Crosstive does about the native half of an app, and when Expo is the better choice.
+
+## Get started
+
+- [Create an app](https://crosstive.hyo.dev/getting-started): Create a React Native app with Crosstive, add a module, and run it.
+- [Run and debug](https://crosstive.hyo.dev/getting-started/develop): Run a Crosstive app on a simulator or a phone, see changes as you save, and know when a rebuild is needed.
+- [Add Crosstive to an app](https://crosstive.hyo.dev/getting-started/existing-app): Install Crosstive modules in a React Native app you already have and keep its native projects by hand.
+
+## Native projects
+
+- [What a build does](https://crosstive.hyo.dev/getting-started/build): What crosstive build and crosstive run write into ios/, android/, and web/, what they own, and when a change needs a new build.
+- [Add native code and SDKs](https://crosstive.hyo.dev/getting-started/native-code): Keep an SDK's setup code, manifest entries, and resources in native/, so ios/ and android/ stay generated.
+
+## Build your app
+
+- [Add screens and navigation](https://crosstive.hyo.dev/guides/navigation): Each file under app/ is a screen at the URL of its path. Add stacks, tabs, a drawer, params, and links that are checked as you type.
+- [Use other React Native libraries](https://crosstive.hyo.dev/guides/libraries): Install any React Native library beside Crosstive modules, and move the setup its Expo config plugin did into crosstive.json or native/.
+- [Run on the web](https://crosstive.hyo.dev/guides/web): Bundle a Crosstive app for the browser, choose between one page, HTML files, and a server, and handle what a browser cannot do.
+- [Build with an AI assistant](https://crosstive.hyo.dev/guides/ai-assistants): Give a coding assistant the brief, the pages, and the checks it needs to change a Crosstive app, and review what it reports.
+
+## Release and maintain
+
+- [Build for the stores](https://crosstive.hyo.dev/getting-started/release): Set the version and signing in crosstive.json, then build the Android App Bundle with crosstive build and the iOS archive with Xcode.
+- [Upgrade an app](https://crosstive.hyo.dev/guides/upgrading): Move an app to a new Crosstive version or a new React Native version, and check that the native projects followed.
+- [Fix common problems](https://crosstive.hyo.dev/guides/troubleshooting): What the usual build and launch failures of a Crosstive app mean and how to fix each.
+
+## Understand Crosstive
+
+- [How Crosstive works](https://crosstive.hyo.dev/concepts/how-it-works): The pieces of Crosstive, what each one does, and when it runs, from a command on your computer to a call on a phone.
+- [Prebuilt binaries](https://crosstive.hyo.dev/concepts/prebuilt-binaries): Why an app that uses Crosstive never installs Rust, and what each npm package carries.
+
+## Modules
+
+- [Official modules](https://crosstive.hyo.dev/modules): The modules maintained in the Crosstive repository, released together at one version, where each works, and how to install one.
+
+## Storage and security
+
+- [Kv](https://crosstive.hyo.dev/modules/kv): Persistent key-value storage with synchronous reads, implemented once in Rust.
+- [SecureStore](https://crosstive.hyo.dev/modules/secure-store): Small secrets encrypted by the Keychain on Apple platforms, a Keystore key on Android, and a key the browser keeps on the web.
+- [Crypto](https://crosstive.hyo.dev/modules/crypto): SHA-2 digests and secure random bytes, implemented once in Rust.
+
+## Device and system
+
+- [Device](https://crosstive.hyo.dev/modules/device): Device model, system version, battery state, and biometric confirmation, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [Application](https://crosstive.hyo.dev/modules/application): The identifier, version, and build of the installed app, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [Localization](https://crosstive.hyo.dev/modules/localization): The user's preferred languages, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [SystemUi](https://crosstive.hyo.dev/modules/system-ui): The color the system draws behind the app, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [Haptics](https://crosstive.hyo.dev/modules/haptics): Short taps and vibration patterns, implemented in Swift and Kotlin, and in TypeScript on the web.
+
+## Media
+
+- [Audio](https://crosstive.hyo.dev/modules/audio): Microphone recording and sound playback, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [ImagePicker](https://crosstive.hyo.dev/modules/image-picker): Photos and videos chosen in the system's own picker, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [ImageManipulator](https://crosstive.hyo.dev/modules/image-manipulator): Smaller JPEG copies of pictures for upload, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [MediaLibrary](https://crosstive.hyo.dev/modules/media-library): Photo library access and thumbnails on iOS, Apple TV, and Android, implemented in Swift and Kotlin.
+
+## Location
+
+- [Location](https://crosstive.hyo.dev/modules/location): Where the device is and the address there, implemented in Swift and Kotlin, and in TypeScript on the web.
+
+## Sign-in and privacy
+
+- [AppleAuthentication](https://crosstive.hyo.dev/modules/apple-authentication): Sign in with Apple, implemented in Swift.
+- [TrackingTransparency](https://crosstive.hyo.dev/modules/tracking-transparency): Apple's permission to track the user across other companies' apps, implemented in Swift.
+
+## App updates
+
+- [InAppUpdates](https://crosstive.hyo.dev/modules/in-app-updates): Updates from Google Play while the app is in use, implemented in Kotlin.
+
+## Command line
+
+- [The crosstive command](https://crosstive.hyo.dev/cli): What each crosstive command does, how to read its output in a script, and what the exit codes mean.
+
+## App commands
+
+- [crosstive create](https://crosstive.hyo.dev/cli/create): Create a React Native app on the New Architecture with the Crosstive runtime.
+- [crosstive build](https://crosstive.hyo.dev/cli/build): Build the app for Android, iOS, Apple TV, or the web from crosstive.json and the installed modules.
+- [crosstive run](https://crosstive.hyo.dev/cli/run): Build the app and start it on a simulator, emulator, or device.
+- [crosstive add](https://crosstive.hyo.dev/cli/add): Add official modules to an app, pinned to the one version Crosstive releases everything at.
+- [crosstive modules list](https://crosstive.hyo.dev/cli/modules-list): List the installed Crosstive modules and what each one requires from the app.
+- [crosstive doctor](https://crosstive.hyo.dev/cli/doctor): Check the tools and the project, with a stable ID for every problem found.
+
+## Module commands
+
+- [crosstive module new](https://crosstive.hyo.dev/cli/module-new): Scaffold a module with one working member wired through every layer.
+- [crosstive generate](https://crosstive.hyo.dev/cli/generate): Write every module's TypeScript, C++, Swift, and Kotlin bindings from its Rust spec.
+- [crosstive build-rust](https://crosstive.hyo.dev/cli/build-rust): Build the prebuilt iOS and Android libraries and the WebAssembly module of every module implemented in Rust.
+
+## Agents and scripts
+
+- [crosstive init](https://crosstive.hyo.dev/cli/init): Print a Markdown brief that tells an AI coding agent how to work with Crosstive.
+- [crosstive schema](https://crosstive.hyo.dev/cli/schema): Print the JSON Schema of any command's input, of crosstive.json, and the CLI's code tables.
+
+## Playground
+
+- [Playground](https://crosstive.hyo.dev/playground): The example app, running in your browser. Pick a sample, use it, and read its code beside it.
+
+## Module concepts
+
+- [Rust as the source](https://crosstive.hyo.dev/concepts/rust-as-source): Why a module's contract is a Rust trait, and what is generated from it.
+- [Thick and thin modules](https://crosstive.hyo.dev/concepts/thick-and-thin-modules): The two kinds of module, where each one's code lives, and how to choose.
+- [The JS boundary and threads](https://crosstive.hyo.dev/concepts/js-boundary-and-threads): How a call travels from JavaScript to a module, which thread runs it, and how errors and events come back.
+
+## Module guides
+
+- [Write a thin module](https://crosstive.hyo.dev/guides/thin-module): Build a module in Swift, Kotlin, and TypeScript from a short Rust spec.
+- [Write a thick module](https://crosstive.hyo.dev/guides/thick-module): Implement a module once in Rust and ship it prebuilt for iOS, Android, and the web.
+- [Test a module](https://crosstive.hyo.dev/guides/testing): The checks a module has, from a spec that parses to behavior verified on a device.
+- [Move a module from Expo Modules or Nitro](https://crosstive.hyo.dev/guides/migrating): How an existing Swift and Kotlin module maps onto a Crosstive spec, and what does not carry over.
+
+## Releases
+
+- [Updates](https://crosstive.hyo.dev/updates): Release notes for the Crosstive runtime, command line tool, and official modules.
+
+## Repository
+
+- [Source](https://github.com/hyodotdev/crosstive)
+- [Decision records](https://github.com/hyodotdev/crosstive/blob/main/knowledge/decisions/README.md): why each design was chosen; the pages above say what is current

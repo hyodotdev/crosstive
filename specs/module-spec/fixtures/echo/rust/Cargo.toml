@@ -1,0 +1,15 @@
+[package]
+name = "crosstive-fixture-echo"
+version = "0.0.0"
+description = "Generator fixture: the Rust implementation of the Echo module."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib", "lib"]
+
+[dependencies]
+crosstive = { version = "0.0.3", path = "../../../../../crates/crosstive" }
+crosstive-fixture-echo-spec = { version = "0.0.0", path = "../spec" }

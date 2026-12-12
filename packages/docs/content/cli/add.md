@@ -1,0 +1,60 @@
+---
+title: crosstive add
+description: Add official modules to an app, pinned to the one version Crosstive releases everything at.
+generated: flags add
+---
+
+```bash
+npx crosstive add kv device
+```
+
+```text
+Added @crosstive/device 0.0.1
+Added @crosstive/kv 0.0.1
+
+Next:
+  npm install
+  npx crosstive run ios
+  npx crosstive run android
+  npx crosstive build web
+```
+
+Writes each module into the `dependencies` of `package.json` at the version
+of the app's `crosstive`. The runtime, the CLI, and every official module are
+released together at one version, so that is the version each module was
+built for; you choose modules, never their versions.
+
+- A module already at another version is moved to that version.
+- An app without `crosstive` gets it too, at the same version. An app with
+  it keeps the range it has.
+- `Next:` names the web build only for an app that has a `web/` directory.
+- Only `package.json` changes: the `dependencies` table is rewritten in the
+  order npm writes it, and the rest of the file stays as it was.
+- It installs nothing. Run the printed steps: the install command for the
+  lockfile it found, then [`run`](/cli/run) for each platform this computer
+  builds. The build adds what the new modules require to the native project;
+  `run ios` is listed on macOS only.
+- An app without a `crosstive.json` gets `doctor` instead, which names what
+  to add by hand, and on macOS `pod install --project-directory=ios`.
+
+A name that is not an official module fails with `MODULE_UNKNOWN`, and the
+message lists the modules there are. A module the app needs and Crosstive
+lacks is [an issue or a pull request](/modules#missing-a-module).
+
+## Output
+
+```json
+{
+  "ok": true,
+  "data": {
+    "version": "0.0.1",
+    "changes": [{ "package": "@crosstive/kv", "from": null, "to": "0.0.1" }],
+    "next": [
+      "npm install",
+      "npx crosstive run ios",
+      "npx crosstive run android",
+      "npx crosstive build web"
+    ]
+  }
+}
+```

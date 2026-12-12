@@ -1,0 +1,24 @@
+// The Kotlin runtime every crosstive module uses on Android. React Native's
+// autolinking adds this directory to the app's build as the project
+// `:crosstive`.
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+android {
+    namespace 'io.github.hyodotdev.crosstive'
+    compileSdk rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        minSdk rootProject.ext.minSdkVersion
+        // Covers every module too: they share the package prefix.
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+}
+
+dependencies {
+    implementation 'com.facebook.react:react-android'
+    // Generated bridges and module implementations use coroutines and flows.
+    api 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
+    // `bun run test:android` runs the wire-format tests on the JVM.
+    testImplementation 'junit:junit:4.13.2'
+}

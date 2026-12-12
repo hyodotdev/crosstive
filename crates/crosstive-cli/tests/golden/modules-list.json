@@ -1,0 +1,47 @@
+{
+  "modules": [
+    {
+      "kind": "rust",
+      "name": "Echo",
+      "package": "@crosstive/echo",
+      "platforms": [
+        "android",
+        "ios",
+        "tvos",
+        "web"
+      ],
+      "requires": [],
+      "status": "implemented",
+      "version": "1.2.0"
+    },
+    {
+      "kind": "platform",
+      "name": "Host",
+      "package": "@crosstive/host",
+      "platforms": [
+        "android",
+        "ios",
+        "tvos",
+        "web"
+      ],
+      "requires": [
+        {
+          "members": [
+            "hasCamera"
+          ],
+          "platform": "android",
+          "value": "android.permission.CAMERA"
+        },
+        {
+          "members": [
+            "hasCamera"
+          ],
+          "platform": "ios",
+          "value": "NSCameraUsageDescription"
+        }
+      ],
+      "status": "implemented",
+      "version": "1.2.0"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "irVersion": 1,
+  "name": "SecureStore",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Small secrets, such as a session token, encrypted by the system: the\nKeychain on iOS and tvOS, and a Keystore key on Android. Implemented in\nSwift and Kotlin, and in TypeScript on the web, where the browser keeps a\nkey no script can read, but any script on the page can use.",
+  "members": [
+    {
+      "name": "get",
+      "kind": "async",
+      "docs": "Returns the stored value, or nothing when the key is missing or the\nsystem discarded the encryption key.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "SecureStoreError"
+    },
+    {
+      "name": "set",
+      "kind": "async",
+      "docs": "Stores `value` under `key`, replacing what was there.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SecureStoreError"
+    },
+    {
+      "name": "remove",
+      "kind": "async",
+      "docs": "Removes the value. A missing key is not an error.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SecureStoreError"
+    },
+    {
+      "name": "import_from_expo",
+      "kind": "async",
+      "docs": "Moves a value that expo-secure-store saved with its default options\ninto this store and returns it, or returns nothing when there is none.\nFor an app that replaced Expo and keeps its users signed in. A value\nalready in this store wins over the old one. expo-secure-store saves\nnothing on the web.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "SecureStoreError"
+    }
+  ],
+  "records": [],
+  "enums": [],
+  "errors": [
+    {
+      "name": "SecureStoreError",
+      "docs": "Why a SecureStore operation failed.",
+      "variants": [
+        {
+          "name": "Locked",
+          "docs": "The device is locked, and secrets open only when it is not."
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system or the browser reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+import Foundation
+
+/// The C boundary of a module implemented in Swift. Generated bridges are a
+/// thin layer of `@_cdecl` functions over these helpers.
+///
+/// The contract is documented in the module's generated C header.
+public enum Abi {
+    public static let ok: Int32 = 0
+    public static let moduleError: Int32 = 1
+    public static let internalError: Int32 = 2
+
+    public typealias Out = UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>
+    public typealias OutLen = UnsafeMutablePointer<Int>
+    public typealias Done =
+        @convention(c) (UnsafeMutableRawPointer?, Int32, UnsafeMutablePointer<UInt8>?, Int) -> Void
+    public typealias Emit =
+        @convention(c) (UnsafeMutableRawPointer?, UnsafeMutablePointer<UInt8>?, Int) -> Void
+
+    /// Copies `data` into memory the receiver returns through `free`.
+    static func allocate(_ data: Data) -> (UnsafeMutablePointer<UInt8>?, Int) {
+        guard !data.isEmpty else { return (nil, 0) }
+        let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: data.count)
+        data.copyBytes(to: buffer, count: data.count)
+        return (buffer, data.count)
+    }
+
+    public static func free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
+        data?.deallocate()
+    }
+
+    public static func give(_ data: Data, _ out: Out, _ outLen: OutLen) {
+        (out.pointee, outLen.pointee) = allocate(data)
+    }
+
+    public static func give(_ text: String, _ out: Out, _ outLen: OutLen) {
+        give(Data(text.utf8), out, outLen)
+    }
+
+    public static func give<T: Wire>(wire value: T, _ out: Out, _ outLen: OutLen) {
+        give(value.wireData, out, outLen)
+    }
+
+    public static func bytes(_ data: UnsafePointer<UInt8>?, _ size: Int) -> Data {
+        guard let data, size > 0 else { return Data() }
+        return Data(bytes: data, count: size)
+    }
+
+    public static func string(_ data: UnsafePointer<UInt8>?, _ size: Int) -> String {
+        String(decoding: UnsafeBufferPointer(start: data, count: size), as: UTF8.self)
+    }
+
+    /// Reads a wire-encoded argument. On failure, writes the message and
+    /// returns `nil`; the caller returns `internalError`.
+    public static func decode<T: Wire>(
+        _ data: UnsafePointer<UInt8>?, _ size: Int, _ error: Out, _ errorLen: OutLen
+    ) -> T? {
+        do {
+            return try T(wireData: bytes(data, size))
+        } catch let failure {
+            give("\(failure)", error, errorLen)
+            return nil
+        }
+    }
+
+    /// The module instance, or `nil` after writing why it could not start.
+    public static func module<M>(_ instance: Result<M, Error>, _ error: Out, _ errorLen: OutLen)
+        -> M?
+    {
+        switch instance {
+        case .success(let module):
+            return module
+        case .failure(let failure):
+            give("\(failure)", error, errorLen)
+            return nil
+        }
+    }
+
+    /// Writes a member's error and returns `moduleError`.
+    public static func fail<E: Wire>(_ failure: E, _ error: Out, _ errorLen: OutLen) -> Int32 {
+        give(wire: failure, error, errorLen)
+        return moduleError
+    }
+}
+
+/// Settles one call of an async member. Exactly one method runs, once.
+public struct Completion: @unchecked Sendable {
+    private let context: UnsafeMutableRawPointer?
+    private let done: Abi.Done
+
+    public init(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+        self.context = context
+        self.done = done
+    }
+
+    private func finish(_ status: Int32, _ payload: Data) {
+        let (data, size) = Abi.allocate(payload)
+        done(context, status, data, size)
+    }
+
+    public func resolve() {
+        finish(Abi.ok, Data())
+    }
+
+    public func resolve<T: Wire>(_ value: T) {
+        finish(Abi.ok, value.wireData)
+    }
+
+    public func reject<E: Wire>(_ failure: E) {
+        finish(Abi.moduleError, failure.wireData)
+    }
+
+    /// The module instance, or `nil` after failing the call.
+    public func module<M>(_ instance: Result<M, Error>) -> M? {
+        switch instance {
+        case .success(let module):
+            return module
+        case .failure(let failure):
+            finish(Abi.internalError, Data("\(failure)".utf8))
+            return nil
+        }
+    }
+
+    /// Reads a wire-encoded argument, or returns `nil` after failing the call.
+    public func decode<T: Wire>(_ data: UnsafePointer<UInt8>?, _ size: Int) -> T? {
+        do {
+            return try T(wireData: Abi.bytes(data, size))
+        } catch let failure {
+            finish(Abi.internalError, Data("\(failure)".utf8))
+            return nil
+        }
+    }
+}
+
+/// The running sources of one event, keyed by the host's context.
+public final class EventSources: @unchecked Sendable {
+    private struct Sink: @unchecked Sendable {
+        let context: UnsafeMutableRawPointer?
+        let emit: Abi.Emit
+
+        func send(_ payload: Data) {
+            let (data, size) = Abi.allocate(payload)
+            emit(context, data, size)
+        }
+    }
+
+    private let lock = NSLock()
+    private var tasks: [UInt: Task<Void, Never>] = [:]
+
+    public init() {}
+
+    /// Forwards every value of `stream` to the host until `unsubscribe`.
+    public func subscribe<T: Wire & Sendable>(
+        _ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ stream: AsyncStream<T>
+    ) {
+        let sink = Sink(context: context, emit: emit)
+        let task = Task {
+            for await value in stream {
+                sink.send(value.wireData)
+            }
+        }
+        lock.withLock { tasks[UInt(bitPattern: context)] = task }
+    }
+
+    /// Ends the stream started for `context`, which stops its source.
+    public func unsubscribe(_ context: UnsafeMutableRawPointer?) {
+        lock.withLock { tasks.removeValue(forKey: UInt(bitPattern: context)) }?.cancel()
+    }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "@crosstive/fixture-host",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Generator fixture: a module implemented in Swift and Kotlin that uses every supported type.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://github.com/hyodotdev/crosstive",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git"
+  },
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "peerDependencies": {
+    "crosstive": "0.0.0",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveHostSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveHost": "CrosstiveHostProvider"
+      }
+    }
+  }
+}

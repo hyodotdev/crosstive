@@ -1,0 +1,2330 @@
+//! Runs the built `crosstive` binary in temporary directories and checks
+//! what it writes, what it prints with `--json`, and how it exits.
+//!
+//! `UPDATE_GOLDEN=1 cargo test -p crosstive-cli` rewrites `tests/golden/`.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use serde_json::{Value, json};
+
+/// A directory removed when the test ends.
+struct Temp(PathBuf);
+
+impl Temp {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let path = std::env::temp_dir().join(format!(
+            "crosstive-cli-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir_all(&path).unwrap();
+        // macOS reaches its temporary directory through a symlink.
+        Self(path.canonicalize().unwrap())
+    }
+
+    fn path(&self, relative: &str) -> PathBuf {
+        self.0.join(relative)
+    }
+
+    fn write(&self, relative: &str, content: &str) {
+        let path = self.path(relative);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, content).unwrap();
+    }
+
+    fn read(&self, relative: &str) -> String {
+        fs::read_to_string(self.path(relative)).unwrap_or_else(|_| panic!("{relative} exists"))
+    }
+
+    /// Every file under `relative`, as sorted `/`-separated paths.
+    fn files(&self, relative: &str) -> Vec<String> {
+        fn walk(directory: &Path, root: &Path, out: &mut Vec<String>) {
+            for entry in fs::read_dir(directory).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    walk(&path, root, out);
+                } else {
+                    let relative = path.strip_prefix(root).unwrap();
+                    out.push(relative.to_string_lossy().replace('\\', "/"));
+                }
+            }
+        }
+        let root = self.path(relative);
+        let mut files = Vec::new();
+        walk(&root, &root, &mut files);
+        files.sort();
+        files
+    }
+}
+
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+struct Run {
+    code: i32,
+    stdout: String,
+    stderr: String,
+}
+
+impl Run {
+    /// The `--json` envelope: stdout holds one JSON object and nothing else.
+    fn envelope(&self) -> Value {
+        serde_json::from_str(&self.stdout)
+            .unwrap_or_else(|_| panic!("stdout is not one JSON object: {}", self.stdout))
+    }
+
+    fn data(&self) -> Value {
+        let envelope = self.envelope();
+        assert_eq!(envelope["ok"], true, "{}", self.stdout);
+        envelope["data"].clone()
+    }
+
+    fn error_code(&self) -> String {
+        let envelope = self.envelope();
+        assert_eq!(envelope["ok"], false, "{}", self.stdout);
+        envelope["error"]["code"].as_str().unwrap().to_owned()
+    }
+}
+
+/// Runs `crosstive <arguments>` in `directory` with no tool on PATH.
+fn crosstive(directory: &Path, arguments: &[&str]) -> Run {
+    crosstive_with(directory, arguments, &[("PATH", "")])
+}
+
+fn crosstive_with(directory: &Path, arguments: &[&str], environment: &[(&str, &str)]) -> Run {
+    let output = Command::new(env!("CARGO_BIN_EXE_crosstive"))
+        .args(arguments)
+        .current_dir(directory)
+        .env_remove("npm_config_user_agent")
+        // A fixed runtime version, so a release does not change the goldens.
+        .env("CROSSTIVE_PACKAGE_VERSION", "0.0.0")
+        .env_remove("ANDROID_HOME")
+        .env_remove("ANDROID_SDK_ROOT")
+        .envs(environment.iter().copied())
+        .output()
+        .expect("the binary runs");
+    Run {
+        code: output.status.code().expect("an exit code"),
+        stdout: String::from_utf8(output.stdout).unwrap(),
+        stderr: String::from_utf8(output.stderr).unwrap(),
+    }
+}
+
+/// A directory of tools that do nothing, in place of Node.js and CocoaPods,
+/// so a build reaches the compiler without them. Not on Windows, where the
+/// real tools are used.
+fn stand_ins() -> String {
+    static DIRECTORY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    DIRECTORY
+        .get_or_init(|| {
+            let directory = std::env::temp_dir().join(format!("cts-tools-{}", std::process::id()));
+            fs::create_dir_all(&directory).unwrap();
+            #[cfg(unix)]
+            for tool in ["node", "pod"] {
+                use std::os::unix::fs::PermissionsExt;
+                fs::write(directory.join(tool), "#!/bin/sh\n").unwrap();
+                fs::set_permissions(directory.join(tool), fs::Permissions::from_mode(0o755))
+                    .unwrap();
+            }
+            match cfg!(unix) {
+                true => directory.to_string_lossy().into_owned(),
+                false => std::env::var("PATH").unwrap_or_default(),
+            }
+        })
+        .clone()
+}
+
+/// Runs `crosstive build <platform> --no-compile <flags>`: the build up to
+/// the compiler.
+fn build(app: &Path, platform: &str, flags: &[&str]) -> Run {
+    build_with(app, platform, flags, &[])
+}
+
+fn build_with(app: &Path, platform: &str, flags: &[&str], environment: &[(&str, &str)]) -> Run {
+    let tools = stand_ins();
+    let mut arguments = vec!["build", platform, "--no-compile"];
+    arguments.extend(flags);
+    let mut all = vec![("PATH", tools.as_str())];
+    all.extend(environment);
+    crosstive_with(app, &arguments, &all)
+}
+
+/// The platforms of an app `create` wrote.
+const NEW_APP: [&str; 3] = ["android", "ios", "web"];
+
+/// Builds every platform of a new app up to the compiler and returns one
+/// run: the first that stopped on an error, or all of them joined.
+fn build_all(app: &Path, flags: &[&str]) -> Run {
+    build_all_with(app, flags, &[])
+}
+
+fn build_all_with(app: &Path, flags: &[&str], environment: &[(&str, &str)]) -> Run {
+    let json = flags.contains(&"--json");
+    let mut joined = Run {
+        code: 0,
+        stdout: String::new(),
+        stderr: String::new(),
+    };
+    let mut changes = Vec::new();
+    let mut modules = Value::Null;
+    for platform in NEW_APP {
+        let run = build_with(app, platform, flags, environment);
+        let stopped = match json {
+            true => run.envelope()["ok"] == false,
+            false => run.code != 0 && run.stdout.is_empty(),
+        };
+        if stopped {
+            return run;
+        }
+        joined.code = joined.code.max(run.code);
+        if json {
+            let data = run.data();
+            changes.extend(data["changes"].as_array().unwrap().iter().cloned());
+            modules = data["modules"].clone();
+        } else {
+            joined.stdout.push_str(&run.stdout);
+        }
+    }
+    if json {
+        let data = json!({ "platforms": NEW_APP, "modules": modules, "changes": changes });
+        joined.stdout = json!({ "ok": true, "data": data }).to_string();
+    }
+    joined
+}
+
+fn repository() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// Compares `actual` with `tests/golden/<name>`.
+fn golden(name: &str, actual: &str) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/golden")
+        .join(name);
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, actual).unwrap();
+        return;
+    }
+    let expected = fs::read_to_string(&path)
+        .unwrap_or_else(|_| panic!("{name} is missing; run with UPDATE_GOLDEN=1"));
+    assert_eq!(actual, expected, "{name} differs; run with UPDATE_GOLDEN=1");
+}
+
+fn pretty(value: &Value) -> String {
+    let mut text = serde_json::to_string_pretty(value).unwrap();
+    text.push('\n');
+    text
+}
+
+/// Creates the app `MyApp` in `temp/my-app` and returns its directory.
+fn create_app(temp: &Temp) -> PathBuf {
+    let run = crosstive(&temp.0, &["create", "my-app"]);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    temp.path("my-app")
+}
+
+/// Puts `package` into the app's `node_modules` and `dependencies`.
+fn install(app: &Path, package: &str, version: &str, files: &[(&str, String)]) {
+    let directory = app.join("node_modules").join(package);
+    fs::create_dir_all(&directory).unwrap();
+    for (path, content) in files {
+        let target = directory.join(path);
+        fs::create_dir_all(target.parent().unwrap()).unwrap();
+        fs::write(target, content).unwrap();
+    }
+    if !files.iter().any(|(path, _)| *path == "package.json") {
+        let manifest = json!({ "name": package, "version": version });
+        fs::write(directory.join("package.json"), pretty(&manifest)).unwrap();
+    }
+    let manifest_path = app.join("package.json");
+    let mut manifest: Value =
+        serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    manifest["dependencies"][package] = version.into();
+    fs::write(manifest_path, pretty(&manifest)).unwrap();
+}
+
+/// Installs everything `package.json` names as an empty package, so the app
+/// counts as installed.
+fn install_dependencies(app: &Path) {
+    let manifest: Value =
+        serde_json::from_str(&fs::read_to_string(app.join("package.json")).unwrap()).unwrap();
+    for table in ["dependencies", "devDependencies"] {
+        for (package, version) in manifest[table].as_object().unwrap() {
+            if !app.join("node_modules").join(package).exists() {
+                install(app, package, version.as_str().unwrap(), &[]);
+            }
+        }
+    }
+}
+
+/// Installs a generator fixture as the module `@crosstive/<fixture>`.
+fn install_module(app: &Path, fixture: &str, runtime_range: &str) {
+    let ir = fs::read_to_string(
+        repository()
+            .join("specs/module-spec/fixtures")
+            .join(fixture)
+            .join("spec.ir.json"),
+    )
+    .unwrap();
+    let package = format!("@crosstive/{fixture}");
+    let manifest = json!({
+        "name": package,
+        "version": "1.2.0",
+        "peerDependencies": { "crosstive": runtime_range },
+    });
+    install(
+        app,
+        &package,
+        "1.2.0",
+        &[
+            ("package.json", pretty(&manifest)),
+            ("spec.ir.json", ir),
+            (
+                "crosstive-module.json",
+                "{ \"status\": \"implemented\" }\n".into(),
+            ),
+        ],
+    );
+}
+
+/// A created app with its dependencies and the `host` module installed, and
+/// the usage description `host` requires.
+fn app_with_module(temp: &Temp) -> PathBuf {
+    let app = create_app(temp);
+    install_dependencies(&app);
+    install_module(&app, "host", "0.0.0");
+    let mut config: Value =
+        serde_json::from_str(&fs::read_to_string(app.join("crosstive.json")).unwrap()).unwrap();
+    config["ios"]["infoPlist"]["NSCameraUsageDescription"] =
+        "Scans the code on your ticket.".into();
+    fs::write(app.join("crosstive.json"), pretty(&config)).unwrap();
+    app
+}
+
+fn finding<'a>(data: &'a Value, id: &str) -> &'a Value {
+    data["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|finding| finding["id"] == id)
+        .unwrap_or_else(|| panic!("no finding {id} in {data}"))
+}
+
+fn finding_ids(data: &Value) -> Vec<&str> {
+    data["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["id"].as_str().unwrap())
+        .collect()
+}
+
+// create
+
+#[test]
+fn create_writes_the_app_from_the_template() {
+    let temp = Temp::new();
+    let run = crosstive(
+        &temp.0,
+        &["create", "my-app", "--package-manager", "bun", "--json"],
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert_eq!(run.stderr, "");
+    let data = run.data();
+    assert_eq!(data["name"], "MyApp");
+    assert_eq!(data["nextSteps"][1], "bun install");
+
+    let files = temp.files("my-app");
+    assert_eq!(json!(files), data["files"]);
+    golden("create/files.txt", &(files.join("\n") + "\n"));
+    for (file, name) in [
+        ("crosstive.json", "crosstive.json"),
+        ("package.json", "package.json"),
+        ("index.js", "index.js"),
+        ("ios/MyApp/Info.plist", "Info.plist"),
+        ("ios/.crosstive-native.json", "ios-record.json"),
+        ("android/app/build.gradle", "app-build.gradle"),
+        (
+            "android/app/src/main/AndroidManifest.xml",
+            "AndroidManifest.xml",
+        ),
+        ("android/app/src/main/res/values/strings.xml", "strings.xml"),
+        (
+            "android/app/src/main/java/com/example/myapp/MainApplication.kt",
+            "MainApplication.kt",
+        ),
+    ] {
+        golden(
+            &format!("create/{name}"),
+            &temp.read(&format!("my-app/{file}")),
+        );
+    }
+    // No placeholder survives rendering.
+    for file in &files {
+        assert!(!file.contains("__"), "{file}");
+        if let Ok(text) = fs::read_to_string(temp.path("my-app").join(file)) {
+            for token in [
+                "__NAME__",
+                "__VERSION__",
+                "__ANDROID_",
+                "__IOS_",
+                "__DISPLAY_",
+                "__PACKAGE_",
+                "__CROSSTIVE_",
+                "__INFO_",
+            ] {
+                assert!(!text.contains(token), "{file} keeps {token}");
+            }
+        }
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(temp.path("my-app/android/gradlew"))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o111, 0o111);
+    }
+}
+
+/// An iOS build puts package sources under `ios/build/`, which fail the app's
+/// own type check.
+#[test]
+fn create_keeps_build_output_out_of_the_type_check() {
+    let temp = Temp::new();
+    let tsconfig = fs::read_to_string(create_app(&temp).join("tsconfig.json")).unwrap();
+    let exclude = tsconfig
+        .lines()
+        .find(|line| line.contains("\"exclude\""))
+        .unwrap();
+    for directory in ["android", "ios", "tvos", "web"] {
+        assert!(exclude.contains(&format!("\"{directory}\"")), "{exclude}");
+    }
+}
+
+#[test]
+fn create_asks_before_writing_into_a_directory_with_files() {
+    let temp = Temp::new();
+    temp.write("my-app/notes.txt", "keep");
+    let run = crosstive(&temp.0, &["create", "my-app", "--json"]);
+    assert_eq!(run.code, 3);
+    assert_eq!(run.error_code(), "CONFIRMATION_REQUIRED");
+    assert_eq!(temp.files("my-app"), ["notes.txt"]);
+
+    let run = crosstive(&temp.0, &["create", "my-app", "--yes"]);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert!(run.stdout.starts_with("Created MyApp in my-app"));
+    assert!(run.stdout.contains("  npm install\n"));
+    assert_eq!(temp.read("my-app/notes.txt"), "keep");
+    assert!(temp.path("my-app/crosstive.json").is_file());
+}
+
+#[test]
+fn create_rejects_a_directory_name_that_gives_no_app_name() {
+    let temp = Temp::new();
+    let run = crosstive(&temp.0, &["create", "2048", "--json"]);
+    assert_eq!(run.code, 2);
+    assert_eq!(run.error_code(), "INVALID_USAGE");
+    assert!(!temp.path("2048").exists());
+}
+
+// build
+
+#[test]
+fn build_applies_config_changes_and_is_safe_to_rerun() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let run = build_all(&app, &["--check", "--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    assert_eq!(run.data()["changes"], json!([]));
+
+    temp.write(
+        "my-app/crosstive.json",
+        r#"{
+  "name": "MyApp",
+  "displayName": "Tom & Jerry's",
+  "version": "2.1.0",
+  "ios": { "bundleIdentifier": "dev.hyo.my-demo", "buildNumber": "42" },
+  "android": { "package": "dev.hyo.demo", "versionCode": 42 }
+}
+"#,
+    );
+    let check = build_all(&app, &["--check", "--json"]);
+    assert_eq!(check.code, 1);
+    let changes = check.data()["changes"].clone();
+    golden("build/changes.json", &pretty(&changes));
+    assert!(
+        temp.path("my-app/android/app/src/main/java/com/example/myapp")
+            .is_dir()
+    );
+
+    let apply = build_all(&app, &["--json"]);
+    assert_eq!(apply.code, 0, "{}", apply.stdout);
+    assert_eq!(apply.data()["changes"], changes);
+    assert!(
+        !temp
+            .path("my-app/android/app/src/main/java/com/example")
+            .exists()
+    );
+    assert!(
+        temp.path("my-app/android/app/src/main/java/dev/hyo/demo/MainActivity.kt")
+            .is_file()
+    );
+    let strings = temp.read("my-app/android/app/src/main/res/values/strings.xml");
+    assert!(
+        strings.contains(r#"<string name="app_name">Tom &amp; Jerry\'s</string>"#),
+        "{strings}"
+    );
+    let plist = temp.read("my-app/ios/MyApp/Info.plist");
+    assert!(plist.contains("<string>Tom &amp; Jerry's</string>"));
+    let project = temp.read("my-app/ios/MyApp.xcodeproj/project.pbxproj");
+    // Quoted only because of the hyphen, as `pod install` rewrites it.
+    assert!(project.contains("PRODUCT_BUNDLE_IDENTIFIER = \"dev.hyo.my-demo\";"));
+    assert!(project.contains("MARKETING_VERSION = 2.1.0;"));
+    assert!(project.contains("CURRENT_PROJECT_VERSION = 42;"));
+    let gradle = temp.read("my-app/android/app/build.gradle");
+    assert!(gradle.contains("versionCode 42") && gradle.contains("versionName \"2.1.0\""));
+
+    let again = build_all(&app, &[]);
+    assert_eq!(again.code, 0);
+    assert_eq!(
+        again.stdout,
+        "android/: up to date.\nios/: up to date.\nweb/: up to date.\n"
+    );
+}
+
+/// Writes a `width`×`height` PNG of one color under the app.
+fn write_png(app: &Path, path: &str, width: u32, height: u32) {
+    let target = app.join(path);
+    fs::create_dir_all(target.parent().unwrap()).unwrap();
+    image::RgbaImage::from_pixel(width, height, image::Rgba([30, 144, 255, 255]))
+        .save(target)
+        .unwrap();
+}
+
+/// Width and height of a PNG the app holds.
+fn png_size(app: &Path, path: &str) -> (u32, u32) {
+    image::image_dimensions(app.join(path)).unwrap()
+}
+
+const NATIVE_CONFIG: &str = r##"{
+  "name": "MyApp",
+  "scheme": ["myapp"],
+  "orientation": "landscape",
+  "icon": "assets/icon.png",
+  "splash": { "backgroundColor": "#1E90FF", "image": "assets/splash.png", "imageWidth": 100 },
+  "ios": {
+    "infoPlist": {
+      "ITSAppUsesNonExemptEncryption": false,
+      "UIBackgroundModes": ["audio", "fetch"]
+    },
+    "entitlements": {
+      "com.apple.developer.associated-domains": ["applinks:example.com"]
+    },
+    "files": ["firebase/GoogleService-Info.plist"]
+  },
+  "android": {
+    "adaptiveIcon": { "foregroundImage": "assets/adaptive.png", "backgroundColor": "#FFFFFF" },
+    "permissions": ["android.permission.CAMERA"],
+    "metaData": { "com.example.API_KEY": "a&b" },
+    "files": ["firebase/google-services.json"],
+    "gradlePlugins": [
+      { "id": "com.google.gms.google-services", "classpath": "com.google.gms:google-services:4.4.2" }
+    ]
+  }
+}
+"##;
+
+#[test]
+fn build_writes_the_native_settings_of_crosstive_json() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    write_png(&app, "assets/icon.png", 1024, 1024);
+    write_png(&app, "assets/adaptive.png", 432, 432);
+    write_png(&app, "assets/splash.png", 400, 200);
+    temp.write("my-app/firebase/GoogleService-Info.plist", "<plist/>\n");
+    temp.write("my-app/firebase/google-services.json", "{}\n");
+    temp.write("my-app/crosstive.json", NATIVE_CONFIG);
+
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    golden(
+        "build/native-Info.plist",
+        &temp.read("my-app/ios/MyApp/Info.plist"),
+    );
+    golden(
+        "build/native-AndroidManifest.xml",
+        &temp.read("my-app/android/app/src/main/AndroidManifest.xml"),
+    );
+    golden(
+        "build/native-LaunchScreen.storyboard",
+        &temp.read("my-app/ios/MyApp/LaunchScreen.storyboard"),
+    );
+    assert_eq!(
+        temp.read("my-app/ios/MyApp/MyApp.entitlements"),
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>com.apple.developer.associated-domains</key>\n\t<array>\n\t\t<string>applinks:example.com</string>\n\t</array>\n</dict>\n</plist>\n"
+    );
+    let project = temp.read("my-app/ios/MyApp.xcodeproj/project.pbxproj");
+    assert_eq!(
+        project
+            .matches("CODE_SIGN_ENTITLEMENTS = MyApp/MyApp.entitlements;")
+            .count(),
+        2
+    );
+    assert_eq!(
+        project
+            .matches("GoogleService-Info.plist in Resources */")
+            .count(),
+        2
+    );
+    assert_eq!(
+        temp.read("my-app/ios/MyApp/GoogleService-Info.plist"),
+        "<plist/>\n"
+    );
+    assert_eq!(temp.read("my-app/android/app/google-services.json"), "{}\n");
+
+    let catalog = "ios/MyApp/Images.xcassets";
+    assert_eq!(
+        png_size(&app, &format!("{catalog}/AppIcon.appiconset/AppIcon.png")),
+        (1024, 1024)
+    );
+    assert_eq!(
+        png_size(
+            &app,
+            &format!("{catalog}/SplashImage.imageset/SplashImage@3x.png")
+        ),
+        (300, 150)
+    );
+    let res = "android/app/src/main/res";
+    assert_eq!(
+        png_size(&app, &format!("{res}/mipmap-hdpi/ic_launcher.png")),
+        (72, 72)
+    );
+    assert_eq!(
+        png_size(&app, &format!("{res}/mipmap-xxxhdpi/ic_launcher_round.png")),
+        (192, 192)
+    );
+    assert_eq!(
+        png_size(
+            &app,
+            &format!("{res}/mipmap-xxhdpi/ic_launcher_foreground.png")
+        ),
+        (324, 324)
+    );
+    assert_eq!(
+        png_size(&app, &format!("{res}/drawable-xxxhdpi/splash_image.png")),
+        (400, 200)
+    );
+    assert!(
+        temp.read(&format!("my-app/{res}/drawable/splash_screen.xml"))
+            .contains("android:height=\"50dp\"")
+    );
+    assert!(
+        temp.read(&format!("my-app/{res}/values-v31/styles.xml"))
+            .contains("@drawable/splash_image")
+    );
+    assert!(
+        temp.read(&format!("my-app/{res}/values/styles.xml"))
+            .contains("<style name=\"SplashTheme\"")
+    );
+    assert!(
+        temp.read(&format!("my-app/{res}/mipmap-anydpi-v26/ic_launcher.xml"))
+            .contains("ic_launcher_foreground")
+    );
+    let activity = temp.read("my-app/android/app/src/main/java/com/example/myapp/MainActivity.kt");
+    assert!(
+        activity.contains("import android.os.Bundle\n")
+            && activity.contains("setTheme(R.style.AppTheme)")
+    );
+    assert!(
+        temp.read("my-app/android/build.gradle")
+            .contains("classpath(\"com.google.gms:google-services:4.4.2\")")
+    );
+    assert!(
+        temp.read("my-app/android/app/build.gradle")
+            .contains("apply plugin: \"com.google.gms.google-services\"\n")
+    );
+    for platform in ["ios", "android"] {
+        for file in temp.files(&format!("my-app/{platform}")) {
+            if let Ok(text) =
+                fs::read_to_string(temp.path(&format!("my-app/{platform}")).join(&file))
+            {
+                assert!(
+                    !text.contains("__SPLASH")
+                        && !text.contains("__ANDROID_")
+                        && !text.contains("__IOS_"),
+                    "{file}"
+                );
+            }
+        }
+    }
+
+    let again = build_all(&app, &[]);
+    assert_eq!(
+        again.stdout,
+        "android/: up to date.\nios/: up to date.\nweb/: up to date.\n"
+    );
+
+    // Dropping the settings brings back the template's files and removes the rest.
+    temp.write("my-app/crosstive.json", "{ \"name\": \"MyApp\" }\n");
+    let reset = build_all(&app, &[]);
+    assert_eq!(reset.code, 0, "{}", reset.stdout);
+    assert!(!temp.path("my-app/ios/MyApp/MyApp.entitlements").exists());
+    assert!(
+        !temp
+            .path(&format!("my-app/{catalog}/SplashImage.imageset"))
+            .exists()
+    );
+    assert!(!temp.path(&format!("my-app/{res}/values-v31")).exists());
+    assert!(
+        !temp
+            .path("my-app/android/app/google-services.json")
+            .exists()
+    );
+    assert_eq!(
+        png_size(&app, &format!("{res}/mipmap-hdpi/ic_launcher.png")),
+        (72, 72)
+    );
+    assert!(
+        !temp
+            .read("my-app/ios/MyApp.xcodeproj/project.pbxproj")
+            .contains("GoogleService")
+    );
+}
+
+const APP_OWNED_CONFIG: &str = r##"{
+  "name": "MyApp",
+  "scheme": ["myapp"],
+  "splash": {
+    "backgroundColor": "#FFFFFF",
+    "dark": { "backgroundColor": "#101010" }
+  },
+  "fonts": ["assets/fonts/Inter-Bold.otf"],
+  "locales": { "ko": "assets/locales/ko.json" },
+  "ios": {
+    "teamId": "ABCDE12345",
+    "scheme": ["signin${env.SIGN_IN_KEY}"],
+    "infoPlist": {
+      "NSCameraUsageDescription": "Takes photos.",
+      "UIViewControllerBasedStatusBarAppearance": false
+    },
+    "packageManager": "cocoapods",
+    "useFrameworks": "dynamic",
+    "staticPods": ["NitroModules"],
+    "podfileVariables": { "RNGoogleMobileAdsAsStaticFramework": true }
+  },
+  "android": {
+    "mavenRepositories": ["https://maven.example.com/public/", "node_modules/library/libs"],
+    "gradleProperties": { "reactNativeArchitectures": "arm64-v8a", "example.flag": "on" },
+    "values": { "sign_in_key": "${env.SIGN_IN_KEY}" },
+    "minify": true,
+    "signing": {
+      "storeFile": "STORE_FILE",
+      "storePassword": "STORE_PASSWORD",
+      "keyAlias": "KEY_ALIAS",
+      "keyPassword": "KEY_PASSWORD"
+    }
+  }
+}
+"##;
+
+const SIGN_IN: [(&str, &str); 2] = [("PATH", ""), ("SIGN_IN_KEY", "k123")];
+
+/// An app with every setting of `APP_OWNED_CONFIG` and a full `native/`.
+fn app_with_native_folder(temp: &Temp) -> PathBuf {
+    let app = create_app(temp);
+    install_dependencies(&app);
+    temp.write("my-app/crosstive.json", APP_OWNED_CONFIG);
+    temp.write("my-app/assets/fonts/Inter-Bold.otf", "font");
+    temp.write(
+        "my-app/assets/locales/ko.json",
+        r#"{ "CFBundleDisplayName": "내 앱", "NSCameraUsageDescription": "사진을 \"찍어요\"." }"#,
+    );
+    temp.write("my-app/native/ios/AppHooks.swift", "class AppHooks {}\n");
+    temp.write("my-app/native/ios/SignIn.swift", "enum SignIn {}\n");
+    temp.write(
+        "my-app/native/android/AndroidManifest.xml",
+        "<manifest />\n",
+    );
+    temp.write("my-app/native/android/proguard-rules.pro", "# rules\n");
+    temp.write(
+        "my-app/native/android/res/values/flags.xml",
+        "<resources />\n",
+    );
+    temp.write(
+        "my-app/native/android/kotlin/AppHooks.kt",
+        "class AppHooks : CrosstiveAppHooks()\n",
+    );
+    app
+}
+
+#[test]
+fn build_builds_the_native_folder_and_new_settings_in() {
+    let temp = Temp::new();
+    let app = app_with_native_folder(&temp);
+    let run = build_all_with(&app, &["--json"], &SIGN_IN[1..]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    for (name, path) in [
+        ("owned-Podfile", "ios/Podfile"),
+        ("owned-Info.plist", "ios/MyApp/Info.plist"),
+        (
+            "owned-LaunchScreen.storyboard",
+            "ios/MyApp/LaunchScreen.storyboard",
+        ),
+        (
+            "owned-project.pbxproj",
+            "ios/MyApp.xcodeproj/project.pbxproj",
+        ),
+        ("owned-app-build.gradle", "android/app/build.gradle"),
+        ("owned-build.gradle", "android/build.gradle"),
+        (
+            "owned-MainActivity.kt",
+            "android/app/src/main/java/com/example/myapp/MainActivity.kt",
+        ),
+        ("owned-index.html", "web/index.html"),
+    ] {
+        golden(
+            &format!("build/{name}"),
+            &temp.read(&format!("my-app/{path}")),
+        );
+    }
+
+    assert!(
+        temp.read("my-app/ios/MyApp/CrosstiveAppHooks.swift")
+            .contains("CrosstiveAppHooks = AppHooks()")
+    );
+    assert!(
+        temp.read("my-app/android/app/src/main/java/com/example/myapp/CrosstiveAppHooks.kt")
+            .contains("CrosstiveAppHooks = AppHooks()")
+    );
+    assert_eq!(
+        temp.read("my-app/ios/MyApp/ko.lproj/InfoPlist.strings"),
+        "\"CFBundleDisplayName\" = \"내 앱\";\n\"NSCameraUsageDescription\" = \"사진을 \\\"찍어요\\\".\";\n"
+    );
+    assert_eq!(temp.read("my-app/ios/MyApp/en.lproj/InfoPlist.strings"), "");
+    let res = "my-app/android/app/src/main/res";
+    assert!(
+        temp.read(&format!("{res}/values-b+ko/strings.xml"))
+            .contains(">내 앱<")
+    );
+    assert!(
+        temp.read(&format!("{res}/values-night/splash.xml"))
+            .contains("#101010")
+    );
+    let properties = temp.read("my-app/android/gradle.properties");
+    assert!(properties.contains("\nreactNativeArchitectures=arm64-v8a\n"));
+    assert!(properties.ends_with("\nexample.flag=on\n"));
+    for copy in [
+        "ios/MyApp/Inter-Bold.otf",
+        "android/app/src/main/assets/fonts/Inter-Bold.otf",
+        "web/fonts/Inter-Bold.otf",
+    ] {
+        assert_eq!(temp.read(&format!("my-app/{copy}")), "font");
+    }
+    for platform in ["ios", "android", "web"] {
+        for file in temp.files(&format!("my-app/{platform}")) {
+            let path = temp.path(&format!("my-app/{platform}")).join(&file);
+            if let Ok(text) = fs::read_to_string(path) {
+                for token in [
+                    "__SPLASH",
+                    "__ANDROID_",
+                    "__IOS_",
+                    "__WEB_",
+                    "__STATIC_",
+                    "__STORE_",
+                ] {
+                    assert!(!text.contains(token), "{file} holds {token}");
+                }
+            }
+        }
+    }
+
+    let again = build_all_with(&app, &[], &SIGN_IN[1..]);
+    assert_eq!(
+        again.stdout,
+        "android/: up to date.\nios/: up to date.\nweb/: up to date.\n"
+    );
+    // A missing variable is found before anything is written, and by `doctor`.
+    let unset = build_all(&app, &["--json"]);
+    assert_eq!(unset.error_code(), "CONFIG_INVALID");
+    assert!(unset.stdout.contains("SIGN_IN_KEY"), "{}", unset.stdout);
+    let doctor = crosstive(&app, &["doctor", "--json"]);
+    finding(&doctor.data(), "config/invalid");
+}
+
+#[test]
+fn build_keeps_what_pod_install_added() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let project = "my-app/ios/MyApp.xcodeproj/project.pbxproj";
+    assert_eq!(build_all(&app, &[]).code, 0);
+    let installed = format!("{}// added by a tool\n", temp.read(project));
+    temp.write(project, &installed);
+    assert_eq!(build_all(&app, &["--check"]).code, 0);
+
+    // A setting that changes the project replaces it.
+    temp.write(
+        "my-app/crosstive.json",
+        "{ \"name\": \"MyApp\", \"ios\": { \"teamId\": \"ABCDE12345\" } }\n",
+    );
+    assert_eq!(build_all(&app, &["--check"]).code, 1);
+    assert_eq!(build_all(&app, &[]).code, 0);
+    let project = temp.read(project);
+    assert!(
+        project.contains("DEVELOPMENT_TEAM = ABCDE12345;") && !project.contains("added by a tool")
+    );
+}
+
+#[test]
+fn build_refuses_a_native_file_nothing_reads() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    for (path, part) in [
+        ("native/ios/Info.plist", "only `.swift` files"),
+        ("native/ios/AppDelegate.swift", "a file with that name"),
+        ("native/android/java/A.java", "only `AndroidManifest.xml`"),
+    ] {
+        temp.write(&format!("my-app/{path}"), "x\n");
+        let run = build_all(&app, &["--json"]);
+        assert_eq!(run.error_code(), "CONFIG_INVALID", "{path}");
+        assert!(run.stdout.contains(part), "{}", run.stdout);
+        fs::remove_dir_all(temp.path("my-app/native")).unwrap();
+    }
+    for (config, part) in [
+        (
+            r#"{ "name": "MyApp", "ios": { "infoPlist": { "CFBundleDisplayName": "x" } } }"#,
+            "cannot be replaced",
+        ),
+        (
+            r#"{ "name": "MyApp", "ios": { "infoPlist": { "UIApplicationSceneManifest": {} } } }"#,
+            "cannot be replaced",
+        ),
+        (
+            r#"{ "name": "MyApp", "ios": { "scheme": ["a"], "infoPlist": { "CFBundleURLTypes": [] } } }"#,
+            "keep one",
+        ),
+        (
+            r#"{ "name": "MyApp", "locales": { "ko": "package.json" } }"#,
+            "not a JSON object of texts",
+        ),
+    ] {
+        temp.write("my-app/crosstive.json", config);
+        let run = build_all(&app, &["--json"]);
+        assert_eq!(run.error_code(), "CONFIG_INVALID", "{config}");
+        assert!(run.stdout.contains(part), "{}", run.stdout);
+    }
+}
+
+#[test]
+fn build_reports_a_missing_or_unusable_image() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    temp.write(
+        "my-app/crosstive.json",
+        "{ \"name\": \"MyApp\", \"icon\": \"icon.png\" }\n",
+    );
+    let missing = build_all(&app, &["--json"]);
+    assert_eq!(missing.error_code(), "CONFIG_INVALID");
+    assert!(
+        missing
+            .stdout
+            .contains("`icon` names icon.png, which does not exist.")
+    );
+
+    write_png(&app, "icon.png", 1024, 512);
+    let oblong = build_all(&app, &["--json"]);
+    assert_eq!(oblong.error_code(), "CONFIG_INVALID");
+    assert!(
+        oblong
+            .stdout
+            .contains("square PNG at least 1024 pixels wide. Got 1024×512.")
+    );
+    // Nothing was written.
+    assert!(
+        !temp
+            .path("my-app/ios/MyApp/Images.xcassets/AppIcon.appiconset/AppIcon.png")
+            .exists()
+    );
+}
+
+#[test]
+fn build_renames_the_ios_project_with_the_app() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    temp.write("my-app/crosstive.json", "{ \"name\": \"Renamed\" }\n");
+    let run = build(&app, "ios", &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    assert_eq!(run.data()["platform"], "ios");
+    assert!(
+        temp.path("my-app/ios/Renamed.xcodeproj/project.pbxproj")
+            .is_file()
+    );
+    assert!(!temp.path("my-app/ios/MyApp.xcodeproj").exists());
+    assert!(!temp.path("my-app/ios/MyApp").exists());
+    // Android was not asked for: it still names the old app.
+    let android = build(&app, "android", &["--check", "--json"]);
+    assert_eq!(android.code, 1);
+    assert!(
+        temp.read("my-app/android/settings.gradle")
+            .contains("'MyApp'")
+    );
+}
+
+#[test]
+fn build_renames_a_project_whose_name_changed_only_in_case() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    // What Xcode and CocoaPods leave beside the project.
+    temp.write("my-app/ios/MyApp.xcodeproj/xcuserdata/state", "");
+    temp.write("my-app/ios/MyApp.xcworkspace/contents.xcworkspacedata", "");
+    let before = temp.files("my-app/ios").len() - 2;
+    temp.write("my-app/crosstive.json", "{ \"name\": \"Myapp\" }\n");
+    let run = build(&app, "ios", &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    let files = temp.files("my-app/ios");
+    assert_eq!(files.len(), before, "{files:?}");
+    assert!(files.contains(&"Myapp/Info.plist".to_owned()), "{files:?}");
+    assert!(
+        files.iter().all(|file| !file.contains("MyApp")),
+        "{files:?}"
+    );
+    let run = build(&app, "ios", &["--check"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+}
+
+#[test]
+fn build_leaves_files_outside_its_directory_alone() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    temp.write(
+        "my-app/ios/.crosstive-native.json",
+        "{ \"files\": [\"../App.tsx\"] }\n",
+    );
+    let run = build(&app, "ios", &[]);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert!(app.join("App.tsx").is_file());
+}
+
+#[test]
+fn build_escapes_names_the_platforms_read_as_syntax() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    temp.write(
+        "my-app/crosstive.json",
+        "{ \"name\": \"Shop\", \"displayName\": \"@Tom's\", \"android\": { \"package\": \"in.shop.app\" }, \"ios\": { \"files\": [\"PrivacyInfo.xcprivacy\"] } }\n",
+    );
+    temp.write("my-app/PrivacyInfo.xcprivacy", "<plist/>\n");
+    let run = build_all(&app, &[]);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert!(
+        temp.read("my-app/android/app/src/main/res/values/strings.xml")
+            .contains("\\@Tom\\'s<")
+    );
+    let activity = temp.read("my-app/android/app/src/main/java/in/shop/app/MainActivity.kt");
+    assert!(
+        activity.starts_with("package `in`.shop.app\n"),
+        "{activity}"
+    );
+    // Replaced, and still bundled once.
+    assert_eq!(
+        temp.read("my-app/ios/Shop/PrivacyInfo.xcprivacy"),
+        "<plist/>\n"
+    );
+    let project = temp.read("my-app/ios/Shop.xcodeproj/project.pbxproj");
+    assert_eq!(
+        project
+            .matches("isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A")
+            .count(),
+        1
+    );
+    assert_eq!(
+        project.matches("path = Shop/PrivacyInfo.xcprivacy").count(),
+        1
+    );
+}
+
+#[test]
+fn build_renders_apple_tv_only_on_react_native_tvos() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let refused = build(&app, "tvos", &["--json"]);
+    assert_eq!(refused.code, 1, "{}", refused.stdout);
+    assert!(refused.stdout.contains("react-native-tvos"));
+    assert!(!temp.path("my-app/tvos").exists());
+
+    let manifest_path = app.join("package.json");
+    let mut manifest: Value =
+        serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    manifest["dependencies"]["react-native"] = "npm:react-native-tvos@0.88.1-0".into();
+    fs::write(&manifest_path, pretty(&manifest)).unwrap();
+    let run = build(&app, "tvos", &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    assert_eq!(run.data()["platform"], "tvos");
+    // The iOS project, retargeted at Apple TV.
+    let project = temp.read("my-app/tvos/MyApp.xcodeproj/project.pbxproj");
+    assert!(project.contains("SDKROOT = appletvos;"));
+    assert!(project.contains("TARGETED_DEVICE_FAMILY = 3;"));
+    assert!(project.contains("TVOS_DEPLOYMENT_TARGET = 15.1;"));
+    assert!(!project.contains("iphoneos"));
+    assert!(temp.read("my-app/tvos/Podfile").contains("platform :tvos,"));
+    assert!(
+        temp.read("my-app/tvos/MyApp/LaunchScreen.storyboard")
+            .contains("targetRuntime=\"AppleTV\"")
+    );
+    // iOS is unchanged.
+    assert!(
+        temp.read("my-app/ios/MyApp.xcodeproj/project.pbxproj")
+            .contains("SDKROOT = iphoneos;")
+    );
+}
+
+#[test]
+fn build_drops_the_autolinking_cache_of_a_changed_android_project() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let cache = "my-app/android/build/generated/autolinking/autolinking.json";
+    temp.write(cache, "{}\n");
+
+    // Nothing changed: the cache still describes the project.
+    assert_eq!(build_all(&app, &["--json"]).code, 0);
+    assert!(temp.path(cache).is_file());
+
+    temp.write(
+        "my-app/crosstive.json",
+        "{ \"name\": \"MyApp\", \"android\": { \"package\": \"com.example.renamed\" } }\n",
+    );
+    assert_eq!(build_all(&app, &["--json"]).code, 0);
+    assert!(
+        !temp
+            .path("my-app/android/build/generated/autolinking")
+            .exists()
+    );
+}
+
+#[test]
+fn build_adds_what_the_installed_modules_require() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    install_module(&app, "host", "0.0.0");
+    let before = temp.read("my-app/ios/MyApp/Info.plist");
+
+    // The app has not said what iOS should show for the camera.
+    let run = build(&app, "ios", &["--json"]);
+    assert_eq!(run.code, 1);
+    assert_eq!(run.error_code(), "IOS_INFO_PLIST_KEY_MISSING");
+    assert!(
+        run.envelope()["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("NSCameraUsageDescription")
+    );
+    assert_eq!(temp.read("my-app/ios/MyApp/Info.plist"), before);
+    assert!(
+        !temp
+            .read("my-app/android/app/src/main/AndroidManifest.xml")
+            .contains("CAMERA")
+    );
+    // Android does not wait for text only iOS shows.
+    let android = build(&app, "android", &["--json"]);
+    assert_eq!(android.code, 0, "{}", android.stdout);
+    assert!(
+        temp.read("my-app/android/app/src/main/AndroidManifest.xml")
+            .contains("CAMERA")
+    );
+
+    let other = Temp::new();
+    let app = app_with_module(&other);
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    assert_eq!(run.data()["modules"], json!(["@crosstive/host"]));
+    golden(
+        "build/Info.plist",
+        &fs::read_to_string(app.join("ios/MyApp/Info.plist")).unwrap(),
+    );
+    golden(
+        "build/AndroidManifest.xml",
+        &fs::read_to_string(app.join("android/app/src/main/AndroidManifest.xml")).unwrap(),
+    );
+}
+
+#[test]
+fn build_clean_needs_yes() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    temp.write("my-app/ios/Pods/stale.txt", "old");
+    let run = build(&app, "ios", &["--clean", "--json"]);
+    assert_eq!(run.code, 3);
+    assert_eq!(run.error_code(), "CONFIRMATION_REQUIRED");
+    assert!(temp.path("my-app/ios/Pods/stale.txt").is_file());
+
+    let run = build(&app, "ios", &["--clean", "--yes"]);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert!(!temp.path("my-app/ios/Pods").exists());
+    assert!(temp.path("my-app/ios/Podfile").is_file());
+
+    let run = build(&app, "ios", &["--clean", "--check", "--yes", "--json"]);
+    assert_eq!(run.code, 2);
+}
+
+#[test]
+fn build_refuses_a_native_directory_it_did_not_create() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    fs::remove_file(app.join("android/.crosstive-native.json")).unwrap();
+    let before = temp.files("my-app/android");
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(run.code, 1);
+    assert_eq!(run.error_code(), "NATIVE_DIR_NOT_MANAGED");
+    assert_eq!(temp.files("my-app/android"), before);
+
+    let run = build(&app, "android", &["--clean", "--yes"]);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert!(app.join("android/.crosstive-native.json").is_file());
+}
+
+#[test]
+fn build_reports_a_missing_or_invalid_config() {
+    let temp = Temp::new();
+    temp.write("package.json", "{}");
+    let run = build(&temp.0, "android", &["--json"]);
+    assert_eq!(
+        (run.code, run.error_code().as_str()),
+        (1, "CONFIG_NOT_FOUND")
+    );
+
+    temp.write(
+        "crosstive.json",
+        "{\n  \"name\": \"App\",\n  \"plugins\": []\n}\n",
+    );
+    let run = build(&temp.0, "android", &["--json"]);
+    assert_eq!((run.code, run.error_code().as_str()), (1, "CONFIG_INVALID"));
+    let message = run.envelope()["error"]["message"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(
+        message.contains("crosstive.json:3: unknown field `plugins`"),
+        "{message}"
+    );
+
+    let app = create_app(&temp);
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(
+        (run.code, run.error_code().as_str()),
+        (1, "DEPENDENCIES_NOT_INSTALLED")
+    );
+}
+
+// add
+
+#[test]
+fn add_pins_official_modules_to_the_runtime_version() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    let manifest = || -> Value {
+        serde_json::from_str(&fs::read_to_string(app.join("package.json")).unwrap()).unwrap()
+    };
+    let before = manifest();
+
+    let run = crosstive(&app, &["add", "kv", "@crosstive/device", "kv", "--json"]);
+    let data = run.data();
+    assert_eq!(data["version"], "0.0.0");
+    assert_eq!(
+        data["changes"],
+        json!([
+            { "package": "@crosstive/device", "from": null, "to": "0.0.0" },
+            { "package": "@crosstive/kv", "from": null, "to": "0.0.0" },
+        ])
+    );
+    // The app builds with SwiftPM, so no pods wait to be installed.
+    // The next build installs them; no step in between is the developer's.
+    let next: Vec<&str> = data["next"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|step| step.as_str().unwrap())
+        .collect();
+    assert_eq!(next[0], "npm install");
+    // `create` wrote `web/`, so its bundle is out of date too.
+    assert_eq!(
+        next[next.len() - 2..],
+        ["npx crosstive run android", "npx crosstive build web"]
+    );
+    assert_eq!(
+        next.contains(&"npx crosstive run ios"),
+        cfg!(target_os = "macos")
+    );
+    assert_eq!(next.len(), 3 + usize::from(cfg!(target_os = "macos")));
+    let after = manifest();
+    assert_eq!(after["dependencies"]["@crosstive/kv"], "0.0.0");
+    assert_eq!(after["scripts"], before["scripts"]);
+    let names: Vec<_> = after["dependencies"].as_object().unwrap().keys().collect();
+    let mut sorted = names.clone();
+    sorted.sort();
+    assert_eq!(names, sorted, "dependencies stay in npm's order");
+
+    // A module at another version is moved to the runtime's; a rerun changes nothing.
+    let text = fs::read_to_string(app.join("package.json"))
+        .unwrap()
+        .replace(
+            "\"@crosstive/kv\": \"0.0.0\"",
+            "\"@crosstive/kv\": \"^1.0.0\"",
+        );
+    fs::write(app.join("package.json"), text).unwrap();
+    let data = crosstive(&app, &["add", "kv", "device", "--json"]).data();
+    assert_eq!(
+        data["changes"],
+        json!([{ "package": "@crosstive/kv", "from": "^1.0.0", "to": "0.0.0" }])
+    );
+    let run = crosstive(&app, &["add", "kv"]);
+    assert_eq!(
+        run.stdout,
+        "package.json already has these modules at 0.0.0.\n"
+    );
+
+    let run = crosstive(&app, &["add", "camera", "--json"]);
+    assert_eq!((run.code, run.error_code().as_str()), (1, "MODULE_UNKNOWN"));
+    let run = crosstive(&app, &["add", "--json"]);
+    assert_eq!((run.code, run.error_code().as_str()), (2, "INVALID_USAGE"));
+}
+
+#[test]
+fn add_keeps_line_ends_and_refuses_a_package_json_it_cannot_edit() {
+    let temp = Temp::new();
+    temp.write(
+        "package.json",
+        "{\r\n  \"dependencies\": {\r\n    \"crosstive\": \"0.0.0\"\r\n  }\r\n}\r\n",
+    );
+    temp.write("yarn.lock", "");
+    temp.write("app/package.json", "{}\n");
+    let run = crosstive(&temp.0, &["add", "kv", "--json"]);
+    // Without a crosstive.json, the app keeps its native projects by hand.
+    assert_eq!(
+        run.data()["next"],
+        json!(["yarn install", "npx crosstive doctor"])
+    );
+    let text = temp.read("package.json");
+    assert_eq!(text.matches('\n').count(), text.matches("\r\n").count());
+    // An app in a workspace has its lockfile above it.
+    let run = crosstive(&temp.path("app"), &["add", "kv", "--json"]);
+    assert_eq!(run.data()["next"][0], "yarn install");
+
+    for text in [
+        "[]",
+        "{ \"dependencies\": null }",
+        "{ \"dependencies\": [] }",
+    ] {
+        temp.write("package.json", text);
+        let run = crosstive(&temp.0, &["add", "kv", "--json"]);
+        assert_eq!((run.code, run.error_code().as_str()), (1, "IO_ERROR"));
+        assert_eq!(temp.read("package.json"), text);
+    }
+}
+
+// modules list
+
+#[test]
+fn modules_list_shows_installed_modules_and_their_requirements() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    install_module(&app, "echo", "0.0.0");
+    let run = crosstive(&app, &["modules", "list", "--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    golden("modules-list.json", &pretty(&run.data()));
+
+    let text = crosstive(&app, &["modules", "list"]).stdout;
+    golden("modules-list.txt", &text);
+
+    let empty = Temp::new();
+    empty.write("package.json", "{}");
+    assert_eq!(
+        crosstive(&empty.0, &["modules", "list"]).stdout,
+        "No Crosstive module is installed.\n"
+    );
+}
+
+// module new, generate
+
+#[test]
+fn module_new_scaffolds_a_module_that_generates() {
+    for kind in ["rust", "platform"] {
+        let temp = Temp::new();
+        let run = crosstive(
+            &temp.0,
+            &["module", "new", "secure-store", "--kind", kind, "--json"],
+        );
+        assert_eq!(run.code, 0, "{}", run.stdout);
+        let data = run.data();
+        assert_eq!(data["module"], "modules/secure-store");
+        let mut written: Vec<String> = serde_json::from_value(data["files"].clone()).unwrap();
+        written.sort();
+        assert_eq!(written, temp.files(""));
+        golden(
+            &format!("module-new/{kind}-files.txt"),
+            &(written.join("\n") + "\n"),
+        );
+        golden(
+            &format!("module-new/{kind}-package.json"),
+            &temp.read("modules/secure-store/package.json"),
+        );
+        assert_eq!(
+            temp.read("modules/secure-store/crosstive-module.json"),
+            "{\n  \"status\": \"spec\"\n}\n"
+        );
+        assert!(
+            temp.read("modules/secure-store/types/index.d.ts")
+                .contains("greet(name: string): string")
+        );
+
+        let check = crosstive(&temp.0, &["generate", "--check", "--json"]);
+        assert_eq!(check.code, 0, "{}", check.stdout);
+        assert_eq!(
+            check.data(),
+            json!({ "modules": ["modules/secure-store"], "changes": [] })
+        );
+
+        let again = crosstive(
+            &temp.0,
+            &["module", "new", "secure-store", "--kind", kind, "--json"],
+        );
+        assert_eq!(
+            (again.code, again.error_code().as_str()),
+            (1, "MODULE_EXISTS")
+        );
+    }
+}
+
+#[test]
+fn module_new_rejects_a_name_that_is_not_kebab_case() {
+    let temp = Temp::new();
+    let run = crosstive(
+        &temp.0,
+        &["module", "new", "SecureStore", "--kind", "rust", "--json"],
+    );
+    assert_eq!((run.code, run.error_code().as_str()), (2, "INVALID_USAGE"));
+    assert_eq!(temp.files(""), Vec::<String>::new());
+}
+
+#[test]
+fn module_new_writes_nothing_when_it_refuses() {
+    let temp = Temp::new();
+    temp.write("packages/conformance/suites/store.json", "{}\n");
+    let run = crosstive(
+        &temp.0,
+        &["module", "new", "store", "--kind", "rust", "--json"],
+    );
+    assert_eq!((run.code, run.error_code().as_str()), (1, "MODULE_EXISTS"));
+    let run = crosstive(
+        &temp.0,
+        &["module", "new", "string", "--kind", "rust", "--json"],
+    );
+    assert_eq!((run.code, run.error_code().as_str()), (2, "INVALID_USAGE"));
+    assert_eq!(temp.files(""), ["packages/conformance/suites/store.json"]);
+}
+
+#[test]
+fn build_rust_refuses_a_directory_without_modules() {
+    let temp = Temp::new();
+    let run = crosstive(&temp.0, &["build-rust", "--json"]);
+    assert_eq!((run.code, run.error_code().as_str()), (1, "NO_MODULES"));
+}
+
+#[test]
+fn build_rust_says_how_to_get_rustup() {
+    let temp = Temp::new();
+    let new = ["module", "new", "word-count", "--kind", "rust"];
+    assert_eq!(crosstive(&temp.0, &new).code, 0);
+    let run = crosstive(&temp.0, &["build-rust", "--json"]);
+    assert_eq!((run.code, run.error_code().as_str()), (1, "BUILD_FAILED"));
+    let message = run.envelope()["error"]["message"].to_string();
+    assert!(message.contains("rustup is not installed"), "{message}");
+    assert!(message.contains("https://rustup.rs"), "{message}");
+}
+
+#[test]
+fn generate_reports_and_repairs_drift() {
+    let temp = Temp::new();
+    assert_eq!(
+        crosstive(&temp.0, &["generate", "--json"]).error_code(),
+        "NO_MODULES"
+    );
+    crosstive(&temp.0, &["module", "new", "store", "--kind", "platform"]);
+
+    temp.write("modules/store/types/index.d.ts", "// edited by hand\n");
+    fs::remove_file(temp.path("modules/store/spec.ir.json")).unwrap();
+    temp.write("modules/store/generated/left-over.txt", "old");
+    let expected = json!([
+        { "path": "modules/store/spec.ir.json", "change": "created" },
+        { "path": "modules/store/types/index.d.ts", "change": "updated" },
+        { "path": "modules/store/generated/left-over.txt", "change": "removed" },
+    ]);
+    let check = crosstive(&temp.0, &["generate", "--check", "--json"]);
+    assert_eq!(check.code, 1);
+    assert_eq!(check.data()["changes"], expected);
+    assert!(temp.path("modules/store/generated/left-over.txt").is_file());
+
+    let text = crosstive(&temp.0, &["generate", "--check"]);
+    assert_eq!(text.code, 1);
+    assert!(
+        text.stdout
+            .contains("modules/store/types/index.d.ts is out of date.\n")
+    );
+
+    let fix = crosstive(&temp.0, &["generate", "--json"]);
+    assert_eq!(fix.code, 0);
+    assert_eq!(fix.data()["changes"], expected);
+    assert_eq!(crosstive(&temp.0, &["generate", "--check"]).code, 0);
+
+    temp.write(
+        "modules/store/spec/src/lib.rs",
+        "#[crosstive::module(name = \"store\", kind = \"platform\")]\npub trait Store {}\n",
+    );
+    let broken = crosstive(&temp.0, &["generate", "--json"]);
+    assert_eq!(
+        (broken.code, broken.error_code().as_str()),
+        (1, "SPEC_INVALID")
+    );
+    let message = broken.envelope()["error"]["message"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(
+        message.contains("modules/store/spec/src/lib.rs:1:"),
+        "{message}"
+    );
+}
+
+// doctor
+
+#[test]
+fn doctor_passes_a_fresh_app_and_lists_what_it_could_not_check() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    install_module(&app, "echo", "0.0.0");
+    for library in [
+        "rust/dist/CrosstiveEchoRust.xcframework/Info.plist",
+        "rust/dist/android/arm64-v8a/libcts_echo.a",
+        "rust/dist/android/armeabi-v7a/libcts_echo.a",
+        "rust/dist/android/x86/libcts_echo.a",
+        "rust/dist/android/x86_64/libcts_echo.a",
+    ] {
+        temp.write(
+            &format!("my-app/node_modules/@crosstive/echo/{library}"),
+            "",
+        );
+    }
+    assert_eq!(build_all(&app, &[]).code, 0);
+
+    let run = crosstive(&app, &["doctor", "--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    let data = run.data();
+    assert_eq!(data["findings"], json!([]));
+    assert_eq!(
+        (data["errorCount"].as_u64(), data["warningCount"].as_u64()),
+        (Some(0), Some(0))
+    );
+    let skipped: Vec<&str> = data["notCheckedLocally"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["id"].as_str().unwrap())
+        .collect();
+    // No tool is on PATH in this test, and no Android SDK is named.
+    for id in [
+        "env/node-version-unsupported",
+        "env/jdk-version-unsupported",
+        "env/ndk-not-installed",
+    ] {
+        assert!(skipped.contains(&id), "{id} is not in {skipped:?}");
+    }
+    let text = crosstive(&app, &["doctor"]);
+    assert!(
+        text.stdout.ends_with("0 errors, 0 warnings.\n"),
+        "{}",
+        text.stdout
+    );
+    assert!(text.stdout.contains("Not checked here:\n"));
+}
+
+#[test]
+fn doctor_fails_on_a_package_json_it_cannot_read() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    temp.write("my-app/package.json", "{");
+    let run = crosstive(&app, &["doctor", "--json"]);
+    assert_eq!((run.code, run.error_code().as_str()), (1, "IO_ERROR"));
+}
+
+#[test]
+fn doctor_finds_a_config_that_breaks_its_rules() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    temp.write(
+        "my-app/crosstive.json",
+        "{\n  \"name\": \"MyApp\",\n  \"android\": { \"pkg\": \"a.b\" }\n}\n",
+    );
+    let run = crosstive(&app, &["doctor", "--json"]);
+    assert_eq!(run.code, 1);
+    let data = run.data();
+    let found = finding(&data, "config/invalid");
+    assert_eq!(found["level"], "error");
+    assert_eq!(found["file"], "crosstive.json");
+    assert_eq!(found["line"], 3);
+}
+
+#[test]
+fn doctor_finds_native_projects_that_drifted_from_the_config() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    assert_eq!(build_all(&app, &[]).code, 0);
+    assert_eq!(crosstive(&app, &["doctor"]).code, 0);
+
+    // A hand edit to a file a build writes.
+    let manifest = "my-app/android/app/src/main/AndroidManifest.xml";
+    temp.write(
+        manifest,
+        &temp
+            .read(manifest)
+            .replace("android.permission.CAMERA", "android.permission.NFC"),
+    );
+    let run = crosstive(&app, &["doctor", "--json"]);
+    assert_eq!(run.code, 1);
+    let data = run.data();
+    let drift = finding(&data, "native/config-drift");
+    assert_eq!(drift["file"], "android/app/src/main/AndroidManifest.xml");
+    assert_eq!(
+        drift["fix"],
+        "Build the app again: `npx crosstive build android`."
+    );
+    // The module's permission is gone from the manifest too.
+    let permission = finding(&data, "modules/android-permission-missing");
+    assert!(
+        permission["message"]
+            .as_str()
+            .unwrap()
+            .contains("android.permission.CAMERA")
+    );
+    assert_eq!(data["errorCount"], 2);
+}
+
+#[test]
+fn doctor_warns_about_a_native_directory_crosstive_did_not_create() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    assert_eq!(build_all(&app, &[]).code, 0);
+    fs::remove_file(app.join("ios/.crosstive-native.json")).unwrap();
+    let run = crosstive(&app, &["doctor", "--json"]);
+    // A warning does not change the exit code.
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    let data = run.data();
+    assert_eq!(finding_ids(&data), ["native/directory-unmanaged"]);
+    assert_eq!(data["findings"][0]["level"], "warning");
+    assert_eq!(data["findings"][0]["file"], "ios/");
+    assert_eq!(data["warningCount"], 1);
+}
+
+#[test]
+fn doctor_finds_the_new_architecture_turned_off() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    assert_eq!(build_all(&app, &[]).code, 0);
+    let properties = "my-app/android/gradle.properties";
+    temp.write(
+        properties,
+        &temp
+            .read(properties)
+            .replace("newArchEnabled=true", "newArchEnabled=false"),
+    );
+    let plist = "my-app/ios/MyApp/Info.plist";
+    temp.write(
+        plist,
+        &temp.read(plist).replace(
+            "<key>RCTNewArchEnabled</key>\n\t<true/>",
+            "<key>RCTNewArchEnabled</key>\n\t<false/>",
+        ),
+    );
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    let found: Vec<&Value> = data["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["id"] == "rn/new-architecture-disabled")
+        .collect();
+    assert_eq!(found.len(), 2);
+    assert_eq!(found[0]["file"], "android/gradle.properties");
+    assert_eq!(found[0]["line"], 35);
+    assert_eq!(found[1]["file"], "ios/MyApp/Info.plist");
+    assert!(found[1]["line"].as_u64().unwrap() > 30);
+}
+
+#[test]
+fn doctor_finds_a_second_react_native_beside_react_native_tvos() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let fork = "npm:react-native-tvos@0.88.1-0";
+    let lists = "@react-native-tvos/virtualized-lists";
+    let manifest = json!({
+        "name": "react-native-tvos",
+        "version": "0.88.1-0",
+        "dependencies": { lists: "0.88.1-0" },
+    });
+    install(
+        &app,
+        "react-native",
+        fork,
+        &[("package.json", pretty(&manifest))],
+    );
+    install(&app, lists, "0.88.1-0", &[]);
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    assert!(!finding_ids(&data).contains(&"rn/react-native-duplicated"));
+
+    // npm, without an override, nests the fork's packages with React Native itself.
+    let nested = "my-app/node_modules/react-native/node_modules";
+    temp.write(
+        &format!("{nested}/{lists}/package.json"),
+        "{ \"name\": \"@react-native-tvos/virtualized-lists\" }\n",
+    );
+    temp.write(
+        &format!("{nested}/react-native/package.json"),
+        "{ \"name\": \"react-native\", \"version\": \"0.88.1\" }\n",
+    );
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    let found = finding(&data, "rn/react-native-duplicated");
+    assert_eq!(found["file"], "package.json");
+    assert!(found["fix"].as_str().unwrap().contains(fork));
+}
+
+#[test]
+fn doctor_finds_what_a_module_requires_and_the_app_lacks() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    install_module(&app, "host", "0.0.0");
+    // A build writes the project: the text belongs in crosstive.json.
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    let key = finding(&data, "modules/ios-info-plist-key-missing");
+    assert_eq!(key["file"], "crosstive.json");
+    assert!(
+        key["message"]
+            .as_str()
+            .unwrap()
+            .contains("NSCameraUsageDescription")
+    );
+    // A build refuses to run until the key is set, so the fix says so.
+    let permission = finding(&data, "modules/android-permission-missing");
+    assert_eq!(
+        permission["fix"],
+        "Build the app again once the `ios.infoPlist` keys above are set."
+    );
+
+    // An app that maintains its native projects by hand: the plist itself.
+    fs::remove_file(app.join("crosstive.json")).unwrap();
+    let run = crosstive(&app, &["doctor", "--json"]);
+    assert_eq!(run.code, 1);
+    let data = run.data();
+    assert_eq!(
+        finding(&data, "modules/ios-info-plist-key-missing")["file"],
+        "ios/MyApp/Info.plist"
+    );
+    assert!(
+        finding(&data, "modules/android-permission-missing")["fix"]
+            .as_str()
+            .unwrap()
+            .starts_with("Add `<uses-permission android:name=\"android.permission.CAMERA\" />`")
+    );
+
+    // A module that declares the permission in its own manifest needs nothing.
+    temp.write(
+        "my-app/node_modules/@crosstive/host/android/AndroidManifest.xml",
+        "<manifest><uses-permission android:name=\"android.permission.CAMERA\" /></manifest>",
+    );
+    let plist = "my-app/ios/MyApp/Info.plist";
+    temp.write(
+        plist,
+        &temp.read(plist).replace(
+            "<dict>\n",
+            "<dict>\n\t<key>NSCameraUsageDescription</key>\n\t<string>Scans.</string>\n",
+        ),
+    );
+    let run = crosstive(&app, &["doctor", "--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    assert_eq!(run.data()["findings"], json!([]));
+}
+
+#[test]
+fn doctor_finds_a_runtime_that_is_missing_or_the_wrong_version() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    assert_eq!(build_all(&app, &[]).code, 0);
+    install_module(&app, "host", "^1.4.0");
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    let mismatch = finding(&data, "modules/runtime-version-mismatch");
+    assert_eq!(mismatch["expected"], "^1.4.0");
+    assert_eq!(mismatch["actual"], "0.0.0");
+    assert_eq!(mismatch["file"], "package.json");
+
+    install(&app, "crosstive", "1.9.3", &[]);
+    assert_eq!(
+        crosstive(&app, &["doctor", "--json"]).data()["findings"],
+        json!([])
+    );
+
+    let manifest_path = app.join("package.json");
+    let mut manifest: Value =
+        serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    manifest["dependencies"]
+        .as_object_mut()
+        .unwrap()
+        .remove("crosstive");
+    fs::write(&manifest_path, pretty(&manifest)).unwrap();
+    let run = crosstive(&app, &["doctor", "--json"]);
+    assert_eq!(run.code, 1);
+    assert_eq!(finding_ids(&run.data()), ["modules/runtime-missing"]);
+}
+
+#[test]
+fn doctor_finds_a_rust_module_without_its_prebuilt_libraries() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    install_module(&app, "echo", "0.0.0");
+    let properties = "my-app/android/gradle.properties";
+    temp.write(
+        properties,
+        &temp.read(properties).replace(
+            "reactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64",
+            "reactNativeArchitectures=arm64-v8a",
+        ),
+    );
+    assert_eq!(build_all(&app, &["--check"]).code, 1);
+    temp.write(
+        "my-app/node_modules/@crosstive/echo/rust/dist/android/arm64-v8a/libcts_echo.a",
+        "",
+    );
+    let run = crosstive(&app, &["doctor", "--json"]);
+    assert_eq!(run.code, 1);
+    let data = run.data();
+    let missing: Vec<&str> = data["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["id"] == "modules/prebuilt-library-missing")
+        .map(|finding| finding["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        missing,
+        ["node_modules/@crosstive/echo/rust/dist/CrosstiveEchoRust.xcframework"]
+    );
+}
+
+#[test]
+fn doctor_skips_module_checks_until_dependencies_are_installed() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    let run = crosstive(&app, &["doctor", "--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    let data = run.data();
+    assert_eq!(data["findings"], json!([]));
+    let skipped = data["notCheckedLocally"].as_array().unwrap();
+    assert!(skipped.iter().any(|entry| {
+        entry["id"] == "modules/runtime-missing"
+            && entry["reason"]
+                .as_str()
+                .unwrap()
+                .contains("not in node_modules")
+    }));
+    assert!(
+        skipped
+            .iter()
+            .any(|entry| entry["id"] == "native/config-drift")
+    );
+}
+
+#[test]
+fn doctor_checks_the_specs_of_a_module_repository() {
+    let temp = Temp::new();
+    crosstive(&temp.0, &["module", "new", "store", "--kind", "rust"]);
+    assert_eq!(
+        crosstive(&temp.0, &["doctor", "--json"]).data()["findings"],
+        json!([])
+    );
+
+    temp.write("modules/store/src/index.ts", "// edited by hand\n");
+    let run = crosstive(&temp.0, &["doctor", "--json"]);
+    assert_eq!(run.code, 1);
+    let data = run.data();
+    let drift = finding(&data, "generate/drift");
+    assert_eq!(drift["file"], "modules/store/src/index.ts");
+
+    temp.write(
+        "modules/store/spec/src/lib.rs",
+        "/// Stores things.\n#[crosstive::module(name = \"Store\", kind = \"rust\")]\npub trait Store {\n    fn undocumented(&self);\n}\n",
+    );
+    let run = crosstive(&temp.0, &["doctor", "--json"]);
+    assert_eq!(run.code, 1);
+    let data = run.data();
+    let invalid = finding(&data, "generate/spec-invalid");
+    assert_eq!(invalid["file"], "modules/store/spec/src/lib.rs");
+    assert_eq!(invalid["line"], 4);
+
+    let empty = Temp::new();
+    let run = crosstive(&empty.0, &["doctor", "--json"]);
+    assert_eq!((run.code, run.error_code().as_str()), (1, "NO_PROJECT"));
+}
+
+/// Stand-ins for the tools `doctor` asks for their version.
+#[cfg(unix)]
+fn fake_tools(temp: &Temp, tools: &[(&str, &str)]) -> String {
+    use std::os::unix::fs::PermissionsExt;
+    for (name, script) in tools {
+        let relative = format!("bin/{name}");
+        temp.write(&relative, &format!("#!/bin/sh\n{script}\n"));
+        fs::set_permissions(temp.path(&relative), fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    temp.path("bin").to_string_lossy().into_owned()
+}
+
+/// `run` and `build` leave no step to the developer: the native project, the
+/// native libraries, then the compiler, in that order.
+#[cfg(unix)]
+#[test]
+fn run_and_build_update_the_project_then_resolve_libraries_and_compile() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let log = temp.path("steps.log");
+    let record = format!(
+        "echo \"$(basename \"$0\") $(basename \"$PWD\"): $*\" >> {}",
+        log.display()
+    );
+    let tools = fake_tools(
+        &temp,
+        &[("node", &record), ("pod", &record), ("xcodebuild", &record)],
+    );
+    let path = format!("{tools}:{}", std::env::var("PATH").unwrap());
+    let steps = || {
+        let text = fs::read_to_string(&log).unwrap_or_default();
+        let _ = fs::remove_file(&log);
+        text.lines()
+            // The path to React Native's CLI differs on every machine.
+            .map(|line| line.replace(&*app.canonicalize().unwrap().to_string_lossy(), "<app>"))
+            .collect::<Vec<_>>()
+    };
+
+    // SwiftPM: the project `create` wrote already links React Native's packages.
+    let project = temp.read("my-app/ios/MyApp.xcodeproj/project.pbxproj");
+    assert!(project.contains("XCLocalSwiftPackageReference") && !project.contains("Pods"));
+    assert!(!temp.read("my-app/ios/Podfile").contains("use_react_native"));
+    temp.write(
+        "my-app/crosstive.json",
+        "{ \"name\": \"MyApp\", \"version\": \"2.0.0\" }\n",
+    );
+    let run = crosstive_with(
+        &app,
+        &["run", "ios", "--json", "--device", "My iPhone"],
+        &[("PATH", &path)],
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert!(!run.data()["changes"].as_array().unwrap().is_empty());
+    assert_eq!(
+        steps(),
+        [
+            "node my-app: <app>/node_modules/react-native/cli.js spm",
+            "node my-app: <app>/node_modules/react-native/cli.js run-ios --device My iPhone",
+        ]
+    );
+    assert!(
+        temp.read("my-app/ios/MyApp.xcodeproj/project.pbxproj")
+            .contains("MARKETING_VERSION = 2.0.0;")
+    );
+
+    // Android has no library step.
+    assert_eq!(
+        crosstive_with(&app, &["run", "android"], &[("PATH", &path)]).code,
+        0
+    );
+    assert_eq!(
+        steps(),
+        ["node my-app: <app>/node_modules/react-native/cli.js run-android"]
+    );
+
+    // CocoaPods: `pod install` runs when the Podfile is new, and not again.
+    temp.write(
+        "my-app/crosstive.json",
+        "{ \"name\": \"MyApp\", \"ios\": { \"packageManager\": \"cocoapods\" } }\n",
+    );
+    assert_eq!(
+        crosstive_with(&app, &["run", "ios"], &[("PATH", &path)]).code,
+        0
+    );
+    assert_eq!(steps()[0], "pod ios: install");
+    assert!(temp.read("my-app/ios/Podfile").contains("use_react_native"));
+    temp.write("my-app/ios/Podfile.lock", "PODS:\n");
+    temp.write("my-app/ios/Pods/Manifest.lock", "PODS:\n");
+    assert_eq!(
+        crosstive_with(&app, &["run", "ios"], &[("PATH", &path)]).code,
+        0
+    );
+    assert_eq!(
+        steps(),
+        ["node my-app: <app>/node_modules/react-native/cli.js run-ios"]
+    );
+
+    // `build` compiles with the platform's tool and passes its arguments on.
+    let build = |arguments: &[&str]| {
+        let run = crosstive_with(&app, arguments, &[("PATH", &path)]);
+        assert_eq!(run.code, 0, "{}", run.stderr);
+        run
+    };
+    build(&["build", "android", "--mode", "release"]);
+    assert_eq!(
+        steps(),
+        ["node my-app: <app>/node_modules/react-native/cli.js build-android --mode release"]
+    );
+    let web = build(&["build", "web"]);
+    assert_eq!(web.stdout, "web/: up to date.\n");
+    assert_eq!(
+        steps(),
+        [
+            "node my-app: <app>/node_modules/react-native/cli.js bundle --platform web --dev false --config web/metro.config.js --entry-file web/index.js --bundle-output web/dist/index.bundle.js --assets-dest web/dist"
+        ]
+    );
+    assert_eq!(
+        temp.read("my-app/web/dist/index.html"),
+        temp.read("my-app/web/index.html")
+    );
+    // Rendered pages: a second bundle for the server, then the router's script.
+    temp.write(
+        "my-app/crosstive.json",
+        "{ \"name\": \"MyApp\", \"web\": { \"output\": \"static\" } }\n",
+    );
+    temp.write("my-app/web/dist/gone.html", "");
+    build(&["build", "web", "--", "--minify", "false"]);
+    let web = steps();
+    assert!(web[0].ends_with("--assets-dest web/dist --minify false"));
+    assert!(web[1].ends_with(
+        "--entry-file web/server.js --bundle-output web/server.bundle.js --minify false"
+    ));
+    assert!(web[2].ends_with("/bin/render-web.mjs web static"));
+    assert!(!app.join("web/dist/gone.html").exists());
+    temp.write("my-app/crosstive.json", "{ \"name\": \"MyApp\" }\n");
+    let ios = build(&["build", "ios", "--json", "--mode", "Release"]);
+    assert_eq!(ios.data()["platform"], "ios");
+    assert_eq!(
+        steps(),
+        [
+            "node my-app: <app>/node_modules/react-native/cli.js spm",
+            "node my-app: <app>/node_modules/react-native/cli.js build-ios --mode Release",
+        ]
+    );
+    // `--no-compile` stops when Xcode could build; `--check` starts no tool.
+    build(&["build", "ios", "--no-compile"]);
+    assert_eq!(
+        steps(),
+        ["node my-app: <app>/node_modules/react-native/cli.js spm"]
+    );
+    build(&["build", "ios", "--check"]);
+    assert_eq!(steps(), Vec::<String>::new());
+
+    // Apple TV: CocoaPods, then Xcode's own tool on the workspace.
+    let manifest_path = app.join("package.json");
+    let mut manifest: Value =
+        serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    manifest["dependencies"]["react-native"] = "npm:react-native-tvos@0.88.1-0".into();
+    fs::write(&manifest_path, pretty(&manifest)).unwrap();
+    build(&["build", "tvos"]);
+    assert_eq!(
+        steps(),
+        [
+            "pod tvos: install",
+            "xcodebuild my-app: -workspace tvos/MyApp.xcworkspace -scheme MyApp -sdk appletvsimulator",
+        ]
+    );
+    build(&["build", "tvos", "--", "-configuration", "Release"]);
+    assert_eq!(
+        steps()[1],
+        "xcodebuild my-app: -workspace tvos/MyApp.xcworkspace -scheme MyApp -configuration Release"
+    );
+    manifest["dependencies"]["react-native"] = "0.88.1".into();
+    fs::write(&manifest_path, pretty(&manifest)).unwrap();
+
+    // A step that fails stops the rest.
+    let failing = fake_tools(&temp, &[("node", "exit 7")]);
+    let stopped = crosstive_with(&app, &["run", "ios", "--json"], &[("PATH", &failing)]);
+    assert_eq!(
+        (stopped.code, &*stopped.error_code()),
+        (1, "COMMAND_FAILED")
+    );
+    let usage = crosstive(&app, &["run", "web", "--json"]);
+    assert_eq!((usage.code, &*usage.error_code()), (2, "INVALID_USAGE"));
+}
+
+/// Podfile settings mean nothing to SwiftPM, so they are refused instead of ignored.
+#[test]
+fn build_refuses_podfile_settings_without_cocoapods() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    temp.write(
+        "my-app/crosstive.json",
+        "{ \"name\": \"MyApp\", \"ios\": { \"useFrameworks\": \"static\" } }\n",
+    );
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(run.error_code(), "CONFIG_INVALID");
+    assert!(run.stdout.contains("ios.packageManager"), "{}", run.stdout);
+}
+
+#[cfg(unix)]
+#[test]
+fn doctor_compares_tools_with_what_react_native_requires() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    // An app that builds with SwiftPM needs no CocoaPods.
+    assert_eq!(build_all(&app, &[]).code, 0);
+    let swiftpm = crosstive(&app, &["doctor", "--json"]).stdout;
+    assert!(swiftpm.contains("the app builds with SwiftPM"), "{swiftpm}");
+    let mut config: Value =
+        serde_json::from_str(&fs::read_to_string(app.join("crosstive.json")).unwrap()).unwrap();
+    config["ios"]["packageManager"] = "cocoapods".into();
+    fs::write(app.join("crosstive.json"), pretty(&config)).unwrap();
+    assert_eq!(build_all(&app, &[]).code, 0);
+    install(
+        &app,
+        "react-native",
+        "0.88.1",
+        &[
+            (
+                "package.json",
+                r#"{ "name": "react-native", "version": "0.88.1", "engines": { "node": "^22.13.0 || ^24.3.0 || >= 26.0.0" } }"#.into(),
+            ),
+            (
+                "scripts/cocoapods/helpers.rb",
+                "def self.min_xcode_version_supported\n    return '16.1'\nend\n".into(),
+            ),
+        ],
+    );
+    install(
+        &app,
+        "@react-native/gradle-plugin",
+        "0.88.1",
+        &[(
+            "react-native-gradle-plugin/src/main/kotlin/com/facebook/react/utils/JdkConfiguratorUtils.kt",
+            "project.kotlinExtension.jvmToolchain(17)\n".into(),
+        )],
+    );
+    fs::create_dir_all(temp.path("sdk")).unwrap();
+    let sdk = temp.path("sdk").to_string_lossy().into_owned();
+
+    let old = fake_tools(
+        &temp,
+        &[
+            ("node", "echo v20.19.0"),
+            ("java", "echo 'openjdk version \"11.0.24\" 2024-07-16' >&2"),
+            (
+                "xcodebuild",
+                "echo 'Xcode 15.4'; echo 'Build version 15F31d'",
+            ),
+            ("pod", "echo 1.15.0"),
+        ],
+    );
+    let run = crosstive_with(
+        &app,
+        &["doctor", "--json"],
+        &[("PATH", &old), ("ANDROID_HOME", &sdk)],
+    );
+    assert_eq!(run.code, 1);
+    let data = run.data();
+    let node = finding(&data, "env/node-version-unsupported");
+    assert_eq!(node["expected"], "^22.13.0 || ^24.3.0 || >= 26.0.0");
+    assert_eq!(node["actual"], "20.19.0");
+    assert_eq!(
+        finding(&data, "env/jdk-version-unsupported")["actual"],
+        "11"
+    );
+    let ndk = finding(&data, "env/ndk-not-installed");
+    assert_eq!(ndk["level"], "warning");
+    assert_eq!(ndk["file"], "android/build.gradle");
+    let mut expected = vec![
+        "env/node-version-unsupported",
+        "env/jdk-version-unsupported",
+        "env/ndk-not-installed",
+    ];
+    if cfg!(target_os = "macos") {
+        assert_eq!(
+            finding(&data, "env/xcode-version-unsupported")["expected"],
+            ">=16.1.0"
+        );
+        assert_eq!(
+            finding(&data, "env/cocoapods-version-unsupported")["actual"],
+            "1.15.0"
+        );
+        expected.splice(1..1, ["env/xcode-version-unsupported"]);
+        expected.insert(3, "env/cocoapods-version-unsupported");
+    }
+    assert_eq!(finding_ids(&data), expected);
+
+    let ndk_version = temp
+        .read("my-app/android/build.gradle")
+        .split("ndkVersion = \"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap()
+        .to_owned();
+    fs::create_dir_all(temp.path("sdk/ndk").join(ndk_version)).unwrap();
+    let current = fake_tools(
+        &temp,
+        &[
+            ("node", "echo v24.3.0"),
+            ("java", "echo 'openjdk version \"17.0.12\" 2024-07-16' >&2"),
+            ("xcodebuild", "echo 'Xcode 16.1'"),
+            ("pod", "echo 1.16.2"),
+        ],
+    );
+    let run = crosstive_with(
+        &app,
+        &["doctor", "--json"],
+        &[("PATH", &current), ("ANDROID_HOME", &sdk)],
+    );
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    let data = run.data();
+    assert_eq!(data["findings"], json!([]));
+    if cfg!(target_os = "macos") {
+        assert_eq!(data["notCheckedLocally"], json!([]));
+    }
+}
+
+// init, schema, usage
+
+#[test]
+fn init_prints_a_brief_and_writes_nothing() {
+    let temp = Temp::new();
+    for role in ["app", "module-author"] {
+        let run = crosstive(&temp.0, &["init", "--role", role]);
+        assert_eq!(run.code, 0);
+        assert!(run.stdout.starts_with("# Crosstive brief: "), "{role}");
+        let data = crosstive(&temp.0, &["init", "--role", role, "--json"]).data();
+        assert_eq!(data["role"], role);
+        assert_eq!(data["brief"], run.stdout);
+    }
+    let run = crosstive(&temp.0, &["init", "--role", "designer", "--json"]);
+    assert_eq!((run.code, run.error_code().as_str()), (2, "INVALID_USAGE"));
+    assert_eq!(crosstive(&temp.0, &["init", "--json"]).code, 2);
+    assert_eq!(temp.files(""), Vec::<String>::new());
+}
+
+#[test]
+fn schema_describes_every_command_and_the_config() {
+    let temp = Temp::new();
+    let run = crosstive(&temp.0, &["schema", "--json"]);
+    assert_eq!(run.code, 0);
+    golden("schema.json", &pretty(&run.data()));
+
+    let all = run.data();
+    let create = crosstive(&temp.0, &["schema", "create", "--json"]).data();
+    assert_eq!(create, all["commands"]["create"]);
+    let list = crosstive(&temp.0, &["schema", "modules", "list", "--json"]).data();
+    assert_eq!(list, all["commands"]["modules list"]);
+    let config = crosstive(&temp.0, &["schema", "config", "--json"]).data();
+    assert_eq!(config, all["config"]);
+    assert_eq!(config["required"], json!(["name"]));
+
+    let text = crosstive(&temp.0, &["schema", "build"]);
+    assert!(
+        text.stdout
+            .starts_with("Usage: crosstive build <platform> [arguments]... [flags]\n"),
+        "{}",
+        text.stdout
+    );
+    let run = crosstive(&temp.0, &["schema", "modules", "--json"]);
+    assert_eq!((run.code, run.error_code().as_str()), (2, "INVALID_USAGE"));
+    assert_eq!(temp.files(""), Vec::<String>::new());
+}
+
+#[test]
+fn invalid_usage_exits_2_and_stays_one_json_object() {
+    let temp = Temp::new();
+    for arguments in [
+        &["frobnicate", "--json"][..],
+        &["build", "windows", "--json"],
+        &["create", "--json"],
+        &["doctor", "--fix", "--json"],
+        &["build-rust", "--android-abi", "mips", "--json"],
+    ] {
+        let run = crosstive(&temp.0, arguments);
+        assert_eq!(run.code, 2, "{arguments:?}");
+        assert_eq!(run.error_code(), "INVALID_USAGE", "{arguments:?}");
+        assert_eq!(run.stderr, "", "{arguments:?}");
+    }
+    let run = crosstive(&temp.0, &["frobnicate"]);
+    assert_eq!(run.code, 2);
+    assert_eq!(run.stdout, "");
+    assert!(run.stderr.starts_with("Unknown command `frobnicate`."));
+
+    let help = crosstive(&temp.0, &["--help"]);
+    assert_eq!(help.code, 0);
+    assert!(
+        help.stdout
+            .starts_with("Usage: crosstive <command> [flags]")
+    );
+    let version = crosstive(&temp.0, &["--version"]);
+    assert_eq!(
+        version.stdout,
+        format!("crosstive {}\n", env!("CARGO_PKG_VERSION"))
+    );
+}
+
+// README
+
+/// The README is where people look these up; it lists every one.
+#[test]
+fn the_readme_lists_every_command_code_and_finding() {
+    let readme =
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md")).unwrap();
+    let temp = Temp::new();
+    let schema = crosstive(&temp.0, &["schema", "--json"]).data();
+    for command in schema["commands"].as_object().unwrap().keys() {
+        assert!(
+            readme.contains(&format!("### `crosstive {command}")),
+            "command {command}"
+        );
+    }
+    for (table, key) in [("errorCodes", "code"), ("findings", "id")] {
+        for entry in schema[table].as_array().unwrap() {
+            let name = entry[key].as_str().unwrap();
+            assert!(readme.contains(&format!("| `{name}`")), "{table} {name}");
+        }
+    }
+    for entry in schema["exitCodes"].as_array().unwrap() {
+        assert!(
+            readme.contains(&format!("| `{}`", entry["code"])),
+            "exit code {}",
+            entry["code"]
+        );
+    }
+}

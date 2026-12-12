@@ -1,0 +1,81 @@
+{
+  "module": "Kv",
+  "cases": [
+    {
+      "name": "get returns null for a missing key",
+      "steps": [
+        { "call": "clear" },
+        { "call": "get", "args": ["missing"], "returns": null }
+      ]
+    },
+    {
+      "name": "set stores a value and replaces it",
+      "steps": [
+        { "call": "clear" },
+        { "call": "set", "args": ["name", "one"] },
+        { "call": "get", "args": ["name"], "returns": "one" },
+        { "call": "set", "args": ["name", "둘 2️⃣"] },
+        { "call": "get", "args": ["name"], "returns": "둘 2️⃣" }
+      ]
+    },
+    {
+      "name": "an empty key and an empty value are stored",
+      "steps": [
+        { "call": "clear" },
+        { "call": "set", "args": ["", ""] },
+        { "call": "get", "args": [""], "returns": "" },
+        { "call": "keys", "returns": [""] }
+      ]
+    },
+    {
+      "name": "remove reports whether a value was removed",
+      "steps": [
+        { "call": "clear" },
+        { "call": "set", "args": ["a", "1"] },
+        { "call": "remove", "args": ["a"], "returns": true },
+        { "call": "remove", "args": ["a"], "returns": false },
+        { "call": "get", "args": ["a"], "returns": null }
+      ]
+    },
+    {
+      "name": "keys lists every stored key",
+      "steps": [
+        { "call": "clear" },
+        { "call": "keys", "returns": [] },
+        { "call": "set", "args": ["a", "1"] },
+        { "call": "set", "args": ["b", "2"] },
+        { "call": "set", "args": ["c", "3"] },
+        { "call": "remove", "args": ["b"] },
+        { "call": "keys", "returns": { "$unordered": ["a", "c"] } }
+      ]
+    },
+    {
+      "name": "clear removes every key",
+      "steps": [
+        { "call": "set", "args": ["a", "1"] },
+        { "call": "clear" },
+        { "call": "keys", "returns": [] },
+        { "call": "get", "args": ["a"], "returns": null }
+      ]
+    },
+    {
+      "name": "compact keeps the values and reports the live keys",
+      "steps": [
+        { "call": "clear" },
+        { "call": "set", "args": ["a", "1"] },
+        { "call": "set", "args": ["a", "2"] },
+        { "call": "set", "args": ["b", "3"] },
+        { "call": "remove", "args": ["b"] },
+        {
+          "call": "compact",
+          "returns": { "freedBytes": { "$type": "bigint" }, "liveKeys": 1 }
+        },
+        { "call": "get", "args": ["a"], "returns": "2" },
+        {
+          "call": "compact",
+          "returns": { "freedBytes": { "$bigint": "0" }, "liveKeys": 1 }
+        }
+      ]
+    }
+  ]
+}

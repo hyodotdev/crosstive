@@ -1,0 +1,58 @@
+{
+  "name": "crosstive",
+  "version": "0.0.3",
+  "description": "Build React Native apps for iOS, Android, Apple TV, and the web: one command, one config file, and native modules specified in Rust.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "packages/core"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "framework",
+    "native-modules",
+    "rust",
+    "ios",
+    "android",
+    "tvos",
+    "web",
+    "cli"
+  ],
+  "main": "src/index",
+  "types": "src/index.ts",
+  "bin": {
+    "crosstive": "bin/crosstive.js"
+  },
+  "files": [
+    "src",
+    "cpp",
+    "bin/crosstive.js",
+    "bin/check-native-project.js",
+    "ios/Sources",
+    "android/build.gradle",
+    "android/consumer-rules.pro",
+    "android/src/main",
+    "CrosstiveRuntime.podspec",
+    "/Package.swift"
+  ],
+  "optionalDependencies": {
+    "@crosstive/cli-darwin-arm64": "0.0.3",
+    "@crosstive/cli-darwin-x64": "0.0.3",
+    "@crosstive/cli-linux-x64": "0.0.3",
+    "@crosstive/cli-linux-arm64": "0.0.3",
+    "@crosstive/cli-win32-x64": "0.0.3"
+  },
+  "peerDependencies": {
+    "react-native": ">=0.88.0"
+  },
+  "peerDependenciesMeta": {
+    "react-native": {
+      "optional": true
+    }
+  }
+}

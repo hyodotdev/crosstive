@@ -1,0 +1,52 @@
+{
+  "module": "TrackingTransparency",
+  "cases": [
+    {
+      "name": "status returns the answer so far",
+      "platforms": ["ios", "tvos"],
+      "steps": [
+        {
+          "call": "status",
+          "returns": {
+            "$oneOf": ["undetermined", "granted", "denied"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "request returns the user's answer",
+      "platforms": ["ios", "tvos"],
+      "needs": ["tracking-answer"],
+      "steps": [
+        {
+          "call": "request",
+          "returns": {
+            "$oneOf": ["granted", "denied"]
+          }
+        },
+        {
+          "call": "status",
+          "returns": {
+            "$oneOf": ["granted", "denied"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "there is no answer and no question elsewhere",
+      "platforms": ["android", "web"],
+      "steps": [
+        {
+          "call": "status",
+          "returns": null
+        },
+        {
+          "call": "request",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

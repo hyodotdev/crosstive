@@ -1,0 +1,9 @@
+        release {
+            def storeFilePath = System.getenv("__STORE_FILE__")
+            if (storeFilePath) {
+                storeFile rootProject.file("..").toPath().resolve(storeFilePath).toFile()
+                storePassword System.getenv("__STORE_PASSWORD__")
+                keyAlias System.getenv("__KEY_ALIAS__")
+                keyPassword System.getenv("__KEY_PASSWORD__")
+            }
+        }

@@ -1,0 +1,17 @@
+{
+  "name": "@crosstive/conformance",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Behavioral conformance suite for Crosstive modules.",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

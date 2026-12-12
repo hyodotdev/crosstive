@@ -1,0 +1,231 @@
+{
+  "module": "Device",
+  "cases": [
+    {
+      "name": "model returns the hardware model",
+      "steps": [
+        {
+          "call": "model",
+          "returns": {
+            "$type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "system names iOS or iPadOS and its version",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "system",
+          "returns": {
+            "name": {
+              "$oneOf": ["iOS", "iPadOS"]
+            },
+            "version": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "system names tvOS and its version",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "system",
+          "returns": {
+            "name": "tvOS",
+            "version": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "system names Android and its version",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "system",
+          "returns": {
+            "name": "Android",
+            "version": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "system names the web and the browser",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "system",
+          "returns": {
+            "name": "Web",
+            "version": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "idfvIOS returns the vendor identifier or null",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "idfvIOS",
+          "returns": {
+            "$oneOf": [
+              null,
+              {
+                "$type": "string"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "idfvIOS returns null outside iOS",
+      "platforms": ["tvos", "android", "web"],
+      "steps": [
+        {
+          "call": "idfvIOS",
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "sdkIntAndroid returns the API level",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "sdkIntAndroid",
+          "returns": {
+            "$type": "number"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sdkIntAndroid returns null outside Android",
+      "platforms": ["ios", "tvos", "web"],
+      "steps": [
+        {
+          "call": "sdkIntAndroid",
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "battery returns the level and the charging state",
+      "steps": [
+        {
+          "call": "battery",
+          "returns": {
+            "level": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "number"
+                }
+              ]
+            },
+            "charging": {
+              "$type": "boolean"
+            }
+          }
+        }
+      ],
+      "platforms": ["ios", "android", "web"]
+    },
+    {
+      "name": "battery has no level on tvOS",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "battery",
+          "returns": {
+            "level": null,
+            "charging": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "batteryChanged emits when the battery level changes",
+      "needs": ["battery-changes"],
+      "steps": [
+        {
+          "event": "batteryChanged",
+          "within": 15000,
+          "emits": {
+            "level": {
+              "$type": "number"
+            },
+            "charging": {
+              "$type": "boolean"
+            }
+          }
+        }
+      ],
+      "platforms": ["ios", "android", "web"]
+    },
+    {
+      "name": "authenticate returns true when the biometric matches",
+      "platforms": ["ios", "android"],
+      "needs": ["biometric-match"],
+      "steps": [
+        {
+          "call": "authenticate",
+          "args": ["Conformance check"],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "authenticate reports that no biometric is enrolled",
+      "platforms": ["ios", "android"],
+      "needs": ["biometric-none-enrolled"],
+      "steps": [
+        {
+          "call": "authenticate",
+          "args": ["Conformance check"],
+          "throws": {
+            "code": "biometrics-not-enrolled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "authenticate is unavailable on tvOS and the web",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "authenticate",
+          "args": ["Conformance check"],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "isSimulator says whether this is a real device",
+      "steps": [
+        {
+          "call": "isSimulator",
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    }
+  ]
+}

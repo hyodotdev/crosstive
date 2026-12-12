@@ -1,0 +1,173 @@
+{
+  "irVersion": 1,
+  "name": "MediaLibrary",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos"
+  ],
+  "docs": "Reads the photos in the device's photo library. Implemented in Swift and\nKotlin; browsers have no photo library.",
+  "members": [
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks for the photos the first time and returns the access the user\ngave. Later calls return it without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "PhotoAccess"
+      },
+      "error": "MediaLibraryError",
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.READ_EXTERNAL_STORAGE"
+        },
+        {
+          "platform": "android",
+          "value": "android.permission.READ_MEDIA_IMAGES"
+        },
+        {
+          "platform": "ios",
+          "value": "NSPhotoLibraryUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "photos",
+      "kind": "async",
+      "docs": "Up to `limit` photos the app may read, newest first, after skipping\nthe first `offset`.",
+      "params": [
+        {
+          "name": "offset",
+          "type": {
+            "kind": "u32"
+          }
+        },
+        {
+          "name": "limit",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Photo"
+        }
+      },
+      "error": "MediaLibraryError"
+    },
+    {
+      "name": "thumbnail",
+      "kind": "async",
+      "docs": "A JPEG of the photo scaled to fit `size` pixels on its longer side, as\na `file://` URI an `Image` shows. The copy lives in the cache\ndirectory.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "MediaLibraryError"
+    }
+  ],
+  "records": [
+    {
+      "name": "Photo",
+      "docs": "A photo in the library.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the photo on this device."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width in pixels."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height in pixels."
+        },
+        {
+          "name": "created",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it was taken or added, in seconds since 1970."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "PhotoAccess",
+      "docs": "The access the user gave to the photos.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "Every photo."
+        },
+        {
+          "name": "Limited",
+          "docs": "Only the photos the user chose."
+        },
+        {
+          "name": "Denied",
+          "docs": "No photo."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "MediaLibraryError",
+      "docs": "Why a MediaLibrary operation failed.",
+      "variants": [
+        {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow the photos."
+        },
+        {
+          "name": "NotFound",
+          "docs": "No photo the app may read has this id."
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

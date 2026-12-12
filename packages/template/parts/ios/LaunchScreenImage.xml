@@ -1,0 +1,9 @@
+                        <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="SplashImage" translatesAutoresizingMaskIntoConstraints="NO" id="Spl-Im-001">
+                                <rect key="frame" x="__SPLASH_X__" y="__SPLASH_Y__" width="__SPLASH_WIDTH__" height="__SPLASH_HEIGHT__"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="__SPLASH_WIDTH__" id="Spl-Wd-001"/>
+                                    <constraint firstAttribute="height" constant="__SPLASH_HEIGHT__" id="Spl-Ht-001"/>
+                                </constraints>
+                            </imageView>
+                        </subviews>

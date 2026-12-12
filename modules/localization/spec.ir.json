@@ -1,0 +1,61 @@
+{
+  "irVersion": 1,
+  "name": "Localization",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "The languages the user prefers. Implemented in Swift and Kotlin, and in\nTypeScript on the web.",
+  "members": [
+    {
+      "name": "locales",
+      "kind": "sync",
+      "docs": "The user's languages, most preferred first. Never empty.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Locale"
+        }
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "Locale",
+      "docs": "A language the user prefers.",
+      "fields": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "BCP 47 tag, such as `ko-KR`."
+        },
+        {
+          "name": "language",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Language code, such as `ko`."
+        },
+        {
+          "name": "region",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Region code, such as `KR`, or nothing when the tag names none."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": []
+}

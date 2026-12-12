@@ -1,0 +1,17 @@
+{
+  "name": "crosstive-agent-context",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Compiles the crosstive knowledge base into the shared agent context and llms files",
+  "type": "module",
+  "scripts": {
+    "compile:ai": "bun run compile-context.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "lint": "bun run typecheck"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

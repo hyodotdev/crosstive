@@ -1,0 +1,693 @@
+{
+  "irVersion": 1,
+  "name": "Echo",
+  "kind": "rust",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Echoes every supported type through a Rust implementation.",
+  "members": [
+    {
+      "name": "ping",
+      "kind": "sync",
+      "docs": "Does nothing and returns nothing.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "add",
+      "kind": "sync",
+      "docs": "Returns `a + b`.",
+      "params": [
+        {
+          "name": "a",
+          "type": {
+            "kind": "f64"
+          }
+        },
+        {
+          "name": "b",
+          "type": {
+            "kind": "f64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "f64"
+      }
+    },
+    {
+      "name": "echo_bool",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "bool"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "echo_i8",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "i8"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "i8"
+      }
+    },
+    {
+      "name": "echo_i16",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "i16"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "i16"
+      }
+    },
+    {
+      "name": "echo_i32",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "i32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "i32"
+      }
+    },
+    {
+      "name": "echo_i64",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "i64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "i64"
+      }
+    },
+    {
+      "name": "echo_u8",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "u8"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "u8"
+      }
+    },
+    {
+      "name": "echo_u16",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "u16"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "u16"
+      }
+    },
+    {
+      "name": "echo_u32",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "u32"
+      }
+    },
+    {
+      "name": "echo_u64",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "u64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "u64"
+      }
+    },
+    {
+      "name": "echo_f32",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "f32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "f32"
+      }
+    },
+    {
+      "name": "echo_string",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      }
+    },
+    {
+      "name": "xor_bytes",
+      "kind": "sync",
+      "docs": "Returns `value` with every byte XORed with `key`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "bytes"
+          }
+        },
+        {
+          "name": "key",
+          "type": {
+            "kind": "u8"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bytes"
+      }
+    },
+    {
+      "name": "echo_option",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      }
+    },
+    {
+      "name": "echo_list",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "i32"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "i32"
+        }
+      }
+    },
+    {
+      "name": "echo_map",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "f64"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "map",
+        "of": {
+          "kind": "f64"
+        }
+      }
+    },
+    {
+      "name": "echo_profile",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "record",
+            "name": "Profile"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Profile"
+      }
+    },
+    {
+      "name": "echo_shape",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "enum",
+            "name": "Shape"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "enum",
+        "name": "Shape"
+      }
+    },
+    {
+      "name": "echo_color",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "enum",
+            "name": "Color"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "enum",
+        "name": "Color"
+      }
+    },
+    {
+      "name": "fail",
+      "kind": "sync",
+      "docs": "Returns `code` when it is `0`, fails with `NotReady` for `1` and\n`Rejected` for `2`, and breaks an internal invariant for any other\nvalue.",
+      "params": [
+        {
+          "name": "code",
+          "type": {
+            "kind": "i32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "i32"
+      },
+      "error": "EchoError"
+    },
+    {
+      "name": "delayed_add",
+      "kind": "async",
+      "docs": "Returns `a + b` after `delay_ms` milliseconds.",
+      "params": [
+        {
+          "name": "a",
+          "type": {
+            "kind": "f64"
+          }
+        },
+        {
+          "name": "b",
+          "type": {
+            "kind": "f64"
+          }
+        },
+        {
+          "name": "delay_ms",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "f64"
+      }
+    },
+    {
+      "name": "delayed_profile",
+      "kind": "async",
+      "docs": "Returns `value` from another thread.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "record",
+            "name": "Profile"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Profile"
+      }
+    },
+    {
+      "name": "fail_later",
+      "kind": "async",
+      "docs": "Behaves like `fail`, from another thread.",
+      "params": [
+        {
+          "name": "code",
+          "type": {
+            "kind": "i32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "i32"
+      },
+      "error": "EchoError"
+    },
+    {
+      "name": "data_dir",
+      "kind": "sync",
+      "docs": "Returns the directory the app gives the module for its files.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      }
+    },
+    {
+      "name": "tick",
+      "kind": "event",
+      "docs": "Emits an increasing count every few milliseconds while a listener is\nsubscribed.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Tick"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "Profile",
+      "docs": "A record that uses every compound type.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Display name."
+        },
+        {
+          "name": "age",
+          "type": {
+            "kind": "u8"
+          },
+          "docs": "Age in years."
+        },
+        {
+          "name": "score",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Any finite number."
+        },
+        {
+          "name": "id",
+          "type": {
+            "kind": "u64"
+          },
+          "docs": "A value above the safe integer range of a JavaScript number."
+        },
+        {
+          "name": "tags",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Zero or more labels."
+        },
+        {
+          "name": "avatar",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bytes"
+            }
+          },
+          "docs": "Optional binary data."
+        },
+        {
+          "name": "attributes",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Free-form string pairs."
+        },
+        {
+          "name": "shape",
+          "type": {
+            "kind": "enum",
+            "name": "Shape"
+          },
+          "docs": "A nested enum with data."
+        },
+        {
+          "name": "favorite",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "Color"
+            }
+          },
+          "docs": "An optional plain enum."
+        },
+        {
+          "name": "path",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "Point"
+            }
+          },
+          "docs": "A list of nested records."
+        }
+      ]
+    },
+    {
+      "name": "Point",
+      "docs": "A point in two dimensions.",
+      "fields": [
+        {
+          "name": "x",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Horizontal position."
+        },
+        {
+          "name": "y",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Vertical position."
+        }
+      ]
+    },
+    {
+      "name": "Tick",
+      "docs": "Payload of the `tick` event.",
+      "fields": [
+        {
+          "name": "count",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Number of ticks since the first listener subscribed, starting at 1."
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The count as text."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "Shape",
+      "docs": "An enum whose variants carry data.",
+      "variants": [
+        {
+          "name": "Circle",
+          "docs": "A circle.",
+          "fields": [
+            {
+              "name": "radius",
+              "type": {
+                "kind": "f64"
+              },
+              "docs": "Radius of the circle."
+            }
+          ]
+        },
+        {
+          "name": "Rect",
+          "docs": "A rectangle.",
+          "fields": [
+            {
+              "name": "width",
+              "type": {
+                "kind": "f64"
+              },
+              "docs": "Width of the rectangle."
+            },
+            {
+              "name": "height",
+              "type": {
+                "kind": "f64"
+              },
+              "docs": "Height of the rectangle."
+            }
+          ]
+        },
+        {
+          "name": "Empty",
+          "docs": "No shape."
+        }
+      ]
+    },
+    {
+      "name": "Color",
+      "docs": "An enum without data.",
+      "variants": [
+        {
+          "name": "Red",
+          "docs": "Red."
+        },
+        {
+          "name": "Green",
+          "docs": "Green."
+        },
+        {
+          "name": "Blue",
+          "docs": "Blue."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "EchoError",
+      "docs": "Errors the fixture returns on request.",
+      "variants": [
+        {
+          "name": "Rejected",
+          "docs": "The call was refused.",
+          "fields": [
+            {
+              "name": "reason",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Why it was refused."
+            },
+            {
+              "name": "requested",
+              "type": {
+                "kind": "i32"
+              },
+              "docs": "The code that was passed in."
+            }
+          ]
+        },
+        {
+          "name": "NotReady",
+          "docs": "The module is not ready."
+        }
+      ]
+    }
+  ]
+}

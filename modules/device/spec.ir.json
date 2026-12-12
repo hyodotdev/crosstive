@@ -1,0 +1,200 @@
+{
+  "irVersion": 1,
+  "name": "Device",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Information about the device and its user-presence checks. Implemented in\nSwift and Kotlin, and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "model",
+      "kind": "sync",
+      "docs": "Hardware model identifier, such as `iPhone16,1` or `Pixel 8`. On the\nweb, what the browser tells of it: often only `iPhone` or `Macintosh`.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      }
+    },
+    {
+      "name": "system",
+      "kind": "sync",
+      "docs": "Name and version of the operating system.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "SystemInfo"
+      }
+    },
+    {
+      "name": "is_simulator",
+      "kind": "sync",
+      "docs": "Whether the app runs in a simulator or an emulator, not on a device. A\nbrowser cannot tell and returns `false`.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "idfv_ios",
+      "kind": "sync",
+      "docs": "Identifier that is the same for every app from one vendor on this\ndevice, or nothing while the device is locked after a restart.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "name": "sdk_int_android",
+      "kind": "sync",
+      "docs": "Android API level, such as `34`.",
+      "params": [],
+      "returns": {
+        "kind": "u32"
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "battery",
+      "kind": "sync",
+      "docs": "Current battery level and charging state. An Apple TV has no battery: it\nhas no level and is always connected to power.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "BatteryState"
+      }
+    },
+    {
+      "name": "battery_changed",
+      "kind": "event",
+      "docs": "Emits when the battery level or the charging state changes.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "BatteryState"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "authenticate",
+      "kind": "async",
+      "docs": "Asks the user to confirm their presence with biometrics and returns\nwhether they did. `reason` is shown in the system prompt.",
+      "params": [
+        {
+          "name": "reason",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "DeviceError",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.USE_BIOMETRIC"
+        },
+        {
+          "platform": "ios",
+          "value": "NSFaceIDUsageDescription"
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "SystemInfo",
+      "docs": "Operating system name and version.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "`iOS`, `iPadOS`, `tvOS`, `Android`, or `Web`."
+        },
+        {
+          "name": "version",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Version string, such as `26.5` or `14`. On the web, the browser's\nuser agent."
+        }
+      ]
+    },
+    {
+      "name": "BatteryState",
+      "docs": "Battery level and charging state.",
+      "fields": [
+        {
+          "name": "level",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f32"
+            }
+          },
+          "docs": "Charge from `0.0` to `1.0`, or nothing when the device does not\nreport it."
+        },
+        {
+          "name": "charging",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the device is connected to power."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "DeviceError",
+      "docs": "Why a Device operation failed.",
+      "variants": [
+        {
+          "name": "BiometricsUnavailable",
+          "docs": "The device has no biometric hardware, or it is disabled."
+        },
+        {
+          "name": "BiometricsNotEnrolled",
+          "docs": "No fingerprint or face is enrolled."
+        },
+        {
+          "name": "AuthenticationFailed",
+          "docs": "The system prompt could not be shown or failed.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the operating system reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

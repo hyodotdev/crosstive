@@ -1,0 +1,10 @@
+[package]
+name = "crosstive-runtime"
+version = "0.0.3"
+description = "Runtime behind generated bindings: FFI boundary, errors, async, events, and threading."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+# Not on crates.io: every official module depends on it by path. Set
+# `publish = true` to release it there.
+publish.workspace = true

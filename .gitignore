@@ -1,0 +1,77 @@
+# JavaScript
+node_modules/
+package-lock.json
+yarn.lock
+bun.lockb
+dist/
+# The example app's web build, from `bun run docs:example`
+packages/docs/public/example/
+.turbo/
+coverage/
+
+# Rust
+target/
+/target
+
+# Swift
+.build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+.claude/*local*
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Signing keys and store configs
+*.pem
+*.p8
+*.p12
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+**/service-account*.json
+
+# Temp
+tmp/
+temp/
+
+# Swift / Xcode
+.build/
+.swiftpm/
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.ipa
+*.hmap
+Pods/
+
+# Android / Gradle
+.gradle/
+.cxx/
+.kotlin/
+local.properties
+*.apk
+*.aab
+build/
+# The same outputs when they are symlinks to another volume.
+build
+.cxx
+
+# The public React Native debug keystore that the app template ships.
+!packages/template/native/android/app/debug.keystore

@@ -1,0 +1,45 @@
+{
+  "irVersion": 1,
+  "name": "SystemUi",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "What the system draws behind and around the app. Implemented in Swift and\nKotlin, and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "set_background_color",
+      "kind": "sync",
+      "docs": "Sets the color behind the app's first view, which shows while the\nkeyboard moves or the device rotates, and on the web where the page\nscrolls past its end. `color` is `#RRGGBB`.",
+      "params": [
+        {
+          "name": "color",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SystemUiError"
+    }
+  ],
+  "records": [],
+  "enums": [],
+  "errors": [
+    {
+      "name": "SystemUiError",
+      "docs": "Why a SystemUi operation failed.",
+      "variants": [
+        {
+          "name": "InvalidColor",
+          "docs": "The color is not `#RRGGBB`."
+        }
+      ]
+    }
+  ]
+}

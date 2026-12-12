@@ -1,0 +1,1504 @@
+//! `crosstive.json`: what a build needs to know about an app that the
+//! installed modules do not say.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::io::ErrorKind;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::output::Failure;
+
+pub const FILE: &str = "crosstive.json";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Config {
+    /// Name of the Xcode project, the scheme, and the registered component.
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    /// URL schemes that open the app, such as `myapp` for `myapp://`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scheme: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub orientation: Option<Orientation>,
+    /// Square PNG, at least 1024 pixels wide, relative to the app.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub splash: Option<Splash>,
+    /// Font files, each named after the font's PostScript name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fonts: Vec<String>,
+    /// Language tag to a JSON file of translated `Info.plist` texts.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub locales: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Ios::is_empty")]
+    pub ios: Ios,
+    #[serde(default, skip_serializing_if = "Android::is_empty")]
+    pub android: Android,
+    #[serde(default, skip_serializing_if = "Web::is_empty")]
+    pub web: Web,
+}
+
+/// What `crosstive build web` writes to `web/dist/`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WebOutput {
+    /// One page that draws every screen in the browser.
+    #[default]
+    Single,
+    /// An HTML file for each page of the app.
+    Static,
+    /// A module that renders the page of each request.
+    Server,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Web {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<WebOutput>,
+}
+
+/// Screen orientations the app supports on phones.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Orientation {
+    /// Portrait and both landscape orientations.
+    Default,
+    Portrait,
+    Landscape,
+}
+
+/// What the system shows while the app starts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Splash {
+    /// `#RRGGBB`.
+    pub background_color: String,
+    /// PNG drawn in the middle, relative to the app.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    /// Width of the image in points (iOS) and dp (Android).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_width: Option<u32>,
+    /// What changes while the phone is in dark mode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dark: Option<DarkSplash>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DarkSplash {
+    /// `#RRGGBB`.
+    pub background_color: String,
+}
+
+/// How CocoaPods links pods that are built as frameworks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Linkage {
+    Dynamic,
+    Static,
+}
+
+/// What resolves and builds the iOS app's native libraries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PackageManager {
+    Swiftpm,
+    Cocoapods,
+}
+
+/// A value a podspec reads from a Ruby global.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum PodfileValue {
+    Switch(bool),
+    Text(String),
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Ios {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bundle_identifier: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build_number: Option<String>,
+    /// The Apple Developer team that signs the app.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team_id: Option<String>,
+    /// URL schemes added to `scheme` on iOS only, such as a sign-in SDK's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scheme: Vec<String>,
+    /// Entries added to `Info.plist`: text, numbers, booleans, arrays, and
+    /// dictionaries.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub info_plist: BTreeMap<String, Value>,
+    /// Entries of the app's `.entitlements` file.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub entitlements: BTreeMap<String, Value>,
+    /// Files copied into the app bundle, such as `GoogleService-Info.plist`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<String>,
+    /// Unset: SwiftPM, and CocoaPods for an app on react-native-tvos.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package_manager: Option<PackageManager>,
+    /// Builds pods as frameworks with this linkage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub use_frameworks: Option<Linkage>,
+    /// Pods that stay static libraries under `use_frameworks`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub static_pods: Vec<String>,
+    /// Ruby globals the podspecs of installed libraries read.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub podfile_variables: BTreeMap<String, PodfileValue>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Android {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version_code: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adaptive_icon: Option<AdaptiveIcon>,
+    /// Permissions added to the manifest beside the ones modules require.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub permissions: Vec<String>,
+    /// `<meta-data>` entries of the `<application>` element.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub meta_data: BTreeMap<String, String>,
+    /// Files copied into `android/app/`, such as `google-services.json`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<String>,
+    /// Gradle plugins applied to the app, with the artifact that provides each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gradle_plugins: Vec<GradlePlugin>,
+    /// Maven repositories of installed libraries: `https://` URLs, or paths
+    /// inside the app.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub maven_repositories: Vec<String>,
+    /// Lines of `gradle.properties`, added to or replacing the template's.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub gradle_properties: BTreeMap<String, String>,
+    /// Each is a string resource, and `${name}` in the manifest.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub values: BTreeMap<String, String>,
+    /// Shrinks release builds with R8.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub minify: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signing: Option<Signing>,
+}
+
+/// Names of the environment variables that hold the release key. Gradle reads
+/// them; the key itself never enters `crosstive.json` or `android/`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Signing {
+    pub store_file: String,
+    pub store_password: String,
+    pub key_alias: String,
+    pub key_password: String,
+}
+
+/// The icon Android 8 and later draw in the launcher's shape.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AdaptiveIcon {
+    /// Square PNG, at least 432 pixels wide; the middle two thirds stay visible.
+    pub foreground_image: String,
+    /// `#RRGGBB`.
+    pub background_color: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GradlePlugin {
+    /// Plugin id, such as `com.google.gms.google-services`.
+    pub id: String,
+    /// Buildscript classpath coordinate, such as
+    /// `com.google.gms:google-services:4.4.2`.
+    pub classpath: String,
+}
+
+impl Ios {
+    fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+impl Android {
+    fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+impl Web {
+    fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// A rule `crosstive.json` breaks, and the line it was found on when known.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Problem {
+    pub message: String,
+    pub line: Option<usize>,
+}
+
+impl Config {
+    pub fn new(name: &str) -> Self {
+        let id = default_identifier(name);
+        Self {
+            name: name.to_owned(),
+            display_name: None,
+            version: None,
+            scheme: Vec::new(),
+            orientation: None,
+            icon: None,
+            splash: None,
+            fonts: Vec::new(),
+            locales: BTreeMap::new(),
+            ios: Ios {
+                bundle_identifier: Some(id.clone()),
+                ..Ios::default()
+            },
+            android: Android {
+                package: Some(id),
+                ..Android::default()
+            },
+            web: Web::default(),
+        }
+    }
+
+    /// Reads `text`, with `${env.NAME}` replaced by what `env` returns.
+    pub fn parse(text: &str, env: impl Fn(&str) -> Option<String>) -> Result<Self, Problem> {
+        let problem = |error: serde_json::Error| Problem {
+            // serde names the line; drop its own "at line 3 column 5" suffix.
+            message: error
+                .to_string()
+                .split(" at line ")
+                .next()
+                .unwrap_or_default()
+                .to_owned(),
+            line: Some(error.line()).filter(|line| *line > 0),
+        };
+        // Read as written first: only that knows the line of a mistake.
+        let mut config: Self = serde_json::from_str(text).map_err(problem)?;
+        if text.contains(ENV_OPEN) {
+            let mut value: Value = serde_json::from_str(text).map_err(problem)?;
+            expand(&mut value, &env).map_err(|message| Problem {
+                message,
+                line: None,
+            })?;
+            config = serde_json::from_value(value).map_err(problem)?;
+        }
+        match config.problems().into_iter().next() {
+            Some(message) => Err(Problem {
+                message,
+                line: None,
+            }),
+            None => Ok(config),
+        }
+    }
+
+    /// Reads `crosstive.json` in `root`.
+    pub fn load(root: &Path) -> Result<Self, Failure> {
+        let path = root.join(FILE);
+        let text = fs::read_to_string(&path).map_err(|error| {
+            if error.kind() != ErrorKind::NotFound {
+                return Failure::io(&path, &error);
+            }
+            Failure::new(
+                "CONFIG_NOT_FOUND",
+                format!(
+                    "{} does not exist. Run `npx crosstive create <dir>` for a new app; an existing React Native app builds with React Native's own commands.",
+                    path.display()
+                ),
+            )
+        })?;
+        Self::parse(&text, environment).map_err(|problem| {
+            let line = problem
+                .line
+                .map_or(String::new(), |line| format!(":{line}"));
+            Failure::new(
+                "CONFIG_INVALID",
+                format!("{}{line}: {}", path.display(), problem.message),
+            )
+        })
+    }
+
+    pub fn to_json(&self) -> String {
+        let mut text = serde_json::to_string_pretty(self).expect("the config serializes");
+        text.push('\n');
+        text
+    }
+
+    pub fn display_name(&self) -> &str {
+        self.display_name.as_deref().unwrap_or(&self.name)
+    }
+
+    pub fn version(&self) -> &str {
+        self.version.as_deref().unwrap_or("1.0.0")
+    }
+
+    pub fn ios_bundle_identifier(&self) -> String {
+        self.ios
+            .bundle_identifier
+            .clone()
+            .unwrap_or_else(|| default_identifier(&self.name))
+    }
+
+    pub fn ios_build_number(&self) -> &str {
+        self.ios.build_number.as_deref().unwrap_or("1")
+    }
+
+    pub fn android_package(&self) -> String {
+        self.android
+            .package
+            .clone()
+            .unwrap_or_else(|| default_identifier(&self.name))
+    }
+
+    pub fn android_version_code(&self) -> u32 {
+        self.android.version_code.unwrap_or(1)
+    }
+
+    fn problems(&self) -> Vec<String> {
+        let mut problems = Vec::new();
+        let mut check = |valid: bool, message: String| {
+            if !valid {
+                problems.push(message);
+            }
+        };
+        check(
+            is_name(&self.name),
+            format!(
+                "`name` must start with a letter and hold only letters and digits. Got `{}`.",
+                self.name
+            ),
+        );
+        check(
+            !is_reserved_name(&self.name),
+            format!(
+                "`name` must not be the name of a framework the app uses. Got `{}`.",
+                self.name
+            ),
+        );
+        if let Some(display_name) = &self.display_name {
+            check(
+                !display_name.trim().is_empty() && !display_name.chars().any(char::is_control),
+                "`displayName` must be visible text on one line.".into(),
+            );
+        }
+        if let Some(version) = &self.version {
+            check(
+                is_dotted_number(version, 3, 3),
+                format!("`version` must be three numbers like `1.0.0`. Got `{version}`."),
+            );
+        }
+        if let Some(id) = &self.ios.bundle_identifier {
+            let valid = id.split('.').count() >= 2
+                && id.split('.').all(|part| {
+                    !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+                });
+            check(
+                valid,
+                format!(
+                    "`ios.bundleIdentifier` must be dot-separated letters, digits, and hyphens like `com.example.app`. Got `{id}`."
+                ),
+            );
+        }
+        if let Some(build) = &self.ios.build_number {
+            check(
+                is_dotted_number(build, 1, 3),
+                format!(
+                    "`ios.buildNumber` must be one to three numbers like `1` or `1.2.3`. Got `{build}`."
+                ),
+            );
+        }
+        if let Some(team) = &self.ios.team_id {
+            check(
+                team.len() == 10
+                    && team
+                        .chars()
+                        .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()),
+                format!("`ios.teamId` must be ten uppercase letters and digits. Got `{team}`."),
+            );
+        }
+        for scheme in self.scheme.iter().chain(&self.ios.scheme) {
+            check(
+                is_url_scheme(scheme),
+                format!(
+                    "`scheme` entries must start with a lowercase letter and hold only lowercase letters, digits, `+`, `-`, and `.`. Got `{scheme}`."
+                ),
+            );
+        }
+        for (field, path) in self.files() {
+            check(
+                is_relative_path(path),
+                format!(
+                    "`{field}` must be a path inside the app, like `assets/icon.png`. Got `{path}`."
+                ),
+            );
+        }
+        if let Some(splash) = &self.splash {
+            check(
+                is_color(&splash.background_color),
+                format!(
+                    "`splash.backgroundColor` must be a color like `#1E90FF`. Got `{}`.",
+                    splash.background_color
+                ),
+            );
+            check(
+                splash.image_width.is_none() || splash.image.is_some(),
+                "`splash.imageWidth` needs `splash.image`.".into(),
+            );
+            check(
+                splash.image_width != Some(0),
+                "`splash.imageWidth` must be 1 or more.".into(),
+            );
+            if let Some(dark) = &splash.dark {
+                check(
+                    is_color(&dark.background_color),
+                    format!(
+                        "`splash.dark.backgroundColor` must be a color like `#1E90FF`. Got `{}`.",
+                        dark.background_color
+                    ),
+                );
+            }
+        }
+        for (field, entries) in [
+            ("ios.infoPlist", &self.ios.info_plist),
+            ("ios.entitlements", &self.ios.entitlements),
+        ] {
+            for (key, value) in entries {
+                check(
+                    is_plist_key(key),
+                    format!(
+                        "`{field}` key `{key}` must hold only letters, digits, `_`, `-`, and `.`."
+                    ),
+                );
+                let problem = plist_problem(value);
+                check(
+                    problem.is_none(),
+                    format!("`{field}.{key}` {}", problem.unwrap_or_default()),
+                );
+            }
+        }
+        check(
+            self.ios.static_pods.is_empty() || self.ios.use_frameworks.is_some(),
+            "`ios.staticPods` needs `ios.useFrameworks`.".into(),
+        );
+        for pod in &self.ios.static_pods {
+            check(
+                !pod.is_empty()
+                    && pod
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '+' | '.')),
+                format!("`ios.staticPods` entries must be pod names. Got `{pod}`."),
+            );
+        }
+        for (name, value) in &self.ios.podfile_variables {
+            check(
+                is_identifier(name),
+                format!(
+                    "`ios.podfileVariables` key `{name}` must hold only letters, digits, and `_`, and not start with a digit."
+                ),
+            );
+            if let PodfileValue::Text(text) = value {
+                check(
+                    is_plain_text(text),
+                    format!("`ios.podfileVariables.{name}` {PLAIN_TEXT}"),
+                );
+            }
+        }
+        for font in &self.fonts {
+            let stem = font
+                .strip_suffix(".ttf")
+                .or_else(|| font.strip_suffix(".otf"))
+                .map(file_name);
+            check(
+                stem.is_some_and(|stem| {
+                    !stem.is_empty()
+                        && stem
+                            .chars()
+                            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+                }),
+                format!(
+                    "`fonts` entries must be `.ttf` or `.otf` files named with letters, digits, `-`, and `_`. Got `{font}`."
+                ),
+            );
+        }
+        for language in self.locales.keys() {
+            check(
+                language.split('-').all(|part| {
+                    (1..=8).contains(&part.len()) && part.chars().all(|c| c.is_ascii_alphanumeric())
+                }) && language.starts_with(|c: char| c.is_ascii_lowercase()),
+                format!(
+                    "`locales` key `{language}` must be a language tag like `ko` or `zh-Hans`."
+                ),
+            );
+        }
+        for file in self.ios.files.iter().chain(&self.android.files) {
+            let name = file_name(file);
+            check(
+                name != "Info.plist"
+                    && !name.ends_with(".entitlements")
+                    && !name.ends_with(".swift"),
+                format!("`{name}` is part of the app template and cannot be copied in."),
+            );
+        }
+        check(
+            !self
+                .android
+                .files
+                .iter()
+                .any(|file| file_name(file) == "build.gradle"),
+            "`build.gradle` is part of the app template and cannot be copied in.".into(),
+        );
+        for (field, files) in [
+            ("fonts", &self.fonts),
+            ("ios.files", &self.ios.files),
+            ("android.files", &self.android.files),
+        ] {
+            let mut names: Vec<&str> = files.iter().map(|file| file_name(file)).collect();
+            names.sort_unstable();
+            names.dedup();
+            check(
+                names.len() == files.len(),
+                format!("`{field}` lists two files with the same name."),
+            );
+        }
+        if let Some(package) = &self.android.package {
+            let valid = package.split('.').count() >= 2
+                && package.split('.').all(|part| {
+                    part.starts_with(|c: char| c.is_ascii_lowercase())
+                        && part
+                            .chars()
+                            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+                });
+            check(
+                valid,
+                format!(
+                    "`android.package` must be lowercase dot-separated names like `com.example.app`. Got `{package}`."
+                ),
+            );
+            let keyword = package.split('.').find(|part| is_java_keyword(part));
+            check(
+                keyword.is_none(),
+                format!(
+                    "`android.package` must not contain `{}`, a word Java reserves. Got `{package}`.",
+                    keyword.unwrap_or_default()
+                ),
+            );
+        }
+        check(
+            self.android.version_code != Some(0),
+            "`android.versionCode` must be 1 or more.".into(),
+        );
+        check(
+            self.android.version_code.unwrap_or(1) <= MAX_VERSION_CODE,
+            format!("`android.versionCode` must be {MAX_VERSION_CODE} or less."),
+        );
+        if let Some(icon) = &self.android.adaptive_icon {
+            check(
+                is_color(&icon.background_color),
+                format!(
+                    "`android.adaptiveIcon.backgroundColor` must be a color like `#1E90FF`. Got `{}`.",
+                    icon.background_color
+                ),
+            );
+        }
+        for permission in &self.android.permissions {
+            check(
+                is_java_name(permission, false),
+                format!(
+                    "`android.permissions` entries must be names like `android.permission.CAMERA`. Got `{permission}`."
+                ),
+            );
+        }
+        for (name, value) in &self.android.meta_data {
+            check(
+                is_java_name(name, true),
+                format!(
+                    "`android.metaData` key `{name}` must be a dotted name like `com.example.KEY`."
+                ),
+            );
+            check(
+                !value.is_empty() && !value.chars().any(char::is_control),
+                format!("`android.metaData.{name}` must be text on one line."),
+            );
+        }
+        for plugin in &self.android.gradle_plugins {
+            check(
+                is_java_name(&plugin.id, true),
+                format!(
+                    "`android.gradlePlugins` id must be a dotted name like `com.google.gms.google-services`. Got `{}`.",
+                    plugin.id
+                ),
+            );
+            let parts: Vec<&str> = plugin.classpath.split(':').collect();
+            check(
+                parts.len() == 3
+                    && parts.iter().all(|part| {
+                        !part.is_empty()
+                            && part
+                                .chars()
+                                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+                    }),
+                format!(
+                    "`android.gradlePlugins` classpath must be `group:artifact:version`. Got `{}`.",
+                    plugin.classpath
+                ),
+            );
+        }
+        for repository in &self.android.maven_repositories {
+            let valid = match repository.split_once("://") {
+                Some((scheme, _)) => scheme == "https",
+                None => is_relative_path(repository),
+            };
+            check(
+                valid && is_plain_text(repository),
+                format!(
+                    "`android.mavenRepositories` entries must be `https://` URLs or paths inside the app. Got `{repository}`."
+                ),
+            );
+        }
+        for (name, value) in &self.android.gradle_properties {
+            check(
+                !name.is_empty()
+                    && name
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.')),
+                format!(
+                    "`android.gradleProperties` key `{name}` must hold only letters, digits, `_`, `-`, and `.`."
+                ),
+            );
+            check(
+                name != "newArchEnabled",
+                "`android.gradleProperties.newArchEnabled` cannot change: Crosstive needs the New Architecture.".into(),
+            );
+            check(
+                !value.chars().any(char::is_control),
+                format!("`android.gradleProperties.{name}` must be text on one line."),
+            );
+        }
+        for (name, value) in &self.android.values {
+            check(
+                is_identifier(name) && !is_java_keyword(name),
+                format!(
+                    "`android.values` key `{name}` must hold only letters, digits, and `_`, and not start with a digit."
+                ),
+            );
+            check(
+                !["app_name", "applicationId", "usesCleartextTraffic"].contains(&name.as_str()),
+                format!(
+                    "`android.values.{name}` is set by the app template and cannot be replaced."
+                ),
+            );
+            check(
+                is_plain_text(value),
+                format!("`android.values.{name}` {PLAIN_TEXT}"),
+            );
+        }
+        if let Some(signing) = &self.android.signing {
+            for (field, name) in [
+                ("storeFile", &signing.store_file),
+                ("storePassword", &signing.store_password),
+                ("keyAlias", &signing.key_alias),
+                ("keyPassword", &signing.key_password),
+            ] {
+                // The value is not repeated: it may be the password itself.
+                check(
+                    is_identifier(name),
+                    format!(
+                        "`android.signing.{field}` must be the name of an environment variable, not its value."
+                    ),
+                );
+            }
+        }
+        problems
+    }
+
+    /// Every path the config names, with the field it is in.
+    pub fn files(&self) -> Vec<(&'static str, &str)> {
+        let mut files = Vec::new();
+        if let Some(icon) = &self.icon {
+            files.push(("icon", icon.as_str()));
+        }
+        if let Some(image) = self
+            .splash
+            .as_ref()
+            .and_then(|splash| splash.image.as_deref())
+        {
+            files.push(("splash.image", image));
+        }
+        if let Some(icon) = &self.android.adaptive_icon {
+            files.push((
+                "android.adaptiveIcon.foregroundImage",
+                icon.foreground_image.as_str(),
+            ));
+        }
+        files.extend(self.fonts.iter().map(|file| ("fonts", file.as_str())));
+        files.extend(self.locales.values().map(|file| ("locales", file.as_str())));
+        files.extend(
+            self.ios
+                .files
+                .iter()
+                .map(|file| ("ios.files", file.as_str())),
+        );
+        files.extend(
+            self.android
+                .files
+                .iter()
+                .map(|file| ("android.files", file.as_str())),
+        );
+        files
+    }
+}
+
+const ENV_OPEN: &str = "${env.";
+
+/// The environment variable `name`, for [`Config::parse`].
+pub fn environment(name: &str) -> Option<String> {
+    std::env::var(name).ok()
+}
+
+/// Replaces each `${env.NAME}` in the texts of `value`.
+fn expand(value: &mut Value, env: &impl Fn(&str) -> Option<String>) -> Result<(), String> {
+    match value {
+        Value::String(text) => {
+            let mut rest = text.as_str();
+            let mut expanded = String::new();
+            while let Some(at) = rest.find(ENV_OPEN) {
+                let (before, after) = (&rest[..at], &rest[at + ENV_OPEN.len()..]);
+                let name = after.split('}').next().unwrap_or_default();
+                if after.len() == name.len() || !is_identifier(name) {
+                    return Err(format!("`{text}` must name a variable as `${{env.NAME}}`."));
+                }
+                let found = env(name).filter(|found| !found.is_empty()).ok_or_else(|| {
+                    format!("`{text}` needs the environment variable `{name}`, which is not set.")
+                })?;
+                expanded.push_str(before);
+                expanded.push_str(&found);
+                rest = &after[name.len() + 1..];
+            }
+            expanded.push_str(rest);
+            *text = expanded;
+            Ok(())
+        }
+        Value::Array(items) => items.iter_mut().try_for_each(|item| expand(item, env)),
+        Value::Object(entries) => entries.values_mut().try_for_each(|item| expand(item, env)),
+        _ => Ok(()),
+    }
+}
+
+/// Letters, digits, and `_`, not starting with a digit.
+fn is_identifier(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+const PLAIN_TEXT: &str = "must be text on one line without quotes, `\\`, `$`, `<`, `>`, or `&`.";
+
+/// Text that Ruby, Groovy, and an Android resource all read as it is written.
+fn is_plain_text(text: &str) -> bool {
+    !text.is_empty()
+        && !text.starts_with(['@', '?'])
+        && !text
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '\'' | '"' | '\\' | '$' | '<' | '>' | '&'))
+}
+
+/// The last part of a `/`-separated path.
+pub fn file_name(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+/// `#RRGGBB`.
+pub fn is_color(text: &str) -> bool {
+    text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
+/// A path below the app directory: relative, with no `..`, `.`, or empty part.
+pub fn is_relative_path(path: &str) -> bool {
+    !path.is_empty()
+        && !path.starts_with('/')
+        && !path.contains('\\')
+        && path
+            .split('/')
+            .all(|part| !part.is_empty() && part != "." && part != "..")
+}
+
+/// RFC 3986 scheme, lowercase as both platforms compare it.
+fn is_url_scheme(scheme: &str) -> bool {
+    scheme.starts_with(|c: char| c.is_ascii_lowercase())
+        && scheme
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '+' | '-' | '.'))
+}
+
+/// `com.example.NAME`: two or more dot-separated parts of letters, digits,
+/// and `_`, and `-` when `hyphens` is set.
+fn is_java_name(name: &str, hyphens: bool) -> bool {
+    name.split('.').count() >= 2
+        && name.split('.').all(|part| {
+            !part.is_empty()
+                && part
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || (hyphens && c == '-'))
+        })
+}
+
+/// A key of `Info.plist` or an entitlements file, such as
+/// `com.apple.developer.associated-domains`.
+fn is_plist_key(key: &str) -> bool {
+    !key.is_empty()
+        && key
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+}
+
+/// Why `value` has no property-list form, if it has none.
+fn plist_problem(value: &Value) -> Option<String> {
+    match value {
+        Value::Null => Some("must not be `null`.".into()),
+        Value::String(text) if text.trim().is_empty() => Some("must not be empty.".into()),
+        Value::Array(items) => items.iter().find_map(plist_problem),
+        Value::Object(entries) => entries.iter().find_map(|(key, value)| {
+            if key.is_empty() {
+                Some("has an empty key.".into())
+            } else {
+                plist_problem(value)
+            }
+        }),
+        _ => None,
+    }
+}
+
+/// Starts with a letter; letters and digits only.
+pub fn is_name(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_alphabetic())
+        && name.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+fn is_dotted_number(text: &str, min: usize, max: usize) -> bool {
+    let parts: Vec<&str> = text.split('.').collect();
+    (min..=max).contains(&parts.len())
+        && parts
+            .iter()
+            .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// The largest version code Google Play accepts.
+const MAX_VERSION_CODE: u32 = 2_100_000_000;
+
+/// Whether the app's Swift module would hide one its own sources import.
+pub fn is_reserved_name(name: &str) -> bool {
+    [
+        "Crosstive",
+        "Foundation",
+        "Pods",
+        "React",
+        "ReactAppDependencyProvider",
+        "Swift",
+        "UIKit",
+    ]
+    .iter()
+    .any(|reserved| reserved.eq_ignore_ascii_case(name))
+}
+
+/// Words that cannot be a part of a Java package name. Kotlin's own are
+/// quoted in the Kotlin sources instead.
+fn is_java_keyword(word: &str) -> bool {
+    [
+        "abstract",
+        "assert",
+        "boolean",
+        "break",
+        "byte",
+        "case",
+        "catch",
+        "char",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "do",
+        "double",
+        "else",
+        "enum",
+        "extends",
+        "false",
+        "final",
+        "finally",
+        "float",
+        "for",
+        "goto",
+        "if",
+        "implements",
+        "import",
+        "instanceof",
+        "int",
+        "interface",
+        "long",
+        "native",
+        "new",
+        "null",
+        "package",
+        "private",
+        "protected",
+        "public",
+        "return",
+        "short",
+        "static",
+        "strictfp",
+        "super",
+        "switch",
+        "synchronized",
+        "this",
+        "throw",
+        "throws",
+        "transient",
+        "true",
+        "try",
+        "void",
+        "volatile",
+        "while",
+        "_",
+    ]
+    .contains(&word)
+}
+
+/// `MyApp` → `com.example.myapp`, valid on both platforms.
+fn default_identifier(name: &str) -> String {
+    let name = name.to_ascii_lowercase();
+    let suffix = if is_java_keyword(&name) { "app" } else { "" };
+    format!("com.example.{name}{suffix}")
+}
+
+/// JSON Schema of `crosstive.json`. [`Config::parse`] is the validator; a
+/// test keeps the two in step.
+pub fn schema() -> Value {
+    let color = json!({ "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" });
+    let path = json!({ "type": "string", "pattern": "^[^/\\\\][^\\\\]*$" });
+    let plist = json!({
+        "type": "object",
+        "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
+        "additionalProperties": { "type": ["string", "number", "boolean", "array", "object"] }
+    });
+    let scheme = json!({
+        "type": "array",
+        "items": { "type": "string", "pattern": "^[a-z][a-z0-9+.-]*$" }
+    });
+    let variable = json!({ "type": "string", "pattern": IDENTIFIER });
+    let mut schema = json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": FILE,
+        "description": "What `crosstive build` and `crosstive run` need to know about an app. Any text may hold `${env.NAME}`, the environment variable `NAME`.",
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                "description": "Name of the Xcode project, the scheme, and the component `index.js` registers."
+            },
+            "displayName": {
+                "type": "string",
+                "description": "Name shown under the app icon. Default: `name`."
+            },
+            "version": {
+                "type": "string",
+                "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                "default": "1.0.0",
+                "description": "Version users see: `CFBundleShortVersionString` and `versionName`."
+            },
+            "scheme": {
+                "allOf": [scheme],
+                "description": "URL schemes that open the app, such as `myapp` for `myapp://`."
+            },
+            "orientation": {
+                "enum": ["default", "portrait", "landscape"],
+                "description": "Orientations on phones. `default` is portrait and both landscapes. Unset: portrait on iOS, any on Android."
+            },
+            "icon": {
+                "allOf": [path],
+                "description": "Square PNG, at least 1024 pixels wide, relative to the app. iOS gets it without transparency, on white."
+            },
+            "splash": {
+                "type": "object",
+                "properties": {
+                    "backgroundColor": { "allOf": [color], "description": "`#RRGGBB`." },
+                    "image": { "allOf": [path], "description": "PNG drawn in the middle." },
+                    "imageWidth": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "default": 200,
+                        "description": "Width of the image in points (iOS) and dp (Android)."
+                    },
+                    "dark": {
+                        "type": "object",
+                        "properties": {
+                            "backgroundColor": { "allOf": [color], "description": "`#RRGGBB`." }
+                        },
+                        "required": ["backgroundColor"],
+                        "additionalProperties": false,
+                        "description": "What changes while the phone is in dark mode."
+                    }
+                },
+                "required": ["backgroundColor"],
+                "additionalProperties": false,
+                "description": "What the system shows while the app starts."
+            },
+            "fonts": {
+                "type": "array",
+                "items": path,
+                "description": "`.ttf` and `.otf` files, each named after the font's PostScript name, which is then its `fontFamily`."
+            },
+            "locales": {
+                "type": "object",
+                "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$" },
+                "additionalProperties": path,
+                "description": "Language tag to a JSON file of translated `Info.plist` texts. `CFBundleDisplayName` also translates the name under the Android icon."
+            },
+            "ios": {
+                "type": "object",
+                "properties": {
+                    "bundleIdentifier": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
+                        "description": "Default: `com.example.<name in lowercase>`."
+                    },
+                    "buildNumber": {
+                        "type": "string",
+                        "pattern": "^[0-9]+(\\.[0-9]+){0,2}$",
+                        "default": "1",
+                        "description": "`CFBundleVersion`."
+                    },
+                    "teamId": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{10}$",
+                        "description": "The Apple Developer team that signs the app."
+                    },
+                    "scheme": {
+                        "allOf": [scheme],
+                        "description": "URL schemes added to `scheme` on iOS only, such as a sign-in SDK's."
+                    },
+                    "infoPlist": {
+                        "allOf": [plist],
+                        "description": "Entries added to `Info.plist`. A key an installed module requires, such as `NSFaceIDUsageDescription`, must be set here as text."
+                    },
+                    "entitlements": {
+                        "allOf": [plist],
+                        "description": "Entries of the app's `.entitlements` file, such as `aps-environment`."
+                    },
+                    "files": {
+                        "type": "array",
+                        "items": path,
+                        "description": "Files copied into the app bundle, such as `GoogleService-Info.plist`."
+                    },
+                    "packageManager": {
+                        "enum": ["swiftpm", "cocoapods"],
+                        "description": "What builds the app's native libraries. Unset: `swiftpm`, and `cocoapods` for an app on react-native-tvos, which has no SwiftPM build. Set `cocoapods` when an installed library ships no `Package.swift`."
+                    },
+                    "useFrameworks": {
+                        "enum": ["dynamic", "static"],
+                        "description": "With CocoaPods: builds pods as frameworks with this linkage. Unset: static libraries."
+                    },
+                    "staticPods": {
+                        "type": "array",
+                        "items": { "type": "string" },
+                        "description": "With CocoaPods: pods that stay static libraries under `useFrameworks`."
+                    },
+                    "podfileVariables": {
+                        "type": "object",
+                        "propertyNames": { "pattern": IDENTIFIER },
+                        "additionalProperties": { "type": ["boolean", "string"] },
+                        "description": "With CocoaPods: Ruby globals an installed library's podspec reads, named without the `$`."
+                    }
+                },
+                "additionalProperties": false
+            },
+            "android": {
+                "type": "object",
+                "properties": {
+                    "package": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+                        "description": "`applicationId` and `namespace`. Default: `com.example.<name in lowercase>`."
+                    },
+                    "versionCode": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "default": 1
+                    },
+                    "adaptiveIcon": {
+                        "type": "object",
+                        "properties": {
+                            "foregroundImage": {
+                                "allOf": [path],
+                                "description": "Square PNG, at least 432 pixels wide; the middle two thirds stay visible."
+                            },
+                            "backgroundColor": { "allOf": [color], "description": "`#RRGGBB`." }
+                        },
+                        "required": ["foregroundImage", "backgroundColor"],
+                        "additionalProperties": false,
+                        "description": "The icon Android 8 and later draw in the launcher's shape."
+                    },
+                    "permissions": {
+                        "type": "array",
+                        "items": { "type": "string" },
+                        "description": "Permissions added beside the ones installed modules require."
+                    },
+                    "metaData": {
+                        "type": "object",
+                        "additionalProperties": { "type": "string", "minLength": 1 },
+                        "description": "`<meta-data>` entries of the `<application>` element."
+                    },
+                    "files": {
+                        "type": "array",
+                        "items": path,
+                        "description": "Files copied into `android/app/`, such as `google-services.json`."
+                    },
+                    "gradlePlugins": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": { "type": "string" },
+                                "classpath": { "type": "string", "pattern": "^[^:]+:[^:]+:[^:]+$" }
+                            },
+                            "required": ["id", "classpath"],
+                            "additionalProperties": false
+                        },
+                        "description": "Gradle plugins applied to the app, with the `group:artifact:version` that provides each."
+                    },
+                    "mavenRepositories": {
+                        "type": "array",
+                        "items": { "type": "string" },
+                        "description": "Maven repositories of installed libraries: `https://` URLs, or paths inside the app."
+                    },
+                    "gradleProperties": {
+                        "type": "object",
+                        "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
+                        "additionalProperties": { "type": "string" },
+                        "description": "Lines of `gradle.properties`, added to or replacing the template's."
+                    },
+                    "values": {
+                        "type": "object",
+                        "propertyNames": { "pattern": IDENTIFIER },
+                        "additionalProperties": { "type": "string" },
+                        "description": "Each is a string resource, and `${name}` in `native/android/AndroidManifest.xml`."
+                    },
+                    "minify": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shrinks release builds with R8."
+                    },
+                    "signing": {
+                        "type": "object",
+                        "properties": {
+                            "storeFile": { "allOf": [variable], "description": "Holds the path of the keystore, absolute or inside the app." },
+                            "storePassword": variable,
+                            "keyAlias": variable,
+                            "keyPassword": variable
+                        },
+                        "required": ["storeFile", "storePassword", "keyAlias", "keyPassword"],
+                        "additionalProperties": false,
+                        "description": "Names of the environment variables that hold the release key. While the `storeFile` one is not set, release builds use the debug key, which stores refuse."
+                    }
+                },
+                "additionalProperties": false
+            },
+            "web": {
+                "type": "object",
+                "properties": {
+                    "output": {
+                        "enum": ["single", "static", "server"],
+                        "default": "single",
+                        "description": "What `web/dist/` holds. `single`: one page that draws every screen in the browser. `static`: an HTML file for each page. `server`: files for `web/server.mjs`, which renders the page of each request. The last two need `@crosstive/router`."
+                    }
+                },
+                "additionalProperties": false
+            }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+    });
+    accept_variables(&mut schema);
+    schema
+}
+
+const IDENTIFIER: &str = "^[A-Za-z_][A-Za-z0-9_]*$";
+
+/// Lets every text value with a pattern hold `${env.NAME}` instead.
+fn accept_variables(schema: &mut Value) {
+    match schema {
+        Value::Object(entries) => {
+            if entries.get("type") == Some(&json!("string"))
+                && let Some(Value::String(pattern)) = entries.get_mut("pattern")
+            {
+                pattern.push_str(r"|\$\{env\.[A-Za-z_][A-Za-z0-9_]*\}");
+            }
+            entries.values_mut().for_each(accept_variables);
+        }
+        Value::Array(items) => items.iter_mut().for_each(accept_variables),
+        _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(text: &str) -> Result<Config, Problem> {
+        Config::parse(text, |name| (name == "KEY").then(|| "abc".to_owned()))
+    }
+
+    const FULL: &str = r##"{
+  "name": "MyApp",
+  "displayName": "My App",
+  "version": "1.2.3",
+  "scheme": [
+    "myapp"
+  ],
+  "orientation": "portrait",
+  "icon": "assets/icon.png",
+  "splash": {
+    "backgroundColor": "#1E90FF",
+    "image": "assets/splash.png",
+    "imageWidth": 160,
+    "dark": {
+      "backgroundColor": "#000000"
+    }
+  },
+  "fonts": [
+    "assets/fonts/Inter-Bold.otf"
+  ],
+  "locales": {
+    "ko": "assets/locales/ko.json"
+  },
+  "ios": {
+    "bundleIdentifier": "dev.hyo.my-app",
+    "buildNumber": "7",
+    "teamId": "ABCDE12345",
+    "scheme": [
+      "signin"
+    ],
+    "infoPlist": {
+      "ITSAppUsesNonExemptEncryption": false,
+      "NSFaceIDUsageDescription": "Confirms it is you.",
+      "UIBackgroundModes": [
+        "audio"
+      ]
+    },
+    "entitlements": {
+      "aps-environment": "development"
+    },
+    "files": [
+      "firebase/GoogleService-Info.plist"
+    ],
+    "packageManager": "cocoapods",
+    "useFrameworks": "dynamic",
+    "staticPods": [
+      "NitroModules"
+    ],
+    "podfileVariables": {
+      "AdsAsStaticFramework": true,
+      "Region": "eu"
+    }
+  },
+  "android": {
+    "package": "dev.hyo.my_app",
+    "versionCode": 7,
+    "adaptiveIcon": {
+      "foregroundImage": "assets/adaptive-icon.png",
+      "backgroundColor": "#FFFFFF"
+    },
+    "permissions": [
+      "android.permission.CAMERA"
+    ],
+    "metaData": {
+      "com.google.android.geo.API_KEY": "key"
+    },
+    "files": [
+      "firebase/google-services.json"
+    ],
+    "gradlePlugins": [
+      {
+        "id": "com.google.gms.google-services",
+        "classpath": "com.google.gms:google-services:4.4.2"
+      }
+    ],
+    "mavenRepositories": [
+      "https://maven.example.com/public/",
+      "node_modules/library/android/libs"
+    ],
+    "gradleProperties": {
+      "reactNativeArchitectures": "arm64-v8a"
+    },
+    "values": {
+      "app_key": "abc"
+    },
+    "minify": true,
+    "signing": {
+      "storeFile": "STORE_FILE",
+      "storePassword": "STORE_PASSWORD",
+      "keyAlias": "KEY_ALIAS",
+      "keyPassword": "KEY_PASSWORD"
+    }
+  },
+  "web": {
+    "output": "static"
+  }
+}
+"##;
+
+    #[test]
+    fn round_trips_every_key() {
+        let config = parse(FULL).unwrap();
+        assert_eq!(config.to_json(), FULL);
+        assert_eq!(config.display_name(), "My App");
+        assert_eq!(config.android_version_code(), 7);
+    }
+
+    #[test]
+    fn fills_defaults() {
+        let config = parse(r#"{ "name": "MyApp" }"#).unwrap();
+        assert_eq!(config.display_name(), "MyApp");
+        assert_eq!(config.version(), "1.0.0");
+        assert_eq!(config.ios_bundle_identifier(), "com.example.myapp");
+        assert_eq!(config.ios_build_number(), "1");
+        assert_eq!(config.android_package(), "com.example.myapp");
+        assert_eq!(config.android_version_code(), 1);
+        assert_eq!(Config::new("New").android_package(), "com.example.newapp");
+    }
+
+    #[test]
+    fn a_new_config_states_its_identifiers() {
+        let config = Config::new("MyApp");
+        assert_eq!(parse(&config.to_json()).unwrap(), config);
+        assert!(
+            config
+                .to_json()
+                .contains("\"package\": \"com.example.myapp\"")
+        );
+    }
+
+    #[test]
+    fn reports_unknown_keys_with_their_line() {
+        let problem = parse("{\n  \"name\": \"A\",\n  \"plugins\": []\n}").unwrap_err();
+        assert_eq!(problem.line, Some(3));
+        assert!(problem.message.starts_with("unknown field `plugins`"));
+    }
+
+    #[test]
+    fn rejects_values_that_break_a_rule() {
+        for text in [
+            r#"{}"#,
+            r#"{ "name": "my-app" }"#,
+            r#"{ "name": "1App" }"#,
+            r#"{ "name": "A", "displayName": " " }"#,
+            r#"{ "name": "A", "version": "1.0" }"#,
+            r#"{ "name": "A", "ios": { "bundleIdentifier": "app" } }"#,
+            r#"{ "name": "A", "ios": { "bundleIdentifier": "com.ex_ample.app" } }"#,
+            r#"{ "name": "A", "ios": { "buildNumber": "1.2.3.4" } }"#,
+            r#"{ "name": "A", "ios": { "infoPlist": { "NSFaceIDUsageDescription": "" } } }"#,
+            r#"{ "name": "A", "ios": { "infoPlist": { "a key": "x" } } }"#,
+            r#"{ "name": "A", "android": { "package": "Com.Example" } }"#,
+            r#"{ "name": "A", "android": { "package": "com.1example" } }"#,
+            r#"{ "name": "A", "android": { "package": "com.example.new" } }"#,
+            r#"{ "name": "React" }"#,
+            r#"{ "name": "A", "android": { "versionCode": 0 } }"#,
+            r#"{ "name": "A", "android": { "versionCode": 2100000001 } }"#,
+            r#"{ "name": "A", "android": { "files": ["gradle/build.gradle"] } }"#,
+            r#"{ "name": "A", "scheme": ["My App"] }"#,
+            r#"{ "name": "A", "orientation": "sideways" }"#,
+            r#"{ "name": "A", "icon": "../icon.png" }"#,
+            r#"{ "name": "A", "icon": "/icon.png" }"#,
+            r#"{ "name": "A", "splash": { "backgroundColor": "blue" } }"#,
+            r##"{ "name": "A", "splash": { "backgroundColor": "#000000", "imageWidth": 10 } }"##,
+            r#"{ "name": "A", "ios": { "infoPlist": { "UIBackgroundModes": [null] } } }"#,
+            r#"{ "name": "A", "ios": { "entitlements": { "a key": true } } }"#,
+            r#"{ "name": "A", "ios": { "files": ["a/x.json", "b/x.json"] } }"#,
+            r#"{ "name": "A", "ios": { "files": ["Info.plist"] } }"#,
+            r#"{ "name": "A", "android": { "permissions": ["CAMERA"] } }"#,
+            r#"{ "name": "A", "android": { "metaData": { "key": "x" } } }"#,
+            r##"{ "name": "A", "android": { "adaptiveIcon": { "foregroundImage": "a.png", "backgroundColor": "#fff" } } }"##,
+            r#"{ "name": "A", "android": { "gradlePlugins": [{ "id": "com.x", "classpath": "com.x:y" }] } }"#,
+            r#"{ "name": "A", "ios": { "teamId": "abc" } }"#,
+            r#"{ "name": "A", "fonts": ["assets/Inter.woff"] }"#,
+            r#"{ "name": "A", "fonts": ["a/Inter.otf", "b/Inter.otf"] }"#,
+            r#"{ "name": "A", "locales": { "../ko": "ko.json" } }"#,
+            r#"{ "name": "A", "android": { "values": { "app_name": "x" } } }"#,
+            r#"{ "name": "A", "ios": { "staticPods": ["Nitro"] } }"#,
+            r#"{ "name": "A", "ios": { "podfileVariables": { "A": "it's" } } }"#,
+            r#"{ "name": "A", "android": { "mavenRepositories": ["http://example.com"] } }"#,
+            r#"{ "name": "A", "android": { "mavenRepositories": ["../libs"] } }"#,
+            r#"{ "name": "A", "android": { "gradleProperties": { "newArchEnabled": "false" } } }"#,
+            r#"{ "name": "A", "android": { "values": { "key": "a\"b" } } }"#,
+        ] {
+            assert!(parse(text).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn replaces_environment_variables_before_checking() {
+        let config = parse(r#"{ "name": "A", "ios": { "scheme": ["app${env.KEY}x"] } }"#).unwrap();
+        assert_eq!(config.ios.scheme, ["appabcx"]);
+        for (text, part) in [
+            ("${env.OTHER}", "variable `OTHER`, which is not set"),
+            ("${env.KEY", "as `${env.NAME}`"),
+            ("${env.}", "as `${env.NAME}`"),
+        ] {
+            let text = format!(r#"{{ "name": "A", "displayName": "{text}" }}"#);
+            let problem = parse(&text).unwrap_err();
+            assert!(problem.message.contains(part), "{}", problem.message);
+        }
+    }
+
+    #[test]
+    fn never_repeats_a_password_written_as_a_variable_name() {
+        let problem = parse(
+            r#"{ "name": "A", "android": { "signing": { "storeFile": "F", "storePassword": "hunter-2", "keyAlias": "A", "keyPassword": "P" } } }"#,
+        )
+        .unwrap_err();
+        assert!(!problem.message.contains("hunter"), "{}", problem.message);
+    }
+
+    /// The schema's keys are the keys serde accepts, no more and no fewer.
+    #[test]
+    fn schema_lists_the_keys_the_parser_accepts() {
+        fn keys(schema: &Value) -> Vec<String> {
+            schema["properties"]
+                .as_object()
+                .unwrap()
+                .keys()
+                .cloned()
+                .collect()
+        }
+        let full: Value = serde_json::from_str(FULL).unwrap();
+        let schema = schema();
+        let top: Vec<String> = full.as_object().unwrap().keys().cloned().collect();
+        assert_eq!(keys(&schema), top);
+        for platform in ["splash", "ios", "android", "web"] {
+            let expected: Vec<String> = full[platform]
+                .as_object()
+                .unwrap()
+                .keys()
+                .cloned()
+                .collect();
+            assert_eq!(keys(&schema["properties"][platform]), expected);
+        }
+    }
+}

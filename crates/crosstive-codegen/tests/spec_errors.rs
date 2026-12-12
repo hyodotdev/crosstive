@@ -1,0 +1,182 @@
+//! A spec mistake is reported with its position and, where known, the fix.
+
+use crosstive_codegen::{SourceFile, parse_spec};
+use crosstive_ir::{MemberKind, ModuleKind, Type};
+
+fn parse(text: &str) -> Result<crosstive_ir::Module, Vec<String>> {
+    let files = [SourceFile {
+        path: "modules/demo/spec/src/lib.rs".into(),
+        text: text.into(),
+    }];
+    parse_spec(&files).map_err(|errors| errors.iter().map(ToString::to_string).collect())
+}
+
+/// Wraps trait members in a valid module.
+fn module_with(members: &str) -> String {
+    format!(
+        "/// Demo.\n#[crosstive::module(kind = \"rust\")]\npub trait Demo {{\n{members}\n}}\n\
+         /// Demo error.\n#[crosstive::error]\npub enum DemoError {{ Failed }}\n\
+         /// Demo record.\n#[crosstive::record]\npub struct Item {{ pub id: u32 }}\n"
+    )
+}
+
+fn first_error(members: &str) -> String {
+    let errors = parse(&module_with(members)).expect_err("the spec is invalid");
+    errors.into_iter().next().expect("at least one error")
+}
+
+#[test]
+fn parses_a_valid_module() {
+    let module = parse(&module_with(
+        "/// Gets.\nfn get(&self, key: String) -> Result<Option<Item>, DemoError>;\n\
+         /// Waits.\nasync fn wait(&self);\n\
+         /// Changes.\n#[crosstive::event]\nfn changed(&self) -> Item;",
+    ))
+    .expect("the spec is valid");
+    assert_eq!(module.name, "Demo");
+    assert_eq!(module.kind, ModuleKind::Rust);
+    assert_eq!(module.platforms, ["android", "ios", "tvos", "web"]);
+    let kinds: Vec<_> = module.members.iter().map(|m| m.kind).collect();
+    assert_eq!(
+        kinds,
+        [MemberKind::Sync, MemberKind::Async, MemberKind::Event]
+    );
+    assert_eq!(module.members[0].error.as_deref(), Some("DemoError"));
+    assert_eq!(
+        module.members[0].returns,
+        Type::Option {
+            of: Box::new(Type::Record {
+                name: "Item".into()
+            })
+        }
+    );
+    assert_eq!(module.members[1].returns, Type::Unit);
+}
+
+#[test]
+fn reports_position_and_fix_for_an_unsupported_type() {
+    assert_eq!(
+        first_error("/// Gets.\nfn get(&self, key: &str) -> u32;"),
+        "Unsupported type `&str` at modules/demo/spec/src/lib.rs:5:20. Use an owned `String`."
+    );
+    assert!(first_error("/// Gets.\nfn get(&self) -> usize;").contains("fixed-width integer"));
+    assert!(
+        first_error("/// Gets.\nfn get(&self) -> Option<Option<u8>>;").contains("Nested `Option`")
+    );
+    assert!(first_error("/// Gets.\nfn get(&self) -> (u8, u8);").contains("Unsupported type"));
+    assert!(first_error("/// Gets.\nfn get(&self) -> Missing;").contains("Unknown type `Missing`"));
+    assert!(
+        first_error("/// Gets.\nfn get(&self) -> std::collections::HashMap<u8, u8>;")
+            .contains("Map keys must be `String`")
+    );
+}
+
+#[test]
+fn rejects_logic_in_a_spec() {
+    assert!(first_error("/// Gets.\nfn get(&self) -> u32 { 1 }").contains("found a function body"));
+    let errors = parse(&format!(
+        "{}\nfn helper() {{}}\n",
+        module_with("/// Gets.\nfn get(&self);")
+    ))
+    .expect_err("the spec is invalid");
+    assert!(errors[0].starts_with("A spec holds declarations only: found a function"));
+    let errors = parse(&format!(
+        "{}\nimpl Item {{}}\n",
+        module_with("/// Gets.\nfn get(&self);")
+    ))
+    .expect_err("the spec is invalid");
+    assert!(errors[0].contains("found an `impl` block"));
+    assert!(first_error("/// Gets.\nfn get<T>(&self, value: T);").contains("generic parameters"));
+}
+
+#[test]
+fn enforces_member_rules() {
+    assert!(first_error("fn get(&self);").contains("has no documentation"));
+    assert!(first_error("/// Gets.\nfn get(self);").contains("takes `&self` first"));
+    assert!(first_error("/// Gets.\nfn getValue(&self);").contains("must be snake_case"));
+    assert!(
+        first_error("/// Gets.\nfn get(&self) -> Result<u8, Item>;")
+            .contains("`Item` is not marked `#[crosstive::error]`")
+    );
+    assert!(
+        first_error("/// Gets.\nfn get(&self, error: DemoError);")
+            .contains("cannot be used as a value")
+    );
+    assert!(
+        first_error("/// Changes.\n#[crosstive::event]\nfn changed(&self);")
+            .contains("An event needs a payload type")
+    );
+    assert!(
+        first_error("/// Changes.\n#[crosstive::event]\nasync fn changed(&self) -> u8;")
+            .contains("An event cannot be `async`")
+    );
+}
+
+#[test]
+fn platform_attribute_and_suffix_must_agree() {
+    assert!(
+        first_error("/// Gets.\n#[crosstive::platforms(ios)]\nfn idfv(&self) -> String;")
+            .contains("must end in `_ios`")
+    );
+    assert!(
+        first_error("/// Gets.\nfn idfv_ios(&self) -> String;").contains("is not limited to `ios`")
+    );
+    assert!(
+        first_error("/// Gets.\n#[crosstive::platforms(windows)]\nfn get(&self);")
+            .contains("Unknown platform `windows`")
+    );
+    let module = parse(&module_with(
+        "/// Gets.\n#[crosstive::platforms(ios)]\nfn idfv_ios(&self) -> String;\n\
+         /// Gets.\n#[crosstive::platforms(ios, android, tvos, web)]\nfn every(&self);",
+    ))
+    .expect("the spec is valid");
+    assert_eq!(
+        module.members[0].platforms.as_deref(),
+        Some(&["ios".to_owned()][..])
+    );
+    // Naming every module platform is the same as naming none.
+    assert_eq!(module.members[1].platforms, None);
+}
+
+#[test]
+fn rejects_reserved_and_recursive_names() {
+    let reserved = "/// Demo.\n#[crosstive::module(kind = \"rust\")]\npub trait Demo {\n/// Gets.\nfn get(&self) -> Result<u8, DemoError>;\n}\n\
+        /// Demo error.\n#[crosstive::error]\npub enum DemoError { Failed { code: u8 } }\n";
+    assert!(
+        parse(reserved).unwrap_err()[0]
+            .contains("Field name `code` in variant `Failed` is reserved")
+    );
+    let recursive = "/// Demo.\n#[crosstive::module(kind = \"rust\")]\npub trait Demo {\n/// Gets.\nfn get(&self) -> Node;\n}\n\
+        /// Node.\n#[crosstive::record]\npub struct Node { pub children: Vec<Node> }\n";
+    assert!(parse(recursive).unwrap_err()[0].contains("Type `Node` contains itself"));
+}
+
+#[test]
+fn reports_every_error_in_one_run() {
+    let errors = parse(&module_with(
+        "fn a(&self, x: &str);\n/// B.\nfn b(&self) -> usize;",
+    ))
+    .expect_err("the spec is invalid");
+    assert_eq!(errors.len(), 3, "{errors:#?}");
+}
+
+#[test]
+fn requires_exactly_one_module() {
+    let errors = parse("/// Item.\n#[crosstive::record]\npub struct Item { pub id: u32 }\n")
+        .expect_err("the spec is invalid");
+    assert!(errors[0].contains("No `#[crosstive::module]` trait found"));
+}
+
+#[test]
+fn module_name_must_match_the_trait() {
+    let errors = parse(
+        "/// Demo.\n#[crosstive::module(name = \"Other\", kind = \"rust\")]\npub trait Demo {\n\
+         /// Pings.\nfn ping(&self);\n}\n",
+    )
+    .expect_err("the spec is invalid");
+    assert_eq!(
+        errors[0],
+        "Module name `Other` must match the trait name `Demo` at modules/demo/spec/src/lib.rs:2:1. \
+         Generated code refers to the trait by the module name."
+    );
+}

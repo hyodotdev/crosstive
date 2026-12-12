@@ -1,0 +1,156 @@
+{
+  "irVersion": 1,
+  "name": "Kv",
+  "kind": "rust",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Persistent key-value storage backed by a Rust engine.",
+  "members": [
+    {
+      "name": "get",
+      "kind": "sync",
+      "docs": "Returns the value stored under `key`, or nothing when the key is missing.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "KvError"
+    },
+    {
+      "name": "set",
+      "kind": "sync",
+      "docs": "Stores `value` under `key`, replacing any previous value.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "KvError"
+    },
+    {
+      "name": "remove",
+      "kind": "sync",
+      "docs": "Removes `key`. Returns `true` when a value was removed.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "KvError"
+    },
+    {
+      "name": "keys",
+      "kind": "sync",
+      "docs": "Returns every stored key, in no particular order.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "KvError"
+    },
+    {
+      "name": "clear",
+      "kind": "sync",
+      "docs": "Removes every key.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "KvError"
+    },
+    {
+      "name": "compact",
+      "kind": "async",
+      "docs": "Rewrites the storage file without stale entries and reports what was\nreclaimed.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "CompactReport"
+      },
+      "error": "KvError"
+    }
+  ],
+  "records": [
+    {
+      "name": "CompactReport",
+      "docs": "Result of compacting the storage file.",
+      "fields": [
+        {
+          "name": "freed_bytes",
+          "type": {
+            "kind": "u64"
+          },
+          "docs": "Bytes the storage file shrank by."
+        },
+        {
+          "name": "live_keys",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Number of keys that remain."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "KvError",
+      "docs": "Why a Kv operation failed.",
+      "variants": [
+        {
+          "name": "Io",
+          "docs": "Reading or writing the storage file failed.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the operating system reported."
+            }
+          ]
+        },
+        {
+          "name": "Corrupted",
+          "docs": "The storage file exists but cannot be read as Kv data."
+        }
+      ]
+    }
+  ]
+}

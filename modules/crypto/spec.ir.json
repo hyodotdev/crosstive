@@ -1,0 +1,109 @@
+{
+  "irVersion": 1,
+  "name": "Crypto",
+  "kind": "rust",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Hashing and secure random bytes, implemented in Rust.",
+  "members": [
+    {
+      "name": "digest",
+      "kind": "sync",
+      "docs": "Returns the digest of `data`.",
+      "params": [
+        {
+          "name": "algorithm",
+          "type": {
+            "kind": "enum",
+            "name": "DigestAlgorithm"
+          }
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bytes"
+      }
+    },
+    {
+      "name": "random_bytes",
+      "kind": "sync",
+      "docs": "Returns `length` bytes from the operating system's secure random\nsource.",
+      "params": [
+        {
+          "name": "length",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bytes"
+      },
+      "error": "CryptoError"
+    }
+  ],
+  "records": [],
+  "enums": [
+    {
+      "name": "DigestAlgorithm",
+      "docs": "A hash function.",
+      "variants": [
+        {
+          "name": "Sha256",
+          "docs": "SHA-256: 32-byte digest."
+        },
+        {
+          "name": "Sha384",
+          "docs": "SHA-384: 48-byte digest."
+        },
+        {
+          "name": "Sha512",
+          "docs": "SHA-512: 64-byte digest."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "CryptoError",
+      "docs": "Why a Crypto operation failed.",
+      "variants": [
+        {
+          "name": "LengthTooLarge",
+          "docs": "The requested length is above the limit for one call.",
+          "fields": [
+            {
+              "name": "max",
+              "type": {
+                "kind": "u32"
+              },
+              "docs": "Largest length one call accepts."
+            }
+          ]
+        },
+        {
+          "name": "RandomUnavailable",
+          "docs": "The operating system could not provide random bytes.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the operating system reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

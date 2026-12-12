@@ -1,0 +1,75 @@
+//! Spec of the ImagePicker module: declarations only.
+
+/// Lets the user choose photos and videos with the system's own picker, which
+/// needs no permission: the app receives only what they chose. Implemented in
+/// Swift and Kotlin, and in TypeScript on the web. Apple TV has no picker.
+#[crosstive::module(name = "ImagePicker", kind = "platform", platforms(android, ios, web))]
+pub trait ImagePicker {
+    /// Shows the picker and returns copies of what the user chose, in the
+    /// order they chose it. The list is empty when they closed the picker.
+    /// `limit` is the most they may choose; `0` means no limit. A browser
+    /// lists files in its own order, and only those up to `limit` are returned.
+    async fn pick(&self, media: PickedMedia, limit: u32) -> Result<Vec<Asset>, ImagePickerError>;
+
+    /// Shows the picker for one photo, then lets the user crop it. Returns
+    /// nothing when they closed either. iOS always crops a square; Android
+    /// and the web crop to `aspect`.
+    async fn pick_cropped(&self, aspect: Aspect) -> Result<Option<Asset>, ImagePickerError>;
+}
+
+/// What the picker offers.
+#[crosstive::enumeration]
+pub enum PickedMedia {
+    /// Photos only.
+    Images,
+    /// Videos only.
+    Videos,
+    /// Photos and videos.
+    ImagesAndVideos,
+}
+
+/// Width and height of a crop, relative to each other.
+#[crosstive::record]
+pub struct Aspect {
+    /// Width, such as `4`.
+    pub width: u32,
+    /// Height, such as `3`.
+    pub height: u32,
+}
+
+/// Whether an asset is a photo or a video.
+#[crosstive::enumeration]
+pub enum AssetKind {
+    /// A photo.
+    Image,
+    /// A video.
+    Video,
+}
+
+/// A copy of a photo or video the user chose, in the cache directory, or in
+/// the page's memory on the web.
+#[crosstive::record]
+pub struct Asset {
+    /// `file://` URI of the copy; a `blob:` URL on the web.
+    pub uri: String,
+    /// Whether it is a photo or a video.
+    pub kind: AssetKind,
+    /// Width in pixels as shown, after rotation.
+    pub width: u32,
+    /// Height in pixels as shown, after rotation.
+    pub height: u32,
+    /// Length of a video in milliseconds.
+    pub duration_ms: Option<f64>,
+}
+
+/// Why an ImagePicker operation failed.
+#[crosstive::error]
+pub enum ImagePickerError {
+    /// The app is not on screen, or another picker is open.
+    Busy,
+    /// The chosen file could not be read.
+    Failed {
+        /// What the operating system or the browser reported.
+        message: String,
+    },
+}

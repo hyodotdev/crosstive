@@ -1,0 +1,49 @@
+{
+  "name": "crosstive-monorepo",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Crosstive is a framework for React Native apps whose native modules are specified once, in Rust, for iOS, Android, Apple TV, and the web.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git"
+  },
+  "workspaces": [
+    "packages/*",
+    "modules/*",
+    "specs/*"
+  ],
+  "scripts": {
+    "build": "cargo build --workspace --locked",
+    "test": "cargo test --workspace --locked && bun run test:scripts",
+    "test:scripts": "node --test \"scripts/*.test.mjs\" \"packages/conformance/scripts/*.test.mjs\" \"packages/core/bin/*.test.mjs\" \"packages/docs/lib/*.test.mjs\" && bun test --cwd scripts/agent && bun test --cwd packages/conformance && bun test --cwd packages/router",
+    "test:ios": "swift test --package-path packages/core/ios",
+    "test:android": "cd apps/example/android && ./gradlew :crosstive:testDebugUnitTest --console=plain",
+    "lint": "bun run lint:rust && bun run lint:format",
+    "lint:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
+    "lint:swift": "swift format lint --strict --recursive packages/core/ios/Sources packages/core/ios/Tests packages/core/ios/Package.swift modules/*/ios specs/module-spec/fixtures/*/ios",
+    "lint:kotlin": "ktlint \"packages/core/android/src/**/*.kt\" \"modules/*/android/**/*.kt\" \"specs/module-spec/fixtures/*/android/**/*.kt\"",
+    "lint:format": "prettier --check \"scripts/**/*.{mjs,ts,json}\" \"*.{json,jsonc,yaml}\" \".github/workflows/*.yml\" \"packages/conformance/**/*.{ts,json,mjs}\" \"packages/core/bin/*.{js,mjs}\" \"packages/core/package.json\" \"packages/cli-binaries/*.json\" \"packages/router/{src,bin,type-tests}/**/*.{js,mjs,ts,tsx,json}\" \"packages/router/*.json\" \"packages/template/app/**/*.{js,tsx,json}\" \"apps/example/*.{js,tsx,json}\" \"apps/example/scripts/*.mjs\" \"apps/example/src/**/*.{ts,tsx}\" \"packages/docs/src/**/*.{ts,tsx,css}\" \"packages/docs/{lib,scripts}/*.{mjs,mts}\" \"packages/docs/*.{json,ts}\" \"packages/docs/content/**/*.{json,md}\" \"*.md\" \"knowledge/{internal,decisions}/*.md\" \"plugins/**/*.json\" \".claude-plugin/*.json\" \".agents/**/*.json\"",
+    "crosstive": "cargo run --quiet -p crosstive-cli --",
+    "generate": "bun run crosstive generate && node packages/docs/scripts/generate.mjs",
+    "generate:check": "cargo run --quiet --locked -p crosstive-cli -- generate --check && node packages/docs/scripts/generate.mjs --check",
+    "build:rust": "cargo run --quiet --locked -p crosstive-cli -- build-rust",
+    "native:check": "cargo run --quiet --locked -p crosstive-cli -- build android --check --root apps/example && cargo run --quiet --locked -p crosstive-cli -- build ios --check --root apps/example && cargo run --quiet --locked -p crosstive-cli -- build tvos --check --root apps/example && cargo run --quiet --locked -p crosstive-cli -- build web --check --root apps/example",
+    "pack:npm": "node scripts/pack-npm.mjs",
+    "docs:build": "bun run --cwd packages/docs build",
+    "docs:example": "node packages/docs/scripts/example.mjs",
+    "docs:typecheck": "bun run --cwd packages/docs typecheck",
+    "audit:layout": "node --test scripts/audit-repo-layout.test.mjs && node scripts/audit-repo-layout.mjs",
+    "audit:agents": "node --test scripts/audit-agent-surfaces.test.mjs && node scripts/audit-agent-surfaces.mjs",
+    "audit:parity": "node --test scripts/audit-module-parity.test.mjs && node scripts/audit-module-parity.mjs",
+    "audit:docs": "node --test scripts/audit-docs.test.mjs && node scripts/audit-docs.mjs",
+    "audit:spec-semver": "node --test scripts/audit-spec-semver.test.mjs && node scripts/audit-spec-semver.mjs",
+    "audit:versions": "node --test scripts/audit-versions.test.mjs && node scripts/audit-versions.mjs",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "prettier": "^3.10.2"
+  },
+  "packageManager": "bun@1.4.5"
+}

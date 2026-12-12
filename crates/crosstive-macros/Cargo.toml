@@ -1,0 +1,18 @@
+[package]
+name = "crosstive-macros"
+version = "0.0.3"
+description = "Procedural macros that mark a Rust trait or type as part of a Crosstive module spec."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+# Not on crates.io: every official module depends on it by path. Set
+# `publish = true` to release it there.
+publish.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1.0.107"
+quote = "1.0.47"
+syn = { version = "3.0.10", features = ["full"] }

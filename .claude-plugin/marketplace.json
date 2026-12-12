@@ -1,0 +1,16 @@
+{
+  "name": "crosstive",
+  "owner": {
+    "name": "hyodotdev"
+  },
+  "metadata": {
+    "description": "The Crosstive plugin for agents that build React Native apps and modules with Crosstive."
+  },
+  "plugins": [
+    {
+      "name": "crosstive",
+      "source": "./plugins/crosstive",
+      "description": "Use Crosstive modules in a React Native app, and contribute a module to the Crosstive repository."
+    }
+  ]
+}

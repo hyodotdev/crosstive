@@ -1,0 +1,9 @@
+{
+  "name": "MyApp",
+  "ios": {
+    "bundleIdentifier": "com.example.myapp"
+  },
+  "android": {
+    "package": "com.example.myapp"
+  }
+}

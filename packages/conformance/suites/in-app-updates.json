@@ -1,0 +1,50 @@
+{
+  "module": "InAppUpdates",
+  "cases": [
+    {
+      "name": "a flexible update downloads and installs",
+      "platforms": ["android"],
+      "needs": ["play-update"],
+      "steps": [
+        {
+          "call": "check",
+          "returns": {
+            "state": "available",
+            "priority": {
+              "$type": "number"
+            },
+            "immediateAllowed": {
+              "$type": "boolean"
+            },
+            "flexibleAllowed": true
+          }
+        },
+        {
+          "call": "start",
+          "args": ["flexible"],
+          "returns": true
+        },
+        {
+          "event": "progress",
+          "within": 120000,
+          "emits": "downloaded"
+        },
+        {
+          "call": "install"
+        }
+      ]
+    },
+    {
+      "name": "check is unavailable elsewhere",
+      "platforms": ["ios", "web", "tvos"],
+      "steps": [
+        {
+          "call": "check",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

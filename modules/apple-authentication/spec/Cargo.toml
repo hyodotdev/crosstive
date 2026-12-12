@@ -1,0 +1,11 @@
+[package]
+name = "crosstive-apple-authentication-spec"
+version = "0.0.0"
+description = "Spec of the AppleAuthentication module: declarations only."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+crosstive = { version = "0.0.3", path = "../../../crates/crosstive" }

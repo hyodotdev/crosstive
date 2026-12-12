@@ -1,0 +1,8 @@
+// Example app dependency mode.
+// "local" = use local monorepo source (default)
+// "<version>" = use the published package at that version (e.g. "0.1.0-rc.1")
+//
+// Each official module adds its own entry when it lands.
+{
+  "crosstive": "local",
+}

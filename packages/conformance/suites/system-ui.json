@@ -1,0 +1,47 @@
+{
+  "module": "SystemUi",
+  "cases": [
+    {
+      "name": "setBackgroundColor takes a hex color",
+      "steps": [
+        {
+          "call": "setBackgroundColor",
+          "args": ["#FFFFFF"]
+        }
+      ]
+    },
+    {
+      "name": "setBackgroundColor rejects anything else",
+      "steps": [
+        {
+          "call": "setBackgroundColor",
+          "args": ["white"],
+          "throws": {
+            "code": "invalid-color"
+          }
+        },
+        {
+          "call": "setBackgroundColor",
+          "args": ["#FFF"],
+          "throws": {
+            "code": "invalid-color"
+          }
+        },
+        {
+          "call": "setBackgroundColor",
+          "args": ["#GGGGGG"],
+          "throws": {
+            "code": "invalid-color"
+          }
+        },
+        {
+          "call": "setBackgroundColor",
+          "args": [""],
+          "throws": {
+            "code": "invalid-color"
+          }
+        }
+      ]
+    }
+  ]
+}

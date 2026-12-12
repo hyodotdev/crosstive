@@ -1,0 +1,32 @@
+{
+  "name": "CrosstiveExample",
+  "displayName": "Crosstive Example",
+  "scheme": ["crosstive-example"],
+  "icon": "assets/icon.png",
+  "splash": {
+    "backgroundColor": "#FFFFFF",
+    "image": "assets/splash.png",
+    "imageWidth": 120
+  },
+  "ios": {
+    "bundleIdentifier": "io.github.hyodotdev.crosstive.example",
+    "entitlements": {
+      "com.apple.developer.applesignin": ["Default"]
+    },
+    "infoPlist": {
+      "NSCameraUsageDescription": "The example reads whether this device has a camera.",
+      "NSFaceIDUsageDescription": "Vault opens after Face ID confirms it is you.",
+      "NSLocationWhenInUseUsageDescription": "Where Am I finds this device.",
+      "NSMicrophoneUsageDescription": "Voice Memos records from the microphone.",
+      "NSPhotoLibraryUsageDescription": "Gallery shows the photos in your library.",
+      "NSUserTrackingUsageDescription": "The example shows this question. It tracks nothing."
+    }
+  },
+  "android": {
+    "package": "io.github.hyodotdev.crosstive.example",
+    "adaptiveIcon": {
+      "foregroundImage": "assets/adaptive-icon.png",
+      "backgroundColor": "#A83C0D"
+    }
+  }
+}

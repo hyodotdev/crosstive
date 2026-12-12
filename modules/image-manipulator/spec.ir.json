@@ -1,0 +1,99 @@
+{
+  "irVersion": 1,
+  "name": "ImageManipulator",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Re-encodes pictures, so an app uploads a small file instead of the\noriginal. Implemented in Swift and Kotlin, and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "resize",
+      "kind": "async",
+      "docs": "Writes the picture at `uri` as a JPEG into the cache directory, or the\npage's memory on the web, at most `max_width` pixels wide and never\nenlarged. `quality` is from `0.0` to\n`1.0`. The picture is turned upright, and what the original says about\nitself, such as where it was taken, is left out.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "max_width",
+          "type": {
+            "kind": "u32"
+          }
+        },
+        {
+          "name": "quality",
+          "type": {
+            "kind": "f32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "ImageFile"
+      },
+      "error": "ImageManipulatorError"
+    }
+  ],
+  "records": [
+    {
+      "name": "ImageFile",
+      "docs": "A picture the module wrote.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "`file://` URI of the file; a `blob:` URL on the web."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width in pixels."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height in pixels."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "ImageManipulatorError",
+      "docs": "Why an ImageManipulator operation failed.",
+      "variants": [
+        {
+          "name": "Unreadable",
+          "docs": "The file is missing or is not a picture."
+        },
+        {
+          "name": "Failed",
+          "docs": "The result could not be written.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the operating system or the browser reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

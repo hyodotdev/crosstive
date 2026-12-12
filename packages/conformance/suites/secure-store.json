@@ -1,0 +1,92 @@
+{
+  "module": "SecureStore",
+  "cases": [
+    {
+      "name": "a value is stored, replaced, and removed",
+      "steps": [
+        {
+          "call": "set",
+          "args": ["conformance", "one"]
+        },
+        {
+          "call": "get",
+          "args": ["conformance"],
+          "returns": "one"
+        },
+        {
+          "call": "set",
+          "args": ["conformance", "둘 🐶"]
+        },
+        {
+          "call": "get",
+          "args": ["conformance"],
+          "returns": "둘 🐶"
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "get",
+          "args": ["conformance"],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "an empty value is a value",
+      "steps": [
+        {
+          "call": "set",
+          "args": ["conformance", ""]
+        },
+        {
+          "call": "get",
+          "args": ["conformance"],
+          "returns": ""
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "removing a missing key is not an error",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance-missing"]
+        }
+      ]
+    },
+    {
+      "name": "importFromExpo finds nothing in an app that never used Expo",
+      "steps": [
+        {
+          "call": "importFromExpo",
+          "args": ["conformance-missing"],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "importFromExpo keeps a value that is already here",
+      "steps": [
+        {
+          "call": "set",
+          "args": ["conformance", "new"]
+        },
+        {
+          "call": "importFromExpo",
+          "args": ["conformance"],
+          "returns": "new"
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+                        <constraints>
+                            <constraint firstItem="Spl-Im-001" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="Spl-Cx-001"/>
+                            <constraint firstItem="Spl-Im-001" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="Spl-Cy-001"/>
+                        </constraints>

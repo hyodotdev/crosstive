@@ -1,0 +1,51 @@
+{
+  "name": "@crosstive/tracking-transparency",
+  "version": "0.0.3",
+  "description": "Apple's App Tracking Transparency permission for React Native on iOS and Apple TV.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/tracking-transparency",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/tracking-transparency"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "tracking-transparency",
+    "att",
+    "idfa",
+    "app-tracking-transparency",
+    "ios",
+    "tvos"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveTrackingTransparencySpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveTrackingTransparency": "CrosstiveTrackingTransparencyProvider"
+      }
+    }
+  }
+}

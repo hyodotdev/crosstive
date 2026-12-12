@@ -1,0 +1,60 @@
+{
+  "irVersion": 1,
+  "name": "TrackingTransparency",
+  "kind": "platform",
+  "platforms": [
+    "ios",
+    "tvos"
+  ],
+  "docs": "Apple's permission to track the user across other companies' apps.\nImplemented in Swift; only iOS and tvOS have it.",
+  "members": [
+    {
+      "name": "status",
+      "kind": "sync",
+      "docs": "The user's answer so far, without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "TrackingStatus"
+      }
+    },
+    {
+      "name": "request",
+      "kind": "async",
+      "docs": "Asks the first time and returns the answer. Later calls return it\nwithout asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "TrackingStatus"
+      },
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "NSUserTrackingUsageDescription"
+        }
+      ]
+    }
+  ],
+  "records": [],
+  "enums": [
+    {
+      "name": "TrackingStatus",
+      "docs": "The user's answer about tracking.",
+      "variants": [
+        {
+          "name": "Undetermined",
+          "docs": "Not asked yet."
+        },
+        {
+          "name": "Granted",
+          "docs": "The user allowed it."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user refused, or a device setting does."
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

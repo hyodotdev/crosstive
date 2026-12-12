@@ -1,0 +1,150 @@
+# Crosstive example app
+
+Small sample apps built on every official module, and the checks that keep
+the modules working. The menu opens each sample inside the app:
+
+| Sample              | Modules                                         | What to try                                               |
+| ------------------- | ----------------------------------------------- | --------------------------------------------------------- |
+| Voice Memos         | `audio`, `kv`                                   | Record, play back, restart the app and play again         |
+| Notes               | `kv`                                            | Notes that survive a restart; compact the store           |
+| Passwords           | `crypto`                                        | Passwords from secure random bytes; SHA-2 of typed text   |
+| Device              | `device`, `application`                         | The device, the app, the battery, biometrics              |
+| Languages           | `localization`                                  | The preferred languages, with a date and a number in each |
+| Gallery             | `media-library`                                 | Grid of the photo library, a photo full screen            |
+| Photo Resizer       | `image-picker`, `image-manipulator`             | Pick or crop a photo, then compare the sizes of the copy  |
+| Vault               | `secure-store`, `device`                        | A secret behind a biometric prompt, where there is one    |
+| Where Am I          | `location`                                      | The position, and its address outside a browser           |
+| Touch               | `haptics`                                       | Every pattern; needs a device with a vibration motor      |
+| Sign-In and Privacy | `apple-authentication`, `tracking-transparency` | Both sheets Apple shows                                   |
+| App Update          | `in-app-updates`, `application`                 | Google Play's answer                                      |
+
+`system-ui` colors what the system draws behind the app, in `App.tsx`. The app
+follows the system's light or dark setting. A sample whose modules do not work
+on the platform says where to open it.
+
+A link opens one sample: `crosstive-example://?sample=notes` on a device, and
+`/?sample=notes` on the web. The
+[playground](https://crosstive.hyo.dev/playground) on the documentation site
+is this app's web build beside each sample's source.
+
+**Module checks**, the last entry, runs every member of the generator's two
+fixtures, `Echo` (Rust) and `Host` (Swift, Kotlin, and TypeScript), the
+conformance suite of each official module, and the timings. A sample is the
+first place to look after changing a module: if a sample breaks, the change
+broke a real app.
+
+`ios/`, `android/`, `tvos/`, and `web/` are the output of `crosstive build`:
+nothing in them is written by hand. The app depends on react-native-tvos, which
+builds for iOS, Android, and Apple TV, so the app also has `tvos/`. `crosstive.json` holds the app's name, identifiers,
+and the text of the permission prompts the modules require.
+
+A sample is plain usage to copy. When one needs refs, retries, or timers to
+work, the module gets the missing piece instead. Add a sample for a new module
+in `src/samples/`: its screen, its entry in `samples.json`, and its screen's
+name in `index.ts`.
+
+## Run The Checks
+
+From the repository root, once:
+
+```bash
+bun run generate
+bun run build:rust --platform ios --platform tvos --platform android --platform web --android-abi arm64-v8a
+cd apps/example && bun install
+```
+
+Then, with a booted simulator or a connected Android device or emulator:
+
+```bash
+bun run check:ios <simulator-udid>
+bun run check:tvos <apple-tv-simulator-udid>
+bun run check:android <adb-serial>
+bun run check:web
+```
+
+Each script builds the release app, installs and starts it, reads the app's
+log, and prints one line per check and one `BENCH` line per timing. It exits
+non-zero when a check fails or the app does not finish within three minutes.
+`check:android` needs `ANDROID_HOME`. `check:ios` and `check:tvos` accept
+`EXAMPLE_BUILD_DIR` to move Xcode's build output; `check:tvos` needs the tvOS
+simulator runtime (`xcodebuild -downloadPlatform tvOS`) and arranges nothing,
+because Apple TV has none of the hardware the arranged cases need. `check:web` bundles the app into `web/`, serves
+it, runs the checks in headless Chromium through Playwright, and then checks
+that a value Kv stored survives a reload, that a second tab works, and that a
+photo can be picked, cropped, and resized. With `CROSSTIVE_REPORT_DIR` set, each script
+also writes the [conformance report](../../packages/conformance/README.md#reports)
+there.
+
+| Line      | Meaning                                                               |
+| --------- | --------------------------------------------------------------------- |
+| `PASS`    | The check ran and matched                                             |
+| `FAIL`    | The check ran and did not match                                       |
+| `RUN`     | A conformance case starts; a script may act on it                     |
+| `BLOCKED` | A conformance case this device run could not arrange; it did not pass |
+
+Some conformance cases need the device in a certain state. The scripts arrange
+what they can and tell the app at launch:
+
+| Need                      | `check:android`                                   | `check:ios`                                    | `check:web`                                        |
+| ------------------------- | ------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
+| `battery-changes`         | Changes the reported level with `dumpsys battery` | Not possible: the simulator reports no battery | Replaces the Battery Status API with a moving one  |
+| `biometric-match`         | On an emulator with a fingerprint enrolled        | Enrolls a face and matches it (the default)    | Not needed: `authenticate` is iOS and Android only |
+| `biometric-none-enrolled` | When the device has a sensor and nothing enrolled | With `BIOMETRICS=none`                         | Not needed                                         |
+| `microphone`              | Grants `RECORD_AUDIO`                             | Grants the microphone; records the Mac's input | A fake microphone that plays a tone                |
+| `photos`                  | Grants photo access; needs a photo on the device  | Once you allow full access in Gallery          | Not needed: MediaLibrary is iOS and Android only   |
+| `recording-interruption`  | On an emulator: calls it and answers              | Not possible: the simulator receives no call   | Revokes the microphone permission                  |
+
+A device is in one enrollment state per run, so the two biometric cases never
+pass in the same run. `check:android` reads the state and does not change it.
+`check:ios` sets it and restores the simulator's state afterwards, and resets
+the microphone access it granted. iOS 26 asks again after a photo grant from
+`simctl`, so for `photos` open Gallery once and allow full access by hand.
+Neither script adds a photo: a device with an empty library reports the
+`photos` cases as blocked.
+
+The app must stay in the foreground while it runs: React Native pauses timers
+in a backgrounded app, and the run then times out.
+
+## Native Projects
+
+React Native autolinking installs every module and the Crosstive runtimes from
+`package.json`. To change a native project, edit `crosstive.json` and render
+it again:
+
+```bash
+bun run native
+```
+
+A change made directly in `ios/` or `android/` is overwritten, and
+`bun run native:check` at the repository root fails on it. A native file
+that has to be edited by hand is a CLI defect: fix `packages/template` or the
+`build` command.
+
+`check:android` builds the ABI of the connected device. A rust-kind module
+needs its library for that ABI first:
+
+```bash
+bun run build:rust --platform android --android-abi armeabi-v7a
+```
+
+## Layout
+
+| Path                                    | Contents                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| `crosstive.json`                        | App name, identifiers, and permission prompt text for a build                        |
+| `ios/`, `android/`, `tvos/`, `web/`     | `crosstive build` output                                                             |
+| `App.tsx`                               | The menu, a sample, or the checks; a script opens the checks                         |
+| `src/samples/`                          | One sample app per file; `samples.json` lists them for the app and the documentation |
+| `src/Home.tsx`                          | The menu                                                                             |
+| `src/Checks.tsx`                        | Runs every check and prints one line each to the log                                 |
+| `src/ui.tsx`                            | The colors, light and dark, and the few components the samples share                 |
+| `src/Header.tsx`, `src/Unavailable.tsx` | The bar above a sample, and what stands in for one that does not run here            |
+| `src/address.web.ts`                    | Keeps the open sample in the page's address                                          |
+| `assets/icons/`                         | Black line icons, tinted by `Icon` in `src/ui.tsx`                                   |
+| `src/conformance.ts`                    | Runs the conformance suite of each official module                                   |
+| `src/fixtures.ts`                       | The fixture checks: one group per fixture module                                     |
+| `src/bench.ts`                          | The timings                                                                          |
+| `src/brokenSound.ts`                    | URI of `assets/broken-sound.m4a`, which the Audio suite plays                        |
+| `src/launch.ts`                         | Reads what the link or the script that opened the app asked for                      |
+| `src/harness.ts`                        | `describe`, `equal`, `throws`, `rejects` for the fixture checks                      |
+| `scripts/`                              | `run-ios.sh`, `run-android.sh`, `run-tvos.sh`, `run-web.sh`                          |

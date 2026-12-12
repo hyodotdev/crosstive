@@ -1,0 +1,157 @@
+<p align="center">
+  <img src="packages/docs/public/favicon.svg" alt="" width="96" height="96">
+</p>
+
+<h1 align="center">Crosstive</h1>
+
+<p align="center">
+  Build React Native apps for iOS, Android, Apple TV, and the web.<br>
+  Native modules are specified once, in Rust. You never install Rust.
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/crosstive"><img src="https://img.shields.io/npm/v/crosstive?color=a83c0d&label=npm" alt="Version on npm"></a>
+  <a href="https://crosstive.hyo.dev"><img src="https://img.shields.io/badge/docs-crosstive.hyo.dev-a83c0d" alt="Documentation"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/npm/l/crosstive?color=a83c0d" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://crosstive.hyo.dev/getting-started"><b>Create an app</b></a> ·
+  <a href="https://crosstive.hyo.dev/getting-started/existing-app">Add it to an app</a> ·
+  <a href="https://crosstive.hyo.dev/modules">Modules</a> ·
+  <a href="https://crosstive.hyo.dev/guides/navigation">Navigation</a> ·
+  <a href="https://crosstive.hyo.dev/concepts/how-it-works">How it works</a>
+</p>
+
+<p align="center">
+  <img src="packages/docs/public/platforms.webp" alt="The example app on an iPhone, an Android phone, in a browser, and on Apple TV, from the same code." width="900">
+</p>
+
+> [!NOTE]
+> Crosstive is an early release. An API can change in any release before 1.0,
+> so install an exact version.
+
+## Quick start
+
+```bash
+npx crosstive create my-app
+cd my-app
+npm install
+npx crosstive add kv
+npm install
+npm run ios
+```
+
+`npm run android` runs it on Android, and `npm run web` bundles it for the
+browser. Each file under `app/` is a screen:
+
+```tsx
+// app/index.tsx
+import { useState } from "react";
+import { Button } from "react-native";
+import { Kv } from "@crosstive/kv";
+
+export default function Home() {
+  const [count, setCount] = useState(Number(Kv.get("count") ?? 0));
+  const add = () => {
+    Kv.set("count", String(count + 1));
+    setCount(count + 1);
+  };
+  return <Button title={`Pressed ${count} times`} onPress={add} />;
+}
+```
+
+## Why Crosstive?
+
+- **One config file, no native projects to keep.** Every build writes `ios/`,
+  `android/`, and `web/` from [`crosstive.json`](https://crosstive.hyo.dev/cli/build)
+  and from what the installed modules declare.
+- **File-based routing.** [`@crosstive/router`](https://crosstive.hyo.dev/guides/navigation)
+  turns your files into stacks, tabs, and links, on React Navigation.
+- **Types that match the device.** The TypeScript you import and the native
+  code behind it are generated from one Rust spec.
+- **Direct calls.** A module is a C++ TurboModule on the New Architecture, so a
+  synchronous member returns its value in the same call.
+- **No crash on a platform a module lacks.** Most modules work on all four; where
+  one does not, a value is `null` and the types say so.
+- **A current toolchain.** iOS builds with SwiftPM; only an Apple TV build still
+  needs CocoaPods.
+- **Ready for AI assistants.** A new app carries their instructions, and the
+  docs come as [`llms.txt`](https://crosstive.hyo.dev/llms.txt). See
+  [Build with an AI assistant](https://crosstive.hyo.dev/guides/ai-assistants).
+
+Crosstive adds no renderer, dev client, or cloud service to React Native.
+[Why Crosstive?](https://crosstive.hyo.dev/why) explains why there is another
+framework and when Expo fits better.
+
+## Modules
+
+| Storage and security                                                        |                                                       |
+| --------------------------------------------------------------------------- | ----------------------------------------------------- |
+| [`@crosstive/kv`](https://crosstive.hyo.dev/modules/kv)                     | Persistent key-value storage with synchronous reads   |
+| [`@crosstive/secure-store`](https://crosstive.hyo.dev/modules/secure-store) | Small secrets, encrypted by the system or the browser |
+| [`@crosstive/crypto`](https://crosstive.hyo.dev/modules/crypto)             | SHA-2 digests and secure random bytes                 |
+
+| Media and sensors                                                                     |                                                                   |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [`@crosstive/audio`](https://crosstive.hyo.dev/modules/audio)                         | Microphone recording and sound playback                           |
+| [`@crosstive/media-library`](https://crosstive.hyo.dev/modules/media-library)         | Photo library access and thumbnails on iOS, Apple TV, and Android |
+| [`@crosstive/image-picker`](https://crosstive.hyo.dev/modules/image-picker)           | The system's photo and video picker                               |
+| [`@crosstive/image-manipulator`](https://crosstive.hyo.dev/modules/image-manipulator) | Smaller JPEG copies of pictures                                   |
+| [`@crosstive/location`](https://crosstive.hyo.dev/modules/location)                   | The device's position and its address                             |
+| [`@crosstive/haptics`](https://crosstive.hyo.dev/modules/haptics)                     | Short taps and vibration patterns                                 |
+
+| Device and app                                                                                |                                                               |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [`@crosstive/device`](https://crosstive.hyo.dev/modules/device)                               | Device model, system version, battery, biometric confirmation |
+| [`@crosstive/application`](https://crosstive.hyo.dev/modules/application)                     | Identifier, version, and build of the installed app           |
+| [`@crosstive/localization`](https://crosstive.hyo.dev/modules/localization)                   | The user's preferred languages                                |
+| [`@crosstive/system-ui`](https://crosstive.hyo.dev/modules/system-ui)                         | The color the system draws behind the app                     |
+| [`@crosstive/apple-authentication`](https://crosstive.hyo.dev/modules/apple-authentication)   | Sign in with Apple on iOS and Apple TV                        |
+| [`@crosstive/tracking-transparency`](https://crosstive.hyo.dev/modules/tracking-transparency) | Apple's tracking permission on iOS and Apple TV               |
+| [`@crosstive/in-app-updates`](https://crosstive.hyo.dev/modules/in-app-updates)               | Updates from Google Play on Android                           |
+
+Other React Native libraries work too; see
+[Use other libraries](https://crosstive.hyo.dev/guides/libraries).
+
+## How it works
+
+A module's contract is a Rust trait, and TypeScript, C++ (JSI), Swift, and
+Kotlin are generated from it.
+
+<p align="center">
+  <img src="packages/docs/public/diagrams/two-calls.svg" alt="Kv.get and Localization.locales both go from your code to generated C++. Kv.get then runs Rust; Localization.locales runs Swift or Kotlin." width="460">
+</p>
+
+A module with logic of its own, such as `kv`, is written once in Rust, and runs
+as WebAssembly on the web. One that wraps a platform API, such as
+`localization`, is written in Swift, Kotlin, and TypeScript against the same
+contract. Both ship ready to use, so only someone who changes a module's Rust
+code needs the Rust toolchain.
+
+## Contributing
+
+```bash
+git clone https://github.com/hyodotdev/crosstive.git
+cd crosstive
+bun install
+```
+
+[CONTRIBUTING.md](CONTRIBUTING.md) lists the tools and the checks for each kind
+of change, and [AGENTS.md](AGENTS.md) the project's rules.
+
+| Path         | Contents                                                                          |
+| ------------ | --------------------------------------------------------------------------------- |
+| `crates/`    | Rust workspace: public crate, macros, IR, code generator, runtime, CLI            |
+| `packages/`  | npm launcher, platform runtimes, router, app template, conformance suites, docs   |
+| `modules/`   | The official modules                                                              |
+| `specs/`     | Module spec convention, compatibility baseline, generator fixtures                |
+| `apps/`      | The example app, which also checks every module on a device                       |
+| `plugins/`   | Claude Code and Codex plugin for app developers                                   |
+| `knowledge/` | Project rules, references, and [why each design was chosen](knowledge/decisions/) |
+| `scripts/`   | Repository-wide automation and audits                                             |
+
+## License
+
+Crosstive is available under the [MIT license](LICENSE). A package that holds a
+binary lists the licenses of the code inside it in `THIRD_PARTY_NOTICES.md`.

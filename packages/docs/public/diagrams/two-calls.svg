@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 412" width="460" height="412">
+  <title>The path of a call to Kv.get and to Localization.locales</title>
+  <style>
+    text { font: 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #1d1b18; }
+    .b { font-weight: 600; font-size: 15px; }
+    .m { fill: #65605a; font-size: 13px; }
+    .c { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
+    .box { fill: #f2efe9; stroke: #ddd8cf; }
+    .ours { fill: #f6e4d9; stroke: #a83c0d; }
+    .chip { fill: #fbfaf7; stroke: #ddd8cf; }
+    .line { fill: none; stroke: #65605a; stroke-width: 1.5; }
+    .head { fill: #65605a; }
+    .num { fill: #a83c0d; }
+    .numt { fill: #fff; font-weight: 600; font-size: 13px; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #ebe7df; }
+      .m { fill: #a39d94; }
+      .box { fill: #1e1c19; stroke: #33302b; }
+      .ours { fill: #3a2417; stroke: #f08a4b; }
+      .chip { fill: #151412; stroke: #33302b; }
+      .line { stroke: #a39d94; }
+      .head { fill: #a39d94; }
+      .num { fill: #f08a4b; }
+      .numt { fill: #151412; }
+    }
+  </style>
+  <text class="m" x="112.5" y="18" text-anchor="middle">A module written in Rust</text>
+  <text class="m" x="347.5" y="18" text-anchor="middle">A module for a platform API</text>
+  <rect class="box" x="1" y="30" width="223" height="56" rx="8"/>
+  <text class="c" x="15" y="53">Kv.get('theme')</text>
+  <text class="m" x="15" y="73">Your code</text>
+  <rect class="box" x="236" y="30" width="223" height="56" rx="8"/>
+  <text class="c" x="250" y="53">Localization.locales()</text>
+  <text class="m" x="250" y="73">Your code</text>
+  <path class="line" d="M112.5 86V106"/><path class="head" d="M107.5 105h10l-5 7z"/>
+  <path class="line" d="M347.5 86V106"/><path class="head" d="M342.5 105h10l-5 7z"/>
+  <rect class="ours" x="1" y="112" width="458" height="56" rx="8"/>
+  <text class="b" x="18" y="135">Generated C++</text>
+  <text class="m" x="18" y="155">Checks the values and converts them for native code</text>
+  <path class="line" d="M112.5 168V188"/><path class="head" d="M107.5 187h10l-5 7z"/>
+  <path class="line" d="M347.5 168V188"/><path class="head" d="M342.5 187h10l-5 7z"/>
+  <rect class="ours" x="1" y="194" width="223" height="73" rx="8"/>
+  <text class="b" x="15" y="217">Rust</text>
+  <text class="m" x="15" y="237">Looks up the key</text>
+  <text class="m" x="15" y="254">in the module’s store</text>
+  <rect class="ours" x="236" y="194" width="223" height="73" rx="8"/>
+  <text class="b" x="250" y="217">Swift or Kotlin</text>
+  <text class="m" x="250" y="237">Asks iOS or Android</text>
+  <text class="m" x="250" y="254">for the user’s languages</text>
+  <path class="line" d="M112.5 267V287"/><path class="head" d="M107.5 286h10l-5 7z"/>
+  <path class="line" d="M347.5 267V287"/><path class="head" d="M342.5 286h10l-5 7z"/>
+  <rect class="box" x="1" y="293" width="223" height="56" rx="8"/>
+  <text class="c" x="15" y="316">'dark'</text>
+  <text class="m" x="15" y="336">The value, or null</text>
+  <rect class="box" x="236" y="293" width="223" height="56" rx="8"/>
+  <text class="c" x="250" y="316">[{ language: 'ko', … }]</text>
+  <text class="m" x="250" y="336">A list</text>
+  <text class="m" x="230" y="380" text-anchor="middle">Both calls return to your code at once, on the same line.</text>
+  <text class="m" x="230" y="400" text-anchor="middle">Crosstive supplies the boxes with a colored border.</text>
+</svg>

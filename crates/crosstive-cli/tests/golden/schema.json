@@ -1,0 +1,975 @@
+{
+  "commands": {
+    "add": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Add official modules to the app at the version of its `crosstive`.",
+      "properties": {
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "modules": {
+          "description": "Module names, such as `kv` or `@crosstive/kv`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-position": 0
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        }
+      },
+      "required": [
+        "modules"
+      ],
+      "title": "crosstive add",
+      "type": "object"
+    },
+    "build": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Build the app for one platform from crosstive.json and the installed modules.",
+      "properties": {
+        "arguments": {
+          "description": "Arguments and flags for the tool that compiles: React Native's `build-android`, `build-ios`, or `bundle`, or `xcodebuild` for tvOS.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-position": 1
+        },
+        "check": {
+          "default": false,
+          "description": "Write and compile nothing; exit 1 when a file of the native project would change.",
+          "type": "boolean",
+          "x-flag": "--check"
+        },
+        "clean": {
+          "default": false,
+          "description": "Delete the native directory first. Needs `--yes`.",
+          "type": "boolean",
+          "x-flag": "--clean"
+        },
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "noCompile": {
+          "default": false,
+          "description": "Stop once the native project and its libraries are ready, for a build in Xcode or Android Studio.",
+          "type": "boolean",
+          "x-flag": "--no-compile"
+        },
+        "platform": {
+          "description": "`android`, `ios`, `tvos`, or `web`.",
+          "type": "string",
+          "x-position": 0
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        },
+        "yes": {
+          "default": false,
+          "description": "Confirm the destructive part of the command.",
+          "type": "boolean",
+          "x-flag": "--yes"
+        }
+      },
+      "required": [
+        "platform"
+      ],
+      "title": "crosstive build",
+      "type": "object"
+    },
+    "build-rust": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Build the prebuilt libraries of every module implemented in Rust.",
+      "properties": {
+        "androidAbi": {
+          "description": "Build this Android ABI. Repeat for more. Default: every ABI.",
+          "items": {
+            "enum": [
+              "arm64-v8a",
+              "armeabi-v7a",
+              "x86",
+              "x86_64"
+            ],
+            "type": "string"
+          },
+          "type": "array",
+          "x-flag": "--android-abi"
+        },
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "platform": {
+          "description": "Build for this platform. Repeat for more. Default: every platform.",
+          "items": {
+            "enum": [
+              "android",
+              "ios",
+              "tvos",
+              "web"
+            ],
+            "type": "string"
+          },
+          "type": "array",
+          "x-flag": "--platform"
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        }
+      },
+      "required": [],
+      "title": "crosstive build-rust",
+      "type": "object"
+    },
+    "create": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Create a React Native app with the Crosstive runtime.",
+      "properties": {
+        "dir": {
+          "description": "Directory to create the app in. Its name becomes the app name.",
+          "type": "string",
+          "x-position": 0
+        },
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "packageManager": {
+          "description": "Package manager the next steps name. Default: the one that ran the CLI, else `npm`.",
+          "enum": [
+            "npm",
+            "yarn",
+            "pnpm",
+            "bun"
+          ],
+          "type": "string",
+          "x-flag": "--package-manager"
+        },
+        "template": {
+          "description": "App template. Default: `default`.",
+          "enum": [
+            "default"
+          ],
+          "type": "string",
+          "x-flag": "--template"
+        },
+        "yes": {
+          "default": false,
+          "description": "Write into a directory that is not empty; files the template names are replaced.",
+          "type": "boolean",
+          "x-flag": "--yes"
+        }
+      },
+      "required": [
+        "dir"
+      ],
+      "title": "crosstive create",
+      "type": "object"
+    },
+    "doctor": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Check the local environment and the project.",
+      "properties": {
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        }
+      },
+      "required": [],
+      "title": "crosstive doctor",
+      "type": "object"
+    },
+    "generate": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Generate every module's bindings from its Rust spec.",
+      "properties": {
+        "check": {
+          "default": false,
+          "description": "Write nothing; exit 1 when a generated file is out of date.",
+          "type": "boolean",
+          "x-flag": "--check"
+        },
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        }
+      },
+      "required": [],
+      "title": "crosstive generate",
+      "type": "object"
+    },
+    "init": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Print a Markdown brief for an AI coding agent.",
+      "properties": {
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "role": {
+          "description": "Who the brief is for.",
+          "enum": [
+            "app",
+            "module-author"
+          ],
+          "type": "string",
+          "x-flag": "--role"
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "title": "crosstive init",
+      "type": "object"
+    },
+    "module new": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Scaffold a module under modules/<name>/.",
+      "properties": {
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "kind": {
+          "description": "`rust` implements the module once in Rust; `platform` implements it in Swift, Kotlin, and TypeScript for the web.",
+          "enum": [
+            "rust",
+            "platform"
+          ],
+          "type": "string",
+          "x-flag": "--kind"
+        },
+        "name": {
+          "description": "Module directory name in kebab-case, for example `secure-store`.",
+          "type": "string",
+          "x-position": 0
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "crosstive module new",
+      "type": "object"
+    },
+    "modules list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "List the installed Crosstive modules.",
+      "properties": {
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        }
+      },
+      "required": [],
+      "title": "crosstive modules list",
+      "type": "object"
+    },
+    "run": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Build the app and start it on a simulator, emulator, or device.",
+      "properties": {
+        "arguments": {
+          "description": "Arguments and flags for React Native's `run-ios` or `run-android`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-position": 1
+        },
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "platform": {
+          "description": "`android` or `ios`.",
+          "type": "string",
+          "x-position": 0
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        }
+      },
+      "required": [
+        "platform"
+      ],
+      "title": "crosstive run",
+      "type": "object"
+    },
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Print the JSON Schema of a command's input, or of crosstive.json.",
+      "properties": {
+        "command": {
+          "description": "Command words, for example `modules list`, or `config` for crosstive.json. Default: everything.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-position": 0
+        },
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        }
+      },
+      "required": [],
+      "title": "crosstive schema",
+      "type": "object"
+    }
+  },
+  "config": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "What `crosstive build` and `crosstive run` need to know about an app. Any text may hold `${env.NAME}`, the environment variable `NAME`.",
+    "properties": {
+      "android": {
+        "additionalProperties": false,
+        "properties": {
+          "adaptiveIcon": {
+            "additionalProperties": false,
+            "description": "The icon Android 8 and later draw in the launcher's shape.",
+            "properties": {
+              "backgroundColor": {
+                "allOf": [
+                  {
+                    "pattern": "^#[0-9A-Fa-f]{6}$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                    "type": "string"
+                  }
+                ],
+                "description": "`#RRGGBB`."
+              },
+              "foregroundImage": {
+                "allOf": [
+                  {
+                    "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                    "type": "string"
+                  }
+                ],
+                "description": "Square PNG, at least 432 pixels wide; the middle two thirds stay visible."
+              }
+            },
+            "required": [
+              "foregroundImage",
+              "backgroundColor"
+            ],
+            "type": "object"
+          },
+          "files": {
+            "description": "Files copied into `android/app/`, such as `google-services.json`.",
+            "items": {
+              "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "gradlePlugins": {
+            "description": "Gradle plugins applied to the app, with the `group:artifact:version` that provides each.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "classpath": {
+                  "pattern": "^[^:]+:[^:]+:[^:]+$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "classpath"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "gradleProperties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Lines of `gradle.properties`, added to or replacing the template's.",
+            "propertyNames": {
+              "pattern": "^[A-Za-z0-9_.-]+$"
+            },
+            "type": "object"
+          },
+          "mavenRepositories": {
+            "description": "Maven repositories of installed libraries: `https://` URLs, or paths inside the app.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "metaData": {
+            "additionalProperties": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "description": "`<meta-data>` entries of the `<application>` element.",
+            "type": "object"
+          },
+          "minify": {
+            "default": false,
+            "description": "Shrinks release builds with R8.",
+            "type": "boolean"
+          },
+          "package": {
+            "description": "`applicationId` and `namespace`. Default: `com.example.<name in lowercase>`.",
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+            "type": "string"
+          },
+          "permissions": {
+            "description": "Permissions added beside the ones installed modules require.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "signing": {
+            "additionalProperties": false,
+            "description": "Names of the environment variables that hold the release key. While the `storeFile` one is not set, release builds use the debug key, which stores refuse.",
+            "properties": {
+              "keyAlias": {
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                "type": "string"
+              },
+              "keyPassword": {
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                "type": "string"
+              },
+              "storeFile": {
+                "allOf": [
+                  {
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                    "type": "string"
+                  }
+                ],
+                "description": "Holds the path of the keystore, absolute or inside the app."
+              },
+              "storePassword": {
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                "type": "string"
+              }
+            },
+            "required": [
+              "storeFile",
+              "storePassword",
+              "keyAlias",
+              "keyPassword"
+            ],
+            "type": "object"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Each is a string resource, and `${name}` in `native/android/AndroidManifest.xml`.",
+            "propertyNames": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "type": "object"
+          },
+          "versionCode": {
+            "default": 1,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "displayName": {
+        "description": "Name shown under the app icon. Default: `name`.",
+        "type": "string"
+      },
+      "fonts": {
+        "description": "`.ttf` and `.otf` files, each named after the font's PostScript name, which is then its `fontFamily`.",
+        "items": {
+          "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "icon": {
+        "allOf": [
+          {
+            "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+            "type": "string"
+          }
+        ],
+        "description": "Square PNG, at least 1024 pixels wide, relative to the app. iOS gets it without transparency, on white."
+      },
+      "ios": {
+        "additionalProperties": false,
+        "properties": {
+          "buildNumber": {
+            "default": "1",
+            "description": "`CFBundleVersion`.",
+            "pattern": "^[0-9]+(\\.[0-9]+){0,2}$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+            "type": "string"
+          },
+          "bundleIdentifier": {
+            "description": "Default: `com.example.<name in lowercase>`.",
+            "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+            "type": "string"
+          },
+          "entitlements": {
+            "allOf": [
+              {
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "array",
+                    "object"
+                  ]
+                },
+                "propertyNames": {
+                  "pattern": "^[A-Za-z0-9_.-]+$"
+                },
+                "type": "object"
+              }
+            ],
+            "description": "Entries of the app's `.entitlements` file, such as `aps-environment`."
+          },
+          "files": {
+            "description": "Files copied into the app bundle, such as `GoogleService-Info.plist`.",
+            "items": {
+              "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "infoPlist": {
+            "allOf": [
+              {
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "array",
+                    "object"
+                  ]
+                },
+                "propertyNames": {
+                  "pattern": "^[A-Za-z0-9_.-]+$"
+                },
+                "type": "object"
+              }
+            ],
+            "description": "Entries added to `Info.plist`. A key an installed module requires, such as `NSFaceIDUsageDescription`, must be set here as text."
+          },
+          "packageManager": {
+            "description": "What builds the app's native libraries. Unset: `swiftpm`, and `cocoapods` for an app on react-native-tvos, which has no SwiftPM build. Set `cocoapods` when an installed library ships no `Package.swift`.",
+            "enum": [
+              "swiftpm",
+              "cocoapods"
+            ]
+          },
+          "podfileVariables": {
+            "additionalProperties": {
+              "type": [
+                "boolean",
+                "string"
+              ]
+            },
+            "description": "With CocoaPods: Ruby globals an installed library's podspec reads, named without the `$`.",
+            "propertyNames": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "type": "object"
+          },
+          "scheme": {
+            "allOf": [
+              {
+                "items": {
+                  "pattern": "^[a-z][a-z0-9+.-]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "description": "URL schemes added to `scheme` on iOS only, such as a sign-in SDK's."
+          },
+          "staticPods": {
+            "description": "With CocoaPods: pods that stay static libraries under `useFrameworks`.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "teamId": {
+            "description": "The Apple Developer team that signs the app.",
+            "pattern": "^[A-Z0-9]{10}$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+            "type": "string"
+          },
+          "useFrameworks": {
+            "description": "With CocoaPods: builds pods as frameworks with this linkage. Unset: static libraries.",
+            "enum": [
+              "dynamic",
+              "static"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "locales": {
+        "additionalProperties": {
+          "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+          "type": "string"
+        },
+        "description": "Language tag to a JSON file of translated `Info.plist` texts. `CFBundleDisplayName` also translates the name under the Android icon.",
+        "propertyNames": {
+          "pattern": "^[a-z][A-Za-z0-9]*(-[A-Za-z0-9]+)*$"
+        },
+        "type": "object"
+      },
+      "name": {
+        "description": "Name of the Xcode project, the scheme, and the component `index.js` registers.",
+        "pattern": "^[A-Za-z][A-Za-z0-9]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+        "type": "string"
+      },
+      "orientation": {
+        "description": "Orientations on phones. `default` is portrait and both landscapes. Unset: portrait on iOS, any on Android.",
+        "enum": [
+          "default",
+          "portrait",
+          "landscape"
+        ]
+      },
+      "scheme": {
+        "allOf": [
+          {
+            "items": {
+              "pattern": "^[a-z][a-z0-9+.-]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        ],
+        "description": "URL schemes that open the app, such as `myapp` for `myapp://`."
+      },
+      "splash": {
+        "additionalProperties": false,
+        "description": "What the system shows while the app starts.",
+        "properties": {
+          "backgroundColor": {
+            "allOf": [
+              {
+                "pattern": "^#[0-9A-Fa-f]{6}$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                "type": "string"
+              }
+            ],
+            "description": "`#RRGGBB`."
+          },
+          "dark": {
+            "additionalProperties": false,
+            "description": "What changes while the phone is in dark mode.",
+            "properties": {
+              "backgroundColor": {
+                "allOf": [
+                  {
+                    "pattern": "^#[0-9A-Fa-f]{6}$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                    "type": "string"
+                  }
+                ],
+                "description": "`#RRGGBB`."
+              }
+            },
+            "required": [
+              "backgroundColor"
+            ],
+            "type": "object"
+          },
+          "image": {
+            "allOf": [
+              {
+                "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                "type": "string"
+              }
+            ],
+            "description": "PNG drawn in the middle."
+          },
+          "imageWidth": {
+            "default": 200,
+            "description": "Width of the image in points (iOS) and dp (Android).",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "backgroundColor"
+        ],
+        "type": "object"
+      },
+      "version": {
+        "default": "1.0.0",
+        "description": "Version users see: `CFBundleShortVersionString` and `versionName`.",
+        "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+        "type": "string"
+      },
+      "web": {
+        "additionalProperties": false,
+        "properties": {
+          "output": {
+            "default": "single",
+            "description": "What `web/dist/` holds. `single`: one page that draws every screen in the browser. `static`: an HTML file for each page. `server`: files for `web/server.mjs`, which renders the page of each request. The last two need `@crosstive/router`.",
+            "enum": [
+              "single",
+              "static",
+              "server"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "title": "crosstive.json",
+    "type": "object"
+  },
+  "errorCodes": [
+    {
+      "code": "INVALID_USAGE",
+      "meaning": "Unknown command or flag, a missing value, or a value outside the allowed set. Exit code 2."
+    },
+    {
+      "code": "CONFIRMATION_REQUIRED",
+      "meaning": "A destructive action was requested without `--yes`. Exit code 3."
+    },
+    {
+      "code": "CONFIG_NOT_FOUND",
+      "meaning": "The project has no `crosstive.json`."
+    },
+    {
+      "code": "CONFIG_INVALID",
+      "meaning": "`crosstive.json` is not valid JSON, has an unknown key, or holds a value that breaks its rule."
+    },
+    {
+      "code": "DEPENDENCIES_NOT_INSTALLED",
+      "meaning": "A dependency in `package.json` is not in `node_modules`, so installed modules cannot be read."
+    },
+    {
+      "code": "MODULE_UNKNOWN",
+      "meaning": "`add` was given a name that is not an official module."
+    },
+    {
+      "code": "MODULE_INVALID",
+      "meaning": "An installed module's `spec.ir.json` is not a module IR this CLI version reads."
+    },
+    {
+      "code": "IOS_INFO_PLIST_KEY_MISSING",
+      "meaning": "An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set."
+    },
+    {
+      "code": "NATIVE_DIR_NOT_MANAGED",
+      "meaning": "`ios/` or `android/` exists but Crosstive did not create it."
+    },
+    {
+      "code": "MODULE_EXISTS",
+      "meaning": "`module new` found the module directory already there."
+    },
+    {
+      "code": "NO_MODULES",
+      "meaning": "No module directory with a `spec/` crate exists under the root."
+    },
+    {
+      "code": "SPEC_INVALID",
+      "meaning": "A module spec has errors; the message lists each with its file and line."
+    },
+    {
+      "code": "BUILD_FAILED",
+      "meaning": "`build-rust` could not build a library."
+    },
+    {
+      "code": "COMMAND_FAILED",
+      "meaning": "`run` started a tool that failed or could not start; the tool's own output says why."
+    },
+    {
+      "code": "NO_PROJECT",
+      "meaning": "`doctor` found neither a React Native app nor a repository with `modules/`."
+    },
+    {
+      "code": "IO_ERROR",
+      "meaning": "A file could not be read or written."
+    },
+    {
+      "code": "BINARY_NOT_FOUND",
+      "meaning": "The npm launcher found no prebuilt binary for this operating system and CPU."
+    }
+  ],
+  "exitCodes": [
+    {
+      "code": 0,
+      "meaning": "Success. For `doctor`: no error-level finding. For `--check`: no change needed."
+    },
+    {
+      "code": 1,
+      "meaning": "Failure. For `doctor`: at least one error-level finding. For `--check`: a file would change."
+    },
+    {
+      "code": 2,
+      "meaning": "Invalid usage: an unknown command or flag, or input that fails its schema."
+    },
+    {
+      "code": 3,
+      "meaning": "Confirmation required: a destructive action was requested without `--yes`."
+    }
+  ],
+  "findings": [
+    {
+      "id": "env/node-version-unsupported",
+      "level": "error",
+      "prevents": "Metro and the React Native CLI fail to start, or fail later with a syntax error."
+    },
+    {
+      "id": "env/xcode-version-unsupported",
+      "level": "error",
+      "prevents": "`pod install` stops, or the iOS build fails in React Native's own sources."
+    },
+    {
+      "id": "env/cocoapods-version-unsupported",
+      "level": "error",
+      "prevents": "`pod install` fails or writes a project that does not build."
+    },
+    {
+      "id": "env/jdk-version-unsupported",
+      "level": "error",
+      "prevents": "Gradle cannot compile React Native's Android sources."
+    },
+    {
+      "id": "env/ndk-not-installed",
+      "level": "warning",
+      "prevents": "The first Android build downloads the NDK, or fails when it cannot."
+    },
+    {
+      "id": "rn/new-architecture-disabled",
+      "level": "error",
+      "prevents": "Crosstive modules are C++ TurboModules; with the New Architecture off they are never registered."
+    },
+    {
+      "id": "rn/react-native-duplicated",
+      "level": "error",
+      "prevents": "The app stops at launch: a second React Native beside react-native-tvos registers no native components."
+    },
+    {
+      "id": "config/invalid",
+      "level": "error",
+      "prevents": "`crosstive build` and `crosstive run` refuse to run."
+    },
+    {
+      "id": "native/config-drift",
+      "level": "error",
+      "prevents": "The native project does not match `crosstive.json` and the installed modules, so the app builds with stale settings."
+    },
+    {
+      "id": "native/directory-unmanaged",
+      "level": "warning",
+      "prevents": "A build refuses the directory, and `crosstive.json` changes never reach it."
+    },
+    {
+      "id": "modules/runtime-missing",
+      "level": "error",
+      "prevents": "Every module fails to build: the runtime's headers and native libraries are absent."
+    },
+    {
+      "id": "modules/runtime-version-mismatch",
+      "level": "error",
+      "prevents": "A module built against another runtime version fails to compile or misreads data at run time."
+    },
+    {
+      "id": "modules/ios-info-plist-key-missing",
+      "level": "error",
+      "prevents": "iOS terminates the app when the module first uses the protected capability."
+    },
+    {
+      "id": "modules/android-permission-missing",
+      "level": "error",
+      "prevents": "Android refuses the call the permission protects."
+    },
+    {
+      "id": "modules/prebuilt-library-missing",
+      "level": "error",
+      "prevents": "The app fails to link the module's Rust library."
+    },
+    {
+      "id": "generate/spec-invalid",
+      "level": "error",
+      "prevents": "Nothing can be generated from the spec."
+    },
+    {
+      "id": "generate/drift",
+      "level": "error",
+      "prevents": "The bindings in the repository are not what the spec says, so the published types and native code disagree."
+    }
+  ]
+}

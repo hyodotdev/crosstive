@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 392" width="460" height="392">
+  <title>What a running app is made of</title>
+  <style>
+    text { font: 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #1d1b18; }
+    .b { font-weight: 600; font-size: 15px; }
+    .m { fill: #65605a; font-size: 13px; }
+    .c { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
+    .box { fill: #f2efe9; stroke: #ddd8cf; }
+    .ours { fill: #f6e4d9; stroke: #a83c0d; }
+    .chip { fill: #fbfaf7; stroke: #ddd8cf; }
+    .line { fill: none; stroke: #65605a; stroke-width: 1.5; }
+    .head { fill: #65605a; }
+    .num { fill: #a83c0d; }
+    .numt { fill: #fff; font-weight: 600; font-size: 13px; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #ebe7df; }
+      .m { fill: #a39d94; }
+      .box { fill: #1e1c19; stroke: #33302b; }
+      .ours { fill: #3a2417; stroke: #f08a4b; }
+      .chip { fill: #151412; stroke: #33302b; }
+      .line { stroke: #a39d94; }
+      .head { fill: #a39d94; }
+      .num { fill: #f08a4b; }
+      .numt { fill: #151412; }
+    }
+  </style>
+  <rect class="box" x="1" y="1" width="458" height="62" rx="8"/>
+  <text class="b" x="20" y="27">Your app</text>
+  <text class="m" x="20" y="48">Screens and logic, in TypeScript and React</text>
+  <path class="line" d="M84 63V233"/><path class="head" d="M79 232h10l-5 7z"/>
+  <text class="m" x="98" y="150">draws</text>
+  <text class="m" x="98" y="168">screens</text>
+  <path class="line" d="M316 63V91"/><path class="head" d="M311 90h10l-5 7z"/>
+  <text class="m" x="330" y="85">phone features</text>
+  <rect class="ours" x="174" y="97" width="285" height="62" rx="8"/>
+  <text class="b" x="192" y="123">Crosstive modules</text>
+  <text class="m" x="192" y="144">Storage, battery, photos, location</text>
+  <path class="line" d="M316 159V173"/><path class="head" d="M311 172h10l-5 7z"/>
+  <rect class="ours" x="174" y="179" width="285" height="40" rx="8"/>
+  <text class="b" x="192" y="204">Crosstive runtime</text>
+  <path class="line" d="M316 219V233"/><path class="head" d="M311 232h10l-5 7z"/>
+  <rect class="box" x="1" y="239" width="458" height="62" rx="8"/>
+  <text class="b" x="20" y="265">React Native</text>
+  <text class="m" x="20" y="286">Runs the JavaScript, connects it to native code</text>
+  <path class="line" d="M230 301V325"/><path class="head" d="M225 324h10l-5 7z"/>
+  <rect class="box" x="1" y="331" width="458" height="60" rx="8"/>
+  <text class="b" x="20" y="356">The device</text>
+  <text class="m" x="20" y="377">iOS, Android, Apple TV, or a web browser</text>
+</svg>

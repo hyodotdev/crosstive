@@ -1,0 +1,139 @@
+{
+  "module": "Crypto",
+  "cases": [
+    {
+      "name": "digest returns the SHA-256 of the input",
+      "steps": [
+        {
+          "call": "digest",
+          "args": ["sha256", { "$bytes": "616263" }],
+          "returns": {
+            "$bytes": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+          }
+        },
+        {
+          "call": "digest",
+          "args": ["sha256", { "$bytes": "" }],
+          "returns": {
+            "$bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "name": "digest takes a string as its UTF-8 bytes",
+      "steps": [
+        {
+          "call": "digest",
+          "args": ["sha256", "abc"],
+          "returns": {
+            "$bytes": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+          }
+        },
+        {
+          "call": "digest",
+          "args": ["sha256", { "$bytes": "636166c3a920e29c9320f09f9880" }],
+          "returns": {
+            "$bytes": "a5219a6f415681edfd670960b0097d234b633b5163f0660af38d6d26ed3a6f9c"
+          }
+        },
+        {
+          "call": "digest",
+          "args": ["sha256", "caf\u00e9 \u2713 \ud83d\ude00"],
+          "returns": {
+            "$bytes": "a5219a6f415681edfd670960b0097d234b633b5163f0660af38d6d26ed3a6f9c"
+          }
+        },
+        {
+          "call": "digest",
+          "args": ["sha256", ""],
+          "returns": {
+            "$bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "name": "digest takes a typed array or a DataView",
+      "steps": [
+        {
+          "call": "digest",
+          "args": ["sha256", { "$bytes": "616263", "as": "Uint8Array" }],
+          "returns": {
+            "$bytes": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+          }
+        },
+        {
+          "call": "digest",
+          "args": ["sha256", { "$bytes": "616263", "as": "DataView" }],
+          "returns": {
+            "$bytes": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+          }
+        },
+        {
+          "call": "digest",
+          "args": ["sha256", { "$bytes": "61626364", "as": "Uint16Array" }],
+          "returns": {
+            "$bytes": "88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589"
+          }
+        },
+        {
+          "call": "digest",
+          "args": ["sha256", { "$bytes": "", "as": "Uint8Array" }],
+          "returns": {
+            "$bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "name": "digest returns the SHA-384 of the input",
+      "steps": [
+        {
+          "call": "digest",
+          "args": ["sha384", { "$bytes": "616263" }],
+          "returns": {
+            "$bytes": "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7"
+          }
+        }
+      ]
+    },
+    {
+      "name": "digest returns the SHA-512 of the input",
+      "steps": [
+        {
+          "call": "digest",
+          "args": ["sha512", { "$bytes": "616263" }],
+          "returns": {
+            "$bytes": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
+          }
+        }
+      ]
+    },
+    {
+      "name": "randomBytes returns the requested length",
+      "steps": [
+        {
+          "call": "randomBytes",
+          "args": [0],
+          "returns": { "$type": "bytes", "length": 0 }
+        },
+        {
+          "call": "randomBytes",
+          "args": [32],
+          "returns": { "$type": "bytes", "length": 32 }
+        }
+      ]
+    },
+    {
+      "name": "randomBytes rejects a length above the limit",
+      "steps": [
+        {
+          "call": "randomBytes",
+          "args": [1048577],
+          "throws": { "code": "length-too-large", "max": 1048576 }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "irVersion": 1,
+  "name": "Application",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "What the installed app says about itself. Implemented in Swift and Kotlin.\nOn the web, what `crosstive.json` gave the iOS app when the page was built.",
+  "members": [
+    {
+      "name": "id",
+      "kind": "sync",
+      "docs": "Bundle identifier or package name, such as `dev.example.myapp`.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      }
+    },
+    {
+      "name": "version",
+      "kind": "sync",
+      "docs": "Version people see, such as `1.2.0`.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      }
+    },
+    {
+      "name": "build",
+      "kind": "sync",
+      "docs": "Build number or version code, such as `42`.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      }
+    }
+  ],
+  "records": [],
+  "enums": [],
+  "errors": []
+}

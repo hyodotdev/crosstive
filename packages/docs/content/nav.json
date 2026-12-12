@@ -1,0 +1,147 @@
+[
+  {
+    "tab": "Guides",
+    "title": "Introduction",
+    "pages": ["why"]
+  },
+  {
+    "tab": "Guides",
+    "title": "Get started",
+    "pages": [
+      "getting-started/index",
+      "getting-started/develop",
+      "getting-started/existing-app"
+    ]
+  },
+  {
+    "tab": "Guides",
+    "title": "Native projects",
+    "pages": ["getting-started/build", "getting-started/native-code"]
+  },
+  {
+    "tab": "Guides",
+    "title": "Build your app",
+    "pages": [
+      "guides/navigation",
+      "guides/libraries",
+      "guides/web",
+      "guides/ai-assistants"
+    ]
+  },
+  {
+    "tab": "Guides",
+    "title": "Release and maintain",
+    "pages": [
+      "getting-started/release",
+      "guides/upgrading",
+      "guides/troubleshooting"
+    ]
+  },
+  {
+    "tab": "Guides",
+    "title": "Understand Crosstive",
+    "pages": ["concepts/how-it-works", "concepts/prebuilt-binaries"]
+  },
+  {
+    "tab": "Modules",
+    "title": "Modules",
+    "pages": ["modules/index"]
+  },
+  {
+    "tab": "Modules",
+    "title": "Storage and security",
+    "pages": ["modules/kv", "modules/secure-store", "modules/crypto"]
+  },
+  {
+    "tab": "Modules",
+    "title": "Device and system",
+    "pages": [
+      "modules/device",
+      "modules/application",
+      "modules/localization",
+      "modules/system-ui",
+      "modules/haptics"
+    ]
+  },
+  {
+    "tab": "Modules",
+    "title": "Media",
+    "pages": [
+      "modules/audio",
+      "modules/image-picker",
+      "modules/image-manipulator",
+      "modules/media-library"
+    ]
+  },
+  {
+    "tab": "Modules",
+    "title": "Location",
+    "pages": ["modules/location"]
+  },
+  {
+    "tab": "Modules",
+    "title": "Sign-in and privacy",
+    "pages": ["modules/apple-authentication", "modules/tracking-transparency"]
+  },
+  {
+    "tab": "Modules",
+    "title": "App updates",
+    "pages": ["modules/in-app-updates"]
+  },
+  {
+    "tab": "CLI",
+    "title": "Command line",
+    "pages": ["cli/index"]
+  },
+  {
+    "tab": "CLI",
+    "title": "App commands",
+    "pages": [
+      "cli/create",
+      "cli/build",
+      "cli/run",
+      "cli/add",
+      "cli/modules-list",
+      "cli/doctor"
+    ]
+  },
+  {
+    "tab": "CLI",
+    "title": "Module commands",
+    "pages": ["cli/module-new", "cli/generate", "cli/build-rust"]
+  },
+  {
+    "tab": "CLI",
+    "title": "Agents and scripts",
+    "pages": ["cli/init", "cli/schema"]
+  },
+  {
+    "tab": "Playground",
+    "title": "Playground",
+    "pages": ["playground"]
+  },
+  {
+    "tab": "Contribute",
+    "title": "Module concepts",
+    "pages": [
+      "concepts/rust-as-source",
+      "concepts/thick-and-thin-modules",
+      "concepts/js-boundary-and-threads"
+    ]
+  },
+  {
+    "tab": "Contribute",
+    "title": "Module guides",
+    "pages": [
+      "guides/thin-module",
+      "guides/thick-module",
+      "guides/testing",
+      "guides/migrating"
+    ]
+  },
+  {
+    "tab": "Updates",
+    "title": "Releases",
+    "pages": ["updates"]
+  }
+]

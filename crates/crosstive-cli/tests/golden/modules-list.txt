@@ -1,0 +1,4 @@
+@crosstive/echo 1.2.0 (rust, android + ios + tvos + web)
+@crosstive/host 1.2.0 (platform, android + ios + tvos + web)
+  android needs android.permission.CAMERA for hasCamera
+  ios needs NSCameraUsageDescription for hasCamera

@@ -1,0 +1,85 @@
+{
+  "module": "Location",
+  "cases": [
+    {
+      "name": "servicesEnabled says whether location is on",
+      "steps": [
+        {
+          "call": "servicesEnabled",
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "current finds the device and its address",
+      "platforms": ["ios", "tvos", "android"],
+      "needs": ["location"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": true
+        },
+        {
+          "call": "current",
+          "saves": "here",
+          "returns": {
+            "latitude": {
+              "$type": "number"
+            },
+            "longitude": {
+              "$type": "number"
+            },
+            "accuracy": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "address",
+          "args": [
+            {
+              "$saved": "here.latitude"
+            },
+            {
+              "$saved": "here.longitude"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "current finds the browser, which has no address lookup",
+      "platforms": ["web"],
+      "needs": ["location"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": true
+        },
+        {
+          "call": "current",
+          "returns": {
+            "latitude": {
+              "$type": "number"
+            },
+            "longitude": {
+              "$type": "number"
+            },
+            "accuracy": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "address",
+          "args": [37.5, 127],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

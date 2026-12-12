@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!--head-->
+    <script>
+      // Runs before the first paint: the class tells the styles a script is
+      // here, and the rest is what the reader chose (see src/storage.ts).
+      (function (root) {
+        root.classList.add("js");
+        try {
+          var theme = localStorage.getItem("theme");
+          var width = localStorage.getItem("sidebar-width");
+          if (theme) root.dataset.theme = theme;
+          if (width) root.style.setProperty("--sidebar", width + "px");
+          if (localStorage.getItem("sidebar") === "closed")
+            root.dataset.sidebar = "closed";
+        } catch (error) {
+          // Storage is blocked: the defaults apply.
+        }
+      })(document.documentElement);
+    </script>
+  </head>
+  <body>
+    <div id="app"><!--app--></div>
+    <script type="module" src="/src/entry-client.tsx"></script>
+  </body>
+</html>

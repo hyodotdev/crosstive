@@ -1,0 +1,433 @@
+{
+  "irVersion": 1,
+  "name": "Audio",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Records from the microphone and plays sound files. Implemented in Swift\nand Kotlin, and in TypeScript on the web. Apple TV plays but does not record.",
+  "members": [
+    {
+      "name": "request_recording_permission",
+      "kind": "async",
+      "docs": "Asks for the microphone the first time and returns whether the app\nmay record. Later calls return the user's answer without asking.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "AudioError",
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.RECORD_AUDIO"
+        },
+        {
+          "platform": "ios",
+          "value": "NSMicrophoneUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "start_recording",
+      "kind": "async",
+      "docs": "Starts recording from the microphone into a new file.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError",
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.RECORD_AUDIO"
+        },
+        {
+          "platform": "ios",
+          "value": "NSMicrophoneUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "stop_recording",
+      "kind": "async",
+      "docs": "Stops recording and returns the file.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Recording"
+      },
+      "error": "AudioError",
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "recording_progress",
+      "kind": "event",
+      "docs": "Emits about ten times a second while recording.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "RecordingProgress"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "recording_interrupted",
+      "kind": "event",
+      "docs": "Emits when a recording ends before `stop_recording`, such as when a\nphone call or another app takes the microphone. `stop_recording` then\nreturns what was recorded.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "RecordingInterruption"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "load",
+      "kind": "async",
+      "docs": "Opens a sound for playback: a `file://` URI, such as a recording's,\nor an `https://` URL. Different sounds play at the same time.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Sound"
+      },
+      "error": "AudioError"
+    },
+    {
+      "name": "play",
+      "kind": "sync",
+      "docs": "Plays the sound from its position. A sound that finished plays from\nthe start.",
+      "params": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError"
+    },
+    {
+      "name": "pause",
+      "kind": "sync",
+      "docs": "Pauses the sound and keeps its position.",
+      "params": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError"
+    },
+    {
+      "name": "seek",
+      "kind": "sync",
+      "docs": "Moves the sound to `seconds` from its start.",
+      "params": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          }
+        },
+        {
+          "name": "seconds",
+          "type": {
+            "kind": "f64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError"
+    },
+    {
+      "name": "status",
+      "kind": "sync",
+      "docs": "Where the sound is and whether it plays.",
+      "params": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "PlaybackStatus"
+      },
+      "error": "AudioError"
+    },
+    {
+      "name": "unload",
+      "kind": "sync",
+      "docs": "Stops the sound and releases it. An unknown sound is ignored.",
+      "params": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "playback_changed",
+      "kind": "event",
+      "docs": "Emits when a sound starts, pauses, finishes, or fails, and about four\ntimes a second while it plays.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "PlaybackStatus"
+      }
+    },
+    {
+      "name": "playback_failed",
+      "kind": "event",
+      "docs": "Emits when a sound cannot play or stops because of an error, such as a\nlost connection.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "PlaybackFailure"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "Recording",
+      "docs": "A finished recording.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "`file://` URI of the recording. On the web, a `blob:` URL that lasts\nas long as the page."
+        },
+        {
+          "name": "duration",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Length in seconds."
+        }
+      ]
+    },
+    {
+      "name": "RecordingProgress",
+      "docs": "The state of a recording in progress.",
+      "fields": [
+        {
+          "name": "duration",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Seconds recorded so far."
+        },
+        {
+          "name": "level",
+          "type": {
+            "kind": "f32"
+          },
+          "docs": "Loudness of the last moment, from `0.0` (silence) to `1.0`."
+        }
+      ]
+    },
+    {
+      "name": "RecordingInterruption",
+      "docs": "A recording that ended before it was stopped.",
+      "fields": [
+        {
+          "name": "duration",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Seconds recorded until then."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Why it ended, for logs. The text differs between platforms."
+        }
+      ]
+    },
+    {
+      "name": "Sound",
+      "docs": "A sound ready to play.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Identifies the sound in the other calls."
+        },
+        {
+          "name": "duration",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Length in seconds."
+        }
+      ]
+    },
+    {
+      "name": "PlaybackStatus",
+      "docs": "Where a sound is and whether it plays.",
+      "fields": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "The sound's `id`."
+        },
+        {
+          "name": "position",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Seconds from the start."
+        },
+        {
+          "name": "duration",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Length in seconds."
+        },
+        {
+          "name": "playing",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it is playing now."
+        },
+        {
+          "name": "finished",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it played to the end."
+        }
+      ]
+    },
+    {
+      "name": "PlaybackFailure",
+      "docs": "A sound that failed.",
+      "fields": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "The sound's `id`."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Why it failed, for logs. The text differs between platforms."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "AudioError",
+      "docs": "Why an Audio operation failed.",
+      "variants": [
+        {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow the microphone."
+        },
+        {
+          "name": "Busy",
+          "docs": "A recording is already in progress."
+        },
+        {
+          "name": "NotRecording",
+          "docs": "No recording is in progress."
+        },
+        {
+          "name": "NotLoaded",
+          "docs": "No loaded sound has this id."
+        },
+        {
+          "name": "CannotLoad",
+          "docs": "The sound could not be opened.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the operating system reported."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

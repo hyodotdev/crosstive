@@ -1,0 +1,603 @@
+//! Swift plugin: what a module implemented in Swift needs on iOS and tvOS. One file
+//! declares the types and the protocol to implement; the other implements
+//! the module's C ABI over that protocol.
+
+use std::fmt::Write;
+
+use crosstive_ir::{Enum, Field, Member, MemberKind, Module, ModuleKind, PLATFORMS, Record, Type};
+
+use super::{Generate, Language};
+use crate::abi::{Pass, pass, prefix, symbol};
+use crate::names::{camel, snake};
+use crate::{GENERATED_NOTICE, Output, manifest};
+
+pub struct Swift;
+
+/// Language of the platforms this plugin generates for.
+const LANGUAGE: &str = "swift";
+
+/// The members `module` has on any Swift platform, each with the `#if`
+/// condition of the Swift platforms that have it, or `None` when all of the
+/// module's Swift platforms do.
+fn members(module: &Module) -> Vec<(&Member, Option<String>)> {
+    let platforms: Vec<_> = PLATFORMS
+        .iter()
+        .filter(|p| p.language == LANGUAGE && module.platforms.iter().any(|id| id == p.id))
+        .collect();
+    module
+        .members
+        .iter()
+        .filter_map(|member| {
+            let on: Vec<_> = platforms.iter().filter(|p| member.runs_on(p.id)).collect();
+            match on.len() {
+                0 => None,
+                n if n == platforms.len() => Some((member, None)),
+                _ => {
+                    let os: Vec<String> = on
+                        .iter()
+                        .map(|p| format!("os({})", p.display_name))
+                        .collect();
+                    Some((member, Some(os.join(" || "))))
+                }
+            }
+        })
+        .collect()
+}
+
+/// Writes `text`, inside `#if condition` when there is one.
+fn guarded(out: &mut String, condition: Option<&str>, text: &str) {
+    match condition {
+        Some(condition) => write!(out, "#if {condition}\n{text}#endif\n").unwrap(),
+        None => out.push_str(text),
+    }
+}
+
+const KEYWORDS: &[&str] = &[
+    "Any",
+    "Protocol",
+    "Self",
+    "Type",
+    "as",
+    "associatedtype",
+    "break",
+    "case",
+    "catch",
+    "class",
+    "continue",
+    "default",
+    "defer",
+    "deinit",
+    "do",
+    "else",
+    "enum",
+    "extension",
+    "fallthrough",
+    "false",
+    "fileprivate",
+    "for",
+    "func",
+    "guard",
+    "if",
+    "import",
+    "in",
+    "init",
+    "inout",
+    "internal",
+    "is",
+    "let",
+    "nil",
+    "operator",
+    "private",
+    "protocol",
+    "public",
+    "repeat",
+    "rethrows",
+    "return",
+    "self",
+    "static",
+    "struct",
+    "subscript",
+    "super",
+    "switch",
+    "throw",
+    "throws",
+    "true",
+    "try",
+    "typealias",
+    "var",
+    "where",
+    "while",
+];
+
+/// Writes `docs` as `///` lines at `indent`.
+fn doc_comment(out: &mut String, docs: Option<&str>, indent: &str) {
+    for line in docs.unwrap_or_default().lines() {
+        let line = format!("{indent}/// {line}");
+        out.push_str(line.trim_end());
+        out.push('\n');
+    }
+}
+
+impl Swift {
+    /// The type spelled so an initializer can follow it: `Optional<String>`.
+    fn nominal(&self, ty: &Type) -> String {
+        match ty {
+            Type::Option { of } => format!("Optional<{}>", self.nominal(of)),
+            Type::List { of } => format!("Array<{}>", self.nominal(of)),
+            Type::Map { of } => format!("Dictionary<String, {}>", self.nominal(of)),
+            other => self.map_type(other),
+        }
+    }
+
+    /// `NotReady` → `notReady`.
+    fn case_name(&self, variant: &str) -> String {
+        self.field_name(&snake(variant))
+    }
+
+    fn parameters(&self, fields: &[Field]) -> String {
+        let params: Vec<String> = fields
+            .iter()
+            .map(|f| format!("{}: {}", self.field_name(&f.name), self.map_type(&f.ty)))
+            .collect();
+        params.join(", ")
+    }
+
+    fn wire_enum(&self, out: &mut String, item: &Enum) {
+        let name = &item.name;
+        writeln!(out, "extension {name}: Wire {{").unwrap();
+        out.push_str("    public init(from reader: inout WireReader) throws {\n");
+        out.push_str("        switch try UInt32(from: &reader) {\n");
+        for (index, variant) in item.variants.iter().enumerate() {
+            let case = self.case_name(&variant.name);
+            if variant.fields.is_empty() {
+                writeln!(out, "        case {index}: self = .{case}").unwrap();
+                continue;
+            }
+            writeln!(out, "        case {index}:").unwrap();
+            writeln!(out, "            self = .{case}(").unwrap();
+            let last = variant.fields.len() - 1;
+            for (position, field) in variant.fields.iter().enumerate() {
+                writeln!(
+                    out,
+                    "                {}: try {}(from: &reader){}",
+                    self.field_name(&field.name),
+                    self.nominal(&field.ty),
+                    if position == last { "" } else { "," }
+                )
+                .unwrap();
+            }
+            out.push_str("            )\n");
+        }
+        writeln!(
+            out,
+            "        default: throw WireError(\"unknown `{name}` variant\")\n        }}\n    }}\n"
+        )
+        .unwrap();
+        out.push_str(
+            "    public func write(to writer: inout WireWriter) {\n        switch self {\n",
+        );
+        for (index, variant) in item.variants.iter().enumerate() {
+            let case = self.case_name(&variant.name);
+            if variant.fields.is_empty() {
+                writeln!(out, "        case .{case}:").unwrap();
+            } else {
+                let bindings: Vec<String> = variant
+                    .fields
+                    .iter()
+                    .map(|f| self.field_name(&f.name))
+                    .collect();
+                writeln!(out, "        case let .{case}({}):", bindings.join(", ")).unwrap();
+            }
+            writeln!(out, "            UInt32({index}).write(to: &writer)").unwrap();
+            for field in &variant.fields {
+                writeln!(
+                    out,
+                    "            {}.write(to: &writer)",
+                    self.field_name(&field.name)
+                )
+                .unwrap();
+            }
+        }
+        out.push_str("        }\n    }\n}\n");
+    }
+
+    fn enumeration(&self, out: &mut String, item: &Enum, conformances: &str) {
+        doc_comment(out, item.docs.as_deref(), "");
+        writeln!(out, "public enum {}: {conformances} {{", item.name).unwrap();
+        for variant in &item.variants {
+            doc_comment(out, variant.docs.as_deref(), "    ");
+            for field in &variant.fields {
+                if let Some(docs) = &field.docs {
+                    let text = docs.lines().collect::<Vec<_>>().join(" ");
+                    writeln!(out, "    ///\n    /// - `{}`: {text}", camel(&field.name)).unwrap();
+                }
+            }
+            let case = self.case_name(&variant.name);
+            if variant.fields.is_empty() {
+                writeln!(out, "    case {case}").unwrap();
+            } else {
+                writeln!(out, "    case {case}({})", self.parameters(&variant.fields)).unwrap();
+            }
+        }
+        out.push_str("}\n\n");
+        self.wire_enum(out, item);
+    }
+
+    /// `func get(key: String) throws(KvError) -> String?`
+    fn signature(&self, member: &Member) -> String {
+        let name = self.field_name(&member.name);
+        if member.kind == MemberKind::Event {
+            return format!(
+                "func {name}() -> AsyncStream<{}>",
+                self.map_type(&member.returns)
+            );
+        }
+        let mut signature = format!("func {name}({})", self.parameters(&member.params));
+        if member.kind == MemberKind::Async {
+            signature.push_str(" async");
+        }
+        if let Some(error) = &member.error {
+            write!(signature, " throws({error})").unwrap();
+        }
+        if member.returns != Type::Unit {
+            write!(signature, " -> {}", self.map_type(&member.returns)).unwrap();
+        }
+        signature
+    }
+
+    fn types(&self, module: &Module) -> String {
+        let name = &module.name;
+        let mut out = String::new();
+        writeln!(out, "// {GENERATED_NOTICE}\n").unwrap();
+        out.push_str("import CrosstiveRuntime\nimport Foundation\n\n");
+        for record in &module.records {
+            self.generate_record(&mut out, record);
+            out.push('\n');
+        }
+        for item in &module.enums {
+            self.generate_enum(&mut out, item);
+            out.push('\n');
+        }
+        for item in &module.errors {
+            self.generate_error(&mut out, module, item);
+            out.push('\n');
+        }
+
+        doc_comment(&mut out, module.docs.as_deref(), "");
+        writeln!(
+            out,
+            "///\n/// Implement this protocol in a class named `{name}Module`."
+        )
+        .unwrap();
+        writeln!(out, "public protocol {name}Spec: AnyObject {{").unwrap();
+        out.push_str(
+            "    /// Runs the first time JavaScript uses the module. An error thrown here\n    \
+             /// reaches JavaScript from every member.\n    init() throws\n",
+        );
+        for (member, condition) in members(module) {
+            out.push('\n');
+            let mut docs = member.docs.clone().unwrap_or_default();
+            if member.kind == MemberKind::Event {
+                docs.push_str(
+                    "\n\nCalled when the first listener subscribes. The stream ends when the\n\
+                     last one leaves; stop the source in the stream's `onTermination`.",
+                );
+            }
+            let mut text = String::new();
+            doc_comment(&mut text, Some(&docs), "    ");
+            writeln!(text, "    {}", self.signature(member)).unwrap();
+            guarded(&mut out, condition.as_deref(), &text);
+        }
+        writeln!(
+            out,
+            "\n    /// Runs when the JavaScript that used the module is gone, such as on a\n    \
+             /// reload. Stop what it started; the next JavaScript gets the same instance.\n    \
+             /// Does nothing unless the module implements it.\n    \
+             func javaScriptStopped()\n}}\n\n\
+             extension {name}Spec {{\n    public func javaScriptStopped() {{}}\n}}"
+        )
+        .unwrap();
+        out
+    }
+
+    fn bridge_member(&self, out: &mut String, module: &Module, member: &Member) {
+        let symbol = symbol(module, member);
+        if member.kind == MemberKind::Event {
+            let sources = format!("{}Sources", camel(&member.name));
+            writeln!(
+                out,
+                "private let {sources} = EventSources()\n\n\
+                 @_cdecl(\"{symbol}_subscribe\")\n\
+                 public func {symbol}_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {{\n    \
+                 guard let module = Abi.module(instance, errorOut, errorLen) else {{ return Abi.internalError }}\n    \
+                 {sources}.subscribe(context, emit, module.{}())\n    \
+                 return Abi.ok\n}}\n\n\
+                 @_cdecl(\"{symbol}_unsubscribe\")\n\
+                 public func {symbol}_unsubscribe(_ context: UnsafeMutableRawPointer?) {{\n    \
+                 {sources}.unsubscribe(context)\n}}\n",
+                self.field_name(&member.name)
+            )
+            .unwrap();
+            return;
+        }
+
+        let is_async = member.kind == MemberKind::Async;
+        let mut params = Vec::new();
+        let mut guards = String::new();
+        let mut args = Vec::new();
+        for (index, param) in member.params.iter().enumerate() {
+            let label = self.field_name(&param.name);
+            let slice = format!("_ a{index}: UnsafePointer<UInt8>?, _ a{index}Len: Int");
+            match pass(&param.ty) {
+                Pass::Scalar => {
+                    params.push(format!("_ a{index}: {}", self.map_type(&param.ty)));
+                    args.push(format!("{label}: a{index}"));
+                }
+                Pass::Text => {
+                    params.push(slice);
+                    // Copied here: the pointer does not outlive this call.
+                    writeln!(
+                        guards,
+                        "    let v{index} = Abi.string(a{index}, a{index}Len)"
+                    )
+                    .unwrap();
+                    args.push(format!("{label}: v{index}"));
+                }
+                Pass::Bytes => {
+                    params.push(slice);
+                    writeln!(
+                        guards,
+                        "    let v{index} = Abi.bytes(a{index}, a{index}Len)"
+                    )
+                    .unwrap();
+                    args.push(format!("{label}: v{index}"));
+                }
+                Pass::Wire => {
+                    params.push(slice);
+                    let decode = if is_async {
+                        format!("completion.decode(a{index}, a{index}Len)")
+                    } else {
+                        format!("Abi.decode(a{index}, a{index}Len, errorOut, errorLen)")
+                    };
+                    let otherwise = if is_async {
+                        "return"
+                    } else {
+                        "return Abi.internalError"
+                    };
+                    writeln!(
+                        guards,
+                        "    guard let v{index}: {} = {decode} else {{ {otherwise} }}",
+                        self.map_type(&param.ty)
+                    )
+                    .unwrap();
+                    args.push(format!("{label}: v{index}"));
+                }
+                Pass::Nothing => unreachable!("a parameter has a value"),
+            }
+        }
+        let call = format!(
+            "{}{}module.{}({})",
+            if member.error.is_some() { "try " } else { "" },
+            if is_async { "await " } else { "" },
+            self.field_name(&member.name),
+            args.join(", ")
+        );
+        let result = pass(&member.returns);
+
+        writeln!(out, "@_cdecl(\"{symbol}\")").unwrap();
+        if is_async {
+            params.push("_ context: UnsafeMutableRawPointer?, _ done: Abi.Done".into());
+            writeln!(out, "public func {symbol}({}) {{", params.join(", ")).unwrap();
+            out.push_str(
+                "    let completion = Completion(context, done)\n    \
+                 guard let module = completion.module(instance) else { return }\n",
+            );
+            out.push_str(&guards);
+            let settle = match result {
+                Pass::Nothing => format!("{call}\n            completion.resolve()"),
+                _ => format!("completion.resolve({call})"),
+            };
+            match &member.error {
+                Some(error) => writeln!(
+                    out,
+                    "    Task {{\n        do throws({error}) {{\n            {settle}\n        }} catch {{\n            completion.reject(error)\n        }}\n    }}"
+                )
+                .unwrap(),
+                None => writeln!(
+                    out,
+                    "    Task {{\n        {}\n    }}",
+                    settle.replace("\n            ", "\n        ")
+                )
+                .unwrap(),
+            }
+            out.push_str("}\n");
+            return;
+        }
+
+        match result {
+            Pass::Nothing => {}
+            Pass::Scalar => params.push(format!(
+                "_ out: UnsafeMutablePointer<{}>",
+                self.map_type(&member.returns)
+            )),
+            _ => params.push("_ out: Abi.Out, _ outLen: Abi.OutLen".into()),
+        }
+        params.push("_ errorOut: Abi.Out, _ errorLen: Abi.OutLen".into());
+        writeln!(
+            out,
+            "public func {symbol}({}) -> Int32 {{",
+            params.join(", ")
+        )
+        .unwrap();
+        out.push_str(
+            "    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }\n",
+        );
+        out.push_str(&guards);
+        let store = match result {
+            Pass::Nothing => call,
+            Pass::Scalar => format!("out.pointee = {call}"),
+            Pass::Text | Pass::Bytes => format!("Abi.give({call}, out, outLen)"),
+            Pass::Wire => format!("Abi.give(wire: {call}, out, outLen)"),
+        };
+        match &member.error {
+            Some(error) => writeln!(
+                out,
+                "    do throws({error}) {{\n        {store}\n        return Abi.ok\n    }} catch {{\n        return Abi.fail(error, errorOut, errorLen)\n    }}"
+            )
+            .unwrap(),
+            None => writeln!(out, "    {store}\n    return Abi.ok").unwrap(),
+        }
+        out.push_str("}\n");
+    }
+
+    fn bridge(&self, module: &Module) -> String {
+        let name = &module.name;
+        let prefix = prefix(module);
+        let mut out = String::new();
+        writeln!(out, "// {GENERATED_NOTICE}").unwrap();
+        writeln!(
+            out,
+            "//\n// Implements the C ABI in `generated/c/{prefix}.h` over `{name}Module`.\n"
+        )
+        .unwrap();
+        out.push_str("import CrosstiveRuntime\nimport Foundation\n\n");
+        writeln!(
+            out,
+            "private let instance = Result<any {name}Spec, Error> {{ try ({name}Module.self as any {name}Spec.Type).init() }}\n"
+        )
+        .unwrap();
+        writeln!(
+            out,
+            "@_cdecl(\"{prefix}_free\")\npublic func {prefix}_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {{\n    Abi.free(data, size)\n}}\n\n\
+             @_cdecl(\"{prefix}_javascript_stopped\")\npublic func {prefix}_javascript_stopped() {{\n    \
+             if case .success(let module) = instance {{ module.javaScriptStopped() }}\n}}"
+        )
+        .unwrap();
+        for (member, condition) in members(module) {
+            out.push('\n');
+            let mut text = String::new();
+            self.bridge_member(&mut text, module, member);
+            guarded(&mut out, condition.as_deref(), &text);
+        }
+        out
+    }
+}
+
+impl Generate for Swift {
+    fn id(&self) -> &'static str {
+        "swift"
+    }
+
+    fn generate(&self, module: &Module) -> Vec<Output> {
+        let on_platform = PLATFORMS
+            .iter()
+            .any(|p| p.language == LANGUAGE && module.platforms.iter().any(|id| id == p.id));
+        if module.kind != ModuleKind::Platform || !on_platform {
+            return Vec::new();
+        }
+        vec![
+            Output {
+                path: manifest::swift_types(module),
+                content: self.types(module),
+            },
+            Output {
+                path: manifest::swift_bridge(module),
+                content: self.bridge(module),
+            },
+        ]
+    }
+}
+
+impl Language for Swift {
+    fn map_type(&self, ty: &Type) -> String {
+        match ty {
+            Type::Unit => "Void".into(),
+            Type::Bool => "Bool".into(),
+            Type::I8 => "Int8".into(),
+            Type::I16 => "Int16".into(),
+            Type::I32 => "Int32".into(),
+            Type::I64 => "Int64".into(),
+            Type::U8 => "UInt8".into(),
+            Type::U16 => "UInt16".into(),
+            Type::U32 => "UInt32".into(),
+            Type::U64 => "UInt64".into(),
+            Type::F32 => "Float".into(),
+            Type::F64 => "Double".into(),
+            Type::String => "String".into(),
+            Type::Bytes => "Data".into(),
+            Type::Option { of } => format!("{}?", self.map_type(of)),
+            Type::List { of } => format!("[{}]", self.map_type(of)),
+            Type::Map { of } => format!("[String: {}]", self.map_type(of)),
+            Type::Record { name } | Type::Enum { name } => name.clone(),
+        }
+    }
+
+    fn escape_keyword(&self, name: &str) -> String {
+        if KEYWORDS.contains(&name) {
+            format!("`{name}`")
+        } else {
+            name.to_owned()
+        }
+    }
+
+    fn field_name(&self, snake: &str) -> String {
+        self.escape_keyword(&camel(snake))
+    }
+
+    fn generate_record(&self, out: &mut String, record: &Record) {
+        let name = &record.name;
+        doc_comment(out, record.docs.as_deref(), "");
+        writeln!(out, "public struct {name}: Equatable, Sendable {{").unwrap();
+        for field in &record.fields {
+            doc_comment(out, field.docs.as_deref(), "    ");
+            writeln!(
+                out,
+                "    public var {}: {}",
+                self.field_name(&field.name),
+                self.map_type(&field.ty)
+            )
+            .unwrap();
+        }
+        writeln!(
+            out,
+            "\n    public init({}) {{",
+            self.parameters(&record.fields)
+        )
+        .unwrap();
+        for field in &record.fields {
+            let field = self.field_name(&field.name);
+            writeln!(out, "        self.{field} = {field}").unwrap();
+        }
+        out.push_str("    }\n}\n\n");
+
+        writeln!(out, "extension {name}: Wire {{").unwrap();
+        out.push_str("    public init(from reader: inout WireReader) throws {\n");
+        for field in &record.fields {
+            writeln!(
+                out,
+                "        {} = try {}(from: &reader)",
+                self.field_name(&field.name),
+                self.nominal(&field.ty)
+            )
+            .unwrap();
+        }
+        out.push_str("    }\n\n    public func write(to writer: inout WireWriter) {\n");
+        for field in &record.fields {
+            writeln!(
+                out,
+                "        {}.write(to: &writer)",
+                self.field_name(&field.name)
+            )
+            .unwrap();
+        }
+        out.push_str("    }\n}\n");
+    }
+
+    fn generate_enum(&self, out: &mut String, item: &Enum) {
+        self.enumeration(out, item, "Equatable, Sendable");
+    }
+
+    fn generate_error(&self, out: &mut String, _module: &Module, item: &Enum) {
+        self.enumeration(out, item, "Error, Equatable, Sendable");
+    }
+}

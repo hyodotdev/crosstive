@@ -1,0 +1,224 @@
+{
+  "irVersion": 1,
+  "name": "Location",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Where the device is, while the app is in use. Implemented in Swift and\nKotlin, and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks for the approximate location the first time and returns whether\nthe user allowed it. Later calls return the answer without asking.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      },
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.ACCESS_COARSE_LOCATION"
+        },
+        {
+          "platform": "ios",
+          "value": "NSLocationWhenInUseUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "services_enabled",
+      "kind": "async",
+      "docs": "Whether location is on in the device's settings. On the web, whether\nthe page may ask for it.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "current",
+      "kind": "async",
+      "docs": "Finds where the device is, to about a hundred meters when the device\nand the user allow it.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Position"
+      },
+      "error": "LocationError"
+    },
+    {
+      "name": "address",
+      "kind": "async",
+      "docs": "Looks up the address at a position, in the user's language, or returns\nnothing when the system knows none. Needs a network connection.\nBrowsers have no address lookup.",
+      "params": [
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          }
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Address"
+        }
+      },
+      "error": "LocationError",
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "Position",
+      "docs": "A position on Earth.",
+      "fields": [
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Degrees north of the equator."
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Degrees east of Greenwich."
+        },
+        {
+          "name": "accuracy",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Radius in meters the device is probably within."
+        }
+      ]
+    },
+    {
+      "name": "Address",
+      "docs": "The parts of an address the system knows.",
+      "fields": [
+        {
+          "name": "country_code",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Two-letter country code."
+        },
+        {
+          "name": "region",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "State or province."
+        },
+        {
+          "name": "subregion",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "County, or the district of a large city."
+        },
+        {
+          "name": "city",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "City or town."
+        },
+        {
+          "name": "district",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Neighborhood."
+        },
+        {
+          "name": "street",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Street name."
+        },
+        {
+          "name": "postal_code",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Postal code."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "LocationError",
+      "docs": "Why a Location operation failed.",
+      "variants": [
+        {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow the location."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device could not find its position, or location is off."
+        },
+        {
+          "name": "Network",
+          "docs": "The address lookup could not reach the network."
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

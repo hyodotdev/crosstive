@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Builds the release APK, runs every check on one device, and prints the log.
+# Usage: scripts/run-android.sh <adb-serial>
+# CROSSTIVE_REPORT_DIR, when set, receives the conformance report as JSON.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+SERIAL="${1:?usage: run-android.sh <adb-serial>}"
+ADB="${ANDROID_HOME:?ANDROID_HOME is not set}/platform-tools/adb"
+adb() { "$ADB" -s "$SERIAL" "$@"; }
+
+PACKAGE="$(node -p "require('./crosstive.json').android.package")"
+# The app builds for every ABI by default; one device needs only its own.
+ABI="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
+(cd android && ./gradlew :app:assembleRelease --console=plain -q "-PreactNativeArchitectures=$ABI")
+adb install -r android/app/build/outputs/apk/release/app-release.apk >/dev/null
+
+# What this script arranges for the conformance cases that need it.
+PROVIDES="run,battery-changes"
+# `microphone`: recording is allowed.
+adb shell pm grant "$PACKAGE" android.permission.RECORD_AUDIO
+PROVIDES="$PROVIDES,microphone"
+# `recording-interruption`: only an emulator can receive a call from a script.
+if [[ "$SERIAL" == emulator-* ]]; then
+  PROVIDES="$PROVIDES,recording-interruption"
+fi
+# `photos`: reading is allowed, and the library already holds a photo.
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
+  adb shell pm grant "$PACKAGE" android.permission.READ_MEDIA_IMAGES
+else
+  adb shell pm grant "$PACKAGE" android.permission.READ_EXTERNAL_STORAGE
+fi
+if adb shell content query --uri content://media/external/images/media --projection _id | grep -q '^Row'; then
+  PROVIDES="$PROVIDES,photos"
+fi
+TOUCH=
+if adb shell pm list features | grep -q 'android.hardware.fingerprint'; then
+  ENROLLED="$(adb shell dumpsys fingerprint | grep -o '"id":0,"count":[0-9]*' | head -1 | cut -d: -f3)"
+  if [ "$ENROLLED" = 0 ]; then
+    PROVIDES="$PROVIDES,biometric-none-enrolled"
+  elif [ -n "$ENROLLED" ] && [[ "$SERIAL" == emulator-* ]]; then
+    # Only an emulator can present the enrolled finger without a person.
+    PROVIDES="$PROVIDES,biometric-match"
+    TOUCH=1
+  fi
+fi
+
+(
+  while true; do
+    for level in 41 42; do
+      # `battery-changes`: the reported level moves while the checks run.
+      adb shell dumpsys battery set level "$level"
+      # `biometric-match`: the sensor reads the enrolled finger.
+      [ -z "$TOUCH" ] || adb emu finger touch 1 >/dev/null
+      sleep 1
+    done
+  done
+) &
+STIMULUS_PID=$!
+CALL_PID=
+trap 'kill "$STIMULUS_PID" $CALL_PID 2>/dev/null; adb shell dumpsys battery reset' EXIT
+
+report() {
+  adb logcat -d -s ReactNativeJS:V | sed -n 's/.*ReactNativeJS: \(CrosstiveExample .*\)/\1/p'
+}
+
+# A call that is answered takes the microphone from the recording.
+interrupt_recording() {
+  until report | grep -q '^CrosstiveExample RUN .*interrupted recording'; do
+    sleep 1
+  done
+  sleep 2
+  adb emu gsm call 5550100
+  sleep 2
+  adb shell input keyevent KEYCODE_CALL
+  sleep 3
+  adb emu gsm cancel 5550100
+  # The call screen covers the app, whose timers pause in the background.
+  adb shell am start -n "$PACKAGE/$PACKAGE.MainActivity"
+}
+
+adb logcat -c
+# The URL tells the app to run the checks and what this script arranges.
+adb shell am start -S -n "$PACKAGE/$PACKAGE.MainActivity" \
+  -a android.intent.action.VIEW -d "crosstive-example://launch?crosstiveChecks=$PROVIDES" >/dev/null
+
+if [[ "$PROVIDES" == *recording-interruption* ]]; then
+  interrupt_recording >/dev/null &
+  CALL_PID=$!
+fi
+
+for _ in $(seq 1 180); do
+  report | grep -qE '^CrosstiveExample (DONE|CRASH)' && break
+  sleep 1
+done
+report
+
+if [ -n "${CROSSTIVE_REPORT_DIR:-}" ]; then
+  DEVICE="$(adb shell getprop ro.product.model | tr -d '\r') (Android $(adb shell getprop ro.build.version.release | tr -d '\r'))"
+  report | node ../../packages/conformance/scripts/report.mjs --platform android --device "$DEVICE" \
+    >"$CROSSTIVE_REPORT_DIR/conformance-android.json"
+fi
+report | grep -q '^CrosstiveExample DONE' && ! report | grep -q '^CrosstiveExample FAIL'

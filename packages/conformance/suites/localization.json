@@ -1,0 +1,14 @@
+{
+  "module": "Localization",
+  "cases": [
+    {
+      "name": "the first locale has a tag and a language",
+      "steps": [
+        {
+          "call": "locales",
+          "saves": "locales"
+        }
+      ]
+    }
+  ]
+}

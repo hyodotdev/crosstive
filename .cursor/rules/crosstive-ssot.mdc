@@ -1,0 +1,14 @@
+---
+description: Crosstive repository instruction routing
+globs:
+alwaysApply: true
+---
+
+- Treat `AGENTS.md` as the root project instruction SSOT. `CLAUDE.md` and
+  `GEMINI.md` are symlinks to it; do not maintain separate copies.
+- Before editing a crate, package, or module, read the relevant files linked
+  from `AGENTS.md`.
+- Rust is the spec source. Never edit a generated file; change the Rust spec
+  and run `bun run generate`.
+- Keep detailed rules in their canonical files under `knowledge/internal/`.
+  This Cursor adapter only routes to them.

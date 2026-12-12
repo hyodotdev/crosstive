@@ -1,0 +1,73 @@
+{
+  "module": "ImagePicker",
+  "cases": [
+    {
+      "name": "pick returns the chosen photo",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["photo-choice"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": ["images", 1],
+          "returns": [
+            {
+              "uri": {
+                "$type": "string"
+              },
+              "kind": "image",
+              "width": {
+                "$type": "number"
+              },
+              "height": {
+                "$type": "number"
+              },
+              "durationMs": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pickCropped returns the cropped photo",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["photo-choice"],
+      "steps": [
+        {
+          "call": "pickCropped",
+          "args": [
+            {
+              "width": 1,
+              "height": 1
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "kind": "image",
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            },
+            "durationMs": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "pick is unavailable on tvOS",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": ["images", 1],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

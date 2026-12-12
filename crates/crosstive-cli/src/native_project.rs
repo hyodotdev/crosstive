@@ -1,0 +1,1365 @@
+//! The native project of an app: renders the template and makes `ios/`,
+//! `android/`, `web/`, and, for an app on react-native-tvos, `tvos/` match it.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::io::ErrorKind;
+use std::path::Path;
+
+use crosstive_codegen::manifest;
+use serde_json::{Value, json};
+
+use crate::cli::PLATFORMS;
+use crate::config::{self, Config, Linkage, Orientation, PackageManager, PodfileValue};
+use crate::native::{self, Phase};
+use crate::output::Failure;
+use crate::project::{self, InstalledModule};
+use crate::template::{self, Rendered};
+
+/// In each native directory: the files a build wrote there. Its presence
+/// marks the directory as managed.
+pub const RECORD: &str = ".crosstive-native.json";
+
+/// One file a build creates, updates, or removes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Change {
+    pub path: String,
+    pub kind: &'static str,
+}
+
+/// Every file of the native project for `platform`, relative to the app.
+pub fn render(
+    root: &Path,
+    config: &Config,
+    modules: &[InstalledModule],
+    platform: &str,
+) -> Result<Vec<Rendered>, Failure> {
+    // tvOS renders the iOS project, then retargets it.
+    let tvos = platform == "tvos";
+    let platform = if tvos { "ios" } else { platform };
+    let ios = platform == "ios";
+    let owned = app_owned(root, platform)?;
+    let has = |name: &str| owned.iter().any(|entry| entry == name);
+    // The class whose hooks run: the app's, when it has one.
+    let hooks = |own: bool| match own {
+        true => "AppHooks".to_owned(),
+        false => "CrosstiveAppHooks".to_owned(),
+    };
+    let tokens = [
+        ("__NAME__", config.name.clone()),
+        (
+            "__DISPLAY_NAME_XML__",
+            template::xml_text(config.display_name()),
+        ),
+        (
+            "__DISPLAY_NAME_ANDROID__",
+            android_string(config.display_name()),
+        ),
+        ("__VERSION__", config.version().to_owned()),
+        (
+            "__IOS_BUNDLE_ID_PBXPROJ__",
+            pbxproj_string(&config.ios_bundle_identifier()),
+        ),
+        ("__IOS_BUILD_NUMBER__", config.ios_build_number().to_owned()),
+        (
+            "__IOS_ENTITLEMENTS_SETTING__",
+            match config.ios.entitlements.is_empty() {
+                true => String::new(),
+                false => format!(
+                    "\t\t\t\tCODE_SIGN_ENTITLEMENTS = {};\n",
+                    pbxproj_string(&format!("{0}/{0}.entitlements", config.name))
+                ),
+            },
+        ),
+        (
+            "__IOS_TEAM_SETTING__",
+            match &config.ios.team_id {
+                Some(team) => format!("\t\t\t\tDEVELOPMENT_TEAM = {team};\n"),
+                None => String::new(),
+            },
+        ),
+        ("__IOS_APP_HOOKS__", hooks(has("AppHooks.swift"))),
+        ("__IOS_PODFILE_SETTINGS__", podfile_settings(config)),
+        (
+            "__IOS_FRAMEWORKS__",
+            match config.ios.use_frameworks {
+                None => String::new(),
+                Some(Linkage::Dynamic) => "\nuse_frameworks! :linkage => :dynamic\n".into(),
+                Some(Linkage::Static) => "\nuse_frameworks! :linkage => :static\n".into(),
+            },
+        ),
+        ("__IOS_ORIENTATIONS__", ios_orientations(config)),
+        (
+            "__INFO_PLIST_ENTRIES__",
+            // Android does not wait for text only iOS shows.
+            match ios {
+                true => info_plist_entries(config, modules)?,
+                false => String::new(),
+            },
+        ),
+        (
+            "__ANDROID_PACKAGE_PATH__",
+            config.android_package().replace('.', "/"),
+        ),
+        ("__ANDROID_PACKAGE__", config.android_package()),
+        (
+            "__ANDROID_PACKAGE_KOTLIN__",
+            kotlin_package(&config.android_package()),
+        ),
+        (
+            "__ANDROID_VERSION_CODE__",
+            config.android_version_code().to_string(),
+        ),
+        (
+            "__ANDROID_PERMISSIONS__",
+            android_permissions(config, modules),
+        ),
+        (
+            "__ANDROID_APPLICATION_ENTRIES__",
+            config
+                .android
+                .meta_data
+                .iter()
+                .map(|(name, value)| {
+                    format!(
+                        "      <meta-data android:name=\"{name}\" android:value=\"{}\" />\n",
+                        template::xml_text(value).replace('"', "&quot;")
+                    )
+                })
+                .collect(),
+        ),
+        (
+            "__ANDROID_ACTIVITY_ATTRIBUTES__",
+            android_activity_attributes(config),
+        ),
+        ("__ANDROID_INTENT_FILTERS__", android_intent_filters(config)),
+        (
+            "__ANDROID_GRADLE_CLASSPATHS__",
+            config
+                .android
+                .gradle_plugins
+                .iter()
+                .map(|plugin| format!("        classpath(\"{}\")\n", plugin.classpath))
+                .collect(),
+        ),
+        (
+            "__ANDROID_GRADLE_PLUGINS__",
+            config
+                .android
+                .gradle_plugins
+                .iter()
+                .map(|plugin| format!("apply plugin: \"{}\"\n", plugin.id))
+                .collect(),
+        ),
+        (
+            "__ANDROID_SPLASH_STYLE__",
+            match &config.splash {
+                None => String::new(),
+                Some(splash) => format!(
+                    "\n    <!-- The window background while the app starts. -->\n    <style name=\"SplashTheme\" parent=\"AppTheme\">\n        <item name=\"android:windowBackground\">{}</item>\n    </style>\n",
+                    match splash.image {
+                        Some(_) => "@drawable/splash_screen",
+                        None => "@color/splash_background",
+                    }
+                ),
+            },
+        ),
+        (
+            "__ANDROID_SPLASH_THEME_END__",
+            match config.splash {
+                Some(_) => "    setTheme(R.style.AppTheme)\n".into(),
+                None => String::new(),
+            },
+        ),
+        (
+            "__ANDROID_APP_HOOKS__",
+            hooks(
+                root.join("native/android/kotlin/AppHooks.kt").is_file(),
+            ),
+        ),
+        (
+            "__ANDROID_MAVEN_REPOSITORIES__",
+            android_maven_repositories(config),
+        ),
+        ("__ANDROID_MINIFY__", config.android.minify.to_string()),
+        (
+            "__ANDROID_VALUES__",
+            config
+                .android
+                .values
+                .iter()
+                .map(|(name, value)| {
+                    format!(
+                        "        manifestPlaceholders[\"{name}\"] = \"{value}\"\n        resValue \"string\", \"{name}\", \"{value}\"\n"
+                    )
+                })
+                .collect(),
+        ),
+        (
+            "__ANDROID_SIGNING_CONFIG__",
+            match &config.android.signing {
+                None => String::new(),
+                Some(signing) => replace(
+                    template::source("parts/android/signing_config.gradle"),
+                    &[
+                        ("__STORE_FILE__", signing.store_file.clone()),
+                        ("__STORE_PASSWORD__", signing.store_password.clone()),
+                        ("__KEY_ALIAS__", signing.key_alias.clone()),
+                        ("__KEY_PASSWORD__", signing.key_password.clone()),
+                    ],
+                ),
+            },
+        ),
+        (
+            "__ANDROID_RELEASE_SIGNING__",
+            match &config.android.signing {
+                None => "            // Stores refuse this key. `android.signing` in crosstive.json names yours.\n            signingConfig signingConfigs.debug\n".into(),
+                Some(signing) => format!(
+                    "            // Without the release key, sign with the debug key, which stores refuse.\n            signingConfig System.getenv(\"{}\") ? signingConfigs.release : signingConfigs.debug\n",
+                    signing.store_file
+                ),
+            },
+        ),
+        (
+            "__ANDROID_PROGUARD_RULES__",
+            match has("proguard-rules.pro") {
+                true => ", \"../../native/android/proguard-rules.pro\"".into(),
+                false => String::new(),
+            },
+        ),
+        (
+            "__ANDROID_SETTINGS__",
+            android_settings(config, has("kotlin")),
+        ),
+        (
+            "__ANDROID_NATIVE_MERGES__",
+            android_native_merges(has("AndroidManifest.xml"), has("res")),
+        ),
+        (
+            "__WEB_FONT_FACES__",
+            config
+                .fonts
+                .iter()
+                .map(|font| {
+                    let name = config::file_name(font);
+                    let (family, _) = name.rsplit_once('.').expect("a checked font name");
+                    format!(
+                        "      @font-face {{\n        font-family: \"{family}\";\n        src: url(\"/fonts/{name}\");\n      }}\n"
+                    )
+                })
+                .collect(),
+        ),
+        (
+            "__WEB_APPLICATION__",
+            format!(
+                "{{ id: {}, version: {}, build: {} }}",
+                json!(config.ios_bundle_identifier()),
+                json!(config.version()),
+                json!(config.ios_build_number())
+            ),
+        ),
+        (
+            "__WEB_MODULE_IMPORTS__",
+            modules
+                .iter()
+                .map(|module| {
+                    let glue = manifest::web_glue(&module.ir);
+                    let glue = glue.trim_end_matches(".ts");
+                    format!(
+                        "import {} from \"{}/{glue}\";\n",
+                        module.ir.name, module.package
+                    )
+                })
+                .collect(),
+        ),
+        (
+            "__WEB_MODULES__",
+            modules
+                .iter()
+                .map(|module| module.ir.name.clone())
+                .collect::<Vec<_>>()
+                .join(", "),
+        ),
+    ];
+    let mut files = template::render("native", &format!("{platform}/"), &tokens);
+    if ios && !tvos && package_manager(root, config)? == PackageManager::Swiftpm {
+        // The SwiftPM project is the CocoaPods one with these files in place of its own.
+        for mut file in template::render("native", "ios-swiftpm/", &tokens) {
+            file.path = file.path.replacen("ios-swiftpm/", "ios/", 1);
+            files.retain(|existing| existing.path != file.path);
+            files.push(file);
+        }
+    }
+    let extra = match platform {
+        "ios" => ios_files(root, config, &owned, &mut files)?,
+        "android" => android_files(root, config, &mut files)?,
+        _ => copied(root, "web/fonts", &config.fonts)?,
+    };
+    for file in extra {
+        files.retain(|existing| existing.path != file.path);
+        files.push(file);
+    }
+    let platform = if tvos {
+        files = files.into_iter().map(apple_tv).collect();
+        "tvos"
+    } else {
+        platform
+    };
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    let listed: Vec<&str> = files
+        .iter()
+        .map(|file| {
+            file.path
+                .strip_prefix(platform)
+                .and_then(|path| path.strip_prefix('/'))
+                .expect("under the platform directory")
+        })
+        .collect();
+    let mut record = json!({ "files": listed });
+    let hashes: BTreeMap<&str, String> = files
+        .iter()
+        .zip(&listed)
+        .filter(|(file, _)| edited_by_pod_install(&file.path))
+        .map(|(file, listed)| {
+            (
+                *listed,
+                native::object_id(&String::from_utf8_lossy(&file.bytes)),
+            )
+        })
+        .collect();
+    if !hashes.is_empty() {
+        record["hashes"] = json!(hashes);
+    }
+    let mut record = serde_json::to_string_pretty(&record).expect("the record serializes");
+    record.push('\n');
+    files.push(Rendered {
+        path: format!("{platform}/{RECORD}"),
+        bytes: record.into_bytes(),
+        executable: false,
+    });
+    Ok(files)
+}
+
+/// `pod install` adds packages, search paths, and privacy reasons to these, so
+/// their bytes on disk say nothing about `crosstive.json`. The record keeps a
+/// hash of what was rendered instead.
+fn edited_by_pod_install(path: &str) -> bool {
+    path.ends_with(".xcodeproj/project.pbxproj") || path.ends_with("/PrivacyInfo.xcprivacy")
+}
+
+/// What builds the iOS app's native libraries. React Native publishes SwiftPM
+/// frameworks; react-native-tvos does not, so an app on it uses CocoaPods.
+pub fn package_manager(root: &Path, config: &Config) -> Result<PackageManager, Failure> {
+    let tvos = project::uses_react_native_tvos(root);
+    let chosen = match config.ios.package_manager {
+        Some(PackageManager::Swiftpm) if tvos => {
+            return Err(Failure::new(
+                "CONFIG_INVALID",
+                "`ios.packageManager` cannot be `swiftpm` on react-native-tvos, which has no SwiftPM build. Remove the key.",
+            ));
+        }
+        Some(chosen) => chosen,
+        None if tvos => PackageManager::Cocoapods,
+        None => PackageManager::Swiftpm,
+    };
+    let podfile_key = [
+        ("useFrameworks", config.ios.use_frameworks.is_some()),
+        ("staticPods", !config.ios.static_pods.is_empty()),
+        ("podfileVariables", !config.ios.podfile_variables.is_empty()),
+    ]
+    .into_iter()
+    .find(|(_, set)| *set);
+    match podfile_key {
+        Some((key, _)) if chosen == PackageManager::Swiftpm => Err(Failure::new(
+            "CONFIG_INVALID",
+            format!(
+                "`ios.{key}` is a Podfile setting, and this app builds with SwiftPM. Remove it, or set `ios.packageManager` to `cocoapods`."
+            ),
+        )),
+        _ => Ok(chosen),
+    }
+}
+
+/// Names in `native/<platform>/`, the folder the app owns. One that nothing
+/// would read is an error, as an unknown key is.
+fn app_owned(root: &Path, platform: &str) -> Result<Vec<String>, Failure> {
+    const ANDROID: &[&str] = &["AndroidManifest.xml", "kotlin", "proguard-rules.pro", "res"];
+    let Ok(entries) = fs::read_dir(root.join("native").join(platform)) else {
+        return Ok(Vec::new());
+    };
+    let mut names: Vec<String> = entries
+        .filter_map(|entry| Some(entry.ok()?.file_name().to_string_lossy().into_owned()))
+        .filter(|name| !name.starts_with('.'))
+        .collect();
+    names.sort_unstable();
+    let template = format!("native/{platform}/__NAME__/");
+    for name in &names {
+        let problem = match platform {
+            "ios" if !name.ends_with(".swift") => "only `.swift` files are read there",
+            "ios" if template::exists(&format!("{template}{name}")) => {
+                "the app template has a file with that name"
+            }
+            "android" if !ANDROID.contains(&name.as_str()) => {
+                "only `AndroidManifest.xml`, `kotlin/`, `proguard-rules.pro`, and `res/` are read there"
+            }
+            "web" => "nothing is read there",
+            _ => continue,
+        };
+        return Err(Failure::new(
+            "CONFIG_INVALID",
+            format!("native/{platform}/{name} cannot be used: {problem}."),
+        ));
+    }
+    Ok(names)
+}
+
+/// Podfile lines that come before React Native's: the globals podspecs read,
+/// and the pods that stay static.
+fn podfile_settings(config: &Config) -> String {
+    let mut text: String = config
+        .ios
+        .podfile_variables
+        .iter()
+        .map(|(name, value)| match value {
+            PodfileValue::Switch(value) => format!("${name} = {value}\n"),
+            PodfileValue::Text(value) => format!("${name} = '{value}'\n"),
+        })
+        .collect();
+    if !text.is_empty() {
+        text.push('\n');
+    }
+    if !config.ios.static_pods.is_empty() {
+        let pods: Vec<String> = config
+            .ios
+            .static_pods
+            .iter()
+            .map(|pod| format!("'{pod}'"))
+            .collect();
+        text.push_str(&replace(
+            template::source("parts/ios/static_pods.rb"),
+            &[("__STATIC_PODS__", pods.join(", "))],
+        ));
+    }
+    text
+}
+
+fn android_maven_repositories(config: &Config) -> String {
+    if config.android.maven_repositories.is_empty() {
+        return String::new();
+    }
+    let repositories: String = config
+        .android
+        .maven_repositories
+        .iter()
+        .map(|repository| {
+            let place = match repository.contains("://") {
+                true => repository.clone(),
+                false => format!("$rootDir/../{repository}"),
+            };
+            format!("        maven {{ url = uri(\"{place}\") }}\n")
+        })
+        .collect();
+    format!("\nallprojects {{\n    repositories {{\n{repositories}    }}\n}}\n")
+}
+
+/// Settings at the end of the `android` block of `app/build.gradle`.
+fn android_settings(config: &Config, kotlin: bool) -> String {
+    let mut text = String::new();
+    if !config.android.values.is_empty() {
+        text.push_str("    buildFeatures {\n        resValues true\n    }\n");
+    }
+    if kotlin {
+        text.push_str(
+            "    sourceSets {\n        main.java.srcDir \"../../native/android/kotlin\"\n    }\n",
+        );
+    }
+    text
+}
+
+/// Merges the app's own manifest and resources over the template's.
+fn android_native_merges(manifest: bool, resources: bool) -> String {
+    let mut merges = String::new();
+    if manifest {
+        merges.push_str("        variant.sources.manifests.addStaticManifestFile(\"../../native/android/AndroidManifest.xml\")\n");
+    }
+    if resources {
+        merges.push_str(
+            "        variant.sources.res.addStaticSourceDirectory(\"../../native/android/res\")\n",
+        );
+    }
+    match merges.is_empty() {
+        true => String::new(),
+        false => format!(
+            "\nandroidComponents {{\n    onVariants(selector().all()) {{ variant ->\n{merges}    }}\n}}\n"
+        ),
+    }
+}
+
+/// The translated texts of each language in `locales`.
+fn locales<'a>(
+    root: &Path,
+    config: &'a Config,
+) -> Result<BTreeMap<&'a str, BTreeMap<String, String>>, Failure> {
+    config
+        .locales
+        .iter()
+        .map(|(language, path)| {
+            let invalid = |problem: &str| {
+                Failure::new(
+                    "CONFIG_INVALID",
+                    format!("`locales.{language}` names {path}, which {problem}."),
+                )
+            };
+            let text =
+                fs::read_to_string(root.join(path)).map_err(|_| invalid("does not exist"))?;
+            let texts = serde_json::from_str(&text)
+                .map_err(|_| invalid("is not a JSON object of texts"))?;
+            Ok((language.as_str(), texts))
+        })
+        .collect()
+}
+
+/// The text of a file the template rendered, to be changed in place.
+fn change(files: &mut [Rendered], path: &str, change: impl FnOnce(String) -> String) {
+    let file = files
+        .iter_mut()
+        .find(|file| file.path == path)
+        .expect("the template has the file");
+    let text = String::from_utf8(std::mem::take(&mut file.bytes)).expect("a text file");
+    file.bytes = change(text).into_bytes();
+}
+
+/// `text` as the value of an Android string resource, which also reads `'`
+/// and `"`, and a leading `?` or `@`, as syntax.
+fn android_string(text: &str) -> String {
+    let escaped = template::xml_text(text)
+        .replace('\\', "\\\\")
+        .replace('\'', "\\'")
+        .replace('"', "\\\"");
+    if escaped.starts_with(['?', '@']) {
+        format!("\\{escaped}")
+    } else {
+        escaped
+    }
+}
+
+/// `package` as Kotlin declares it: `in.shop.app` becomes `` `in`.shop.app ``.
+fn kotlin_package(package: &str) -> String {
+    const KEYWORDS: &[&str] = &[
+        "as",
+        "fun",
+        "in",
+        "is",
+        "object",
+        "typealias",
+        "typeof",
+        "val",
+        "var",
+        "when",
+    ];
+    package
+        .split('.')
+        .map(|part| match KEYWORDS.contains(&part) {
+            true => format!("`{part}`"),
+            false => part.to_owned(),
+        })
+        .collect::<Vec<_>>()
+        .join(".")
+}
+
+/// What changes when an iOS project file is built for Apple TV instead, as
+/// react-native-tvos's TV template does it.
+const APPLE_TV: &[(&str, &str)] = &[
+    ("platform :ios,", "platform :tvos,"),
+    ("IPHONEOS_DEPLOYMENT_TARGET", "TVOS_DEPLOYMENT_TARGET"),
+    ("SDKROOT = iphoneos;", "SDKROOT = appletvos;"),
+    (
+        "SUPPORTED_PLATFORMS = \"iphoneos iphonesimulator\";",
+        "SUPPORTED_PLATFORMS = \"appletvos appletvsimulator\";",
+    ),
+    (
+        "TARGETED_DEVICE_FAMILY = \"1,2\";",
+        "TARGETED_DEVICE_FAMILY = 3;",
+    ),
+    ("[sdk=iphoneos*]", "[sdk=appletvos*]"),
+    ("[sdk=iphonesimulator*]", "[sdk=appletvsimulator*]"),
+    (
+        "com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB",
+        "com.apple.InterfaceBuilder.AppleTV.Storyboard",
+    ),
+    (
+        "targetRuntime=\"iOS.CocoaTouch\"",
+        "targetRuntime=\"AppleTV\"",
+    ),
+    (
+        "<device id=\"retina4_7\" orientation=\"portrait\" appearance=\"light\"/>",
+        "<device id=\"appleTV\" appearance=\"light\"/>",
+    ),
+    (
+        "<deployment identifier=\"iOS\"/>",
+        "<deployment identifier=\"tvOS\"/>",
+    ),
+];
+
+/// An iOS project file moved to `tvos/` and retargeted at Apple TV.
+fn apple_tv(file: Rendered) -> Rendered {
+    let path = format!(
+        "tvos/{}",
+        file.path.strip_prefix("ios/").expect("an iOS file")
+    );
+    let bytes = match String::from_utf8(file.bytes) {
+        Ok(text) => APPLE_TV
+            .iter()
+            .fold(text, |text, (ios, tv)| text.replace(ios, tv))
+            .into_bytes(),
+        Err(error) => error.into_bytes(),
+    };
+    Rendered {
+        path,
+        bytes,
+        ..file
+    }
+}
+
+fn file(path: String, bytes: impl Into<Vec<u8>>) -> Rendered {
+    Rendered {
+        path,
+        bytes: bytes.into(),
+        executable: false,
+    }
+}
+
+/// Copies of the files a config names, under `directory`.
+fn copied(root: &Path, directory: &str, paths: &[String]) -> Result<Vec<Rendered>, Failure> {
+    paths
+        .iter()
+        .map(|path| {
+            let bytes = fs::read(root.join(path)).map_err(|_| {
+                Failure::new(
+                    "CONFIG_INVALID",
+                    format!("crosstive.json names {path}, which does not exist."),
+                )
+            })?;
+            Ok(file(
+                format!("{directory}/{}", config::file_name(path)),
+                bytes,
+            ))
+        })
+        .collect()
+}
+
+/// iOS files a setting adds or replaces. Bundled files also change the Xcode
+/// project already in `files`.
+fn ios_files(
+    root: &Path,
+    config: &Config,
+    sources: &[String],
+    files: &mut [Rendered],
+) -> Result<Vec<Rendered>, Failure> {
+    let app = format!("ios/{}", config.name);
+    let mut extra = Vec::new();
+    if let Some(path) = &config.icon {
+        let icon = native::load_png(root, "icon", path)?;
+        native::require_square(&icon, "icon", 1024)?;
+        let catalog = format!("{app}/Images.xcassets/AppIcon.appiconset");
+        extra.push(file(
+            format!("{catalog}/AppIcon.png"),
+            native::png(&native::opaque(&icon, [255, 255, 255]), 1024, 1024),
+        ));
+        extra.push(file(
+            format!("{catalog}/Contents.json"),
+            "{\n  \"images\" : [\n    {\n      \"filename\" : \"AppIcon.png\",\n      \"idiom\" : \"universal\",\n      \"platform\" : \"ios\",\n      \"size\" : \"1024x1024\"\n    }\n  ],\n  \"info\" : {\n    \"author\" : \"xcode\",\n    \"version\" : 1\n  }\n}\n",
+        ));
+    }
+    if let Some(splash) = &config.splash {
+        let [red, green, blue] = native::ib_channels(&splash.background_color);
+        let color = format!(
+            "red=\"{red}\" green=\"{green}\" blue=\"{blue}\" alpha=\"1\" colorSpace=\"custom\" customColorSpace=\"sRGB\""
+        );
+        let mut background = color.clone();
+        let mut subviews = String::new();
+        let mut constraints = String::new();
+        let mut resources = String::new();
+        if let Some(path) = &splash.image {
+            let image = native::load_png(root, "splash.image", path)?;
+            let (width, height) = splash_size(&image, splash.image_width);
+            let set = format!("{app}/Images.xcassets/SplashImage.imageset");
+            for scale in 1..=3 {
+                let suffix = if scale == 1 {
+                    String::new()
+                } else {
+                    format!("@{scale}x")
+                };
+                extra.push(file(
+                    format!("{set}/SplashImage{suffix}.png"),
+                    native::png(&image, width * scale, height * scale),
+                ));
+            }
+            extra.push(file(
+                format!("{set}/Contents.json"),
+                "{\n  \"images\" : [\n    {\n      \"filename\" : \"SplashImage.png\",\n      \"idiom\" : \"universal\",\n      \"scale\" : \"1x\"\n    },\n    {\n      \"filename\" : \"SplashImage@2x.png\",\n      \"idiom\" : \"universal\",\n      \"scale\" : \"2x\"\n    },\n    {\n      \"filename\" : \"SplashImage@3x.png\",\n      \"idiom\" : \"universal\",\n      \"scale\" : \"3x\"\n    }\n  ],\n  \"info\" : {\n    \"author\" : \"xcode\",\n    \"version\" : 1\n  }\n}\n",
+            ));
+            let size = [
+                ("__SPLASH_WIDTH__", width.to_string()),
+                ("__SPLASH_HEIGHT__", height.to_string()),
+                // Centered in the 375×667 canvas the storyboard is drawn on.
+                (
+                    "__SPLASH_X__",
+                    ((375.0 - f64::from(width)) / 2.0).to_string(),
+                ),
+                (
+                    "__SPLASH_Y__",
+                    ((667.0 - f64::from(height)) / 2.0).to_string(),
+                ),
+            ];
+            let part = |name: &str| replace(template::source(name), &size);
+            subviews = part("parts/ios/LaunchScreenImage.xml");
+            constraints = part("parts/ios/LaunchScreenImageConstraints.xml");
+            resources = part("parts/ios/LaunchScreenImageResources.xml");
+        }
+        if let Some(dark) = &splash.dark {
+            background = "name=\"SplashBackground\"".into();
+            resources.push_str(&format!(
+                "        <namedColor name=\"SplashBackground\">\n            <color {color}/>\n        </namedColor>\n"
+            ));
+            extra.push(file(
+                format!("{app}/Images.xcassets/SplashBackground.colorset/Contents.json"),
+                native::color_set(&splash.background_color, &dark.background_color),
+            ));
+        }
+        if !resources.is_empty() {
+            resources = format!("    <resources>\n{resources}    </resources>\n");
+        }
+        extra.push(file(
+            format!("{app}/LaunchScreen.storyboard"),
+            replace(
+                template::source("parts/ios/LaunchScreen.storyboard"),
+                &[
+                    ("__SPLASH_COLOR__", background),
+                    ("__SPLASH_SUBVIEWS__", subviews),
+                    ("__SPLASH_CONSTRAINTS__", constraints),
+                    ("__SPLASH_RESOURCES__", resources),
+                ],
+            ),
+        ));
+    }
+    if !config.ios.entitlements.is_empty() {
+        extra.push(file(
+            format!("{app}/{}.entitlements", config.name),
+            native::plist_document(
+                config
+                    .ios
+                    .entitlements
+                    .iter()
+                    .map(|(key, value)| (key.as_str(), value)),
+            ),
+        ));
+    }
+    let template = template::source("native/ios/__NAME__/Info.plist");
+    let mut plist = String::new();
+    change(files, &format!("{app}/Info.plist"), |text| {
+        plist = config
+            .ios
+            .info_plist
+            .keys()
+            .filter_map(|key| native::plist_block(template, key))
+            .fold(text, |text, replaced| text.replacen(replaced, "", 1));
+        plist.clone()
+    });
+
+    let mut languages = locales(root, config)?;
+    if !languages.is_empty() {
+        // Without its own entry, iOS would not offer the language Info.plist is in.
+        let own = config.ios.info_plist.get("CFBundleDevelopmentRegion");
+        let own = own.and_then(Value::as_str).unwrap_or("en");
+        languages.entry(own).or_default();
+    }
+    for (language, texts) in &languages {
+        for key in texts.keys() {
+            if native::plist_block(&plist, key).is_none() {
+                return Err(Failure::new(
+                    "CONFIG_INVALID",
+                    format!(
+                        "`locales.{language}` translates `{key}`, which Info.plist does not have."
+                    ),
+                ));
+            }
+        }
+        extra.push(file(
+            format!("{app}/{language}.lproj/InfoPlist.strings"),
+            native::strings_file(texts),
+        ));
+    }
+
+    extra.extend(copied(root, &app, &config.fonts)?);
+    extra.extend(copied(root, &app, &config.ios.files)?);
+    let bundled: Vec<String> = config
+        .fonts
+        .iter()
+        .chain(&config.ios.files)
+        .map(|path| format!("{}/{}", config.name, config::file_name(path)))
+        // The project already bundles a template file this one replaces.
+        .filter(|path| !files.iter().any(|file| file.path == format!("ios/{path}")))
+        .collect();
+    let project = format!("ios/{0}.xcodeproj/project.pbxproj", config.name);
+    change(files, &project, |mut text| {
+        for path in &bundled {
+            text = native::xcode_file(&text, Phase::Resources, path);
+        }
+        for name in sources {
+            text = native::xcode_file(&text, Phase::Sources, &format!("../native/ios/{name}"));
+        }
+        if !languages.is_empty() {
+            let languages: Vec<&str> = languages.keys().copied().collect();
+            text = native::xcode_locales(&text, &config.name, &languages);
+        }
+        text
+    });
+    Ok(extra)
+}
+
+/// Android files a setting adds or replaces.
+fn android_files(
+    root: &Path,
+    config: &Config,
+    files: &mut [Rendered],
+) -> Result<Vec<Rendered>, Failure> {
+    // Each density's scale in halves: hdpi is 1.5×.
+    const DENSITIES: [(&str, u32); 5] = [
+        ("mdpi", 2),
+        ("hdpi", 3),
+        ("xhdpi", 4),
+        ("xxhdpi", 6),
+        ("xxxhdpi", 8),
+    ];
+    let pixels = |dp: u32, halves: u32| dp * halves / 2;
+    let res = "android/app/src/main/res";
+    let mut extra = Vec::new();
+    if let Some(path) = &config.icon {
+        let icon = native::load_png(root, "icon", path)?;
+        native::require_square(&icon, "icon", 1024)?;
+        let round = native::circle(&icon);
+        for (density, scale) in DENSITIES {
+            let size = pixels(48, scale);
+            extra.push(file(
+                format!("{res}/mipmap-{density}/ic_launcher.png"),
+                native::png(&icon, size, size),
+            ));
+            extra.push(file(
+                format!("{res}/mipmap-{density}/ic_launcher_round.png"),
+                native::png(&round, size, size),
+            ));
+        }
+    }
+    if let Some(adaptive) = &config.android.adaptive_icon {
+        let field = "android.adaptiveIcon.foregroundImage";
+        let foreground = native::load_png(root, field, &adaptive.foreground_image)?;
+        native::require_square(&foreground, field, 432)?;
+        for (density, scale) in DENSITIES {
+            let size = pixels(108, scale);
+            extra.push(file(
+                format!("{res}/mipmap-{density}/ic_launcher_foreground.png"),
+                native::png(&foreground, size, size),
+            ));
+        }
+        let xml = template::source("parts/android/ic_launcher.xml");
+        extra.push(file(
+            format!("{res}/mipmap-anydpi-v26/ic_launcher.xml"),
+            xml,
+        ));
+        extra.push(file(
+            format!("{res}/mipmap-anydpi-v26/ic_launcher_round.xml"),
+            xml,
+        ));
+        extra.push(file(
+            format!("{res}/values/ic_launcher_background.xml"),
+            format!(
+                "<resources>\n    <color name=\"ic_launcher_background\">{}</color>\n</resources>\n",
+                adaptive.background_color
+            ),
+        ));
+    }
+    if let Some(splash) = &config.splash {
+        extra.push(file(
+            format!("{res}/values/splash.xml"),
+            format!(
+                "<resources>\n    <color name=\"splash_background\">{}</color>\n</resources>\n",
+                splash.background_color
+            ),
+        ));
+        if let Some(dark) = &splash.dark {
+            extra.push(file(
+                format!("{res}/values-night/splash.xml"),
+                format!(
+                    "<resources>\n    <color name=\"splash_background\">{}</color>\n</resources>\n",
+                    dark.background_color
+                ),
+            ));
+        }
+        let mut icon_item = String::new();
+        if let Some(path) = &splash.image {
+            let image = native::load_png(root, "splash.image", path)?;
+            let (width, height) = splash_size(&image, splash.image_width);
+            extra.push(file(
+                format!("{res}/drawable-xxxhdpi/splash_image.png"),
+                native::png(&image, width * 4, height * 4),
+            ));
+            extra.push(file(
+                format!("{res}/drawable/splash_screen.xml"),
+                replace(
+                    template::source("parts/android/splash_screen.xml"),
+                    &[
+                        ("__SPLASH_WIDTH__", width.to_string()),
+                        ("__SPLASH_HEIGHT__", height.to_string()),
+                    ],
+                ),
+            ));
+            icon_item = "        <item name=\"android:windowSplashScreenAnimatedIcon\">@drawable/splash_image</item>\n".into();
+        }
+        extra.push(file(
+            format!("{res}/values-v31/styles.xml"),
+            replace(
+                template::source("parts/android/styles-v31.xml"),
+                &[("__SPLASH_ICON_ITEM__", icon_item)],
+            ),
+        ));
+    }
+    for (language, texts) in locales(root, config)? {
+        if let Some(name) = texts.get("CFBundleDisplayName") {
+            extra.push(file(
+                format!("{res}/values-b+{}/strings.xml", language.replace('-', "+")),
+                format!(
+                    "<resources>\n    <string name=\"app_name\">{}</string>\n</resources>\n",
+                    android_string(name)
+                ),
+            ));
+        }
+    }
+    if !config.android.gradle_properties.is_empty() {
+        change(files, "android/gradle.properties", |text| {
+            gradle_properties(&text, &config.android.gradle_properties)
+        });
+    }
+    extra.extend(copied(
+        root,
+        "android/app/src/main/assets/fonts",
+        &config.fonts,
+    )?);
+    extra.extend(copied(root, "android/app", &config.android.files)?);
+    Ok(extra)
+}
+
+/// `text` with each of `properties` in place of its own line, or added at the
+/// end.
+fn gradle_properties(text: &str, properties: &BTreeMap<String, String>) -> String {
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    for (name, value) in properties {
+        let line = format!("{name}={}", value.replace('\\', "\\\\"));
+        match lines
+            .iter_mut()
+            .find(|own| own.split_once('=').is_some_and(|(key, _)| key == name))
+        {
+            Some(own) => *own = line,
+            None => lines.push(line),
+        }
+    }
+    lines.join("\n") + "\n"
+}
+
+/// The splash image's size in points or dp: `imageWidth` wide (200 when
+/// unset), with the image's aspect ratio.
+fn splash_size(image: &image::RgbaImage, width: Option<u32>) -> (u32, u32) {
+    let width = width.unwrap_or(200);
+    let (pixels_wide, pixels_high) = image.dimensions();
+    let height = (u64::from(width) * u64::from(pixels_high) / u64::from(pixels_wide.max(1))).max(1);
+    (width, u32::try_from(height).unwrap_or(u32::MAX))
+}
+
+fn replace(text: &str, tokens: &[(&str, String)]) -> String {
+    tokens.iter().fold(text.to_owned(), |text, (token, value)| {
+        text.replace(token, value)
+    })
+}
+
+/// `<string>` lines of `UISupportedInterfaceOrientations` on iPhone.
+fn ios_orientations(config: &Config) -> String {
+    let names: &[&str] = match config.orientation {
+        None | Some(Orientation::Portrait) => &["Portrait"],
+        Some(Orientation::Landscape) => &["LandscapeLeft", "LandscapeRight"],
+        Some(Orientation::Default) => &["Portrait", "LandscapeLeft", "LandscapeRight"],
+    };
+    names
+        .iter()
+        .map(|name| format!("\t\t<string>UIInterfaceOrientation{name}</string>\n"))
+        .collect()
+}
+
+/// Attributes added to the `<activity>` element.
+fn android_activity_attributes(config: &Config) -> String {
+    let mut attributes = String::new();
+    match config.orientation {
+        Some(Orientation::Portrait) => {
+            attributes.push_str("\n        android:screenOrientation=\"portrait\"")
+        }
+        Some(Orientation::Landscape) => {
+            attributes.push_str("\n        android:screenOrientation=\"sensorLandscape\"");
+        }
+        None | Some(Orientation::Default) => {}
+    }
+    if config.splash.is_some() {
+        attributes.push_str("\n        android:theme=\"@style/SplashTheme\"");
+    }
+    attributes
+}
+
+/// An intent filter that opens the app for each URL scheme.
+fn android_intent_filters(config: &Config) -> String {
+    config
+        .scheme
+        .iter()
+        .map(|scheme| {
+            format!(
+                "        <intent-filter>\n            <action android:name=\"android.intent.action.VIEW\" />\n            <category android:name=\"android.intent.category.DEFAULT\" />\n            <category android:name=\"android.intent.category.BROWSABLE\" />\n            <data android:scheme=\"{scheme}\" />\n        </intent-filter>\n"
+            )
+        })
+        .collect()
+}
+
+/// `value` as a string in a `project.pbxproj`: quoted only when it holds more
+/// than letters, digits, `_`, `.`, and `/`, as CocoaPods writes it.
+pub fn pbxproj_string(value: &str) -> String {
+    let bare = !value.is_empty()
+        && !value.starts_with("___")
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '/'));
+    if bare {
+        value.to_owned()
+    } else {
+        format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\""))
+    }
+}
+
+/// `Info.plist` keys the installed modules require on iOS, with the package
+/// that requires each.
+pub fn required_info_plist_keys(modules: &[InstalledModule]) -> Vec<(String, &str)> {
+    let mut keys = Vec::new();
+    for module in modules {
+        if !module.ir.platforms.iter().any(|id| id == "ios") {
+            continue;
+        }
+        for key in module.required_on("ios") {
+            keys.push((key, module.package.as_str()));
+        }
+    }
+    keys
+}
+
+/// A `<uses-permission>` line for each permission the installed modules
+/// require on Android and `android.permissions` lists, in name order.
+fn android_permissions(config: &Config, modules: &[InstalledModule]) -> String {
+    let own = template::source("native/android/app/src/main/AndroidManifest.xml");
+    let permissions: BTreeSet<String> = modules
+        .iter()
+        .filter(|module| module.ir.platforms.iter().any(|id| id == "android"))
+        .flat_map(|module| module.required_on("android"))
+        .chain(config.android.permissions.iter().cloned())
+        .filter(|permission| !own.contains(&format!("\"{permission}\"")))
+        .collect();
+    permissions
+        .iter()
+        .map(|permission| format!("    <uses-permission android:name=\"{permission}\" />\n"))
+        .collect()
+}
+
+/// Template entries of `Info.plist` the app cannot run without.
+const FIXED_INFO_PLIST_KEYS: &[&str] = &[
+    "RCTNewArchEnabled",
+    "UIApplicationSceneManifest",
+    "UILaunchStoryboardName",
+];
+
+/// The `Info.plist` entries `ios.infoPlist`, `scheme`, and `fonts` add, in key
+/// order.
+fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<String, Failure> {
+    let missing: Vec<String> = required_info_plist_keys(modules)
+        .into_iter()
+        .filter(|(key, _)| {
+            !config
+                .ios
+                .info_plist
+                .get(key)
+                .is_some_and(|value| value.is_string())
+        })
+        .map(|(key, package)| format!("`{key}` (needed by {package})"))
+        .collect();
+    if !missing.is_empty() {
+        return Err(Failure::new(
+            "IOS_INFO_PLIST_KEY_MISSING",
+            format!(
+                "Set these keys under `ios.infoPlist` in crosstive.json, with the text iOS shows the user: {}.",
+                missing.join(", ")
+            ),
+        ));
+    }
+    let own = template::source("native/ios/__NAME__/Info.plist");
+    let mut entries: BTreeMap<&str, Value> = BTreeMap::new();
+    for (key, value) in &config.ios.info_plist {
+        // A placeholder or a build setting holds the value of another key.
+        let fixed = native::plist_block(own, key).is_some_and(|block| {
+            block.contains("__")
+                || block.contains("$(")
+                || FIXED_INFO_PLIST_KEYS.contains(&key.as_str())
+        });
+        if fixed {
+            return Err(Failure::new(
+                "CONFIG_INVALID",
+                format!("`ios.infoPlist.{key}` is set by the app template and cannot be replaced."),
+            ));
+        }
+        entries.insert(key, value.clone());
+    }
+    let mut schemes: Vec<&String> = config.scheme.iter().collect();
+    schemes.extend(
+        config
+            .ios
+            .scheme
+            .iter()
+            .filter(|own| !config.scheme.contains(own)),
+    );
+    let fonts: Vec<&str> = config
+        .fonts
+        .iter()
+        .map(|font| config::file_name(font))
+        .collect();
+    for (set, name, key, value) in [
+        (
+            !schemes.is_empty(),
+            "scheme",
+            "CFBundleURLTypes",
+            json!([{ "CFBundleURLSchemes": schemes }]),
+        ),
+        (!fonts.is_empty(), "fonts", "UIAppFonts", json!(fonts)),
+    ] {
+        if set && entries.insert(key, value).is_some() {
+            return Err(Failure::new(
+                "CONFIG_INVALID",
+                format!("`ios.infoPlist.{key}` and `{name}` set the same value; keep one."),
+            ));
+        }
+    }
+    Ok(native::plist_entries(
+        entries.iter().map(|(key, value)| (*key, value)),
+        1,
+    ))
+}
+
+/// What the record in `directory` says the last build wrote there.
+struct Recorded {
+    files: Vec<String>,
+    hashes: Value,
+}
+
+fn recorded(directory: &Path) -> Option<Recorded> {
+    let mut record = project::read_json(&directory.join(RECORD))?;
+    Some(Recorded {
+        hashes: record["hashes"].take(),
+        files: record["files"]
+            .as_array()?
+            .iter()
+            .filter_map(|file| file.as_str())
+            // A path that leaves the directory is not one a build wrote.
+            .filter(|file| config::is_relative_path(file))
+            .map(str::to_owned)
+            .collect(),
+    })
+}
+
+/// What must change under `root` for `platform` to match `files`.
+pub fn plan(root: &Path, platform: &str, files: &[Rendered]) -> Result<Vec<Change>, Failure> {
+    let directory = root.join(platform);
+    let previous = recorded(&directory);
+    if previous.is_none() && directory.exists() {
+        return Err(Failure::new(
+            "NATIVE_DIR_NOT_MANAGED",
+            format!(
+                "{platform}/ exists but Crosstive did not create it. Keep maintaining it by hand, or replace it with `npx crosstive build {platform} --no-compile --clean --yes`."
+            ),
+        ));
+    }
+    let mut changes = Vec::new();
+    let rendered: BTreeSet<&str> = files.iter().map(|file| file.path.as_str()).collect();
+    let (previous, hashes) = match previous {
+        Some(record) => (record.files, record.hashes),
+        None => (Vec::new(), Value::Null),
+    };
+    // Still what was rendered, whatever `pod install` did to it since.
+    let unchanged = |file: &Rendered| {
+        edited_by_pod_install(&file.path)
+            && file
+                .path
+                .strip_prefix(&format!("{platform}/"))
+                .and_then(|path| hashes[path].as_str())
+                .is_some_and(|hash| {
+                    hash == native::object_id(&String::from_utf8_lossy(&file.bytes))
+                })
+    };
+    let stale: Vec<String> = previous
+        .iter()
+        .map(|old| format!("{platform}/{old}"))
+        .filter(|path| !rendered.contains(path.as_str()) && root.join(path).is_file())
+        .collect();
+    for file in files {
+        // Where the disk ignores case, `ios/MyApp` is still there as `ios/Myapp`.
+        if stale.iter().any(|old| old.eq_ignore_ascii_case(&file.path)) {
+            changes.push(Change {
+                path: file.path.clone(),
+                kind: "created",
+            });
+            continue;
+        }
+        match fs::read(root.join(&file.path)) {
+            Ok(current) if current == file.bytes || unchanged(file) => {}
+            Ok(_) => changes.push(Change {
+                path: file.path.clone(),
+                kind: "updated",
+            }),
+            Err(_) => changes.push(Change {
+                path: file.path.clone(),
+                kind: "created",
+            }),
+        }
+    }
+    changes.extend(stale.into_iter().map(|path| Change {
+        path,
+        kind: "removed",
+    }));
+    changes.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(changes)
+}
+
+/// Writes and removes the files `changes` names.
+pub fn apply(root: &Path, files: &[Rendered], changes: &[Change]) -> Result<(), Failure> {
+    let (removed, written): (Vec<&Change>, Vec<&Change>) =
+        changes.iter().partition(|change| change.kind == "removed");
+    // Removals first: a name that changed only in case is one file on most Macs.
+    for change in removed {
+        let path = root.join(&change.path);
+        match fs::remove_file(&path) {
+            Err(error) if error.kind() != ErrorKind::NotFound => {
+                return Err(Failure::io(&path, &error));
+            }
+            _ => {}
+        }
+        if let Some(project) = change.path.strip_suffix(".xcodeproj/project.pbxproj") {
+            remove_xcode_project(root, project)?;
+        }
+        // A renamed app or package leaves its old directories empty.
+        let mut parent = path.parent();
+        while let Some(directory) = parent {
+            if directory == root || fs::remove_dir(directory).is_err() {
+                break;
+            }
+            parent = directory.parent();
+        }
+    }
+    for change in written {
+        let file = files
+            .iter()
+            .find(|file| file.path == change.path)
+            .expect("a change names a rendered file");
+        write(root, file)?;
+    }
+    Ok(())
+}
+
+/// Removes what Xcode and CocoaPods keep beside a project that was renamed.
+/// `pod install` and `run-ios` cannot choose between two projects.
+fn remove_xcode_project(root: &Path, project: &str) -> Result<(), Failure> {
+    for extension in ["xcodeproj", "xcworkspace"] {
+        let directory = root.join(format!("{project}.{extension}"));
+        if directory.is_dir() {
+            fs::remove_dir_all(&directory).map_err(|error| Failure::io(&directory, &error))?;
+        }
+    }
+    Ok(())
+}
+
+/// Writes one rendered file under `root`.
+pub fn write(root: &Path, file: &Rendered) -> Result<(), Failure> {
+    let path = root.join(&file.path);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| Failure::io(parent, &error))?;
+    }
+    fs::write(&path, &file.bytes).map_err(|error| Failure::io(&path, &error))?;
+    #[cfg(unix)]
+    if file.executable {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755))?;
+    }
+    Ok(())
+}
+
+/// `ios/`, `android/ and ios/`, `android/, ios/, and web/`.
+/// Build caches that a changed native project makes stale. React Native's
+/// Gradle plugin reruns autolinking only when a lockfile changes, so a new
+/// `android.package` would otherwise build against the old one.
+const STALE_CACHES: &[(&str, &str)] = &[("android", "android/build/generated/autolinking")];
+
+fn remove_stale_caches(root: &Path, platform: &str) -> Result<(), Failure> {
+    for (_, cache) in STALE_CACHES.iter().filter(|(owner, _)| *owner == platform) {
+        let directory = root.join(cache);
+        if directory.exists() {
+            fs::remove_dir_all(directory)?;
+        }
+    }
+    Ok(())
+}
+
+/// The platforms an app builds: tvOS only on react-native-tvos.
+pub fn app_platforms(root: &Path) -> Vec<&'static str> {
+    let tvos = project::uses_react_native_tvos(root);
+    PLATFORMS
+        .iter()
+        .copied()
+        .filter(|platform| *platform != "tvos" || tvos)
+        .collect()
+}
+
+/// Makes the native directory of `platform` match the app and returns what
+/// changed.
+pub fn update(root: &Path, platform: &str) -> Result<Vec<Change>, Failure> {
+    let config = Config::load(root)?;
+    let modules = project::installed_modules(root)?;
+    let files = render(root, &config, &modules, platform)?;
+    let changes = plan(root, platform, &files)?;
+    apply(root, &files, &changes)?;
+    if !changes.is_empty() {
+        remove_stale_caches(root, platform)?;
+    }
+    Ok(changes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sets_gradle_properties_in_place_or_at_the_end() {
+        let properties = BTreeMap::from([
+            ("b".to_owned(), "2".to_owned()),
+            ("c".to_owned(), "x\\y".to_owned()),
+        ]);
+        assert_eq!(
+            gradle_properties("a=1\n# b=0\nb=1\n", &properties),
+            "a=1\n# b=0\nb=2\nc=x\\\\y\n"
+        );
+    }
+
+    #[test]
+    fn quotes_a_pbxproj_string_only_when_cocoapods_would() {
+        assert_eq!(pbxproj_string("com.example.app"), "com.example.app");
+        assert_eq!(pbxproj_string("dev.hyo.my-app"), "\"dev.hyo.my-app\"");
+        assert_eq!(pbxproj_string(""), "\"\"");
+    }
+}

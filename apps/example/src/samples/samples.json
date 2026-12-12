@@ -1,0 +1,122 @@
+[
+  {
+    "id": "voice-memos",
+    "screen": "VoiceMemos",
+    "title": "Voice Memos",
+    "summary": "Record from the microphone, then play a memo back.",
+    "modules": ["audio", "kv"],
+    "icon": "microphone",
+    "tint": "red",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
+    "id": "notes",
+    "screen": "Notes",
+    "title": "Notes",
+    "summary": "Write notes that are still there after a restart.",
+    "modules": ["kv"],
+    "icon": "note",
+    "tint": "amber",
+    "platforms": ["android", "ios", "tvos", "web"]
+  },
+  {
+    "id": "passwords",
+    "screen": "Passwords",
+    "title": "Passwords",
+    "summary": "Generate passwords from secure random bytes, and hash text.",
+    "modules": ["crypto"],
+    "icon": "hash",
+    "tint": "violet",
+    "platforms": ["android", "ios", "tvos", "web"]
+  },
+  {
+    "id": "device",
+    "screen": "DeviceInfo",
+    "title": "Device",
+    "summary": "The device and the app on it, the battery as it changes, and a biometric prompt.",
+    "modules": ["device", "application"],
+    "icon": "phone",
+    "tint": "green",
+    "platforms": ["android", "ios", "tvos", "web"]
+  },
+  {
+    "id": "languages",
+    "screen": "Languages",
+    "title": "Languages",
+    "summary": "The languages you read, with a date and a number in each.",
+    "modules": ["localization"],
+    "icon": "globe",
+    "tint": "blue",
+    "platforms": ["android", "ios", "tvos", "web"]
+  },
+  {
+    "id": "gallery",
+    "screen": "Gallery",
+    "title": "Gallery",
+    "summary": "Browse the photo library in a grid, then open a photo.",
+    "modules": ["media-library"],
+    "icon": "photos",
+    "tint": "teal",
+    "platforms": ["android", "ios", "tvos"]
+  },
+  {
+    "id": "photo-resizer",
+    "screen": "PhotoResizer",
+    "title": "Photo Resizer",
+    "summary": "Pick a photo and make a smaller copy to upload.",
+    "modules": ["image-picker", "image-manipulator"],
+    "icon": "crop",
+    "tint": "red",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
+    "id": "vault",
+    "screen": "Vault",
+    "title": "Vault",
+    "summary": "Keep an encrypted secret, behind a biometric prompt where there is one.",
+    "modules": ["secure-store", "device"],
+    "icon": "lock",
+    "tint": "amber",
+    "platforms": ["android", "ios", "tvos", "web"]
+  },
+  {
+    "id": "place",
+    "screen": "Place",
+    "title": "Where Am I",
+    "summary": "Find this device, and the address it is at.",
+    "modules": ["location"],
+    "icon": "pin",
+    "tint": "blue",
+    "platforms": ["android", "ios", "tvos", "web"]
+  },
+  {
+    "id": "touch",
+    "screen": "Touch",
+    "title": "Touch",
+    "summary": "Feel every tap and vibration pattern.",
+    "modules": ["haptics"],
+    "icon": "vibrate",
+    "tint": "violet",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
+    "id": "privacy",
+    "screen": "Privacy",
+    "title": "Sign-In and Privacy",
+    "summary": "Sign in with Apple, and ask for the tracking permission.",
+    "modules": ["apple-authentication", "tracking-transparency"],
+    "icon": "person",
+    "tint": "green",
+    "platforms": ["ios", "tvos"]
+  },
+  {
+    "id": "app-update",
+    "screen": "AppUpdate",
+    "title": "App Update",
+    "summary": "Look for a newer version on Google Play.",
+    "modules": ["in-app-updates", "application"],
+    "icon": "download",
+    "tint": "teal",
+    "platforms": ["android"]
+  }
+]

@@ -1,0 +1,43 @@
+{
+  "module": "ImageManipulator",
+  "cases": [
+    {
+      "name": "a file that is not there is unreadable",
+      "steps": [
+        {
+          "call": "resize",
+          "args": ["file:///missing.jpg", 64, 0.8],
+          "throws": {
+            "code": "unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "resize makes the newest photo smaller",
+      "platforms": ["ios", "tvos", "android"],
+      "needs": ["photos"],
+      "steps": [
+        {
+          "call": "resize",
+          "args": [
+            {
+              "$saved": "photo"
+            },
+            16,
+            0.8
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 16,
+            "height": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

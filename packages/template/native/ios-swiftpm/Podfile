@@ -1,0 +1,2 @@
+# React Native finds the iOS project by this file. The app builds with SwiftPM,
+# so CocoaPods reads nothing here.

@@ -1,0 +1,122 @@
+{
+  "irVersion": 1,
+  "name": "Haptics",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Plays short taps and vibrations on the device. Implemented in Swift and\nKotlin, and in TypeScript on the web. A device without a vibration motor and\na browser that cannot vibrate play nothing.",
+  "members": [
+    {
+      "name": "impact",
+      "kind": "sync",
+      "docs": "Plays one tap, as when two things touch on screen.",
+      "params": [
+        {
+          "name": "style",
+          "type": {
+            "kind": "enum",
+            "name": "ImpactStyle"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.VIBRATE"
+        }
+      ]
+    },
+    {
+      "name": "selection",
+      "kind": "sync",
+      "docs": "Plays the tick of a selection that changed.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.VIBRATE"
+        }
+      ]
+    },
+    {
+      "name": "notification",
+      "kind": "sync",
+      "docs": "Plays the pattern of a task's outcome.",
+      "params": [
+        {
+          "name": "outcome",
+          "type": {
+            "kind": "enum",
+            "name": "Outcome"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.VIBRATE"
+        }
+      ]
+    }
+  ],
+  "records": [],
+  "enums": [
+    {
+      "name": "ImpactStyle",
+      "docs": "How a tap feels.",
+      "variants": [
+        {
+          "name": "Light",
+          "docs": "Between small, light things."
+        },
+        {
+          "name": "Medium",
+          "docs": "Between medium-sized things."
+        },
+        {
+          "name": "Heavy",
+          "docs": "Between large, heavy things."
+        },
+        {
+          "name": "Soft",
+          "docs": "Between soft things."
+        },
+        {
+          "name": "Rigid",
+          "docs": "Between hard things."
+        }
+      ]
+    },
+    {
+      "name": "Outcome",
+      "docs": "How a task ended.",
+      "variants": [
+        {
+          "name": "Success",
+          "docs": "It succeeded."
+        },
+        {
+          "name": "Warning",
+          "docs": "It needs attention."
+        },
+        {
+          "name": "Error",
+          "docs": "It failed."
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

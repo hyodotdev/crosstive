@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": [],
+    "preserveSymlinks": true
+  },
+  "include": ["node_modules/@crosstive/*/generated/web/*.ts"],
+  "exclude": []
+}

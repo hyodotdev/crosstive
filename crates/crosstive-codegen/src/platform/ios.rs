@@ -1,0 +1,293 @@
+//! Apple packaging, for iOS and tvOS: the module's SwiftPM manifest, its
+//! podspec, and the class that hands the C++ module to React Native.
+
+use std::fmt::Write;
+
+use crosstive_ir::{Module, ModuleKind};
+
+use super::targets;
+use crate::abi::native_name;
+use crate::lang::Generate;
+use crate::{GENERATED_NOTICE, Output, manifest};
+
+pub struct Ios;
+
+/// The platforms this plugin packages for, as CocoaPods names them. The pod
+/// builds on each, so a platform the module skips gets members that answer
+/// for a missing one; only the implementation is limited to the module's own.
+const PLATFORMS: &[&str] = &["ios", "tvos"];
+
+/// `s.` for what every platform builds, or `s.ios.` and so on for each platform
+/// the module implements when it skips one.
+fn scopes(module: &Module) -> Vec<String> {
+    let targeted: Vec<&str> = PLATFORMS
+        .iter()
+        .copied()
+        .filter(|id| targets(module, id))
+        .collect();
+    if targeted.len() == PLATFORMS.len() {
+        vec!["s.".into()]
+    } else {
+        targeted.iter().map(|id| format!("s.{id}.")).collect()
+    }
+}
+
+/// Pod that holds the Swift runtime.
+const RUNTIME_POD: &str = "CrosstiveRuntime";
+
+fn podspec(module: &Module) -> String {
+    let name = native_name(module);
+    let rust = module.kind == ModuleKind::Rust;
+    let mut out = String::new();
+    writeln!(out, "# {GENERATED_NOTICE}").unwrap();
+    out.push_str(
+        "require 'json'\n\n\
+         package = JSON.parse(File.read(File.join(__dir__, 'package.json')))\n\
+         # CocoaPods refuses a pod with no author or homepage, so a package that leaves\n\
+         # them out borrows its npm name and page. Only publishing a pod reads the source.\n\
+         author = package['author']\n\
+         author = author['name'] if author.is_a?(Hash)\n\
+         repository = package['repository']\n\
+         repository = repository['url'] if repository.is_a?(Hash)\n\n\
+         # The `crosstive` package holds the C++ runtime headers.\n\
+         crosstive = Pod::Executable.execute_command('node', ['--print',\n  \
+         'require(\"path\").dirname(require.resolve(\"crosstive/package.json\", {paths: [process.argv[1]]}))',\n  \
+         Pod::Config.instance.installation_root.to_s]).strip\n\n\
+         Pod::Spec.new do |s|\n",
+    );
+    writeln!(out, "  s.name = '{name}'").unwrap();
+    out.push_str(
+        "  s.version = package['version']\n  \
+         s.summary = package['description']\n  \
+         s.homepage = package['homepage'] || \"https://www.npmjs.com/package/#{package['name']}\"\n  \
+         s.license = package['license']\n  \
+         s.author = author || package['name']\n  \
+         s.source = { :git => repository.to_s, :tag => \"v#{package['version']}\" }\n  \
+         s.platforms = { :ios => min_ios_version_supported, :tvos => min_ios_version_supported }\n",
+    );
+    let glue = "'generated/{c,cpp,ios}/**/*.{h,cpp,mm}'";
+    let swift = "'generated/ios/**/*.swift', 'ios/**/*.swift'";
+    if rust {
+        writeln!(out, "  s.source_files = {glue}").unwrap();
+    } else {
+        out.push_str("  s.swift_version = '5.0'\n");
+        match scopes(module).as_slice() {
+            [every] if every == "s." => writeln!(
+                out,
+                "  s.source_files = 'generated/{{c,cpp,ios}}/**/*.{{h,cpp,mm,swift}}', 'ios/**/*.swift'"
+            )
+            .unwrap(),
+            // A platform-specific value adds to the one every platform builds.
+            scopes => {
+                writeln!(out, "  s.source_files = {glue}").unwrap();
+                for scope in scopes {
+                    writeln!(out, "  {scope}source_files = {swift}").unwrap();
+                }
+            }
+        }
+    }
+    out.push_str("  s.private_header_files = 'generated/**/*.h'\n");
+    if rust {
+        out.push_str("  # Built by `bun run build:rust`.\n");
+        for scope in scopes(module) {
+            writeln!(
+                out,
+                "  {scope}vendored_frameworks = '{}'",
+                manifest::rust_xcframework(module)
+            )
+            .unwrap();
+        }
+    }
+    out.push_str(
+        "  s.pod_target_xcconfig = {\n    \
+         'CLANG_CXX_LANGUAGE_STANDARD' => 'c++20',\n    \
+         'HEADER_SEARCH_PATHS' => \"\\\"$(PODS_TARGET_SRCROOT)/generated/c\\\" \\\"$(PODS_TARGET_SRCROOT)/generated/cpp\\\" \\\"#{crosstive}/cpp\\\"\",\n  \
+         }\n",
+    );
+    if !rust {
+        for scope in scopes(module) {
+            writeln!(out, "  {scope}dependency '{RUNTIME_POD}'").unwrap();
+        }
+    }
+    if rust && targets(module, "tvos") {
+        out.push_str(
+            "  # Rust has no Intel tvOS simulator target, so a simulator build leaves x86_64 out.\n  \
+             s.tvos.pod_target_xcconfig = { 'EXCLUDED_ARCHS[sdk=appletvsimulator*]' => 'x86_64' }\n  \
+             s.tvos.user_target_xcconfig = { 'EXCLUDED_ARCHS[sdk=appletvsimulator*]' => 'x86_64' }\n",
+        );
+    }
+    out.push_str("  install_modules_dependencies(s)\nend\n");
+    out
+}
+
+/// `.when(platforms:)` for a dependency only some Apple platforms build, or
+/// nothing when every platform builds it.
+fn condition(module: &Module) -> String {
+    let targeted: Vec<&str> = [("ios", ".iOS"), ("tvos", ".tvOS")]
+        .iter()
+        .filter(|(id, _)| targets(module, id))
+        .map(|(_, swift)| *swift)
+        .collect();
+    if targeted.len() == PLATFORMS.len() {
+        String::new()
+    } else {
+        format!(", condition: .when(platforms: [{}])", targeted.join(", "))
+    }
+}
+
+/// The SwiftPM manifest. Swift and C++ cannot share a target, so the C++ glue
+/// is one target and the Swift implementation another; they meet at the C ABI.
+fn swift_package(module: &Module) -> String {
+    let name = native_name(module);
+    let apple = PLATFORMS.iter().any(|id| targets(module, id));
+    let rust = module.kind == ModuleKind::Rust && apple;
+    let swift = module.kind == ModuleKind::Platform && apple;
+    let mut out = String::new();
+    // SwiftPM reads the tools version from the first line.
+    out.push_str("// swift-tools-version: 6.0\n");
+    writeln!(out, "// {GENERATED_NOTICE}").unwrap();
+    out.push_str(
+        "import PackageDescription\n\n\
+         // React Native links this package at `build/generated/autolinking/libs/<name>`\n\
+         // in the app, and the paths below start there.\n\
+         let package = Package(\n",
+    );
+    writeln!(out, "    name: \"{name}\",").unwrap();
+    out.push_str("    platforms: [.iOS(\"15.1\"), .tvOS(\"15.1\")],\n");
+    writeln!(
+        out,
+        "    products: [.library(name: \"{name}\", targets: [\"{name}\"])],"
+    )
+    .unwrap();
+    out.push_str(
+        "    dependencies: [\n        \
+         .package(name: \"ReactNative\", path: \"../../../../xcframeworks\"),\n        \
+         .package(name: \"React-GeneratedCode\", path: \"../../../ios\"),\n        \
+         .package(name: \"CrosstiveRuntime\", path: \"../CrosstiveRuntime\"),\n    \
+         ],\n    \
+         targets: [\n        \
+         .target(\n",
+    );
+    writeln!(out, "            name: \"{name}\",").unwrap();
+    out.push_str(
+        "            dependencies: [\n                \
+         .product(name: \"ReactHeaders\", package: \"ReactNative\"),\n                \
+         .product(name: \"ReactNativeHeaders\", package: \"ReactNative\"),\n                \
+         .product(name: \"ReactNativeDependenciesHeaders\", package: \"ReactNative\"),\n                \
+         .product(name: \"ReactAppHeaders\", package: \"React-GeneratedCode\"),\n                \
+         .product(name: \"CrosstiveCxx\", package: \"CrosstiveRuntime\"),\n",
+    );
+    let condition = condition(module);
+    if rust {
+        writeln!(
+            out,
+            "                .target(name: \"{name}Rust\"{condition}),"
+        )
+        .unwrap();
+    }
+    if swift {
+        writeln!(
+            out,
+            "                .target(name: \"{name}Swift\"{condition}),"
+        )
+        .unwrap();
+    }
+    let source = |path: String| {
+        path.strip_prefix(&format!("{}/", manifest::GENERATED_DIR))
+            .expect("a generated file")
+            .to_owned()
+    };
+    out.push_str("            ],\n");
+    writeln!(out, "            path: \"{}\",", manifest::GENERATED_DIR).unwrap();
+    writeln!(
+        out,
+        "            sources: [\"{}\", \"{}\"],",
+        source(manifest::cpp_source(module)),
+        source(manifest::ios_provider(module))
+    )
+    .unwrap();
+    out.push_str(
+        "            publicHeadersPath: \"cpp\",\n            \
+         cxxSettings: [\n                \
+         .headerSearchPath(\"c\"),\n                \
+         // React Native's headers follow these, and its frameworks are built with them.\n                \
+         .define(\"DEBUG\", .when(configuration: .debug)),\n                \
+         .define(\"NDEBUG\", .when(configuration: .release)),\n            \
+         ]\n        \
+         ),\n",
+    );
+    if rust {
+        out.push_str("        // Built by `bun run build:rust`.\n");
+        writeln!(
+            out,
+            "        .binaryTarget(name: \"{name}Rust\", path: \"{}\"),",
+            manifest::rust_xcframework(module)
+        )
+        .unwrap();
+    }
+    if swift {
+        out.push_str("        .target(\n");
+        writeln!(out, "            name: \"{name}Swift\",").unwrap();
+        out.push_str(
+            "            dependencies: [.product(name: \"CrosstiveRuntime\", package: \"CrosstiveRuntime\")],\n            \
+             path: \".\",\n",
+        );
+        writeln!(
+            out,
+            "            sources: [\"ios\", \"{}\", \"{}\"]",
+            manifest::swift_types(module),
+            manifest::swift_bridge(module)
+        )
+        .unwrap();
+        out.push_str("        ),\n");
+    }
+    out.push_str("    ],\n");
+    if swift {
+        out.push_str("    swiftLanguageModes: [.v5],\n");
+    }
+    out.push_str("    cxxLanguageStandard: .cxx20\n)\n");
+    out
+}
+
+fn provider(module: &Module) -> String {
+    let name = native_name(module);
+    format!(
+        "// {GENERATED_NOTICE}\n\
+         //\n\
+         // Hands the C++ module to React Native. `codegenConfig.ios.modulesProvider`\n\
+         // in package.json names this class.\n\
+         #import <Foundation/Foundation.h>\n\
+         #import <ReactCommon/RCTTurboModule.h>\n\n\
+         #import \"{name}.h\"\n\n\
+         @interface {name}Provider : NSObject <RCTModuleProvider>\n\
+         @end\n\n\
+         @implementation {name}Provider\n\n\
+         - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:\n    \
+         (const facebook::react::ObjCTurboModule::InitParams &)params\n\
+         {{\n  return std::make_shared<{name}>(params.jsInvoker);\n}}\n\n\
+         @end\n"
+    )
+}
+
+impl Generate for Ios {
+    fn id(&self) -> &'static str {
+        "ios"
+    }
+
+    fn generate(&self, module: &Module) -> Vec<Output> {
+        vec![
+            Output {
+                path: manifest::SWIFT_PACKAGE.to_owned(),
+                content: swift_package(module),
+            },
+            Output {
+                path: manifest::podspec(module),
+                content: podspec(module),
+            },
+            Output {
+                path: manifest::ios_provider(module),
+                content: provider(module),
+            },
+        ]
+    }
+}

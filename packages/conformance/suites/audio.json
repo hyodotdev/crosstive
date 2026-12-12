@@ -1,0 +1,363 @@
+{
+  "module": "Audio",
+  "cases": [
+    {
+      "name": "a sound that is not loaded is rejected",
+      "steps": [
+        {
+          "call": "play",
+          "args": [999999],
+          "throws": {
+            "code": "not-loaded"
+          }
+        },
+        {
+          "call": "status",
+          "args": [999999],
+          "throws": {
+            "code": "not-loaded"
+          }
+        },
+        {
+          "call": "unload",
+          "args": [999999]
+        }
+      ]
+    },
+    {
+      "name": "stopRecording without a recording fails",
+      "steps": [
+        {
+          "call": "stopRecording",
+          "throws": {
+            "code": "not-recording"
+          }
+        }
+      ],
+      "platforms": ["ios", "android", "web"]
+    },
+    {
+      "name": "recording is unavailable on tvOS",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "requestRecordingPermission",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "stopRecording",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "load rejects a file that does not exist",
+      "steps": [
+        {
+          "call": "load",
+          "args": ["file:///crosstive-missing/sound.m4a"],
+          "throws": {
+            "code": "cannot-load",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a recording reports progress and plays back",
+      "needs": ["microphone"],
+      "steps": [
+        {
+          "call": "requestRecordingPermission",
+          "returns": true
+        },
+        {
+          "call": "startRecording"
+        },
+        {
+          "event": "recordingProgress",
+          "within": 2000,
+          "emits": {
+            "duration": {
+              "$type": "number"
+            },
+            "level": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "startRecording",
+          "throws": {
+            "code": "busy"
+          }
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "call": "stopRecording",
+          "saves": "recording",
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "duration": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "load",
+          "args": [
+            {
+              "$saved": "recording.uri"
+            }
+          ],
+          "saves": "sound",
+          "returns": {
+            "id": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "play",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "event": "playbackChanged",
+          "within": 2000,
+          "emits": {
+            "sound": {
+              "$type": "number"
+            },
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": true,
+            "finished": false
+          }
+        },
+        {
+          "call": "pause",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "returns": {
+            "sound": {
+              "$type": "number"
+            },
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": false,
+            "finished": false
+          }
+        },
+        {
+          "call": "seek",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            0
+          ]
+        },
+        {
+          "call": "unload",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "throws": {
+            "code": "not-loaded"
+          }
+        }
+      ],
+      "platforms": ["ios", "android", "web"]
+    },
+    {
+      "name": "an interrupted recording reports it and keeps its file",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["microphone", "recording-interruption"],
+      "steps": [
+        {
+          "call": "requestRecordingPermission",
+          "returns": true
+        },
+        {
+          "call": "startRecording"
+        },
+        {
+          "event": "recordingInterrupted",
+          "within": 20000,
+          "emits": {
+            "duration": {
+              "$type": "number"
+            },
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "startRecording",
+          "throws": {
+            "code": "busy"
+          }
+        },
+        {
+          "call": "stopRecording",
+          "saves": "recording",
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "duration": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "load",
+          "args": [
+            {
+              "$saved": "recording.uri"
+            }
+          ],
+          "saves": "sound"
+        },
+        {
+          "call": "unload",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "call": "stopRecording",
+          "throws": {
+            "code": "not-recording"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a sound that breaks while it plays reports the failure",
+      "steps": [
+        {
+          "call": "load",
+          "args": [
+            {
+              "$saved": "broken-sound"
+            }
+          ],
+          "saves": "sound"
+        },
+        {
+          "call": "play",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "event": "playbackFailed",
+          "within": 15000,
+          "emits": {
+            "sound": {
+              "$type": "number"
+            },
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "returns": {
+            "sound": {
+              "$type": "number"
+            },
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": false,
+            "finished": false
+          }
+        },
+        {
+          "call": "play",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "throws": {
+            "code": "failed",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "unload",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

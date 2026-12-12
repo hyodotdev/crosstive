@@ -1,0 +1,88 @@
+#!/usr/bin/env sh
+# Runs the checks that the staged paths can affect. Needs Bun, Node, and the
+# pinned Rust toolchain.
+set -e
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO_ROOT"
+
+STAGED="$(git diff --cached --name-only --diff-filter=ACMRD)"
+staged() {
+  printf '%s\n' "$STAGED" | grep -qE "$1"
+}
+
+# Bun lockfiles drift across Bun versions, so dependency edits need the pin.
+if staged '(^|/)(package\.json|bun\.lock)$'; then
+  EXPECTED_BUN="$(node -p "require('./package.json').packageManager.split('@')[1]")"
+  ACTUAL_BUN="$(bun --version 2>/dev/null || echo missing)"
+  if [ "$EXPECTED_BUN" != "$ACTUAL_BUN" ]; then
+    echo "❌ bun is $ACTUAL_BUN; package.json pins bun@$EXPECTED_BUN."
+    echo "   Install the pinned version and re-commit:"
+    echo "   curl -fsSL https://bun.sh/install | bash -s \"bun-v$EXPECTED_BUN\""
+    exit 1
+  fi
+fi
+
+# The layout audit reads the directory tree and the trees drawn in two docs.
+if [ -n "$(git diff --cached --name-only --diff-filter=ADR)" ] \
+  || staged '^(AGENTS\.md|knowledge/internal/02-architecture\.md|scripts/audit-repo-layout(\.test)?\.mjs)$'; then
+  echo "🧭 repository layout audit…"
+  bun run audit:layout
+fi
+
+# Codex, Claude, Cursor, and Gemini must stay pointed at the same workflows,
+# and the plugin's two manifests must agree.
+if staged '^(\.claude/|\.codex/|\.cursor/|\.gemini/|\.claude-plugin/|\.agents/|plugins/|AGENTS\.md$|CLAUDE\.md$|GEMINI\.md$|knowledge/internal/10-agent-tooling\.md$|scripts/audit-agent-surfaces(\.test)?\.mjs$)'; then
+  echo "🤝 agent surface audit…"
+  bun run audit:agents
+fi
+
+RUST='^(crates/|modules/|specs/module-spec/|packages/conformance/rust/|Cargo\.(toml|lock)$|rust-toolchain\.toml$)'
+if staged "$RUST"; then
+  echo "🦀 cargo fmt…"
+  cargo fmt --all --check
+fi
+
+# A spec or generator change comes with regenerated output and a fitting version.
+if staged '^(crates/|modules/|specs/module-spec/)'; then
+  echo "⚙️ generated output and spec compatibility…"
+  bun run generate:check
+  bun run audit:spec-semver
+fi
+
+# Every member of a module stays wired through every layer.
+if staged '^(modules/|packages/conformance/suites/|apps/example/src/|scripts/audit-module-parity(\.test)?\.mjs$)'; then
+  echo "🧩 module parity audit…"
+  bun run audit:parity
+fi
+
+# The example's native projects are build output; needs its dependencies.
+if staged '^(apps/example/(crosstive\.json|package\.json|ios/|android/)|packages/template/|crates/crosstive-cli/|(modules|specs/module-spec/fixtures)/[^/]+/spec\.ir\.json$)'; then
+  echo "📱 example native projects match a build…"
+  bun run native:check
+fi
+
+# Hand-written docs name only what the specs and the CLI declare.
+if staged '^(packages/docs/|crates/crosstive-cli/|modules/[^/]+/(README\.md|spec\.ir\.json|package\.json)$|packages/core/src/|crosstive-versions\.json$|scripts/audit-docs(\.test)?\.mjs$)'; then
+  echo "📚 docs audit…"
+  node packages/docs/scripts/generate.mjs --check
+  bun run audit:docs
+fi
+
+# The version mirror and the manifests it covers agree.
+if staged '(^crosstive-versions\.json$|(^|/)(Cargo\.toml|package\.json)$|\.podspec$|^scripts/audit-versions(\.test)?\.mjs$)'; then
+  echo "🔢 version audit…"
+  bun run audit:versions
+fi
+
+# Generated agent context must be recompiled and staged with its sources.
+if bun scripts/agent/context-files.ts has-staged-inputs; then
+  echo "🧠 knowledge/agent-touched commit — compiling generated context…"
+  bun scripts/agent/context-files.ts assert-inputs-staged-clean
+  (
+    cd scripts/agent
+    bun test
+    bun run compile:ai
+  )
+  bun scripts/agent/context-files.ts assert-outputs-clean
+fi

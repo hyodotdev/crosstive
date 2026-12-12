@@ -1,0 +1,11 @@
+[package]
+name = "crosstive-haptics-spec"
+version = "0.0.0"
+description = "Spec of the Haptics module: declarations only."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+crosstive = { version = "0.0.3", path = "../../../crates/crosstive" }
