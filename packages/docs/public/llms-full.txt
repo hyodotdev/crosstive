@@ -18,8 +18,9 @@ You write a React Native app in TypeScript, and the compiler checks it as you
 type. Half of the app is native, though: the modules you install, and the Xcode
 and Gradle projects around them. A mistake there shows up on someone's phone.
 
-Crosstive is a framework for that half. A module's API is written once, the
-native projects are built for you, and the types say what a platform lacks.
+Crosstive is a framework for that half. Each module starts from one Rust spec,
+and the spec reaches all the way to your app: the types in your editor, the code
+on each platform, and the native project around it.
 
 ## Why another React Native framework
 
@@ -32,10 +33,9 @@ TypeScript you read. Frameworks build the app, but a module's API is written
 once per platform. Module tools check that API, but stop before the app around
 it, and most of them before the web.
 
-Crosstive does both from one spec. It produces the types, the native code, the
-permissions a build adds to your app, and the table of where a call works. The
-spec is Rust, so a module can be written in Rust too: one implementation for
-phones, Apple TV, and the browser.
+Crosstive does both from one spec. It produces the types, the bindings to native
+code, the permissions a build adds to your app, and the table of where a call
+works.
 
 [The other tools](#compared-with-everything-else) and
 [the objections](#fair-objections) are below.
@@ -82,6 +82,43 @@ import TypeScript as usual; only a module's author reads the Rust.
 
 ## What else changes for you
 
+### Rust for logic, Swift and Kotlin for the device
+
+Storage and hashing do not depend on the platform, so Crosstive
+[writes them once in Rust](/concepts/thick-and-thin-modules). On a phone your
+JavaScript reaches that code through C++, with no Swift or Kotlin in between. In
+the browser the same code runs as WebAssembly. It arrives compiled, so your app
+needs no Rust.
+
+Most of what an app asks for is different. Location, photos, and biometrics
+belong to the system, and the system speaks Swift and Kotlin. Those modules are
+written in Swift and Kotlin, against the same kind of Rust spec.
+
+From your side there is one kind of module:
+
+```ts
+import { Crypto } from "@crosstive/crypto"; // Rust
+import { Device } from "@crosstive/device"; // Swift and Kotlin
+
+const hash = Crypto.digest("sha256", "hello");
+const model = Device.model();
+```
+
+### The spec does not stop at the module
+
+A working module is not yet a feature in your app. Location also needs a
+permission in the Android project, and a sentence iOS shows the user. The
+spec names both. A build adds the permission, and stops while the sentence is
+missing:
+
+```text
+Set these keys under `ios.infoPlist` in crosstive.json, with the text iOS
+shows the user: `NSLocationWhenInUseUsageDescription` (needed by
+@crosstive/location).
+```
+
+You hear it from the build, not from a crash on the first tap.
+
 ### You stop maintaining native projects
 
 An app's name, icons, permissions, and identifiers live in one file:
@@ -95,18 +132,17 @@ An app's name, icons, permissions, and identifiers live in one file:
 }
 ```
 
-`npm run ios` writes the Xcode project from it, adds what your modules need,
-and builds. Android and the web work the same way. There is no step to remember
-before a build and nothing to merge after an upgrade.
-[What a build does](/getting-started/build) has the details, and Swift or
-Kotlin of your own goes in [`native/`](/getting-started/native-code).
+`npm run ios` writes the Xcode project from it and builds. Android and the web
+work the same way. There is no step to remember before a build and nothing to
+merge after an upgrade. [What a build does](/getting-started/build) has the
+details, and Swift or Kotlin of your own goes in
+[`native/`](/getting-started/native-code).
 
-### Shared logic behaves the same everywhere
+### You install features, not a way to write them
 
-Storage, hashing, and parsing do not depend on the platform, so Crosstive
-[writes them once in Rust](/concepts/thick-and-thin-modules). The same code runs
-on iOS, Android, and Apple TV, and in the browser as WebAssembly. It arrives
-compiled: your app needs no Rust.
+`npx crosstive add location` installs a finished module. The official modules,
+[the router](/guides/navigation), and the build are released together at one
+version, so there is no table of versions that fit each other.
 
 ### A missing feature does not crash the app
 
@@ -203,16 +239,17 @@ better for it.
 Half of Crosstive is one. A module is an ordinary React Native library, and you
 can [install it without the framework](/getting-started/existing-app).
 
-The other half needs the build. A module's spec also says which permission a
-call needs, and a Crosstive build adds it or stops when its text is missing. An
-Expo config plugin can add a permission too, but it is a second description, in
-JavaScript, that the module's author keeps in step.
+The other half needs the build, which
+[reads the same spec](#the-spec-does-not-stop-at-the-module). An Expo config
+plugin can add a permission too, but it is a second description, in JavaScript,
+that the module's author keeps in step.
 
 ### Nitro already checks the contract. Why not use that?
 
 For a library of your own in Swift and Kotlin, do. Both tools make the compiler
-reject code that no longer fits. Crosstive's spec also covers the web,
-the error codes, the permissions, and what a call does where a platform lacks it. Those are the parts an app, rather than a library, runs into.
+reject code that no longer fits. Crosstive's spec also covers the web, the error
+codes, the permissions, and what a call does where a platform lacks it. Those
+are the parts an app, rather than a library, runs into.
 
 ### Why Rust and not TypeScript?
 
@@ -232,8 +269,8 @@ Android, Apple TV, and the web.
 
 ### Is it faster?
 
-A call goes straight through C++, with no queue and no JSON, as it does in other
-modules for the New Architecture. What Crosstive adds is the contract around the
+A call has no queue and no JSON to pass through, as in other modules for the New
+Architecture. What Crosstive adds is the contract around the
 call.
 
 ### What if the project stops?

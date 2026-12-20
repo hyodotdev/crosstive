@@ -2,7 +2,7 @@ import { renderToString } from "react-dom/server";
 
 import { App } from "./App";
 import { all, loadPage } from "./pages";
-import { site } from "./site";
+import { sectionOf, site } from "./site";
 
 /** Route of the page served for an address with no page. */
 export const NOT_FOUND = "/404";
@@ -13,13 +13,26 @@ export const routes = all.map((page) => page.route);
 const escape = (text: string) =>
   text.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/"/gu, "&quot;");
 
-/** The HTML of one page and the tags that describe it. */
+/** What a page's share image says; `null` for the first page's own one. */
+export type ShareCard = {
+  title: string;
+  description: string;
+  /** The page's tab. */
+  label?: string;
+  platforms: string[];
+} | null;
+
+/** Where a page's share image is served, below the site's root. */
+export const shareImagePath = (route: string) =>
+  `/share${route === "/" ? "/index" : route}.png`;
+
+/** The HTML of one page, the tags that describe it, and its share image. */
 export async function render(
   route: string,
-): Promise<{ html: string; head: string }> {
+): Promise<{ html: string; head: string; card?: ShareCard }> {
   const page = await loadPage(route);
   if (!page) throw new Error(`No page at ${route}`);
-  const { title, description } = page.meta;
+  const { id, title, description, platforms = [] } = page.meta;
   const fullTitle =
     route === "/" ? `${site.name}: ${site.tagline}` : `${title} · ${site.name}`;
   const canonical = `${site.url}${route === "/" ? "" : route}`;
@@ -35,7 +48,24 @@ export async function render(
     `<meta property="og:title" content="${escape(fullTitle)}" />`,
     `<meta property="og:description" content="${escape(description)}" />`,
     `<meta property="og:url" content="${canonical}" />`,
-    `<meta property="og:type" content="article" />`,
+    `<meta property="og:type" content="${route === "/" ? "website" : "article"}" />`,
+    `<meta property="og:site_name" content="${site.name}" />`,
+    `<meta property="og:image" content="${site.url}${shareImagePath(route)}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${escape(fullTitle)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
   ].join("\n    ");
-  return { html: renderToString(<App page={page} />), head };
+  const card: ShareCard =
+    route === "/"
+      ? null
+      : {
+          title,
+          description,
+          label: sectionOf(id)?.tab,
+          platforms: platforms
+            .filter(({ support }) => support !== "none")
+            .map(({ name }) => name),
+        };
+  return { html: renderToString(<App page={page} />), head, card };
 }

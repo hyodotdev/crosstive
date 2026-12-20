@@ -31,6 +31,8 @@ export type ReleaseCard = {
 
 export { cards, site, versions };
 export const sections: NavSection[] = nav;
+export const sectionOf = (id: string) =>
+  sections.find((section) => section.pages.includes(id));
 /** Header tabs, in the order `nav.json` first names them. */
 export const tabs = [...new Set(sections.map((section) => section.tab))];
 

@@ -13,10 +13,7 @@ import { Search } from "./components/Search";
 import { Sidebar } from "./components/Sidebar";
 import { ThemeButton } from "./components/ThemeButton";
 import { ordered, routeOf, type Heading, type LoadedPage } from "./pages";
-import { cards, sections, site, tabs, unreleased } from "./site";
-
-const sectionOf = (id: string) =>
-  sections.find((section) => section.pages.includes(id));
+import { cards, sectionOf, sections, site, tabs, unreleased } from "./site";
 
 /** The page a tab opens; the first tab opens the home page. */
 const homeOf = (tab: string) =>

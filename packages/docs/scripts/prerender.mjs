@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 
 // Writes one HTML file per page into dist/client, so the first response of
-// every URL carries the page's text, title, description, and canonical URL.
+// every URL carries the page's text, title, description, and canonical URL,
+// and draws the picture a shared link shows.
 
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { docsRoot, readSite } from "../lib/content-files.mjs";
+import { shareImage, touchIcon } from "./share-images.mjs";
 
 const client = path.join(docsRoot, "dist/client");
 const template = fs.readFileSync(path.join(client, "index.html"), "utf8");
-const { NOT_FOUND, render, routes } = await import(
+const { NOT_FOUND, render, routes, shareImagePath } = await import(
   pathToFileURL(path.join(docsRoot, "dist/server/entry-server.js")).href
 );
 const site = readSite();
@@ -22,7 +24,7 @@ const parents = new Set(
 );
 
 for (const route of routes) {
-  const { html, head } = await render(route);
+  const { html, head, card } = await render(route);
   const page = template
     .replace("<!--head-->", head)
     // The client hydrates only the page this file holds; see entry-client.tsx.
@@ -44,7 +46,14 @@ for (const route of routes) {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, page);
   }
+  // The not-found page has no card: nobody shares it on purpose.
+  if (card !== undefined) {
+    const target = path.join(client, shareImagePath(route));
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, await shareImage(site, card));
+  }
 }
+fs.writeFileSync(path.join(client, "apple-touch-icon.png"), await touchIcon());
 
 const listed = routes.filter((route) => route !== NOT_FOUND);
 fs.writeFileSync(
