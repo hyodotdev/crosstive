@@ -101,6 +101,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-brightness-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-cli"
 version = "0.0.3"
 dependencies = [
@@ -109,6 +116,13 @@ dependencies = [
  "image",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "crosstive-clipboard-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
 ]
 
 [[package]]
@@ -148,7 +162,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-date-picker-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-device-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-document-picker-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
@@ -164,6 +192,27 @@ dependencies = [
 
 [[package]]
 name = "crosstive-file-system-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-firebase-analytics-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-firebase-crashlytics-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-firebase-messaging-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
@@ -186,6 +235,20 @@ dependencies = [
 
 [[package]]
 name = "crosstive-fixture-host-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-fixture-swatch-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-google-mobile-ads-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
@@ -220,6 +283,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-image-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-in-app-updates-spec"
 version = "0.0.0"
 dependencies = [
@@ -236,6 +306,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-kakao-login-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-keep-awake-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
@@ -295,11 +372,60 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-network-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-notifications-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-runtime"
 version = "0.0.3"
 
 [[package]]
+name = "crosstive-screen-capture-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-screen-orientation-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-secure-store-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-sharing-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-speech-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-store-review-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
@@ -327,7 +453,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-video-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-video-thumbnails-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-web-browser-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
