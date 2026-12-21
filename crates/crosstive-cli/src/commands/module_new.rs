@@ -176,7 +176,7 @@ fn package_json(name: &str, pascal: &str, kind: &str) -> String {
     format!(
         r#"{{
   "name": "@crosstive/{name}",
-  "version": "0.0.0",
+  "version": "{runtime}",
   "description": "Describe the module in one line.",
   "license": "MIT",
   "author": "hyodotdev",

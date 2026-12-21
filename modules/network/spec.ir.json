@@ -1,0 +1,167 @@
+{
+  "irVersion": 1,
+  "name": "Network",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Tells how the device is connected. Implemented in Swift and Kotlin, and\nin TypeScript on the web.",
+  "members": [
+    {
+      "name": "state",
+      "kind": "async",
+      "docs": "The connection now.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "NetworkState"
+      },
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.ACCESS_NETWORK_STATE"
+        }
+      ]
+    },
+    {
+      "name": "ip_address",
+      "kind": "async",
+      "docs": "The device's address on the network the app's traffic uses: IPv4\nwhen it has one, else IPv6. `None` without a network. It is the\naddress inside the local network, not the one a server sees.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ],
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.ACCESS_NETWORK_STATE"
+        }
+      ]
+    },
+    {
+      "name": "airplane_mode_android",
+      "kind": "async",
+      "docs": "Whether airplane mode is on. Wi-Fi can still be connected while it\nis.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "changed",
+      "kind": "event",
+      "docs": "The connection changed. It reports changes only: call `state` for the\nconnection now.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "NetworkState"
+      },
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.ACCESS_NETWORK_STATE"
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "NetworkState",
+      "docs": "A connection of the device.",
+      "fields": [
+        {
+          "name": "connected",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the device has a network. On iOS a network that must first\nbe brought up, as a VPN on demand, counts as none. A network can\nstill fail to reach the internet: see `internet_reachable`."
+        },
+        {
+          "name": "internet_reachable",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the system found that the network reaches the internet.\n`None` where the system does not say: iOS, Apple TV, and the web\nonly know that a network is there."
+        },
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "NetworkKind"
+          },
+          "docs": "The kind of network the app's traffic uses."
+        },
+        {
+          "name": "expensive",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether data on it costs money or is limited, as on a mobile network\nor a personal hotspot. `None` on the web."
+        },
+        {
+          "name": "constrained",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user turned on a mode that saves data: Low Data Mode on\niOS, Data Saver on Android and in a browser. `None` where unknown."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "NetworkKind",
+      "docs": "A kind of network.",
+      "variants": [
+        {
+          "name": "None",
+          "docs": "No network."
+        },
+        {
+          "name": "Wifi",
+          "docs": "Wi-Fi."
+        },
+        {
+          "name": "Cellular",
+          "docs": "A mobile network."
+        },
+        {
+          "name": "Ethernet",
+          "docs": "A cable."
+        },
+        {
+          "name": "Vpn",
+          "docs": "A VPN over another network."
+        },
+        {
+          "name": "Other",
+          "docs": "Another kind, or one the system does not tell."
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

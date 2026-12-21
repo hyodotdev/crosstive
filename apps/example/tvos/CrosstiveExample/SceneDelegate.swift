@@ -1,3 +1,4 @@
+import CrosstiveRuntime
 import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
@@ -55,6 +56,14 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     let links = URLContexts.filter { !CrosstiveAppHooks.shared.open($0.url) }
     if !links.isEmpty { RCTLinkingManager.scene(scene, openURLContexts: links) }
   }
+
+  #if os(iOS)
+  // Modules limit the orientations through `AppEvents`.
+  @available(iOS 27.0, *)
+  func supportedInterfaceOrientations(for windowScene: UIWindowScene) -> UIInterfaceOrientationMask {
+    AppEvents.shared.supportedInterfaceOrientations(for: windowScene)
+  }
+  #endif
 
   func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
     RCTLinkingManager.scene(scene, continue: userActivity)

@@ -6,6 +6,7 @@
     "CrosstiveExample/AppDelegate.swift",
     "CrosstiveExample/CrosstiveAppHooks.swift",
     "CrosstiveExample/CrosstiveExample.entitlements",
+    "CrosstiveExample/CrosstiveModules.h",
     "CrosstiveExample/Images.xcassets/AppIcon.appiconset/AppIcon.png",
     "CrosstiveExample/Images.xcassets/AppIcon.appiconset/Contents.json",
     "CrosstiveExample/Images.xcassets/Contents.json",
@@ -20,7 +21,7 @@
     "Podfile"
   ],
   "hashes": {
-    "CrosstiveExample.xcodeproj/project.pbxproj": "A9DB7F06BBB8EE917AFE1490",
+    "CrosstiveExample.xcodeproj/project.pbxproj": "97818759E60525D1F7208B90",
     "CrosstiveExample/PrivacyInfo.xcprivacy": "1B1AB7A15D50ED5D974C0190"
   }
 }

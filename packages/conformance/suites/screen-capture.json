@@ -1,0 +1,103 @@
+{
+  "module": "ScreenCapture",
+  "cases": [
+    {
+      "name": "tags prevent capture until each is allowed",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "prevent",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "prevent",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "prevent",
+          "args": ["conformance-b"]
+        },
+        {
+          "call": "preventedTags",
+          "returns": ["conformance-a", "conformance-b"]
+        },
+        {
+          "call": "allow",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "preventedTags",
+          "returns": ["conformance-b"]
+        },
+        {
+          "call": "allow",
+          "args": ["conformance-b"]
+        },
+        {
+          "call": "preventedTags",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "allowing a tag that was not prevented does nothing",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "allow",
+          "args": ["conformance-never-prevented"]
+        },
+        {
+          "call": "preventedTags",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "recording answers whether the screen is recorded",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "recording",
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "screenshotTaken reports a screenshot",
+      "platforms": ["android", "ios"],
+      "needs": ["screenshot"],
+      "steps": [
+        {
+          "event": "screenshotTaken",
+          "within": 20000,
+          "emits": {
+            "takenAt": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "recordingChanged reports a recording that starts",
+      "platforms": ["android", "ios"],
+      "needs": ["screen-recording"],
+      "steps": [
+        {
+          "event": "recordingChanged",
+          "within": 30000,
+          "emits": {
+            "recording": true
+          }
+        },
+        {
+          "call": "recording",
+          "returns": true
+        }
+      ]
+    }
+  ]
+}

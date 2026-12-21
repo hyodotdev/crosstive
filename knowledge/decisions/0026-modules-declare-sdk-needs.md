@@ -2,7 +2,8 @@
 
 ## Status
 
-Proposed. Hyo planned the next modules on 2026-12-20: the rest of the feature
+Accepted. Approved by Hyo on 2026-12-21. Hyo planned the next modules on
+2026-12-20: the rest of the feature
 set an app expects, and sign-in with Google, Kakao, and Naver.
 
 ## Context
@@ -30,7 +31,7 @@ caller writes `null` for each option it does not use.
 
 ## Decision
 
-1. **`crosstive-module.json` gains five fields**, next to `status`:
+1. **`crosstive-module.json` gains six fields**, next to `status`:
 
    ```json
    {
@@ -63,13 +64,29 @@ caller writes `null` for each option it does not use.
      requires, so the app writes its key once.
    - `ios.queriedSchemes`: added to `LSApplicationQueriesSchemes`, beside the
      app's own.
+   - `ios.infoPlist`: fixed `Info.plist` entries the implementation relies
+     on, such as `"FirebaseAppDelegateProxyEnabled": false`. A build adds
+     them, and stops with `CONFIG_INVALID` when the app sets another value.
+     Added on 2026-12-22 with Hyo's approval.
    - `android.values`: names the app sets in `android.values` in
      `crosstive.json`. The module's manifest reads each as `${name}`.
    - `android.mavenRepositories`: `https://` repositories that hold the
      module's dependencies. A build adds them after the app's own.
 
-   A module also ships the rules a shrunk release build needs as
-   `android/consumer-rules.pro`, which its generated Gradle file applies.
+   - `android.buildIds`: names of string resources. Every Android build
+     writes a new ID, 32 lowercase hexadecimal digits, into each, as
+     Crashlytics needs for `com.google.firebase.crashlytics.mapping_file_id`.
+     Added on 2026-12-22 with Hyo's approval.
+   - `startsAtLaunch`, next to `status`: the app creates the module when it
+     starts instead of at its first call from JavaScript, for a module that
+     must run before JavaScript does, such as a crash reporter. Only a module
+     implemented in Swift and Kotlin can set it. Added on 2026-12-22 with
+     Hyo's approval.
+
+   A module also ships resources in `android/res/`, which its generated
+   Gradle file adds to the library (added on 2026-12-22), and the rules a
+   shrunk release build needs as `android/consumer-rules.pro`, which the same
+   file applies.
 
 2. **A build refuses to run without a value a module reads**, with the new
    error code `ANDROID_VALUE_MISSING`, as it does for a missing `Info.plist`

@@ -15,13 +15,13 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID signIn;
-  jmethodID requestScopes;
-  jmethodID profile;
-  jmethodID serviceTerms;
-  jmethodID shippingAddress;
-  jmethodID signOut;
-  jmethodID unlink;
+  jmethodID signIn_;
+  jmethodID requestScopes_;
+  jmethodID profile_;
+  jmethodID serviceTerms_;
+  jmethodID shippingAddress_;
+  jmethodID signOut_;
+  jmethodID unlink_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -66,7 +66,7 @@ void cts_kakao_login_sign_in(const uint8_t *a0, size_t a0_len, void *cts_context
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.signIn, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.signIn_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -80,7 +80,7 @@ void cts_kakao_login_request_scopes(const uint8_t *a0, size_t a0_len, void *cts_
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.requestScopes, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.requestScopes_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -93,7 +93,7 @@ void cts_kakao_login_profile(void *cts_context, void (*cts_done)(void *, int32_t
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.profile, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.profile_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -106,7 +106,7 @@ void cts_kakao_login_service_terms(void *cts_context, void (*cts_done)(void *, i
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.serviceTerms, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.serviceTerms_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -119,7 +119,7 @@ void cts_kakao_login_shipping_address(void *cts_context, void (*cts_done)(void *
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.shippingAddress, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.shippingAddress_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -132,7 +132,7 @@ void cts_kakao_login_sign_out(void *cts_context, void (*cts_done)(void *, int32_
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.signOut, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.signOut_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -145,7 +145,7 @@ void cts_kakao_login_unlink(void *cts_context, void (*cts_done)(void *, int32_t,
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.unlink, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.unlink_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

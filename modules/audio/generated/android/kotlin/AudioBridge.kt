@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.audio
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,28 +17,36 @@ private inline fun <T> audioErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `AudioModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object AudioBridge {
     private val module: AudioSpec by lazy { AudioModule() }
 
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
+
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun requestRecordingPermission(context: Long, done: Long) = Native.launch(context, done) {
+    fun requestRecordingPermission(context: Long, done: Long) = calls.launch(context, done) {
         audioErrorOr { val value = module.requestRecordingPermission(); encode { bool(value) } }
     }
 
     @JvmStatic
-    fun startRecording(context: Long, done: Long) = Native.launch(context, done) {
+    fun startRecording(context: Long, done: Long) = calls.launch(context, done) {
         audioErrorOr { module.startRecording(); ByteArray(0) }
     }
 
     @JvmStatic
-    fun stopRecording(context: Long, done: Long) = Native.launch(context, done) {
+    fun stopRecording(context: Long, done: Long) = calls.launch(context, done) {
         audioErrorOr { val value = module.stopRecording(); encode { recording(value) } }
     }
 
@@ -61,7 +69,7 @@ internal object AudioBridge {
     fun recordingInterruptedUnsubscribe(context: Long) = recordingInterruptedSources.unsubscribe(context)
 
     @JvmStatic
-    fun load(a0: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun load(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         audioErrorOr { val value = module.load(a0.decodeToString()); encode { sound(value) } }
     }
 

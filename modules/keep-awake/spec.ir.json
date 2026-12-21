@@ -1,0 +1,74 @@
+{
+  "irVersion": 1,
+  "name": "KeepAwake",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Keeps the screen from dimming and locking while the app is in front.\nImplemented in Swift and Kotlin, and in TypeScript on the web with the\nScreen Wake Lock API.",
+  "members": [
+    {
+      "name": "activate",
+      "kind": "async",
+      "docs": "Keeps the screen on until `deactivate` is called with the same tag.\nThe screen stays on while any tag is active, so two screens of an app\ndo not turn each other's off. Activating a tag twice counts once.",
+      "params": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "KeepAwakeError"
+    },
+    {
+      "name": "deactivate",
+      "kind": "async",
+      "docs": "Stops keeping the screen on for the tag. Does nothing for a tag that\nis not active.",
+      "params": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "KeepAwakeError"
+    },
+    {
+      "name": "active_tags",
+      "kind": "async",
+      "docs": "The tags that are active.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      }
+    }
+  ],
+  "records": [],
+  "enums": [],
+  "errors": [
+    {
+      "name": "KeepAwakeError",
+      "docs": "Why a KeepAwake operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "The browser has no Screen Wake Lock API, or refused: the page is\nhidden, or the device saves power Only on the web."
+        }
+      ]
+    }
+  ]
+}

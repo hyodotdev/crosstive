@@ -1,0 +1,196 @@
+{
+  "module": "ScreenOrientation",
+  "cases": [
+    {
+      "name": "the orientation is one of four ways, and no lock holds after unlock",
+      "platforms": ["android", "ios", "web"],
+      "steps": [
+        {
+          "call": "unlock"
+        },
+        {
+          "call": "currentLock",
+          "returns": null
+        },
+        {
+          "call": "unlock"
+        },
+        {
+          "call": "orientation",
+          "returns": {
+            "$oneOf": [
+              "portrait",
+              "portrait-down",
+              "landscape-left",
+              "landscape-right"
+            ]
+          }
+        },
+        {
+          "call": "supports",
+          "args": ["all"],
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a portrait lock turns the screen upright and holds until unlock",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "supports",
+          "args": ["portrait"],
+          "returns": true
+        },
+        {
+          "call": "lock",
+          "args": ["portrait"]
+        },
+        {
+          "call": "currentLock",
+          "returns": "portrait"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "call": "orientation",
+          "returns": "portrait"
+        },
+        {
+          "call": "unlock"
+        },
+        {
+          "call": "currentLock",
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "a landscape lock turns the screen with the top of the device to the left",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "supports",
+          "args": ["landscape-left"],
+          "returns": true
+        },
+        {
+          "call": "lock",
+          "args": ["landscape-left"]
+        },
+        {
+          "wait": 2000
+        },
+        {
+          "call": "orientation",
+          "returns": "landscape-left"
+        },
+        {
+          "call": "lock",
+          "args": ["landscape-right"]
+        },
+        {
+          "wait": 2000
+        },
+        {
+          "call": "orientation",
+          "returns": "landscape-right"
+        },
+        {
+          "call": "currentLock",
+          "returns": "landscape-right"
+        },
+        {
+          "call": "unlock"
+        },
+        {
+          "call": "currentLock",
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "an iPhone has no upside-down lock",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "supports",
+          "args": ["portrait-down"],
+          "returns": false
+        },
+        {
+          "call": "lock",
+          "args": ["portrait-down"],
+          "throws": {
+            "code": "unsupported"
+          }
+        },
+        {
+          "call": "currentLock",
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "a browser locks only in full screen, and has no lock for three ways",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "supports",
+          "args": ["portrait"],
+          "returns": false
+        },
+        {
+          "call": "supports",
+          "args": ["all-but-down"],
+          "returns": false
+        },
+        {
+          "call": "lock",
+          "args": ["portrait"],
+          "throws": {
+            "code": "unsupported"
+          }
+        },
+        {
+          "call": "lock",
+          "args": ["all-but-down"],
+          "throws": {
+            "code": "unsupported"
+          }
+        },
+        {
+          "call": "currentLock",
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "changed reports a turn of the device",
+      "platforms": ["android", "ios", "web"],
+      "needs": ["rotation"],
+      "steps": [
+        {
+          "call": "unlock"
+        },
+        {
+          "event": "changed",
+          "within": 20000,
+          "emits": {
+            "orientation": {
+              "$oneOf": [
+                "portrait",
+                "portrait-down",
+                "landscape-left",
+                "landscape-right"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

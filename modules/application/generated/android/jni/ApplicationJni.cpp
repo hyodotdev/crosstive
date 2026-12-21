@@ -15,9 +15,9 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID id;
-  jmethodID version;
-  jmethodID build;
+  jmethodID id_;
+  jmethodID version_;
+  jmethodID build_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -57,7 +57,7 @@ int32_t cts_application_id(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.id));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.id_));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -69,7 +69,7 @@ int32_t cts_application_version(uint8_t **cts_out, size_t *cts_out_len, uint8_t 
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.version));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.version_));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -81,7 +81,7 @@ int32_t cts_application_build(uint8_t **cts_out, size_t *cts_out_len, uint8_t **
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.build));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.build_));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

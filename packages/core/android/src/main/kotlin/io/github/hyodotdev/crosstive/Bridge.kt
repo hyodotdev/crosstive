@@ -1,7 +1,9 @@
 package io.github.hyodotdev.crosstive
 
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -29,21 +31,39 @@ object Native {
     @JvmStatic
     fun describe(error: Throwable): ByteArray = error.toString().encodeToByteArray()
 
-    /** Runs an async member and reports its result exactly once. */
-    fun launch(context: Long, done: Long, member: suspend () -> ByteArray) {
-        Crosstive.scope.launch {
-            try {
-                val payload = member()
-                complete(context, done, OK, payload)
-            } catch (failure: ModuleFailure) {
-                complete(context, done, MODULE_ERROR, failure.payload)
-            } catch (error: Throwable) {
-                complete(context, done, INTERNAL_ERROR, describe(error))
-            }
+    /** Reports the result of an async member, exactly once. */
+    internal suspend fun settle(context: Long, done: Long, member: suspend () -> ByteArray) {
+        try {
+            val payload = member()
+            complete(context, done, OK, payload)
+        } catch (failure: ModuleFailure) {
+            complete(context, done, MODULE_ERROR, failure.payload)
+        } catch (error: Throwable) {
+            complete(context, done, INTERNAL_ERROR, describe(error))
         }
     }
 
     internal fun send(context: Long, emit: Long, payload: ByteArray) = emit(context, emit, payload)
+}
+
+/**
+ * Starts the async members of one module in the order JavaScript called them,
+ * away from the JavaScript thread: a member runs up to its first suspension
+ * before the next one starts.
+ */
+class CallOrder {
+    private val entry = Dispatchers.Default.limitedParallelism(1)
+
+    /** Runs an async member and reports its result exactly once. */
+    fun launch(context: Long, done: Long, member: suspend () -> ByteArray) =
+        start { Native.settle(context, done, member) }
+
+    internal fun start(member: suspend () -> Unit) {
+        entry.dispatch(EmptyCoroutineContext) {
+            // Undispatched: the member starts here, in turn, and resumes on any thread.
+            Crosstive.scope.launch(start = CoroutineStart.UNDISPATCHED) { member() }
+        }
+    }
 }
 
 /** The running sources of one event, keyed by the host's context. */

@@ -7,6 +7,7 @@
     "MyApp.xcodeproj/xcshareddata/xcschemes/MyApp.xcscheme",
     "MyApp/AppDelegate.swift",
     "MyApp/CrosstiveAppHooks.swift",
+    "MyApp/CrosstiveModules.h",
     "MyApp/Images.xcassets/AppIcon.appiconset/Contents.json",
     "MyApp/Images.xcassets/Contents.json",
     "MyApp/Info.plist",
@@ -19,7 +20,7 @@
     "ReactNativeSPM/Scripts/sync-autolinking.sh"
   ],
   "hashes": {
-    "MyApp.xcodeproj/project.pbxproj": "8B135B1EC48D8F28A6BF691D",
+    "MyApp.xcodeproj/project.pbxproj": "369EABCCF762701400DF3C29",
     "MyApp/PrivacyInfo.xcprivacy": "1B1AB7A15D50ED5D974C0190"
   }
 }

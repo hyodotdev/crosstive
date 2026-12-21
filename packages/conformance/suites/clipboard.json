@@ -1,0 +1,136 @@
+{
+  "module": "Clipboard",
+  "cases": [
+    {
+      "name": "text returns the text the app copied",
+      "platforms": ["ios", "android"],
+      "steps": [
+        { "call": "setText", "args": ["crosstive 1", {}] },
+        { "call": "text", "returns": "crosstive 1" },
+        {
+          "call": "contents",
+          "returns": { "text": true, "html": false, "image": false }
+        },
+        { "call": "html", "returns": null },
+        { "call": "image", "returns": null }
+      ]
+    },
+    {
+      "name": "a sensitive text that expires is copied",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "setText",
+          "args": ["secret", { "sensitive": true, "expiresAfterMs": 60000 }]
+        },
+        { "call": "text", "returns": "secret" }
+      ]
+    },
+    {
+      "name": "text copied with HTML reads as both",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "setHtml",
+          "args": ["<b>bold</b> text", "bold text", {}]
+        },
+        { "call": "html", "returns": "<b>bold</b> text" },
+        { "call": "text", "returns": "bold text" },
+        {
+          "call": "contents",
+          "returns": { "text": true, "html": true, "image": false }
+        }
+      ]
+    },
+    {
+      "name": "clear empties the clipboard",
+      "platforms": ["ios", "android"],
+      "steps": [
+        { "call": "setText", "args": ["crosstive 2", {}] },
+        { "call": "clear" },
+        { "call": "text", "returns": null },
+        {
+          "call": "contents",
+          "returns": { "text": false, "html": false, "image": false }
+        }
+      ]
+    },
+    {
+      "name": "a picture that is not there is unreadable",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "setImage",
+          "args": ["file:///crosstive-missing/picture.png", {}],
+          "throws": { "code": "image-unreadable" }
+        }
+      ]
+    },
+    {
+      "name": "a picture the app copied reads back as a PNG file",
+      "platforms": ["ios", "android"],
+      "needs": ["picture"],
+      "steps": [
+        { "call": "setImage", "args": [{ "$saved": "picture" }, {}] },
+        {
+          "call": "contents",
+          "returns": { "text": false, "html": false, "image": true }
+        },
+        {
+          "call": "image",
+          "returns": {
+            "uri": { "$type": "string" },
+            "width": { "$type": "number" },
+            "height": { "$type": "number" }
+          }
+        },
+        { "call": "text", "returns": null }
+      ]
+    },
+    {
+      "name": "onChanged reports a copy",
+      "platforms": ["ios", "android"],
+      "needs": ["clipboard-change"],
+      "steps": [
+        {
+          "event": "changed",
+          "within": 5000,
+          "emits": {
+            "text": { "$type": "boolean" },
+            "html": { "$type": "boolean" },
+            "image": { "$type": "boolean" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "text and HTML round-trip on the web",
+      "platforms": ["web"],
+      "needs": ["clipboard-read"],
+      "steps": [
+        { "call": "setText", "args": ["crosstive 3", {}] },
+        { "call": "text", "returns": "crosstive 3" },
+        {
+          "call": "contents",
+          "returns": { "text": true, "html": false, "image": false }
+        },
+        {
+          "call": "setHtml",
+          "args": ["<b>bold</b> text", "bold text", {}]
+        },
+        { "call": "html", "returns": { "$type": "string" } },
+        { "call": "text", "returns": "bold text" },
+        { "call": "clear" },
+        { "call": "text", "returns": null }
+      ]
+    },
+    {
+      "name": "the clipboard is unavailable on tvOS",
+      "platforms": ["tvos"],
+      "steps": [
+        { "call": "text", "throws": { "code": "unavailable" } },
+        { "call": "contents", "throws": { "code": "unavailable" } }
+      ]
+    }
+  ]
+}

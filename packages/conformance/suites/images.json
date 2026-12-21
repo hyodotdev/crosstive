@@ -1,0 +1,241 @@
+{
+  "module": "Images",
+  "cases": [
+    {
+      "name": "prefetch of no pictures resolves true",
+      "steps": [
+        {
+          "call": "prefetch",
+          "args": [[], {}],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "prefetch of a data URI resolves true",
+      "steps": [
+        {
+          "call": "prefetch",
+          "args": [
+            [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+            ],
+            {}
+          ],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "prefetch with memory and none policies resolves true for a data URI",
+      "steps": [
+        {
+          "call": "prefetch",
+          "args": [
+            [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+            ],
+            {
+              "cachePolicy": "memory"
+            }
+          ],
+          "returns": true
+        },
+        {
+          "call": "prefetch",
+          "args": [
+            [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+            ],
+            {
+              "cachePolicy": "none"
+            }
+          ],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "prefetch of a missing file resolves false",
+      "steps": [
+        {
+          "call": "prefetch",
+          "args": [["file:///crosstive-image-missing.png"], {}],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "prefetch resolves false when one source is not a URI",
+      "steps": [
+        {
+          "call": "prefetch",
+          "args": [
+            [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+              "not a picture"
+            ],
+            {}
+          ],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "prefetch of a content URI no provider answers resolves false",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "prefetch",
+          "args": [
+            ["content://io.github.hyodotdev.crosstive.missing/picture.png"],
+            {}
+          ],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "diskCacheSize is a number of bytes",
+      "platforms": ["android", "ios", "tvos"],
+      "steps": [
+        {
+          "call": "diskCacheSize",
+          "returns": {
+            "$type": "number"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cachePath is null for a picture never loaded",
+      "platforms": ["android", "ios", "tvos"],
+      "steps": [
+        {
+          "call": "cachePath",
+          "args": [
+            "https://crosstive.hyo.dev/crosstive-image-never-loaded.png"
+          ],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "cachePath is null for a data URI, which is never kept on disk",
+      "platforms": ["android", "ios", "tvos"],
+      "steps": [
+        {
+          "call": "prefetch",
+          "args": [
+            [
+              "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+            ],
+            {}
+          ],
+          "returns": true
+        },
+        {
+          "call": "cachePath",
+          "args": [
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+          ],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "clearMemoryCache and clearDiskCache return",
+      "platforms": ["android", "ios", "tvos"],
+      "steps": [
+        {
+          "call": "clearMemoryCache"
+        },
+        {
+          "call": "clearDiskCache"
+        },
+        {
+          "call": "diskCacheSize",
+          "returns": {
+            "$type": "number"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a prefetched remote picture is on disk until clearDiskCache",
+      "platforms": ["android", "ios", "tvos"],
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "clearDiskCache"
+        },
+        {
+          "call": "cachePath",
+          "args": ["https://crosstive.hyo.dev/platforms.webp"],
+          "returns": null
+        },
+        {
+          "call": "prefetch",
+          "args": [
+            ["https://crosstive.hyo.dev/platforms.webp"],
+            {
+              "headers": {
+                "Accept": "image/webp,image/*"
+              },
+              "cachePolicy": "disk"
+            }
+          ],
+          "returns": true
+        },
+        {
+          "call": "cachePath",
+          "args": ["https://crosstive.hyo.dev/platforms.webp"],
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "clearDiskCache"
+        },
+        {
+          "call": "cachePath",
+          "args": ["https://crosstive.hyo.dev/platforms.webp"],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "prefetch of a remote picture with headers resolves true on the web",
+      "platforms": ["web"],
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "prefetch",
+          "args": [
+            ["https://crosstive.hyo.dev/platforms.webp"],
+            {
+              "headers": {
+                "Accept": "image/webp,image/*"
+              }
+            }
+          ],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "prefetch of an address the server does not have resolves false",
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "prefetch",
+          "args": [
+            ["https://crosstive.hyo.dev/crosstive-image-never-loaded.png"],
+            {}
+          ],
+          "returns": false
+        }
+      ]
+    }
+  ]
+}

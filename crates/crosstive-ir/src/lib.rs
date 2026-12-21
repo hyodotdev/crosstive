@@ -26,9 +26,50 @@ pub struct Module {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub docs: Option<String>,
     pub members: Vec<Member>,
+    /// Views the module draws, declared with `#[crosstive::view]`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub views: Vec<View>,
     pub records: Vec<Record>,
     pub enums: Vec<Enum>,
     pub errors: Vec<Enum>,
+}
+
+/// A native view: a React component in JavaScript, a view class on a platform.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct View {
+    /// `PascalCase` name from `#[crosstive::view(name = "...")]`.
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub docs: Option<String>,
+    /// Name of the record whose fields are the view's props.
+    pub props: String,
+    /// Commands, which are sync members that return nothing, and events.
+    pub members: Vec<Member>,
+    /// Platform ids that draw this view; absent means all of the module's
+    /// platforms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platforms: Option<Vec<String>>,
+}
+
+impl View {
+    /// Whether `platform` draws this view.
+    pub fn runs_on(&self, platform: &str) -> bool {
+        match &self.platforms {
+            Some(list) => list.iter().any(|p| p == platform),
+            None => true,
+        }
+    }
+
+    /// What the app calls on one view.
+    pub fn commands(&self) -> impl Iterator<Item = &Member> {
+        self.members.iter().filter(|m| m.kind != MemberKind::Event)
+    }
+
+    /// What one view reports.
+    pub fn events(&self) -> impl Iterator<Item = &Member> {
+        self.members.iter().filter(|m| m.kind == MemberKind::Event)
+    }
 }
 
 /// Where a module's implementation lives.
@@ -175,6 +216,8 @@ pub enum Type {
     Enum {
         name: String,
     },
+    /// `crosstive::Json`: a value whose shape the spec does not fix.
+    Json,
 }
 
 impl Type {
@@ -188,6 +231,7 @@ impl Type {
                 | Type::Map { .. }
                 | Type::Record { .. }
                 | Type::Enum { .. }
+                | Type::Json
         )
     }
 
@@ -255,6 +299,7 @@ mod tests {
                 platforms: None,
                 requires: vec![],
             }],
+            views: vec![],
             records: vec![],
             enums: vec![],
             errors: vec![Enum {
@@ -270,6 +315,10 @@ mod tests {
         let json = module.to_json();
         assert!(json.contains("\"irVersion\": 1"));
         assert!(json.contains("\"kind\": \"option\""));
+        assert!(
+            !json.contains("views"),
+            "a module without views keeps its snapshot"
+        );
         assert_eq!(Module::from_json(&json).unwrap(), module);
     }
 
@@ -283,6 +332,7 @@ mod tests {
             }
             .is_direct()
         );
+        assert!(!Type::Json.is_direct());
         assert!(Type::U64.is_scalar());
         assert!(!Type::String.is_scalar());
     }

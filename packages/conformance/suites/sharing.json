@@ -1,0 +1,249 @@
+{
+  "module": "Sharing",
+  "cases": [
+    {
+      "name": "share rejects content with nothing to share",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "share",
+          "args": [{}],
+          "throws": {
+            "code": "invalid-content",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "share",
+          "args": [
+            {
+              "text": "",
+              "files": [],
+              "title": "Only a title"
+            }
+          ],
+          "throws": {
+            "code": "invalid-content",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "share rejects a missing file and a link that is not a URL",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "share",
+          "args": [
+            {
+              "files": ["file:///crosstive-missing/picture.png"]
+            }
+          ],
+          "throws": {
+            "code": "invalid-content",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "share",
+          "args": [
+            {
+              "url": "not a link"
+            }
+          ],
+          "throws": {
+            "code": "invalid-content",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "share rejects a mimeType that is not a MIME type",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "share",
+          "args": [
+            {
+              "text": "Invoice",
+              "mimeType": "pdf"
+            }
+          ],
+          "throws": {
+            "code": "invalid-content",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "canShare",
+          "args": [
+            {
+              "text": "Invoice",
+              "mimeType": "application/pdf; charset=binary"
+            }
+          ],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "canShare is false for content that share rejects",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "canShare",
+          "args": [{}],
+          "returns": false
+        },
+        {
+          "call": "canShare",
+          "args": [
+            {
+              "text": "Hello",
+              "files": ["file:///crosstive-missing/picture.png"]
+            }
+          ],
+          "returns": false
+        },
+        {
+          "call": "canShare",
+          "args": [
+            {
+              "url": "not a link"
+            }
+          ],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "canShare is true for text, a link, and a title on iOS and Android",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "canShare",
+          "args": [
+            {
+              "text": "Hello",
+              "url": "https://crosstive.hyo.dev",
+              "title": "Crosstive"
+            }
+          ],
+          "returns": true
+        },
+        {
+          "call": "canShare",
+          "args": [
+            {
+              "text": "Invoice",
+              "mimeType": "Application/PDF"
+            }
+          ],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "share reports a sheet closed without a choice",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["share-sheet-closed"],
+      "steps": [
+        {
+          "call": "share",
+          "args": [
+            {
+              "url": "https://crosstive.hyo.dev",
+              "title": "Crosstive"
+            }
+          ],
+          "returns": {
+            "completed": false,
+            "target": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "share reports the target the user chose",
+      "platforms": ["ios", "android"],
+      "needs": ["share-target"],
+      "steps": [
+        {
+          "call": "share",
+          "args": [
+            {
+              "text": "Hello from Crosstive",
+              "title": "Crosstive"
+            }
+          ],
+          "returns": {
+            "completed": true,
+            "target": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "share completes without naming the target on the web",
+      "platforms": ["web"],
+      "needs": ["share-target"],
+      "steps": [
+        {
+          "call": "share",
+          "args": [
+            {
+              "text": "Hello from Crosstive",
+              "title": "Crosstive"
+            }
+          ],
+          "returns": {
+            "completed": true,
+            "target": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "sharing is unavailable on Apple TV",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "share",
+          "args": [
+            {
+              "text": "Hello"
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "canShare",
+          "args": [
+            {
+              "text": "Hello"
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

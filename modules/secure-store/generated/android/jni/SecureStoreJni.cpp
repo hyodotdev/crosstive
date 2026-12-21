@@ -15,10 +15,10 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID get;
-  jmethodID set;
-  jmethodID remove;
-  jmethodID importFromExpo;
+  jmethodID get_;
+  jmethodID set_;
+  jmethodID remove_;
+  jmethodID importFromExpo_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -60,7 +60,7 @@ void cts_secure_store_get(const uint8_t *a0, size_t a0_len, void *cts_context, v
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.get, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.get_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -75,7 +75,7 @@ void cts_secure_store_set(const uint8_t *a0, size_t a0_len, const uint8_t *a1, s
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
   jbyteArray v1 = jni::toBytes(env, a1, a1_len);
-  env->CallStaticVoidMethod(b.cls, b.set, v0, v1, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.set_, v0, v1, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -89,7 +89,7 @@ void cts_secure_store_remove(const uint8_t *a0, size_t a0_len, void *cts_context
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.remove, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.remove_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -103,7 +103,7 @@ void cts_secure_store_import_from_expo(const uint8_t *a0, size_t a0_len, void *c
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.importFromExpo, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.importFromExpo_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

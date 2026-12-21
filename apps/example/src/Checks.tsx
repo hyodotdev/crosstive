@@ -7,12 +7,13 @@ import { runConformance } from "./conformance";
 import { runFixtures, runPanicFixtures } from "./fixtures";
 import { platform } from "./platform";
 import { Button, Card, type Colors, content, Label, useColors } from "./ui";
+import { runViewFixtures, ViewStage } from "./viewFixtures";
 
 /** Marks the lines `scripts/run-*.sh` reads from the device log. */
 const TAG = "CrosstiveExample";
 
 /**
- * Runs every check: the generator fixtures, each module's conformance suite,
+ * Runs every check: the generator fixtures and their view, each module's conformance suite,
  * the benchmark, and last the fixtures that stop a module. `provides` names
  * the conformance needs the caller arranged.
  */
@@ -21,10 +22,14 @@ async function runChecks(provides: string[], emit: (line: string) => void) {
   const fixtures = await runFixtures();
   const report = (results: typeof fixtures) => {
     for (const result of results) {
-      emit(`${result.ok ? "PASS" : "FAIL"} ${result.name}: ${result.detail}`);
+      const status = result.blocked ? "BLOCKED" : result.ok ? "PASS" : "FAIL";
+      emit(`${status} ${result.name}: ${result.detail}`);
     }
   };
   report(fixtures);
+  const views = await runViewFixtures(provides);
+  report(views);
+  fixtures.push(...views);
   // A script acts on this line when a case needs something during its run.
   const conformance = await runConformance(provides, (module, name) =>
     emit(`RUN conformance / ${module} / ${name}`),
@@ -46,7 +51,9 @@ async function runChecks(provides: string[], emit: (line: string) => void) {
     conformance.filter((result) => result.status === status).length;
   const passed = fixtures.filter((result) => result.ok).length + count("pass");
   const total = fixtures.length + conformance.length;
-  emit(`DONE passed=${passed}/${total} blocked=${count("blocked")}`);
+  const blocked =
+    fixtures.filter((result) => result.blocked).length + count("blocked");
+  emit(`DONE passed=${passed}/${total} blocked=${blocked}`);
 }
 
 /** Where the report of the last run is kept, for a device with no readable log. */
@@ -112,6 +119,7 @@ export function Checks({ autorun }: { autorun: string[] | null }) {
             afterwards. Cases that need the microphone, photos, or a biometric
             run only when a check script arranges them; here they are blocked.
           </Label>
+          <ViewStage />
           <Button
             title="Run every check"
             onPress={() => run([])}

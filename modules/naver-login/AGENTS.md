@@ -17,7 +17,10 @@ This file holds what is specific to NaverLogin.
 - **iOS chooses the Naver app or the web page itself** and tells the SDK, so
   it knows which one is open. The Naver app answers only with a URL: when the
   app comes back to the front without one for a second, the sign-in resolves
-  `null`. The web page is used when the scheme above is not registered.
+  `null`. The web page is used when the scheme above is not registered. From
+  iOS 27, where `canOpenURL` is deprecated, the module passes
+  `appPreferredWithInAppBrowserFallback` and the SDK checks for the Naver app,
+  so a return to the front during the web page also resolves `null`.
 - **A sign-out sets a flag** (`UserDefaults`, `SharedPreferences`) that makes
   the next web sign-in send `prompt=login`. Naver's page keeps its session
   cookie, and would otherwise sign the last account in again.

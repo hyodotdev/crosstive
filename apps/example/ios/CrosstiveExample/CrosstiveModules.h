@@ -1,0 +1,5 @@
+// What the app calls in installed modules, for Swift to see. Every build
+// writes it from the modules that set `startsAtLaunch`.
+void cts_firebase_analytics_launch(void);
+void cts_firebase_crashlytics_launch(void);
+void cts_host_launch(void);

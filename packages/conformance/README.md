@@ -72,28 +72,75 @@ A case can be limited with two fields:
   the host must arrange. A host that does not arrange it reports the case as
   **blocked**, never as passed.
 
-| Need                      | The host arranges                                         |
-| ------------------------- | --------------------------------------------------------- |
-| `apple-account`           | An Apple account is signed in, and the user accepts       |
-| `battery-changes`         | The battery level changes while the case runs             |
-| `biometric-match`         | A biometric is enrolled and matches when the prompt shows |
-| `biometric-none-enrolled` | The device has a biometric sensor and nothing enrolled    |
-| `google-account`          | The Google client IDs are set, and a person signs in      |
-| `kakao-account`           | The Kakao app key is set, and a person signs in           |
-| `kakao-app-key`           | The Kakao app key is set                                  |
-| `kakao-app-key-missing`   | The app sets no Kakao app key                             |
-| `kakao-shipping-address`  | The Kakao account has a default shipping address          |
-| `location`                | The app may read the location, and the device has one     |
-| `microphone`              | The app may record from a microphone                      |
-| `naver-account`           | The Naver client ID is set, and a person signs in         |
-| `naver-client-id`         | The Naver client ID is set                                |
-| `photo-choice`            | The user chooses a photo, and accepts the crop            |
-| `photos`                  | The app may read the photos, and the library has one      |
-| `play-update`             | Google Play installed the app and has a newer version     |
-| `recording-interruption`  | A call or similar ends the recording while the case runs  |
-| `tracking-answer`         | The user answers the tracking prompt                      |
-| `video`                   | `values.video` is the URI of a short video                |
-| `video-compression`       | The host starts compressing `values.video` in `onStart`   |
+| Need                        | The host arranges                                                     |
+| --------------------------- | --------------------------------------------------------------------- |
+| `ad-click`                  | The user touches the ad                                               |
+| `ad-closed`                 | The user closes the full-screen ad                                    |
+| `ad-revenue`                | Google reports revenue for the ad                                     |
+| `ad-watched`                | The user watches the rewarded ad to its end                           |
+| `admob-app-id`              | The AdMob app id is set                                               |
+| `admob-app-id-missing`      | The app sets no AdMob app id                                          |
+| `apns`                      | The app is signed for push and Apple answers with a token             |
+| `app-closes`                | The host expects the app to close, and starts it again                |
+| `apple-account`             | An Apple account is signed in, and the user accepts                   |
+| `battery-changes`           | The battery level changes while the case runs                         |
+| `biometric-match`           | A biometric is enrolled and matches when the prompt shows             |
+| `biometric-none-enrolled`   | The device has a biometric sensor and nothing enrolled                |
+| `brightness-change`         | The host changes the brightness while the case waits                  |
+| `clipboard-change`          | Another app or the host changes the clipboard while the case waits    |
+| `clipboard-read`            | The user allows the paste, where the system asks                      |
+| `consent-answer`            | The user answers the consent form                                     |
+| `crashed-last-run`          | The run before this one ended in a crash                              |
+| `date-cancelled`            | The user closes the picker without confirming                         |
+| `date-picked`               | The user confirms the picker without changing it                      |
+| `document-cancelled`        | The user closes the file browser                                      |
+| `document-file`             | `values.document` is the `file://` URI of a PDF                       |
+| `document-picked`           | The user chooses one PDF                                              |
+| `document-saved`            | The user saves the offered file                                       |
+| `fcm-message`               | The host sends a Firebase message to the registered installation      |
+| `firebase`                  | The Firebase keys are set                                             |
+| `firebase-missing`          | The app sets no Firebase keys                                         |
+| `firebase-register-in-case` | The Firebase keys are set and the device reaches Firebase             |
+| `google-account`            | The Google client IDs are set, and a person signs in                  |
+| `google-play`               | Google Play installed the app                                         |
+| `inspector-closed`          | The user closes the ad inspector                                      |
+| `kakao-account`             | The Kakao app key is set, and a person signs in                       |
+| `kakao-app-key`             | The Kakao app key is set                                              |
+| `kakao-app-key-missing`     | The app sets no Kakao app key                                         |
+| `kakao-shipping-address`    | The Kakao account has a default shipping address                      |
+| `location`                  | The app may read the location, and the device has one                 |
+| `microphone`                | The app may record from a microphone                                  |
+| `naver-account`             | The Naver client ID is set, and a person signs in                     |
+| `naver-client-id`           | The Naver client ID is set                                            |
+| `network-change`            | The host turns the network off or on while the case waits             |
+| `no-user-activation`        | Web: the case runs before anyone taps the page                        |
+| `notification-arrival`      | A notification arrives while the app is open                          |
+| `notification-settings`     | The user returns from the notification settings                       |
+| `notification-tap`          | The user taps the notification the case posts                         |
+| `notifications`             | The app may post notifications                                        |
+| `offline`                   | The device has no network                                             |
+| `online`                    | The device reaches the internet                                       |
+| `page-close`                | The user closes the page the case opens                               |
+| `page-without-interaction`  | Web: the case runs before anyone taps the page                        |
+| `photo-choice`              | The user chooses a photo, and accepts the crop                        |
+| `photos`                    | The app may read the photos, and the library has one                  |
+| `picture`                   | `values.picture` is the `file://` URI of a picture                    |
+| `play-update`               | Google Play installed the app and has a newer version                 |
+| `recording-interruption`    | A call or similar ends the recording while the case runs              |
+| `redirect-page`             | `values["redirect-page"]` is a page that redirects to the app at once |
+| `rotation`                  | The host turns the device while the case waits                        |
+| `screen-brightness`         | A real screen, so a set brightness reads back exactly                 |
+| `screen-recording`          | A screen recording or mirroring starts within 30 seconds              |
+| `screen-wake-lock`          | The browser grants a screen wake lock                                 |
+| `screenshot`                | A screenshot is taken while the case waits                            |
+| `share-sheet-closed`        | The user closes the share sheet without choosing                      |
+| `share-target`              | The user chooses an app in the share sheet                            |
+| `speech-engine`             | The device has a speech engine with a voice                           |
+| `speech-stop`               | The host calls `Speech.stop()` about a second into the case           |
+| `store-page`                | The device can open the store page                                    |
+| `tracking-answer`           | The user answers the tracking prompt                                  |
+| `video`                     | `values.video` is the URI of a short video                            |
+| `video-compression`         | The host starts compressing `values.video` in `onStart`               |
 
 A host that acts during a case, such as by placing a call, passes `onStart`,
 which receives each case before it runs. `values` gives every case named values

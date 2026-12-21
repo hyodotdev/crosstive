@@ -1,0 +1,109 @@
+{
+  "module": "StoreReview",
+  "cases": [
+    {
+      "name": "request asks the App Store, which always shows the prompt in a development build",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "request"
+        }
+      ]
+    },
+    {
+      "name": "request asks Google Play",
+      "platforms": ["android"],
+      "needs": ["google-play"],
+      "steps": [
+        {
+          "call": "request"
+        }
+      ]
+    },
+    {
+      "name": "openStorePage without an App Store ID is unavailable",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "openStorePage",
+          "args": [{}],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "openStorePage with an App Store ID that is not a number is unavailable",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "openStorePage",
+          "args": [
+            {
+              "appStoreId": "id375380948",
+              "writeReview": true
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "both members are unavailable elsewhere",
+      "platforms": ["web", "tvos"],
+      "steps": [
+        {
+          "call": "request",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "openStorePage",
+          "args": [
+            {
+              "appStoreId": "375380948"
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "openStorePage opens the App Store review form",
+      "platforms": ["ios"],
+      "needs": ["store-page"],
+      "steps": [
+        {
+          "call": "openStorePage",
+          "args": [
+            {
+              "appStoreId": "375380948",
+              "writeReview": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "openStorePage opens the app's Google Play page",
+      "platforms": ["android"],
+      "needs": ["store-page"],
+      "steps": [
+        {
+          "call": "openStorePage",
+          "args": [
+            {
+              "writeReview": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

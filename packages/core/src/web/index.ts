@@ -6,3 +6,4 @@ export {c};
 export {moduleError, unavailableError} from './codecs';
 export type {Member, ModuleDefinition, PlatformModule, RustModule} from './modules';
 export {runningApp, start, startOnServer, type ApplicationInfo, type WebApp} from './start';
+export type {WebView} from './views';

@@ -3,6 +3,15 @@ package io.github.hyodotdev.crosstive
 /** A buffer did not hold what the generated reader expected. */
 class WireException(reason: String) : RuntimeException("malformed wire data: $reason")
 
+// A `Json` is one of these tags, then the value.
+private const val JSON_NULL: Byte = 0
+private const val JSON_FALSE: Byte = 1
+private const val JSON_TRUE: Byte = 2
+private const val JSON_NUMBER: Byte = 3
+private const val JSON_STRING: Byte = 4
+private const val JSON_ARRAY: Byte = 5
+private const val JSON_OBJECT: Byte = 6
+
 /**
  * Appends values to a byte buffer in the wire format.
  *
@@ -82,6 +91,34 @@ class WireWriter {
         for ((key, value) in values) {
             string(key)
             item(value)
+        }
+    }
+
+    fun json(value: Json) {
+        when (value) {
+            Json.Null -> i8(JSON_NULL)
+
+            is Json.Bool -> i8(if (value.value) JSON_TRUE else JSON_FALSE)
+
+            is Json.Number -> {
+                i8(JSON_NUMBER)
+                f64(value.value)
+            }
+
+            is Json.String -> {
+                i8(JSON_STRING)
+                string(value.value)
+            }
+
+            is Json.Array -> {
+                i8(JSON_ARRAY)
+                list(value.items) { json(it) }
+            }
+
+            is Json.Object -> {
+                i8(JSON_OBJECT)
+                map(value.entries) { json(it) }
+            }
         }
     }
 }
@@ -169,6 +206,26 @@ class WireReader(private val data: ByteArray) {
             values[key] = item()
         }
         return values
+    }
+
+    /** `depth` is how many more arrays or objects may open. */
+    fun json(depth: Int = Json.MAX_DEPTH): Json {
+        val tag = i8()
+        if ((tag == JSON_ARRAY || tag == JSON_OBJECT) &&
+            depth == 0
+        ) {
+            throw WireException("JSON is nested too deep")
+        }
+        return when (tag) {
+            JSON_NULL -> Json.Null
+            JSON_FALSE -> Json.Bool(false)
+            JSON_TRUE -> Json.Bool(true)
+            JSON_NUMBER -> Json.Number(f64())
+            JSON_STRING -> Json.String(string())
+            JSON_ARRAY -> Json.Array(list { json(depth - 1) })
+            JSON_OBJECT -> Json.Object(map { json(depth - 1) })
+            else -> throw WireException("unknown JSON tag")
+        }
     }
 
     /** Fails when bytes remain: the two sides disagree about the type. */

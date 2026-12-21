@@ -65,7 +65,13 @@
       "modules/application",
       "modules/localization",
       "modules/system-ui",
-      "modules/haptics"
+      "modules/haptics",
+      "modules/clipboard",
+      "modules/keep-awake",
+      "modules/network",
+      "modules/brightness",
+      "modules/screen-orientation",
+      "modules/screen-capture"
     ]
   },
   {
@@ -77,7 +83,8 @@
       "modules/image-manipulator",
       "modules/media-library",
       "modules/video-thumbnails",
-      "modules/video-compressor"
+      "modules/video-compressor",
+      "modules/speech"
     ]
   },
   {
@@ -100,6 +107,36 @@
     "tab": "Modules",
     "title": "App updates",
     "pages": ["modules/in-app-updates"]
+  },
+  {
+    "tab": "Modules",
+    "title": "Views",
+    "pages": ["modules/image", "modules/video", "modules/date-picker"]
+  },
+  {
+    "tab": "Modules",
+    "title": "Sharing and files",
+    "pages": [
+      "modules/document-picker",
+      "modules/sharing",
+      "modules/web-browser",
+      "modules/store-review"
+    ]
+  },
+  {
+    "tab": "Modules",
+    "title": "Notifications and Firebase",
+    "pages": [
+      "modules/notifications",
+      "modules/firebase-messaging",
+      "modules/firebase-crashlytics",
+      "modules/firebase-analytics"
+    ]
+  },
+  {
+    "tab": "Modules",
+    "title": "Ads",
+    "pages": ["modules/google-mobile-ads"]
   },
   {
     "tab": "CLI",

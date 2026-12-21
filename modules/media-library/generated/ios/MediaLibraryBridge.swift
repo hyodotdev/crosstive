@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any MediaLibrarySpec, Error> { try (MediaLibraryModule.self as any MediaLibrarySpec.Type).init() }
+private let instance = Instance<any MediaLibrarySpec> { try (MediaLibraryModule.self as any MediaLibrarySpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_media_library_launch")
+public func cts_media_library_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_media_library_free")
 public func cts_media_library_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,14 +22,14 @@ public func cts_media_library_free(_ data: UnsafeMutablePointer<UInt8>?, _ size:
 
 @_cdecl("cts_media_library_javascript_stopped")
 public func cts_media_library_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_media_library_request_permission")
 public func cts_media_library_request_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(MediaLibraryError) {
             completion.resolve(try await module.requestPermission())
         } catch {
@@ -33,8 +41,8 @@ public func cts_media_library_request_permission(_ context: UnsafeMutableRawPoin
 @_cdecl("cts_media_library_photos")
 public func cts_media_library_photos(_ a0: UInt32, _ a1: UInt32, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(MediaLibraryError) {
             completion.resolve(try await module.photos(offset: a0, limit: a1))
         } catch {
@@ -46,9 +54,9 @@ public func cts_media_library_photos(_ a0: UInt32, _ a1: UInt32, _ context: Unsa
 @_cdecl("cts_media_library_thumbnail")
 public func cts_media_library_thumbnail(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1: UInt32, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     let v0 = Abi.string(a0, a0Len)
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(MediaLibraryError) {
             completion.resolve(try await module.thumbnail(id: v0, size: a1))
         } catch {

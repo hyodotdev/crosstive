@@ -2,6 +2,7 @@
 
 package io.github.hyodotdev.crosstive.host
 
+import io.github.hyodotdev.crosstive.Json
 import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
@@ -45,6 +46,20 @@ data class Tick(
     val count: UInt,
     /** The count as text. */
     val label: String,
+    /** `{"count": count, "odd": whether it is odd}`. */
+    val detail: Json,
+)
+
+/** A record that holds JSON values. */
+data class Document(
+    /** Any JSON value. */
+    val body: Json,
+    /** An optional JSON value. */
+    val note: Json?,
+    /** A list of JSON values. */
+    val items: List<Json>,
+    /** JSON values by name. */
+    val named: Map<String, Json>,
 )
 
 /** An enum whose variants carry data. */
@@ -93,7 +108,8 @@ sealed class HostError : Exception() {
  * implementations.
  *
  * Implement this interface in a class named `HostModule` with a constructor
- * that takes no arguments. It runs the first time JavaScript uses the module.
+ * that takes no arguments. It runs the first time JavaScript uses the module,
+ * or when the app starts for a module that sets `startsAtLaunch`.
  */
 interface HostSpec {
     /** Does nothing and returns nothing. */
@@ -156,6 +172,21 @@ interface HostSpec {
     /** Returns `value`. */
     fun echoColor(value: Color): Color
 
+    /** Returns `value`. */
+    fun echoJson(value: Json): Json
+
+    /** Returns `value`. */
+    fun echoOptionalJson(value: Json?): Json?
+
+    /** Returns `value`. */
+    fun echoDocument(value: Document): Document
+
+    /**
+     * Returns `{"nan": NaN, "list": [1, "two", null]}`, built by the
+     * implementation.
+     */
+    fun sampleJson(): Json
+
     /**
      * Fails with `NotReady` for `1` and `Rejected` for `2`, and returns any
      * other `code`.
@@ -172,6 +203,15 @@ interface HostSpec {
     /** Behaves like `fail`, from another thread. */
     @Throws(HostError::class)
     suspend fun failLater(code: Int): Int
+
+    /** Keeps `value` before it first waits, then waits a moment. */
+    suspend fun note(value: UInt)
+
+    /**
+     * Returns the values `note` kept, in the order it kept them, and forgets
+     * them.
+     */
+    fun takeNotes(): List<UInt>
 
     /**
      * Emits an increasing count every few milliseconds while a listener is
@@ -190,6 +230,18 @@ interface HostSpec {
 
     /** Throws an exception the spec does not describe. */
     fun crashAndroid()
+
+    /**
+     * Returns whether the module was created when the app started, before
+     * JavaScript ran.
+     */
+    fun startedAtLaunch(): Boolean
+
+    /**
+     * The ID this build of the app got in the string resource the fixture
+     * names in `android.buildIds`.
+     */
+    fun buildIdAndroid(): String
 
     /** Returns whether the device has a camera. */
     fun hasCamera(): Boolean
@@ -241,11 +293,27 @@ internal fun WireReader.point(): Point = Point(
 internal fun WireWriter.tick(value: Tick) {
     u32(value.count)
     string(value.label)
+    json(value.detail)
 }
 
 internal fun WireReader.tick(): Tick = Tick(
     count = u32(),
     label = string(),
+    detail = json(),
+)
+
+internal fun WireWriter.document(value: Document) {
+    json(value.body)
+    option(value.note) { json(it) }
+    list(value.items) { json(it) }
+    map(value.named) { json(it) }
+}
+
+internal fun WireReader.document(): Document = Document(
+    body = json(),
+    note = option { json() },
+    items = list { json() },
+    named = map { json() },
 )
 
 internal fun WireWriter.shape(value: Shape) {

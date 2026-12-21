@@ -228,6 +228,32 @@ test("a wrong codegenConfig name is rejected", (t) => {
   assert.match(problems(root, "modules/kv")[0], /"codegenConfig" must be/u);
 });
 
+test("a module with a view names its container in codegenConfig", (t) => {
+  const files = thinModule();
+  const ir = files["modules/device/spec.ir.json"];
+  ir.views = [{ name: "Badge", props: "BadgeProps", members: [] }];
+  files["apps/example/src/viewFixtures.tsx"] = "<Badge />";
+  const root = repository(t, files);
+  assert.match(
+    problems(root, "modules/device")[0],
+    /"type":"all".*"componentProvider":\{"CrosstiveDeviceView":"CrosstiveDeviceViewComponentView"\}/u,
+  );
+});
+
+test("a view needs a check that draws it in the example", (t) => {
+  const files = thinModule();
+  const ir = files["modules/device/spec.ir.json"];
+  ir.members = [];
+  ir.views = [{ name: "Badge", props: "BadgeProps", members: [] }];
+  files["apps/example/src/conformance.ts"] = "";
+  const missing = "modules/device: `Badge` has no view check in apps/example";
+  assert.ok(problems(repository(t, files), "modules/device").includes(missing));
+  files["apps/example/src/viewFixtures.tsx"] = '<Badge label="one" />';
+  const drawn = problems(repository(t, files), "modules/device");
+  assert.ok(!drawn.includes(missing));
+  assert.ok(!drawn.some((problem) => problem.includes("conformance run")));
+});
+
 test("a package that does not ship its implementation is rejected", (t) => {
   const root = repository(
     t,

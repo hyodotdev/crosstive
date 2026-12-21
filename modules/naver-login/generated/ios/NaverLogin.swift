@@ -153,8 +153,9 @@ extension NaverLoginError: Wire {
 ///
 /// Implement this protocol in a class named `NaverLoginModule`.
 public protocol NaverLoginSpec: AnyObject {
-    /// Runs the first time JavaScript uses the module. An error thrown here
-    /// reaches JavaScript from every member.
+    /// Runs the first time JavaScript uses the module, or when the app starts
+    /// for a module that sets `startsAtLaunch`. An error thrown here reaches
+    /// JavaScript from every member.
     init() throws
 
     /// Signs in through the Naver app when it is installed and through

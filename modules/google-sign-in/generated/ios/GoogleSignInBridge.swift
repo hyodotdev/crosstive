@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any GoogleSignInSpec, Error> { try (GoogleSignInModule.self as any GoogleSignInSpec.Type).init() }
+private let instance = Instance<any GoogleSignInSpec> { try (GoogleSignInModule.self as any GoogleSignInSpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_google_sign_in_launch")
+public func cts_google_sign_in_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_google_sign_in_free")
 public func cts_google_sign_in_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,15 +22,15 @@ public func cts_google_sign_in_free(_ data: UnsafeMutablePointer<UInt8>?, _ size
 
 @_cdecl("cts_google_sign_in_javascript_stopped")
 public func cts_google_sign_in_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_google_sign_in_sign_in")
 public func cts_google_sign_in_sign_in(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     guard let v0: GoogleSignInOptions = completion.decode(a0, a0Len) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(GoogleSignInError) {
             completion.resolve(try await module.signIn(options: v0))
         } catch {
@@ -34,8 +42,8 @@ public func cts_google_sign_in_sign_in(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int
 @_cdecl("cts_google_sign_in_sign_out")
 public func cts_google_sign_in_sign_out(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(GoogleSignInError) {
             try await module.signOut()
             completion.resolve()

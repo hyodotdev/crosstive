@@ -17,7 +17,8 @@ sealed class SystemUiError : Exception() {
  * Kotlin, and in TypeScript on the web.
  *
  * Implement this interface in a class named `SystemUiModule` with a constructor
- * that takes no arguments. It runs the first time JavaScript uses the module.
+ * that takes no arguments. It runs the first time JavaScript uses the module,
+ * or when the app starts for a module that sets `startsAtLaunch`.
  */
 interface SystemUiSpec {
     /**

@@ -4,6 +4,7 @@
 use crosstive_ir::Module;
 
 use crate::abi::{native_name, prefix};
+use crate::views::container_name;
 
 /// Globs, relative to the repository root, whose matches are module
 /// directories. A module directory has a `spec/` crate.
@@ -56,6 +57,12 @@ pub fn cpp_header(module: &Module) -> String {
     format!("{GENERATED_DIR}/cpp/{}.h", native_name(module))
 }
 
+/// Header of the Fabric component that holds the module's views. The module's
+/// own header includes it, which is how Android's autolinking finds it.
+pub fn cpp_view_header(module: &Module) -> String {
+    format!("{GENERATED_DIR}/cpp/{}.h", container_name(module))
+}
+
 /// JSI glue: converts JavaScript values and calls the C ABI.
 pub fn cpp_source(module: &Module) -> String {
     format!("{GENERATED_DIR}/cpp/{}.cpp", native_name(module))
@@ -103,6 +110,14 @@ pub fn podspec(module: &Module) -> String {
 /// Objective-C++ class that hands the C++ module to React Native on iOS.
 pub fn ios_provider(module: &Module) -> String {
     format!("{GENERATED_DIR}/ios/{}Provider.mm", native_name(module))
+}
+
+/// Objective-C++ view that holds the module's views on iOS and tvOS.
+pub fn ios_view(module: &Module) -> String {
+    format!(
+        "{GENERATED_DIR}/ios/{}ComponentView.mm",
+        container_name(module)
+    )
 }
 
 /// API reference in TypeScript terms. The documentation site shows it on the

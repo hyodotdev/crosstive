@@ -50,7 +50,7 @@ final class VideoCompressorModule: VideoCompressorSpec {
         let bitrate: Int
     }
 
-    /// A reader output and the writer input its samples go to.
+    /// A reader output and the writer input its samples go to, not yet attached.
     private typealias Track = (output: AVAssetReaderOutput, input: AVAssetWriterInput)
 
     init() {}
@@ -160,14 +160,11 @@ final class VideoCompressorModule: VideoCompressorSpec {
         }
         writer.shouldOptimizeForNetworkUse = true
 
-        var tracks = [try addVideo(of: source, target, reader, writer)]
-        if let sound = try await addAudio(of: source, reader, writer) { tracks.append(sound) }
-        guard reader.startReading() else { throw failure(reader, writer) }
-        guard writer.startWriting() else {
-            reader.cancelReading()
-            throw failure(reader, writer)
+        var tracks = [try video(of: source, target, writer)]
+        if let sound = try await audio(of: source, writer) { tracks.append(sound) }
+        guard tracks.allSatisfy({ reader.canAdd($0.output) && writer.canAdd($0.input) }) else {
+            throw .failed(message: "This device cannot read or write the video.")
         }
-        writer.startSession(atSourceTime: .zero)
 
         let ticker = Task { [progressEvents] in
             while !Task.isCancelled {
@@ -177,7 +174,11 @@ final class VideoCompressorModule: VideoCompressorSpec {
             }
         }
         defer { ticker.cancel() }
-        await copy(tracks, with: writer, job, seconds: source.seconds)
+        if #available(iOS 26.0, tvOS 26.0, *) {
+            try await copy(tracks, from: reader, to: writer, job, seconds: source.seconds)
+        } else {
+            try await legacyCopy(tracks, from: reader, to: writer, job, seconds: source.seconds)
+        }
 
         guard !job.isCancelled, reader.status == .completed, writer.status == .writing else {
             reader.cancelReading()
@@ -189,9 +190,9 @@ final class VideoCompressorModule: VideoCompressorSpec {
     }
 
     /// Decodes the pictures as stored and encodes them as H.264 at the target size.
-    private func addVideo(
-        of source: Source, _ target: Target, _ reader: AVAssetReader, _ writer: AVAssetWriter
-    ) throws(VideoCompressorError) -> Track {
+    private func video(of source: Source, _ target: Target, _ writer: AVAssetWriter)
+        throws(VideoCompressorError) -> Track
+    {
         let output = AVAssetReaderTrackOutput(
             track: source.video,
             outputSettings: [
@@ -204,7 +205,6 @@ final class VideoCompressorModule: VideoCompressorSpec {
                     AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
                 ],
             ])
-        output.alwaysCopiesSampleData = false
         let settings: [String: Any] = [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: target.width,
@@ -220,11 +220,11 @@ final class VideoCompressorModule: VideoCompressorSpec {
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         // The pictures stay as stored; the file says how to turn them, as the source does.
         input.transform = source.transform
-        return try add(output, input, reader, writer)
+        return (output, input)
     }
 
     /// Decodes the first sound track and encodes it as AAC. `nil` for a silent video.
-    private func addAudio(of source: Source, _ reader: AVAssetReader, _ writer: AVAssetWriter)
+    private func audio(of source: Source, _ writer: AVAssetWriter)
         async throws(VideoCompressorError) -> Track?
     {
         guard let track = try? await source.asset.loadTracks(withMediaType: .audio).first,
@@ -240,7 +240,6 @@ final class VideoCompressorModule: VideoCompressorSpec {
                 AVFormatIDKey: kAudioFormatLinearPCM,
                 AVNumberOfChannelsKey: channels,
             ])
-        output.alwaysCopiesSampleData = false
         let settings: [String: Any] = [
             AVFormatIDKey: kAudioFormatMPEG4AAC,
             AVNumberOfChannelsKey: channels,
@@ -249,28 +248,98 @@ final class VideoCompressorModule: VideoCompressorSpec {
         guard writer.canApply(outputSettings: settings, forMediaType: .audio) else {
             throw .failed(message: "This device cannot encode the sound.")
         }
-        return try add(
-            output, AVAssetWriterInput(mediaType: .audio, outputSettings: settings), reader, writer)
+        return (output, AVAssetWriterInput(mediaType: .audio, outputSettings: settings))
     }
 
-    private func add(
-        _ output: AVAssetReaderOutput, _ input: AVAssetWriterInput, _ reader: AVAssetReader,
-        _ writer: AVAssetWriter
-    ) throws(VideoCompressorError) -> Track {
-        input.expectsMediaDataInRealTime = false
-        guard reader.canAdd(output), writer.canAdd(input) else {
-            throw .failed(message: "This device cannot read or write the video.")
-        }
-        reader.add(output)
-        writer.add(input)
-        return (output, input)
-    }
+    // The two copies differ only in the API that moves samples. Each returns when a track
+    // ends, the writer fails, or the job is cancelled; `encode` then reads the statuses.
 
-    /// Moves samples from the reader to the writer until a track ends, the writer fails,
-    /// or the job is cancelled. One loop serves every track, so nothing waits on a callback.
+    @available(iOS 26.0, tvOS 26.0, *)
     private func copy(
-        _ tracks: [Track], with writer: AVAssetWriter, _ job: Job, seconds: Double
-    ) async {
+        _ tracks: [Track], from reader: AVAssetReader, to writer: AVAssetWriter, _ job: Job,
+        seconds: Double
+    ) async throws(VideoCompressorError) {
+        typealias Sample = CMReadySampleBuffer<CMSampleBuffer.DynamicContent>
+        final class Lane {
+            let provider: AVAssetReaderOutput.Provider<Sample>
+            let receiver: AVAssetWriterInput.SampleBufferReceiver
+            let isVideo: Bool
+            /// A sample the writer was not ready for, which goes first next time.
+            var held: Sample?
+
+            init(_ track: Track, _ reader: AVAssetReader, _ writer: AVAssetWriter) {
+                provider = reader.outputProvider(for: track.output)
+                receiver = writer.inputReceiver(for: track.input)
+                isVideo = track.input.mediaType == .video
+            }
+        }
+        var open = tracks.map { Lane($0, reader, writer) }
+        do {
+            try reader.start()
+        } catch {
+            throw .failed(message: error.localizedDescription)
+        }
+        do {
+            try writer.start()
+        } catch {
+            reader.cancelReading()
+            throw .failed(message: error.localizedDescription)
+        }
+        writer.startSession(atSourceTime: .zero)
+
+        // A reader or writer that fails throws here and keeps the error for `failure`.
+        do {
+            while !open.isEmpty, !job.isCancelled, writer.status == .writing {
+                var idle = true
+                for lane in open {
+                    let next: Sample?
+                    if let held = lane.held {
+                        next = held
+                    } else {
+                        next = try await lane.provider.next()
+                    }
+                    guard let sample = next else {
+                        lane.receiver.finish()
+                        open.removeAll { $0 === lane }
+                        idle = false
+                        continue
+                    }
+                    guard try lane.receiver.appendImmediately(sample) else {
+                        lane.held = sample
+                        continue
+                    }
+                    lane.held = nil
+                    idle = false
+                    if lane.isVideo {
+                        job.advance(to: min(sample.presentationTimeStamp.seconds / seconds, 1))
+                    }
+                }
+                // The writer takes more once it has encoded what it holds.
+                if idle { try? await Task.sleep(nanoseconds: 2_000_000) }
+            }
+        } catch {}
+    }
+
+    /// The copy before iOS 26, which has no providers or receivers.
+    @available(iOS, deprecated: 26.0, message: "Use copy(_:from:to:_:seconds:)")
+    @available(tvOS, deprecated: 26.0, message: "Use copy(_:from:to:_:seconds:)")
+    private func legacyCopy(
+        _ tracks: [Track], from reader: AVAssetReader, to writer: AVAssetWriter, _ job: Job,
+        seconds: Double
+    ) async throws(VideoCompressorError) {
+        for track in tracks {
+            // The samples go straight to the writer, which does not change them.
+            track.output.alwaysCopiesSampleData = false
+            reader.add(track.output)
+            writer.add(track.input)
+        }
+        guard reader.startReading() else { throw failure(reader, writer) }
+        guard writer.startWriting() else {
+            reader.cancelReading()
+            throw failure(reader, writer)
+        }
+        writer.startSession(atSourceTime: .zero)
+
         var open = tracks
         while !open.isEmpty, !job.isCancelled, writer.status == .writing {
             var idle = true

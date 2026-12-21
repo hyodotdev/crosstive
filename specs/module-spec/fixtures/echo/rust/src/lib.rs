@@ -6,10 +6,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
-use crosstive::{Context, Create, Emitter, Subscription};
+use crosstive::{Context, Create, Emitter, Json, Subscription};
 
 pub use crosstive_fixture_echo_spec as spec;
-use spec::{Color, Echo, EchoError, Profile, Shape, Tick};
+use spec::{Color, Document, Echo, EchoError, Profile, Shape, Tick};
 
 crosstive::glue!();
 
@@ -110,6 +110,28 @@ impl Echo for Implementation {
         value
     }
 
+    fn echo_json(&self, value: Json) -> Json {
+        value
+    }
+
+    fn echo_optional_json(&self, value: Option<Json>) -> Option<Json> {
+        value
+    }
+
+    fn echo_document(&self, value: Document) -> Document {
+        value
+    }
+
+    fn sample_json(&self) -> Json {
+        Json::Object(HashMap::from([
+            ("nan".to_owned(), f64::NAN.into()),
+            (
+                "list".to_owned(),
+                vec![1.0.into(), "two".into(), Json::Null].into(),
+            ),
+        ]))
+    }
+
     fn fail(&self, code: i32) -> Result<i32, EchoError> {
         match code {
             0 => Ok(0),
@@ -149,6 +171,10 @@ impl Echo for Implementation {
                 emitter.emit(Tick {
                     count,
                     label: count.to_string(),
+                    detail: Json::Object(HashMap::from([
+                        ("count".to_owned(), f64::from(count).into()),
+                        ("odd".to_owned(), (count % 2 == 1).into()),
+                    ])),
                 });
                 thread::sleep(TICK_INTERVAL);
             }

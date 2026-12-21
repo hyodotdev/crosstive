@@ -6,6 +6,9 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crosstive_ir::ModuleKind;
+
+use crate::native::DECLARATION_FILE;
 use crate::parse::{SourceFile, SpecError, parse_spec};
 use crate::{Declaration, Output, generate, manifest};
 
@@ -243,10 +246,23 @@ pub fn run(repo_root: &Path, check: bool) -> io::Result<Vec<ModuleReport>> {
         let mut found = Vec::new();
         match parse_spec(&read_spec(&module)?) {
             Ok(parsed) if errors.is_empty() => {
-                let outputs = generate(&parsed, &Declaration::read(&module.root)?);
-                found = drift(&module.root, &outputs)?;
-                if !check {
-                    apply(&module.root, &outputs, &found)?;
+                let declaration = Declaration::read(&module.root)?;
+                if declaration.starts_at_launch && parsed.kind != ModuleKind::Platform {
+                    // The app creates the Swift or Kotlin class; a Rust module has neither.
+                    errors.push(SpecError {
+                        file: DECLARATION_FILE.to_owned(),
+                        line: 1,
+                        column: 1,
+                        message: "`startsAtLaunch` needs a module implemented in Swift and Kotlin"
+                            .into(),
+                        help: Some("Remove it, or make the module `kind = \"platform\"`.".into()),
+                    });
+                } else {
+                    let outputs = generate(&parsed, &declaration);
+                    found = drift(&module.root, &outputs)?;
+                    if !check {
+                        apply(&module.root, &outputs, &found)?;
+                    }
                 }
             }
             Ok(_) => {}

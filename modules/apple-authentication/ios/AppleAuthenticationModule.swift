@@ -8,7 +8,7 @@ final class AppleAuthenticationModule: AppleAuthenticationSpec {
         let credential: ASAuthorizationAppleIDCredential
         do {
             guard let window = await SignIn.window() else { throw AppleAuthenticationError.busy }
-            credential = try await SignIn().credential(in: window)
+            credential = try await SignIn(window: window).credential()
         } catch ASAuthorizationError.canceled {
             return nil
         } catch let error as AppleAuthenticationError {
@@ -36,7 +36,8 @@ private final class SignIn: NSObject, ASAuthorizationControllerDelegate,
     /// The sheet that is open. The controller holds its delegate weakly.
     private static var current: SignIn?
 
-    private var window: UIWindow?
+    /// The window the sheet opens over. `signIn` fails with `busy` before this when there is none.
+    private let window: UIWindow
     private var continuation: CheckedContinuation<ASAuthorizationAppleIDCredential, any Error>?
 
     static func window() -> UIWindow? {
@@ -45,11 +46,14 @@ private final class SignIn: NSObject, ASAuthorizationControllerDelegate,
             .first { $0.activationState == .foregroundActive }?.keyWindow
     }
 
-    func credential(in window: UIWindow) async throws -> ASAuthorizationAppleIDCredential {
+    init(window: UIWindow) {
+        self.window = window
+    }
+
+    func credential() async throws -> ASAuthorizationAppleIDCredential {
         guard Self.current == nil else { throw AppleAuthenticationError.busy }
         Self.current = self
         defer { Self.current = nil }
-        self.window = window
         let request = ASAuthorizationAppleIDProvider().createRequest()
         request.requestedScopes = [.fullName, .email]
         let controller = ASAuthorizationController(authorizationRequests: [request])
@@ -62,7 +66,7 @@ private final class SignIn: NSObject, ASAuthorizationControllerDelegate,
     }
 
     func presentationAnchor(for _: ASAuthorizationController) -> ASPresentationAnchor {
-        window ?? ASPresentationAnchor()
+        window
     }
 
     func authorizationController(

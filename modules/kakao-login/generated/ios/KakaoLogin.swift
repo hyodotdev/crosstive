@@ -299,8 +299,9 @@ extension KakaoLoginError: Wire {
 ///
 /// Implement this protocol in a class named `KakaoLoginModule`.
 public protocol KakaoLoginSpec: AnyObject {
-    /// Runs the first time JavaScript uses the module. An error thrown here
-    /// reaches JavaScript from every member.
+    /// Runs the first time JavaScript uses the module, or when the app starts
+    /// for a module that sets `startsAtLaunch`. An error thrown here reaches
+    /// JavaScript from every member.
     init() throws
 
     /// Signs in through KakaoTalk when it is installed and through Kakao's

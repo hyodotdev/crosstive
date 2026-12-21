@@ -15,8 +15,8 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID pick;
-  jmethodID pickCropped;
+  jmethodID pick_;
+  jmethodID pickCropped_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -56,7 +56,7 @@ void cts_image_picker_pick(const uint8_t *a0, size_t a0_len, uint32_t a1, void *
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.pick, v0, static_cast<jint>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.pick_, v0, static_cast<jint>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -70,7 +70,7 @@ void cts_image_picker_pick_cropped(const uint8_t *a0, size_t a0_len, void *cts_c
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.pickCropped, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.pickCropped_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

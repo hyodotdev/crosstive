@@ -360,6 +360,71 @@
       }
     },
     {
+      "name": "echo_json",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "json"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "json"
+      }
+    },
+    {
+      "name": "echo_optional_json",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "json"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "json"
+        }
+      }
+    },
+    {
+      "name": "echo_document",
+      "kind": "sync",
+      "docs": "Returns `value`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "record",
+            "name": "Document"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Document"
+      }
+    },
+    {
+      "name": "sample_json",
+      "kind": "sync",
+      "docs": "Returns `{\"nan\": NaN, \"list\": [1, \"two\", null]}`, built by the\nimplementation.",
+      "params": [],
+      "returns": {
+        "kind": "json"
+      }
+    },
+    {
       "name": "fail",
       "kind": "sync",
       "docs": "Fails with `NotReady` for `1` and `Rejected` for `2`, and returns any\nother `code`.",
@@ -440,6 +505,34 @@
       "error": "HostError"
     },
     {
+      "name": "note",
+      "kind": "async",
+      "docs": "Keeps `value` before it first waits, then waits a moment.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "take_notes",
+      "kind": "sync",
+      "docs": "Returns the values `note` kept, in the order it kept them, and forgets\nthem.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "u32"
+        }
+      }
+    },
+    {
       "name": "tick",
       "kind": "event",
       "docs": "Emits an increasing count every few milliseconds while a listener is\nsubscribed.",
@@ -492,6 +585,32 @@
       "params": [],
       "returns": {
         "kind": "unit"
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "started_at_launch",
+      "kind": "sync",
+      "docs": "Returns whether the module was created when the app started, before\nJavaScript ran.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "name": "build_id_android",
+      "kind": "sync",
+      "docs": "The ID this build of the app got in the string resource the fixture\nnames in `android.buildIds`.",
+      "params": [],
+      "returns": {
+        "kind": "string"
       },
       "platforms": [
         "android"
@@ -649,6 +768,56 @@
             "kind": "string"
           },
           "docs": "The count as text."
+        },
+        {
+          "name": "detail",
+          "type": {
+            "kind": "json"
+          },
+          "docs": "`{\"count\": count, \"odd\": whether it is odd}`."
+        }
+      ]
+    },
+    {
+      "name": "Document",
+      "docs": "A record that holds JSON values.",
+      "fields": [
+        {
+          "name": "body",
+          "type": {
+            "kind": "json"
+          },
+          "docs": "Any JSON value."
+        },
+        {
+          "name": "note",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "json"
+            }
+          },
+          "docs": "An optional JSON value."
+        },
+        {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "json"
+            }
+          },
+          "docs": "A list of JSON values."
+        },
+        {
+          "name": "named",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "json"
+            }
+          },
+          "docs": "JSON values by name."
         }
       ]
     }

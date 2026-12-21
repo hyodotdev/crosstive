@@ -103,13 +103,21 @@ __ANDROID_RELEASE_SIGNING__            minifyEnabled enableProguardInReleaseBuil
         }
     }
 __ANDROID_SETTINGS__}
-__ANDROID_NATIVE_MERGES__
+__ANDROID_NATIVE_MERGES____ANDROID_BUILD_IDS__
 // Stops a build in Android Studio when this project no longer matches the app.
 def checkNativeProject = tasks.register("checkNativeProject", Exec) {
     workingDir rootProject.projectDir.parentFile
     commandLine "node", "node_modules/crosstive/bin/check-native-project.js", "android", "."
 }
 preBuild.dependsOn(checkNativeProject)
+
+// React Native bundles again only when JavaScript changes; the app also imports JSON.
+tasks.matching { it.name.startsWith("createBundle") && it.name.endsWith("JsAndAssets") }.configureEach {
+    inputs.files(fileTree(rootProject.projectDir.parentFile) {
+        include "**/*.json"
+        exclude "android/**", "ios/**", "tvos/**", "web/**", "**/build/**", "**/node_modules/**"
+    })
+}
 
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin

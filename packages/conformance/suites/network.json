@@ -1,0 +1,287 @@
+{
+  "module": "Network",
+  "cases": [
+    {
+      "name": "state on iOS and tvOS leaves internetReachable unknown",
+      "platforms": ["ios", "tvos"],
+      "steps": [
+        {
+          "call": "state",
+          "returns": {
+            "connected": {
+              "$type": "boolean"
+            },
+            "internetReachable": null,
+            "kind": {
+              "$oneOf": ["none", "wifi", "cellular", "ethernet", "vpn", "other"]
+            },
+            "expensive": {
+              "$type": "boolean"
+            },
+            "constrained": {
+              "$type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "state on Android says whether the system validated the network",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "state",
+          "returns": {
+            "connected": {
+              "$type": "boolean"
+            },
+            "internetReachable": {
+              "$type": "boolean"
+            },
+            "kind": {
+              "$oneOf": ["none", "wifi", "cellular", "ethernet", "vpn", "other"]
+            },
+            "expensive": {
+              "$type": "boolean"
+            },
+            "constrained": {
+              "$type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "state on the web leaves expensive unknown",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "state",
+          "returns": {
+            "connected": {
+              "$type": "boolean"
+            },
+            "internetReachable": null,
+            "kind": {
+              "$oneOf": ["none", "wifi", "cellular", "ethernet", "vpn", "other"]
+            },
+            "expensive": null,
+            "constrained": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "state reports a connected network on a device that is online",
+      "platforms": ["ios", "tvos", "web"],
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "state",
+          "returns": {
+            "connected": true,
+            "internetReachable": null,
+            "kind": {
+              "$oneOf": ["wifi", "cellular", "ethernet", "vpn", "other"]
+            },
+            "expensive": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "boolean"
+                }
+              ]
+            },
+            "constrained": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "state on Android reports a validated network on a device that is online",
+      "platforms": ["android"],
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "state",
+          "returns": {
+            "connected": true,
+            "internetReachable": true,
+            "kind": {
+              "$oneOf": ["wifi", "cellular", "ethernet", "vpn", "other"]
+            },
+            "expensive": {
+              "$type": "boolean"
+            },
+            "constrained": {
+              "$type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "state reports no network in airplane mode",
+      "needs": ["offline"],
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "state",
+          "returns": {
+            "connected": false,
+            "internetReachable": {
+              "$oneOf": [null, false]
+            },
+            "kind": "none",
+            "expensive": false,
+            "constrained": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "onChanged reports a change of the network",
+      "needs": ["network-change"],
+      "steps": [
+        {
+          "event": "changed",
+          "within": 30000,
+          "emits": {
+            "connected": {
+              "$type": "boolean"
+            },
+            "internetReachable": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "boolean"
+                }
+              ]
+            },
+            "kind": {
+              "$oneOf": ["none", "wifi", "cellular", "ethernet", "vpn", "other"]
+            },
+            "expensive": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "boolean"
+                }
+              ]
+            },
+            "constrained": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "ipAddress returns an address or null",
+      "platforms": ["ios", "tvos", "android"],
+      "steps": [
+        {
+          "call": "ipAddress",
+          "returns": {
+            "$oneOf": [
+              null,
+              {
+                "$type": "string"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ipAddress returns the address on a device that is online",
+      "platforms": ["ios", "tvos", "android"],
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "ipAddress",
+          "returns": {
+            "$type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ipAddress returns null in airplane mode",
+      "platforms": ["ios", "android"],
+      "needs": ["offline"],
+      "steps": [
+        {
+          "call": "ipAddress",
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "ipAddress is unavailable on the web",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "ipAddress",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "airplaneModeAndroid says whether airplane mode is on",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "airplaneModeAndroid",
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "airplaneModeAndroid is true in airplane mode",
+      "platforms": ["android"],
+      "needs": ["offline"],
+      "steps": [
+        {
+          "call": "airplaneModeAndroid",
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "airplaneModeAndroid is unavailable outside Android",
+      "platforms": ["ios", "tvos", "web"],
+      "steps": [
+        {
+          "call": "airplaneModeAndroid",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

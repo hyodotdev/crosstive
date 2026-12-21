@@ -43,6 +43,12 @@ VIDEO_DIR="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)/Library/C
 if mkdir -p "$VIDEO_DIR" && make_video "$VIDEO_DIR/conformance-video.mp4"; then
   PROVIDES="$PROVIDES,video,video-compression"
 fi
+# `online`: the simulator uses the Mac's network, which reaches the site the cases load from.
+if curl -fsS -o /dev/null --max-time 5 https://crosstive.hyo.dev/platforms.webp; then
+  PROVIDES="$PROVIDES,online"
+fi
+# `speech-engine`: the simulator's runtime carries voices.
+PROVIDES="$PROVIDES,speech-engine"
 notify() { xcrun simctl spawn "$UDID" notifyutil "$@"; }
 ENROLLMENT="com.apple.BiometricKit.enrollmentChanged"
 ENROLLED_BEFORE="$(notify -g "$ENROLLMENT" | awk '{print $2}')"

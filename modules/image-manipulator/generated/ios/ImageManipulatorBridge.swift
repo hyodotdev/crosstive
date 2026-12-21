@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any ImageManipulatorSpec, Error> { try (ImageManipulatorModule.self as any ImageManipulatorSpec.Type).init() }
+private let instance = Instance<any ImageManipulatorSpec> { try (ImageManipulatorModule.self as any ImageManipulatorSpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_image_manipulator_launch")
+public func cts_image_manipulator_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_image_manipulator_free")
 public func cts_image_manipulator_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,15 +22,15 @@ public func cts_image_manipulator_free(_ data: UnsafeMutablePointer<UInt8>?, _ s
 
 @_cdecl("cts_image_manipulator_javascript_stopped")
 public func cts_image_manipulator_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_image_manipulator_resize")
 public func cts_image_manipulator_resize(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1: UInt32, _ a2: Float, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     let v0 = Abi.string(a0, a0Len)
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(ImageManipulatorError) {
             completion.resolve(try await module.resize(uri: v0, maxWidth: a1, quality: a2))
         } catch {

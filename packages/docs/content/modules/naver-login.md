@@ -71,13 +71,54 @@ After either, the next sign-in on Naver's web page asks for the ID and
 password again, so a different person can sign in. Naver's page would
 otherwise continue as the last account.
 
+## A sign-in button
+
+The whole flow: sign in, send the token to your server, and tell a closed
+screen from a failure.
+
+```tsx
+import { NaverLogin, NaverLoginError } from "@crosstive/naver-login";
+import { Alert, Button } from "react-native";
+
+export function NaverButton() {
+  const signIn = async () => {
+    try {
+      const token = await NaverLogin.signIn();
+      if (!token) return; // the user closed the screen
+      await fetch("https://example.com/auth/naver", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // The server verifies the ID token, or calls Naver with the access token.
+        body: JSON.stringify({
+          idToken: token.idToken,
+          accessToken: token.accessToken,
+        }),
+      });
+    } catch (error) {
+      if (!(error instanceof NaverLoginError)) throw error;
+      if (error.code === "busy") return; // a sign-in is already open
+      Alert.alert("Could not sign in", error.message);
+    }
+  };
+  return <Button title="Continue with Naver" onPress={signIn} />;
+}
+```
+
+The server has one hour to use the access token. Create your own session from
+it there, because Naver gives the app nothing that outlives it.
+
+Call `unlink` when a user deletes their account in your app, right after a
+fresh `signIn` if the hour has passed.
+
 ## Platform notes
 
 - **With the Naver app installed** the sign-in opens there. Without it, iOS
   shows Naver's page in the system's sign-in sheet and Android in a browser
   tab.
 - **A user who leaves the Naver app** without finishing gets `null`, as if they
-  had closed the screen.
+  had closed the screen. From iOS 27 Naver's SDK alone checks whether its app
+  is installed, so leaving this app while Naver's page is open and coming back
+  also gives `null`.
 - **Before the app is reviewed by Naver**, only the accounts listed as members
   in Naver Developers can sign in.
 - **`busy`** means the app is not on screen or a sign-in is already open.

@@ -67,8 +67,8 @@ log, and prints one line per check and one `BENCH` line per timing. It exits
 non-zero when a check fails or the app does not finish within three minutes.
 `check:android` needs `ANDROID_HOME`. `check:ios` and `check:tvos` accept
 `EXAMPLE_BUILD_DIR` to move Xcode's build output; `check:tvos` needs the tvOS
-simulator runtime (`xcodebuild -downloadPlatform tvOS`) and arranges nothing,
-because Apple TV has none of the hardware the arranged cases need. `check:web` bundles the app into `web/`, serves
+simulator runtime (`xcodebuild -downloadPlatform tvOS`) and arranges little,
+because Apple TV has none of the hardware most arranged cases need. `check:web` bundles the app into `web/`, serves
 it, runs the checks in headless Chromium through Playwright, and then checks
 that a value Kv stored survives a reload, that a second tab works, and that a
 photo can be picked, cropped, and resized. With `CROSSTIVE_REPORT_DIR` set, each script
@@ -85,14 +85,28 @@ there.
 Some conformance cases need the device in a certain state. The scripts arrange
 what they can and tell the app at launch:
 
-| Need                      | `check:android`                                   | `check:ios`                                    | `check:web`                                        |
-| ------------------------- | ------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
-| `battery-changes`         | Changes the reported level with `dumpsys battery` | Not possible: the simulator reports no battery | Replaces the Battery Status API with a moving one  |
-| `biometric-match`         | On an emulator with a fingerprint enrolled        | Enrolls a face and matches it (the default)    | Not needed: `authenticate` is iOS and Android only |
-| `biometric-none-enrolled` | When the device has a sensor and nothing enrolled | With `BIOMETRICS=none`                         | Not needed                                         |
-| `microphone`              | Grants `RECORD_AUDIO`                             | Grants the microphone; records the Mac's input | A fake microphone that plays a tone                |
-| `photos`                  | Grants photo access; needs a photo on the device  | Once you allow full access in Gallery          | Not needed: MediaLibrary is iOS and Android only   |
-| `recording-interruption`  | On an emulator: calls it and answers              | Not possible: the simulator receives no call   | Revokes the microphone permission                  |
+| Need                       | `check:android`                                   | `check:ios`                                    | `check:web`                                        |
+| -------------------------- | ------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
+| `battery-changes`          | Changes the reported level with `dumpsys battery` | Not possible: the simulator reports no battery | Replaces the Battery Status API with a moving one  |
+| `biometric-match`          | On an emulator with a fingerprint enrolled        | Enrolls a face and matches it (the default)    | Not needed: `authenticate` is iOS and Android only |
+| `biometric-none-enrolled`  | When the device has a sensor and nothing enrolled | With `BIOMETRICS=none`                         | Not needed                                         |
+| `microphone`               | Grants `RECORD_AUDIO`                             | Grants the microphone; records the Mac's input | A fake microphone that plays a tone                |
+| `photos`                   | Grants photo access; needs a photo on the device  | Once you allow full access in Gallery          | Not needed: MediaLibrary is iOS and Android only   |
+| `recording-interruption`   | On an emulator: calls it and answers              | Not possible: the simulator receives no call   | Revokes the microphone permission                  |
+| `online`                   | When the device reaches crosstive.hyo.dev         | When the Mac reaches crosstive.hyo.dev         | When this machine reaches crosstive.hyo.dev        |
+| `speech-engine`            | When an engine answers the text-to-speech intent  | Always: the simulator's runtime has voices     | Never: a browser reads only after a tap            |
+| `page-without-interaction` | Not needed: a web need                            | Not needed                                     | Always: nothing taps the page during the checks    |
+| `notifications`            | Grants posting; before Android 13 no one is asked | Not possible: only a person can allow it       | Not needed: Notifications is iOS and Android only  |
+| `video`                    | Before Android 13: a clip made with `ffmpeg`      | A clip made with `ffmpeg`                      | Not arranged                                       |
+| `screen-wake-lock`         | Not needed                                        | Not needed                                     | When the browser grants one                        |
+
+`check:tvos` arranges `online`, `speech-engine`, and `video` the way
+`check:ios` does. The app arranges the rest itself on every run: it writes
+the file of `picture`, sets no Firebase keys (`firebase-missing`), sets
+Google's sample AdMob app IDs in `crosstive.json` (`admob-app-id`), and copies
+a text, stops the speech, and shows a notification while the cases of
+`clipboard-change`, `speech-stop`, and `notification-arrival` wait. Every other
+need takes a person or a real account, and its cases are blocked.
 
 A device is in one enrollment state per run, so the two biometric cases never
 pass in the same run. `check:android` reads the state and does not change it.

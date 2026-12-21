@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any LocationSpec, Error> { try (LocationModule.self as any LocationSpec.Type).init() }
+private let instance = Instance<any LocationSpec> { try (LocationModule.self as any LocationSpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_location_launch")
+public func cts_location_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_location_free")
 public func cts_location_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,14 +22,14 @@ public func cts_location_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int)
 
 @_cdecl("cts_location_javascript_stopped")
 public func cts_location_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_location_request_permission")
 public func cts_location_request_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         completion.resolve(await module.requestPermission())
     }
 }
@@ -29,8 +37,8 @@ public func cts_location_request_permission(_ context: UnsafeMutableRawPointer?,
 @_cdecl("cts_location_services_enabled")
 public func cts_location_services_enabled(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         completion.resolve(await module.servicesEnabled())
     }
 }
@@ -38,8 +46,8 @@ public func cts_location_services_enabled(_ context: UnsafeMutableRawPointer?, _
 @_cdecl("cts_location_current")
 public func cts_location_current(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(LocationError) {
             completion.resolve(try await module.current())
         } catch {
@@ -51,8 +59,8 @@ public func cts_location_current(_ context: UnsafeMutableRawPointer?, _ done: Ab
 @_cdecl("cts_location_address")
 public func cts_location_address(_ a0: Double, _ a1: Double, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(LocationError) {
             completion.resolve(try await module.address(latitude: a0, longitude: a1))
         } catch {

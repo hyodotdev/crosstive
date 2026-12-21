@@ -33,6 +33,7 @@
     "cpp",
     "bin/crosstive.js",
     "bin/check-native-project.js",
+    "bin/link-packages-once.js",
     "ios/Sources",
     "android/build.gradle",
     "android/consumer-rules.pro",
@@ -48,9 +49,13 @@
     "@crosstive/cli-win32-x64": "0.0.3"
   },
   "peerDependencies": {
+    "react": ">=19.0.0",
     "react-native": ">=0.88.0"
   },
   "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
     "react-native": {
       "optional": true
     }

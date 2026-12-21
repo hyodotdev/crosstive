@@ -103,8 +103,9 @@ extension VideoThumbnailsError: Wire {
 ///
 /// Implement this protocol in a class named `VideoThumbnailsModule`.
 public protocol VideoThumbnailsSpec: AnyObject {
-    /// Runs the first time JavaScript uses the module. An error thrown here
-    /// reaches JavaScript from every member.
+    /// Runs the first time JavaScript uses the module, or when the app starts
+    /// for a module that sets `startsAtLaunch`. An error thrown here reaches
+    /// JavaScript from every member.
     init() throws
 
     /// Saves a key frame near a time as a JPEG in the cache directory.

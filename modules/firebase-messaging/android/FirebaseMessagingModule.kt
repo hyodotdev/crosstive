@@ -1,0 +1,87 @@
+package io.github.hyodotdev.crosstive.firebasemessaging
+
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.tasks.Task
+import com.google.firebase.FirebaseApp
+import com.google.firebase.messaging.FirebaseMessaging
+import io.github.hyodotdev.crosstive.Crosstive
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** The Kotlin implementation of the FirebaseMessaging module. */
+class FirebaseMessagingModule : FirebaseMessagingSpec {
+    private val context get() = Crosstive.applicationContext
+
+    override suspend fun register(): String {
+        val messaging = messaging()
+        // Firebase hands the ID only to the service, which may run before the task completes.
+        return coroutineScope {
+            val reported = async(start = CoroutineStart.UNDISPATCHED) { Received.registrations.first() }
+            messaging.register().answer()
+            withTimeoutOrNull(REPORT_TIMEOUT_MS) { reported.await() }?.installationId
+                ?: throw FirebaseMessagingError.Unavailable("Firebase did not report the installation ID.")
+        }
+    }
+
+    override suspend fun unregister() {
+        messaging().unregister().answer()
+    }
+
+    // Firebase registers the app before it changes a topic.
+    override suspend fun subscribe(topic: String) {
+        messaging().subscribeToTopic(topic).answer()
+    }
+
+    override suspend fun unsubscribe(topic: String) {
+        messaging().unsubscribeFromTopic(topic).answer()
+    }
+
+    override fun registered(): Flow<FirebaseRegistration> = Received.registrations
+
+    override fun message(): Flow<RemoteMessage> = Received.messages
+
+    /** Firebase reads its app from the `android.values` the app sets, before any module runs. */
+    private fun messaging(): FirebaseMessaging {
+        val options = FirebaseApp.getApps(context).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+            ?.options ?: throw FirebaseMessagingError.NotConfigured()
+        // Firebase accepts blank values until it calls its server.
+        if (listOf<String?>(options.apiKey, options.projectId).any { it.isNullOrBlank() }) {
+            throw FirebaseMessagingError.NotConfigured()
+        }
+        val services = GoogleApiAvailability.getInstance()
+        val status = services.isGooglePlayServicesAvailable(context)
+        if (status != ConnectionResult.SUCCESS) {
+            throw FirebaseMessagingError.Unavailable(services.getErrorString(status))
+        }
+        return FirebaseMessaging.getInstance()
+    }
+
+    private suspend fun <T> Task<T>.answer(): T = suspendCancellableCoroutine { continuation ->
+        addOnCompleteListener { task ->
+            val error = task.exception
+            when {
+                error != null -> continuation.resumeWithException(
+                    FirebaseMessagingError.Failed(error.message ?: error.toString())
+                )
+
+                task.isCanceled -> continuation.resumeWithException(
+                    FirebaseMessagingError.Failed("Firebase cancelled the request.")
+                )
+
+                else -> continuation.resume(task.result)
+            }
+        }
+    }
+
+    private companion object {
+        const val REPORT_TIMEOUT_MS = 30_000L
+    }
+}

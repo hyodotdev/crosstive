@@ -1,0 +1,573 @@
+package io.github.hyodotdev.crosstive.videoplayer
+
+import android.app.Activity
+import android.app.Dialog
+import android.app.PictureInPictureParams
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.Rect
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Rational
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import androidx.annotation.OptIn
+import androidx.annotation.RequiresApi
+import androidx.core.app.OnPictureInPictureModeChangedProvider
+import androidx.core.app.PictureInPictureModeChangedInfo
+import androidx.core.util.Consumer
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.common.audio.AudioFocusRequestCompat
+import androidx.media3.common.audio.AudioManagerCompat
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.facebook.react.bridge.ReactContext
+import io.github.hyodotdev.crosstive.Crosstive
+import java.io.File
+import java.lang.ref.WeakReference
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * A video played by Media3's `ExoPlayer` in its `PlayerView`. The player exists while the view is
+ * in a window: leaving it releases the decoder, and coming back loads the video again where it was.
+ */
+@OptIn(UnstableApi::class)
+class Video(context: Context) :
+    FrameLayout(context),
+    VideoSpec,
+    Player.Listener,
+    DefaultLifecycleObserver {
+    override var events = VideoEvents()
+
+    private val playerView = PlayerView(context).apply {
+        useController = false
+        setShutterBackgroundColor(Color.BLACK)
+        setFullscreenButtonClickListener { full -> if (full) enterFullscreen() else exitFullscreen() }
+    }
+    private val poster = ImageView(context).apply { visibility = GONE }
+    private val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+    private val main = Handler(Looper.getMainLooper())
+    private val ticker = object : Runnable {
+        override fun run() = tick()
+    }
+    private val pipListener = Consumer<PictureInPictureModeChangedInfo> {
+        pictureInPictureChanged(it.isInPictureInPictureMode)
+    }
+
+    private var props: VideoProps? = null
+    private var player: ExoPlayer? = null
+
+    /** Where to start when the player is made again after the view came back to a window. */
+    private var resumeAtMs: Long? = null
+
+    /** The current source reached `STATE_READY` once. */
+    private var ready = false
+    private var loadSent = false
+
+    /** A `seek` that came before the video could play. */
+    private var pendingSeek: Double? = null
+    private var seeks = 0
+    private var state = VideoState.IDLE
+    private var audio: Pair<VideoAudioMix, Boolean>? = null
+    private var duck: AudioFocusRequestCompat? = null
+    private var host: Activity? = null
+    private var pausedForStop = false
+    private var fullscreen: Dialog? = null
+    private var pipRequested = false
+    private var pipActive = false
+    private var posterJob: Job? = null
+    private var firstFrame = false
+    private var tickMs = 0L
+    private var autoPipSent: Boolean? = null
+
+    /** Where events go: nowhere once the view left its window, for a while or for good. */
+    private val emit: VideoEvents?
+        get() = events.takeIf { isAttachedToWindow }
+
+    init {
+        setBackgroundColor(Color.BLACK)
+        playerView.overlayFrameLayout?.addView(poster, LayoutParams(MATCH, MATCH))
+        addView(playerView, LayoutParams(MATCH, MATCH))
+    }
+
+    // Props
+
+    override fun update(props: VideoProps) {
+        val old = this.props
+        this.props = props
+        if (player == null) return
+        apply(old, props)
+    }
+
+    private fun apply(old: VideoProps?, props: VideoProps) {
+        val player = player ?: return
+        if (old == null || old.source != props.source || old.headers != props.headers ||
+            old.kind != props.kind
+        ) {
+            load(props)
+        }
+        if (old == null || old.poster != props.poster) showPoster(props.poster)
+        player.volume = if (props.muted == true) 0f else (props.volume ?: 1.0).coerceIn(0.0, 1.0).toFloat()
+        props.rate?.takeIf { it > 0 }?.let { player.setPlaybackSpeed(it.toFloat()) }
+        player.repeatMode = if (props.repeat == true) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        player.setWakeMode(if (props.playsInBackground == true) C.WAKE_MODE_NETWORK else C.WAKE_MODE_NONE)
+        // A pause the user made with the controls stays until `paused` itself changes.
+        if (old == null || old.paused != props.paused) player.playWhenReady = props.paused != true
+        applyControls()
+        applyFit(props.contentFit ?: VideoFit.CONTAIN)
+        applyAudio()
+        refresh()
+    }
+
+    private fun load(props: VideoProps) {
+        val player = player ?: return
+        ready = false
+        loadSent = false
+        firstFrame = false
+        seeks = 0
+        pendingSeek = null
+        http.setDefaultRequestProperties(props.headers.orEmpty())
+        val source = props.source
+        if (source == null) {
+            player.clearMediaItems()
+            return
+        }
+        showPosterIfDue()
+        val start = resumeAtMs ?: props.startAt?.let { (it * 1000).toLong().coerceAtLeast(0) } ?: 0
+        resumeAtMs = null
+        val item = MediaItem.Builder().setUri(Uri.parse(source))
+        // Without a kind, Media3 tells the format from the URL and the content.
+        when (props.kind) {
+            VideoKind.HLS -> item.setMimeType(MimeTypes.APPLICATION_M3U8)
+            VideoKind.DASH -> item.setMimeType(MimeTypes.APPLICATION_MPD)
+            VideoKind.FILE, null -> Unit
+        }
+        player.setMediaItem(item.build(), start)
+        player.prepare()
+    }
+
+    private fun applyControls() {
+        val shown = fullscreen != null || (props?.controls == true && !pipActive)
+        playerView.useController = shown
+        if (!shown) playerView.hideController()
+    }
+
+    private fun applyFit(fit: VideoFit) {
+        playerView.resizeMode = when (fit) {
+            VideoFit.CONTAIN -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+            VideoFit.COVER -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            VideoFit.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+        }
+        poster.scaleType = when (fit) {
+            VideoFit.CONTAIN -> ImageView.ScaleType.FIT_CENTER
+            VideoFit.COVER -> ImageView.ScaleType.CENTER_CROP
+            VideoFit.FILL -> ImageView.ScaleType.FIT_XY
+        }
+    }
+
+    /**
+     * `solo` lets ExoPlayer take audio focus, `mix` takes none, and `duck` asks for focus that
+     * lets other apps go on quieter. A muted video takes no focus.
+     */
+    private fun applyAudio() {
+        val player = player ?: return
+        val props = props ?: return
+        val next = (props.audioMix ?: VideoAudioMix.SOLO) to (props.muted == true)
+        if (next != audio) {
+            audio = next
+            player.setAudioAttributes(ATTRIBUTES, next.first == VideoAudioMix.SOLO && !next.second)
+        }
+        val ducking = next.first == VideoAudioMix.DUCK && !next.second && player.isPlaying
+        val manager = AudioManagerCompat.getAudioManager(context)
+        if (ducking && duck == null) {
+            duck = AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(ATTRIBUTES)
+                .setOnAudioFocusChangeListener {}
+                .build()
+                .also { AudioManagerCompat.requestAudioFocus(manager, it) }
+        } else if (!ducking) {
+            dropDuck()
+        }
+    }
+
+    private fun dropDuck() {
+        val request = duck ?: return
+        duck = null
+        AudioManagerCompat.abandonAudioFocusRequest(AudioManagerCompat.getAudioManager(context), request)
+    }
+
+    // Commands
+
+    override fun seek(seconds: Double) {
+        val player = player
+        if (player == null || !ready) {
+            pendingSeek = seconds
+            return
+        }
+        seeks++
+        player.seekTo((seconds * 1000).toLong().coerceAtLeast(0))
+    }
+
+    override fun enterFullscreen() {
+        val activity = activity ?: return
+        if (fullscreen != null || activity.isFinishing) return
+        val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        removeView(playerView)
+        dialog.setContentView(playerView, LayoutParams(MATCH, MATCH))
+        dialog.window?.let { window ->
+            WindowCompat.enableEdgeToEdge(window)
+            WindowCompat.getInsetsController(window, window.decorView).apply {
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        // Back and `exitFullscreen` both dismiss it.
+        dialog.setOnDismissListener { leaveFullscreen(dialog) }
+        fullscreen = dialog
+        applyControls()
+        playerView.setFullscreenButtonState(true)
+        dialog.show()
+        emit?.fullscreenChanged(VideoFullscreen(true))
+    }
+
+    override fun exitFullscreen() {
+        fullscreen?.dismiss()
+    }
+
+    private fun leaveFullscreen(dialog: Dialog) {
+        if (fullscreen !== dialog) return
+        fullscreen = null
+        (playerView.parent as? ViewGroup)?.removeView(playerView)
+        addView(playerView, 0, LayoutParams(MATCH, MATCH))
+        playerView.setFullscreenButtonState(false)
+        applyControls()
+        emit?.fullscreenChanged(VideoFullscreen(false))
+    }
+
+    override fun enterPictureInPicture() {
+        if (props?.pictureInPicture != true || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val activity = activity ?: return
+        if (!activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
+        pipRequested = true
+        // Fails when the app's activity does not declare `supportsPictureInPicture`.
+        val params = pipParams(false)
+        pipRequested = runCatching { activity.enterPictureInPictureMode(params) }.getOrDefault(false)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun pipParams(auto: Boolean): PictureInPictureParams {
+        val size = player?.videoSize ?: VideoSize.UNKNOWN
+        val known = size.width > 0 && size.height > 0
+        val ratio = if (known) size.width * size.pixelWidthHeightRatio / size.height else 16f / 9
+        val clamped = ratio.coerceIn(1 / 2.39f, 2.39f)
+        val hint = Rect().also { playerView.getGlobalVisibleRect(it) }
+        return PictureInPictureParams.Builder()
+            .setAspectRatio(Rational((clamped * 10000).toInt(), 10000))
+            .setSourceRectHint(hint)
+            .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAutoEnterEnabled(auto) }
+            .build()
+    }
+
+    /** From Android 12 the system starts Picture in Picture itself when the user leaves the app while this plays. */
+    private fun updateAutoPip() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val activity = host ?: return
+        val wanted = props?.pictureInPicture == true && player?.isPlaying == true
+        if (wanted == autoPipSent) return
+        autoPipSent = wanted
+        val owner = autoPip?.get()
+        if (wanted) {
+            autoPip = WeakReference(this)
+        } else if (owner === this) {
+            autoPip = null
+        } else {
+            return
+        }
+        runCatching { activity.setPictureInPictureParams(pipParams(wanted)) }
+    }
+
+    private fun pictureInPictureChanged(inPip: Boolean) {
+        if (inPip && !pipActive && (pipRequested || autoPip?.get() === this)) {
+            val root = host?.findViewById<ViewGroup>(android.R.id.content) ?: return
+            pipActive = true
+            fullscreen?.dismiss()
+            removeView(playerView)
+            root.addView(playerView, LayoutParams(MATCH, MATCH))
+            applyControls()
+            emit?.pictureInPictureChanged(VideoPictureInPicture(true))
+        } else if (!inPip && pipActive) {
+            pipActive = false
+            pipRequested = false
+            (playerView.parent as? ViewGroup)?.removeView(playerView)
+            addView(playerView, 0, LayoutParams(MATCH, MATCH))
+            applyControls()
+            emit?.pictureInPictureChanged(VideoPictureInPicture(false))
+            // The view left its screen while the small window showed.
+            if (!isAttachedToWindow) leaveWindow()
+        }
+    }
+
+    // Player events
+
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        val player = player ?: return
+        if (playbackState == Player.STATE_READY && !ready) {
+            ready = true
+            pendingSeek?.let {
+                pendingSeek = null
+                seek(it)
+            }
+        }
+        if (playbackState == Player.STATE_ENDED) {
+            emit?.ended(VideoPosition(player.currentPosition / 1000.0))
+        }
+        sendLoad()
+        refresh()
+    }
+
+    override fun onIsPlayingChanged(isPlaying: Boolean) = refresh()
+
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = refresh()
+
+    override fun onVideoSizeChanged(videoSize: VideoSize) {
+        sendLoad()
+        autoPipSent = null
+        updateAutoPip()
+    }
+
+    override fun onRenderedFirstFrame() {
+        firstFrame = true
+        showPosterIfDue()
+    }
+
+    override fun onPositionDiscontinuity(
+        oldPosition: Player.PositionInfo,
+        newPosition: Player.PositionInfo,
+        reason: Int
+    ) {
+        if (reason != Player.DISCONTINUITY_REASON_SEEK || seeks == 0) return
+        // Only the last of several quick seeks reports.
+        if (--seeks == 0) emit?.seeked(VideoPosition(newPosition.positionMs / 1000.0))
+    }
+
+    override fun onPlayerError(error: PlaybackException) {
+        emit?.failed(VideoFailure(error.message ?: error.errorCodeName))
+        refresh()
+    }
+
+    /** Sends `loaded` once the video is ready and its size is known, or it has no picture. */
+    private fun sendLoad() {
+        val player = player ?: return
+        if (loadSent || !ready) return
+        val size = player.videoSize
+        val sized = size.width > 0 && size.height > 0
+        if (!sized && player.currentTracks.isTypeSupported(C.TRACK_TYPE_VIDEO)) return
+        loadSent = true
+        val live = player.isCurrentMediaItemLive
+        emit?.loaded(
+            VideoLoad(
+                duration = if (live) 0.0 else seconds(player.duration),
+                width = if (sized) (size.width * size.pixelWidthHeightRatio).toInt().toUInt() else 0u,
+                height = if (sized) size.height.toUInt() else 0u,
+                live = live
+            )
+        )
+    }
+
+    /** Follows what the player does: the state, the ticker, the screen, focus and Picture in Picture. */
+    private fun refresh() {
+        val player = player
+        val next = when {
+            player == null || player.mediaItemCount == 0 -> VideoState.IDLE
+            player.playbackState == Player.STATE_IDLE -> VideoState.IDLE
+            player.playbackState == Player.STATE_ENDED -> VideoState.ENDED
+            !ready -> VideoState.IDLE
+            player.isPlaying -> VideoState.PLAYING
+            player.playbackState == Player.STATE_BUFFERING && player.playWhenReady -> VideoState.BUFFERING
+            else -> VideoState.PAUSED
+        }
+        if (next != state) {
+            state = next
+            emit?.stateChanged(VideoStateChange(next))
+        }
+        val playing = player?.isPlaying == true
+        playerView.keepScreenOn = playing && props?.keepsAwake != false
+        val interval = if (playing) (props?.progressIntervalMs ?: 250u).toLong() else 0L
+        if (interval != tickMs) {
+            main.removeCallbacks(ticker)
+            tickMs = interval
+            if (interval > 0) main.postDelayed(ticker, interval)
+        }
+        applyAudio()
+        updateAutoPip()
+    }
+
+    private fun tick() {
+        val player = player ?: return
+        if (!player.isPlaying || tickMs == 0L) return
+        val live = player.isCurrentMediaItemLive
+        emit?.progressed(
+            VideoProgress(
+                position = player.currentPosition / 1000.0,
+                buffered = player.bufferedPosition / 1000.0,
+                duration = if (live) 0.0 else seconds(player.duration)
+            )
+        )
+        main.postDelayed(ticker, tickMs)
+    }
+
+    // Poster
+
+    private fun showPoster(uri: String?) {
+        posterJob?.cancel()
+        poster.setImageDrawable(null)
+        poster.visibility = GONE
+        if (uri == null) return
+        posterJob = Crosstive.scope.launch {
+            val bitmap = runCatching { decode(uri) }.getOrNull() ?: return@launch
+            withContext(Dispatchers.Main) {
+                if (props?.poster != uri) return@withContext
+                poster.setImageBitmap(bitmap)
+                showPosterIfDue()
+            }
+        }
+    }
+
+    private fun showPosterIfDue() {
+        poster.visibility = if (poster.drawable != null && !firstFrame) VISIBLE else GONE
+    }
+
+    /** Reads a picture from a `file://` or `https://` URI, scaled down to at most [POSTER_SIZE] pixels. */
+    private fun decode(uri: String): Bitmap? {
+        val parsed = Uri.parse(uri)
+        val bytes = if (parsed.scheme == "file") {
+            File(parsed.path ?: return null).readBytes()
+        } else {
+            URL(uri).openStream().use { it.readBytes() }
+        }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= POSTER_SIZE) sample *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    }
+
+    // Window and activity
+
+    private val activity: Activity?
+        get() = (context as? ReactContext)?.currentActivity ?: Crosstive.currentActivity
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (host == null) {
+            val activity = activity
+            host = activity
+            (activity as? LifecycleOwner)?.lifecycle?.addObserver(this)
+            (activity as? OnPictureInPictureModeChangedProvider)
+                ?.addOnPictureInPictureModeChangedListener(pipListener)
+        }
+        if (player != null) return
+        val dataSource = DefaultDataSource.Factory(context, http)
+        player = ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource))
+            // Unplugged headphones pause the video, as AVPlayer does.
+            .setHandleAudioBecomingNoisy(true)
+            .build()
+            .also {
+                it.addListener(this)
+                playerView.player = it
+            }
+        audio = null
+        props?.let { apply(null, it) }
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        // Picture in Picture shows the player outside this view, which may leave its screen.
+        if (!pipActive) leaveWindow()
+    }
+
+    private fun leaveWindow() {
+        fullscreen?.dismiss()
+        (host as? LifecycleOwner)?.lifecycle?.removeObserver(this)
+        (host as? OnPictureInPictureModeChangedProvider)
+            ?.removeOnPictureInPictureModeChangedListener(pipListener)
+        release()
+        host = null
+    }
+
+    override fun onStop(owner: LifecycleOwner) {
+        val player = player ?: return
+        if (props?.playsInBackground == true || pipActive || !player.playWhenReady) return
+        pausedForStop = true
+        player.playWhenReady = false
+    }
+
+    override fun onStart(owner: LifecycleOwner) {
+        if (!pausedForStop) return
+        pausedForStop = false
+        if (props?.paused != true) player?.playWhenReady = true
+    }
+
+    /** Frees the player. Nothing it did is reported after this. */
+    private fun release() {
+        val player = player ?: return
+        resumeAtMs = if (player.mediaItemCount > 0) player.currentPosition else null
+        main.removeCallbacks(ticker)
+        tickMs = 0
+        autoPipSent = null
+        posterJob?.cancel()
+        if (autoPip?.get() === this) autoPip = null
+        player.removeListener(this)
+        playerView.player = null
+        player.release()
+        this.player = null
+        dropDuck()
+        playerView.keepScreenOn = false
+        ready = false
+        loadSent = false
+        if (state != VideoState.IDLE) state = VideoState.IDLE
+    }
+
+    private companion object {
+        const val MATCH = LayoutParams.MATCH_PARENT
+        const val POSTER_SIZE = 2048
+
+        val ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build()
+
+        /** The video that asked the system to start Picture in Picture when the user leaves the app. */
+        var autoPip: WeakReference<Video>? = null
+
+        fun seconds(ms: Long) = if (ms == C.TIME_UNSET) 0.0 else ms / 1000.0
+    }
+}

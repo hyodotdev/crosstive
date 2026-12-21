@@ -10,9 +10,8 @@ final class GoogleSignInModule: GoogleSignInSpec {
         let exchange = CodeExchange(client: client, audience: Self.setting("GIDServerClientID"))
         do {
             guard let window = await WebSignIn.window() else { throw GoogleSignInError.busy }
-            let returned = try await WebSignIn().open(
-                exchange.authorizationURL(nonce: options.nonce), returningTo: exchange.scheme,
-                in: window)
+            let returned = try await WebSignIn(window: window).open(
+                exchange.authorizationURL(nonce: options.nonce), returningTo: exchange.scheme)
             guard let code = try exchange.code(in: returned) else { return nil }
             return try await exchange.user(for: code)
         } catch ASWebAuthenticationSessionError.canceledLogin {
@@ -151,7 +150,8 @@ private final class WebSignIn: NSObject, ASWebAuthenticationPresentationContextP
     /// The sheet that is open. The session holds its context provider weakly.
     private static var current: WebSignIn?
 
-    private var window: UIWindow?
+    /// The window the sheet opens over. `signIn` fails with `busy` before this when there is none.
+    private let window: UIWindow
     private var session: ASWebAuthenticationSession?
     private var continuation: CheckedContinuation<URL, any Error>?
 
@@ -161,12 +161,15 @@ private final class WebSignIn: NSObject, ASWebAuthenticationPresentationContextP
             .first { $0.activationState == .foregroundActive }?.keyWindow
     }
 
+    init(window: UIWindow) {
+        self.window = window
+    }
+
     /// Returns the URL the page went to when it left for the app's `scheme`.
-    func open(_ url: URL, returningTo scheme: String, in window: UIWindow) async throws -> URL {
+    func open(_ url: URL, returningTo scheme: String) async throws -> URL {
         guard Self.current == nil else { throw GoogleSignInError.busy }
         Self.current = self
         defer { Self.current = nil }
-        self.window = window
         return try await withCheckedThrowingContinuation { continuation in
             self.continuation = continuation
             let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) {
@@ -186,7 +189,7 @@ private final class WebSignIn: NSObject, ASWebAuthenticationPresentationContextP
     }
 
     func presentationAnchor(for _: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        window ?? ASPresentationAnchor()
+        window
     }
 
     private func finish(_ result: Result<URL, any Error>) {

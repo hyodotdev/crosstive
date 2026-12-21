@@ -15,9 +15,10 @@ This file holds what is specific to Audio.
   must expect a file the system removed to fail with `cannot-load`.
 - **An interruption ends the recording but keeps it** until `stopRecording`
   returns it, so `startRecording` is `busy` in between. It is detected by the
-  `AVAudioSession` interruption and the recorder that stopped (iOS), the
-  recorder's error listener and `isClientSilenced` from Android 10 (Android),
-  and the track's `ended` and `mute` (web). Each emits once.
+  `AVAudioSession` interruption (from iOS 27, the session deactivated by the
+  system) and the recorder that stopped (iOS), the recorder's error listener
+  and `isClientSilenced` from Android 10 (Android), and the track's `ended`
+  and `mute` (web). Each emits once.
 - **A sound that failed stays loaded and fails** in `play` and `seek`, so every
   platform behaves the same; `AVPlayer` alone would play on in silence.
 - **A reload** calls `javaScriptStopped`, which discards the recording and

@@ -164,6 +164,39 @@ Host.echoColor(value: Color): Color
 
 Returns `value`.
 
+#### `echoJson`
+
+```ts
+Host.echoJson(value: Json): Json
+```
+
+Returns `value`.
+
+#### `echoOptionalJson`
+
+```ts
+Host.echoOptionalJson(value: Json | null): Json | null
+```
+
+Returns `value`.
+
+#### `echoDocument`
+
+```ts
+Host.echoDocument(value: Document): Document
+```
+
+Returns `value`.
+
+#### `sampleJson`
+
+```ts
+Host.sampleJson(): Json
+```
+
+Returns `{"nan": NaN, "list": [1, "two", null]}`, built by the
+implementation.
+
 #### `fail`
 
 ```ts
@@ -200,6 +233,23 @@ Host.failLater(code: number): Promise<number>
 Behaves like `fail`, from another thread.
 
 Throws [`HostError`](#hosterror).
+
+#### `note`
+
+```ts
+Host.note(value: number): Promise<void>
+```
+
+Keeps `value` before it first waits, then waits a moment.
+
+#### `takeNotes`
+
+```ts
+Host.takeNotes(): number[]
+```
+
+Returns the values `note` kept, in the order it kept them, and forgets
+them.
 
 #### `bundleIdIOS`
 
@@ -241,6 +291,28 @@ Host.crashAndroid(): void
 Throws an exception the spec does not describe.
 
 Available on Android only. On other platforms it does nothing.
+
+#### `startedAtLaunch`
+
+```ts
+Host.startedAtLaunch(): boolean | null
+```
+
+Returns whether the module was created when the app started, before
+JavaScript ran.
+
+Available on Android, iOS, and tvOS only. On other platforms it returns `null`.
+
+#### `buildIdAndroid`
+
+```ts
+Host.buildIdAndroid(): string | null
+```
+
+The ID this build of the app got in the string resource the fixture
+names in `android.buildIds`.
+
+Available on Android only. On other platforms it returns `null`.
 
 #### `hasCamera`
 
@@ -299,6 +371,18 @@ Payload of the `tick` event.
 | --- | --- | --- |
 | `count` | `number` | Number of ticks since the first listener subscribed, starting at 1. |
 | `label` | `string` | The count as text. |
+| `detail` | `Json` | `{"count": count, "odd": whether it is odd}`. |
+
+#### `Document`
+
+A record that holds JSON values.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `body` | `Json` | Any JSON value. |
+| `note` | `Json \| null` | An optional JSON value. |
+| `items` | `Json[]` | A list of JSON values. |
+| `named` | `Record<string, Json>` | JSON values by name. |
 
 #### `Shape`
 

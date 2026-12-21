@@ -11,6 +11,7 @@ pub mod names;
 pub mod native;
 pub mod parse;
 pub mod platform;
+pub mod views;
 pub mod workspace;
 
 use crosstive_ir::Module;

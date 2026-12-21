@@ -1,0 +1,253 @@
+{
+  "module": "DocumentPicker",
+  "cases": [
+    {
+      "name": "pick rejects what is not a MIME type before the browser opens",
+      "platforms": ["android", "ios", "web"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "types": ["pdf"]
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "pick",
+          "args": [
+            {
+              "types": ["image/*", "text/plain; charset=utf-8"]
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "pick",
+          "args": [
+            {
+              "types": ["crosstive/*"]
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "pick",
+          "args": [
+            {
+              "types": [""]
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "save rejects what is not a file:// URI",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "save",
+          "args": ["https://example.com/report.pdf", {}],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "save",
+          "args": ["file:///crosstive-missing/report.pdf", {}],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "save is unavailable on the web",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "save",
+          "args": ["blob:https://example.com/report", {}],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pick needs a tap on the web",
+      "platforms": ["web"],
+      "needs": ["page-without-interaction"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [{}],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pick returns a copy of the chosen PDF",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["document-picked"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "types": ["application/pdf"]
+            }
+          ],
+          "returns": [
+            {
+              "uri": {
+                "$type": "string"
+              },
+              "name": {
+                "$type": "string"
+              },
+              "size": {
+                "$type": "number"
+              },
+              "mimeType": "application/pdf",
+              "modifiedAt": {
+                "$oneOf": [
+                  {
+                    "$type": "number"
+                  },
+                  null
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pick without a copy returns the system's URI",
+      "platforms": ["ios", "android"],
+      "needs": ["document-picked"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "types": ["application/pdf"],
+              "copy": false
+            }
+          ],
+          "returns": [
+            {
+              "uri": {
+                "$type": "string"
+              },
+              "name": {
+                "$type": "string"
+              },
+              "size": {
+                "$oneOf": [
+                  {
+                    "$type": "number"
+                  },
+                  null
+                ]
+              },
+              "mimeType": "application/pdf",
+              "modifiedAt": {
+                "$oneOf": [
+                  {
+                    "$type": "number"
+                  },
+                  null
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pick returns nothing when the browser is closed",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["document-cancelled"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "multiple": true
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "save returns true when the file is saved",
+      "platforms": ["ios", "android"],
+      "needs": ["document-file", "document-saved"],
+      "steps": [
+        {
+          "call": "save",
+          "args": [
+            {
+              "$saved": "document"
+            },
+            {
+              "name": "Crosstive report",
+              "mimeType": "application/pdf"
+            }
+          ],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "save returns false when the browser is closed",
+      "platforms": ["ios", "android"],
+      "needs": ["document-file", "document-cancelled"],
+      "steps": [
+        {
+          "call": "save",
+          "args": [
+            {
+              "$saved": "document"
+            },
+            {}
+          ],
+          "returns": false
+        }
+      ]
+    }
+  ]
+}

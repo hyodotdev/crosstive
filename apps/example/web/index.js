@@ -7,32 +7,52 @@ import { start } from "crosstive/src/web";
 import AppleAuthentication from "@crosstive/apple-authentication/generated/web/AppleAuthentication";
 import Application from "@crosstive/application/generated/web/Application";
 import Audio from "@crosstive/audio/generated/web/Audio";
+import Brightness from "@crosstive/brightness/generated/web/Brightness";
+import Clipboard from "@crosstive/clipboard/generated/web/Clipboard";
 import Crypto from "@crosstive/crypto/generated/web/Crypto";
+import DatePicker from "@crosstive/date-picker/generated/web/DatePicker";
 import Device from "@crosstive/device/generated/web/Device";
+import DocumentPicker from "@crosstive/document-picker/generated/web/DocumentPicker";
 import FileSystem from "@crosstive/file-system/generated/web/FileSystem";
+import FirebaseAnalytics from "@crosstive/firebase-analytics/generated/web/FirebaseAnalytics";
+import FirebaseCrashlytics from "@crosstive/firebase-crashlytics/generated/web/FirebaseCrashlytics";
+import FirebaseMessaging from "@crosstive/firebase-messaging/generated/web/FirebaseMessaging";
 import Echo from "@crosstive/fixture-echo/generated/web/Echo";
 import Host from "@crosstive/fixture-host/generated/web/Host";
+import Swatches from "@crosstive/fixture-swatch/generated/web/Swatches";
+import GoogleMobileAds from "@crosstive/google-mobile-ads/generated/web/GoogleMobileAds";
 import GoogleSignIn from "@crosstive/google-sign-in/generated/web/GoogleSignIn";
 import Haptics from "@crosstive/haptics/generated/web/Haptics";
+import Images from "@crosstive/image/generated/web/Images";
 import ImageManipulator from "@crosstive/image-manipulator/generated/web/ImageManipulator";
 import ImagePicker from "@crosstive/image-picker/generated/web/ImagePicker";
 import InAppUpdates from "@crosstive/in-app-updates/generated/web/InAppUpdates";
 import KakaoLogin from "@crosstive/kakao-login/generated/web/KakaoLogin";
+import KeepAwake from "@crosstive/keep-awake/generated/web/KeepAwake";
 import Kv from "@crosstive/kv/generated/web/Kv";
 import Localization from "@crosstive/localization/generated/web/Localization";
 import Location from "@crosstive/location/generated/web/Location";
 import MediaLibrary from "@crosstive/media-library/generated/web/MediaLibrary";
 import NaverLogin from "@crosstive/naver-login/generated/web/NaverLogin";
+import Network from "@crosstive/network/generated/web/Network";
+import Notifications from "@crosstive/notifications/generated/web/Notifications";
+import ScreenCapture from "@crosstive/screen-capture/generated/web/ScreenCapture";
+import ScreenOrientation from "@crosstive/screen-orientation/generated/web/ScreenOrientation";
 import SecureStore from "@crosstive/secure-store/generated/web/SecureStore";
+import Sharing from "@crosstive/sharing/generated/web/Sharing";
+import Speech from "@crosstive/speech/generated/web/Speech";
+import StoreReview from "@crosstive/store-review/generated/web/StoreReview";
 import SystemUi from "@crosstive/system-ui/generated/web/SystemUi";
 import TrackingTransparency from "@crosstive/tracking-transparency/generated/web/TrackingTransparency";
+import VideoPlayer from "@crosstive/video/generated/web/VideoPlayer";
 import VideoCompressor from "@crosstive/video-compressor/generated/web/VideoCompressor";
 import VideoThumbnails from "@crosstive/video-thumbnails/generated/web/VideoThumbnails";
+import WebBrowser from "@crosstive/web-browser/generated/web/WebBrowser";
 ;
 start({
   storage: "CrosstiveExample",
   application: { id: "io.github.hyodotdev.crosstive.example", version: "1.0.0", build: "1" },
-  modules: [AppleAuthentication, Application, Audio, Crypto, Device, FileSystem, Echo, Host, GoogleSignIn, Haptics, ImageManipulator, ImagePicker, InAppUpdates, KakaoLogin, Kv, Localization, Location, MediaLibrary, NaverLogin, SecureStore, SystemUi, TrackingTransparency, VideoCompressor, VideoThumbnails],
+  modules: [AppleAuthentication, Application, Audio, Brightness, Clipboard, Crypto, DatePicker, Device, DocumentPicker, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, KakaoLogin, KeepAwake, Kv, Localization, Location, MediaLibrary, NaverLogin, Network, Notifications, ScreenCapture, ScreenOrientation, SecureStore, Sharing, Speech, StoreReview, SystemUi, TrackingTransparency, VideoPlayer, VideoCompressor, VideoThumbnails, WebBrowser],
   wasmUrl(asset) {
     const { httpServerLocation, name, type } = getAssetByID(asset);
     return `${httpServerLocation}/${name}.${type}`;

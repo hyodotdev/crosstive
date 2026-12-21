@@ -1,0 +1,55 @@
+{
+  "name": "@crosstive/screen-orientation",
+  "version": "0.0.3",
+  "description": "Reads which way the screen is turned, locks it to portrait or landscape, and reports each turn on iOS, Android, and the web.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/screen-orientation",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/screen-orientation"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "screen-orientation",
+    "orientation",
+    "rotation",
+    "landscape",
+    "portrait",
+    "ios",
+    "android",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveScreenOrientationSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveScreenOrientation": "CrosstiveScreenOrientationProvider"
+      }
+    }
+  }
+}

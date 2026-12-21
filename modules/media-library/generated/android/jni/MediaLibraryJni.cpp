@@ -15,9 +15,9 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID requestPermission;
-  jmethodID photos;
-  jmethodID thumbnail;
+  jmethodID requestPermission_;
+  jmethodID photos_;
+  jmethodID thumbnail_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -57,7 +57,7 @@ void cts_media_library_request_permission(void *cts_context, void (*cts_done)(vo
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.requestPermission, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.requestPermission_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -70,7 +70,7 @@ void cts_media_library_photos(uint32_t a0, uint32_t a1, void *cts_context, void 
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.photos, static_cast<jint>(a0), static_cast<jint>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.photos_, static_cast<jint>(a0), static_cast<jint>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -84,7 +84,7 @@ void cts_media_library_thumbnail(const uint8_t *a0, size_t a0_len, uint32_t a1, 
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.thumbnail, v0, static_cast<jint>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.thumbnail_, v0, static_cast<jint>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

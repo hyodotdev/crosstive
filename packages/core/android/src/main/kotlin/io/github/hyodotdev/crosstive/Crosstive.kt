@@ -3,6 +3,7 @@ package io.github.hyodotdev.crosstive
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
@@ -41,6 +42,56 @@ object Crosstive {
                 Log.e("Crosstive", "A module failed in the background", error)
             }
     )
+
+    private val intentListeners = mutableListOf<(Intent) -> Unit>()
+
+    /** The newest intents, for a listener that subscribes after they arrived. */
+    private val keptIntents = ArrayDeque<Intent>()
+
+    /**
+     * Receives the intent each activity starts with and every later one, on
+     * the main thread, each once. A new listener first receives the newest
+     * [KEPT_INTENTS] from before it subscribed, oldest first, so it checks
+     * that an intent is its own. Call the result to stop.
+     */
+    fun onIntent(listener: (Intent) -> Unit): () -> Unit {
+        val earlier = synchronized(intentListeners) {
+            intentListeners += listener
+            keptIntents.toList()
+        }
+        earlier.forEach(listener)
+        return { synchronized(intentListeners) { intentListeners -= listener } }
+    }
+
+    /** The app template calls this from `MainActivity.onNewIntent`. */
+    fun onNewIntent(intent: Intent) {
+        val listeners = synchronized(intentListeners) {
+            keptIntents += intent
+            if (keptIntents.size > KEPT_INTENTS) keptIntents.removeFirst()
+            intentListeners.toList()
+        }
+        listeners.forEach { it(intent) }
+    }
+
+    /** How many intents a later listener still receives. */
+    private const val KEPT_INTENTS = 8
+
+    /** Names the bridges of the modules to create when the app starts; the build writes it. */
+    private const val LAUNCH_MODULES = "io.github.hyodotdev.crosstive.startsAtLaunch"
+
+    /** Creates the modules that set `startsAtLaunch`. One that fails reports it at its first call. */
+    private fun launchModules() {
+        val info = application.packageManager
+            .getApplicationInfo(application.packageName, PackageManager.GET_META_DATA)
+        val bridges = info.metaData?.getString(LAUNCH_MODULES) ?: return
+        for (bridge in bridges.split(',')) {
+            try {
+                Class.forName(bridge).getMethod("launch").invoke(null)
+            } catch (error: ReflectiveOperationException) {
+                Log.e("Crosstive", "Could not start $bridge with the app", error)
+            }
+        }
+    }
 
     private val requestCodes = AtomicInteger(0x4300)
 
@@ -95,7 +146,10 @@ object Crosstive {
                 if (activity.get() === paused) activity.clear()
             }
 
-            override fun onActivityCreated(created: Activity, state: Bundle?) = Unit
+            override fun onActivityCreated(created: Activity, state: Bundle?) {
+                // A restored activity repeats the intent it had before.
+                if (state == null) created.intent?.let(::onNewIntent)
+            }
 
             override fun onActivityStarted(started: Activity) = Unit
 
@@ -105,6 +159,7 @@ object Crosstive {
 
             override fun onActivityDestroyed(destroyed: Activity) = settlePrompt(destroyed)
         })
+        launchModules()
     }
 
     private fun directory(parent: File): ByteArray =

@@ -3,6 +3,8 @@ import {TurboModuleRegistry, type TurboModule} from 'react-native';
 import {registerErrors, type ErrorClass} from './errors';
 
 export {CrosstiveError, type ErrorFields, type Subscription} from './errors';
+export {type Json} from './json';
+export {createView, type ViewComponent, type ViewDefinition, type ViewFields} from './views';
 
 /**
  * Returns a module's native object. Generated facades call this; app code

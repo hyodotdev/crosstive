@@ -629,9 +629,9 @@ impl Config {
         }
         for (name, value) in &self.android.meta_data {
             check(
-                is_java_name(name, true),
+                is_plist_key(name),
                 format!(
-                    "`android.metaData` key `{name}` must be a dotted name like `com.example.KEY`."
+                    "`android.metaData` key `{name}` must hold only letters, digits, `.`, `_`, and `-`."
                 ),
             );
             check(
@@ -706,8 +706,9 @@ impl Config {
                     "`android.values.{name}` is set by the app template and cannot be replaced."
                 ),
             );
+            // An empty value builds an app whose module reports that it is not set.
             check(
-                is_plain_text(value),
+                value.is_empty() || is_plain_text(value),
                 format!("`android.values.{name}` {PLAIN_TEXT}"),
             );
         }
@@ -861,7 +862,7 @@ fn is_java_name(name: &str, hyphens: bool) -> bool {
 }
 
 /// A key of `Info.plist` or an entitlements file, such as
-/// `com.apple.developer.associated-domains`.
+/// `com.apple.developer.associated-domains`, or the name of a `<meta-data>`.
 fn is_plist_key(key: &str) -> bool {
     !key.is_empty()
         && key
@@ -1329,7 +1330,8 @@ mod tests {
       "android.permission.CAMERA"
     ],
     "metaData": {
-      "com.google.android.geo.API_KEY": "key"
+      "com.google.android.geo.API_KEY": "key",
+      "firebase_crashlytics_collection_enabled": "false"
     },
     "files": [
       "firebase/google-services.json"
@@ -1433,7 +1435,7 @@ mod tests {
             r#"{ "name": "A", "ios": { "files": ["a/x.json", "b/x.json"] } }"#,
             r#"{ "name": "A", "ios": { "files": ["Info.plist"] } }"#,
             r#"{ "name": "A", "android": { "permissions": ["CAMERA"] } }"#,
-            r#"{ "name": "A", "android": { "metaData": { "key": "x" } } }"#,
+            r#"{ "name": "A", "android": { "metaData": { "a key": "x" } } }"#,
             r##"{ "name": "A", "android": { "adaptiveIcon": { "foregroundImage": "a.png", "backgroundColor": "#fff" } } }"##,
             r#"{ "name": "A", "android": { "gradlePlugins": [{ "id": "com.x", "classpath": "com.x:y" }] } }"#,
             r#"{ "name": "A", "ios": { "teamId": "abc" } }"#,
@@ -1450,6 +1452,12 @@ mod tests {
         ] {
             assert!(parse(text).is_err(), "{text}");
         }
+    }
+
+    #[test]
+    fn accepts_an_empty_android_value() {
+        let config = parse(r#"{ "name": "A", "android": { "values": { "sdk_key": "" } } }"#);
+        assert_eq!(config.unwrap().android.values["sdk_key"], "");
     }
 
     #[test]

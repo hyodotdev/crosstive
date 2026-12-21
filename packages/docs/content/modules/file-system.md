@@ -36,6 +36,56 @@ modules return, such as a picked photo or a recording, work as they are.
 Both end in `/`, so a name is appended to them. They are inside the app's own
 storage: no permission is needed, and other apps cannot read them.
 
+## Common tasks
+
+```ts
+import { FileSystem, FileSystemError } from "@crosstive/file-system";
+
+const drafts = FileSystem.documentDirectory() + "drafts/";
+
+// Make a directory, with the directories above it.
+await FileSystem.makeDirectory(drafts);
+
+// Keep a file another module handed out before the system clears the cache.
+await FileSystem.copy(photo.uri, drafts + "cover.jpg");
+
+// List the names in a directory, and look at each entry.
+for (const name of await FileSystem.list(drafts)) {
+  const info = await FileSystem.info(drafts + name);
+  console.log(name, info?.isDirectory, info?.size, info?.modifiedAt);
+}
+
+// Bytes in and out.
+await FileSystem.writeBytes(drafts + "data.bin", new Uint8Array([1, 2, 3]));
+const bytes = new Uint8Array(await FileSystem.readBytes(drafts + "data.bin"));
+
+// Move or rename, then delete the directory with everything in it.
+await FileSystem.rename(drafts + "data.bin", drafts + "data-1.bin");
+await FileSystem.remove(drafts);
+```
+
+A failure is a `FileSystemError` whose `code` says why:
+
+```ts
+try {
+  const settings = JSON.parse(await FileSystem.readText(file));
+} catch (error) {
+  if (error instanceof FileSystemError && error.code === "not-found") {
+    // First start: nothing saved yet.
+  } else {
+    throw error;
+  }
+}
+```
+
+| `code`              | When                                              |
+| ------------------- | ------------------------------------------------- |
+| `not-found`         | Nothing is at the location                        |
+| `permission-denied` | The system does not let the app read or write it  |
+| `invalid-uri`       | The location is not a `file://` URI or a path     |
+| `not-text`          | `readText` met bytes that are not UTF-8           |
+| `failed`            | Anything else; `message` holds the system's words |
+
 ## Behavior
 
 - **A write replaces the file** and does not create the directory above it:

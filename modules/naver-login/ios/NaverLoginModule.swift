@@ -38,8 +38,9 @@ private final class Naver {
     func signIn() async throws(NaverLoginError) -> NaverToken? {
         try configure()
         guard attempt == nil, Self.onScreen else { throw .busy }
-        let viaApp = Self.naverAppReturnsHere
-        oauth.setLoginBehavior(viaApp ? .app : .inAppBrowser)
+        let behavior = Self.behavior
+        let viaApp = behavior != .inAppBrowser
+        oauth.setLoginBehavior(behavior)
         let again = UserDefaults.standard.bool(forKey: Self.signedOutKey)
         let answer = await withCheckedContinuation { continuation in
             let attempt = Attempt(viaApp: viaApp, continuation: continuation)
@@ -176,17 +177,21 @@ private final class Naver {
         UIApplication.shared.connectedScenes.contains { $0.activationState == .foregroundActive }
     }
 
-    /// Whether the Naver app is installed and can open this app again. The web page signs in otherwise.
-    private static var naverAppReturnsHere: Bool {
-        guard let naver = URL(string: "naversearchthirdlogin://"),
-            UIApplication.shared.canOpenURL(naver)
-        else { return false }
+    /// The Naver app signs in when it is installed and can open this app again; the web page otherwise.
+    private static var behavior: LoginBehavior {
         let scheme = "nidlogin.\(Bundle.main.bundleIdentifier ?? "")".lowercased()
         let types =
             Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]] ?? []
-        return types.contains { type in
+        let returnsHere = types.contains { type in
             (type["CFBundleURLSchemes"] as? [String] ?? []).contains { $0.lowercased() == scheme }
         }
+        guard returnsHere else { return .inAppBrowser }
+        guard #available(iOS 27.0, *) else {
+            guard let naver = URL(string: "naversearchthirdlogin://") else { return .inAppBrowser }
+            return UIApplication.shared.canOpenURL(naver) ? .app : .inAppBrowser
+        }
+        // iOS 27 deprecates asking whether an app is installed, so the SDK checks it itself.
+        return .appPreferredWithInAppBrowserFallback
     }
 
     private static func text(_ key: String) -> String? {
@@ -230,6 +235,7 @@ private final class Naver {
 /// One open sign-in.
 @MainActor
 private final class Attempt {
+    /// The Naver app may open. From iOS 27 only the SDK knows whether it did.
     let viaApp: Bool
     let continuation: CheckedContinuation<Result<NaverToken?, NaverLoginError>, Never>
 

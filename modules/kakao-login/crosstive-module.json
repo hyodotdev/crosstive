@@ -5,24 +5,14 @@
       {
         "url": "https://github.com/kakao/kakao-ios-sdk",
         "version": "2.30.0",
-        "products": [
-          "KakaoSDKCommon",
-          "KakaoSDKAuth",
-          "KakaoSDKUser"
-        ]
+        "products": ["KakaoSDKCommon", "KakaoSDKAuth", "KakaoSDKUser"]
       }
     ],
-    "urlSchemes": [
-      "kakao${KAKAO_APP_KEY}"
-    ],
-    "queriedSchemes": [
-      "kakaokompassauth"
-    ]
+    "urlSchemes": ["kakao${KAKAO_APP_KEY}"],
+    "queriedSchemes": ["kakaokompassauth"]
   },
   "android": {
-    "values": [
-      "kakao_app_key"
-    ],
+    "values": ["kakao_app_key"],
     "mavenRepositories": [
       "https://devrepo.kakao.com/nexus/content/groups/public/"
     ]

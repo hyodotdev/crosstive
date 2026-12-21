@@ -1,0 +1,102 @@
+package io.github.hyodotdev.crosstive.datepicker
+
+import android.content.Context
+import android.content.res.Configuration
+import android.view.ContextThemeWrapper
+import android.widget.DatePicker
+import java.util.Locale
+
+/** What a picker shows, read from `pick`'s options or a view's props. */
+internal class PickerSetup private constructor(
+    val mode: DateMode,
+    shown: DateText,
+    val minimum: DateText?,
+    val maximum: DateText?,
+    /** `null` leaves the picker in the app's language. */
+    val locale: Locale?
+) {
+    /** The value shown first, within [minimum] and [maximum]. */
+    val value = clamp(shown)
+
+    /** [value] moved within [minimum] and [maximum]. */
+    fun clamp(value: DateText): DateText {
+        val low = minimum?.let { maxOf(it, value) } ?: value
+        return maximum?.let { minOf(it, low) } ?: low
+    }
+
+    /** Limits [picker] to [minimum] and [maximum], and names its header in [context]'s language. */
+    fun configure(picker: DatePicker, context: Context) {
+        val low = minimum?.startOfDay()
+        val high = maximum?.endOfDay()
+        // A DatePicker keeps its earliest day before its latest one, so the bound that moves
+        // away from the other goes first.
+        if (low != null && low > picker.maxDate) {
+            high?.let { picker.maxDate = it }
+            picker.minDate = low
+        } else {
+            low?.let { picker.minDate = it }
+            high?.let { picker.maxDate = it }
+        }
+        // The calendar takes the language of its context, but its header that of the device
+        // until it hears of a configuration change.
+        if (locale != null) picker.dispatchConfigurationChanged(context.resources.configuration)
+    }
+
+    companion object {
+        @Throws(DatePickerError::class)
+        fun read(
+            mode: DateMode?,
+            value: String?,
+            minimum: String?,
+            maximum: String?,
+            locale: String?,
+            minuteInterval: UInt?
+        ): PickerSetup {
+            val shownMode = mode ?: DateMode.DATE
+            val form = when (shownMode) {
+                DateMode.DATE -> "a date such as 2026-12-22"
+                DateMode.TIME -> "a time such as 14:30"
+                DateMode.DATE_TIME -> "a date and time such as 2026-12-22T14:30"
+            }
+
+            fun read(text: String, name: String) = DateText.parse(text, shownMode)
+                ?: throw DatePickerError.InvalidValue("`$name` \"$text\" is not $form.")
+            val low = minimum?.let { read(it, "minimum") }
+            val high = maximum?.let { read(it, "maximum") }
+            if (low != null && high != null && low > high) {
+                throw DatePickerError.InvalidValue("`minimum` $minimum is after `maximum` $maximum.")
+            }
+            val interval = minuteInterval ?: 1u
+            if (interval !in 1u..30u || 60u % interval != 0u) {
+                throw DatePickerError.InvalidValue(
+                    "`minuteInterval` $interval does not divide 60 or is more than 30."
+                )
+            }
+            val language = locale?.let { Locale.forLanguageTag(it.replace('_', '-')) }
+            return PickerSetup(
+                shownMode,
+                value?.let { read(it, "value") } ?: DateText.now(shownMode),
+                low,
+                high,
+                language?.takeIf { it.language.isNotEmpty() }
+            )
+        }
+
+        /** [base] with the colors of [appearance] and the language of [locale], or [base] itself. */
+        fun styled(base: Context, appearance: PickerAppearance?, locale: Locale?): Context {
+            if (appearance == null && locale == null) return base
+            // A theme copied from the app's: ContextThemeWrapper would lay the device's default over it.
+            val theme = base.resources.newTheme().apply {
+                setTo(base.theme)
+                when (appearance) {
+                    PickerAppearance.LIGHT -> applyStyle(android.R.style.ThemeOverlay_Material_Light, true)
+                    PickerAppearance.DARK -> applyStyle(android.R.style.ThemeOverlay_Material_Dark, true)
+                    null -> Unit
+                }
+            }
+            return ContextThemeWrapper(base, theme).apply {
+                locale?.let { applyOverrideConfiguration(Configuration().apply { setLocale(it) }) }
+            }
+        }
+    }
+}

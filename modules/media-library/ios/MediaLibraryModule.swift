@@ -12,6 +12,8 @@ final class MediaLibraryModule: MediaLibrarySpec {
     }
 
     func photos(offset: UInt32, limit: UInt32) async throws(MediaLibraryError) -> [Photo] {
+        // Later calls of the module do not wait for this work.
+        await Task.yield()
         try Self.requireAccess()
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
@@ -30,6 +32,8 @@ final class MediaLibraryModule: MediaLibrarySpec {
     }
 
     func thumbnail(id: String, size: UInt32) async throws(MediaLibraryError) -> String {
+        // Later calls of the module do not wait for this work.
+        await Task.yield()
         try Self.requireAccess()
         guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject
         else {

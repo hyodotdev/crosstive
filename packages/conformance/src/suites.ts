@@ -22,6 +22,25 @@ import systemUi from "../suites/system-ui.json";
 import trackingTransparency from "../suites/tracking-transparency.json";
 import videoCompressor from "../suites/video-compressor.json";
 import videoThumbnails from "../suites/video-thumbnails.json";
+import clipboard from "../suites/clipboard.json";
+import keepAwake from "../suites/keep-awake.json";
+import network from "../suites/network.json";
+import brightness from "../suites/brightness.json";
+import screenOrientation from "../suites/screen-orientation.json";
+import screenCapture from "../suites/screen-capture.json";
+import images from "../suites/images.json";
+import videoPlayer from "../suites/video-player.json";
+import datePicker from "../suites/date-picker.json";
+import speech from "../suites/speech.json";
+import documentPicker from "../suites/document-picker.json";
+import sharing from "../suites/sharing.json";
+import webBrowser from "../suites/web-browser.json";
+import storeReview from "../suites/store-review.json";
+import notifications from "../suites/notifications.json";
+import firebaseMessaging from "../suites/firebase-messaging.json";
+import firebaseCrashlytics from "../suites/firebase-crashlytics.json";
+import googleMobileAds from "../suites/google-mobile-ads.json";
+import firebaseAnalytics from "../suites/firebase-analytics.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -47,4 +66,23 @@ export const suites = {
   TrackingTransparency: trackingTransparency as Suite,
   VideoCompressor: videoCompressor as Suite,
   VideoThumbnails: videoThumbnails as Suite,
+  Clipboard: clipboard as Suite,
+  KeepAwake: keepAwake as Suite,
+  Network: network as Suite,
+  Brightness: brightness as Suite,
+  ScreenOrientation: screenOrientation as Suite,
+  ScreenCapture: screenCapture as Suite,
+  Images: images as Suite,
+  VideoPlayer: videoPlayer as Suite,
+  DatePicker: datePicker as Suite,
+  Speech: speech as Suite,
+  DocumentPicker: documentPicker as Suite,
+  Sharing: sharing as Suite,
+  WebBrowser: webBrowser as Suite,
+  StoreReview: storeReview as Suite,
+  Notifications: notifications as Suite,
+  FirebaseMessaging: firebaseMessaging as Suite,
+  FirebaseCrashlytics: firebaseCrashlytics as Suite,
+  GoogleMobileAds: googleMobileAds as Suite,
+  FirebaseAnalytics: firebaseAnalytics as Suite,
 };

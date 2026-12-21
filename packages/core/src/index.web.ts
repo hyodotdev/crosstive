@@ -2,6 +2,8 @@ import {registerErrors, type ErrorClass} from './errors';
 import {loadedModule} from './web/modules';
 
 export {CrosstiveError, type ErrorFields, type Subscription} from './errors';
+export {type Json} from './json';
+export {createView, type ViewComponent, type ViewDefinition, type ViewFields} from './web/views';
 
 /**
  * Returns a module's object. Generated facades call this; app code imports

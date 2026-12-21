@@ -71,7 +71,8 @@ sealed class NaverLoginError : Exception() {
  * client ID comes from `crosstive.json`, so JavaScript configures nothing.
  *
  * Implement this interface in a class named `NaverLoginModule` with a constructor
- * that takes no arguments. It runs the first time JavaScript uses the module.
+ * that takes no arguments. It runs the first time JavaScript uses the module,
+ * or when the app starts for a module that sets `startsAtLaunch`.
  */
 interface NaverLoginSpec {
     /**

@@ -1,0 +1,198 @@
+{
+  "irVersion": 1,
+  "name": "ScreenOrientation",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Reads which way the screen is turned and limits the ways it may turn.\nImplemented in Swift and Kotlin, and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "orientation",
+      "kind": "async",
+      "docs": "Which way the screen is turned now.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "Orientation"
+      }
+    },
+    {
+      "name": "lock",
+      "kind": "async",
+      "docs": "Limits the screen to `lock` and turns it there, until `unlock` or\nanother `lock`. It can only narrow what `crosstive.json` allows on\niOS. A browser locks only in full screen, and some never.",
+      "params": [
+        {
+          "name": "lock",
+          "type": {
+            "kind": "enum",
+            "name": "OrientationLock"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "ScreenOrientationError"
+    },
+    {
+      "name": "supports",
+      "kind": "async",
+      "docs": "Whether `lock` would accept this lock on this device now.",
+      "params": [
+        {
+          "name": "lock",
+          "type": {
+            "kind": "enum",
+            "name": "OrientationLock"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "unlock",
+      "kind": "async",
+      "docs": "Gives the screen back the ways `crosstive.json` allows.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "ScreenOrientationError"
+    },
+    {
+      "name": "current_lock",
+      "kind": "async",
+      "docs": "The lock in effect, or `None` when the app set none.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "enum",
+          "name": "OrientationLock"
+        }
+      }
+    },
+    {
+      "name": "changed",
+      "kind": "event",
+      "docs": "The screen turned.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "OrientationChange"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "OrientationChange",
+      "docs": "A new orientation.",
+      "fields": [
+        {
+          "name": "orientation",
+          "type": {
+            "kind": "enum",
+            "name": "Orientation"
+          },
+          "docs": "Which way the screen is turned now."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "Orientation",
+      "docs": "A way the screen is turned.",
+      "variants": [
+        {
+          "name": "Portrait",
+          "docs": "Upright."
+        },
+        {
+          "name": "PortraitDown",
+          "docs": "Upside down."
+        },
+        {
+          "name": "LandscapeLeft",
+          "docs": "On its side, with the top of the device to the left."
+        },
+        {
+          "name": "LandscapeRight",
+          "docs": "On its side, with the top of the device to the right."
+        }
+      ]
+    },
+    {
+      "name": "OrientationLock",
+      "docs": "The ways a screen may turn.",
+      "variants": [
+        {
+          "name": "Portrait",
+          "docs": "Upright only."
+        },
+        {
+          "name": "PortraitDown",
+          "docs": "Upside down only."
+        },
+        {
+          "name": "AnyPortrait",
+          "docs": "Upright or upside down."
+        },
+        {
+          "name": "LandscapeLeft",
+          "docs": "On its side, top to the left."
+        },
+        {
+          "name": "LandscapeRight",
+          "docs": "On its side, top to the right."
+        },
+        {
+          "name": "AnyLandscape",
+          "docs": "On either side."
+        },
+        {
+          "name": "AllButDown",
+          "docs": "Every way but upside down. A browser has no such lock."
+        },
+        {
+          "name": "All",
+          "docs": "Every way."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "ScreenOrientationError",
+      "docs": "Why a ScreenOrientation operation failed.",
+      "variants": [
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen."
+        },
+        {
+          "name": "Unsupported",
+          "docs": "The device or the app's configuration does not allow this lock, as\non an iPad that shows apps side by side, or the browser has no\nlock."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

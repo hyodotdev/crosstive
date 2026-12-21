@@ -84,12 +84,18 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0.0"
+        manifestPlaceholders["google_api_key"] = ""
+        resValue "string", "google_api_key", ""
+        manifestPlaceholders["google_app_id"] = ""
+        resValue "string", "google_app_id", ""
         manifestPlaceholders["google_web_client_id"] = "000000000000-example.apps.googleusercontent.com"
         resValue "string", "google_web_client_id", "000000000000-example.apps.googleusercontent.com"
         manifestPlaceholders["kakao_app_key"] = "00000000000000000000000000000000"
         resValue "string", "kakao_app_key", "00000000000000000000000000000000"
         manifestPlaceholders["naver_client_id"] = "example-client-id"
         resValue "string", "naver_client_id", "example-client-id"
+        manifestPlaceholders["project_id"] = ""
+        resValue "string", "project_id", ""
     }
     signingConfigs {
         debug {
@@ -115,12 +121,51 @@ android {
     }
 }
 
+// Gives every build its own ID in each string resource an installed module names.
+abstract class WriteBuildIds extends DefaultTask {
+    @Input
+    abstract ListProperty<String> getNames()
+
+    @OutputDirectory
+    abstract DirectoryProperty getResources()
+
+    @TaskAction
+    void write() {
+        def strings = names.get().collect { name ->
+            def id = UUID.randomUUID().toString().replace("-", "")
+            "    <string name=\"${name}\" translatable=\"false\">${id}</string>\n"
+        }.join()
+        def values = new File(resources.get().asFile, "values")
+        values.mkdirs()
+        new File(values, "build_ids.xml").text = "<resources>\n${strings}</resources>\n"
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def writeBuildIds = tasks.register("write${variant.name.capitalize()}BuildIds", WriteBuildIds) {
+            names = ["com.google.firebase.crashlytics.mapping_file_id", "crosstive_fixture_host_build_id"]
+            // A build that reused the ID would share it with another mapping file.
+            outputs.upToDateWhen { false }
+        }
+        variant.sources.res.addGeneratedSourceDirectory(writeBuildIds) { it.resources }
+    }
+}
+
 // Stops a build in Android Studio when this project no longer matches the app.
 def checkNativeProject = tasks.register("checkNativeProject", Exec) {
     workingDir rootProject.projectDir.parentFile
     commandLine "node", "node_modules/crosstive/bin/check-native-project.js", "android", "."
 }
 preBuild.dependsOn(checkNativeProject)
+
+// React Native bundles again only when JavaScript changes; the app also imports JSON.
+tasks.matching { it.name.startsWith("createBundle") && it.name.endsWith("JsAndAssets") }.configureEach {
+    inputs.files(fileTree(rootProject.projectDir.parentFile) {
+        include "**/*.json"
+        exclude "android/**", "ios/**", "tvos/**", "web/**", "**/build/**", "**/node_modules/**"
+    })
+}
 
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin

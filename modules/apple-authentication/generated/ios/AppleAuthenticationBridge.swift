@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any AppleAuthenticationSpec, Error> { try (AppleAuthenticationModule.self as any AppleAuthenticationSpec.Type).init() }
+private let instance = Instance<any AppleAuthenticationSpec> { try (AppleAuthenticationModule.self as any AppleAuthenticationSpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_apple_authentication_launch")
+public func cts_apple_authentication_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_apple_authentication_free")
 public func cts_apple_authentication_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,14 +22,14 @@ public func cts_apple_authentication_free(_ data: UnsafeMutablePointer<UInt8>?, 
 
 @_cdecl("cts_apple_authentication_javascript_stopped")
 public func cts_apple_authentication_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_apple_authentication_sign_in")
 public func cts_apple_authentication_sign_in(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(AppleAuthenticationError) {
             completion.resolve(try await module.signIn())
         } catch {

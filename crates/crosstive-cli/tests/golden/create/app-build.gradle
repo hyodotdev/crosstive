@@ -113,6 +113,14 @@ def checkNativeProject = tasks.register("checkNativeProject", Exec) {
 }
 preBuild.dependsOn(checkNativeProject)
 
+// React Native bundles again only when JavaScript changes; the app also imports JSON.
+tasks.matching { it.name.startsWith("createBundle") && it.name.endsWith("JsAndAssets") }.configureEach {
+    inputs.files(fileTree(rootProject.projectDir.parentFile) {
+        include "**/*.json"
+        exclude "android/**", "ios/**", "tvos/**", "web/**", "**/build/**", "**/node_modules/**"
+    })
+}
+
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")

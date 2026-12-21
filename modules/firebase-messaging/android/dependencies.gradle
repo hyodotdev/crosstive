@@ -1,0 +1,5 @@
+dependencies {
+    implementation 'com.google.firebase:firebase-messaging:26.0.3'
+    // GoogleApiAvailability and Task, which firebase-messaging only has at run time.
+    implementation 'com.google.android.gms:play-services-base:18.9.0'
+}

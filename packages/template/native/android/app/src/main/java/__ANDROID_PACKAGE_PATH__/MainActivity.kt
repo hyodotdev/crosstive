@@ -1,5 +1,6 @@
 package __ANDROID_PACKAGE_KOTLIN__
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
@@ -8,6 +9,7 @@ import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import io.github.hyodotdev.crosstive.Crosstive
 
 class MainActivity : ReactActivity() {
 
@@ -33,6 +35,12 @@ __ANDROID_SPLASH_THEME_END__    // Native screen libraries cannot restore their 
           }
         }
     )
+  }
+
+  /** Modules receive the intent of a tap on a notification through `Crosstive.onIntent`. */
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    Crosstive.onNewIntent(intent)
   }
 
   /** Back on the first screen leaves the app running, as Android 12 and later do by themselves. */

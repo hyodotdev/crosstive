@@ -76,6 +76,7 @@ Minimum set. Each is a thin workflow over rules that live in `knowledge/`.
 | `/verify-all`   | Claude Code command form of `$verify-all`                                        |
 | `$verify-all`   | Run the full monorepo health check: build, test, lint, every audit               |
 | `$review-self`  | Review and improve the current work until stable                                 |
+| `$loop-review`  | Take a change to a pull request ready for Hyo, and stop before merging           |
 | `$ship-release` | Plan a release, dry-run it, and publish it with the release workflow             |
 | `$new-module`   | Scaffold a module, stop for spec approval, then walk the Module Parity Checklist |
 | `$generate-doc` | Write docs pages and release note cards to the docs standard                     |
@@ -84,6 +85,10 @@ Minimum set. Each is a thin workflow over rules that live in `knowledge/`.
 against the request and the conventions, fixes in-scope findings, and stops
 after two consecutive clean passes or a named blocker. It grants no commit,
 push, PR, merge, or release authority the request did not already give.
+
+`$loop-review` verifies, runs `$review-self`, commits, pushes the task's
+branch, and answers reviews until the pull request's exact head is clean. It
+never merges or releases; Hyo does.
 
 `$ship-release` never bumps a version locally and never publishes from a local
 terminal; see

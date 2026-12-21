@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.systemui
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,12 +17,18 @@ private inline fun <T> systemUiErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `SystemUiModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object SystemUiBridge {
     private val module: SystemUiSpec by lazy { SystemUiModule() }
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
 
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()

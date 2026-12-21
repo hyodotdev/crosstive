@@ -9,6 +9,8 @@ final class ImageManipulatorModule: ImageManipulatorSpec {
     func resize(uri: String, maxWidth: UInt32, quality: Float) async throws(ImageManipulatorError)
         -> ImageFile
     {
+        // Later calls of the module do not wait for this work.
+        await Task.yield()
         guard let url = URL(string: uri), url.isFileURL,
             let source = CGImageSourceCreateWithURL(url as CFURL, nil),
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],

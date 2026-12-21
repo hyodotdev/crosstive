@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.kakaologin
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,48 +17,56 @@ private inline fun <T> kakaoLoginErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `KakaoLoginModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object KakaoLoginBridge {
     private val module: KakaoLoginSpec by lazy { KakaoLoginModule() }
 
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
+
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun signIn(a0: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun signIn(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         kakaoLoginErrorOr { val value = module.signIn(decode(a0) { kakaoSignInOptions() }); encode { option(value) { kakaoToken(it) } } }
     }
 
     @JvmStatic
-    fun requestScopes(a0: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun requestScopes(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         kakaoLoginErrorOr { val value = module.requestScopes(decode(a0) { list { string() } }); encode { option(value) { kakaoToken(it) } } }
     }
 
     @JvmStatic
-    fun profile(context: Long, done: Long) = Native.launch(context, done) {
+    fun profile(context: Long, done: Long) = calls.launch(context, done) {
         kakaoLoginErrorOr { val value = module.profile(); encode { kakaoProfile(value) } }
     }
 
     @JvmStatic
-    fun serviceTerms(context: Long, done: Long) = Native.launch(context, done) {
+    fun serviceTerms(context: Long, done: Long) = calls.launch(context, done) {
         kakaoLoginErrorOr { val value = module.serviceTerms(); encode { list(value) { kakaoServiceTerm(it) } } }
     }
 
     @JvmStatic
-    fun shippingAddress(context: Long, done: Long) = Native.launch(context, done) {
+    fun shippingAddress(context: Long, done: Long) = calls.launch(context, done) {
         kakaoLoginErrorOr { val value = module.shippingAddress(); encode { option(value) { kakaoShippingAddress(it) } } }
     }
 
     @JvmStatic
-    fun signOut(context: Long, done: Long) = Native.launch(context, done) {
+    fun signOut(context: Long, done: Long) = calls.launch(context, done) {
         kakaoLoginErrorOr { module.signOut(); ByteArray(0) }
     }
 
     @JvmStatic
-    fun unlink(context: Long, done: Long) = Native.launch(context, done) {
+    fun unlink(context: Long, done: Long) = calls.launch(context, done) {
         kakaoLoginErrorOr { module.unlink(); ByteArray(0) }
     }
 }

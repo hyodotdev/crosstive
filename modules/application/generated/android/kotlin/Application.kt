@@ -11,7 +11,8 @@ import io.github.hyodotdev.crosstive.WireWriter
  * On the web, what `crosstive.json` gave the iOS app when the page was built.
  *
  * Implement this interface in a class named `ApplicationModule` with a constructor
- * that takes no arguments. It runs the first time JavaScript uses the module.
+ * that takes no arguments. It runs the first time JavaScript uses the module,
+ * or when the app starts for a module that sets `startsAtLaunch`.
  */
 interface ApplicationSpec {
     /** Bundle identifier or package name, such as `dev.example.myapp`. */

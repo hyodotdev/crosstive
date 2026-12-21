@@ -28,6 +28,25 @@ generated: platforms
 | [NaverLogin](/modules/naver-login)                     | `@crosstive/naver-login`           | Thin (Swift and Kotlin)              | Sign in with Naver on iOS and Android                             |
 | [TrackingTransparency](/modules/tracking-transparency) | `@crosstive/tracking-transparency` | Thin (Swift)                         | Apple's tracking permission on iOS and Apple TV                   |
 | [InAppUpdates](/modules/in-app-updates)                | `@crosstive/in-app-updates`        | Thin (Kotlin)                        | Updates from Google Play on Android                               |
+| [Clipboard](/modules/clipboard)                        | `@crosstive/clipboard`             | Thin (Swift, Kotlin, and TypeScript) | Text, HTML, and pictures on the clipboard                         |
+| [KeepAwake](/modules/keep-awake)                       | `@crosstive/keep-awake`            | Thin (Swift, Kotlin, and TypeScript) | Keeping the screen on                                             |
+| [Network](/modules/network)                            | `@crosstive/network`               | Thin (Swift, Kotlin, and TypeScript) | Whether the device is online, and how                             |
+| [Brightness](/modules/brightness)                      | `@crosstive/brightness`            | Thin (Swift and Kotlin)              | The screen's brightness on iOS and Android                        |
+| [ScreenOrientation](/modules/screen-orientation)       | `@crosstive/screen-orientation`    | Thin (Swift, Kotlin, and TypeScript) | Which way the screen is turned, and locking it                    |
+| [ScreenCapture](/modules/screen-capture)               | `@crosstive/screen-capture`        | Thin (Swift and Kotlin)              | Hiding the screen from captures, and hearing of screenshots       |
+| [Images](/modules/image)                               | `@crosstive/image`                 | Thin (Swift, Kotlin, and TypeScript) | A cached picture view with placeholders and animated formats      |
+| [VideoPlayer](/modules/video)                          | `@crosstive/video`                 | Thin (Swift, Kotlin, and TypeScript) | A video player view for files and streams                         |
+| [DatePicker](/modules/date-picker)                     | `@crosstive/date-picker`           | Thin (Swift, Kotlin, and TypeScript) | The system's date and time pickers                                |
+| [Speech](/modules/speech)                              | `@crosstive/speech`                | Thin (Swift, Kotlin, and TypeScript) | Reading text aloud with the system's voices                       |
+| [DocumentPicker](/modules/document-picker)             | `@crosstive/document-picker`       | Thin (Swift, Kotlin, and TypeScript) | Choosing files from the device and its cloud drives               |
+| [Sharing](/modules/sharing)                            | `@crosstive/sharing`               | Thin (Swift, Kotlin, and TypeScript) | The system's share sheet for text, links, and files               |
+| [WebBrowser](/modules/web-browser)                     | `@crosstive/web-browser`           | Thin (Swift, Kotlin, and TypeScript) | An in-app browser, and sign-in that returns to the app            |
+| [StoreReview](/modules/store-review)                   | `@crosstive/store-review`          | Thin (Swift and Kotlin)              | The store's review prompt and the app's store page                |
+| [Notifications](/modules/notifications)                | `@crosstive/notifications`         | Thin (Swift and Kotlin)              | Local notifications, permission, and push tokens                  |
+| [FirebaseMessaging](/modules/firebase-messaging)       | `@crosstive/firebase-messaging`    | Thin (Swift and Kotlin)              | Push messages from Firebase Cloud Messaging                       |
+| [FirebaseCrashlytics](/modules/firebase-crashlytics)   | `@crosstive/firebase-crashlytics`  | Thin (Swift and Kotlin)              | Crash and error reports in Firebase Crashlytics                   |
+| [GoogleMobileAds](/modules/google-mobile-ads)          | `@crosstive/google-mobile-ads`     | Thin (Swift and Kotlin)              | Ads from Google AdMob, with the consent they need                 |
+| [FirebaseAnalytics](/modules/firebase-analytics)       | `@crosstive/firebase-analytics`    | Thin (Swift and Kotlin)              | Events and user properties in Google Analytics for Firebase       |
 
 [Where each one works](#platforms) is the last table on this page.
 

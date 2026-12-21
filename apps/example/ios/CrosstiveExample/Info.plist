@@ -45,6 +45,16 @@
 			</array>
 		</dict>
 	</array>
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
+	<key>FirebaseAutomaticScreenReportingEnabled</key>
+	<false/>
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>GADDelayInitialization</key>
+	<true/>
 	<key>GIDClientID</key>
 	<string>000000000000-example.apps.googleusercontent.com</string>
 	<key>KAKAO_APP_KEY</key>
@@ -69,6 +79,13 @@
 	<string>The example shows this question. It tracks nothing.</string>
 	<key>NidClientID</key>
 	<string>example-client-id</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

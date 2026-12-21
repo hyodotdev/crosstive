@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any NaverLoginSpec, Error> { try (NaverLoginModule.self as any NaverLoginSpec.Type).init() }
+private let instance = Instance<any NaverLoginSpec> { try (NaverLoginModule.self as any NaverLoginSpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_naver_login_launch")
+public func cts_naver_login_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_naver_login_free")
 public func cts_naver_login_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,14 +22,14 @@ public func cts_naver_login_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: I
 
 @_cdecl("cts_naver_login_javascript_stopped")
 public func cts_naver_login_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_naver_login_sign_in")
 public func cts_naver_login_sign_in(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(NaverLoginError) {
             completion.resolve(try await module.signIn())
         } catch {
@@ -33,8 +41,8 @@ public func cts_naver_login_sign_in(_ context: UnsafeMutableRawPointer?, _ done:
 @_cdecl("cts_naver_login_profile")
 public func cts_naver_login_profile(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(NaverLoginError) {
             completion.resolve(try await module.profile())
         } catch {
@@ -46,8 +54,8 @@ public func cts_naver_login_profile(_ context: UnsafeMutableRawPointer?, _ done:
 @_cdecl("cts_naver_login_sign_out")
 public func cts_naver_login_sign_out(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(NaverLoginError) {
             try await module.signOut()
             completion.resolve()
@@ -60,8 +68,8 @@ public func cts_naver_login_sign_out(_ context: UnsafeMutableRawPointer?, _ done
 @_cdecl("cts_naver_login_unlink")
 public func cts_naver_login_unlink(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(NaverLoginError) {
             try await module.unlink()
             completion.resolve()

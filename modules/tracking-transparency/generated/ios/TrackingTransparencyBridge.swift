@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any TrackingTransparencySpec, Error> { try (TrackingTransparencyModule.self as any TrackingTransparencySpec.Type).init() }
+private let instance = Instance<any TrackingTransparencySpec> { try (TrackingTransparencyModule.self as any TrackingTransparencySpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_tracking_transparency_launch")
+public func cts_tracking_transparency_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_tracking_transparency_free")
 public func cts_tracking_transparency_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,7 +22,7 @@ public func cts_tracking_transparency_free(_ data: UnsafeMutablePointer<UInt8>?,
 
 @_cdecl("cts_tracking_transparency_javascript_stopped")
 public func cts_tracking_transparency_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_tracking_transparency_status")
@@ -27,8 +35,8 @@ public func cts_tracking_transparency_status(_ out: Abi.Out, _ outLen: Abi.OutLe
 @_cdecl("cts_tracking_transparency_request")
 public func cts_tracking_transparency_request(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         completion.resolve(await module.request())
     }
 }

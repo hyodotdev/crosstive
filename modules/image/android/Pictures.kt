@@ -1,0 +1,270 @@
+package io.github.hyodotdev.crosstive.images
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Base64
+import android.util.LruCache
+import android.util.Size
+import androidx.exifinterface.media.ExifInterface
+import com.bumptech.glide.Glide
+import com.bumptech.glide.Priority
+import com.bumptech.glide.RequestManager
+import com.bumptech.glide.load.DataSource
+import com.bumptech.glide.load.Options
+import com.bumptech.glide.load.data.DataFetcher
+import com.bumptech.glide.load.model.ModelLoader
+import com.bumptech.glide.load.model.ModelLoaderFactory
+import com.bumptech.glide.load.model.MultiModelLoaderFactory
+import com.bumptech.glide.request.FutureTarget
+import com.bumptech.glide.signature.ObjectKey
+import com.facebook.react.modules.network.OkHttpClientProvider
+import io.github.hyodotdev.crosstive.Crosstive
+import java.io.File
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArraySet
+import okhttp3.Call
+import okhttp3.Headers.Companion.toHeaders
+import okhttp3.Request
+
+/** A picture fetched over HTTP. Two are the same picture when their URLs match. */
+internal class Remote(val url: String, val headers: Map<String, String>) {
+    override fun equals(other: Any?) = other is Remote && other.url == url
+
+    override fun hashCode() = url.hashCode()
+
+    override fun toString() = url
+}
+
+/** Turns a `source` into what Glide loads, and keeps what the module shares between views. */
+internal object Pictures {
+    private val main = Handler(Looper.getMainLooper())
+    private val listeners = ConcurrentHashMap<String, CopyOnWriteArraySet<(Long, Long) -> Unit>>()
+
+    /** The picture's own pixel size, upright, by source. */
+    val sizes = LruCache<String, Size>(512)
+
+    /** Adds the HTTP loader once, so the app's own Glide setup stays as it is. */
+    private val glide: Glide by lazy {
+        Glide.get(Crosstive.applicationContext).also {
+            it.registry.prepend(Remote::class.java, InputStream::class.java, RemoteLoader.Factory)
+        }
+    }
+
+    /** Glide's requests for the whole app; a view clears its own when it leaves the screen. */
+    val requests: RequestManager
+        get() {
+            glide
+            return Glide.with(Crosstive.applicationContext)
+        }
+
+    val cache: Glide
+        get() = glide
+
+    /** What Glide loads for `source`, or `null` when it is not a picture's address. */
+    fun model(context: Context, source: String, headers: Map<String, String>?): Any? {
+        val scheme = source.substringBefore(':', "").lowercase()
+        return when {
+            scheme == "http" || scheme == "https" -> Remote(source, headers.orEmpty())
+
+            scheme == "data" -> source.takeIf { it.startsWith("data:image", ignoreCase = true) }
+
+            scheme.isNotEmpty() -> Uri.parse(source)
+
+            source.startsWith("/") -> Uri.fromFile(File(source))
+
+            // A release build names an app picture by its drawable, as React Native does.
+            else ->
+                context.resources
+                    .getIdentifier(
+                        source.substringBeforeLast('.').lowercase().replace('-', '_'),
+                        "drawable",
+                        context.packageName
+                    ).takeIf { it != 0 }
+        }
+    }
+
+    /** The picture's own size, read from its header off the main thread, and turned upright. */
+    fun ownSize(context: Context, model: Any): Size? {
+        val bytes: () -> InputStream? =
+            when (model) {
+                is Remote ->
+
+                    fun(): InputStream? {
+                        val file = cachedFile(model)
+                        return try {
+                            file.get().inputStream()
+                        } catch (_: Exception) {
+                            null
+                        } finally {
+                            requests.clear(file)
+                        }
+                    }
+
+                is String ->
+
+                    fun() = decodeData(model)?.inputStream()
+
+                is Uri ->
+
+                    fun() = context.contentResolver.openInputStream(model)
+
+                is Int ->
+
+                    fun() = context.resources.openRawResource(model)
+
+                else -> return null
+            }
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            bytes()?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            val turned = bytes()?.use { ExifInterface(it).rotationDegrees % 180 != 0 } ?: false
+            if (turned) {
+                Size(bounds.outHeight, bounds.outWidth)
+            } else {
+                Size(bounds.outWidth, bounds.outHeight)
+            }
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
+    /** The file Glide keeps `model`'s bytes in; waiting on it fails when there is none. */
+    fun cachedFile(model: Remote): FutureTarget<File> = requests
+        .downloadOnly()
+        .load(model)
+        .onlyRetrieveFromCache(true)
+        .submit()
+
+    private fun decodeData(uri: String): ByteArray? {
+        val comma = uri.indexOf(',')
+        if (comma < 0) return null
+        val data = uri.substring(comma + 1)
+        return if (uri.substring(0, comma).endsWith(";base64", ignoreCase = true)) {
+            runCatching { Base64.decode(data, Base64.DEFAULT) }.getOrNull()
+        } else {
+            Uri.decode(data).toByteArray()
+        }
+    }
+
+    /** Calls `listener` on the main thread as bytes of `url` arrive, until it is removed. */
+    fun listen(url: String, listener: (Long, Long) -> Unit) {
+        listeners.getOrPut(url) { CopyOnWriteArraySet() }.add(listener)
+    }
+
+    fun stopListening(url: String, listener: (Long, Long) -> Unit) {
+        listeners[url]?.remove(listener)
+    }
+
+    fun progressed(url: String, loaded: Long, total: Long) {
+        val waiting = listeners[url]?.takeIf { it.isNotEmpty() } ?: return
+        main.post { for (listener in waiting) listener(loaded, total) }
+    }
+
+    fun clearMemory() {
+        sizes.evictAll()
+        BlurHash.clear()
+    }
+
+    /** A color from `#RRGGBB` or `#RRGGBBAA`, or `null`. */
+    fun color(value: String?): Int? {
+        val hex = value?.removePrefix("#") ?: return null
+        val number = hex.toLongOrNull(16) ?: return null
+        return when (hex.length) {
+            6 -> (0xFF000000 or number).toInt()
+            8 -> ((number and 0xFF) shl 24 or (number shr 8)).toInt()
+            else -> null
+        }
+    }
+}
+
+/** Fetches a `Remote` picture with React Native's HTTP client, so cookies and interceptors apply. */
+private class RemoteLoader : ModelLoader<Remote, InputStream> {
+    override fun buildLoadData(model: Remote, width: Int, height: Int, options: Options) =
+        ModelLoader.LoadData(ObjectKey(model.url), Fetcher(model))
+
+    override fun handles(model: Remote) = true
+
+    object Factory : ModelLoaderFactory<Remote, InputStream> {
+        override fun build(factory: MultiModelLoaderFactory): ModelLoader<Remote, InputStream> =
+            RemoteLoader()
+
+        override fun teardown() = Unit
+    }
+
+    private class Fetcher(private val model: Remote) : DataFetcher<InputStream> {
+        @Volatile private var call: Call? = null
+        private var stream: InputStream? = null
+
+        override fun loadData(priority: Priority, callback: DataFetcher.DataCallback<in InputStream>) {
+            val request =
+                Request
+                    .Builder()
+                    .url(model.url)
+                    .headers(model.headers.toHeaders())
+                    .build()
+            val call = OkHttpClientProvider.getOkHttpClient().newCall(request)
+            this.call = call
+            try {
+                val response = call.execute()
+                val body = response.body
+                if (!response.isSuccessful || body == null) {
+                    response.close()
+                    return callback.onLoadFailed(IOException("The server answered ${response.code}"))
+                }
+                val total = body.contentLength().coerceAtLeast(0)
+                stream = Counting(body.byteStream(), model.url, total)
+                callback.onDataReady(stream)
+            } catch (error: IOException) {
+                callback.onLoadFailed(error)
+            }
+        }
+
+        override fun cleanup() {
+            stream?.close()
+        }
+
+        override fun cancel() {
+            call?.cancel()
+        }
+
+        override fun getDataClass() = InputStream::class.java
+
+        override fun getDataSource() = DataSource.REMOTE
+    }
+
+    /** Reports bytes read, at most every 50 ms and once at the end. */
+    private class Counting(stream: InputStream, private val url: String, private val total: Long) :
+        FilterInputStream(stream) {
+        private var loaded = 0L
+        private var reported = 0L
+
+        override fun read(): Int = super.read().also { if (it >= 0) count(1) else finish() }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+            super.read(buffer, offset, length).also { if (it >= 0) count(it) else finish() }
+
+        private fun count(bytes: Int) {
+            loaded += bytes
+            val now = SystemClock.uptimeMillis()
+            if (now - reported >= 50) {
+                reported = now
+                Pictures.progressed(url, loaded, total)
+            }
+        }
+
+        private fun finish() {
+            if (reported >= 0) Pictures.progressed(url, loaded, total)
+            reported = -1
+        }
+    }
+}

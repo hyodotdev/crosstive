@@ -71,6 +71,57 @@ if (Platform.OS !== "web" && !Platform.isTV) {
 `metadata(uri)` reads the shown size, the length in milliseconds, and the file
 size of any video file without compressing it.
 
+## Compress, then upload
+
+```tsx
+import { ImagePicker } from "@crosstive/image-picker";
+import {
+  VideoCompressor,
+  VideoCompressorError,
+} from "@crosstive/video-compressor";
+import { useState } from "react";
+import { Button, Text } from "react-native";
+
+export function VideoUpload() {
+  const [percent, setPercent] = useState<number | null>(null);
+
+  const send = async () => {
+    const [video] = await ImagePicker.pick("videos", 1);
+    if (!video) return; // the user closed the picker
+    const progress = VideoCompressor.onProgress(({ fraction }) =>
+      setPercent(Math.round(fraction * 100)),
+    );
+    try {
+      // Files under 5 MB go up as they are.
+      const small = await VideoCompressor.compress(video.uri, {
+        maxSize: 720,
+        skipBelowBytes: 5 * 1024 * 1024,
+      });
+      const body = await (await fetch(small.uri)).blob();
+      await fetch("https://example.com/upload", { method: "PUT", body });
+    } catch (error) {
+      if (!(error instanceof VideoCompressorError)) throw error;
+      if (error.code !== "cancelled") throw error;
+    } finally {
+      progress.remove();
+      setPercent(null);
+    }
+  };
+
+  return percent === null ? (
+    <Button title="Send a video" onPress={send} />
+  ) : (
+    <>
+      <Text>{percent}%</Text>
+      <Button title="Cancel" onPress={() => VideoCompressor.cancel()} />
+    </>
+  );
+}
+```
+
+On the web and Apple TV, skip `compress` as the first example does and upload
+`video.uri`.
+
 ## Platform notes
 
 - **`uri` is a `file://` URI.** A file that is missing, or holds no video,

@@ -1,0 +1,282 @@
+{
+  "module": "Speech",
+  "cases": [
+    {
+      "name": "speak rejects text with nothing to read",
+      "steps": [
+        {
+          "call": "speak",
+          "args": ["", {}],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "speak",
+          "args": [" \n ", {}],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "speak rejects a rate, pitch, or volume out of range",
+      "steps": [
+        {
+          "call": "speak",
+          "args": ["Hello", { "rate": 0 }],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "speak",
+          "args": ["Hello", { "rate": 4.5 }],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "speak",
+          "args": ["Hello", { "pitch": 3 }],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "speak",
+          "args": ["Hello", { "volume": 1.5 }],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "nothing is read, paused, or resumed after stop",
+      "steps": [
+        { "call": "stop" },
+        { "call": "speaking", "returns": false },
+        { "call": "pause", "returns": false },
+        { "call": "resume", "returns": false }
+      ]
+    },
+    {
+      "name": "voices returns the device's voices",
+      "steps": [{ "call": "voices" }]
+    },
+    {
+      "name": "speak rejects a voice or a language the device does not have",
+      "needs": ["speech-engine"],
+      "steps": [
+        {
+          "call": "speak",
+          "args": ["Hello", { "voice": "crosstive-missing-voice" }],
+          "throws": {
+            "code": "voice-not-found"
+          }
+        },
+        {
+          "call": "speak",
+          "args": ["Hello", { "language": "zz-ZZ" }],
+          "throws": {
+            "code": "voice-not-found"
+          }
+        },
+        { "call": "speaking", "returns": false }
+      ]
+    },
+    {
+      "name": "a text starts, reports its words, and finishes",
+      "needs": ["speech-engine"],
+      "steps": [
+        { "call": "stop" },
+        {
+          "call": "speak",
+          "args": [
+            "Crosstive reads this sentence aloud to check the speech engine, word by word.",
+            {}
+          ],
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "event": "started",
+          "within": 10000,
+          "emits": {
+            "id": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "event": "wordReached",
+          "within": 10000,
+          "emits": {
+            "id": {
+              "$type": "string"
+            },
+            "start": {
+              "$type": "number"
+            },
+            "length": {
+              "$type": "number"
+            }
+          }
+        },
+        { "call": "speaking", "returns": true },
+        {
+          "event": "finished",
+          "within": 30000,
+          "emits": {
+            "id": {
+              "$type": "string"
+            }
+          }
+        },
+        { "call": "speaking", "returns": false }
+      ]
+    },
+    {
+      "name": "interrupt drops the text being read and reads the new one",
+      "needs": ["speech-engine"],
+      "steps": [
+        { "call": "stop" },
+        {
+          "call": "speak",
+          "args": [
+            "This long sentence is dropped by the next text before it reaches its end, so it never finishes.",
+            {}
+          ]
+        },
+        {
+          "call": "speak",
+          "args": ["Second.", { "interrupt": true, "rate": 1.5 }],
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "event": "finished",
+          "within": 15000,
+          "emits": {
+            "id": {
+              "$type": "string"
+            }
+          }
+        },
+        { "call": "speaking", "returns": false }
+      ]
+    },
+    {
+      "name": "stop ends what is read and what waits with stopped",
+      "needs": ["speech-engine", "speech-stop"],
+      "steps": [
+        {
+          "call": "speak",
+          "args": [
+            "The host stops this sentence while it is read, and the next one while it waits.",
+            {}
+          ]
+        },
+        { "call": "speak", "args": ["Never read.", {}] },
+        {
+          "event": "stopped",
+          "within": 10000,
+          "emits": {
+            "id": {
+              "$type": "string"
+            }
+          }
+        },
+        { "call": "speaking", "returns": false }
+      ]
+    },
+    {
+      "name": "pause holds reading and resume goes on",
+      "platforms": ["ios", "tvos", "web"],
+      "needs": ["speech-engine"],
+      "steps": [
+        { "call": "stop" },
+        {
+          "call": "speak",
+          "args": [
+            "This sentence is paused for a moment in the middle, and then it goes on to its end.",
+            {}
+          ]
+        },
+        { "wait": 1500 },
+        { "call": "pause", "returns": true },
+        { "call": "speaking", "returns": true },
+        { "call": "resume", "returns": true },
+        { "call": "resume", "returns": false },
+        { "call": "stop" }
+      ]
+    },
+    {
+      "name": "pause stops on Android",
+      "platforms": ["android"],
+      "needs": ["speech-engine"],
+      "steps": [
+        { "call": "stop" },
+        {
+          "call": "speak",
+          "args": [
+            "Android cannot hold its place, so pausing this sentence stops it.",
+            {}
+          ]
+        },
+        { "wait": 1500 },
+        { "call": "pause", "returns": false },
+        { "call": "speaking", "returns": false },
+        { "call": "resume", "returns": false }
+      ]
+    },
+    {
+      "name": "a page the user has not interacted with gets failed",
+      "platforms": ["web"],
+      "needs": ["page-without-interaction"],
+      "steps": [
+        {
+          "call": "speak",
+          "args": ["Hello", {}],
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "event": "failed",
+          "within": 5000,
+          "emits": {
+            "id": {
+              "$type": "string"
+            },
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

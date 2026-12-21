@@ -1,0 +1,31 @@
+
+// Gives every build its own ID in each string resource an installed module names.
+abstract class WriteBuildIds extends DefaultTask {
+    @Input
+    abstract ListProperty<String> getNames()
+
+    @OutputDirectory
+    abstract DirectoryProperty getResources()
+
+    @TaskAction
+    void write() {
+        def strings = names.get().collect { name ->
+            def id = UUID.randomUUID().toString().replace("-", "")
+            "    <string name=\"${name}\" translatable=\"false\">${id}</string>\n"
+        }.join()
+        def values = new File(resources.get().asFile, "values")
+        values.mkdirs()
+        new File(values, "build_ids.xml").text = "<resources>\n${strings}</resources>\n"
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def writeBuildIds = tasks.register("write${variant.name.capitalize()}BuildIds", WriteBuildIds) {
+            names = [__BUILD_IDS__]
+            // A build that reused the ID would share it with another mapping file.
+            outputs.upToDateWhen { false }
+        }
+        variant.sources.res.addGeneratedSourceDirectory(writeBuildIds) { it.resources }
+    }
+}

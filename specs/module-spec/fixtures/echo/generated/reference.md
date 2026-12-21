@@ -164,6 +164,39 @@ Echo.echoColor(value: Color): Color
 
 Returns `value`.
 
+#### `echoJson`
+
+```ts
+Echo.echoJson(value: Json): Json
+```
+
+Returns `value`.
+
+#### `echoOptionalJson`
+
+```ts
+Echo.echoOptionalJson(value: Json | null): Json | null
+```
+
+Returns `value`.
+
+#### `echoDocument`
+
+```ts
+Echo.echoDocument(value: Document): Document
+```
+
+Returns `value`.
+
+#### `sampleJson`
+
+```ts
+Echo.sampleJson(): Json
+```
+
+Returns `{"nan": NaN, "list": [1, "two", null]}`, built by the
+implementation.
+
 #### `fail`
 
 ```ts
@@ -257,6 +290,18 @@ Payload of the `tick` event.
 | --- | --- | --- |
 | `count` | `number` | Number of ticks since the first listener subscribed, starting at 1. |
 | `label` | `string` | The count as text. |
+| `detail` | `Json` | `{"count": count, "odd": whether it is odd}`. |
+
+#### `Document`
+
+A record that holds JSON values.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `body` | `Json` | Any JSON value. |
+| `note` | `Json \| null` | An optional JSON value. |
+| `items` | `Json[]` | A list of JSON values. |
+| `named` | `Record<string, Json>` | JSON values by name. |
 
 #### `Shape`
 

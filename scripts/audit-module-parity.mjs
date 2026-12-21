@@ -80,14 +80,28 @@ function generatesReference(file, name) {
   );
 }
 
-/** The `codegenConfig` the generated build files expect; see ADR 0009. */
-function expectedCodegenConfig(name) {
+/**
+ * The `codegenConfig` the generated build files expect; see ADR 0009. A module
+ * whose views an Apple platform draws also names their container.
+ */
+function expectedCodegenConfig({ name, platforms = [], views = [] }) {
+  const draws = (view) =>
+    ["ios", "tvos"].some(
+      (id) =>
+        platforms.includes(id) && (view.platforms ?? platforms).includes(id),
+    );
+  const container = views.some(draws);
   return {
     name: `Crosstive${name}Spec`,
-    type: "modules",
+    type: container ? "all" : "modules",
     jsSrcsDir: "src",
     ios: {
       modulesProvider: { [`Crosstive${name}`]: `Crosstive${name}Provider` },
+      ...(container && {
+        componentProvider: {
+          [`Crosstive${name}View`]: `Crosstive${name}ViewComponentView`,
+        },
+      }),
     },
   };
 }
@@ -169,7 +183,17 @@ function missingLayers(ir, layers) {
       "conformance case",
     );
   }
-  need(layers.example, ir.name, "conformance run in apps/example");
+  // A module of views only has no member a suite could call.
+  if (ir.members.length > 0) {
+    need(layers.example, ir.name, "conformance run in apps/example");
+  }
+  for (const view of ir.views ?? []) {
+    need(
+      layers.exampleDraws(view.name),
+      view.name,
+      "view check in apps/example",
+    );
+  }
   need(layers.docsPage, ir.name, `docs page ${layers.docsPath}`);
   return missing;
 }
@@ -215,6 +239,7 @@ export function auditModule(root, directory) {
       `runSuite\\(\\s*suites\\.${ir.name},\\s*${ir.name},`,
       "u",
     ).test(example),
+    exampleDraws: (view) => new RegExp(`<${view}\\b`, "u").test(example),
   };
   for (const platform of PLATFORMS) {
     layers[platform.id] = readSources(
@@ -245,7 +270,7 @@ export function auditModule(root, directory) {
   }
 
   const manifest = readJson(path.join(moduleRoot, "package.json"));
-  const expected = expectedCodegenConfig(ir.name);
+  const expected = expectedCodegenConfig(ir);
   if (JSON.stringify(manifest?.codegenConfig) !== JSON.stringify(expected)) {
     report(
       `package.json "codegenConfig" must be ${JSON.stringify(expected)}; the app fails at start otherwise`,

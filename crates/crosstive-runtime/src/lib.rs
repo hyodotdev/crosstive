@@ -1,17 +1,19 @@
 //! Runtime support linked into every Rust module implementation.
 //!
 //! Generated glue calls into this crate; module authors use [`Context`],
-//! [`Emitter`], [`Subscription`], and [`Create`] through the `crosstive`
+//! [`Emitter`], [`Subscription`], [`Json`], and [`Create`] through the `crosstive`
 //! crate. Nothing here exports an unmangled symbol, so several modules can be
 //! linked into one app.
 
 pub mod abi;
 mod events;
+mod json;
 #[cfg(target_family = "wasm")]
 pub mod web;
 pub mod wire;
 
 pub use events::{Emitter, Subscription};
+pub use json::Json;
 
 use std::path::{Path, PathBuf};
 

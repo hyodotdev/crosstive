@@ -96,6 +96,11 @@ function readModules(root) {
           ...named("records"),
           ...named("enums"),
           ...named("errors"),
+          ...(ir.views ?? []).flatMap(({ name }) => [
+            name,
+            `${name}Events`,
+            `${name}Handle`,
+          ]),
         ],
         enums: new Map(
           (ir.enums ?? []).map((one) => [

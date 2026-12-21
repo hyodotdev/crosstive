@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.naverlogin
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,33 +17,41 @@ private inline fun <T> naverLoginErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `NaverLoginModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object NaverLoginBridge {
     private val module: NaverLoginSpec by lazy { NaverLoginModule() }
 
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
+
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun signIn(context: Long, done: Long) = Native.launch(context, done) {
+    fun signIn(context: Long, done: Long) = calls.launch(context, done) {
         naverLoginErrorOr { val value = module.signIn(); encode { option(value) { naverToken(it) } } }
     }
 
     @JvmStatic
-    fun profile(context: Long, done: Long) = Native.launch(context, done) {
+    fun profile(context: Long, done: Long) = calls.launch(context, done) {
         naverLoginErrorOr { val value = module.profile(); encode { naverProfile(value) } }
     }
 
     @JvmStatic
-    fun signOut(context: Long, done: Long) = Native.launch(context, done) {
+    fun signOut(context: Long, done: Long) = calls.launch(context, done) {
         naverLoginErrorOr { module.signOut(); ByteArray(0) }
     }
 
     @JvmStatic
-    fun unlink(context: Long, done: Long) = Native.launch(context, done) {
+    fun unlink(context: Long, done: Long) = calls.launch(context, done) {
         naverLoginErrorOr { module.unlink(); ByteArray(0) }
     }
 }

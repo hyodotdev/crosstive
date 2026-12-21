@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.googlesignin
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,23 +17,31 @@ private inline fun <T> googleSignInErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `GoogleSignInModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object GoogleSignInBridge {
     private val module: GoogleSignInSpec by lazy { GoogleSignInModule() }
 
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
+
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun signIn(a0: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun signIn(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         googleSignInErrorOr { val value = module.signIn(decode(a0) { googleSignInOptions() }); encode { option(value) { googleUser(it) } } }
     }
 
     @JvmStatic
-    fun signOut(context: Long, done: Long) = Native.launch(context, done) {
+    fun signOut(context: Long, done: Long) = calls.launch(context, done) {
         googleSignInErrorOr { module.signOut(); ByteArray(0) }
     }
 }

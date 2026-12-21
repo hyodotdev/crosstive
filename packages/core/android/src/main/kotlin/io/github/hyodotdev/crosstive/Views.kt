@@ -1,0 +1,240 @@
+package io.github.hyodotdev.crosstive
+
+import android.content.Context
+import android.graphics.Canvas
+import android.view.View
+import android.widget.FrameLayout
+import com.facebook.react.bridge.Dynamic
+import com.facebook.react.bridge.UiThreadUtil
+import com.facebook.react.uimanager.BackgroundStyleApplicator
+import com.facebook.react.uimanager.LengthPercentage
+import com.facebook.react.uimanager.SimpleViewManager
+import com.facebook.react.uimanager.ThemedReactContext
+import com.facebook.react.uimanager.ViewProps
+import com.facebook.react.uimanager.annotations.ReactProp
+import com.facebook.react.uimanager.annotations.ReactPropGroup
+import com.facebook.react.uimanager.style.BorderRadiusProp
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+
+/**
+ * Where every view of one type sends an event. A collector gets every event
+ * sent after it started; when it falls behind, the oldest are dropped.
+ */
+class ViewEvents<T> {
+    private val events = MutableSharedFlow<T>(
+        extraBufferCapacity = 64,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+
+    val flow: Flow<T> get() = events
+
+    fun send(event: T) {
+        events.tryEmit(event)
+    }
+}
+
+/**
+ * The views of one type that are on screen, by the id their React component
+ * chose. A view exists while it has both a container and props, whichever
+ * came first. Generated bridges own one host per view.
+ */
+class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private val show: (V, P) -> Unit) {
+    private inner class Entry {
+        var container: ViewContainer? = null
+        var props: P? = null
+        var view: V? = null
+
+        /** Commands that arrived before the view existed. */
+        val pending = mutableListOf<(V) -> Unit>()
+
+        fun remove() {
+            view?.let { container?.removeView(it) }
+            view = null
+        }
+    }
+
+    // Read and written on the main thread only.
+    private val entries = HashMap<Int, Entry>()
+
+    /** [container] is on screen for the view [id]. Main thread only. */
+    internal fun attach(id: Int, container: ViewContainer) {
+        entries.getOrPut(id) { Entry() }.container = container
+        appear(id)
+    }
+
+    /** [container] no longer shows the view [id]. Main thread only. */
+    internal fun detach(id: Int, container: ViewContainer) {
+        val entry = entries[id]?.takeIf { it.container === container } ?: return
+        entry.remove()
+        entry.container = null
+        if (entry.props == null) entries.remove(id)
+    }
+
+    /** Shows [props] in the view [id], which appears now if its container is here. */
+    fun update(id: Int, props: P) = onMain {
+        val entry = entries.getOrPut(id) { Entry() }
+        entry.props = props
+        entry.view?.let { show(it, props) } ?: appear(id)
+    }
+
+    /** The component of the view [id] is gone. */
+    fun drop(id: Int) = onMain {
+        val entry = entries[id] ?: return@onMain
+        entry.remove()
+        entry.props = null
+        entry.pending.clear()
+        if (entry.container == null) entries.remove(id)
+    }
+
+    /** Runs [run] on the view [id], once it exists. */
+    fun command(id: Int, run: (V) -> Unit) = onMain {
+        val entry = entries[id] ?: return@onMain
+        entry.view?.let(run) ?: entry.pending.add(run)
+    }
+
+    /** Forgets every view: the JavaScript that chose their ids is gone. */
+    fun reset() = onMain {
+        entries.values.forEach { it.remove() }
+        entries.clear()
+    }
+
+    /** Creates the view [id] once it has a container and props. */
+    private fun appear(id: Int) {
+        val entry = entries[id] ?: return
+        val container = entry.container ?: return
+        val props = entry.props ?: return
+        if (entry.view != null) return
+        val view = make(container.context, id)
+        entry.view = view
+        container.addView(
+            view,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+        show(view, props)
+        val pending = entry.pending.toList()
+        entry.pending.clear()
+        pending.forEach { it(view) }
+    }
+
+    private fun onMain(work: () -> Unit) {
+        if (UiThreadUtil.isOnUiThread()) work() else UiThreadUtil.runOnUiThread(work)
+    }
+}
+
+/**
+ * What React Native mounts for a view: it sizes this, and the view fills it.
+ * React Native lays out only its own views, so this lays out its child.
+ */
+class ViewContainer(context: Context) : FrameLayout(context) {
+    internal var viewType: String? = null
+    internal var viewId = 0
+
+    // The host this is attached to, and under which id.
+    private var host: ViewHost<*, *>? = null
+    private var attachedId = 0
+
+    /** Whether the style's `overflow` clips the view, to the corners of `borderRadius`. */
+    internal var clips = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        if (clips) BackgroundStyleApplicator.clipToPaddingBox(this, canvas)
+        super.dispatchDraw(canvas)
+    }
+
+    override fun requestLayout() {
+        super.requestLayout()
+        // Nothing above answers a layout request, so the child gets this size.
+        post {
+            measure(
+                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
+            )
+            layout(left, top, right, bottom)
+        }
+    }
+
+    /** Tells the host of this container's type that the view [viewId] is here. */
+    internal fun attach(hosts: Map<String, ViewHost<*, *>>) {
+        val next = hosts[viewType].takeIf { viewId != 0 }
+        if (next === host && viewId == attachedId) return
+        detach()
+        host = next
+        attachedId = viewId
+        next?.attach(viewId, this)
+    }
+
+    internal fun detach() {
+        host?.detach(attachedId, this)
+        host = null
+        attachedId = 0
+    }
+}
+
+/**
+ * The view manager of the container a module's views are mounted in. A
+ * generated package registers one under the module's component name.
+ */
+class ContainerViewManager(private val name: String, private val hosts: Map<String, ViewHost<*, *>>) :
+    SimpleViewManager<ViewContainer>() {
+    override fun getName() = name
+
+    @ReactProp(name = "viewType")
+    fun setViewType(view: ViewContainer, value: String?) {
+        view.viewType = value
+    }
+
+    @ReactProp(name = "viewId")
+    fun setViewId(view: ViewContainer, value: Int) {
+        view.viewId = value
+    }
+
+    // In the order of `BorderRadiusProp`, as React Native's own view manager lists them.
+    @ReactPropGroup(
+        names = [
+            ViewProps.BORDER_RADIUS,
+            ViewProps.BORDER_TOP_LEFT_RADIUS,
+            ViewProps.BORDER_TOP_RIGHT_RADIUS,
+            ViewProps.BORDER_BOTTOM_RIGHT_RADIUS,
+            ViewProps.BORDER_BOTTOM_LEFT_RADIUS,
+            ViewProps.BORDER_TOP_START_RADIUS,
+            ViewProps.BORDER_TOP_END_RADIUS,
+            ViewProps.BORDER_BOTTOM_START_RADIUS,
+            ViewProps.BORDER_BOTTOM_END_RADIUS,
+            ViewProps.BORDER_END_END_RADIUS,
+            ViewProps.BORDER_END_START_RADIUS,
+            ViewProps.BORDER_START_END_RADIUS,
+            ViewProps.BORDER_START_START_RADIUS
+        ]
+    )
+    fun setBorderRadius(view: ViewContainer, index: Int, radius: Dynamic) {
+        val corner = BorderRadiusProp.entries[index]
+        BackgroundStyleApplicator.setBorderRadius(view, corner, LengthPercentage.setFromDynamic(radius))
+        view.invalidate()
+    }
+
+    @ReactProp(name = ViewProps.OVERFLOW)
+    fun setOverflow(view: ViewContainer, overflow: String?) {
+        view.clips = overflow == "hidden" || overflow == "scroll"
+    }
+
+    override fun createViewInstance(context: ThemedReactContext) = ViewContainer(context)
+
+    override fun onAfterUpdateTransaction(view: ViewContainer) {
+        super.onAfterUpdateTransaction(view)
+        view.attach(hosts)
+    }
+
+    override fun onDropViewInstance(view: ViewContainer) {
+        super.onDropViewInstance(view)
+        view.detach()
+    }
+}

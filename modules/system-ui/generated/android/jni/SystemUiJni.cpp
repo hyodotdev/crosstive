@@ -15,7 +15,7 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID setBackgroundColor;
+  jmethodID setBackgroundColor_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -54,7 +54,7 @@ int32_t cts_system_ui_set_background_color(const uint8_t *a0, size_t a0_len, uin
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.setBackgroundColor, v0);
+  env->CallStaticVoidMethod(b.cls, b.setBackgroundColor_, v0);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

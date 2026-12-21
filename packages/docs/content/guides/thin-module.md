@@ -214,8 +214,11 @@ class RegionModule : RegionSpec {
   exception class.
 
 A synchronous member runs on the JavaScript thread on every platform, so keep
-it short. [The JS boundary and threads](/concepts/js-boundary-and-threads)
-has the details.
+it short. Async members of a module start in the order JavaScript called
+them, each up to its first suspension, so move long work off with
+`withContext(Dispatchers.IO)` or a detached `Task`.
+[The JS boundary and threads](/concepts/js-boundary-and-threads) has the
+details.
 
 ## Stop when JavaScript does
 

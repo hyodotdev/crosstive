@@ -1,0 +1,606 @@
+{
+  "module": "GoogleMobileAds",
+  "cases": [
+    {
+      "name": "loaded is false for a unit that was never loaded",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "loaded",
+          "args": ["ca-app-pub-3940256099942544/0000000000"],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "show rejects with not-loaded for a unit that holds no ad",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "show",
+          "args": ["ca-app-pub-3940256099942544/0000000000"],
+          "throws": {
+            "code": "not-loaded"
+          }
+        }
+      ]
+    },
+    {
+      "name": "consent reports the state the device holds",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "consent",
+          "returns": {
+            "status": {
+              "$oneOf": ["unknown", "required", "not-required", "obtained"]
+            },
+            "canRequestAds": {
+              "$type": "boolean"
+            },
+            "privacyOptionsRequired": {
+              "$type": "boolean"
+            },
+            "formAvailable": {
+              "$type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "configure rejects a volume above 1",
+      "platforms": ["android", "ios"],
+      "needs": ["admob-app-id"],
+      "steps": [
+        {
+          "call": "configure",
+          "args": [
+            {
+              "volume": 1.5
+            }
+          ],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "configure",
+          "args": [
+            {
+              "testDeviceIds": [],
+              "maxContentRating": "general",
+              "childDirected": false,
+              "underAgeOfConsent": false,
+              "muted": true,
+              "volume": 0.5
+            }
+          ]
+        },
+        {
+          "call": "configure",
+          "args": [{}]
+        }
+      ]
+    },
+    {
+      "name": "every member that needs Google rejects without an app id",
+      "platforms": ["android", "ios"],
+      "needs": ["admob-app-id-missing"],
+      "steps": [
+        {
+          "call": "start",
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "configure",
+          "args": [{}],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "updateConsent",
+          "args": [{}],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "load",
+          "args": [
+            "interstitial",
+            "ca-app-pub-3940256099942544/0000000000",
+            {}
+          ],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "consent",
+          "returns": {
+            "status": "unknown",
+            "canRequestAds": false,
+            "privacyOptionsRequired": false,
+            "formAvailable": false
+          }
+        },
+        {
+          "call": "resetConsent"
+        }
+      ]
+    },
+    {
+      "name": "updateConsent asks Google for the consent state, and resetConsent forgets it",
+      "platforms": ["android", "ios"],
+      "needs": ["admob-app-id", "online"],
+      "steps": [
+        {
+          "call": "updateConsent",
+          "args": [
+            {
+              "underAgeOfConsent": false,
+              "debugGeography": "other"
+            }
+          ],
+          "returns": {
+            "status": {
+              "$oneOf": ["unknown", "required", "not-required", "obtained"]
+            },
+            "canRequestAds": {
+              "$type": "boolean"
+            },
+            "privacyOptionsRequired": {
+              "$type": "boolean"
+            },
+            "formAvailable": {
+              "$type": "boolean"
+            }
+          }
+        },
+        {
+          "call": "resetConsent"
+        },
+        {
+          "call": "consent",
+          "returns": {
+            "status": "unknown",
+            "canRequestAds": {
+              "$type": "boolean"
+            },
+            "privacyOptionsRequired": {
+              "$type": "boolean"
+            },
+            "formAvailable": {
+              "$type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "start starts the SDK once, and a second start returns",
+      "platforms": ["android", "ios"],
+      "needs": ["admob-app-id", "online"],
+      "steps": [
+        {
+          "call": "start"
+        },
+        {
+          "call": "start"
+        }
+      ]
+    },
+    {
+      "name": "load keeps a test interstitial that loaded reports (ios)",
+      "platforms": ["ios"],
+      "needs": ["admob-app-id", "online"],
+      "steps": [
+        {
+          "call": "load",
+          "args": [
+            "interstitial",
+            "ca-app-pub-3940256099942544/4411468910",
+            {
+              "keywords": ["games"],
+              "nonPersonalized": true
+            }
+          ]
+        },
+        {
+          "call": "loaded",
+          "args": ["ca-app-pub-3940256099942544/4411468910"],
+          "returns": true
+        },
+        {
+          "call": "load",
+          "args": ["app-open", "ca-app-pub-3940256099942544/5575463023", {}]
+        },
+        {
+          "call": "loaded",
+          "args": ["ca-app-pub-3940256099942544/5575463023"],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "load rejects with load-failed for a unit AdMob does not know (ios)",
+      "platforms": ["ios"],
+      "needs": ["admob-app-id", "online"],
+      "steps": [
+        {
+          "call": "load",
+          "args": [
+            "interstitial",
+            "ca-app-pub-3940256099942544/0000000000",
+            {}
+          ],
+          "throws": {
+            "code": "load-failed",
+            "errorCode": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "loaded",
+          "args": ["ca-app-pub-3940256099942544/0000000000"],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "show resolves null when the user closes an interstitial, and the ad is gone (ios)",
+      "platforms": ["ios"],
+      "needs": ["admob-app-id", "online", "ad-closed"],
+      "steps": [
+        {
+          "call": "load",
+          "args": ["interstitial", "ca-app-pub-3940256099942544/4411468910", {}]
+        },
+        {
+          "call": "show",
+          "args": ["ca-app-pub-3940256099942544/4411468910"],
+          "returns": null
+        },
+        {
+          "call": "loaded",
+          "args": ["ca-app-pub-3940256099942544/4411468910"],
+          "returns": false
+        },
+        {
+          "call": "show",
+          "args": ["ca-app-pub-3940256099942544/4411468910"],
+          "throws": {
+            "code": "not-loaded"
+          }
+        }
+      ]
+    },
+    {
+      "name": "show resolves the reward of a rewarded ad watched to the end (ios)",
+      "platforms": ["ios"],
+      "needs": ["admob-app-id", "online", "ad-watched"],
+      "steps": [
+        {
+          "call": "load",
+          "args": [
+            "rewarded",
+            "ca-app-pub-3940256099942544/1712485313",
+            {
+              "rewardUserId": "crosstive-conformance",
+              "rewardCustomData": "case"
+            }
+          ]
+        },
+        {
+          "call": "show",
+          "args": ["ca-app-pub-3940256099942544/1712485313"],
+          "returns": {
+            "kind": {
+              "$type": "string"
+            },
+            "amount": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "clicked reports a touch on a full-screen ad (ios)",
+      "platforms": ["ios"],
+      "needs": ["admob-app-id", "online", "ad-click"],
+      "steps": [
+        {
+          "event": "clicked",
+          "within": 120000,
+          "emits": {
+            "unitId": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "paid reports the revenue of a full-screen ad (ios)",
+      "platforms": ["ios"],
+      "needs": ["admob-app-id", "online", "ad-revenue"],
+      "steps": [
+        {
+          "event": "paid",
+          "within": 120000,
+          "emits": {
+            "unitId": {
+              "$type": "string"
+            },
+            "value": {
+              "$type": "number"
+            },
+            "currency": {
+              "$type": "string"
+            },
+            "precision": {
+              "$oneOf": [
+                "unknown",
+                "estimated",
+                "publisher-provided",
+                "precise"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "load keeps a test interstitial that loaded reports (android)",
+      "platforms": ["android"],
+      "needs": ["admob-app-id", "online"],
+      "steps": [
+        {
+          "call": "load",
+          "args": [
+            "interstitial",
+            "ca-app-pub-3940256099942544/1033173712",
+            {
+              "keywords": ["games"],
+              "nonPersonalized": true
+            }
+          ]
+        },
+        {
+          "call": "loaded",
+          "args": ["ca-app-pub-3940256099942544/1033173712"],
+          "returns": true
+        },
+        {
+          "call": "load",
+          "args": ["app-open", "ca-app-pub-3940256099942544/9257395921", {}]
+        },
+        {
+          "call": "loaded",
+          "args": ["ca-app-pub-3940256099942544/9257395921"],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "load rejects with load-failed for a unit AdMob does not know (android)",
+      "platforms": ["android"],
+      "needs": ["admob-app-id", "online"],
+      "steps": [
+        {
+          "call": "load",
+          "args": [
+            "interstitial",
+            "ca-app-pub-3940256099942544/0000000000",
+            {}
+          ],
+          "throws": {
+            "code": "load-failed",
+            "errorCode": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "loaded",
+          "args": ["ca-app-pub-3940256099942544/0000000000"],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "show resolves null when the user closes an interstitial, and the ad is gone (android)",
+      "platforms": ["android"],
+      "needs": ["admob-app-id", "online", "ad-closed"],
+      "steps": [
+        {
+          "call": "load",
+          "args": ["interstitial", "ca-app-pub-3940256099942544/1033173712", {}]
+        },
+        {
+          "call": "show",
+          "args": ["ca-app-pub-3940256099942544/1033173712"],
+          "returns": null
+        },
+        {
+          "call": "loaded",
+          "args": ["ca-app-pub-3940256099942544/1033173712"],
+          "returns": false
+        },
+        {
+          "call": "show",
+          "args": ["ca-app-pub-3940256099942544/1033173712"],
+          "throws": {
+            "code": "not-loaded"
+          }
+        }
+      ]
+    },
+    {
+      "name": "show resolves the reward of a rewarded ad watched to the end (android)",
+      "platforms": ["android"],
+      "needs": ["admob-app-id", "online", "ad-watched"],
+      "steps": [
+        {
+          "call": "load",
+          "args": [
+            "rewarded",
+            "ca-app-pub-3940256099942544/5224354917",
+            {
+              "rewardUserId": "crosstive-conformance",
+              "rewardCustomData": "case"
+            }
+          ]
+        },
+        {
+          "call": "show",
+          "args": ["ca-app-pub-3940256099942544/5224354917"],
+          "returns": {
+            "kind": {
+              "$type": "string"
+            },
+            "amount": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "clicked reports a touch on a full-screen ad (android)",
+      "platforms": ["android"],
+      "needs": ["admob-app-id", "online", "ad-click"],
+      "steps": [
+        {
+          "event": "clicked",
+          "within": 120000,
+          "emits": {
+            "unitId": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "paid reports the revenue of a full-screen ad (android)",
+      "platforms": ["android"],
+      "needs": ["admob-app-id", "online", "ad-revenue"],
+      "steps": [
+        {
+          "event": "paid",
+          "within": 120000,
+          "emits": {
+            "unitId": {
+              "$type": "string"
+            },
+            "value": {
+              "$type": "number"
+            },
+            "currency": {
+              "$type": "string"
+            },
+            "precision": {
+              "$oneOf": [
+                "unknown",
+                "estimated",
+                "publisher-provided",
+                "precise"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "showConsentForm and showPrivacyOptions wait for the user's answer",
+      "platforms": ["android", "ios"],
+      "needs": ["admob-app-id", "online", "consent-answer"],
+      "steps": [
+        {
+          "call": "resetConsent"
+        },
+        {
+          "call": "updateConsent",
+          "args": [
+            {
+              "debugGeography": "eea"
+            }
+          ],
+          "returns": {
+            "status": "required",
+            "canRequestAds": {
+              "$type": "boolean"
+            },
+            "privacyOptionsRequired": {
+              "$type": "boolean"
+            },
+            "formAvailable": true
+          }
+        },
+        {
+          "call": "showConsentForm",
+          "returns": {
+            "status": "obtained",
+            "canRequestAds": {
+              "$type": "boolean"
+            },
+            "privacyOptionsRequired": true,
+            "formAvailable": {
+              "$type": "boolean"
+            }
+          }
+        },
+        {
+          "call": "showConsentForm",
+          "returns": {
+            "status": "obtained",
+            "canRequestAds": {
+              "$type": "boolean"
+            },
+            "privacyOptionsRequired": true,
+            "formAvailable": {
+              "$type": "boolean"
+            }
+          }
+        },
+        {
+          "call": "showPrivacyOptions",
+          "returns": {
+            "status": {
+              "$oneOf": ["unknown", "required", "not-required", "obtained"]
+            },
+            "canRequestAds": {
+              "$type": "boolean"
+            },
+            "privacyOptionsRequired": {
+              "$type": "boolean"
+            },
+            "formAvailable": {
+              "$type": "boolean"
+            }
+          }
+        },
+        {
+          "call": "resetConsent"
+        }
+      ]
+    },
+    {
+      "name": "openAdInspector waits until the user closes the inspector",
+      "platforms": ["android", "ios"],
+      "needs": ["admob-app-id", "online", "inspector-closed"],
+      "steps": [
+        {
+          "call": "openAdInspector"
+        }
+      ]
+    }
+  ]
+}

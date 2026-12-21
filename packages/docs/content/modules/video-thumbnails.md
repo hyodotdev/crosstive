@@ -21,6 +21,45 @@ const { uri, width, height } = await VideoThumbnails.generate(video.uri, {
 
 Nothing.
 
+## A poster for a picked video
+
+```tsx
+import { ImagePicker } from "@crosstive/image-picker";
+import {
+  VideoThumbnails,
+  VideoThumbnailsError,
+} from "@crosstive/video-thumbnails";
+import { useState } from "react";
+import { Button, Image } from "react-native";
+
+export function Poster() {
+  const [poster, setPoster] = useState<string | null>(null);
+
+  const choose = async () => {
+    const [video] = await ImagePicker.pick("videos", 1);
+    if (!video) return; // the user closed the picker
+    try {
+      const frame = await VideoThumbnails.generate(video.uri, { maxSize: 640 });
+      setPoster(frame.uri);
+    } catch (error) {
+      if (!(error instanceof VideoThumbnailsError)) throw error;
+      setPoster(null); // unreadable: not a video, or the file is gone
+    }
+  };
+
+  return (
+    <>
+      <Button title="Choose a video" onPress={choose} />
+      {poster && (
+        <Image source={{ uri: poster }} style={{ aspectRatio: 16 / 9 }} />
+      )}
+    </>
+  );
+}
+```
+
+Upload the picture like any file: `fetch(frame.uri)` gives its bytes.
+
 ## What the picture is
 
 A JPEG in the cache directory, which the system may clear, so upload or move

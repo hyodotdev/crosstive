@@ -1,0 +1,221 @@
+{
+  "irVersion": 1,
+  "name": "Sharing",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Opens the system's share sheet with text, a link, or files. Implemented\nin Swift and Kotlin, and in TypeScript on the web with the Web Share API.",
+  "members": [
+    {
+      "name": "share",
+      "kind": "async",
+      "docs": "Shows the share sheet and waits until it closes. At least one of\n`text`, `url`, and `files` must be set.",
+      "params": [
+        {
+          "name": "content",
+          "type": {
+            "kind": "record",
+            "name": "ShareContent"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "ShareResult"
+      },
+      "error": "SharingError"
+    },
+    {
+      "name": "can_share",
+      "kind": "async",
+      "docs": "Whether `share` would accept this content: `false` when it is\nempty, a file is missing, or `url` is not a URL. A browser may also\nrefuse files.",
+      "params": [
+        {
+          "name": "content",
+          "type": {
+            "kind": "record",
+            "name": "ShareContent"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "ShareContent",
+      "docs": "What to share.",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text, such as a message."
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A link. Apps that take a link show its preview."
+        },
+        {
+          "name": "files",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "`file://` URIs of files to share, such as a picture another module\nreturned. On the web, URLs the page can fetch, such as `blob:`."
+        },
+        {
+          "name": "mime_type",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The MIME type of the files, such as `application/pdf`, for a file\nwhose name does not tell it. Android offers the apps that take this\ntype."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The title Android shows above the sheet, and the subject of an\nemail on both platforms."
+        },
+        {
+          "name": "anchor",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ShareAnchor"
+            }
+          },
+          "docs": "Where the sheet points on an iPad, which shows it as a popover.\nThe middle of the screen unless set."
+        }
+      ]
+    },
+    {
+      "name": "ShareAnchor",
+      "docs": "A rectangle on screen, in points from the window's top left corner.",
+      "fields": [
+        {
+          "name": "x",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Left edge."
+        },
+        {
+          "name": "y",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Top edge."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Width."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Height."
+        }
+      ]
+    },
+    {
+      "name": "ShareResult",
+      "docs": "How the share sheet closed.",
+      "fields": [
+        {
+          "name": "completed",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the user chose a target and it finished. Android reports\nthat a target was chosen, not that it finished."
+        },
+        {
+          "name": "target",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The target the user chose: an activity type on iOS, such as\n`com.apple.UIKit.activity.Message`, and a component name on Android.\n`None` when they closed the sheet without choosing, and on the web.\niOS also names a target the user opened and then cancelled."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "SharingError",
+      "docs": "Why a Sharing operation failed.",
+      "variants": [
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or a share sheet is already open."
+        },
+        {
+          "name": "InvalidContent",
+          "docs": "The content is empty, or a file is missing.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What is wrong with it."
+            }
+          ]
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The browser cannot share this content."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

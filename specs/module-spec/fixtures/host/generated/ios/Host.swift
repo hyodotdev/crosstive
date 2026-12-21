@@ -99,10 +99,13 @@ public struct Tick: Equatable, Sendable {
     public var count: UInt32
     /// The count as text.
     public var label: String
+    /// `{"count": count, "odd": whether it is odd}`.
+    public var detail: Json
 
-    public init(count: UInt32, label: String) {
+    public init(count: UInt32, label: String, detail: Json) {
         self.count = count
         self.label = label
+        self.detail = detail
     }
 }
 
@@ -110,11 +113,48 @@ extension Tick: Wire {
     public init(from reader: inout WireReader) throws {
         count = try UInt32(from: &reader)
         label = try String(from: &reader)
+        detail = try Json(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         count.write(to: &writer)
         label.write(to: &writer)
+        detail.write(to: &writer)
+    }
+}
+
+/// A record that holds JSON values.
+public struct Document: Equatable, Sendable {
+    /// Any JSON value.
+    public var body: Json
+    /// An optional JSON value.
+    public var note: Json?
+    /// A list of JSON values.
+    public var items: [Json]
+    /// JSON values by name.
+    public var named: [String: Json]
+
+    public init(body: Json, note: Json?, items: [Json], named: [String: Json]) {
+        self.body = body
+        self.note = note
+        self.items = items
+        self.named = named
+    }
+}
+
+extension Document: Wire {
+    public init(from reader: inout WireReader) throws {
+        body = try Json(from: &reader)
+        note = try Optional<Json>(from: &reader)
+        items = try Array<Json>(from: &reader)
+        named = try Dictionary<String, Json>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        body.write(to: &writer)
+        note.write(to: &writer)
+        items.write(to: &writer)
+        named.write(to: &writer)
     }
 }
 
@@ -240,8 +280,9 @@ extension HostError: Wire {
 ///
 /// Implement this protocol in a class named `HostModule`.
 public protocol HostSpec: AnyObject {
-    /// Runs the first time JavaScript uses the module. An error thrown here
-    /// reaches JavaScript from every member.
+    /// Runs the first time JavaScript uses the module, or when the app starts
+    /// for a module that sets `startsAtLaunch`. An error thrown here reaches
+    /// JavaScript from every member.
     init() throws
 
     /// Does nothing and returns nothing.
@@ -304,6 +345,19 @@ public protocol HostSpec: AnyObject {
     /// Returns `value`.
     func echoColor(value: Color) -> Color
 
+    /// Returns `value`.
+    func echoJson(value: Json) -> Json
+
+    /// Returns `value`.
+    func echoOptionalJson(value: Json?) -> Json?
+
+    /// Returns `value`.
+    func echoDocument(value: Document) -> Document
+
+    /// Returns `{"nan": NaN, "list": [1, "two", null]}`, built by the
+    /// implementation.
+    func sampleJson() -> Json
+
     /// Fails with `NotReady` for `1` and `Rejected` for `2`, and returns any
     /// other `code`.
     func fail(code: Int32) throws(HostError) -> Int32
@@ -317,6 +371,13 @@ public protocol HostSpec: AnyObject {
     /// Behaves like `fail`, from another thread.
     func failLater(code: Int32) async throws(HostError) -> Int32
 
+    /// Keeps `value` before it first waits, then waits a moment.
+    func note(value: UInt32) async
+
+    /// Returns the values `note` kept, in the order it kept them, and forgets
+    /// them.
+    func takeNotes() -> [UInt32]
+
     /// Emits an increasing count every few milliseconds while a listener is
     /// subscribed.
     ///
@@ -328,6 +389,10 @@ public protocol HostSpec: AnyObject {
     /// Bundle identifier of the host app.
     func bundleIdIOS() -> String
 #endif
+
+    /// Returns whether the module was created when the app started, before
+    /// JavaScript ran.
+    func startedAtLaunch() -> Bool
 
     /// Returns whether the device has a camera.
     func hasCamera() -> Bool

@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any KakaoLoginSpec, Error> { try (KakaoLoginModule.self as any KakaoLoginSpec.Type).init() }
+private let instance = Instance<any KakaoLoginSpec> { try (KakaoLoginModule.self as any KakaoLoginSpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_kakao_login_launch")
+public func cts_kakao_login_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_kakao_login_free")
 public func cts_kakao_login_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,15 +22,15 @@ public func cts_kakao_login_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: I
 
 @_cdecl("cts_kakao_login_javascript_stopped")
 public func cts_kakao_login_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_kakao_login_sign_in")
 public func cts_kakao_login_sign_in(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     guard let v0: KakaoSignInOptions = completion.decode(a0, a0Len) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(KakaoLoginError) {
             completion.resolve(try await module.signIn(options: v0))
         } catch {
@@ -34,9 +42,9 @@ public func cts_kakao_login_sign_in(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _
 @_cdecl("cts_kakao_login_request_scopes")
 public func cts_kakao_login_request_scopes(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     guard let v0: [String] = completion.decode(a0, a0Len) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(KakaoLoginError) {
             completion.resolve(try await module.requestScopes(scopes: v0))
         } catch {
@@ -48,8 +56,8 @@ public func cts_kakao_login_request_scopes(_ a0: UnsafePointer<UInt8>?, _ a0Len:
 @_cdecl("cts_kakao_login_profile")
 public func cts_kakao_login_profile(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(KakaoLoginError) {
             completion.resolve(try await module.profile())
         } catch {
@@ -61,8 +69,8 @@ public func cts_kakao_login_profile(_ context: UnsafeMutableRawPointer?, _ done:
 @_cdecl("cts_kakao_login_service_terms")
 public func cts_kakao_login_service_terms(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(KakaoLoginError) {
             completion.resolve(try await module.serviceTerms())
         } catch {
@@ -74,8 +82,8 @@ public func cts_kakao_login_service_terms(_ context: UnsafeMutableRawPointer?, _
 @_cdecl("cts_kakao_login_shipping_address")
 public func cts_kakao_login_shipping_address(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(KakaoLoginError) {
             completion.resolve(try await module.shippingAddress())
         } catch {
@@ -87,8 +95,8 @@ public func cts_kakao_login_shipping_address(_ context: UnsafeMutableRawPointer?
 @_cdecl("cts_kakao_login_sign_out")
 public func cts_kakao_login_sign_out(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(KakaoLoginError) {
             try await module.signOut()
             completion.resolve()
@@ -101,8 +109,8 @@ public func cts_kakao_login_sign_out(_ context: UnsafeMutableRawPointer?, _ done
 @_cdecl("cts_kakao_login_unlink")
 public func cts_kakao_login_unlink(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(KakaoLoginError) {
             try await module.unlink()
             completion.resolve()

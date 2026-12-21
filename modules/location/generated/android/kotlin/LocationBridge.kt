@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.location
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,33 +17,41 @@ private inline fun <T> locationErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `LocationModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object LocationBridge {
     private val module: LocationSpec by lazy { LocationModule() }
 
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
+
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun requestPermission(context: Long, done: Long) = Native.launch(context, done) {
+    fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
         val value = module.requestPermission(); encode { bool(value) }
     }
 
     @JvmStatic
-    fun servicesEnabled(context: Long, done: Long) = Native.launch(context, done) {
+    fun servicesEnabled(context: Long, done: Long) = calls.launch(context, done) {
         val value = module.servicesEnabled(); encode { bool(value) }
     }
 
     @JvmStatic
-    fun current(context: Long, done: Long) = Native.launch(context, done) {
+    fun current(context: Long, done: Long) = calls.launch(context, done) {
         locationErrorOr { val value = module.current(); encode { position(value) } }
     }
 
     @JvmStatic
-    fun address(a0: Double, a1: Double, context: Long, done: Long) = Native.launch(context, done) {
+    fun address(a0: Double, a1: Double, context: Long, done: Long) = calls.launch(context, done) {
         locationErrorOr { val value = module.address(a0, a1); encode { option(value) { address(it) } } }
     }
 }

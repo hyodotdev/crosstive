@@ -1,0 +1,272 @@
+package io.github.hyodotdev.crosstive.notifications
+
+import android.annotation.SuppressLint
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import io.github.hyodotdev.crosstive.Crosstive
+import java.io.File
+import java.io.IOException
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.withContext
+import org.json.JSONException
+import org.json.JSONObject
+
+/**
+ * Shows, schedules, and remembers notifications. The module and [NotificationReceiver] share
+ * it, because an alarm or a reboot runs the receiver without the module.
+ */
+internal object Notifier {
+    const val DEFAULT_CHANNEL = "default"
+
+    /** Prefix of the extras of the intent a tap opens. */
+    const val EXTRA = "crosstive.notification."
+    const val ACTION_FIRE = "io.github.hyodotdev.crosstive.notifications.FIRE"
+    const val ASKED = "asked"
+    private const val SCHEME = "crosstive-notification"
+    private const val SCHEDULED = "scheduled"
+    private const val BADGE = "badge"
+
+    /** Wider pictures are scaled down, so the notification stays under Binder's size limit. */
+    private const val PICTURE_WIDTH = 1024
+
+    /** A picture that does not load in this time fails, so a notification is never stuck on it. */
+    private const val PICTURE_TIMEOUT_MS = 15_000
+
+    @Volatile
+    var presentation = ForegroundPresentation(banner = true, sound = true, badge = true)
+
+    val arrivals = MutableSharedFlow<Notification>(extraBufferCapacity = 16)
+
+    fun preferences(context: Context): SharedPreferences =
+        context.getSharedPreferences("crosstive.notifications", Context.MODE_PRIVATE)
+
+    fun allowed(context: Context): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+    fun badge(context: Context): Int = preferences(context).getInt(BADGE, 0)
+
+    fun setBadge(context: Context, count: Int) = preferences(context).edit().putInt(BADGE, count).apply()
+
+    /** Throws when the notification cannot show: no permission, or no such channel. */
+    fun check(context: Context, content: NotificationContent): String {
+        if (!allowed(context)) throw NotificationsError.NotPermitted()
+        val id = content.channelId ?: DEFAULT_CHANNEL
+        val manager = NotificationManagerCompat.from(context)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            manager.getNotificationChannelCompat(id) != null
+        ) {
+            return id
+        }
+        if (id != DEFAULT_CHANNEL) {
+            throw NotificationsError.Failed("No channel `$id`. Create it with setChannelAndroid first.")
+        }
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(id, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                .setName("General")
+                .build()
+        )
+        return id
+    }
+
+    // `check` confirmed the app may post.
+    @SuppressLint("MissingPermission")
+    suspend fun post(context: Context, id: String, content: NotificationContent) {
+        val channel = check(context, content)
+        val picture = content.imageUri?.let { picture(it) }
+        content.badge?.let { setBadge(context, it.toInt()) }
+        val inFront = Crosstive.currentActivity != null
+        val shown = presentation
+        if (inFront) {
+            arrivals.tryEmit(
+                Notification(id, content.title, content.subtitle, content.body, content.data.orEmpty(), false)
+            )
+            if (!shown.banner) return
+        }
+        val builder = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(smallIcon(context))
+            .setContentTitle(content.title)
+            .setContentText(content.body)
+            .setSubText(content.subtitle)
+            .setGroup(content.group)
+            .setAutoCancel(true)
+            .setContentIntent(tap(context, id, content))
+            .setSilent(content.sound == false || (inFront && !shown.sound))
+        val badge = badge(context)
+        if (badge > 0 && (!inFront || shown.badge)) builder.setNumber(badge)
+        if (picture != null) {
+            builder.setLargeIcon(picture).setStyle(NotificationCompat.BigPictureStyle().bigPicture(picture))
+        }
+        try {
+            NotificationManagerCompat.from(context).notify(id, 0, builder.build())
+        } catch (error: SecurityException) {
+            throw NotificationsError.NotPermitted()
+        }
+    }
+
+    /** Posts a scheduled notification whose time came, without the picture if it is gone. */
+    suspend fun fire(context: Context, id: String) {
+        val content = take(context, id) ?: return
+        try {
+            try {
+                post(context, id, content)
+            } catch (error: NotificationsError.ImageUnreadable) {
+                post(context, id, content.copy(imageUri = null))
+            }
+        } catch (error: NotificationsError) {
+            Log.w("Crosstive", "A scheduled notification could not show", error)
+        }
+    }
+
+    fun schedule(context: Context, id: String, content: NotificationContent, atMs: Long) {
+        synchronized(this) {
+            val all = scheduled(context)
+            all.put(id, record(content, atMs))
+            preferences(context).edit().putString(SCHEDULED, all.toString()).apply()
+        }
+        arm(context, id, atMs)
+    }
+
+    fun scheduledIds(context: Context): List<String> =
+        synchronized(this) { scheduled(context).keys().asSequence().toList() }
+
+    fun unschedule(context: Context, id: String) {
+        take(context, id) ?: return
+        alarms(context).cancel(alarm(context, id))
+    }
+
+    fun unscheduleAll(context: Context) = scheduledIds(context).forEach { unschedule(context, it) }
+
+    /** Sets the alarms again after a reboot or an update, which clear them. */
+    suspend fun restore(context: Context) {
+        val now = System.currentTimeMillis()
+        val all = synchronized(this) { scheduled(context) }
+        for (id in all.keys()) {
+            val atMs = all.getJSONObject(id).getLong("atMs")
+            if (atMs <= now) fire(context, id) else arm(context, id, atMs)
+        }
+    }
+
+    private fun take(context: Context, id: String): NotificationContent? = synchronized(this) {
+        val all = scheduled(context)
+        val record = all.optJSONObject(id) ?: return null
+        all.remove(id)
+        preferences(context).edit().putString(SCHEDULED, all.toString()).apply()
+        content(record)
+    }
+
+    private fun scheduled(context: Context): JSONObject = try {
+        JSONObject(preferences(context).getString(SCHEDULED, null) ?: "{}")
+    } catch (error: JSONException) {
+        JSONObject()
+    }
+
+    private fun arm(context: Context, id: String, atMs: Long) =
+        alarms(context).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, alarm(context, id))
+
+    private fun alarms(context: Context) = context.getSystemService(AlarmManager::class.java)
+
+    private fun alarm(context: Context, id: String): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        0,
+        Intent(context, NotificationReceiver::class.java)
+            .setAction(ACTION_FIRE)
+            .setData(Uri.fromParts(SCHEME, id, null)),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
+    fun scheduledId(intent: Intent): String? = intent.data?.takeIf { it.scheme == SCHEME }?.schemeSpecificPart
+
+    private fun record(content: NotificationContent, atMs: Long): JSONObject = JSONObject()
+        .put("atMs", atMs)
+        .put("title", content.title)
+        .put("subtitle", content.subtitle)
+        .put("body", content.body)
+        .put("data", content.data?.let { JSONObject(it) })
+        .put("imageUri", content.imageUri)
+        .put("sound", content.sound)
+        .put("badge", content.badge?.toLong())
+        .put("group", content.group)
+        .put("channelId", content.channelId)
+
+    private fun content(record: JSONObject): NotificationContent {
+        fun text(name: String) = if (record.has(name)) record.getString(name) else null
+        val data = record.optJSONObject("data")
+        return NotificationContent(
+            id = null,
+            title = text("title"),
+            subtitle = text("subtitle"),
+            body = text("body"),
+            data = data?.keys()?.asSequence()?.associateWith { data.getString(it) },
+            imageUri = text("imageUri"),
+            sound = if (record.has("sound")) record.getBoolean("sound") else null,
+            badge = if (record.has("badge")) record.getLong("badge").toUInt() else null,
+            group = text("group"),
+            channelId = text("channelId")
+        )
+    }
+
+    /** The app's `ic_notification` drawable, or its launcher icon. */
+    private fun smallIcon(context: Context): Int =
+        context.resources.getIdentifier("ic_notification", "drawable", context.packageName)
+            .takeIf { it != 0 } ?: context.applicationInfo.icon
+
+    /** Opens the app's launcher activity, which hands the intent to `Crosstive.onIntent`. */
+    private fun tap(context: Context, id: String, content: NotificationContent): PendingIntent? {
+        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+        val data = Bundle()
+        content.data?.forEach { (key, value) -> data.putString(key, value) }
+        intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(EXTRA + "id", id)
+            .putExtra(EXTRA + "title", content.title)
+            .putExtra(EXTRA + "subtitle", content.subtitle)
+            .putExtra(EXTRA + "body", content.body)
+            .putExtra(EXTRA + "data", data)
+        return PendingIntent.getActivity(
+            context,
+            id.hashCode(),
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+    }
+
+    suspend fun picture(uri: String): Bitmap = withContext(Dispatchers.IO) {
+        val parsed = Uri.parse(uri)
+        val bytes = try {
+            when (parsed.scheme?.lowercase()) {
+                "file" -> File(parsed.path.orEmpty()).readBytes()
+
+                "https" -> URL(uri).openConnection().run {
+                    connectTimeout = PICTURE_TIMEOUT_MS
+                    readTimeout = PICTURE_TIMEOUT_MS
+                    getInputStream().use { it.readBytes() }
+                }
+
+                else -> null
+            }
+        } catch (error: IOException) {
+            null
+        } catch (error: SecurityException) {
+            null
+        } ?: throw NotificationsError.ImageUnreadable()
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= PICTURE_WIDTH) sample *= 2
+        val scaled = BitmapFactory.Options().apply { inSampleSize = sample }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, scaled)
+            ?: throw NotificationsError.ImageUnreadable()
+    }
+}

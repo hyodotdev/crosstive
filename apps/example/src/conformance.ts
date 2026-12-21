@@ -2,28 +2,49 @@ import { type Result, runSuite, suites } from "@crosstive/conformance";
 import { AppleAuthentication } from "@crosstive/apple-authentication";
 import { Application } from "@crosstive/application";
 import { Audio } from "@crosstive/audio";
+import { Brightness } from "@crosstive/brightness";
+import { Clipboard } from "@crosstive/clipboard";
 import { Crypto } from "@crosstive/crypto";
+import { DatePicker } from "@crosstive/date-picker";
 import { Device } from "@crosstive/device";
+import { DocumentPicker } from "@crosstive/document-picker";
 import { FileSystem } from "@crosstive/file-system";
+import { FirebaseAnalytics } from "@crosstive/firebase-analytics";
+import { FirebaseCrashlytics } from "@crosstive/firebase-crashlytics";
+import { FirebaseMessaging } from "@crosstive/firebase-messaging";
+import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { GoogleSignIn } from "@crosstive/google-sign-in";
 import { Haptics } from "@crosstive/haptics";
+import { Images } from "@crosstive/image";
 import { ImageManipulator } from "@crosstive/image-manipulator";
 import { ImagePicker } from "@crosstive/image-picker";
 import { InAppUpdates } from "@crosstive/in-app-updates";
 import { KakaoLogin } from "@crosstive/kakao-login";
+import { KeepAwake } from "@crosstive/keep-awake";
 import { Kv } from "@crosstive/kv";
 import { Localization } from "@crosstive/localization";
 import { Location } from "@crosstive/location";
 import { MediaLibrary } from "@crosstive/media-library";
 import { NaverLogin } from "@crosstive/naver-login";
+import { Network } from "@crosstive/network";
+import { Notifications } from "@crosstive/notifications";
+import { ScreenCapture } from "@crosstive/screen-capture";
+import { ScreenOrientation } from "@crosstive/screen-orientation";
 import { SecureStore } from "@crosstive/secure-store";
+import { Sharing } from "@crosstive/sharing";
+import { Speech } from "@crosstive/speech";
+import { StoreReview } from "@crosstive/store-review";
 import { SystemUi } from "@crosstive/system-ui";
 import { TrackingTransparency } from "@crosstive/tracking-transparency";
 import { VideoCompressor } from "@crosstive/video-compressor";
 import { VideoThumbnails } from "@crosstive/video-thumbnails";
+import { WebBrowser } from "@crosstive/web-browser";
 
+import { hasAdMobAppId } from "./adMob";
 import { brokenSound } from "./brokenSound";
+import { pictureBytes } from "./picture";
 import { platform } from "./platform";
+import { videoClip } from "./videoClip";
 
 /**
  * Runs the conformance suite of every official module on this device.
@@ -34,27 +55,51 @@ export async function runConformance(
   onStart: (module: string, name: string) => void,
 ): Promise<Result[]> {
   const scratch = FileSystem.cacheDirectory() + "conformance/";
+  const picture = FileSystem.cacheDirectory() + "conformance-picture.png";
+  await FileSystem.writeBytes(picture, pictureBytes());
   const values = {
     "broken-sound": brokenSound(),
+    picture,
     "scratch-directory": scratch,
     "scratch-copy": scratch + "copy.txt",
     "scratch-file": FileSystem.cacheDirectory() + "conformance.txt",
     ...(provides.includes("photos") && { photo: await newestPhoto() }),
-    // The check scripts put the clip where each platform lets the app read it.
-    video:
-      platform === "android"
-        ? "file:///sdcard/Download/crosstive-conformance-video.mp4"
-        : FileSystem.cacheDirectory() + "conformance-video.mp4",
+    video: videoClip(),
   };
   const host = {
     platform,
-    provides,
+    // The app writes `picture`, sets no Firebase keys, and acts in `onStart`.
+    provides: [
+      ...provides,
+      hasAdMobAppId ? "admob-app-id" : "admob-app-id-missing",
+      "picture",
+      "firebase-missing",
+      "clipboard-change",
+      "speech-stop",
+      "notification-arrival",
+    ],
     values,
     onStart(module: string, name: string) {
       onStart(module, name);
       if (module === "VideoCompressor" && name.startsWith("a running")) {
         // `video-compression`: a compression is running when the case starts.
         VideoCompressor.compress(values.video, {}).catch(() => undefined);
+      }
+      if (module === "Clipboard" && name === "onChanged reports a copy") {
+        // `clipboard-change`: the copy comes while the case listens.
+        setTimeout(() => Clipboard.setText("crosstive", {}), 1000);
+      }
+      if (module === "Speech" && name.startsWith("stop ends")) {
+        // `speech-stop`: reading has started when the stop comes.
+        setTimeout(() => Speech.stop(), 1000);
+      }
+      if (module === "Notifications" && name.startsWith("received reports")) {
+        // `notification-arrival`: it arrives while the case listens.
+        setTimeout(
+          () =>
+            Notifications.show({ id: "conformance-arrival", title: "Arrived" }),
+          1000,
+        );
       }
     },
   };
@@ -85,6 +130,24 @@ export async function runConformance(
     ...(await runSuite(suites.NaverLogin, NaverLogin, host)),
     ...(await runSuite(suites.VideoCompressor, VideoCompressor, host)),
     ...(await runSuite(suites.VideoThumbnails, VideoThumbnails, host)),
+    ...(await runSuite(suites.Clipboard, Clipboard, host)),
+    ...(await runSuite(suites.KeepAwake, KeepAwake, host)),
+    ...(await runSuite(suites.Network, Network, host)),
+    ...(await runSuite(suites.Brightness, Brightness, host)),
+    ...(await runSuite(suites.ScreenOrientation, ScreenOrientation, host)),
+    ...(await runSuite(suites.ScreenCapture, ScreenCapture, host)),
+    ...(await runSuite(suites.Images, Images, host)),
+    ...(await runSuite(suites.DatePicker, DatePicker, host)),
+    ...(await runSuite(suites.Speech, Speech, host)),
+    ...(await runSuite(suites.DocumentPicker, DocumentPicker, host)),
+    ...(await runSuite(suites.Sharing, Sharing, host)),
+    ...(await runSuite(suites.WebBrowser, WebBrowser, host)),
+    ...(await runSuite(suites.StoreReview, StoreReview, host)),
+    ...(await runSuite(suites.Notifications, Notifications, host)),
+    ...(await runSuite(suites.FirebaseMessaging, FirebaseMessaging, host)),
+    ...(await runSuite(suites.FirebaseCrashlytics, FirebaseCrashlytics, host)),
+    ...(await runSuite(suites.FirebaseAnalytics, FirebaseAnalytics, host)),
+    ...(await runSuite(suites.GoogleMobileAds, GoogleMobileAds, host)),
   ];
 }
 

@@ -46,6 +46,19 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -lt 33 ] && make_v
   PROVIDES="$PROVIDES,video,video-compression"
 fi
 rm -f "$VIDEO"
+# `online`: the device reaches the site the cases load from.
+if adb shell ping -c 1 -W 3 crosstive.hyo.dev >/dev/null 2>&1; then
+  PROVIDES="$PROVIDES,online"
+fi
+# `speech-engine`: an installed engine answers the text-to-speech intent.
+if adb shell cmd package query-services --brief -a android.intent.action.TTS_SERVICE | grep -q /; then
+  PROVIDES="$PROVIDES,speech-engine"
+fi
+# `notifications`: posting is allowed; before Android 13 no one is asked.
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
+  adb shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS
+fi
+PROVIDES="$PROVIDES,notifications"
 TOUCH=
 if adb shell pm list features | grep -q 'android.hardware.fingerprint'; then
   ENROLLED="$(adb shell dumpsys fingerprint | grep -o '"id":0,"count":[0-9]*' | head -1 | cut -d: -f3)"

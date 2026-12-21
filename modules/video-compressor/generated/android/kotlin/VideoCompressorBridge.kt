@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.videocompressor
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,23 +17,31 @@ private inline fun <T> videoCompressorErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `VideoCompressorModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object VideoCompressorBridge {
     private val module: VideoCompressorSpec by lazy { VideoCompressorModule() }
 
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
+
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun metadata(a0: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun metadata(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         videoCompressorErrorOr { val value = module.metadata(a0.decodeToString()); encode { videoMetadata(value) } }
     }
 
     @JvmStatic
-    fun compress(a0: ByteArray, a1: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun compress(a0: ByteArray, a1: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         videoCompressorErrorOr { val value = module.compress(a0.decodeToString(), decode(a1) { compressOptions() }); encode { videoMetadata(value) } }
     }
 

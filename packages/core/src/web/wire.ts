@@ -71,6 +71,13 @@ export class Writer {
     const at = this.reserve(8);
     this.view.setFloat64(at, value, true);
   }
+  /** Keeps the place of a `u32` count that `setU32` fills in once it is known. */
+  reserveU32(): number {
+    return this.reserve(4);
+  }
+  setU32(at: number, value: number): void {
+    this.view.setUint32(at, value, true);
+  }
   /** A `u32` length, then the bytes. */
   raw(bytes: Uint8Array): void {
     this.u32(bytes.length);

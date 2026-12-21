@@ -1,10 +1,17 @@
 import AVFoundation
+import CrosstiveRuntime
 import Foundation
 
 /// Generator fixture: the Swift implementation of the Host module.
 final class HostModule: HostSpec {
     /// How often `tick` emits, in nanoseconds.
     private static let tickInterval: UInt64 = 20_000_000
+
+    private let lock = NSLock()
+    private var notes: [UInt32] = []
+
+    /// The app creates the module on the main thread; JavaScript calls from its own.
+    private let createdOnMainThread = Thread.isMainThread
 
     init() {}
 
@@ -54,6 +61,16 @@ final class HostModule: HostSpec {
 
     func echoColor(value: Color) -> Color { value }
 
+    func echoJson(value: Json) -> Json { value }
+
+    func echoOptionalJson(value: Json?) -> Json? { value }
+
+    func echoDocument(value: Document) -> Document { value }
+
+    func sampleJson() -> Json {
+        ["nan": .number(.nan), "list": [1, "two", nil]]
+    }
+
     func fail(code: Int32) throws(HostError) -> Int32 {
         switch code {
         case 1: throw .notReady
@@ -73,13 +90,28 @@ final class HostModule: HostSpec {
         try fail(code: code)
     }
 
+    func note(value: UInt32) async {
+        lock.withLock { notes.append(value) }
+        try? await Task.sleep(nanoseconds: 1_000_000)
+    }
+
+    func takeNotes() -> [UInt32] {
+        lock.withLock {
+            defer { notes = [] }
+            return notes
+        }
+    }
+
     func tick() -> AsyncStream<Tick> {
         AsyncStream { continuation in
             let source = Task {
                 var count: UInt32 = 0
                 while !Task.isCancelled {
                     count += 1
-                    continuation.yield(Tick(count: count, label: String(count)))
+                    let detail: Json = [
+                        "count": .number(Double(count)), "odd": .bool(count % 2 == 1),
+                    ]
+                    continuation.yield(Tick(count: count, label: String(count), detail: detail))
                     try? await Task.sleep(nanoseconds: Self.tickInterval)
                 }
             }
@@ -90,6 +122,8 @@ final class HostModule: HostSpec {
     func bundleIdIOS() -> String {
         Bundle.main.bundleIdentifier ?? ""
     }
+
+    func startedAtLaunch() -> Bool { createdOnMainThread }
 
     func hasCamera() -> Bool {
         // Apple TV reaches a camera only through Continuity, from tvOS 17.

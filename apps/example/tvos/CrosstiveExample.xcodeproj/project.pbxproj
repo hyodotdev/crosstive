@@ -113,6 +113,7 @@
 			buildPhases = (
 				C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */,
 				00C0557E1BD5951E006B06BC /* Check that the native project is up to date */,
+				AFB4111C34B2C14C97505758 /* [CP-User] Link each Swift package once */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
@@ -222,6 +223,16 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-CrosstiveExample/Pods-CrosstiveExample-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
+		AFB4111C34B2C14C97505758 /* [CP-User] Link each Swift package once */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			name = "[CP-User] Link each Swift package once";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\n. \"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\n\"$NODE_BINARY\" \"$SRCROOT/../node_modules/crosstive/bin/link-packages-once.js\" \"$PODS_CONFIGURATION_BUILD_DIR\"\n";
+		};
 		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -300,6 +311,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.hyodotdev.crosstive.example;
 				PRODUCT_NAME = CrosstiveExample;
 				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SWIFT_OBJC_BRIDGING_HEADER = CrosstiveExample/CrosstiveModules.h;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 3;
@@ -330,6 +342,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.hyodotdev.crosstive.example;
 				PRODUCT_NAME = CrosstiveExample;
 				SUPPORTED_PLATFORMS = "appletvos appletvsimulator";
+				SWIFT_OBJC_BRIDGING_HEADER = CrosstiveExample/CrosstiveModules.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 3;
 				TVOS_DEPLOYMENT_TARGET = 15.1;

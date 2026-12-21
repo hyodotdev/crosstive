@@ -1,0 +1,302 @@
+{
+  "irVersion": 1,
+  "name": "FirebaseAnalytics",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Records what users do in Google Analytics for Firebase. Implemented in\nSwift and Kotlin with the Firebase SDK. It starts with the app, so the\nfirst open is counted.",
+  "members": [
+    {
+      "name": "log_event",
+      "kind": "async",
+      "docs": "Records an event. `name` is up to 40 letters, digits, and\nunderscores, starting with a letter. A parameter is text, a\nnumber, a boolean, which is sent as `1` or `0`, or, under `items`,\na list of records for the store events.",
+      "params": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "params",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "json"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseAnalyticsError"
+    },
+    {
+      "name": "log_screen_view",
+      "kind": "async",
+      "docs": "Records that the user sees a screen. Call it when the route\nchanges; the SDK's own screen tracking is off.",
+      "params": [
+        {
+          "name": "screen_name",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "screen_class",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseAnalyticsError"
+    },
+    {
+      "name": "set_user_id",
+      "kind": "async",
+      "docs": "Sets the id of the signed-in user, or clears it with `None`. It\nmust not be something that names the person, such as an email.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseAnalyticsError"
+    },
+    {
+      "name": "set_user_properties",
+      "kind": "async",
+      "docs": "Sets properties of the user that every later event carries. A\n`None` value clears one. A name is up to 24 characters and a value\nup to 36.",
+      "params": [
+        {
+          "name": "properties",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "option",
+              "of": {
+                "kind": "string"
+              }
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseAnalyticsError"
+    },
+    {
+      "name": "set_default_event_params",
+      "kind": "async",
+      "docs": "Sets parameters every later event carries. They are kept across\nstarts. A `null` value clears one.",
+      "params": [
+        {
+          "name": "params",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "json"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseAnalyticsError"
+    },
+    {
+      "name": "set_session_timeout",
+      "kind": "async",
+      "docs": "Sets how long the app may stay away before a new session starts,\nin seconds. 30 minutes unless set.",
+      "params": [
+        {
+          "name": "seconds",
+          "type": {
+            "kind": "f64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseAnalyticsError"
+    },
+    {
+      "name": "set_collection_enabled",
+      "kind": "async",
+      "docs": "Turns collection on or off. The choice is kept across starts.",
+      "params": [
+        {
+          "name": "enabled",
+          "type": {
+            "kind": "bool"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseAnalyticsError"
+    },
+    {
+      "name": "set_consent",
+      "kind": "async",
+      "docs": "Tells Google what the user consented to. A field left out keeps\nits state.",
+      "params": [
+        {
+          "name": "consent",
+          "type": {
+            "kind": "record",
+            "name": "AnalyticsConsent"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseAnalyticsError"
+    },
+    {
+      "name": "app_instance_id",
+      "kind": "async",
+      "docs": "The id Analytics gave this install, or `None` while analytics\nstorage is denied.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "FirebaseAnalyticsError"
+    },
+    {
+      "name": "session_id",
+      "kind": "async",
+      "docs": "The id of the current session, or `None` while there is none.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "f64"
+        }
+      },
+      "error": "FirebaseAnalyticsError"
+    },
+    {
+      "name": "reset",
+      "kind": "async",
+      "docs": "Clears everything Analytics holds on the device and makes a new\napp instance id.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseAnalyticsError"
+    }
+  ],
+  "records": [
+    {
+      "name": "AnalyticsConsent",
+      "docs": "What the user consented to, under Google's Consent Mode.",
+      "fields": [
+        {
+          "name": "analytics_storage",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Storing analytics data, such as the app instance id."
+        },
+        {
+          "name": "ad_storage",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Storing advertising data, such as the advertising id."
+        },
+        {
+          "name": "ad_user_data",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Sending user data to Google for advertising."
+        },
+        {
+          "name": "ad_personalization",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Personalized advertising."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "FirebaseAnalyticsError",
+      "docs": "Why a FirebaseAnalytics operation failed.",
+      "variants": [
+        {
+          "name": "NotConfigured",
+          "docs": "The app sets no Firebase keys."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "A name or a value is not one Analytics accepts, which would drop\nthe event without a word.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What is wrong."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The SDK reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

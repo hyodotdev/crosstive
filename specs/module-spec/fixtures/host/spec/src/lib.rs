@@ -2,6 +2,8 @@
 
 use std::collections::HashMap;
 
+use crosstive::Json;
+
 /// Echoes every supported type through Swift, Kotlin, and TypeScript
 /// implementations.
 #[crosstive::module(name = "Host", kind = "platform")]
@@ -66,6 +68,19 @@ pub trait Host {
     /// Returns `value`.
     fn echo_color(&self, value: Color) -> Color;
 
+    /// Returns `value`.
+    fn echo_json(&self, value: Json) -> Json;
+
+    /// Returns `value`.
+    fn echo_optional_json(&self, value: Option<Json>) -> Option<Json>;
+
+    /// Returns `value`.
+    fn echo_document(&self, value: Document) -> Document;
+
+    /// Returns `{"nan": NaN, "list": [1, "two", null]}`, built by the
+    /// implementation.
+    fn sample_json(&self) -> Json;
+
     /// Fails with `NotReady` for `1` and `Rejected` for `2`, and returns any
     /// other `code`.
     fn fail(&self, code: i32) -> Result<i32, HostError>;
@@ -78,6 +93,13 @@ pub trait Host {
 
     /// Behaves like `fail`, from another thread.
     async fn fail_later(&self, code: i32) -> Result<i32, HostError>;
+
+    /// Keeps `value` before it first waits, then waits a moment.
+    async fn note(&self, value: u32);
+
+    /// Returns the values `note` kept, in the order it kept them, and forgets
+    /// them.
+    fn take_notes(&self) -> Vec<u32>;
 
     /// Emits an increasing count every few milliseconds while a listener is
     /// subscribed.
@@ -99,6 +121,16 @@ pub trait Host {
     /// Throws an exception the spec does not describe.
     #[crosstive::platforms(android)]
     fn crash_android(&self);
+
+    /// Returns whether the module was created when the app started, before
+    /// JavaScript ran.
+    #[crosstive::platforms(android, ios, tvos)]
+    fn started_at_launch(&self) -> bool;
+
+    /// The ID this build of the app got in the string resource the fixture
+    /// names in `android.buildIds`.
+    #[crosstive::platforms(android)]
+    fn build_id_android(&self) -> String;
 
     /// Returns whether the device has a camera.
     #[crosstive::requires(
@@ -149,6 +181,21 @@ pub struct Tick {
     pub count: u32,
     /// The count as text.
     pub label: String,
+    /// `{"count": count, "odd": whether it is odd}`.
+    pub detail: Json,
+}
+
+/// A record that holds JSON values.
+#[crosstive::record]
+pub struct Document {
+    /// Any JSON value.
+    pub body: Json,
+    /// An optional JSON value.
+    pub note: Option<Json>,
+    /// A list of JSON values.
+    pub items: Vec<Json>,
+    /// JSON values by name.
+    pub named: HashMap<String, Json>,
 }
 
 /// An enum whose variants carry data.

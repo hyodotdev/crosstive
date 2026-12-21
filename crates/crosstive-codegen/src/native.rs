@@ -2,6 +2,7 @@
 //! the permissions its spec declares: `ios` and `android` in
 //! `crosstive-module.json`.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -16,6 +17,8 @@ pub const DECLARATION_FILE: &str = "crosstive-module.json";
 pub struct Declaration {
     /// `spec` or `implemented`.
     pub status: Option<String>,
+    /// Creates the module when the app starts instead of at its first use.
+    pub starts_at_launch: bool,
     pub ios: IosNeeds,
     pub android: AndroidNeeds,
 }
@@ -30,6 +33,8 @@ pub struct IosNeeds {
     pub url_schemes: Vec<String>,
     /// Schemes of other apps the module looks for.
     pub queried_schemes: Vec<String>,
+    /// Fixed `Info.plist` entries the implementation relies on.
+    pub info_plist: BTreeMap<String, serde_json::Value>,
 }
 
 /// A Swift package from a Git repository.
@@ -58,6 +63,8 @@ pub struct AndroidNeeds {
     pub values: Vec<String>,
     /// `https://` Maven repositories that hold the module's dependencies.
     pub maven_repositories: Vec<String>,
+    /// String resources every build fills with an ID of its own.
+    pub build_ids: Vec<String>,
 }
 
 impl Declaration {

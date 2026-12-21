@@ -12,7 +12,9 @@ This file holds what is specific to VideoCompressor.
 - **iOS reads and writes samples itself** (`AVAssetReader`, `AVAssetWriter`),
   because an export session takes no bit rate. One loop feeds every track and
   sleeps while the writer is full, so a writer that fails cannot leave a
-  callback waiting. Pictures stay as stored and the track's transform is
+  callback waiting. From iOS 26 it moves samples through the reader's
+  providers and the writer's receivers (`appendImmediately`); before, through
+  the outputs and inputs. Everything else is shared. Pictures stay as stored and the track's transform is
   copied, which keeps the rotation.
 - **Android uses Media3 `Transformer`** on the main thread, where it is
   created, polled for progress, and cancelled. Setting a bit rate on the

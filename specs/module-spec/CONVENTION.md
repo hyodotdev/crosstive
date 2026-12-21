@@ -64,6 +64,7 @@ The spec crate must also pass `cargo check`, so every type it names resolves.
 | `#[crosstive::event]`                       | trait method | An event; the return type is its payload                                       |
 | `#[crosstive::platforms(ios)]`              | trait method | A member only the listed platforms implement                                   |
 | `#[crosstive::requires(ios = "...")]`       | trait method | A permission or manifest key the member needs, recorded in the IR per platform |
+| `#[crosstive::view(name, props)]`           | trait        | A view the module draws; see [Views](#views)                                   |
 
 Platform ids come from the registry in `crosstive_ir::PLATFORMS`: `android`,
 `ios`, `tvos`, and `web` today. iOS and tvOS share one Swift implementation in
@@ -84,6 +85,7 @@ Platform ids come from the registry in `crosstive_ir::PLATFORMS`: `android`,
 | `Option<T>`          | `T \| null`                              | `T?`                          | `T?`                           |
 | `Vec<T>`             | `T[]`                                    | `[T]`                         | `List<T>`                      |
 | `HashMap<String, T>` | `Record<string, T>`                      | `[String: T]`                 | `Map<String, T>`               |
+| `crosstive::Json`    | `Json`, exported by `crosstive`          | `Json`, a runtime `enum`      | `Json`, a runtime sealed type  |
 | record               | `interface`                              | `struct`                      | `data class`                   |
 | enum without data    | union of kebab-case strings: `'not-set'` | `enum`, camelCase cases       | `enum class`, `SCREAMING_CASE` |
 | enum with data       | union of objects tagged by `type`        | `enum` with associated values | `sealed interface`             |
@@ -97,6 +99,36 @@ bytes. A `Vec<u8>` result or field is always an `ArrayBuffer`.
 A JavaScript `number` outside the range of its Rust integer type, a missing
 record field, or a value of the wrong type throws a `TypeError` before the
 call reaches the implementation.
+
+### JSON Values
+
+`crosstive::Json` is for a value whose shape the spec cannot fix, such as the
+parameters of an analytics event or a database row: `null`, a boolean, a
+number, a string, an array, or an object of them. It goes wherever another
+type does, and a spec that has a shape still declares a record.
+
+| Language   | The type                                                                 | To and from plain values                                     |
+| ---------- | ------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| TypeScript | `null \| boolean \| number \| string \| Json[] \| {[key: string]: Json}` | It is a plain value                                          |
+| Swift      | `.null`, `.bool`, `.number(Double)`, `.string`, `.array`, `.object`      | `Json(jsonObject:)` and `jsonObject`, for `[String: Any]`    |
+| Kotlin     | `Json.Null`, `.Bool`, `.Number(Double)`, `.String`, `.Array`, `.Object`  | `Json.from(Any?)` and `toAny()`, for `Map<String, Any?>`     |
+| Rust       | `Json::Null`, `Bool`, `Number(f64)`, `String`, `Array`, `Object`         | `From` for `bool`, `f64`, `&str`, `String`, `Vec`, `HashMap` |
+
+- **Numbers are 64-bit floats.** An integer beyond 2^53 loses precision; a
+  spec that needs one declares `i64` or `u64`.
+- **`undefined` goes as in `JSON.stringify`.** A property that holds it is
+  left out, and in an array it becomes `null`. `toJSON` is not called: a
+  `Date` crosses as `{}`, so the app passes `date.toISOString()`.
+- **What is not JSON is a `TypeError`**: a NaN or an infinity, a function, a
+  symbol, a bigint, or an `ArrayBuffer` anywhere in the value, and a value
+  nested more than 128 arrays and objects deep, which a cycle always is.
+- **A NaN or an infinity from Swift, Kotlin, or Rust arrives as `null`.** A
+  web implementation that returns one fails with `internal`, as for any
+  result that does not fit the spec.
+- **An object does not keep the order of its keys**, and a key is any string,
+  `__proto__` included.
+- **`Option<Json>` takes `null` as no value**, so the implementation never
+  sees `Some` of a JSON `null` from JavaScript.
 
 ### Members
 
@@ -173,6 +205,55 @@ packages, URL schemes, Android values) is declared in `crosstive-module.json`:
 see
 [What An SDK Needs From The App](../../knowledge/internal/04-modules.md#what-an-sdk-needs-from-the-app).
 
+### Views
+
+A module that draws something declares a view: a second trait in the same
+spec crate, which becomes a React component.
+
+```rust
+/// Draws colored boxes.
+#[crosstive::module(name = "Swatches", kind = "platform")]
+pub trait Swatches {}
+
+/// A colored box with a label.
+#[crosstive::view(name = "Swatch", props = SwatchProps)]
+pub trait Swatch {
+    /// Blinks the box `times` times.
+    fn flash(&self, times: u32);
+
+    /// The box was pressed.
+    #[crosstive::event]
+    fn pressed(&self) -> SwatchPress;
+}
+```
+
+```tsx
+<Swatch ref={swatch} style={{height: 64}} label="Hello" tone="warm" onPressed={(event) => {}} />;
+swatch.current?.flash(2);
+```
+
+- `props` names a record of the crate. Each field is a prop; an `Option`
+  field may be left out. A field cannot be named `style`, `ref`, `key`, or
+  `children`, or like an event's handler.
+- A method is a command, called on a `ref` to the component. It is a plain
+  `fn` that returns nothing; a view answers through an event.
+- An event is declared as on a module and arrives at the prop `on<Event>`.
+- The component also takes the props of React Native's `View`. Its size
+  comes from `style`; the native view fills it and is clipped to it, with
+  the corners of `borderRadius`, unless `style` sets `overflow: 'visible'`.
+- `#[crosstive::platforms(...)]` under `#[crosstive::view]` limits the view
+  to those platforms. Elsewhere the component draws an empty `View`.
+- Only a `kind = "platform"` module declares views. Its trait may be empty
+  when the views are all it offers.
+
+Props reach the native view a moment after React shows the component, not in
+the same frame, so a native animation cannot drive a prop. `style` can. A
+prop that holds a list or a record is sent again whenever the app passes a
+new object, so the app keeps the same object while the value is the same.
+
+What the author writes for a view is in
+[What A View Needs](../../knowledge/internal/04-modules.md#what-a-view-needs).
+
 ## Generation
 
 ```text
@@ -231,9 +312,10 @@ The design is in
 
 `fixtures/echo` (rust kind) and `fixtures/host` (platform kind) declare the
 same members over every supported type, plus platform-only members and a
-native requirement. Their committed generated files are the generator's golden
-output: `bun run generate:check` fails when the generator's output for them
-changes. `apps/example` builds and runs both on device.
+native requirement. `fixtures/swatch` declares a view. Their committed
+generated files are the generator's golden output: `bun run generate:check`
+fails when the generator's output for them changes. `apps/example` builds and
+runs all three on device.
 
 `crates/crosstive-codegen/tests/spec_errors.rs` holds one case per mistake the
 generator rejects, with the exact message.

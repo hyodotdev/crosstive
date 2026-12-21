@@ -1,0 +1,227 @@
+{
+  "irVersion": 1,
+  "name": "FirebaseCrashlytics",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Reports crashes and errors to Firebase Crashlytics. Implemented in Swift\nand Kotlin with Firebase's SDK, which starts with the app and catches\nnative crashes by itself. Reports are sent at the next start.",
+  "members": [
+    {
+      "name": "record_error",
+      "kind": "async",
+      "docs": "Reports an error with its JavaScript stack as a non-fatal issue. One\nthat is `fatal` carries the key `fatal` with the value `true`.",
+      "params": [
+        {
+          "name": "error",
+          "type": {
+            "kind": "record",
+            "name": "ReportedError"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseCrashlyticsError"
+    },
+    {
+      "name": "log",
+      "kind": "sync",
+      "docs": "Adds a line to the log that the next report carries. Crashlytics\nkeeps the newest 64 kB.",
+      "params": [
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "set_user_id",
+      "kind": "async",
+      "docs": "Sets the ID that reports carry, so a user's crashes can be found.\nAn empty text removes it. Do not use a name or an email address.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseCrashlyticsError"
+    },
+    {
+      "name": "set_attributes",
+      "kind": "async",
+      "docs": "Sets values that reports carry, up to 64 keys.",
+      "params": [
+        {
+          "name": "attributes",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseCrashlyticsError"
+    },
+    {
+      "name": "set_collection_enabled",
+      "kind": "async",
+      "docs": "Turns collection on or off for this and later starts, as after the\nuser's consent. It is on unless the app turns it off in\n`crosstive.json`.",
+      "params": [
+        {
+          "name": "enabled",
+          "type": {
+            "kind": "bool"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseCrashlyticsError"
+    },
+    {
+      "name": "collection_enabled",
+      "kind": "async",
+      "docs": "Whether collection is on.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "FirebaseCrashlyticsError"
+    },
+    {
+      "name": "crashed_last_run",
+      "kind": "async",
+      "docs": "Whether the app crashed the last time it ran.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "FirebaseCrashlyticsError"
+    },
+    {
+      "name": "has_unsent_reports",
+      "kind": "async",
+      "docs": "Whether reports wait on the device because collection is off.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "FirebaseCrashlyticsError"
+    },
+    {
+      "name": "send_unsent_reports",
+      "kind": "async",
+      "docs": "Sends the waiting reports once, while collection stays off.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseCrashlyticsError"
+    },
+    {
+      "name": "delete_unsent_reports",
+      "kind": "async",
+      "docs": "Deletes the waiting reports.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseCrashlyticsError"
+    },
+    {
+      "name": "crash",
+      "kind": "sync",
+      "docs": "Crashes the app in native code, to test the setup.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "ReportedError",
+      "docs": "An error to report.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The error's name, such as `TypeError`."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The error's message."
+        },
+        {
+          "name": "stack",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The error's `stack` text, as JavaScript gives it. The module reads\nthe frames from it."
+        },
+        {
+          "name": "fatal",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the app cannot go on. `false` unless set."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "FirebaseCrashlyticsError",
+      "docs": "Why a FirebaseCrashlytics operation failed.",
+      "variants": [
+        {
+          "name": "NotConfigured",
+          "docs": "`crosstive.json` lacks the Firebase keys of the app."
+        },
+        {
+          "name": "Failed",
+          "docs": "Firebase reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

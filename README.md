@@ -103,6 +103,7 @@ framework and when Expo fits better.
 | [`@crosstive/video-compressor`](https://crosstive.hyo.dev/modules/video-compressor)   | Smaller video files before an upload on iOS and Android           |
 | [`@crosstive/location`](https://crosstive.hyo.dev/modules/location)                   | The device's position and its address                             |
 | [`@crosstive/haptics`](https://crosstive.hyo.dev/modules/haptics)                     | Short taps and vibration patterns                                 |
+| [`@crosstive/speech`](https://crosstive.hyo.dev/modules/speech)                       | Reading text aloud with the system's voices                       |
 
 | Device and app                                                                                |                                                               |
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -116,6 +117,36 @@ framework and when Expo fits better.
 | [`@crosstive/naver-login`](https://crosstive.hyo.dev/modules/naver-login)                     | Sign in with Naver on iOS and Android                         |
 | [`@crosstive/tracking-transparency`](https://crosstive.hyo.dev/modules/tracking-transparency) | Apple's tracking permission on iOS and Apple TV               |
 | [`@crosstive/in-app-updates`](https://crosstive.hyo.dev/modules/in-app-updates)               | Updates from Google Play on Android                           |
+| [`@crosstive/clipboard`](https://crosstive.hyo.dev/modules/clipboard)                         | Text, HTML, and pictures on the clipboard                     |
+| [`@crosstive/keep-awake`](https://crosstive.hyo.dev/modules/keep-awake)                       | Keeping the screen on                                         |
+| [`@crosstive/network`](https://crosstive.hyo.dev/modules/network)                             | Whether the device is online, and how                         |
+| [`@crosstive/brightness`](https://crosstive.hyo.dev/modules/brightness)                       | The screen's brightness on iOS and Android                    |
+| [`@crosstive/screen-orientation`](https://crosstive.hyo.dev/modules/screen-orientation)       | Which way the screen is turned, and locking it                |
+| [`@crosstive/screen-capture`](https://crosstive.hyo.dev/modules/screen-capture)               | Hiding the screen from captures, and hearing of screenshots   |
+
+| Views                                                                     |                                                              |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [`@crosstive/image`](https://crosstive.hyo.dev/modules/image)             | A cached picture view with placeholders and animated formats |
+| [`@crosstive/video`](https://crosstive.hyo.dev/modules/video)             | A video player view for files and streams                    |
+| [`@crosstive/date-picker`](https://crosstive.hyo.dev/modules/date-picker) | The system's date and time pickers                           |
+
+| Sharing and files                                                                 |                                                        |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| [`@crosstive/document-picker`](https://crosstive.hyo.dev/modules/document-picker) | Choosing files from the device and its cloud drives    |
+| [`@crosstive/sharing`](https://crosstive.hyo.dev/modules/sharing)                 | The system's share sheet for text, links, and files    |
+| [`@crosstive/web-browser`](https://crosstive.hyo.dev/modules/web-browser)         | An in-app browser, and sign-in that returns to the app |
+| [`@crosstive/store-review`](https://crosstive.hyo.dev/modules/store-review)       | The store's review prompt and the app's store page     |
+
+| Notifications and Firebase                                                                  |                                                             |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [`@crosstive/notifications`](https://crosstive.hyo.dev/modules/notifications)               | Local notifications, permission, and push tokens            |
+| [`@crosstive/firebase-messaging`](https://crosstive.hyo.dev/modules/firebase-messaging)     | Push messages from Firebase Cloud Messaging                 |
+| [`@crosstive/firebase-crashlytics`](https://crosstive.hyo.dev/modules/firebase-crashlytics) | Crash and error reports in Firebase Crashlytics             |
+| [`@crosstive/firebase-analytics`](https://crosstive.hyo.dev/modules/firebase-analytics)     | Events and user properties in Google Analytics for Firebase |
+
+| Ads                                                                                   |                                                   |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| [`@crosstive/google-mobile-ads`](https://crosstive.hyo.dev/modules/google-mobile-ads) | Ads from Google AdMob, with the consent they need |
 
 Other React Native libraries work too; see
 [Use other libraries](https://crosstive.hyo.dev/guides/libraries).

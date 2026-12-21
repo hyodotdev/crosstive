@@ -167,8 +167,9 @@ extension ImagePickerError: Wire {
 ///
 /// Implement this protocol in a class named `ImagePickerModule`.
 public protocol ImagePickerSpec: AnyObject {
-    /// Runs the first time JavaScript uses the module. An error thrown here
-    /// reaches JavaScript from every member.
+    /// Runs the first time JavaScript uses the module, or when the app starts
+    /// for a module that sets `startsAtLaunch`. An error thrown here reaches
+    /// JavaScript from every member.
     init() throws
 
     /// Shows the picker and returns copies of what the user chose, in the

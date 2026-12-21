@@ -9,6 +9,7 @@ use crosstive_ir::{Member, MemberKind, Module, ModuleKind, Type};
 
 use super::Generate;
 use crate::abi::{Pass, pass, prefix, symbol};
+use crate::views::lower;
 use crate::{GENERATED_NOTICE, Output, manifest};
 
 pub struct C;
@@ -77,6 +78,7 @@ impl Generate for C {
     }
 
     fn generate(&self, module: &Module) -> Vec<Output> {
+        let module = &lower(module);
         let prefix = prefix(module);
         let mut out = String::new();
         writeln!(out, "// {GENERATED_NOTICE}").unwrap();
@@ -90,8 +92,8 @@ impl Generate for C {
              //   receiver, who returns them through the module's `free` function.\n\
              // - A status is 0 for success, 1 when `cts_error` holds the member's error\n\
              //   in the wire format, and 2 when it holds a UTF-8 message.\n\
-             // - A string is UTF-8. A record, enum, option, list, or map is in the wire\n\
-             //   format. An async result and an event value are always in the wire format.\n\
+             // - A string is UTF-8. A record, enum, option, list, map, or JSON value is in\n\
+             //   the wire format. An async result and an event value are always in it.\n\
              #pragma once\n\n\
              #include <stdbool.h>\n\
              #include <stddef.h>\n\

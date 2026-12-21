@@ -1,0 +1,19 @@
+{
+  "status": "implemented",
+  "startsAtLaunch": true,
+  "ios": {
+    "packages": [
+      {
+        "url": "https://github.com/firebase/firebase-ios-sdk",
+        "version": "13.3.0",
+        "products": ["FirebaseCore", "FirebaseAnalyticsCore"]
+      }
+    ],
+    "infoPlist": {
+      "FirebaseAutomaticScreenReportingEnabled": false
+    }
+  },
+  "android": {
+    "values": ["google_app_id", "google_api_key", "project_id"]
+  }
+}

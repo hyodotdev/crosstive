@@ -1,0 +1,383 @@
+{
+  "irVersion": 1,
+  "name": "DatePicker",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Lets the user choose a date, a time, or both, with the system's\npickers. Implemented in Swift and Kotlin, and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "pick",
+      "kind": "async",
+      "docs": "Shows a picker over the app and waits for the user. Returns the\nvalue they confirmed, or `None` when they cancelled. Android shows\nthe system's dialog, iOS a sheet with wheels, and a browser its own\npicker.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "PickOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "DatePickerError"
+    }
+  ],
+  "views": [
+    {
+      "name": "DatePickerView",
+      "docs": "A picker that sits in the screen. Android shows the calendar or the\nclock, and iOS the style `display` names.",
+      "props": "DatePickerViewProps",
+      "members": [
+        {
+          "name": "changed",
+          "kind": "event",
+          "docs": "The user chose another value.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "DateChange"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "PickOptions",
+      "docs": "What `pick` shows.",
+      "fields": [
+        {
+          "name": "mode",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "DateMode"
+            }
+          },
+          "docs": "What the user chooses. `Date` unless set. Android asks for the date\nand then the time for `DateTime`."
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The value shown first. Now unless set."
+        },
+        {
+          "name": "minimum",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The earliest value the user can choose."
+        },
+        {
+          "name": "maximum",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The latest value the user can choose."
+        },
+        {
+          "name": "locale",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A BCP 47 language tag for the names and the order of the fields,\nsuch as `ko-KR`. The app's language unless set."
+        },
+        {
+          "name": "hour24",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the clock has 24 hours. The user's setting unless set. A\nbrowser always follows its own setting."
+        },
+        {
+          "name": "minute_interval",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Steps between minutes the user can choose: a divisor of 60 up to\n`30`, such as `5` or `15`. `1` unless set. iOS only."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text above the picker."
+        },
+        {
+          "name": "confirm_text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text of the button that confirms. The system's unless set."
+        },
+        {
+          "name": "cancel_text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text of the button that cancels. The system's unless set."
+        },
+        {
+          "name": "appearance",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "PickerAppearance"
+            }
+          },
+          "docs": "Light or dark. The app's appearance unless set."
+        }
+      ]
+    },
+    {
+      "name": "DatePickerViewProps",
+      "docs": "What a `DatePickerView` shows.",
+      "fields": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The value shown. The view shows what the app passes: pass the\nvalue `changed` reports to keep the user's choice."
+        },
+        {
+          "name": "mode",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "DateMode"
+            }
+          },
+          "docs": "What the user chooses. `Date` unless set. Android has no view for\n`DateTime` and shows the date."
+        },
+        {
+          "name": "display",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "PickerDisplay"
+            }
+          },
+          "docs": "How iOS draws the picker. `Wheels` unless set."
+        },
+        {
+          "name": "minimum",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The earliest value the user can choose."
+        },
+        {
+          "name": "maximum",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The latest value the user can choose."
+        },
+        {
+          "name": "locale",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A BCP 47 language tag, such as `ko-KR`. The app's language unless\nset."
+        },
+        {
+          "name": "hour24",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the clock has 24 hours. The user's setting unless set. A\nbrowser always follows its own setting."
+        },
+        {
+          "name": "minute_interval",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Steps between minutes, a divisor of 60 up to `30`. `1` unless set.\niOS only."
+        },
+        {
+          "name": "accent_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the chosen day and the controls, as `#RRGGBB`. iOS and the\nweb."
+        },
+        {
+          "name": "appearance",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "PickerAppearance"
+            }
+          },
+          "docs": "Light or dark. The app's appearance unless set."
+        },
+        {
+          "name": "enabled",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can change the value. `true` unless set."
+        }
+      ]
+    },
+    {
+      "name": "DateChange",
+      "docs": "A value the user chose.",
+      "fields": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The value, in the form of the picker's mode."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "DateMode",
+      "docs": "What a picker chooses.",
+      "variants": [
+        {
+          "name": "Date",
+          "docs": "A day: `2026-12-22`."
+        },
+        {
+          "name": "Time",
+          "docs": "A time of day: `14:30`."
+        },
+        {
+          "name": "DateTime",
+          "docs": "A day and a time: `2026-12-22T14:30`."
+        }
+      ]
+    },
+    {
+      "name": "PickerDisplay",
+      "docs": "How iOS draws a picker in the screen.",
+      "variants": [
+        {
+          "name": "Wheels",
+          "docs": "Wheels the user spins."
+        },
+        {
+          "name": "Inline",
+          "docs": "A calendar, and a clock field beside it."
+        },
+        {
+          "name": "Compact",
+          "docs": "A small label that opens the calendar when touched."
+        }
+      ]
+    },
+    {
+      "name": "PickerAppearance",
+      "docs": "Light or dark.",
+      "variants": [
+        {
+          "name": "Light",
+          "docs": "Dark text on a light background."
+        },
+        {
+          "name": "Dark",
+          "docs": "Light text on a dark background."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "DatePickerError",
+      "docs": "Why a DatePicker operation failed.",
+      "variants": [
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or a picker is already open."
+        },
+        {
+          "name": "NotAllowed",
+          "docs": "The browser opens a picker only from the user's tap or key press,\nand `pick` was called outside one."
+        },
+        {
+          "name": "InvalidValue",
+          "docs": "A value is not in the form of its mode, or `minimum` is after\n`maximum`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

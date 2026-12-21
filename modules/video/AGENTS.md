@@ -1,0 +1,47 @@
+# Video Module Notes
+
+Rules for every module are in
+[`knowledge/internal/04-modules.md`](../../knowledge/internal/04-modules.md).
+This file holds what is specific to Video, a module whose only surface is the
+`Video` view.
+
+- **Props come whole and change one at a time.** Each platform compares the
+  new props with the last and applies only what changed. A new `source` or
+  `headers` or `kind` starts over; `paused` is applied only when it changes, so a pause
+  made in the system's controls stays.
+- **Events stop with the view.** iOS replaces `events` when the view leaves
+  its superview for good; Android sends nothing while the view is detached
+  (`emit`); the web clears its handlers on unmount.
+- **`kind` decides how a source is read**, or the URL's ending when it is
+  unset (`.m3u8`/`.m3u` HLS, `.mpd` DASH, anything else a file). iOS picks
+  `HeaderLoader` or the stream options by it and, from iOS 17, sets
+  `AVURLAssetOverrideMIMETypeKey` for HLS; Android sets the `MediaItem` MIME
+  type; the web picks native playback or hls.js. DASH fails at once on iOS,
+  tvOS, and browsers that cannot play it.
+- **`progressed` runs on its own clock** (a periodic time observer, a main
+  `Handler`, `setInterval`) and only in state `playing`.
+- **A seek before the video is ready** is kept and applied once it is, and
+  only the last of several seeks reports `seeked`.
+- **iOS** uses one AVPlayer: an AVPlayerLayer-backed view without `controls`,
+  an embedded AVPlayerViewController with them, and a second
+  AVPlayerViewController on the same player for `enterFullscreen` (the
+  embedded one has no public call to enter full screen).
+  `AVURLAssetHTTPHeaderFieldsKey` is not public, so a progressive file with
+  headers goes through `HeaderLoader`, an `AVAssetResourceLoaderDelegate` on a
+  custom scheme; HLS gets only the public cookie and user-agent options.
+  `PlaybackSession` counts the views that hold the shared audio session.
+- **Android** makes its ExoPlayer when the view is attached and releases it
+  when the view is detached, keeping the position. Full screen moves the
+  `PlayerView` into a dialog; Picture in Picture moves it into the activity's
+  content. The manifest marks `${applicationId}.MainActivity` with
+  `supportsPictureInPicture`, which is the template's activity. There is no
+  `MediaSessionService`, so no notification and no lock-screen controls.
+- **The web** plays HLS natively or through the app's `globalThis.Hls`
+  (hls.js), never a bundled copy, and fetches a progressive file with headers
+  into a `blob:` URI.
+- **Verify:** Swift type-checks for iOS and tvOS 15.1 and the newest SDK,
+  Kotlin compiles with `-Werror` against Media3, `tsc` on `web/`, then the
+  view checks in [`apps/example`](../../apps/example/README.md) on a device:
+  autoplay, `paused` toggles, a source change, seek before load, `repeat`
+  without `ended`, full screen in and out, Picture in Picture, background
+  pause, and removal while playing.

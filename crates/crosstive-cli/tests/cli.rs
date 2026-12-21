@@ -1225,6 +1225,56 @@ fn build_adds_what_a_module_sdk_needs() {
 }
 
 #[test]
+fn build_starts_modules_with_the_app_and_writes_build_ids() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    let declaration = "my-app/node_modules/@crosstive/host/crosstive-module.json";
+    let files = [
+        "my-app/ios/MyApp/CrosstiveModules.h",
+        "my-app/ios/MyApp/AppDelegate.swift",
+        "my-app/android/app/src/main/AndroidManifest.xml",
+        "my-app/android/app/build.gradle",
+    ];
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    // A module that does not ask for either changes nothing.
+    for text in files.map(|file| temp.read(file)) {
+        assert!(!text.contains("cts_host_launch"), "{text}");
+        assert!(!text.contains("crosstive.startsAtLaunch"), "{text}");
+        assert!(!text.contains("BuildIds"), "{text}");
+    }
+
+    temp.write(
+        declaration,
+        r#"{ "startsAtLaunch": true, "android": { "buildIds": ["com.sdk.build_id"] } }"#,
+    );
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    let [header, delegate, manifest, gradle] = files.map(|file| temp.read(file));
+    assert!(header.contains("void cts_host_launch(void);"), "{header}");
+    // Before the app's own hooks, which run before React starts.
+    let launch = delegate.find("    cts_host_launch()\n").expect("the call");
+    assert!(launch < delegate.find("didFinishLaunching(application").unwrap());
+    assert!(
+        manifest.contains(
+            "<meta-data android:name=\"io.github.hyodotdev.crosstive.startsAtLaunch\" android:value=\"io.github.hyodotdev.crosstive.host.HostBridge\" />"
+        ),
+        "{manifest}"
+    );
+    assert!(
+        gradle.contains("names = [\"com.sdk.build_id\"]"),
+        "{gradle}"
+    );
+
+    temp.write(
+        declaration,
+        r#"{ "android": { "buildIds": ["id\"] + [\""] } }"#,
+    );
+    let run = build(&app, "android", &["--json"]);
+    assert_eq!(run.error_code(), "MODULE_INVALID");
+}
+
+#[test]
 fn build_clean_needs_yes() {
     let temp = Temp::new();
     let app = create_app(&temp);
@@ -1474,6 +1524,20 @@ fn module_new_scaffolds_a_module_that_generates() {
 }
 
 #[test]
+fn module_new_starts_a_module_at_the_release_version() {
+    let temp = Temp::new();
+    let new = ["module", "new", "store", "--kind", "platform"];
+    let version = [("CROSSTIVE_PACKAGE_VERSION", "1.4.0")];
+    assert_eq!(crosstive_with(&temp.0, &new, &version).code, 0);
+    let package: Value = serde_json::from_str(&temp.read("modules/store/package.json")).unwrap();
+    assert_eq!(package["version"], "1.4.0");
+    assert_eq!(package["peerDependencies"]["crosstive"], "1.4.0");
+    // The crates are not released: they stay at 0.0.0.
+    let spec = temp.read("modules/store/spec/Cargo.toml");
+    assert!(spec.contains("\nversion = \"0.0.0\"\n"), "{spec}");
+}
+
+#[test]
 fn module_new_rejects_a_name_that_is_not_kebab_case() {
     let temp = Temp::new();
     let run = crosstive(
@@ -1571,6 +1635,25 @@ fn generate_reports_and_repairs_drift() {
         message.contains("modules/store/spec/src/lib.rs:1:"),
         "{message}"
     );
+}
+
+#[test]
+fn generate_starts_only_a_platform_module_with_the_app() {
+    let temp = Temp::new();
+    crosstive(&temp.0, &["module", "new", "store", "--kind", "platform"]);
+    crosstive(&temp.0, &["module", "new", "count", "--kind", "rust"]);
+    let declaration = r#"{ "status": "spec", "startsAtLaunch": true }"#;
+
+    temp.write("modules/store/crosstive-module.json", declaration);
+    assert_eq!(crosstive(&temp.0, &["generate", "--check"]).code, 0);
+    let bridge = temp.read("modules/store/generated/ios/StoreBridge.swift");
+    assert!(bridge.contains("@_cdecl(\"cts_store_launch\")"), "{bridge}");
+
+    temp.write("modules/count/crosstive-module.json", declaration);
+    let refused = crosstive(&temp.0, &["generate", "--json"]);
+    assert_eq!(refused.error_code(), "SPEC_INVALID");
+    let message = refused.envelope()["error"]["message"].to_string();
+    assert!(message.contains("`startsAtLaunch` needs"), "{message}");
 }
 
 // doctor

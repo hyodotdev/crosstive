@@ -65,6 +65,51 @@ it, so do not trust them on the server.
 
 `null` means the user closed Google's screen or refused.
 
+## A sign-in button
+
+The whole flow: make a nonce, sign in, send the token to your server, and tell
+a closed screen from a failure.
+
+```tsx
+import { Crypto } from "@crosstive/crypto";
+import { GoogleSignIn, GoogleSignInError } from "@crosstive/google-sign-in";
+import { Alert, Button } from "react-native";
+
+const hex = (bytes: ArrayBuffer) =>
+  [...new Uint8Array(bytes)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+export function GoogleButton() {
+  const signIn = async () => {
+    // The server checks that the token carries the nonce it was asked with.
+    const nonce = hex(Crypto.randomBytes(16));
+    try {
+      const user = await GoogleSignIn.signIn({ nonce });
+      if (!user) return; // the user closed Google's screen
+      await fetch("https://example.com/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: user.idToken, nonce }),
+      });
+    } catch (error) {
+      if (!(error instanceof GoogleSignInError)) throw error;
+      if (error.code === "busy") return; // a sign-in is already open
+      Alert.alert(
+        error.code === "network"
+          ? "Check your connection"
+          : "Could not sign in",
+      );
+    }
+  };
+  return <Button title="Continue with Google" onPress={signIn} />;
+}
+```
+
+To sign out, end the session on your server and call
+`await GoogleSignIn.signOut()`, so the next `signIn` on Android asks which
+account to use.
+
 ## Platform notes
 
 - **iOS opens Google's web page in the system's sign-in sheet**, after an alert

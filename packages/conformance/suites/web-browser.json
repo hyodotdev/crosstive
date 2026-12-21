@@ -1,0 +1,182 @@
+{
+  "module": "WebBrowser",
+  "cases": [
+    {
+      "name": "open rejects a URL that is not a web page",
+      "platforms": ["android", "ios", "web"],
+      "steps": [
+        {
+          "call": "open",
+          "args": ["ftp://example.com/file", {}],
+          "throws": { "code": "invalid-url" }
+        },
+        {
+          "call": "open",
+          "args": ["javascript:alert(1)", {}],
+          "throws": { "code": "invalid-url" }
+        },
+        {
+          "call": "open",
+          "args": ["not a url", {}],
+          "throws": { "code": "invalid-url" }
+        }
+      ]
+    },
+    {
+      "name": "open rejects a color that is not #RRGGBB",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "open",
+          "args": ["https://example.com", { "toolbarColor": "red" }],
+          "throws": {
+            "code": "invalid-option",
+            "message": { "$type": "string" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "authenticate rejects a sign-in page that is not a web page",
+      "platforms": ["android", "ios", "web"],
+      "steps": [
+        {
+          "call": "authenticate",
+          "args": ["myapp://login", "https://example.com/auth", {}],
+          "throws": { "code": "invalid-url" }
+        }
+      ]
+    },
+    {
+      "name": "authenticate rejects an http redirect",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "authenticate",
+          "args": ["https://example.com/login", "http://example.com/auth", {}],
+          "throws": { "code": "invalid-url" }
+        }
+      ]
+    },
+    {
+      "name": "authenticate on the web rejects a redirect to another origin",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "authenticate",
+          "args": [
+            "https://example.com/login",
+            "https://example.invalid/auth",
+            {}
+          ],
+          "throws": { "code": "invalid-url" }
+        }
+      ]
+    },
+    {
+      "name": "dismiss does nothing when no page is open",
+      "platforms": ["android", "ios"],
+      "steps": [{ "call": "dismiss" }, { "call": "dismiss" }]
+    },
+    {
+      "name": "warmUpAndroid prepares the browser with or without a page",
+      "platforms": ["android"],
+      "steps": [
+        { "call": "warmUpAndroid", "args": [null] },
+        { "call": "warmUpAndroid", "args": ["https://example.com"] }
+      ]
+    },
+    {
+      "name": "warmUpAndroid rejects a URL that is not a web page",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "warmUpAndroid",
+          "args": ["mailto:a@example.com"],
+          "throws": { "code": "invalid-url" }
+        }
+      ]
+    },
+    {
+      "name": "authenticate returns the redirect a page sends at once",
+      "platforms": ["android", "ios"],
+      "needs": ["redirect-page"],
+      "steps": [
+        {
+          "call": "authenticate",
+          "args": [
+            { "$saved": "redirect-page" },
+            "crosstive-conformance://auth",
+            { "ephemeral": true }
+          ],
+          "returns": "crosstive-conformance://auth?code=conformance"
+        }
+      ]
+    },
+    {
+      "name": "open waits until the user closes the page",
+      "platforms": ["android", "ios"],
+      "needs": ["page-close"],
+      "steps": [
+        {
+          "call": "open",
+          "args": ["https://example.com", { "toolbarColor": "#1E6FD9" }]
+        }
+      ]
+    },
+    {
+      "name": "authenticate returns null when the user closes the page",
+      "platforms": ["android", "ios"],
+      "needs": ["page-close"],
+      "steps": [
+        {
+          "call": "authenticate",
+          "args": [
+            "https://example.com",
+            "crosstive-conformance://auth",
+            { "ephemeral": true }
+          ],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "members that run elsewhere are unavailable",
+      "platforms": ["web", "ios"],
+      "steps": [
+        {
+          "call": "warmUpAndroid",
+          "args": [null],
+          "throws": { "code": "unavailable" }
+        }
+      ]
+    },
+    {
+      "name": "dismiss is unavailable on the web",
+      "platforms": ["web"],
+      "steps": [{ "call": "dismiss", "throws": { "code": "unavailable" } }]
+    },
+    {
+      "name": "every member is unavailable on Apple TV",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "open",
+          "args": ["https://example.com", {}],
+          "throws": { "code": "unavailable" }
+        },
+        { "call": "dismiss", "throws": { "code": "unavailable" } },
+        {
+          "call": "authenticate",
+          "args": ["https://example.com", "myapp://auth", {}],
+          "throws": { "code": "unavailable" }
+        },
+        {
+          "call": "warmUpAndroid",
+          "args": [null],
+          "throws": { "code": "unavailable" }
+        }
+      ]
+    }
+  ]
+}

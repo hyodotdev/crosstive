@@ -1,0 +1,160 @@
+{
+  "module": "FirebaseMessaging",
+  "cases": [
+    {
+      "name": "register returns the installation ID, topics change, and unregister ends the registration",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase"],
+      "steps": [
+        {
+          "call": "register",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "subscribe",
+          "args": ["crosstive-conformance"]
+        },
+        {
+          "call": "unsubscribe",
+          "args": ["crosstive-conformance"]
+        },
+        {
+          "call": "unregister"
+        },
+        {
+          "call": "register",
+          "returns": {
+            "$type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "subscribe rejects a topic name Firebase does not accept",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase"],
+      "steps": [
+        {
+          "call": "subscribe",
+          "args": ["not a topic!"],
+          "throws": {
+            "code": "failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "registered reports the installation ID when the app registers",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase", "firebase-register-in-case"],
+      "steps": [
+        {
+          "event": "registered",
+          "within": 60000,
+          "emits": {
+            "installationId": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "message reports a data message sent to a topic",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase", "fcm-message"],
+      "steps": [
+        {
+          "call": "subscribe",
+          "args": ["crosstive-conformance"]
+        },
+        {
+          "event": "message",
+          "within": 120000,
+          "emits": {
+            "messageId": {
+              "$type": "string"
+            },
+            "data": {
+              "crosstive": "conformance"
+            },
+            "title": null,
+            "body": null,
+            "imageUri": null
+          }
+        },
+        {
+          "call": "unsubscribe",
+          "args": ["crosstive-conformance"]
+        }
+      ]
+    },
+    {
+      "name": "every call needs the Firebase keys",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase-missing"],
+      "steps": [
+        {
+          "call": "register",
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "unregister",
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "subscribe",
+          "args": ["crosstive-conformance"],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "unsubscribe",
+          "args": ["crosstive-conformance"],
+          "throws": {
+            "code": "not-configured"
+          }
+        }
+      ]
+    },
+    {
+      "name": "every call is unavailable elsewhere",
+      "platforms": ["web", "tvos"],
+      "steps": [
+        {
+          "call": "register",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "unregister",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "subscribe",
+          "args": ["crosstive-conformance"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "unsubscribe",
+          "args": ["crosstive-conformance"],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -34,7 +34,8 @@ look for what has no equivalent:
   maps, bytes. It cannot return an object JavaScript then calls. Model it as
   an identifier the app passes back.
 - **Untyped values.** There is no `any`. A map is `HashMap<String, T>` with
-  one value type.
+  one value type, and a value whose shape only the app knows is
+  [`Json`](/concepts/rust-as-source#how-names-and-types-map).
 - **Native build settings.** A module can declare `Info.plist` keys and
   Android permissions. It cannot yet declare a CocoaPods or Gradle dependency
   or another manifest entry, so a module that needs one cannot move yet.

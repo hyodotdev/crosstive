@@ -325,6 +325,9 @@ pixels for `android.adaptiveIcon.foregroundImage`. A missing file, a file that
 is not a PNG, or an icon that is too small fails with `CONFIG_INVALID` before
 anything is written.
 
+A value in `android.values` may be empty text. The app then builds without
+the key, and a module that reads it reports that the key is not set.
+
 On the web, `displayName` becomes the page title and `fonts` are loaded; the
 other settings do not apply.
 

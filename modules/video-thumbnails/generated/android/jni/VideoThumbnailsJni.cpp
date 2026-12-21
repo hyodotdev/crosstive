@@ -15,7 +15,7 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID generate;
+  jmethodID generate_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -55,7 +55,7 @@ void cts_video_thumbnails_generate(const uint8_t *a0, size_t a0_len, const uint8
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
   jbyteArray v1 = jni::toBytes(env, a1, a1_len);
-  env->CallStaticVoidMethod(b.cls, b.generate, v0, v1, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.generate_, v0, v1, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

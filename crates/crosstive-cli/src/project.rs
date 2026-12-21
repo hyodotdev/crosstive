@@ -154,6 +154,18 @@ pub fn installed_modules(root: &Path) -> Result<Vec<InstalledModule>, Failure> {
                 "`android.mavenRepositories` in crosstive-module.json must be `https://` URLs",
             ));
         }
+        // A build writes each name into a resource file and a Gradle script.
+        let is_resource_name = |name: &String| {
+            name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'))
+        };
+        if !declaration.android.build_ids.iter().all(is_resource_name) {
+            return Err(invalid(
+                "`android.buildIds` in crosstive-module.json must be names of string resources",
+            ));
+        }
         modules.push(InstalledModule {
             version: manifest["version"].as_str().unwrap_or_default().to_owned(),
             declaration,

@@ -41,10 +41,9 @@ final class AudioModule: AudioSpec {
     init() {
         #if os(iOS)
             NotificationCenter.default.addObserver(
-                forName: AVAudioSession.interruptionNotification, object: nil, queue: nil
+                forName: Self.interruption, object: nil, queue: nil
             ) { [weak self] notification in
-                let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-                guard type == AVAudioSession.InterruptionType.began.rawValue, let self,
+                guard Self.interruptionBegan(notification), let self,
                     let recorder = self.lock.withLock({ self.recorder })
                 else { return }
                 self.interrupt(recorder, message: "A call or another app took the microphone.")
@@ -54,14 +53,14 @@ final class AudioModule: AudioSpec {
 
     #if os(iOS)
         func requestRecordingPermission() async throws(AudioError) -> Bool {
-            if #available(iOS 17.0, *) {
-                return await AVAudioApplication.requestRecordPermission()
-            }
-            return await withCheckedContinuation { continuation in
-                AVAudioSession.sharedInstance().requestRecordPermission {
-                    continuation.resume(returning: $0)
+            guard #available(iOS 17.0, *) else {
+                return await withCheckedContinuation { continuation in
+                    AVAudioSession.sharedInstance().requestRecordPermission {
+                        continuation.resume(returning: $0)
+                    }
                 }
             }
+            return await AVAudioApplication.requestRecordPermission()
         }
 
         func startRecording() async throws(AudioError) {
@@ -306,10 +305,27 @@ final class AudioModule: AudioSpec {
 
     #if os(iOS)
         private static var recordingAllowed: Bool {
-            if #available(iOS 17.0, *) {
-                return AVAudioApplication.shared.recordPermission == .granted
+            guard #available(iOS 17.0, *) else {
+                return AVAudioSession.sharedInstance().recordPermission == .granted
             }
-            return AVAudioSession.sharedInstance().recordPermission == .granted
+            return AVAudioApplication.shared.recordPermission == .granted
+        }
+
+        /// The notification that says the system took the session away.
+        private static var interruption: Notification.Name {
+            guard #available(iOS 27.0, *) else { return AVAudioSession.interruptionNotification }
+            return AVAudioSession.didBecomeInactiveNotification
+        }
+
+        private static func interruptionBegan(_ notification: Notification) -> Bool {
+            guard #available(iOS 27.0, *) else {
+                let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                return type == AVAudioSession.InterruptionType.began.rawValue
+            }
+            // The app ending its own session is not an interruption.
+            let key = AVAudioSession.deactivationContextKey
+            let context = notification.userInfo?[key] as? AVAudioSession.DeactivationContext
+            return context?.source == .system
         }
     #endif
 

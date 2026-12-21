@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Serves the files share copied to the target the user chooses. -->
+        <provider
+            android:name="io.github.hyodotdev.crosstive.sharing.SharingFileProvider"
+            android:authorities="${applicationId}.crosstive.sharing"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <!-- Receives the share sheet's report of the target the user chose. -->
+        <receiver
+            android:name="io.github.hyodotdev.crosstive.sharing.SharingChoiceReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

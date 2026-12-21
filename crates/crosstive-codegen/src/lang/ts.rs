@@ -3,11 +3,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-use crosstive_ir::{Enum, Field, Member, MemberKind, Module, Record, Type};
+use crosstive_ir::{Enum, Field, Member, MemberKind, Module, PLATFORMS, Record, Type, View};
 
-use super::{Generate, Language, block_comment};
+use super::{Generate, Language, block_comment, uses_json};
 use crate::abi::{js_name, limited_to};
 use crate::names::{camel, kebab};
+use crate::views::{self, Role, handler_name};
 use crate::{GENERATED_NOTICE, Output, manifest};
 
 pub struct TypeScript;
@@ -120,6 +121,7 @@ impl Language for TypeScript {
             }
             Type::Map { of } => format!("Record<string, {}>", self.map_type(of)),
             Type::Record { name } | Type::Enum { name } => name.clone(),
+            Type::Json => "Json".into(),
         }
     }
 
@@ -170,15 +172,36 @@ fn names_in<'a>(module: &'a Module, ty: &'a Type, found: &mut BTreeSet<&'a str>)
     }
 }
 
+/// Adds the record `name` and what it holds; false when it was there already.
+fn found_record<'a>(module: &'a Module, name: &'a str, found: &mut BTreeSet<&'a str>) -> bool {
+    let Some(record) = module.record(name) else {
+        return false;
+    };
+    if !found.insert(&record.name) {
+        return false;
+    }
+    for field in &record.fields {
+        names_in(module, &field.ty, found);
+    }
+    true
+}
+
 /// Names of the types JavaScript only passes in. Nothing hands one out, so
 /// what it leaves out needs no `null`.
 fn arguments_only(module: &Module) -> BTreeSet<&str> {
     let (mut passed, mut returned) = (BTreeSet::new(), BTreeSet::new());
-    for member in &module.members {
+    let members = module
+        .members
+        .iter()
+        .chain(module.views.iter().flat_map(|view| &view.members));
+    for member in members {
         for param in &member.params {
             names_in(module, &param.ty, &mut passed);
         }
         names_in(module, &member.returns, &mut returned);
+    }
+    for view in &module.views {
+        found_record(module, &view.props, &mut passed);
     }
     for field in module
         .errors
@@ -379,21 +402,160 @@ impl TypeScript {
         writeln!(out, "  {};", self.signature(module, member)).unwrap();
     }
 
+    /// A command as the handle declares it, without the final `;`.
+    pub(crate) fn command(&self, command: &Member) -> String {
+        let params: Vec<String> = command
+            .params
+            .iter()
+            .map(|p| {
+                format!(
+                    "{}: {}",
+                    self.escape_keyword(&self.field_name(&p.name)),
+                    self.param_type(&p.ty)
+                )
+            })
+            .collect();
+        format!(
+            "{}({}): void",
+            self.field_name(&command.name),
+            params.join(", ")
+        )
+    }
+
+    /// The prop that takes an event's handler, without the final `;`.
+    pub(crate) fn handler(&self, event: &Member) -> String {
+        format!(
+            "{}?: (event: {}) => void",
+            handler_name(event),
+            self.map_type(&event.returns)
+        )
+    }
+
+    /// Says where a view that some platforms lack is drawn.
+    pub(crate) fn view_availability(module: &Module, view: &View) -> Option<String> {
+        let on = views::drawn_by(module, view);
+        let names: Vec<&str> = on.iter().map(|p| p.display_name).collect();
+        (names.len() < PLATFORMS.len()).then(|| {
+            format!(
+                "Available on {} only. On other platforms it draws nothing.",
+                list(&names)
+            )
+        })
+    }
+
+    /// One view: its handlers, what a `ref` to it holds, and its component.
+    fn view(&self, out: &mut String, module: &Module, view: &View, declarations: bool) {
+        let name = &view.name;
+        let events = views::events_type(view);
+        let handle = views::handle_type(view);
+        writeln!(
+            out,
+            "/** The events of a {{@link {name}}}, as the props that take their handlers. */"
+        )
+        .unwrap();
+        writeln!(out, "export interface {events} {{").unwrap();
+        for event in view.events() {
+            block_comment(out, event.docs.as_deref(), "  ");
+            writeln!(out, "  {};", self.handler(event)).unwrap();
+        }
+        out.push_str("}\n\n");
+        writeln!(out, "/** What a `ref` to a {{@link {name}}} holds. */").unwrap();
+        writeln!(out, "export interface {handle} {{").unwrap();
+        for command in view.commands() {
+            block_comment(out, command.docs.as_deref(), "  ");
+            writeln!(out, "  {};", self.command(command)).unwrap();
+        }
+        out.push_str("}\n\n");
+
+        let mut docs = view.docs.clone().unwrap_or_default();
+        write!(
+            docs,
+            "\n\nTakes the fields of {{@link {}}}, the handlers of {{@link {events}}}, and the\n\
+             props of React Native's `View`. Its size comes from `style`.",
+            view.props
+        )
+        .unwrap();
+        if let Some(availability) = Self::view_availability(module, view) {
+            write!(docs, "\n\n{availability}").unwrap();
+        }
+        block_comment(out, Some(docs.trim()), "");
+        let ty = format!("ViewComponent<{}, {events}, {handle}>", view.props);
+        if declarations {
+            writeln!(out, "export declare const {name}: {ty};").unwrap();
+            return;
+        }
+        let hidden = views::hidden(module);
+        let of_view: Vec<_> = hidden.iter().filter(|hidden| hidden.view == view).collect();
+        let method = |role: Role<'_>| {
+            let found = of_view.iter().find(|hidden| hidden.role == role);
+            js_name(&found.expect("every role has a member").member)
+        };
+        let props: Vec<String> = module
+            .record(&view.props)
+            .into_iter()
+            .flat_map(|record| &record.fields)
+            .map(|field| format!("'{}'", self.field_name(&field.name)))
+            .collect();
+        let commands: Vec<String> = view
+            .commands()
+            .map(|command| {
+                format!(
+                    "{}: '{}'",
+                    self.field_name(&command.name),
+                    method(Role::Command(command))
+                )
+            })
+            .collect();
+        let handlers: Vec<String> = view
+            .events()
+            .map(|event| format!("{}: '{}'", handler_name(event), method(Role::Event(event))))
+            .collect();
+        writeln!(
+            out,
+            "export const {name}: {ty} = createView('{}', {{",
+            module.name
+        )
+        .unwrap();
+        writeln!(out, "  name: '{name}',").unwrap();
+        writeln!(out, "  props: [{}],", props.join(", ")).unwrap();
+        writeln!(out, "  update: '{}',", method(Role::Props)).unwrap();
+        writeln!(out, "  drop: '{}',", method(Role::Drop)).unwrap();
+        writeln!(out, "  commands: {{{}}},", commands.join(", ")).unwrap();
+        writeln!(out, "  events: {{{}}},", handlers.join(", ")).unwrap();
+        let on: Vec<String> = views::drawn_by(module, view)
+            .iter()
+            .map(|p| format!("'{}'", p.id))
+            .collect();
+        writeln!(out, "  platforms: [{}],", on.join(", ")).unwrap();
+        out.push_str("});\n");
+    }
+
     fn render(&self, module: &Module, declarations: bool) -> String {
         let mut out = String::new();
         writeln!(out, "// {GENERATED_NOTICE}\n").unwrap();
 
         let has_errors = !module.errors.is_empty();
         let has_events = module.members.iter().any(|m| m.kind == MemberKind::Event);
+        let has_members = !module.members.is_empty();
+        let has_views = !module.views.is_empty();
         let mut imports = Vec::new();
         if has_errors {
             imports.push("CrosstiveError");
         }
-        if !declarations {
+        if has_views && !declarations {
+            imports.push("createView");
+        }
+        if has_members && !declarations {
             imports.push("requireModule");
+        }
+        if uses_json(module) {
+            imports.push("type Json");
         }
         if has_events {
             imports.push("type Subscription");
+        }
+        if has_views {
+            imports.push("type ViewComponent");
         }
         if !imports.is_empty() {
             writeln!(out, "import {{{}}} from 'crosstive';\n", imports.join(", ")).unwrap();
@@ -411,6 +573,16 @@ impl TypeScript {
         for item in &module.errors {
             self.error(&mut out, item, declarations);
             out.push('\n');
+        }
+
+        for view in &module.views {
+            self.view(&mut out, module, view, declarations);
+            out.push('\n');
+        }
+        if !has_members {
+            out.truncate(out.trim_end().len());
+            out.push('\n');
+            return out;
         }
 
         let name = &module.name;

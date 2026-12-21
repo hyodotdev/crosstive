@@ -1,0 +1,115 @@
+{
+  "irVersion": 1,
+  "name": "ScreenCapture",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Keeps the screen out of screenshots and recordings, and tells the app\nwhen the user takes one. Implemented in Swift and Kotlin.",
+  "members": [
+    {
+      "name": "prevent",
+      "kind": "async",
+      "docs": "Hides the app's screen until every tag is allowed again, as for a\nscreen with a card number. Each part of the app uses its own `tag`.\nAndroid keeps the screen out of screenshots, recordings, and the\napp switcher. iOS cannot block a screenshot: it shows the launch\nscreen in the app switcher and while the screen is recorded or\nmirrored.",
+      "params": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "allow",
+      "kind": "async",
+      "docs": "Ends `prevent` for `tag`. Does nothing when it was not prevented.",
+      "params": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "prevented_tags",
+      "kind": "async",
+      "docs": "The tags that prevent capture now.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      }
+    },
+    {
+      "name": "recording",
+      "kind": "async",
+      "docs": "Whether the screen is being recorded or mirrored now. Android\nanswers from Android 15 on and `false` before.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "screenshot_taken",
+      "kind": "event",
+      "docs": "The user took a screenshot. Android sends it from Android 14 on.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Screenshot"
+      }
+    },
+    {
+      "name": "recording_changed",
+      "kind": "event",
+      "docs": "A recording or mirroring of the screen started or stopped. Android\nsends it from Android 15 on.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "RecordingChange"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "Screenshot",
+      "docs": "A screenshot the user took.",
+      "fields": [
+        {
+          "name": "taken_at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When, in milliseconds since 1970."
+        }
+      ]
+    },
+    {
+      "name": "RecordingChange",
+      "docs": "Whether the screen is being recorded.",
+      "fields": [
+        {
+          "name": "recording",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "`true` while a recording or mirroring runs."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": []
+}

@@ -6,9 +6,10 @@ use std::fmt::Write;
 use crosstive_ir::{Module, ModuleKind};
 
 use super::targets;
-use crate::abi::native_name;
+use crate::abi::{native_name, prefix};
 use crate::lang::Generate;
 use crate::native::SwiftPackage;
+use crate::views::{container_name, drawn_on};
 use crate::{GENERATED_NOTICE, Output, manifest};
 
 pub struct Ios {
@@ -235,13 +236,15 @@ fn swift_package(module: &Module, packages: &[SwiftPackage]) -> String {
     };
     out.push_str("            ],\n");
     writeln!(out, "            path: \"{}\",", manifest::GENERATED_DIR).unwrap();
-    writeln!(
-        out,
-        "            sources: [\"{}\", \"{}\"],",
-        source(manifest::cpp_source(module)),
-        source(manifest::ios_provider(module))
-    )
-    .unwrap();
+    let mut sources = vec![manifest::cpp_source(module), manifest::ios_provider(module)];
+    if draws(module) {
+        sources.push(manifest::ios_view(module));
+    }
+    let sources: Vec<String> = sources
+        .into_iter()
+        .map(|path| format!("\"{}\"", source(path)))
+        .collect();
+    writeln!(out, "            sources: [{}],", sources.join(", ")).unwrap();
     out.push_str(
         "            publicHeadersPath: \"cpp\",\n            \
          cxxSettings: [\n                \
@@ -323,13 +326,104 @@ fn provider(module: &Module) -> String {
     )
 }
 
+/// Whether an Apple platform draws a view of `module`.
+fn draws(module: &Module) -> bool {
+    PLATFORMS.iter().any(|id| drawn_on(module, id))
+}
+
+/// The view React Native mounts for every view of the module: it tells the
+/// Swift side which view to put inside it, and when it leaves the screen.
+/// `codegenConfig.ios.componentProvider` in package.json names this class.
+fn component_view(module: &Module) -> String {
+    let name = container_name(module);
+    let prefix = prefix(module);
+    let on: Vec<String> = PLATFORMS
+        .iter()
+        .filter(|id| drawn_on(module, id))
+        .map(|id| format!("CROSSTIVE_PLATFORM_{}", id.to_ascii_uppercase()))
+        .collect();
+    format!(
+        "// {GENERATED_NOTICE}\n\
+         //\n\
+         // The container of the `{module}` module's views. React Native mounts it and\n\
+         // sizes it; the Swift bridge puts the view in its content view, which React Native\n\
+         // clips as the `style` says. `codegenConfig.ios.componentProvider`\n\
+         // in package.json names this class.\n\
+         #import <React/RCTViewComponentView.h>\n\n\
+         #import <crosstive/Platform.h>\n\n\
+         #import \"{name}.h\"\n\n\
+         // Where the module has views. Elsewhere the container stays empty.\n\
+         #define CROSSTIVE_HAS_VIEWS ({condition})\n\n\
+         #if CROSSTIVE_HAS_VIEWS\n\
+         // Defined by the generated Swift bridge.\n\
+         extern \"C\" {{\n\
+         void {prefix}_view_attach(const char *type, int32_t id, void *container);\n\
+         void {prefix}_view_detach(const char *type, int32_t id, void *container);\n\
+         }}\n\
+         #endif\n\n\
+         using namespace facebook::react;\n\n\
+         @interface {name}ComponentView : RCTViewComponentView\n\
+         @end\n\n\
+         @implementation {name}ComponentView {{\n  \
+         // What the Swift bridge was last told is here; the id is 0 when nothing is.\n  \
+         std::string _viewType;\n  \
+         int _viewId;\n  \
+         // Holds the module's view. React Native keeps it where the style's clipping applies.\n  \
+         UIView *_holder;\n\
+         }}\n\n\
+         + (ComponentDescriptorProvider)componentDescriptorProvider\n\
+         {{\n  return concreteComponentDescriptorProvider<{name}ComponentDescriptor>();\n}}\n\n\
+         - (instancetype)initWithFrame:(CGRect)frame\n\
+         {{\n  \
+         if (self = [super initWithFrame:frame]) {{\n    \
+         static const auto defaultProps = std::make_shared<const {name}Props>();\n    \
+         _props = defaultProps;\n    \
+         _holder = [[UIView alloc] initWithFrame:self.bounds];\n    \
+         self.contentView = _holder;\n  }}\n  \
+         return self;\n}}\n\n\
+         - (void)updateProps:(const Props::Shared &)props oldProps:(const Props::Shared &)oldProps\n\
+         {{\n  \
+         const auto &next = static_cast<const {name}Props &>(*props);\n  \
+         if (next.viewId != _viewId || next.viewType != _viewType) {{\n    \
+         [self detach];\n    \
+         _viewType = next.viewType;\n    \
+         _viewId = next.viewId;\n\
+         #if CROSSTIVE_HAS_VIEWS\n    \
+         if (_viewId != 0) {{\n      \
+         {prefix}_view_attach(_viewType.c_str(), _viewId, (__bridge void *)_holder);\n    }}\n\
+         #endif\n  }}\n  \
+         // React Native asks the content view whether this is an accessibility element.\n  \
+         _holder.isAccessibilityElement = next.accessible;\n  \
+         [super updateProps:props oldProps:oldProps];\n}}\n\n\
+         // React Native reuses this view for another component.\n\
+         - (void)prepareForRecycle\n\
+         {{\n  [super prepareForRecycle];\n  [self detach];\n}}\n\n\
+         - (void)dealloc\n\
+         {{\n  [self detach];\n}}\n\n\
+         - (void)detach\n\
+         {{\n\
+         #if CROSSTIVE_HAS_VIEWS\n  \
+         if (_viewId != 0) {{\n    \
+         {prefix}_view_detach(_viewType.c_str(), _viewId, (__bridge void *)_holder);\n  }}\n\
+         #endif\n  \
+         _viewId = 0;\n}}\n\n\
+         @end\n",
+        module = module.name,
+        condition = on.join(" || "),
+    )
+}
+
 impl Generate for Ios {
     fn id(&self) -> &'static str {
         "ios"
     }
 
     fn generate(&self, module: &Module) -> Vec<Output> {
-        vec![
+        let view = draws(module).then(|| Output {
+            path: manifest::ios_view(module),
+            content: component_view(module),
+        });
+        let mut outputs = vec![
             Output {
                 path: manifest::SWIFT_PACKAGE.to_owned(),
                 content: swift_package(module, &self.packages),
@@ -342,6 +436,8 @@ impl Generate for Ios {
                 path: manifest::ios_provider(module),
                 content: provider(module),
             },
-        ]
+        ];
+        outputs.extend(view);
+        outputs
     }
 }

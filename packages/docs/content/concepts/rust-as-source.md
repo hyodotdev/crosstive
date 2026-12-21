@@ -65,6 +65,7 @@ Rust names are converted to each language's convention: `freed_bytes` is
 | `Option<T>`                                | `T \| null`                       |
 | `Vec<T>`                                   | `T[]`                             |
 | `HashMap<String, T>`                       | `Record<string, T>`               |
+| `crosstive::Json`                          | `Json`, exported by `crosstive`   |
 | record (`struct`)                          | `interface`                       |
 | enum without data                          | union of kebab-case strings       |
 | enum with data                             | union of objects tagged by `type` |
@@ -74,6 +75,15 @@ A `Vec<u8>` parameter is `ArrayBuffer | ArrayBufferView | string`: it also
 takes a `Uint8Array`, any other typed array, or a `DataView`, of which only the
 bytes it shows cross, and a string, which arrives in Rust, Swift, or Kotlin as
 its UTF-8 bytes. Results and fields are always an `ArrayBuffer`.
+
+`Json` is any JSON value: `null`, a boolean, a number, a string, an array, or
+an object of them. A module uses it where the shape of a value is the app's,
+such as the parameters of an analytics event. A property that holds
+`undefined` is left out and `undefined` in an array becomes `null`, as
+`JSON.stringify` does. A NaN, an infinity, a function, a symbol, a bigint, or a
+value nested more than 128 levels deep throws a `TypeError`. Numbers are
+64-bit floats, so an integer beyond 2^53 loses precision, and a `Date` is
+passed as `date.toISOString()`.
 
 | Rust member                        | In TypeScript                                           |
 | ---------------------------------- | ------------------------------------------------------- |

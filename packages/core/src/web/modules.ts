@@ -1,5 +1,7 @@
 // The module objects facades get on the web, built from the generated glue.
 
+import type {ElementType} from 'react';
+
 import {CrosstiveError} from '../errors';
 import {
   bytesArgument,
@@ -12,6 +14,7 @@ import {
 } from './codecs';
 import type {Files} from './files';
 import {WasmModule} from './host';
+import {registerViews} from './views';
 import {Reader, Writer} from './wire';
 
 /** One member as the generated glue describes it. `name` is the JavaScript name. */
@@ -52,6 +55,8 @@ export interface PlatformModule {
   readonly name: string;
   readonly members: readonly Member[];
   readonly implementation: Readonly<Record<string, unknown>>;
+  /** The component `web/` exports for each view the web draws. */
+  readonly views?: Readonly<Record<string, ElementType>>;
 }
 
 export type ModuleDefinition = RustModule | PlatformModule;
@@ -255,6 +260,10 @@ function notLoaded(definition: ModuleDefinition, why: (member: string) => string
   return methods;
 }
 
+function viewsOf(definition: ModuleDefinition): Readonly<Record<string, ElementType>> | undefined {
+  return definition.kind === 'platform' ? definition.views : undefined;
+}
+
 async function methodsOf(
   definition: ModuleDefinition,
   files: Files,
@@ -281,6 +290,7 @@ export async function load(
   files: Files,
   wasmUrl: (asset: unknown) => string,
 ): Promise<void> {
+  registerViews(definition.name, viewsOf(definition));
   let methods: Record<string, Method>;
   try {
     methods = await methodsOf(definition, files, wasmUrl);
@@ -295,6 +305,7 @@ export async function load(
 /** Makes `requireModule` return the module on a server that renders pages. */
 export function loadOnServer(definition: ModuleDefinition): void {
   const {name} = definition;
+  registerViews(name, viewsOf(definition));
   loaded.set(
     name,
     notLoaded(

@@ -2,8 +2,8 @@
   {
     "id": "sign-in-files-and-video-2026-12-21",
     "date": "2026-12-21",
-    "title": "Sign in with Google, Kakao, and Naver; files and video",
-    "summary": "Six new modules: three sign-ins that take their keys from crosstive.json, a file system, video thumbnails, and video compression.",
+    "title": "Sign-in, notifications, views, media, ads, and analytics",
+    "summary": "Twenty-five new modules, among them sign-in with Google, Kakao, and Naver, notifications, Firebase, images and video as native views, sharing, and Google ads; and a module can now ship a native view.",
     "sections": [
       {
         "title": "Runtime and CLI",
@@ -11,7 +11,17 @@
           "A module that wraps an SDK now brings what the SDK needs: every build adds its Swift packages, URL schemes, and Maven repositories, so the app sets only its keys in `crosstive.json`.",
           "`crosstive build android` stops with `ANDROID_VALUE_MISSING` when a module needs a value under `android.values` that the app has not set, and [`crosstive doctor`](/cli/doctor) reports it.",
           "`crosstive build` and `crosstive run` [pass an argument that starts with one dash](/cli/build#pass-arguments-to-the-tool) to the tool they start, such as `--extra-params -PreactNativeArchitectures=arm64-v8a`.",
-          "An optional field of an options object can be left out instead of passed as `null`."
+          "An optional field of an options object can be left out instead of passed as `null`.",
+          "The runtime now receives notification taps, the push token, and new intents for the app, so modules need no change to your `AppDelegate` or `MainActivity`. Build the native projects once after updating.",
+          "Calls to the async members of a Swift or Kotlin module now reach it in the order JavaScript made them, on Android and on iOS and tvOS 18 or later, so `start(); stop(); start()` without `await` does what it reads.",
+          "A view from a module is clipped to its `style`, with the corners of `borderRadius`, on iOS, tvOS, Android, and the web; `overflow: 'visible'` turns that off.",
+          "A module can start with the app instead of at its first call: [FirebaseCrashlytics](/modules/firebase-crashlytics) does, and on Android every build now writes the mapping file ID it needs.",
+          "`android.metaData` in `crosstive.json` takes names without a dot, such as `firebase_crashlytics_collection_enabled`.",
+          "A module can ship a native view: its spec declares the props, commands, and events, and the app uses a typed React component. [Image](/modules/image), [Video](/modules/video), [DatePicker](/modules/date-picker), and [GoogleMobileAds](/modules/google-mobile-ads) do.",
+          "A module member can take or return any JSON value with the `Json` type, exported from `crosstive`.",
+          "`android.values` in `crosstive.json` accepts an empty value, so an app builds before it has a key and the module reports that the key is not set.",
+          "An iOS app with two modules on one Swift package, such as two Firebase modules, links the package once.",
+          "A change to `crosstive.json` now rebuilds the JavaScript bundle of an Android release build."
         ]
       },
       {
@@ -20,16 +30,35 @@
           "[GoogleSignIn](/modules/google-sign-in) signs in on iOS without Google's SDK and on Android with Credential Manager, and returns an ID token for your server.",
           "[KakaoLogin](/modules/kakao-login) signs in through KakaoTalk or Kakao's web page, asks for more scopes later, and reads the profile, the service terms, and the default shipping address.",
           "[NaverLogin](/modules/naver-login) uses Naver's SDK 6, which needs no client secret.",
+          "[Notifications](/modules/notifications) asks for permission, shows and schedules local notifications, and reports a notification that arrived or was tapped, including the tap that started the app.",
+          "[FirebaseMessaging](/modules/firebase-messaging) returns the Firebase token and reports messages, configured from `crosstive.json` with no Google file in the project.",
           "[FileSystem](/modules/file-system) reads, writes, copies, moves, and lists the app's files, with one Rust implementation on every platform.",
           "[VideoThumbnails](/modules/video-thumbnails) saves a frame of a local or remote video as a JPEG, also on Apple TV and the web.",
-          "[VideoCompressor](/modules/video-compressor) encodes a video again as H.264 at a smaller size on iOS and Android, with progress and cancel."
+          "[VideoCompressor](/modules/video-compressor) encodes a video again as H.264 at a smaller size on iOS and Android, with progress and cancel.",
+          "[Image](/modules/image) shows local and remote images with a disk cache, BlurHash placeholders, transitions, and animated formats, and `Images` prefetches and clears the cache.",
+          "[Video](/modules/video) plays files, HLS, and DASH with native controls, full screen, picture in picture, and background audio.",
+          "[DatePicker](/modules/date-picker) asks for a date, a time, or both in the system's dialog, or shows the picker inline as a view.",
+          "[GoogleMobileAds](/modules/google-mobile-ads) shows banner, native, interstitial, rewarded, and app open ads, with Google's consent form. It uses Google's Next-Gen SDK on Android.",
+          "[FirebaseAnalytics](/modules/firebase-analytics) logs events and screens, and rejects a name or value that Firebase would drop without saying so.",
+          "[FirebaseCrashlytics](/modules/firebase-crashlytics) reports native crashes and JavaScript errors with their stacks.",
+          "[Sharing](/modules/sharing) opens the system's share sheet with text, a link, or files, and reports which app was chosen where the system tells.",
+          "[WebBrowser](/modules/web-browser) opens a page inside the app and runs a sign-in that ends on your redirect address.",
+          "[DocumentPicker](/modules/document-picker) lets the user choose files, and saves a file where the user chooses.",
+          "[Clipboard](/modules/clipboard) reads and writes text, links, and images.",
+          "[Network](/modules/network) reports whether the device is online and over which connection, and tells when that changes.",
+          "[Speech](/modules/speech) reads text aloud with the system's voices and reports each word as it is spoken.",
+          "[ScreenOrientation](/modules/screen-orientation) reads and locks the orientation, and [ScreenCapture](/modules/screen-capture) hides the app from screenshots and recordings on Android and from the app switcher and recordings on iOS.",
+          "[Brightness](/modules/brightness) and [KeepAwake](/modules/keep-awake) set the screen's brightness and keep it on, and [StoreReview](/modules/store-review) asks for a rating in the app."
         ]
       },
       {
         "title": "Integration notes",
         "items": [
           "The sign-in modules read their keys from `crosstive.json`; nothing is configured from JavaScript. Each module's page lists the keys and what to register in the provider's console.",
-          "Naver's SDK 6 issues no refresh token and no client secret: a server that exchanged the refresh token verifies the ID token or calls Naver with the access token instead."
+          "Naver's SDK 6 issues no refresh token and no client secret: a server that exchanged the refresh token verifies the ID token or calls Naver with the access token instead.",
+          "The Firebase modules read their keys from `crosstive.json`; no `GoogleService-Info.plist` or `google-services.json` is added. Without the keys the app still starts and every call rejects with `not-configured`.",
+          "On iOS, FirebaseAnalytics uses the product that reads no advertising ID. On Android the advertising ID is collected unless the app sets `google_analytics_adid_collection_enabled` to `false` under `android.metaData`.",
+          "Build the native projects once after updating: the app template changed."
         ]
       }
     ],
@@ -39,6 +68,8 @@
       "@crosstive/google-sign-in",
       "@crosstive/kakao-login",
       "@crosstive/naver-login",
+      "@crosstive/notifications",
+      "@crosstive/firebase-messaging",
       "@crosstive/file-system",
       "@crosstive/video-thumbnails",
       "@crosstive/video-compressor"

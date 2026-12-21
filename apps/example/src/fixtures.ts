@@ -1,5 +1,10 @@
-import { CrosstiveError } from "crosstive";
-import { Echo, EchoError, type Profile } from "@crosstive/fixture-echo";
+import { CrosstiveError, type Json } from "crosstive";
+import {
+  Echo,
+  EchoError,
+  type Profile,
+  type Tick,
+} from "@crosstive/fixture-echo";
 import { Host, HostError } from "@crosstive/fixture-host";
 import { InAppUpdates } from "@crosstive/in-app-updates";
 
@@ -41,16 +46,57 @@ const EMPTY_PROFILE: Profile = {
   path: [],
 };
 
+const JSON_VALUE: Json = {
+  null: null,
+  yes: true,
+  no: false,
+  zero: 0,
+  negativeZero: -0,
+  fraction: -0.1,
+  beyondSafeIntegers: 2 ** 53 + 2,
+  largest: Number.MAX_VALUE,
+  smallest: Number.MIN_VALUE,
+  text: UNICODE,
+  empty: "",
+  list: [1, "two", null, false, [], {}, [[-0]]],
+  nested: { a: { b: { c: [{ d: null }] } } },
+  "키 🚀": "값",
+  "": "an empty key",
+  "0": "a key that looks like an index",
+  "a.b c": 1,
+};
+
+/** `depth` arrays, one inside the other, around a null. */
+function nest(depth: number): Json {
+  let value: Json = null;
+  for (let i = 0; i < depth; i++) {
+    value = [value];
+  }
+  return value;
+}
+
+function depthOf(value: Json): number {
+  let depth = 0;
+  for (let at = value; Array.isArray(at); at = at[0]) {
+    depth++;
+  }
+  return depth;
+}
+
 function bytes(...values: number[]): ArrayBuffer {
   return new Uint8Array(values).buffer;
 }
 
 /** Subscribes, waits for `count` events, and removes the listener. */
-function ticks(module: Fixture, count: number): Promise<number[]> {
+function ticks<T = number>(
+  module: Fixture,
+  count: number,
+  pick: (event: Tick) => T = (event) => event.count as T,
+): Promise<T[]> {
   return new Promise((resolve) => {
-    const seen: number[] = [];
+    const seen: T[] = [];
     const subscription = module.onTick((event) => {
-      seen.push(event.count);
+      seen.push(pick(event));
       if (seen.length === count) {
         subscription.remove();
         // An event after `remove` would show up as one more entry.
@@ -176,6 +222,8 @@ async function shared(
     ["red", "green", "blue"],
   );
 
+  json(t, module);
+
   t.equal("no error", module.fail(0), 0);
   t.throws("error", () => module.fail(1), {
     name: errorName,
@@ -264,6 +312,10 @@ async function shared(
 
   t.equal("event", await ticks(module, 3), [1, 2, 3]);
   t.equal("event restarts for a new listener", await ticks(module, 2), [1, 2]);
+  t.equal("event json", await ticks(module, 2, (event) => event.detail), [
+    { count: 1, odd: true },
+    { count: 2, odd: false },
+  ]);
   const [first, second] = await Promise.all([
     ticks(module, 2),
     ticks(module, 2),
@@ -278,6 +330,95 @@ async function shared(
   t.equal("event remove twice", subscription.remove(), undefined);
 }
 
+/** `crosstive::Json`: what crosses, what is dropped, and what is refused. */
+function json(t: Checks, module: Fixture): void {
+  t.equal("json", module.echoJson(JSON_VALUE), JSON_VALUE);
+  const primitives: Json[] = [null, true, false, 0, -0, 1.5, "", UNICODE];
+  t.equal(
+    "json primitives",
+    primitives.map((value) => module.echoJson(value)),
+    primitives,
+  );
+  t.equal(
+    "json empty array and object",
+    [module.echoJson([]), module.echoJson({})],
+    [[], {}],
+  );
+  const odd = JSON.parse(
+    '{"__proto__": {"a": 1}, "constructor": 2, "toString": 3}',
+  ) as Json;
+  const echoed = module.echoJson(odd);
+  t.equal("json keys of Object.prototype", echoed, odd);
+  t.equal(
+    "json __proto__ is a key",
+    [
+      Object.getPrototypeOf(echoed) === Object.prototype,
+      Object.keys(echoed as object).sort(),
+    ],
+    [true, ["__proto__", "constructor", "toString"]],
+  );
+  t.equal(
+    "json undefined",
+    // @ts-expect-error `undefined` in an array is not a JSON value; the runtime makes it `null`.
+    // eslint-disable-next-line no-sparse-arrays
+    module.echoJson({ keep: 1, drop: undefined, list: [1, undefined, , 2] }),
+    { keep: 1, list: [1, null, null, 2] },
+  );
+  t.equal("json nested 128 deep", depthOf(module.echoJson(nest(128))), 128);
+  t.throws("json nested too deep", () => module.echoJson(nest(129)), {
+    name: "TypeError",
+    message:
+      "Expected a JSON value nested at most 128 levels deep for `value`.",
+  });
+  const cycle: Json[] = [];
+  cycle.push({ cycle });
+  t.throws("json cycle", () => module.echoJson(cycle), { name: "TypeError" });
+  const refused: [string, unknown][] = [
+    ["NaN", NaN],
+    ["infinity", [1, { a: -Infinity }]],
+    ["undefined", undefined],
+    ["function", { run: () => 1 }],
+    ["symbol", [Symbol("no")]],
+    ["bigint", { id: 1n }],
+    ["ArrayBuffer", bytes(1)],
+  ];
+  for (const [name, value] of refused) {
+    t.throws(`json ${name}`, () => module.echoJson(value as never), {
+      name: "TypeError",
+    });
+  }
+
+  t.equal(
+    "json option",
+    [
+      module.echoOptionalJson(null),
+      module.echoOptionalJson(undefined as never),
+      module.echoOptionalJson(0),
+      module.echoOptionalJson(false),
+      module.echoOptionalJson(JSON_VALUE),
+    ],
+    [null, null, 0, false, JSON_VALUE],
+  );
+  const document = {
+    body: JSON_VALUE,
+    note: { a: [1] },
+    items: [null, 1, "a", [], {}],
+    named: { none: null, list: [true], 키: { 값: -0 } },
+  };
+  t.equal("json in a record", module.echoDocument(document), document);
+  const bare = { body: null, note: null, items: [], named: {} };
+  t.equal("json in a record, empty", module.echoDocument(bare), bare);
+  t.throws(
+    "json missing field",
+    () => module.echoDocument({ note: null, items: [], named: {} } as never),
+    { name: "TypeError", message: "Expected a JSON value for `body`." },
+  );
+  t.equal("json from the implementation", module.sampleJson(), {
+    nan: null,
+    list: [1, "two", null],
+  });
+}
+
 /** Runs every fixture member on the current platform. */
 export async function runFixtures(): Promise<Result[]> {
   const echo = new Checks("Echo");
@@ -288,6 +429,10 @@ export async function runFixtures(): Promise<Result[]> {
   await shared(host, Host, "Host", HostError);
   host.equal("other codes return", Host.fail(3), 3);
   host.equal("camera", typeof Host.hasCamera(), "boolean");
+  // Started without waiting: each call reaches the module before the next.
+  const noted = Array.from({ length: 200 }, (_, index) => index);
+  await Promise.all(noted.map((value) => Host.note(value)));
+  host.equal("async members start in call order", Host.takeNotes(), noted);
   const unavailable = {
     name: "CrosstiveError",
     module: "Host",
@@ -298,6 +443,16 @@ export async function runFixtures(): Promise<Result[]> {
   } else {
     host.equal(`iOS member on ${platform}`, Host.bundleIdIOS(), null);
   }
+  host.equal(
+    "starts with the app",
+    Host.startedAtLaunch(),
+    platform === "web" ? null : true,
+  );
+  host.equal(
+    "build ID",
+    /^[0-9a-f]{32}$/.test(Host.buildIdAndroid() ?? ""),
+    platform === "android",
+  );
   if (platform === "android") {
     host.equal("Android member", (Host.sdkIntAndroid() ?? 0) >= 24, true);
     host.equal(

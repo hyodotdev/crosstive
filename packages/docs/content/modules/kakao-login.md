@@ -74,6 +74,59 @@ const token = await KakaoLogin.signIn({
 - `signOut` deletes the tokens on the device. `unlink` also disconnects the
   account from the app.
 
+## A sign-in button
+
+The whole flow: sign in, send the token to your server, and tell a closed
+screen from a failure.
+
+```tsx
+import { Crypto } from "@crosstive/crypto";
+import { KakaoLogin, KakaoLoginError } from "@crosstive/kakao-login";
+import { Alert, Button } from "react-native";
+
+const hex = (bytes: ArrayBuffer) =>
+  [...new Uint8Array(bytes)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+export function KakaoButton() {
+  const signIn = async () => {
+    // With OpenID Connect on, the ID token carries this nonce.
+    const nonce = hex(Crypto.randomBytes(16));
+    try {
+      const token = await KakaoLogin.signIn({ nonce });
+      if (!token) return; // the user closed the screen
+      await fetch("https://example.com/auth/kakao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          idToken: token.idToken, // null while OpenID Connect is off
+          accessToken: token.accessToken,
+          nonce,
+        }),
+      });
+    } catch (error) {
+      if (!(error instanceof KakaoLoginError)) throw error;
+      if (error.code === "busy") return; // a sign-in is already open
+      Alert.alert("Could not sign in", error.message);
+    }
+  };
+  return <Button title="Continue with Kakao" onPress={signIn} />;
+}
+```
+
+After sign-in, the same device answers without a screen:
+
+```ts
+const profile = await KakaoLogin.profile(); // { id, nickname, email, ... }
+const address = await KakaoLogin.shippingAddress(); // null when none is saved
+
+await KakaoLogin.signOut(); // forgets the tokens on this device
+await KakaoLogin.unlink(); // also disconnects the account from the app
+```
+
+Call `unlink` when a user deletes their account in your app.
+
 ## Platform notes
 
 - **A profile field is `null`** when the user did not agree to share it or

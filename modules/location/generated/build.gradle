@@ -27,6 +27,10 @@ android {
         if (file('../android/AndroidManifest.xml').exists()) {
             manifest.srcFile '../android/AndroidManifest.xml'
         }
+        // Resources the implementation ships.
+        if (file('../android/res').exists()) {
+            res.srcDirs = ['../android/res']
+        }
     }
 }
 

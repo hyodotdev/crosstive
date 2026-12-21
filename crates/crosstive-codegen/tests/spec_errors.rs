@@ -149,6 +149,12 @@ fn rejects_reserved_and_recursive_names() {
     let recursive = "/// Demo.\n#[crosstive::module(kind = \"rust\")]\npub trait Demo {\n/// Gets.\nfn get(&self) -> Node;\n}\n\
         /// Node.\n#[crosstive::record]\npub struct Node { pub children: Vec<Node> }\n";
     assert!(parse(recursive).unwrap_err()[0].contains("Type `Node` contains itself"));
+    let taken = "/// Demo.\n#[crosstive::module(kind = \"rust\")]\npub trait Demo {\n/// Gets.\nfn get(&self) -> Json;\n}\n\
+        /// Json.\n#[crosstive::record]\npub struct Json { pub text: String }\n";
+    assert_eq!(
+        parse(taken).unwrap_err()[0],
+        "Type name `Json` is taken by `crosstive::Json` at modules/demo/spec/src/lib.rs:9:12."
+    );
 }
 
 #[test]
@@ -178,5 +184,130 @@ fn module_name_must_match_the_trait() {
         errors[0],
         "Module name `Other` must match the trait name `Demo` at modules/demo/spec/src/lib.rs:2:1. \
          Generated code refers to the trait by the module name."
+    );
+}
+
+/// A platform module `Demo` with a view `Badge`, whose trait holds `members`.
+fn view_with(module: &str, attributes: &str, members: &str) -> String {
+    format!(
+        "/// Demo.\n#[crosstive::module({module})]\npub trait Demo {{}}\n\
+         /// Badge.\n#[crosstive::view(name = \"Badge\", props = BadgeProps)]\n{attributes}\
+         pub trait Badge {{\n{members}\n}}\n\
+         /// Badge props.\n#[crosstive::record]\npub struct BadgeProps {{ pub text: String, pub hint: Option<String> }}\n\
+         /// A tap.\n#[crosstive::record]\npub struct Tap {{ pub count: u32 }}\n"
+    )
+}
+
+const PLATFORM: &str = "kind = \"platform\"";
+
+fn view_error(module: &str, attributes: &str, members: &str) -> String {
+    let errors = parse(&view_with(module, attributes, members)).expect_err("the spec is invalid");
+    errors.into_iter().next().expect("at least one error")
+}
+
+#[test]
+fn parses_a_view() {
+    let module = parse(&view_with(
+        PLATFORM,
+        "#[crosstive::platforms(ios, android)]\n",
+        "/// Shakes.\nfn shake(&self, times: u32);\n\
+         /// Tapped.\n#[crosstive::event]\nfn tapped(&self) -> Tap;",
+    ))
+    .expect("the spec is valid");
+    assert!(module.members.is_empty());
+    let [view] = module.views.as_slice() else {
+        panic!("one view, got {:#?}", module.views);
+    };
+    assert_eq!(
+        (view.name.as_str(), view.props.as_str()),
+        ("Badge", "BadgeProps")
+    );
+    assert_eq!(
+        view.platforms.as_deref(),
+        Some(&["android".to_owned(), "ios".to_owned()][..])
+    );
+    let kinds: Vec<_> = view.members.iter().map(|m| m.kind).collect();
+    assert_eq!(kinds, [MemberKind::Sync, MemberKind::Event]);
+    assert_eq!(view.members[1].returns, Type::Record { name: "Tap".into() });
+}
+
+#[test]
+fn a_view_on_every_platform_of_the_module_is_not_limited() {
+    let module = parse(&view_with(
+        "kind = \"platform\", platforms(ios, android)",
+        "#[crosstive::platforms(ios, android)]\n",
+        "",
+    ))
+    .expect("the spec is valid");
+    assert_eq!(module.views[0].platforms, None);
+}
+
+#[test]
+fn a_command_returns_nothing() {
+    for member in [
+        "/// Counts.\nfn count(&self) -> u32;",
+        "/// Loads.\nasync fn load(&self);",
+    ] {
+        assert!(
+            view_error(PLATFORM, "", member).contains("must be a plain `fn` that returns nothing"),
+            "{member}"
+        );
+    }
+}
+
+#[test]
+fn props_name_a_record() {
+    let spec = view_with(PLATFORM, "", "").replace("props = BadgeProps", "props = Tapp");
+    assert!(parse(&spec).unwrap_err()[0].contains("`props` of view `Badge` must name a record"));
+}
+
+#[test]
+fn a_prop_cannot_take_a_name_the_component_has() {
+    let spec = view_with(
+        PLATFORM,
+        "",
+        "/// Tapped.\n#[crosstive::event]\nfn tapped(&self) -> Tap;",
+    )
+    .replace("pub text: String", "pub style: String, pub on_tapped: bool");
+    let errors = parse(&spec).unwrap_err();
+    assert!(
+        errors[0].contains("Prop `style` of view `Badge`"),
+        "{errors:#?}"
+    );
+    assert!(
+        errors[1].contains("Prop `onTapped` of view `Badge`"),
+        "{errors:#?}"
+    );
+}
+
+#[test]
+fn a_view_needs_a_platform_module() {
+    let error = view_error("kind = \"rust\"", "", "");
+    assert!(
+        error.contains("View `Badge` is in a module implemented in Rust"),
+        "{error}"
+    );
+}
+
+#[test]
+fn a_view_targets_only_the_platforms_of_its_module() {
+    let error = view_error(
+        "kind = \"platform\", platforms(ios)",
+        "#[crosstive::platforms(ios, web)]\n",
+        "",
+    );
+    assert!(
+        error.contains("View `Badge` targets `web`, which the module does not"),
+        "{error}"
+    );
+}
+
+#[test]
+fn a_module_needs_a_member_or_a_view() {
+    let errors = parse("/// Demo.\n#[crosstive::module(kind = \"platform\")]\npub trait Demo {}\n")
+        .expect_err("the spec is invalid");
+    assert!(
+        errors[0].contains("A module needs at least one member"),
+        "{errors:#?}"
     );
 }

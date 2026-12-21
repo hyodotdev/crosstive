@@ -13,8 +13,13 @@ const TYPES = {
   ".wasm": "application/wasm",
 };
 /** What this script arranges for the conformance cases that need it. */
-const PROVIDES =
-  "run,battery-changes,microphone,recording-interruption,location";
+const provides = [
+  "run",
+  "battery-changes",
+  "microphone",
+  "recording-interruption",
+  "location",
+];
 const TIMEOUT_MS = 180_000;
 
 const server = createServer(async (request, response) => {
@@ -84,7 +89,31 @@ const finished = new Promise((resolve) => {
   });
 });
 const { port } = server.address();
-await page.goto(`http://127.0.0.1:${port}/?crosstiveChecks=${PROVIDES}`);
+// `online`: this machine reaches the site the cases load from.
+const site = "https://crosstive.hyo.dev/platforms.webp";
+if (
+  await fetch(site, { method: "HEAD" }).then(
+    (r) => r.ok,
+    () => false,
+  )
+) {
+  provides.push("online");
+}
+// A page of this origin that is not the app answers what the browser has.
+await page.goto(`http://127.0.0.1:${port}/probe`);
+// `page-without-interaction`: nothing taps the page until the checks end, so
+// the browser reads no text aloud and `speech-engine` stays unmet.
+provides.push("page-without-interaction");
+// `screen-wake-lock`: the browser grants one.
+const grantsWakeLock = () =>
+  navigator.wakeLock.request("screen").then(
+    (lock) => lock.release().then(() => true),
+    () => false,
+  );
+if (await page.evaluate(grantsWakeLock)) {
+  provides.push("screen-wake-lock");
+}
+await page.goto(`http://127.0.0.1:${port}/?crosstiveChecks=${provides}`);
 await Promise.race([
   finished,
   new Promise((resolve) => setTimeout(resolve, TIMEOUT_MS)),

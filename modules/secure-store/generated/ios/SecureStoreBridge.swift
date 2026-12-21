@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any SecureStoreSpec, Error> { try (SecureStoreModule.self as any SecureStoreSpec.Type).init() }
+private let instance = Instance<any SecureStoreSpec> { try (SecureStoreModule.self as any SecureStoreSpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_secure_store_launch")
+public func cts_secure_store_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_secure_store_free")
 public func cts_secure_store_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,15 +22,15 @@ public func cts_secure_store_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: 
 
 @_cdecl("cts_secure_store_javascript_stopped")
 public func cts_secure_store_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_secure_store_get")
 public func cts_secure_store_get(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     let v0 = Abi.string(a0, a0Len)
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(SecureStoreError) {
             completion.resolve(try await module.get(key: v0))
         } catch {
@@ -34,10 +42,10 @@ public func cts_secure_store_get(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ co
 @_cdecl("cts_secure_store_set")
 public func cts_secure_store_set(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1: UnsafePointer<UInt8>?, _ a1Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     let v0 = Abi.string(a0, a0Len)
     let v1 = Abi.string(a1, a1Len)
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(SecureStoreError) {
             try await module.set(key: v0, value: v1)
             completion.resolve()
@@ -50,9 +58,9 @@ public func cts_secure_store_set(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1
 @_cdecl("cts_secure_store_remove")
 public func cts_secure_store_remove(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     let v0 = Abi.string(a0, a0Len)
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(SecureStoreError) {
             try await module.remove(key: v0)
             completion.resolve()
@@ -65,9 +73,9 @@ public func cts_secure_store_remove(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _
 @_cdecl("cts_secure_store_import_from_expo")
 public func cts_secure_store_import_from_expo(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     let v0 = Abi.string(a0, a0Len)
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(SecureStoreError) {
             completion.resolve(try await module.importFromExpo(key: v0))
         } catch {

@@ -6,7 +6,8 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-use crosstive_codegen::manifest;
+use crosstive_codegen::lang::kotlin;
+use crosstive_codegen::{abi, manifest};
 use serde_json::{Value, json};
 
 use crate::cli::PLATFORMS;
@@ -123,14 +124,29 @@ pub fn render(
                 .android
                 .meta_data
                 .iter()
+                .map(|(name, value)| (name.as_str(), value.clone()))
+                .chain(android_launch_modules(modules))
                 .map(|(name, value)| {
                     format!(
                         "      <meta-data android:name=\"{name}\" android:value=\"{}\" />\n",
-                        template::xml_text(value).replace('"', "&quot;")
+                        template::xml_text(&value).replace('"', "&quot;")
                     )
                 })
                 .collect(),
         ),
+        (
+            "__IOS_LAUNCH_DECLARATIONS__",
+            launch_functions(modules, if tvos { "tvos" } else { "ios" })
+                .map(|function| format!("void {function}(void);\n"))
+                .collect(),
+        ),
+        (
+            "__IOS_LAUNCH_MODULES__",
+            launch_functions(modules, if tvos { "tvos" } else { "ios" })
+                .map(|function| format!("    {function}()\n"))
+                .collect(),
+        ),
+        ("__ANDROID_BUILD_IDS__", android_build_ids(modules)),
         (
             "__ANDROID_ACTIVITY_ATTRIBUTES__",
             android_activity_attributes(config),
@@ -471,6 +487,53 @@ fn android_maven_repositories(config: &Config, modules: &[InstalledModule]) -> S
         })
         .collect();
     format!("\nallprojects {{\n    repositories {{\n{repositories}    }}\n}}\n")
+}
+
+/// Name of the `<meta-data>` that lists the bridges of the modules the Android
+/// runtime creates when the app starts. `Crosstive.kt` reads the same name.
+const ANDROID_LAUNCH_MODULES: &str = "io.github.hyodotdev.crosstive.startsAtLaunch";
+
+/// The installed modules that start with the app on `platform`.
+fn launched<'a>(
+    modules: &'a [InstalledModule],
+    platform: &'a str,
+) -> impl Iterator<Item = &'a InstalledModule> {
+    modules.iter().filter(move |module| {
+        module.declaration.starts_at_launch && module.ir.platforms.iter().any(|id| id == platform)
+    })
+}
+
+/// The `<meta-data>` that names the modules Android starts with the app.
+fn android_launch_modules(modules: &[InstalledModule]) -> Option<(&'static str, String)> {
+    let bridges: Vec<String> = launched(modules, "android")
+        .map(|module| kotlin::bridge_class(&module.ir))
+        .collect();
+    (!bridges.is_empty()).then(|| (ANDROID_LAUNCH_MODULES, bridges.join(",")))
+}
+
+/// The C function that creates each module `platform` starts with the app.
+fn launch_functions<'a>(
+    modules: &'a [InstalledModule],
+    platform: &'a str,
+) -> impl Iterator<Item = String> + 'a {
+    launched(modules, platform).map(|module| format!("{}_launch", abi::prefix(&module.ir)))
+}
+
+/// The Gradle task that fills the string resources modules name in
+/// `android.buildIds`, at the end of `app/build.gradle`.
+fn android_build_ids(modules: &[InstalledModule]) -> String {
+    let names: BTreeSet<&String> = modules
+        .iter()
+        .flat_map(|module| &module.declaration.android.build_ids)
+        .collect();
+    if names.is_empty() {
+        return String::new();
+    }
+    let names: Vec<String> = names.iter().map(|name| format!("\"{name}\"")).collect();
+    replace(
+        template::source("parts/android/build_ids.gradle"),
+        &[("__BUILD_IDS__", names.join(", "))],
+    )
 }
 
 /// Settings at the end of the `android` block of `app/build.gradle`.
@@ -1136,6 +1199,20 @@ fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<St
             .filter(|module| module.ir.platforms.iter().any(|id| id == "ios"))
             .map(|module| &module.declaration.ios)
     };
+    for (key, value) in on_ios().flat_map(|needs| &needs.info_plist) {
+        // A module's implementation relies on the value, so another one breaks it.
+        if entries
+            .insert(key, value.clone())
+            .is_some_and(|set| set != *value)
+        {
+            return Err(Failure::new(
+                "CONFIG_INVALID",
+                format!(
+                    "`ios.infoPlist.{key}` is set by a module to `{value}`; remove it from crosstive.json."
+                ),
+            ));
+        }
+    }
     let mut schemes: Vec<String> = Vec::new();
     for scheme in config
         .scheme

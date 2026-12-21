@@ -8,8 +8,8 @@
 //   receiver, who returns them through the module's `free` function.
 // - A status is 0 for success, 1 when `cts_error` holds the member's error
 //   in the wire format, and 2 when it holds a UTF-8 message.
-// - A string is UTF-8. A record, enum, option, list, or map is in the wire
-//   format. An async result and an event value are always in the wire format.
+// - A string is UTF-8. A record, enum, option, list, map, or JSON value is in
+//   the wire format. An async result and an event value are always in it.
 #pragma once
 
 #include <stdbool.h>
@@ -64,6 +64,14 @@ int32_t cts_echo_echo_profile(const uint8_t *value, size_t value_len, uint8_t **
 int32_t cts_echo_echo_shape(const uint8_t *value, size_t value_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_echo_echo_color(const uint8_t *value, size_t value_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_echo_echo_json(const uint8_t *value, size_t value_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_echo_echo_optional_json(const uint8_t *value, size_t value_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_echo_echo_document(const uint8_t *value, size_t value_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_echo_sample_json(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_echo_fail(int32_t code, int32_t *cts_out, uint8_t **cts_error, size_t *cts_error_len);
 

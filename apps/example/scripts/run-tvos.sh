@@ -19,8 +19,24 @@ xcodebuild -workspace tvos/CrosstiveExample.xcworkspace -scheme CrosstiveExample
 xcrun simctl install "$UDID" "$DERIVED/Build/Products/Release-appletvsimulator/CrosstiveExample.app"
 
 # Apple TV has no microphone, photo library, battery, or biometrics, so the
-# script arranges nothing beyond the run.
+# script arranges only what the simulator has by itself, and a clip.
 PROVIDES="run"
+# `online`: the simulator uses the Mac's network, which reaches the site the cases load from.
+if curl -fsS -o /dev/null --max-time 5 https://crosstive.hyo.dev/platforms.webp; then
+  PROVIDES="$PROVIDES,online"
+fi
+# `speech-engine`: the simulator's runtime carries voices.
+PROVIDES="$PROVIDES,speech-engine"
+# `video`: a short clip made here, where the app can read it.
+make_video() {
+  command -v ffmpeg >/dev/null || return 1
+  ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -t 20 \
+    -c:v libx264 -pix_fmt yuv420p -b:v 3M "$1"
+}
+VIDEO_DIR="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)/Library/Caches/crosstive/files"
+if mkdir -p "$VIDEO_DIR" && make_video "$VIDEO_DIR/conformance-video.mp4"; then
+  PROVIDES="$PROVIDES,video"
+fi
 
 # JavaScript logs go to the unified log, not to the app's standard output.
 # `script` gives `log stream` a terminal, so it writes each line as it arrives.

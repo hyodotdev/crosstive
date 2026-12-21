@@ -26,6 +26,7 @@ final class LocationModule: LocationSpec {
     func address(latitude: Double, longitude: Double) async throws(LocationError) -> Address? {
         do {
             let location = CLLocation(latitude: latitude, longitude: longitude)
+            // MapKit's replacement returns no region, district, street, or postal code.
             return try await CLGeocoder().reverseGeocodeLocation(location).first.map { place in
                 Address(
                     countryCode: place.isoCountryCode,

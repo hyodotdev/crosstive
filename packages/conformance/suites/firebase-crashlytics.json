@@ -1,0 +1,156 @@
+{
+  "module": "FirebaseCrashlytics",
+  "cases": [
+    {
+      "name": "log, the user ID, and attributes are accepted",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase"],
+      "steps": [
+        { "call": "log", "args": ["crosstive conformance"] },
+        { "call": "setUserId", "args": ["crosstive-conformance"] },
+        { "call": "setUserId", "args": [""] },
+        {
+          "call": "setAttributes",
+          "args": [{ "suite": "conformance", "screen": "home" }]
+        }
+      ]
+    },
+    {
+      "name": "recordError records Hermes and JavaScriptCore stacks, fatal or not",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase"],
+      "steps": [
+        {
+          "call": "recordError",
+          "args": [
+            {
+              "name": "TypeError",
+              "message": "undefined is not a function",
+              "stack": "TypeError: undefined is not a function\n    at onPress (address at index.android.bundle:1:12345)\n    at forEach (native)\n    at anonymous (http://localhost:8081/index.bundle?platform=ios:99:7)"
+            }
+          ]
+        },
+        {
+          "call": "recordError",
+          "args": [
+            {
+              "name": "Error",
+              "message": "conformance",
+              "stack": "onPress@main.jsbundle:1:300\nforEach@[native code]\n@main.jsbundle:5:1",
+              "fatal": true
+            }
+          ]
+        },
+        {
+          "call": "recordError",
+          "args": [{ "name": "", "message": "no stack", "stack": null }]
+        }
+      ]
+    },
+    {
+      "name": "collection turns off and on",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase"],
+      "steps": [
+        { "call": "setCollectionEnabled", "args": [false] },
+        { "call": "collectionEnabled", "returns": false },
+        { "call": "setCollectionEnabled", "args": [true] },
+        { "call": "collectionEnabled", "returns": true }
+      ]
+    },
+    {
+      "name": "waiting reports are answered once and then handled",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase"],
+      "steps": [
+        { "call": "crashedLastRun", "returns": { "$type": "boolean" } },
+        { "call": "hasUnsentReports", "returns": { "$type": "boolean" } },
+        { "call": "hasUnsentReports", "returns": { "$type": "boolean" } },
+        { "call": "sendUnsentReports" },
+        { "call": "hasUnsentReports", "returns": false },
+        { "call": "deleteUnsentReports" },
+        { "call": "hasUnsentReports", "returns": false }
+      ]
+    },
+    {
+      "name": "crash closes the app",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase", "app-closes"],
+      "steps": [{ "call": "crash" }, { "wait": 5000 }]
+    },
+    {
+      "name": "crashedLastRun reports the crash after the app starts again",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase", "crashed-last-run"],
+      "steps": [{ "call": "crashedLastRun", "returns": true }]
+    },
+    {
+      "name": "every call needs the Firebase keys",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase-missing"],
+      "steps": [
+        { "call": "log", "args": ["dropped"] },
+        {
+          "call": "recordError",
+          "args": [{ "name": "Error", "message": "x" }],
+          "throws": { "code": "not-configured" }
+        },
+        {
+          "call": "setUserId",
+          "args": ["x"],
+          "throws": { "code": "not-configured" }
+        },
+        {
+          "call": "setAttributes",
+          "args": [{ "a": "b" }],
+          "throws": { "code": "not-configured" }
+        },
+        {
+          "call": "setCollectionEnabled",
+          "args": [true],
+          "throws": { "code": "not-configured" }
+        },
+        { "call": "collectionEnabled", "throws": { "code": "not-configured" } },
+        { "call": "crashedLastRun", "throws": { "code": "not-configured" } },
+        { "call": "hasUnsentReports", "throws": { "code": "not-configured" } },
+        { "call": "sendUnsentReports", "throws": { "code": "not-configured" } },
+        {
+          "call": "deleteUnsentReports",
+          "throws": { "code": "not-configured" }
+        }
+      ]
+    },
+    {
+      "name": "every call is unavailable elsewhere",
+      "platforms": ["web", "tvos"],
+      "steps": [
+        { "call": "log", "args": ["ignored"] },
+        {
+          "call": "recordError",
+          "args": [{ "name": "Error", "message": "x" }],
+          "throws": { "code": "unavailable" }
+        },
+        {
+          "call": "setUserId",
+          "args": ["x"],
+          "throws": { "code": "unavailable" }
+        },
+        {
+          "call": "setAttributes",
+          "args": [{ "a": "b" }],
+          "throws": { "code": "unavailable" }
+        },
+        {
+          "call": "setCollectionEnabled",
+          "args": [true],
+          "throws": { "code": "unavailable" }
+        },
+        { "call": "collectionEnabled", "throws": { "code": "unavailable" } },
+        { "call": "crashedLastRun", "throws": { "code": "unavailable" } },
+        { "call": "hasUnsentReports", "throws": { "code": "unavailable" } },
+        { "call": "sendUnsentReports", "throws": { "code": "unavailable" } },
+        { "call": "deleteUnsentReports", "throws": { "code": "unavailable" } }
+      ]
+    }
+  ]
+}

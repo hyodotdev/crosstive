@@ -14,6 +14,7 @@
       "com.apple.developer.applesignin": ["Default"]
     },
     "infoPlist": {
+      "GADApplicationIdentifier": "ca-app-pub-3940256099942544~1458002511",
       "GIDClientID": "000000000000-example.apps.googleusercontent.com",
       "KAKAO_APP_KEY": "00000000000000000000000000000000",
       "NSCameraUsageDescription": "The example reads whether this device has a camera.",
@@ -22,6 +23,9 @@
       "NSMicrophoneUsageDescription": "Voice Memos records from the microphone.",
       "NSPhotoLibraryUsageDescription": "Gallery shows the photos in your library.",
       "NSUserTrackingUsageDescription": "The example shows this question. It tracks nothing.",
+      "SKAdNetworkItems": [
+        { "SKAdNetworkIdentifier": "cstr6suwn9.skadnetwork" }
+      ],
       "NidClientID": "example-client-id"
     }
   },
@@ -31,10 +35,16 @@
       "foregroundImage": "assets/adaptive-icon.png",
       "backgroundColor": "#A83C0D"
     },
+    "metaData": {
+      "com.google.android.gms.ads.APPLICATION_ID": "ca-app-pub-3940256099942544~3347511713"
+    },
     "values": {
+      "google_api_key": "",
+      "google_app_id": "",
       "google_web_client_id": "000000000000-example.apps.googleusercontent.com",
       "kakao_app_key": "00000000000000000000000000000000",
-      "naver_client_id": "example-client-id"
+      "naver_client_id": "example-client-id",
+      "project_id": ""
     }
   }
 }

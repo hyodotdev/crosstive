@@ -113,8 +113,9 @@ extension MediaLibraryError: Wire {
 ///
 /// Implement this protocol in a class named `MediaLibraryModule`.
 public protocol MediaLibrarySpec: AnyObject {
-    /// Runs the first time JavaScript uses the module. An error thrown here
-    /// reaches JavaScript from every member.
+    /// Runs the first time JavaScript uses the module, or when the app starts
+    /// for a module that sets `startsAtLaunch`. An error thrown here reaches
+    /// JavaScript from every member.
     init() throws
 
     /// Asks for the photos the first time and returns the access the user

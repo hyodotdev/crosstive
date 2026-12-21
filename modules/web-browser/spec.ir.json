@@ -1,0 +1,254 @@
+{
+  "irVersion": 1,
+  "name": "WebBrowser",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Shows a web page inside the app with the system's browser, and runs a\nsign-in that returns to the app. Implemented in Swift and Kotlin:\n`SFSafariViewController` and `ASWebAuthenticationSession` on iOS, Custom\nTabs and Auth Tab on Android; and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "open",
+      "kind": "async",
+      "docs": "Opens an `https://` page over the app and waits until the user\ncloses it or `dismiss` is called. The page shares the browser's\ncookies on Android and the web; on iOS it keeps the app's own. On\nthe web it opens a new tab and returns at once.",
+      "params": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "BrowserOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "WebBrowserError"
+    },
+    {
+      "name": "dismiss",
+      "kind": "async",
+      "docs": "Closes the page `open` shows, and ends a running `authenticate`,\nwhich then returns `None`. Does nothing when neither runs. Android\ncannot close a Custom Tab, so it brings the app back in front of it.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "WebBrowserError",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "name": "authenticate",
+      "kind": "async",
+      "docs": "Opens a sign-in page and waits until it goes to `redirect_url`,\nthen returns that URL with its query. `None` means the user closed\nthe page. `redirect_url` is a URL of the app's own scheme, such as\n`myapp://auth`, or an `https://` link the app owns.",
+      "params": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "redirect_url",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "AuthOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "WebBrowserError"
+    },
+    {
+      "name": "warm_up_android",
+      "kind": "async",
+      "docs": "Tells the browser a page will be opened soon, so it loads faster.\nDoes nothing where the system has no such call.",
+      "params": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "WebBrowserError",
+      "platforms": [
+        "android"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "BrowserOptions",
+      "docs": "How the page looks.",
+      "fields": [
+        {
+          "name": "toolbar_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the bars, as `#RRGGBB`."
+        },
+        {
+          "name": "controls_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the buttons on iOS, as `#RRGGBB`."
+        },
+        {
+          "name": "reader_mode",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether Reader shows at once when the page has it. iOS only."
+        },
+        {
+          "name": "bar_collapsing",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the bars shrink while the page scrolls. `true` unless set."
+        },
+        {
+          "name": "show_title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether Android shows the page's title. `true` unless set."
+        },
+        {
+          "name": "presentation",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "BrowserPresentation"
+            }
+          },
+          "docs": "How iOS shows the page. `Sheet` unless set."
+        }
+      ]
+    },
+    {
+      "name": "AuthOptions",
+      "docs": "How a sign-in runs.",
+      "fields": [
+        {
+          "name": "ephemeral",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the page starts without the browser's cookies, so nobody\nis signed in and iOS shows no alert first. `false` unless set."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "BrowserPresentation",
+      "docs": "How iOS shows the page.",
+      "variants": [
+        {
+          "name": "Sheet",
+          "docs": "A sheet the user can pull down."
+        },
+        {
+          "name": "FullScreen",
+          "docs": "The whole screen."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "WebBrowserError",
+      "docs": "Why a WebBrowser operation failed.",
+      "variants": [
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or a page is already open."
+        },
+        {
+          "name": "InvalidUrl",
+          "docs": "The URL is not one the browser opens: `open` takes `https://` and\n`http://`."
+        },
+        {
+          "name": "InvalidOption",
+          "docs": "An option has a value the module cannot use, such as a color that\nis not `#RRGGBB`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which option, and why."
+            }
+          ]
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device has no browser that can show the page, or the browser\nblocked the new window."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

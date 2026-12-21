@@ -15,9 +15,9 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID metadata;
-  jmethodID compress;
-  jmethodID cancel;
+  jmethodID metadata_;
+  jmethodID compress_;
+  jmethodID cancel_;
   jmethodID progressSubscribe;
   jmethodID progressUnsubscribe;
 };
@@ -62,7 +62,7 @@ void cts_video_compressor_metadata(const uint8_t *a0, size_t a0_len, void *cts_c
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.metadata, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.metadata_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -77,7 +77,7 @@ void cts_video_compressor_compress(const uint8_t *a0, size_t a0_len, const uint8
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
   jbyteArray v1 = jni::toBytes(env, a1, a1_len);
-  env->CallStaticVoidMethod(b.cls, b.compress, v0, v1, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.compress_, v0, v1, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -90,7 +90,7 @@ int32_t cts_video_compressor_cancel(uint8_t **cts_error, size_t *cts_error_len) 
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.cancel);
+  env->CallStaticVoidMethod(b.cls, b.cancel_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
