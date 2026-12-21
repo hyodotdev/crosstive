@@ -27,8 +27,8 @@ npm install
 ```
 
 Set the four Firebase keys under `ios.infoPlist` and the three under
-`android.values` in `crosstive.json`, add the Android mapping file ID with the
-Firebase CLI, and build the app again. The
+`android.values` in `crosstive.json`, and build the app again; every Android
+build writes the mapping file ID. The
 [documentation](https://crosstive.hyo.dev/modules/firebase-crashlytics) lists
 each key, how to report uncaught JavaScript errors, how to upload dSYMs and R8
 mappings with each release, and how to ask for consent before collecting. Every

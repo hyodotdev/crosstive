@@ -8,7 +8,8 @@ This file holds what is specific to ScreenCapture.
   `ActivityLifecycleCallbacks` (created, started, resumed) while a tag is
   prevented, and clears it only on windows it flagged. Screenshots use
   `Activity.registerScreenCaptureCallback` (API 34, per started activity,
-  `DETECT_SCREEN_CAPTURE`); recordings use
+  `DETECT_SCREEN_CAPTURE`, plus the activity on screen when the module is
+  created, which started before its callbacks); recordings use
   `WindowManager.addScreenRecordingCallback` (API 35,
   `DETECT_SCREEN_RECORDING`), whose return value answers `recording()`. Both
   permissions are normal ones in `android/AndroidManifest.xml`.

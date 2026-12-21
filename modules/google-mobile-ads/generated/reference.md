@@ -254,7 +254,7 @@ What applies to every ad request.
 | `childDirected` | `boolean \| null` | Whether the app is directed at children, under COPPA. Not said unless set. |
 | `underAgeOfConsent` | `boolean \| null` | Whether the user is under the age of consent, under the GDPR. Not said unless set. |
 | `muted` | `boolean \| null` | Whether the sound of every ad is off. `false` unless set. |
-| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. |
+| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. `configure` rejects another value with `failed`. |
 
 #### `ConsentOptions`
 

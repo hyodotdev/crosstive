@@ -27,7 +27,8 @@ export interface PickOptions {
   hour24?: boolean | null;
   /**
    * Steps between minutes the user can choose: a divisor of 60 up to
-   * `30`, such as `5` or `15`. `1` unless set. iOS only.
+   * `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
+   * every platform rejects another value with `invalid-value`.
    */
   minuteInterval?: number | null;
   /** Text above the picker. */
@@ -70,7 +71,7 @@ export interface DatePickerViewProps {
   hour24?: boolean | null;
   /**
    * Steps between minutes, a divisor of 60 up to `30`. `1` unless set.
-   * iOS only.
+   * Only iOS applies it.
    */
   minuteInterval?: number | null;
   /**
@@ -125,8 +126,8 @@ export type DatePickerErrorCode =
    */
   | 'not-allowed'
   /**
-   * A value is not in the form of its mode, or `minimum` is after
-   * `maximum`.
+   * A value is not in the form of its mode, `minimum` is after
+   * `maximum`, or `minute_interval` is not a divisor of 60 up to `30`.
    */
   | 'invalid-value';
 

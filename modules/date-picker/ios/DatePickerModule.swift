@@ -42,10 +42,18 @@ private final class PickSheet: UIViewController {
         sheet.place(over: host.view)
         open = sheet
         defer { open = nil }
-        return await withCheckedContinuation { continuation in
+        var refused = false
+        let chosen = await withCheckedContinuation { continuation in
             sheet.continuation = continuation
             host.present(sheet, animated: true)
+            // UIKit refuses to present over a controller that is presenting, and calls nothing.
+            if host.presentedViewController !== sheet {
+                refused = true
+                sheet.finish()
+            }
         }
+        if refused { throw .busy }
+        return chosen
     }
 
     /// The top of what the app shows, when it is in the foreground.
@@ -146,10 +154,18 @@ private final class PickSheet: UIViewController {
     }
 
     // Every way the sheet closes ends here: the buttons, a swipe down, a tap outside the popover,
-    // and a reload of the JavaScript.
+    // a reload of the JavaScript, and the app dismissing a controller under the sheet.
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        guard isBeingDismissed else { return }
+        guard !isBeingDismissed else { return finish() }
+        // Taken away with a controller under it, the sheet need not be `isBeingDismissed`; covered
+        // by a full-screen controller, it is still presented.
+        DispatchQueue.main.async { [self] in
+            if presentingViewController == nil { finish() }
+        }
+    }
+
+    private func finish() {
         continuation?.resume(returning: chosen)
         continuation = nil
     }

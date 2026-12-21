@@ -824,7 +824,7 @@
     },
     {
       "code": "MODULE_INVALID",
-      "meaning": "An installed module's `spec.ir.json` is not a module IR this CLI version reads."
+      "meaning": "An installed module's `spec.ir.json` is not a module IR this CLI version reads, or its `crosstive-module.json` breaks a rule."
     },
     {
       "code": "IOS_INFO_PLIST_KEY_MISSING",

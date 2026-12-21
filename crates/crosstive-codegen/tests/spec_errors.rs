@@ -113,6 +113,25 @@ fn enforces_member_rules() {
 }
 
 #[test]
+fn a_member_cannot_take_a_name_every_bridge_has() {
+    for name in [
+        "free",
+        "launch",
+        "javascript_stopped",
+        "java_script_stopped",
+    ] {
+        assert_eq!(
+            first_error(&format!("/// Runs.\nfn {name}(&self);")),
+            format!(
+                "Member name `{name}` is taken by a function every generated bridge has at \
+                 modules/demo/spec/src/lib.rs:5:4. Rename the member."
+            )
+        );
+    }
+    parse(&module_with("/// Runs.\nfn launch_app(&self);")).expect("the spec is valid");
+}
+
+#[test]
 fn platform_attribute_and_suffix_must_agree() {
     assert!(
         first_error("/// Gets.\n#[crosstive::platforms(ios)]\nfn idfv(&self) -> String;")

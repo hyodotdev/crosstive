@@ -63,7 +63,8 @@ if (Platform.OS !== "web" && !Platform.isTV) {
   try {
     await VideoCompressor.compress(video.uri, {});
   } catch (error) {
-    if (error.code !== "cancelled") throw error;
+    if (!(error instanceof VideoCompressorError && error.code === "cancelled"))
+      throw error;
   }
 }
 ```

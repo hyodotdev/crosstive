@@ -20,6 +20,14 @@ test("a module with a two-word name reads its own package", () => {
   assert.match(report.modules.MediaLibrary.version, /^\d+\.\d+\.\d+/);
 });
 
+test("a module named differently from its directory reads its own package", () => {
+  const report = buildReport(
+    "CrosstiveExample PASS conformance / Images / prefetch loads a picture\n",
+    { platform: "ios", device: "iPhone" },
+  );
+  assert.match(report.modules.Images.version, /^\d+\.\d+\.\d+/);
+});
+
 test("collects the conformance lines by module with the versions", () => {
   const report = buildReport(LOG, { platform: "android", device: "Pixel 2" });
   assert.deepEqual(report.summary, { pass: 1, fail: 1, blocked: 1 });

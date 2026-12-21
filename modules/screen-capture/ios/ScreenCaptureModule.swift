@@ -68,30 +68,43 @@ private final class Shield {
     /// The recording state sent last.
     private var wasRecording = false
 
+    /// The app-state observations; an iOS 26 token removes its observer when it is released.
+    private var observers: [Any] = []
+
     nonisolated init() {
         screenshots = Senders { Self.observeScreenshots($0) }
+        Task { @MainActor [weak self] in
+            self?.observeApp()
+            self?.update()
+        }
+    }
+
+    private func observeApp() {
         let center = NotificationCenter.default
         if #available(iOS 26, *) {
-            _ = center.addObserver(of: UIApplication.self, for: .willResignActive) {
-                [weak self] _ in
-                self?.leave(true)
-            }
-            _ = center.addObserver(of: UIApplication.self, for: .didBecomeActive) { [weak self] _ in
-                self?.leave(false)
-            }
+            observers = [
+                center.addObserver(of: UIApplication.self, for: .willResignActive) {
+                    [weak self] _ in
+                    self?.leave(true)
+                },
+                center.addObserver(of: UIApplication.self, for: .didBecomeActive) { [weak self] _ in
+                    self?.leave(false)
+                },
+            ]
         } else {
-            center.addObserver(
-                forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
-            ) { [weak self] _ in
-                MainActor.assumeIsolated { self?.leave(true) }
-            }
-            center.addObserver(
-                forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
-            ) { [weak self] _ in
-                MainActor.assumeIsolated { self?.leave(false) }
-            }
+            observers = [
+                center.addObserver(
+                    forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.leave(true) }
+                },
+                center.addObserver(
+                    forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.leave(false) }
+                },
+            ]
         }
-        Task { @MainActor [weak self] in self?.update() }
     }
 
     func prevent(_ tag: String) {

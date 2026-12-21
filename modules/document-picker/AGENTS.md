@@ -29,7 +29,9 @@ This file holds what is specific to DocumentPicker.
   hard link or copy in its own folder, removed when the browser closes. Swipe
   down and Cancel both return `[]` or `false`. One browser at a time: a second
   call, a controller that refuses to present, or no foreground scene is
-  `busy`. The Swift target builds for iOS only.
+  `busy`. The picker owns its delegate and nothing else keeps it, so a picker
+  UIKit lets go without a delegate call (the app dismissed a controller under
+  it) answers as a cancel. The Swift target builds for iOS only.
 - **Android:** `ACTION_OPEN_DOCUMENT` and `ACTION_CREATE_DOCUMENT` through the
   activity's result registry, so no activity subclass is needed. The registry
   entry is removed when the result comes or the activity is destroyed; a

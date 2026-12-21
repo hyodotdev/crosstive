@@ -658,6 +658,16 @@ impl Parser {
                         None,
                     );
                 }
+                if GENERATED_NAMES.contains(&member.name.as_str()) {
+                    self.error(
+                        function.sig.ident.span(),
+                        format!(
+                            "Member name `{}` is taken by a function every generated bridge has",
+                            member.name
+                        ),
+                        Some("Rename the member."),
+                    );
+                }
                 members.push(member);
             }
         }
@@ -1254,6 +1264,15 @@ impl Parser {
         }
     }
 }
+
+/// Member names whose C symbol or bridge method a generated one already has:
+/// `cts_<module>_free`, `_launch`, `_javascript_stopped`, and `javaScriptStopped()`.
+const GENERATED_NAMES: [&str; 4] = [
+    "free",
+    "launch",
+    "javascript_stopped",
+    "java_script_stopped",
+];
 
 type Marks<'a> = Vec<(String, &'a syn::Attribute)>;
 type Problem = (Span, String, Option<&'static str>);

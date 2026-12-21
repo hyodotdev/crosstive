@@ -43,7 +43,7 @@
     {
       "name": "prevented_tags",
       "kind": "async",
-      "docs": "The tags that prevent capture now.",
+      "docs": "The tags that prevent capture now, in the order they were prevented.",
       "params": [],
       "returns": {
         "kind": "list",

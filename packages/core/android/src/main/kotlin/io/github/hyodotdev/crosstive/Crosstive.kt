@@ -5,11 +5,13 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import com.facebook.react.modules.core.PermissionAwareActivity
 import java.io.File
 import java.lang.ref.WeakReference
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellableContinuation
@@ -43,6 +45,7 @@ object Crosstive {
             }
     )
 
+    // Both are read and written on the main thread only.
     private val intentListeners = mutableListOf<(Intent) -> Unit>()
 
     /** The newest intents, for a listener that subscribes after they arrived. */
@@ -52,25 +55,29 @@ object Crosstive {
      * Receives the intent each activity starts with and every later one, on
      * the main thread, each once. A new listener first receives the newest
      * [KEPT_INTENTS] from before it subscribed, oldest first, so it checks
-     * that an intent is its own. Call the result to stop.
+     * that an intent is its own. Off the main thread it subscribes once that
+     * thread is free. Call the result, on any thread, to stop.
      */
     fun onIntent(listener: (Intent) -> Unit): () -> Unit {
-        val earlier = synchronized(intentListeners) {
-            intentListeners += listener
-            keptIntents.toList()
+        val stopped = AtomicBoolean()
+        // One step on the main thread: no intent arrives between the kept ones and the next.
+        MainThread.run {
+            for (intent in keptIntents.toList()) {
+                if (!stopped.get()) listener(intent)
+            }
+            if (!stopped.get()) intentListeners += listener
         }
-        earlier.forEach(listener)
-        return { synchronized(intentListeners) { intentListeners -= listener } }
+        return {
+            stopped.set(true)
+            MainThread.run { intentListeners -= listener }
+        }
     }
 
     /** The app template calls this from `MainActivity.onNewIntent`. */
-    fun onNewIntent(intent: Intent) {
-        val listeners = synchronized(intentListeners) {
-            keptIntents += intent
-            if (keptIntents.size > KEPT_INTENTS) keptIntents.removeFirst()
-            intentListeners.toList()
-        }
-        listeners.forEach { it(intent) }
+    fun onNewIntent(intent: Intent) = MainThread.run {
+        keptIntents += intent
+        if (keptIntents.size > KEPT_INTENTS) keptIntents.removeFirst()
+        intentListeners.toList().forEach { it(intent) }
     }
 
     /** How many intents a later listener still receives. */
@@ -81,8 +88,14 @@ object Crosstive {
 
     /** Creates the modules that set `startsAtLaunch`. One that fails reports it at its first call. */
     private fun launchModules() {
-        val info = application.packageManager
-            .getApplicationInfo(application.packageName, PackageManager.GET_META_DATA)
+        val packages = application.packageManager
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val flags = PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong())
+            packages.getApplicationInfo(application.packageName, flags)
+        } else {
+            @Suppress("DEPRECATION")
+            packages.getApplicationInfo(application.packageName, PackageManager.GET_META_DATA)
+        }
         val bridges = info.metaData?.getString(LAUNCH_MODULES) ?: return
         for (bridge in bridges.split(',')) {
             try {

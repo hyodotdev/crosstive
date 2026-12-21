@@ -8,7 +8,8 @@ This file holds what is specific to Video, a module whose only surface is the
 - **Props come whole and change one at a time.** Each platform compares the
   new props with the last and applies only what changed. A new `source` or
   `headers` or `kind` starts over; `paused` is applied only when it changes, so a pause
-  made in the system's controls stays.
+  made in the system's controls stays. A prop that is cleared goes back to the
+  default its spec doc names (`rate` to `1`, and so on), never keeps its last value.
 - **Events stop with the view.** iOS replaces `events` when the view leaves
   its superview for good; Android sends nothing while the view is detached
   (`emit`); the web clears its handlers on unmount.
@@ -21,7 +22,11 @@ This file holds what is specific to Video, a module whose only surface is the
 - **`progressed` runs on its own clock** (a periodic time observer, a main
   `Handler`, `setInterval`) and only in state `playing`.
 - **A seek before the video is ready** is kept and applied once it is, and
-  only the last of several seeks reports `seeked`.
+  only the last of several seeks reports `seeked`. On iOS that includes a seek
+  made while the `startAt` seek is on its way.
+- **`loaded` comes once per source.** Only a new source forgets it, a pending
+  seek, and the position to resume at; reloading the same source on Android
+  after the view came back to a window does not.
 - **iOS** uses one AVPlayer: an AVPlayerLayer-backed view without `controls`,
   an embedded AVPlayerViewController with them, and a second
   AVPlayerViewController on the same player for `enterFullscreen` (the
@@ -33,7 +38,12 @@ This file holds what is specific to Video, a module whose only surface is the
 - **Android** makes its ExoPlayer when the view is attached and releases it
   when the view is detached, keeping the position. Full screen moves the
   `PlayerView` into a dialog; Picture in Picture moves it into the activity's
-  content. The manifest marks `${applicationId}.MainActivity` with
+  content. Every move detaches it from its actual parent first, and leaving
+  full screen moves it back before the dialog is dismissed (a dismiss listener
+  runs later). Closing the Picture in Picture window stops the activity, so the
+  sound stops unless `playsInBackground`. An ended ExoPlayer ignores
+  `playWhenReady`, so `paused` turning `false` there seeks to the start; a
+  `null` source stops the player before clearing it, so no `ended` follows. The manifest marks `${applicationId}.MainActivity` with
   `supportsPictureInPicture`, which is the template's activity. There is no
   `MediaSessionService`, so no notification and no lock-screen controls.
 - **The web** plays HLS natively or through the app's `globalThis.Hls`

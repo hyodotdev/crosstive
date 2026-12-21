@@ -47,7 +47,7 @@
     {
       "name": "active_tags",
       "kind": "async",
-      "docs": "The tags that are active.",
+      "docs": "The tags that are active, in the order they were activated.",
       "params": [],
       "returns": {
         "kind": "list",

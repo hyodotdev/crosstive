@@ -12,9 +12,7 @@
             "accessToken": {
               "$type": "string"
             },
-            "idToken": {
-              "$type": "string"
-            },
+            "idToken": { "$oneOf": [{ "$type": "string" }, null] },
             "expiresAt": {
               "$type": "number"
             }
@@ -131,6 +129,15 @@
             "code": "not-signed-in"
           }
         }
+      ]
+    },
+    {
+      "name": "signIn and signOut need the client ID",
+      "platforms": ["ios", "android"],
+      "needs": ["naver-client-id-missing"],
+      "steps": [
+        { "call": "signIn", "throws": { "code": "not-configured" } },
+        { "call": "signOut", "throws": { "code": "not-configured" } }
       ]
     },
     {

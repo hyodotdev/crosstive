@@ -19,6 +19,9 @@ This file holds what is specific to Sharing.
   mutable `PendingIntent` to `SharingChoiceReceiver`; the activity result only
   says the sheet closed. The report can arrive after the result, so `share`
   waits `LATE_CHOICE_MS` for it before it answers `completed: false`.
+- **iOS settles when the sheet goes without its handler.** The handler owns
+  the answer and only UIKit keeps the sheet, so a sheet released unanswered
+  (the app dismissed a controller under it) returns `completed: false`.
 - **iOS gives the title to the first item** through `UIActivityItemSource`: the
   subject of an email and `LPLinkMetadata` for the sheet's header.
 - **The web cannot name the target** and reports `completed: true` whenever

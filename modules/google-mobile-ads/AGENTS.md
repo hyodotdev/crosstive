@@ -30,8 +30,16 @@ This file holds what is specific to GoogleMobileAds.
   consent is settled. `load` and `openAdInspector` start the SDK themselves.
   Android's SDK rejects calls before `initialize`, so `configure` stores the
   settings and `start` applies them.
-- **Full-screen ads** are one slot per unit ID; a newer `load` wins over a
-  slower earlier one. `show` removes the slot first, so the next ad can load
+- **Full-screen ads** are one slot per unit ID. When two `load` calls of a
+  unit overlap, each resolves or rejects with its own result, and the slot
+  keeps the ad of the newest call that succeeded: a newer success replaces an
+  older one whenever it finishes, an older success never replaces a newer
+  one, and a failure leaves the slot as it was. So after any `load`
+  resolves, `loaded(unit)` is `true` until `show`, expiry, or a JavaScript
+  reload. Every `load` gets a number from one counter that a reload never
+  resets; a reload marks every number so far as dropped, so a load the old
+  JavaScript started (with its `rewardUserId`) never fills a slot of the new
+  one. `show` removes the slot first, so the next ad can load
   while one shows, and resolves at dismissal with what the reward handler
   stored. Expiry is Google's: 4 hours for app open, 1 hour for the rest.
   A single `presenting` flag makes ads, consent forms, and the inspector
@@ -42,6 +50,13 @@ This file holds what is specific to GoogleMobileAds.
   until React gives one; a width change reloads after 300 ms. Next-Gen's
   `AdView` has no pause or resume (it stops refreshing off screen), so
   Android only destroys the banner on `ON_DESTROY` or removal.
+- **An ad view keeps its ad while it is off screen.** A list that clips
+  rows detaches them from the window but keeps them, so window detach is not
+  a drop. A view goes when the runtime takes it out of its container (the
+  component unmounted, moved to another container, or the JavaScript
+  reloaded): iOS on `willMove(toSuperview: nil)`, Android through the
+  container's hierarchy listener (`Ads.releaseOnRemoval`), which also fires
+  when the container itself was already detached.
 - **Native ads** are laid out in code inside Google's `NativeAdView`: "Ad"
   badge, headline, advertiser, body, icon, store, price, call to action, and
   for `medium` a `MediaView` at least 120 points high. AdChoices is left to

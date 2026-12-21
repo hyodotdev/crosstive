@@ -9,6 +9,8 @@ const CHANNEL = 'crosstive-web-browser';
 /** The redirect URL of the sign-in that runs, for the copy of the app the popup loads. */
 const PENDING = 'crosstive-web-browser:redirect';
 const POLL_MS = 250;
+/** How long the redirect page waits for the sign-in that opened it to answer. */
+const ANSWER_MS = 1000;
 const POPUP_WIDTH = 500;
 const POPUP_HEIGHT = 650;
 
@@ -51,10 +53,34 @@ export async function start(): Promise<void> {
   if (redirect === null || !isAt(location.href, redirect)) {
     return;
   }
-  const channel = new BroadcastChannel(CHANNEL);
-  channel.postMessage({url: location.href});
-  channel.close();
-  window.close();
+  // A provider page that isolates itself clears the popup's name and opener, so
+  // only an answer from the waiting page tells the popup from the app's own tab.
+  const here = location.href;
+  const answered = await new Promise<boolean>((resolve) => {
+    const channel = new BroadcastChannel(CHANNEL);
+    const end = (received: boolean) => {
+      clearTimeout(timer);
+      channel.close();
+      resolve(received);
+    };
+    const timer = setTimeout(() => end(false), ANSWER_MS);
+    channel.onmessage = (event: MessageEvent<{received?: unknown}>) => {
+      if (event.data?.received === here) {
+        end(true);
+      }
+    };
+    channel.postMessage({url: here});
+  });
+  if (answered) {
+    window.close();
+    return;
+  }
+  // No sign-in waits: the key outlived the page that set it.
+  try {
+    localStorage.removeItem(PENDING);
+  } catch {
+    // Storage went away; nothing to clear.
+  }
 }
 
 export async function open(url: string, _options: BrowserOptions): Promise<void> {
@@ -114,6 +140,7 @@ export async function authenticate(url: string, redirectUrl: string, _options: A
     channel.onmessage = (event: MessageEvent<{url?: unknown}>) => {
       const returned = event.data?.url;
       if (typeof returned === 'string' && isAt(returned, redirect)) {
+        channel.postMessage({received: returned});
         finish(returned);
       }
     };

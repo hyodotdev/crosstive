@@ -22,7 +22,8 @@ public struct PickOptions: Equatable, Sendable {
     /// browser always follows its own setting.
     public var hour24: Bool?
     /// Steps between minutes the user can choose: a divisor of 60 up to
-    /// `30`, such as `5` or `15`. `1` unless set. iOS only.
+    /// `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
+    /// every platform rejects another value with `invalid-value`.
     public var minuteInterval: UInt32?
     /// Text above the picker.
     public var title: String?
@@ -99,7 +100,7 @@ public struct DatePickerViewProps: Equatable, Sendable {
     /// browser always follows its own setting.
     public var hour24: Bool?
     /// Steps between minutes, a divisor of 60 up to `30`. `1` unless set.
-    /// iOS only.
+    /// Only iOS applies it.
     public var minuteInterval: UInt32?
     /// Color of the chosen day and the controls, as `#RRGGBB`. iOS and the
     /// web.
@@ -272,8 +273,8 @@ public enum DatePickerError: Error, Equatable, Sendable {
     /// The browser opens a picker only from the user's tap or key press,
     /// and `pick` was called outside one.
     case notAllowed
-    /// A value is not in the form of its mode, or `minimum` is after
-    /// `maximum`.
+    /// A value is not in the form of its mode, `minimum` is after
+    /// `maximum`, or `minute_interval` is not a divisor of 60 up to `30`.
     ///
     /// - `message`: Which value, and why.
     case invalidValue(message: String)

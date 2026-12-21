@@ -81,6 +81,7 @@ A case can be limited with two fields:
 | `admob-app-id`              | The AdMob app id is set                                               |
 | `admob-app-id-missing`      | The app sets no AdMob app id                                          |
 | `apns`                      | The app is signed for push and Apple answers with a token             |
+| `apns-missing`              | The app is not signed for push                                        |
 | `app-closes`                | The host expects the app to close, and starts it again                |
 | `apple-account`             | An Apple account is signed in, and the user accepts                   |
 | `battery-changes`           | The battery level changes while the case runs                         |
@@ -102,6 +103,7 @@ A case can be limited with two fields:
 | `firebase-missing`          | The app sets no Firebase keys                                         |
 | `firebase-register-in-case` | The Firebase keys are set and the device reaches Firebase             |
 | `google-account`            | The Google client IDs are set, and a person signs in                  |
+| `google-client-id-missing`  | The app sets no Google client ID                                      |
 | `google-play`               | Google Play installed the app                                         |
 | `inspector-closed`          | The user closes the ad inspector                                      |
 | `kakao-account`             | The Kakao app key is set, and a person signs in                       |
@@ -112,6 +114,7 @@ A case can be limited with two fields:
 | `microphone`                | The app may record from a microphone                                  |
 | `naver-account`             | The Naver client ID is set, and a person signs in                     |
 | `naver-client-id`           | The Naver client ID is set                                            |
+| `naver-client-id-missing`   | The app sets no Naver client ID                                       |
 | `network-change`            | The host turns the network off or on while the case waits             |
 | `no-user-activation`        | Web: the case runs before anyone taps the page                        |
 | `notification-arrival`      | A notification arrives while the app is open                          |
@@ -120,6 +123,7 @@ A case can be limited with two fields:
 | `notifications`             | The app may post notifications                                        |
 | `offline`                   | The device has no network                                             |
 | `online`                    | The device reaches the internet                                       |
+| `orientation-lock`          | The device applies a lock: not an iPad that shows apps side by side   |
 | `page-close`                | The user closes the page the case opens                               |
 | `page-without-interaction`  | Web: the case runs before anyone taps the page                        |
 | `photo-choice`              | The user chooses a photo, and accepts the crop                        |
@@ -137,9 +141,11 @@ A case can be limited with two fields:
 | `share-target`              | The user chooses an app in the share sheet                            |
 | `speech-engine`             | The device has a speech engine with a voice                           |
 | `speech-stop`               | The host calls `Speech.stop()` about a second into the case           |
+| `speech-words`              | The voice that reads reports each word it reaches                     |
 | `store-page`                | The device can open the store page                                    |
 | `tracking-answer`           | The user answers the tracking prompt                                  |
 | `video`                     | `values.video` is the URI of a short video                            |
+| `video-cancel`              | The host calls `VideoCompressor.cancel()` at the first `progress`     |
 | `video-compression`         | The host starts compressing `values.video` in `onStart`               |
 
 A host that acts during a case, such as by placing a call, passes `onStart`,
@@ -169,7 +175,9 @@ conformance.
 ## Adding A Module
 
 1. Write `suites/<module>.json` with at least one step per member, and export
-   it from `src/suites.ts`.
+   it from `src/suites.ts`. A module whose trait is empty has only views, which
+   no step can call: `apps/example/src/viewFixtures.tsx` checks it by drawing
+   each view.
 2. For a rust-kind module, add `rust/tests/conformance.rs`.
 3. Run the suite in `apps/example/src/conformance.ts`.
 

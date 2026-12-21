@@ -314,26 +314,26 @@ Warnings never change the exit code.
 
 ## Error Codes
 
-| Code                         | Meaning                                                                                             |
-| ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| `INVALID_USAGE`              | Unknown command or flag, a missing value, or a value outside the allowed set. Exit code `2`         |
-| `CONFIRMATION_REQUIRED`      | A destructive action was requested without `--yes`. Exit code `3`                                   |
-| `CONFIG_NOT_FOUND`           | The project has no `crosstive.json`                                                                 |
-| `CONFIG_INVALID`             | `crosstive.json` is not valid JSON, has an unknown key, or holds a value that breaks its rule       |
-| `DEPENDENCIES_NOT_INSTALLED` | A dependency in `package.json` is not in `node_modules`, so installed modules cannot be read        |
-| `MODULE_UNKNOWN`             | `add` was given a name that is not an official module                                               |
-| `MODULE_INVALID`             | An installed module's `spec.ir.json` is not a module IR this CLI version reads                      |
-| `IOS_INFO_PLIST_KEY_MISSING` | An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set |
-| `ANDROID_VALUE_MISSING`      | An installed module needs a value that `android.values` in `crosstive.json` does not set            |
-| `NATIVE_DIR_NOT_MANAGED`     | `ios/` or `android/` exists but Crosstive did not create it                                         |
-| `MODULE_EXISTS`              | `module new` found the module directory or one of its files already there                           |
-| `NO_MODULES`                 | No module directory with a `spec/` crate exists under the root                                      |
-| `SPEC_INVALID`               | A module spec has errors; the message lists each with its file and line                             |
-| `BUILD_FAILED`               | `build-rust` could not build a library                                                              |
-| `COMMAND_FAILED`             | `run` started a tool that failed or could not start; the tool's own output says why                 |
-| `NO_PROJECT`                 | `doctor` found neither a React Native app nor a repository with `modules/`                          |
-| `IO_ERROR`                   | A file could not be read or written                                                                 |
-| `BINARY_NOT_FOUND`           | The npm launcher found no prebuilt binary for this operating system and CPU                         |
+| Code                         | Meaning                                                                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `INVALID_USAGE`              | Unknown command or flag, a missing value, or a value outside the allowed set. Exit code `2`                                  |
+| `CONFIRMATION_REQUIRED`      | A destructive action was requested without `--yes`. Exit code `3`                                                            |
+| `CONFIG_NOT_FOUND`           | The project has no `crosstive.json`                                                                                          |
+| `CONFIG_INVALID`             | `crosstive.json` is not valid JSON, has an unknown key, or holds a value that breaks its rule                                |
+| `DEPENDENCIES_NOT_INSTALLED` | A dependency in `package.json` is not in `node_modules`, so installed modules cannot be read                                 |
+| `MODULE_UNKNOWN`             | `add` was given a name that is not an official module                                                                        |
+| `MODULE_INVALID`             | An installed module's `spec.ir.json` is not a module IR this CLI version reads, or its `crosstive-module.json` breaks a rule |
+| `IOS_INFO_PLIST_KEY_MISSING` | An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set                          |
+| `ANDROID_VALUE_MISSING`      | An installed module needs a value that `android.values` in `crosstive.json` does not set                                     |
+| `NATIVE_DIR_NOT_MANAGED`     | `ios/` or `android/` exists but Crosstive did not create it                                                                  |
+| `MODULE_EXISTS`              | `module new` found the module directory or one of its files already there                                                    |
+| `NO_MODULES`                 | No module directory with a `spec/` crate exists under the root                                                               |
+| `SPEC_INVALID`               | A module spec has errors; the message lists each with its file and line                                                      |
+| `BUILD_FAILED`               | `build-rust` could not build a library                                                                                       |
+| `COMMAND_FAILED`             | `run` started a tool that failed or could not start; the tool's own output says why                                          |
+| `NO_PROJECT`                 | `doctor` found neither a React Native app nor a repository with `modules/`                                                   |
+| `IO_ERROR`                   | A file could not be read or written                                                                                          |
+| `BINARY_NOT_FOUND`           | The npm launcher found no prebuilt binary for this operating system and CPU                                                  |
 
 ## Finding IDs
 

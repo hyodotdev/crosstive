@@ -52,10 +52,21 @@ enum Pictures {
             context[.storeCacheType] = SDImageCacheType.memory.rawValue
             context[.originalStoreCacheType] =
                 (disk ? SDImageCacheType.disk : SDImageCacheType.none).rawValue
-            // A picture `prefetch` kept in memory at its own size counts as cached.
-            context[.originalQueryCacheType] = SDImageCacheType.all.rawValue
+            // Disk only: SDWebImage writes a picture it decoded from disk for one view's box
+            // into memory under the original key, where a larger view must not find it.
+            context[.originalQueryCacheType] = SDImageCacheType.disk.rawValue
         }
         return (options, context)
+    }
+
+    /// The box a full-size decode asks for: no picture reaches it, so nothing is downscaled,
+    /// and its memory entry holds only full-size pictures.
+    static let fullSize = CGSize(width: 1e6, height: 1e6)
+
+    /// The memory cache key of `url` decoded at its own size, which serves a view of any size.
+    static func fullSizeKey(_ url: URL) -> String? {
+        SDWebImageManager.shared.cacheKey(
+            for: url, context: [.imageThumbnailPixelSize: NSValue(cgSize: fullSize)])
     }
 
     /// The picture's own pixel size, upright, by source; `CoverCoder` fills it as it decodes.

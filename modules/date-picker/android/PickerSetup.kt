@@ -24,18 +24,21 @@ internal class PickerSetup private constructor(
         return maximum?.let { minOf(it, low) } ?: low
     }
 
-    /** Limits [picker] to [minimum] and [maximum], and names its header in [context]'s language. */
+    /**
+     * Limits [picker] to [minimum] and [maximum], or to every day a value can name in place of the
+     * platform's 1900 to 2100, and names its header in [context]'s language.
+     */
     fun configure(picker: DatePicker, context: Context) {
-        val low = minimum?.startOfDay()
-        val high = maximum?.endOfDay()
+        val low = (minimum ?: EARLIEST).startOfDay()
+        val high = (maximum ?: LATEST).endOfDay()
         // A DatePicker keeps its earliest day before its latest one, so the bound that moves
         // away from the other goes first.
-        if (low != null && low > picker.maxDate) {
-            high?.let { picker.maxDate = it }
+        if (low > picker.maxDate) {
+            picker.maxDate = high
             picker.minDate = low
         } else {
-            low?.let { picker.minDate = it }
-            high?.let { picker.maxDate = it }
+            picker.minDate = low
+            picker.maxDate = high
         }
         // The calendar takes the language of its context, but its header that of the device
         // until it hears of a configuration change.
@@ -43,6 +46,10 @@ internal class PickerSetup private constructor(
     }
 
     companion object {
+        /** The first and last days a value's four-digit year can name. */
+        private val EARLIEST = DateText(1, 1, 1, 0, 0)
+        private val LATEST = DateText(9999, 12, 31, 0, 0)
+
         @Throws(DatePickerError::class)
         fun read(
             mode: DateMode?,

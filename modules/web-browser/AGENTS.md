@@ -17,6 +17,11 @@ This file holds what is specific to WebBrowser.
   Apple documents that the page closes itself upon
   `safariViewControllerDidFinish`, and an `open` right after it would find the
   old page still on screen.
+- **iOS `open` also resolves when the app takes the page away**, by
+  dismissing a controller under it, which calls no Safari delegate: the page
+  reads `presentingViewController` after `viewDidDisappear`, and `dismiss`
+  finishes a page that is already gone. A presentation UIKit refuses is
+  `busy`.
 - **iOS `https` redirects need iOS 17.4** (`ASWebAuthenticationSession.Callback`).
   The older initializer takes a scheme only, so an `https` redirect fails with
   `invalid-url` there.
@@ -46,7 +51,10 @@ This file holds what is specific to WebBrowser.
   it is on the app's origin, and a `BroadcastChannel` message that the app's
   own copy in the popup sends from `start()`. A provider page that isolates
   itself with `Cross-Origin-Opener-Policy` makes the popup look closed, so a
-  closed popup ends the sign-in only once the opener has focus again.
+  closed popup ends the sign-in only once the opener has focus again. Such a
+  page also clears the popup's name and opener, so the redirect page closes
+  only when the waiting page answers its message within `ANSWER_MS`;
+  otherwise the stored redirect is stale and `start()` removes it.
 - **Verify:** `packages/conformance/suites/web-browser.json` runs URL and color
   checks without a person. `redirect-page` needs the device online and an
   `https` page that redirects to `crosstive-conformance://auth?code=conformance`;

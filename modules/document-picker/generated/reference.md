@@ -43,7 +43,7 @@ What `pick` offers.
 | --- | --- | --- |
 | `types` | `string[] \| null` | MIME types the user can choose, such as `application/pdf` or `image/*`. Every file unless set. |
 | `multiple` | `boolean \| null` | Whether the user can choose more than one. `false` unless set. |
-| `copy` | `boolean \| null` | Whether each file is copied into the app's cache, so `uri` is a `file://` URI that stays readable. `true` unless set. Without the copy the URI is the system's own and may stop working when the app restarts. |
+| `copy` | `boolean \| null` | Whether each file is copied into the app's cache, so `uri` is a `file://` URI that stays readable. `true` unless set. Without the copy the URI is the system's own and may stop working when the app restarts. The next `pick` that returns files removes the copy. |
 
 #### `SaveOptions`
 

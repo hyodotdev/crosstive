@@ -98,15 +98,31 @@ what they can and tell the app at launch:
 | `page-without-interaction` | Not needed: a web need                            | Not needed                                     | Always: nothing taps the page during the checks    |
 | `notifications`            | Grants posting; before Android 13 no one is asked | Not possible: only a person can allow it       | Not needed: Notifications is iOS and Android only  |
 | `video`                    | Before Android 13: a clip made with `ffmpeg`      | A clip made with `ffmpeg`                      | Not arranged                                       |
+| `video-compression`        | With `video`                                      | With `video`                                   | Not needed                                         |
 | `screen-wake-lock`         | Not needed                                        | Not needed                                     | When the browser grants one                        |
 
 `check:tvos` arranges `online`, `speech-engine`, and `video` the way
-`check:ios` does. The app arranges the rest itself on every run: it writes
-the file of `picture`, sets no Firebase keys (`firebase-missing`), sets
-Google's sample AdMob app IDs in `crosstive.json` (`admob-app-id`), and copies
-a text, stops the speech, and shows a notification while the cases of
-`clipboard-change`, `speech-stop`, and `notification-arrival` wait. Every other
-need takes a person or a real account, and its cases are blocked.
+`check:ios` does. The app arranges the rest itself on every run:
+
+| Need                               | The app                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| `picture`                          | Writes the file                                                                |
+| `firebase-missing`                 | Sets no Firebase keys in `crosstive.json`                                      |
+| `admob-app-id`                     | Sets Google's sample AdMob app IDs                                             |
+| `kakao-app-key`, `naver-client-id` | Sets a placeholder key and client ID, enough for the calls that sign nobody in |
+| `google-client-id-missing`         | Never: the app sets a placeholder Google client ID                             |
+| `apns-missing`                     | Carries no push entitlement                                                    |
+| `orientation-lock`                 | Except on an iPad: the app does not set `UIRequiresFullScreen`                 |
+| `speech-words`                     | On iOS and Apple TV, whose voices report every word                            |
+| `video-cancel`                     | Calls `VideoCompressor.cancel()` at the first `progress`                       |
+| `clipboard-change`                 | Copies a text while the case waits                                             |
+| `speech-stop`                      | Stops the speech a second into the case                                        |
+| `notification-arrival`             | Shows a notification while the case waits                                      |
+
+The app reads the keys, the entitlement, and `UIRequiresFullScreen` from
+`crosstive.json`, so a key removed there turns its need into the `-missing`
+one. Every other need takes a person or a real account, and its cases are
+blocked.
 
 A device is in one enrollment state per run, so the two biometric cases never
 pass in the same run. `check:android` reads the state and does not change it.

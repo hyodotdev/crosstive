@@ -175,13 +175,18 @@ public final class Video: UIView, VideoSpec {
         pendingSeek = nil
     }
 
+    /// `rate` when it is a speed, otherwise normal speed.
+    private var rate: Float {
+        guard let rate = props?.rate, rate > 0 else { return 1 }
+        return Float(rate)
+    }
+
     private func applyRate() {
-        guard let rate = props?.rate, rate > 0 else { return }
         if #available(iOS 16.0, tvOS 16.0, *) {
-            player.defaultRate = Float(rate)
+            player.defaultRate = rate
         }
         if player.rate != 0 {
-            player.rate = Float(rate)
+            player.rate = rate
         }
     }
 
@@ -200,7 +205,6 @@ public final class Video: UIView, VideoSpec {
     }
 
     private func play() {
-        let rate = Float(props?.rate ?? 1)
         if #available(iOS 16.0, tvOS 16.0, *) {
             player.defaultRate = rate
             player.play()
@@ -587,6 +591,11 @@ public final class Video: UIView, VideoSpec {
 
     private func becameReady() {
         ready = true
+        // A `seek` made while the `startAt` seek was on its way.
+        if let seconds = pendingSeek {
+            pendingSeek = nil
+            seek(seconds: seconds)
+        }
         if props?.paused != true { play() }
         refreshState()
     }

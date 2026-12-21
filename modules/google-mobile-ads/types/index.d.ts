@@ -20,7 +20,10 @@ export interface AdSettings {
   underAgeOfConsent?: boolean | null;
   /** Whether the sound of every ad is off. `false` unless set. */
   muted?: boolean | null;
-  /** Loudness of every ad from `0` to `1`. `1` unless set. */
+  /**
+   * Loudness of every ad from `0` to `1`. `1` unless set. `configure`
+   * rejects another value with `failed`.
+   */
   volume?: number | null;
 }
 
@@ -344,8 +347,7 @@ export interface NativeAdHandle {
 export declare const NativeAd: ViewComponent<NativeAdProps, NativeAdEvents, NativeAdHandle>;
 
 /**
- * Shows ads from Google AdMob and Ad Manager, and asks for the consent
- * they need. Implemented in Swift and Kotlin with the Google Mobile Ads
+ * Shows ads from Google AdMob, and asks for the consent they need. Implemented in Swift and Kotlin with the Google Mobile Ads
  * SDK and the User Messaging Platform.
  */
 export interface GoogleMobileAdsModule {
@@ -480,8 +482,7 @@ export interface GoogleMobileAdsModule {
 }
 
 /**
- * Shows ads from Google AdMob and Ad Manager, and asks for the consent
- * they need. Implemented in Swift and Kotlin with the Google Mobile Ads
+ * Shows ads from Google AdMob, and asks for the consent they need. Implemented in Swift and Kotlin with the Google Mobile Ads
  * SDK and the User Messaging Platform.
  */
 export declare const GoogleMobileAds: GoogleMobileAdsModule;

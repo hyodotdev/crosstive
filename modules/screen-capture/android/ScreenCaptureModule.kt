@@ -122,7 +122,10 @@ class ScreenCaptureModule : ScreenCaptureSpec {
                 override fun onActivityDestroyed(activity: Activity) = Unit
             }
             application.registerActivityLifecycleCallbacks(follower)
-            for (activity in started.toList()) follower.onActivityStarted(activity)
+            // The activity on screen started before the module existed, so `started` lacks it.
+            for (activity in started + listOfNotNull(Crosstive.currentActivity)) {
+                follower.onActivityStarted(activity)
+            }
             awaitClose {
                 application.unregisterActivityLifecycleCallbacks(follower)
                 for (activity in registered) activity.unregisterScreenCaptureCallback(callback)

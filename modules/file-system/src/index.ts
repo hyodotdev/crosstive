@@ -34,7 +34,8 @@ export interface FileSystemError {
 /**
  * Reads and writes files of the app. Implemented once in Rust. A location
  * is a `file://` URI, such as the ones other modules return, or a path. On
- * the web the files live in the page's memory and are gone after a reload.
+ * the web the browser stores the files of the document directory, and the
+ * cache directory lasts as long as the page.
  */
 export interface FileSystemModule {
   /** `file://` URI of the directory for files the app keeps. It ends in `/`. */
@@ -122,6 +123,7 @@ export interface FileSystemModule {
 /**
  * Reads and writes files of the app. Implemented once in Rust. A location
  * is a `file://` URI, such as the ones other modules return, or a path. On
- * the web the files live in the page's memory and are gone after a reload.
+ * the web the browser stores the files of the document directory, and the
+ * cache directory lasts as long as the page.
  */
 export const FileSystem: FileSystemModule = requireModule<FileSystemModule>('FileSystem', {FileSystemError});

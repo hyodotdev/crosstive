@@ -4,17 +4,22 @@
 // Xcode puts a Swift package into the static library of every pod that uses
 // it, so an app with two such pods links the package twice and fails with
 // duplicate symbols. The generated iOS project runs this before it links:
-// `node link-packages-once.js <products directory>`. Of the object files two
-// libraries both hold, only the first library, by name, keeps its copy.
+// `node link-packages-once.js <products directory> <list of libraries>`. The
+// list is a file with the path of one pod library per line. The script
+// writes a copy of each into `LINKED`, which the app links instead: of the
+// object files two libraries both hold, only the first library, by name,
+// keeps its copy. The pods' own libraries are only read, so every run starts
+// from what Xcode built.
 //
 // A package's binary framework is in no pod's library, so the script also
-// lists the static frameworks of the directory in `FRAMEWORKS`, a file of
-// linker arguments the app's link reads.
+// lists the static frameworks of the products directory in `FRAMEWORKS`, a
+// file of linker arguments the app's link reads. The directory does not say
+// which package a framework came from: one of a package the app no longer
+// uses is linked until the build directory is cleaned.
 
 const { spawnSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 
 const MAGIC = "!<arch>\n";
@@ -98,25 +103,59 @@ function frameworkArguments(directory) {
 }
 
 function run(tool, args) {
-  const result = spawnSync("xcrun", [tool, ...args], { encoding: "utf8" });
+  const result = spawnSync("xcrun", [tool, ...args], {
+    encoding: "utf8",
+    // `ranlib` then writes no time, so the same members give the same bytes.
+    env: { ...process.env, ZERO_AR_DATE: "1" },
+  });
   if (result.status !== 0) {
     throw new Error(`${tool} ${args.join(" ")}: ${result.stderr}`);
   }
   return result.stdout;
 }
 
-/** Rewrites the libraries in `directory` that repeat an earlier one's object files. */
-function linkPackagesOnce(directory) {
-  const libraries = fs
-    .readdirSync(directory)
-    .filter((name) => /^lib.*\.a$/.test(name))
-    .sort();
+/** Name of the directory of the libraries the app links, in the products directory. */
+const LINKED = "crosstive-linked-libraries";
+
+/** Writes `bytes` to `file` in one step, unless it already holds them. */
+function writeChanged(file, bytes) {
+  if (fs.existsSync(file) && fs.readFileSync(file).equals(bytes)) {
+    return false;
+  }
+  const partial = `${file}.${process.pid}.partial`;
+  fs.writeFileSync(partial, bytes);
+  fs.renameSync(partial, file);
+  return true;
+}
+
+/**
+ * Writes into `output` a copy of each of `libraries` without the object
+ * files an earlier one, by name, holds, and removes every other file there.
+ * A copy that already has the right bytes is left as it is, so nothing
+ * links again.
+ */
+function linkPackagesOnce(libraries, output) {
+  const byName = new Map(
+    libraries.map((library) => [path.basename(library), library]),
+  );
+  if (byName.size !== libraries.length) {
+    throw new Error("two libraries have the same name");
+  }
+  fs.mkdirSync(output, { recursive: true });
+  for (const name of fs.readdirSync(output)) {
+    if (!byName.has(name)) {
+      fs.rmSync(path.join(output, name), { recursive: true, force: true });
+    }
+  }
   // Per architecture: the object files the libraries so far hold.
   const seen = new Map();
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "crosstive-link-"));
+  const scratch = fs.mkdtempSync(path.join(output, ".slices-"));
   try {
-    for (const name of libraries) {
-      const library = path.join(directory, name);
+    for (const name of [...byName.keys()].sort()) {
+      const library = byName.get(name);
+      if (!fs.existsSync(library)) {
+        throw new Error(`${library} is not built`);
+      }
       const slices = run("lipo", ["-archs", library]).trim().split(/\s+/);
       const thinned = slices.map((arch) => {
         const slice = path.join(scratch, `${arch}-${name}`);
@@ -135,31 +174,41 @@ function linkPackagesOnce(directory) {
         }
         return { slice, changed: rest !== null };
       });
-      if (!thinned.some(({ changed }) => changed)) {
-        continue;
+      let linked = library;
+      if (thinned.some(({ changed }) => changed)) {
+        linked = thinned[0].slice;
+        if (slices.length > 1) {
+          linked = path.join(scratch, name);
+          const inputs = thinned.map(({ slice }) => slice);
+          run("lipo", ["-create", ...inputs, "-output", linked]);
+        }
       }
-      if (slices.length === 1) {
-        fs.copyFileSync(thinned[0].slice, library);
-      } else {
-        const inputs = thinned.map(({ slice }) => slice);
-        run("lipo", ["-create", ...inputs, "-output", library]);
+      const written = writeChanged(
+        path.join(output, name),
+        fs.readFileSync(linked),
+      );
+      if (written && linked !== library) {
+        console.log(`${name}: left the Swift packages to an earlier library.`);
       }
-      console.log(`${name}: left the Swift packages to an earlier library.`);
     }
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }
 }
 
-module.exports = { frameworkArguments, members, withoutSeen };
+module.exports = { frameworkArguments, linkPackagesOnce, members, withoutSeen };
 
 if (require.main === module) {
   try {
-    const directory = process.argv[2];
-    linkPackagesOnce(directory);
-    fs.writeFileSync(
+    const [directory, list] = process.argv.slice(2);
+    const libraries = fs
+      .readFileSync(list, "utf8")
+      .split("\n")
+      .filter((line) => line !== "");
+    linkPackagesOnce(libraries, path.join(directory, LINKED));
+    writeChanged(
       path.join(directory, FRAMEWORKS),
-      frameworkArguments(directory),
+      Buffer.from(frameworkArguments(directory)),
     );
   } catch (error) {
     // Xcode shows a line that starts with `error:` as an issue.

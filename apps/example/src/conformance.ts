@@ -41,6 +41,7 @@ import { VideoThumbnails } from "@crosstive/video-thumbnails";
 import { WebBrowser } from "@crosstive/web-browser";
 
 import { hasAdMobAppId } from "./adMob";
+import { hasKey, locksOrientation, signedForPush } from "./appConfig";
 import { brokenSound } from "./brokenSound";
 import { pictureBytes } from "./picture";
 import { platform } from "./platform";
@@ -66,12 +67,29 @@ export async function runConformance(
     ...(provides.includes("photos") && { photo: await newestPhoto() }),
     video: videoClip(),
   };
+  /** Ends what `onStart` left listening for the case before. */
+  let cancelling: { remove(): void } | undefined;
   const host = {
     platform,
     // The app writes `picture`, sets no Firebase keys, and acts in `onStart`.
+    // The keys, the push entitlement, and the lock come from `crosstive.json`.
     provides: [
       ...provides,
       hasAdMobAppId ? "admob-app-id" : "admob-app-id-missing",
+      hasKey("KAKAO_APP_KEY", "kakao_app_key")
+        ? "kakao-app-key"
+        : "kakao-app-key-missing",
+      hasKey("NidClientID", "naver_client_id")
+        ? "naver-client-id"
+        : "naver-client-id-missing",
+      ...(hasKey("GIDClientID", "google_web_client_id")
+        ? []
+        : ["google-client-id-missing"]),
+      ...(signedForPush ? [] : ["apns-missing"]),
+      ...(locksOrientation ? ["orientation-lock"] : []),
+      // The voices of iOS and Apple TV report every word.
+      ...(platform === "ios" || platform === "tvos" ? ["speech-words"] : []),
+      "video-cancel",
       "picture",
       "firebase-missing",
       "clipboard-change",
@@ -81,8 +99,15 @@ export async function runConformance(
     values,
     onStart(module: string, name: string) {
       onStart(module, name);
+      cancelling?.remove();
+      cancelling = undefined;
+      if (module === "VideoCompressor" && name.startsWith("cancel fails")) {
+        // `video-cancel`: the case's own `compress` is running at a progress.
+        cancelling = VideoCompressor.onProgress(() => VideoCompressor.cancel());
+      }
       if (module === "VideoCompressor" && name.startsWith("a running")) {
         // `video-compression`: a compression is running when the case starts.
+        // The case ends it with `cancel`, so its rejection is expected here.
         VideoCompressor.compress(values.video, {}).catch(() => undefined);
       }
       if (module === "Clipboard" && name === "onChanged reports a copy") {

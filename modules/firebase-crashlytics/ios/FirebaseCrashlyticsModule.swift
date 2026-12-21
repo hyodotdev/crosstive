@@ -71,6 +71,8 @@ private final class Reporter {
     nonisolated let lines = Lines()
     /// Whether the app sent or deleted the waiting reports in this run.
     private var reportsHandled = false
+    /// Crashlytics answers whether reports wait only to the first question of a run.
+    private var unsentReports: Task<Bool, Never>?
 
     nonisolated init() {}
 
@@ -107,11 +109,15 @@ private final class Reporter {
     func hasUnsentReports() async throws(FirebaseCrashlyticsError) -> Bool {
         let crashlytics = try start()
         guard !reportsHandled else { return false }
-        // Crashlytics answers once per run, after it looked for reports at the start.
-        let waiting = await withCheckedContinuation { continuation in
-            crashlytics.checkForUnsentReports { continuation.resume(returning: $0) }
-        }
-        return waiting && !reportsHandled
+        let check =
+            unsentReports
+            ?? Task {
+                await withCheckedContinuation { continuation in
+                    crashlytics.checkForUnsentReports { continuation.resume(returning: $0) }
+                }
+            }
+        unsentReports = check
+        return await check.value && !reportsHandled
     }
 
     func handleUnsentReports(_ handle: (Crashlytics) -> Void) throws(FirebaseCrashlyticsError) {

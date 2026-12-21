@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::future::Future;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::pin::pin;
 use std::task::{Context as TaskContext, Poll, Waker};
 
@@ -111,6 +111,27 @@ fn copy_and_rename_replace_the_target() {
     ready(files.rename(a.clone(), b.clone())).unwrap();
     assert_eq!(ready(files.read_text(b)).unwrap(), "new");
     assert_eq!(ready(files.info(a)).unwrap(), None);
+}
+
+#[test]
+fn copying_a_file_onto_itself_keeps_it() {
+    let files = open("copy_same");
+    let root = files.document_directory();
+    let file = root.clone() + "same.txt";
+    ready(files.write_text(file.clone(), "kept".into())).unwrap();
+    ready(files.copy(file.clone(), file.clone())).unwrap();
+    assert_eq!(ready(files.read_text(file.clone())).unwrap(), "kept");
+
+    let directory = PathBuf::from(root.trim_start_matches("file://").replace("%20", " "));
+    fs::hard_link(directory.join("same.txt"), directory.join("hard.txt")).unwrap();
+    ready(files.copy(file.clone(), root.clone() + "hard.txt")).unwrap();
+    assert_eq!(ready(files.read_text(file.clone())).unwrap(), "kept");
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(directory.join("same.txt"), directory.join("link.txt")).unwrap();
+        ready(files.copy(root.clone() + "link.txt", file.clone())).unwrap();
+        assert_eq!(ready(files.read_text(file)).unwrap(), "kept");
+    }
 }
 
 #[test]

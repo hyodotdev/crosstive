@@ -1,15 +1,20 @@
 package io.github.hyodotdev.crosstive.images
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.drawable.Animatable
+import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.DisplayMetrics
 import android.util.Size
 import android.util.TypedValue
@@ -26,6 +31,7 @@ import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.request.transition.Transition
+import java.nio.ByteOrder
 import java.util.concurrent.Executors
 import kotlin.math.ceil
 import kotlin.math.max
@@ -87,7 +93,11 @@ class Image(context: Context) :
         val recyclingKey: String?,
         /** Own size in this view's pixels, which `none` and `scaleDown` show. */
         val size: Size
-    )
+    ) {
+        /** Blurs reading the bitmap; Glide gets it back only once they end. */
+        var blurs = 0
+        var released = false
+    }
 
     init {
         // A covering picture is cropped to the view; the corners are the container's.
@@ -125,7 +135,33 @@ class Image(context: Context) :
 
     private fun play(playing: Boolean) {
         val animation = picture?.drawable as? Animatable ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && animation is AnimatedImageDrawable) {
+            // Its start() after stop() begins at the first frame, so it keeps running and a
+            // still of the frame it is on stands in for it while stopped.
+            if (playing) {
+                if (pictureView.drawable !== animation) pictureView.setImageDrawable(animation)
+                animation.start()
+            } else if (animation.isRunning && pictureView.drawable === animation) {
+                pictureView.setImageDrawable(BitmapDrawable(resources, still(animation)))
+            }
+            return
+        }
         if (playing) animation.start() else animation.stop()
+    }
+
+    /** The frame `drawable` shows now, at its own size. */
+    private fun still(drawable: Drawable): Bitmap {
+        val bitmap =
+            Bitmap.createBitmap(
+                max(1, drawable.intrinsicWidth),
+                max(1, drawable.intrinsicHeight),
+                Bitmap.Config.ARGB_8888
+            )
+        val bounds = Rect(drawable.bounds)
+        drawable.setBounds(0, 0, bitmap.width, bitmap.height)
+        drawable.draw(Canvas(bitmap))
+        drawable.bounds = bounds
+        return bitmap
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -195,20 +231,35 @@ class Image(context: Context) :
         val load = Load(++generation, source, model, next.box)
         loading = load
         (model as? Remote)?.let { Pictures.listen(it.url, load.progress) }
-        Pictures.requests
-            .load(model)
-            .priority(
-                when (props.priority) {
-                    ImagePriority.LOW -> Priority.LOW
-                    ImagePriority.HIGH -> Priority.HIGH
-                    else -> Priority.NORMAL
-                }
-            ).diskCacheStrategy(
-                if (next.policy == CachePolicy.DISK) DiskCacheStrategy.AUTOMATIC else DiskCacheStrategy.NONE
-            ).skipMemoryCache(next.policy == CachePolicy.NONE)
-            .downsample(if (fullSize) DownsampleStrategy.NONE else Cover)
-            .listener(load)
-            .into(load)
+        val request =
+            Pictures.requests
+                .load(model)
+                .priority(
+                    when (props.priority) {
+                        ImagePriority.LOW -> Priority.LOW
+                        ImagePriority.HIGH -> Priority.HIGH
+                        else -> Priority.NORMAL
+                    }
+                ).diskCacheStrategy(
+                    if (next.policy == CachePolicy.DISK) {
+                        DiskCacheStrategy.AUTOMATIC
+                    } else {
+                        DiskCacheStrategy.NONE
+                    }
+                ).skipMemoryCache(next.policy == CachePolicy.NONE)
+                .downsample(if (fullSize) DownsampleStrategy.NONE else Cover(source))
+                .listener(load)
+        if (fullSize || next.policy == CachePolicy.NONE) {
+            request.into(load)
+        } else {
+            // A full-size picture in memory, from `prefetch` or a full-size view, serves any box.
+            Pictures
+                .fullSize(model)
+                .onlyRetrieveFromCache(true)
+                .listener(load.fromMemory)
+                .error(request)
+                .into(load)
+        }
     }
 
     private fun cancel() {
@@ -244,7 +295,7 @@ class Image(context: Context) :
         play(props.autoplay != false)
         arrange()
         // The picture shown before goes back to Glide once the new one is on screen.
-        previous?.let { Pictures.requests.clear(it.load) }
+        previous?.let(::release)
 
         val fade = (props.transitionMs ?: 0u).toLong()
         pictureView.animate().cancel()
@@ -269,7 +320,7 @@ class Image(context: Context) :
                 )
             }
         }
-        val known = Pictures.sizes.get(load.source)
+        val known = Pictures.sizes.get(load.source) ?: (drawable as? GifDrawable)?.let(::gifSize)
         when {
             known != null -> loaded(known)
 
@@ -277,11 +328,20 @@ class Image(context: Context) :
 
             else ->
                 worker.execute {
-                    val size = Pictures.ownSize(context, load.model) ?: decoded
-                    Pictures.sizes.put(load.source, size)
-                    post { loaded(size) }
+                    val own = Pictures.ownSize(context, load.model)
+                    own?.let { Pictures.sizes.put(load.source, it) }
+                    post { loaded(own ?: decoded) }
                 }
         }
+    }
+
+    /** A GIF's own size, from its header, since Glide samples a GIF without asking `Cover`. */
+    private fun gifSize(gif: GifDrawable): Size? {
+        val bytes = gif.buffer.duplicate()
+        if (bytes.limit() < 10) return null
+        bytes.order(ByteOrder.LITTLE_ENDIAN)
+        val size = Size(bytes.getShort(6).toInt() and 0xFFFF, bytes.getShort(8).toInt() and 0xFFFF)
+        return size.takeIf { it.width > 0 && it.height > 0 }
     }
 
     /** The pixels Glide decoded. */
@@ -314,7 +374,16 @@ class Image(context: Context) :
         pictureView.animate().cancel()
         pictureView.alpha = 1f
         pictureView.setImageDrawable(null)
-        Pictures.requests.clear(shown.load)
+        release(shown)
+    }
+
+    /** Gives `shown` back to Glide, once no blur reads its bitmap, which Glide may reuse. */
+    private fun release(shown: Picture) {
+        if (shown.blurs > 0) {
+            shown.released = true
+        } else {
+            Pictures.requests.clear(shown.load)
+        }
     }
 
     /** Draws every opaque pixel in `tintColor`, on the picture and on a placeholder picture. */
@@ -337,8 +406,9 @@ class Image(context: Context) :
             return
         }
         val shown = picture ?: return
-        val bitmap = (shown.drawable as? BitmapDrawable)?.bitmap
-        if (radius <= 0 || bitmap == null) {
+        // Only a still picture blurs, so an animated one keeps what `play` put on screen.
+        val bitmap = (shown.drawable as? BitmapDrawable)?.bitmap ?: return
+        if (radius <= 0) {
             pictureView.setImageDrawable(shown.drawable)
             return
         }
@@ -346,10 +416,16 @@ class Image(context: Context) :
         val drawn = frame(shown.size).width().coerceAtLeast(1)
         val scaled = radius * bitmap.width / drawn
         val wanted = props.blurRadius
+        shown.blurs += 1
         worker.execute {
-            val result = BitmapDrawable(resources, Blur.blurred(bitmap, scaled))
-            post {
-                if (picture === shown && props.blurRadius == wanted) pictureView.setImageDrawable(result)
+            val blurred = runCatching { Blur.blurred(bitmap, scaled) }.getOrNull()
+            // The main thread's handler, since a view's own queue waits for it to be attached.
+            main.post {
+                shown.blurs -= 1
+                if (shown.released && shown.blurs == 0) Pictures.requests.clear(shown.load)
+                if (blurred != null && picture === shown && props.blurRadius == wanted) {
+                    pictureView.setImageDrawable(BitmapDrawable(resources, blurred))
+                }
             }
         }
     }
@@ -365,6 +441,28 @@ class Image(context: Context) :
                 events.progressed(ImageProgress(source, loaded.toDouble(), total.toDouble()))
             }
         }
+
+        /** Listens to the look-up of the full-size picture in memory; a miss starts the request. */
+        val fromMemory =
+            object : RequestListener<Drawable> {
+                override fun onResourceReady(
+                    resource: Drawable,
+                    model: Any,
+                    target: Target<Drawable>,
+                    dataSource: DataSource,
+                    isFirstResource: Boolean
+                ): Boolean {
+                    from = ImageOrigin.MEMORY
+                    return false
+                }
+
+                override fun onLoadFailed(
+                    e: GlideException?,
+                    model: Any?,
+                    target: Target<Drawable>,
+                    isFirstResource: Boolean
+                ) = true
+            }
 
         override fun onResourceReady(
             resource: Drawable,
@@ -520,14 +618,23 @@ class Image(context: Context) :
         return Rect(left, top, left + drawnWidth, top + drawnHeight)
     }
 
-    /** Decodes no larger than needed to cover the view, and never larger than the picture. */
-    private object Cover : DownsampleStrategy() {
+    /**
+     * Decodes no larger than needed to cover the view, and never larger than the picture. It
+     * records the picture's own upright size as Glide reads it, which no other place knows when
+     * the bytes are not kept on disk. Equal for one source, so memory cache keys still match.
+     */
+    private data class Cover(val source: String) : DownsampleStrategy() {
         override fun getScaleFactor(
             sourceWidth: Int,
             sourceHeight: Int,
             requestedWidth: Int,
             requestedHeight: Int
-        ) = min(1f, max(requestedWidth.toFloat() / sourceWidth, requestedHeight.toFloat() / sourceHeight))
+        ): Float {
+            if (sourceWidth <= 0 || sourceHeight <= 0) return 1f
+            Pictures.sizes.put(source, Size(sourceWidth, sourceHeight))
+            val across = requestedWidth.toFloat() / sourceWidth
+            return min(1f, max(across, requestedHeight.toFloat() / sourceHeight))
+        }
 
         override fun getSampleSizeRounding(
             sourceWidth: Int,
@@ -542,6 +649,8 @@ class Image(context: Context) :
 
         /** Decodes placeholders, picture sizes, and blurs off the main thread. */
         val worker = Executors.newFixedThreadPool(2)
+
+        val main = Handler(Looper.getMainLooper())
 
         val NOTHING =
             ImageProps(

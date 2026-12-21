@@ -3286,7 +3286,7 @@ SPEC CHECKSUMS:
   CrosstiveFileSystem: c91549e936633789043a47ae78efaea19fef5a01
   CrosstiveFirebaseAnalytics: a648ab2b99f9f2f3e1864946f61222282e961eb3
   CrosstiveFirebaseCrashlytics: b03b258ddc2b6f0b3c9fdd3fcc2cc69268a9ef63
-  CrosstiveFirebaseMessaging: f9e7f90507ef0d93c8e9c4e60567ead5240a3e61
+  CrosstiveFirebaseMessaging: c33607f50c61540003532749d4f818752489b12d
   CrosstiveGoogleMobileAds: e4395a6e49d4a72cccca1fa1f395c93f5e78fc57
   CrosstiveGoogleSignIn: e12ccb0b27ec686e768131658a9e40ef264e2aeb
   CrosstiveHaptics: 6162d820c0113fc31cc5be766487d5ff3726d7d5
@@ -3405,6 +3405,6 @@ SPEC CHECKSUMS:
   SocketRocket: 09e4141b59ced105b5c60de78bc4ea8b35add6d2
   Yoga: 4dd81e8fac4602f65c14f4775bf1782dc315033a
 
-PODFILE CHECKSUM: 92542c3f500637628df85cabf41c055a1c835569
+PODFILE CHECKSUM: 247c62dbef8482553013d6f09447ca3524a31488
 
 COCOAPODS: 1.16.2

@@ -97,7 +97,10 @@ pub fn render(
             "__INFO_PLIST_ENTRIES__",
             // Android does not wait for text only iOS shows.
             match ios {
-                true => info_plist_entries(config, modules)?,
+                true => {
+                    let entries = info_plist(config, modules)?;
+                    native::plist_entries(entries.iter().map(|(key, value)| (*key, value)), 1)
+                }
                 false => String::new(),
             },
         ),
@@ -310,7 +313,7 @@ pub fn render(
         }
     }
     let extra = match platform {
-        "ios" => ios_files(root, config, &owned, &mut files)?,
+        "ios" => ios_files(root, config, modules, &owned, &mut files)?,
         "android" => android_files(root, config, &mut files)?,
         _ => copied(root, "web/fonts", &config.fonts)?,
     };
@@ -727,6 +730,7 @@ fn copied(root: &Path, directory: &str, paths: &[String]) -> Result<Vec<Rendered
 fn ios_files(
     root: &Path,
     config: &Config,
+    modules: &[InstalledModule],
     sources: &[String],
     files: &mut [Rendered],
 ) -> Result<Vec<Rendered>, Failure> {
@@ -830,11 +834,10 @@ fn ios_files(
         ));
     }
     let template = template::source("native/ios/__NAME__/Info.plist");
+    let entries = info_plist(config, modules)?;
     let mut plist = String::new();
     change(files, &format!("{app}/Info.plist"), |text| {
-        plist = config
-            .ios
-            .info_plist
+        plist = entries
             .keys()
             .filter_map(|key| native::plist_block(template, key))
             .fold(text, |text, replaced| text.replacen(replaced, "", 1));
@@ -1153,9 +1156,22 @@ const FIXED_INFO_PLIST_KEYS: &[&str] = &[
     "UILaunchStoryboardName",
 ];
 
-/// The `Info.plist` entries `ios.infoPlist`, `scheme`, and `fonts` add, in key
-/// order.
-fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<String, Failure> {
+/// Whether the app template sets `key` of `Info.plist` to a value the app
+/// cannot run without.
+fn is_fixed_info_plist_key(key: &str) -> bool {
+    let own = template::source("native/ios/__NAME__/Info.plist");
+    // A placeholder or a build setting holds the value of another key.
+    FIXED_INFO_PLIST_KEYS.contains(&key)
+        || native::plist_block(own, key)
+            .is_some_and(|block| block.contains("__") || block.contains("$("))
+}
+
+/// The `Info.plist` entries that `ios.infoPlist`, `scheme`, `fonts`, and the
+/// installed modules add. One with the key of a template entry replaces it.
+fn info_plist<'a>(
+    config: &'a Config,
+    modules: &'a [InstalledModule],
+) -> Result<BTreeMap<&'a str, Value>, Failure> {
     let missing: Vec<String> = required_info_plist_keys(modules)
         .into_iter()
         .filter(|(key, _)| {
@@ -1176,16 +1192,9 @@ fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<St
             ),
         ));
     }
-    let own = template::source("native/ios/__NAME__/Info.plist");
     let mut entries: BTreeMap<&str, Value> = BTreeMap::new();
     for (key, value) in &config.ios.info_plist {
-        // A placeholder or a build setting holds the value of another key.
-        let fixed = native::plist_block(own, key).is_some_and(|block| {
-            block.contains("__")
-                || block.contains("$(")
-                || FIXED_INFO_PLIST_KEYS.contains(&key.as_str())
-        });
-        if fixed {
+        if is_fixed_info_plist_key(key) {
             return Err(Failure::new(
                 "CONFIG_INVALID",
                 format!("`ios.infoPlist.{key}` is set by the app template and cannot be replaced."),
@@ -1197,46 +1206,84 @@ fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<St
         modules
             .iter()
             .filter(|module| module.ir.platforms.iter().any(|id| id == "ios"))
-            .map(|module| &module.declaration.ios)
     };
-    for (key, value) in on_ios().flat_map(|needs| &needs.info_plist) {
-        // A module's implementation relies on the value, so another one breaks it.
-        if entries
-            .insert(key, value.clone())
-            .is_some_and(|set| set != *value)
-        {
-            return Err(Failure::new(
-                "CONFIG_INVALID",
-                format!(
-                    "`ios.infoPlist.{key}` is set by a module to `{value}`; remove it from crosstive.json."
-                ),
-            ));
+    // The module that set each key, for the message when another disagrees.
+    let mut setters: BTreeMap<&str, &str> = BTreeMap::new();
+    for module in on_ios() {
+        let package = module.package.as_str();
+        for (key, value) in &module.declaration.ios.info_plist {
+            if is_fixed_info_plist_key(key) {
+                return Err(Failure::new(
+                    "MODULE_INVALID",
+                    format!(
+                        "{package} sets `{key}` in Info.plist, which the app template sets and no module can replace."
+                    ),
+                ));
+            }
+            // A module's implementation relies on the value, so another one breaks it.
+            let set = entries.insert(key, value.clone());
+            let other = setters.insert(key, package);
+            match (set, other) {
+                (Some(set), Some(other)) if set != *value => {
+                    return Err(Failure::new(
+                        "MODULE_INVALID",
+                        format!(
+                            "{other} sets `{key}` in Info.plist to `{set}` and {package} sets it to `{value}`. An app cannot hold both modules."
+                        ),
+                    ));
+                }
+                (Some(set), None) if set != *value => {
+                    return Err(Failure::new(
+                        "CONFIG_INVALID",
+                        format!(
+                            "`ios.infoPlist.{key}` is set by {package} to `{value}`; remove it from crosstive.json."
+                        ),
+                    ));
+                }
+                _ => {}
+            }
         }
     }
-    let mut schemes: Vec<String> = Vec::new();
-    for scheme in config
+    let mut schemes: Vec<String> = config
         .scheme
         .iter()
         .chain(&config.ios.scheme)
         .cloned()
-        .chain(
-            on_ios()
-                .flat_map(|needs| &needs.url_schemes)
-                .map(|scheme| with_plist_texts(scheme, &config.ios.info_plist)),
-        )
-    {
-        if !schemes.contains(&scheme) {
-            schemes.push(scheme);
+        .collect();
+    for module in on_ios() {
+        for scheme in &module.declaration.ios.url_schemes {
+            schemes.push(module_url_scheme(scheme, module, &config.ios.info_plist)?);
         }
     }
-    for scheme in on_ios().flat_map(|needs| &needs.queried_schemes) {
-        let queried = entries
-            .entry("LSApplicationQueriesSchemes")
-            .or_insert_with(|| json!([]));
-        if let Some(list) = queried.as_array_mut()
-            && !list.contains(&json!(scheme))
-        {
-            list.push(json!(scheme));
+    let mut seen = BTreeSet::new();
+    schemes.retain(|scheme| seen.insert(scheme.clone()));
+    for module in on_ios() {
+        for scheme in &module.declaration.ios.queried_schemes {
+            const KEY: &str = "LSApplicationQueriesSchemes";
+            let package = &module.package;
+            let Some(list) = entries
+                .entry(KEY)
+                .or_insert_with(|| json!([]))
+                .as_array_mut()
+            else {
+                return Err(match setters.get(KEY) {
+                    Some(setter) => Failure::new(
+                        "MODULE_INVALID",
+                        format!(
+                            "{setter} sets `{KEY}` in Info.plist to a value that is not a list, and {package} adds `{scheme}` to it. An app cannot hold both modules."
+                        ),
+                    ),
+                    None => Failure::new(
+                        "CONFIG_INVALID",
+                        format!(
+                            "`ios.infoPlist.{KEY}` must be a list: {package} adds `{scheme}` to it."
+                        ),
+                    ),
+                });
+            };
+            if !list.contains(&json!(scheme)) {
+                list.push(json!(scheme));
+            }
         }
     }
     let fonts: Vec<&str> = config
@@ -1260,21 +1307,40 @@ fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<St
             ));
         }
     }
-    Ok(native::plist_entries(
-        entries.iter().map(|(key, value)| (*key, value)),
-        1,
-    ))
+    Ok(entries)
 }
 
-/// `scheme` with the text of each `${Key}`. A module requires the keys its
-/// schemes name, so they are set.
-fn with_plist_texts(scheme: &str, info_plist: &BTreeMap<String, Value>) -> String {
-    info_plist
-        .iter()
-        .filter_map(|(key, value)| Some((key, value.as_str()?)))
-        .fold(scheme.to_owned(), |scheme, (key, text)| {
-            scheme.replace(&format!("${{{key}}}"), text)
-        })
+/// A URL scheme of `module` with the text of each `${Key}` it names.
+fn module_url_scheme(
+    scheme: &str,
+    module: &InstalledModule,
+    info_plist: &BTreeMap<String, Value>,
+) -> Result<String, Failure> {
+    let package = &module.package;
+    let mut keys = Vec::new();
+    let filled = project::fill_placeholders(scheme, ("${", '}'), |key| {
+        keys.push(format!("`{key}`"));
+        Some(info_plist.get(key)?.as_str()?.to_owned())
+    });
+    let Some(filled) = filled else {
+        return Err(Failure::new(
+            "IOS_INFO_PLIST_KEY_MISSING",
+            format!(
+                "Set {} under `ios.infoPlist` in crosstive.json, as text: {package} puts it in the URL scheme `{scheme}`.",
+                keys.last().map_or("the key", String::as_str)
+            ),
+        ));
+    };
+    if !project::is_scheme_with_build_settings(&filled) {
+        return Err(Failure::new(
+            "CONFIG_INVALID",
+            format!(
+                "{package} makes the URL scheme `{filled}` from `{scheme}` and {} of `ios.infoPlist`. A scheme starts with a letter and holds only letters, digits, `+`, `-`, and `.`; correct the text in crosstive.json.",
+                keys.join(", ")
+            ),
+        ));
+    }
+    Ok(filled)
 }
 
 /// Fails when an installed module reads a value the app does not set: Gradle

@@ -37,8 +37,11 @@ This file holds what is specific to ScreenOrientation.
   `ActivityLifecycleCallbacks` (created and started) and keeps the value each
   had, the manifest's, to put back on `unlock` and reload. Locks with a choice
   use the `USER_*`/`FULL_USER` values so the user's auto-rotate setting holds.
-  `unsupported`: multi-window, or Android 16+ with a target of 36+ on a
-  sw600dp screen unless the app is a game or (target 36 only) sets
+  Android 8.0 throws `IllegalStateException` when a translucent or floating
+  activity (a sign-in or review sheet) asks for a fixed orientation; the
+  module catches it and leaves that activity as it is. `unsupported`:
+  multi-window, or Android 16+ with a target of 36+ on a sw600dp screen unless
+  the app is a game or (target 36 only) sets
   `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`.
 - **Android reads** `Display.rotation` with the panel's upright shape from
   `Display.mode` and maps it as `DisplayRotation` does. `changed` uses a

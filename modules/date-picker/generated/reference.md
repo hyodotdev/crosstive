@@ -23,7 +23,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `maximum?` | `string \| null` | The latest value the user can choose. |
 | `locale?` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. |
 | `hour24?` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
-| `minuteInterval?` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. iOS only. |
+| `minuteInterval?` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. Only iOS applies it. |
 | `accentColor?` | `string \| null` | Color of the chosen day and the controls, as `#RRGGBB`. iOS and the web. |
 | `appearance?` | `PickerAppearance \| null` | Light or dark. The app's appearance unless set. |
 | `enabled?` | `boolean \| null` | Whether the user can change the value. `true` unless set. |
@@ -61,7 +61,7 @@ What `pick` shows.
 | `maximum` | `string \| null` | The latest value the user can choose. |
 | `locale` | `string \| null` | A BCP 47 language tag for the names and the order of the fields, such as `ko-KR`. The app's language unless set. |
 | `hour24` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
-| `minuteInterval` | `number \| null` | Steps between minutes the user can choose: a divisor of 60 up to `30`, such as `5` or `15`. `1` unless set. iOS only. |
+| `minuteInterval` | `number \| null` | Steps between minutes the user can choose: a divisor of 60 up to `30`, such as `5` or `15`. `1` unless set. Only iOS applies it; every platform rejects another value with `invalid-value`. |
 | `title` | `string \| null` | Text above the picker. |
 | `confirmText` | `string \| null` | Text of the button that confirms. The system's unless set. |
 | `cancelText` | `string \| null` | Text of the button that cancels. The system's unless set. |
@@ -80,7 +80,7 @@ What a `DatePickerView` shows.
 | `maximum` | `string \| null` | The latest value the user can choose. |
 | `locale` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. |
 | `hour24` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
-| `minuteInterval` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. iOS only. |
+| `minuteInterval` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. Only iOS applies it. |
 | `accentColor` | `string \| null` | Color of the chosen day and the controls, as `#RRGGBB`. iOS and the web. |
 | `appearance` | `PickerAppearance \| null` | Light or dark. The app's appearance unless set. |
 | `enabled` | `boolean \| null` | Whether the user can change the value. `true` unless set. |
@@ -132,4 +132,4 @@ Why a DatePicker operation failed.
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a picker is already open. |
 | `not-allowed` |  | The browser opens a picker only from the user's tap or key press, and `pick` was called outside one. |
-| `invalid-value` | `message: string` | A value is not in the form of its mode, or `minimum` is after `maximum`. |
+| `invalid-value` | `message: string` | A value is not in the form of its mode, `minimum` is after `maximum`, or `minute_interval` is not a divisor of 60 up to `30`. |

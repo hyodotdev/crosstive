@@ -22,7 +22,12 @@ import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** One full-screen ad that `load` holds for a unit until `show`. Used on the main thread. */
-internal class FullScreenSlot private constructor(private val unitId: String, private val ad: Ad) {
+internal class FullScreenSlot private constructor(
+    private val unitId: String,
+    /** The number `Ads.load` gave the load of this ad. */
+    val order: Int,
+    private val ad: Ad
+) {
     private val loadedAt = SystemClock.elapsedRealtime()
 
     /** What the user earned while the ad showed. */
@@ -99,7 +104,12 @@ internal class FullScreenSlot private constructor(private val unitId: String, pr
         private const val HOUR = 3_600_000L
 
         /** Loads an ad of [format]; Google's load result arrives on a background thread. */
-        suspend fun load(format: FullScreenFormat, unitId: String, request: AdRequest): FullScreenSlot {
+        suspend fun load(
+            format: FullScreenFormat,
+            unitId: String,
+            request: AdRequest,
+            order: Int
+        ): FullScreenSlot {
             val built = GoogleAdRequest.Builder(unitId).apply {
                 for (keyword in request.keywords.orEmpty()) addKeyword(keyword)
                 request.contentUrl?.let(::setContentUrl)
@@ -125,7 +135,7 @@ internal class FullScreenSlot private constructor(private val unitId: String, pr
                     is RewardedInterstitialAd -> ad.setServerSideVerificationOptions(options)
                 }
             }
-            return FullScreenSlot(unitId, ad)
+            return FullScreenSlot(unitId, order, ad)
         }
     }
 }

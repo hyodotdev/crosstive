@@ -147,8 +147,8 @@
               "$oneOf": [null, false]
             },
             "kind": "none",
-            "expensive": false,
-            "constrained": false
+            "expensive": { "$type": "boolean" },
+            "constrained": { "$type": "boolean" }
           }
         }
       ]

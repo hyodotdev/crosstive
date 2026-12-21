@@ -48,7 +48,8 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
   const paused = props.paused ?? false;
   const muted = props.muted ?? false;
   const volume = Math.min(Math.max(props.volume ?? 1, 0), 1);
-  const rate = props.rate ?? 1;
+  // Normal speed unless `rate` is a speed: a browser throws for a negative one.
+  const rate = Math.max(props.rate ?? 1, 0) || 1;
   const interval = props.progressIntervalMs ?? 250;
   const pictureInPicture = props.pictureInPicture ?? false;
   const headers = props.headers ?? null;

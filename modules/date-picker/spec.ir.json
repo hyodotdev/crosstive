@@ -124,7 +124,7 @@
               "kind": "u32"
             }
           },
-          "docs": "Steps between minutes the user can choose: a divisor of 60 up to\n`30`, such as `5` or `15`. `1` unless set. iOS only."
+          "docs": "Steps between minutes the user can choose: a divisor of 60 up to\n`30`, such as `5` or `15`. `1` unless set. Only iOS applies it;\nevery platform rejects another value with `invalid-value`."
         },
         {
           "name": "title",
@@ -250,7 +250,7 @@
               "kind": "u32"
             }
           },
-          "docs": "Steps between minutes, a divisor of 60 up to `30`. `1` unless set.\niOS only."
+          "docs": "Steps between minutes, a divisor of 60 up to `30`. `1` unless set.\nOnly iOS applies it."
         },
         {
           "name": "accent_color",
@@ -366,7 +366,7 @@
         },
         {
           "name": "InvalidValue",
-          "docs": "A value is not in the form of its mode, or `minimum` is after\n`maximum`.",
+          "docs": "A value is not in the form of its mode, `minimum` is after\n`maximum`, or `minute_interval` is not a divisor of 60 up to `30`.",
           "fields": [
             {
               "name": "message",

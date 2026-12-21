@@ -32,7 +32,8 @@ data class PickOptions(
     val hour24: Boolean?,
     /**
      * Steps between minutes the user can choose: a divisor of 60 up to
-     * `30`, such as `5` or `15`. `1` unless set. iOS only.
+     * `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
+     * every platform rejects another value with `invalid-value`.
      */
     val minuteInterval: UInt?,
     /** Text above the picker. */
@@ -75,7 +76,7 @@ data class DatePickerViewProps(
     val hour24: Boolean?,
     /**
      * Steps between minutes, a divisor of 60 up to `30`. `1` unless set.
-     * iOS only.
+     * Only iOS applies it.
      */
     val minuteInterval: UInt?,
     /**
@@ -133,8 +134,8 @@ sealed class DatePickerError : Exception() {
      */
     class NotAllowed : DatePickerError()
     /**
-     * A value is not in the form of its mode, or `minimum` is after
-     * `maximum`.
+     * A value is not in the form of its mode, `minimum` is after
+     * `maximum`, or `minute_interval` is not a divisor of 60 up to `30`.
      */
     class InvalidValue(
         /** Which value, and why. */

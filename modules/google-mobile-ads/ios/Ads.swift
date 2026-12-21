@@ -24,8 +24,10 @@ final class Ads {
     /// Whether a full-screen ad, a consent form, or the inspector shows.
     private var presenting = false
     private var slots: [String: FullScreenSlot] = [:]
-    /// The last `load` of each unit, so a slower earlier one does not replace it.
-    private var loads: [String: Int] = [:]
+    /// Numbers every `load` in call order, across JavaScript reloads.
+    private var loadCount = 0
+    /// Loads numbered up to this one belong to a JavaScript that stopped.
+    private var droppedLoads = 0
 
     nonisolated private init() {}
 
@@ -192,9 +194,9 @@ final class Ads {
 
     func load(_ format: FullScreenFormat, unitId: String, request: AdRequest) async throws(AdsError)
     {
+        loadCount += 1
+        let order = loadCount
         try await start()
-        let generation = (loads[unitId] ?? 0) + 1
-        loads[unitId] = generation
         let ad: FullScreenSlot.Ad
         do {
             ad = try await FullScreenSlot.load(
@@ -202,8 +204,9 @@ final class Ads {
         } catch {
             throw Self.loadFailure(error)
         }
-        guard loads[unitId] == generation else { return }
-        slots[unitId] = FullScreenSlot(unitId: unitId, ad: ad, request: request)
+        // The newest ad that loaded wins, so a newer load that fails keeps this one.
+        guard order > droppedLoads, order > slots[unitId]?.order ?? 0 else { return }
+        slots[unitId] = FullScreenSlot(unitId: unitId, order: order, ad: ad, request: request)
     }
 
     func loaded(_ unitId: String) -> Bool {
@@ -227,7 +230,7 @@ final class Ads {
     /// Forgets the ads `load` holds, for the next JavaScript.
     func dropFullScreenAds() {
         slots.removeAll()
-        loads.removeAll()
+        droppedLoads = loadCount
     }
 
     func openAdInspector() async throws(AdsError) {

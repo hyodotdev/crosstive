@@ -289,6 +289,20 @@
       ]
     },
     {
+      "name": "pushTokenIOS fails in an app that is not signed for push",
+      "platforms": ["ios"],
+      "needs": ["apns-missing"],
+      "steps": [
+        {
+          "call": "pushTokenIOS",
+          "throws": {
+            "code": "push-unavailable",
+            "message": { "$type": "string" }
+          }
+        }
+      ]
+    },
+    {
       "name": "notifications are unavailable on Apple TV and the web",
       "platforms": ["tvos", "web"],
       "steps": [

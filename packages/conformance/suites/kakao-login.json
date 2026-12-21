@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "signIn returns tokens, and the user can be read and unlinked",
+      "platforms": ["android", "ios"],
       "needs": ["kakao-account"],
       "steps": [
         {
@@ -120,6 +121,7 @@
     },
     {
       "name": "shippingAddress returns the saved default address",
+      "platforms": ["android", "ios"],
       "needs": ["kakao-account", "kakao-shipping-address"],
       "steps": [
         {
@@ -140,6 +142,7 @@
     },
     {
       "name": "nobody is signed in after signOut",
+      "platforms": ["android", "ios"],
       "needs": ["kakao-app-key"],
       "steps": [
         {
@@ -180,6 +183,7 @@
     },
     {
       "name": "every call needs the app key",
+      "platforms": ["android", "ios"],
       "needs": ["kakao-app-key-missing"],
       "steps": [
         {
@@ -195,6 +199,14 @@
             "code": "not-configured"
           }
         }
+      ]
+    },
+    {
+      "name": "signIn and signOut are unavailable elsewhere",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        { "call": "signIn", "args": [{}], "throws": { "code": "unavailable" } },
+        { "call": "signOut", "throws": { "code": "unavailable" } }
       ]
     }
   ]

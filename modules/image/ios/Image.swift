@@ -21,12 +21,16 @@ public final class Image: UIView, ImageSpec {
     private var generation = 0
     /// The picture on screen, as it loaded.
     private var picture: Picture?
+    /// Runs once the picture is drawn with the blur asked for last; a newer blur keeps it.
+    private var rendered: (@MainActor () -> Void)?
 
     private var placeholderRequest: String?
     private var placeholderOperation: SDWebImageCombinedOperation?
     /// The placeholder picture as it loaded; a BlurHash fills the view instead.
     private var placeholderPicture: UIImage?
     private var placeholderFills = false
+    /// The size the BlurHash was last asked for, whether or not it decoded.
+    private var placeholderSize: CGSize?
 
     /// What decides the bytes and the decoded size: a change of anything else does not reload.
     private struct Request: Equatable {
@@ -114,7 +118,7 @@ public final class Image: UIView, ImageSpec {
         placeholderView.frame =
             placeholderFills ? bounds : frame(for: placeholderPicture?.size ?? .zero)
         pictureView.frame = frame(for: picture?.size ?? .zero)
-        if placeholderFills, placeholderView.image?.size != blurhashSize {
+        if placeholderFills, placeholderSize != blurhashSize {
             loadPlaceholder()
         }
         load()
@@ -164,15 +168,20 @@ public final class Image: UIView, ImageSpec {
             return fail(source, "`\(source)` is not a URI")
         }
 
+        // A full-size picture in memory, from `prefetch` or a larger view, serves any box.
+        if next.box != nil, next.policy != .none,
+            let image = SDImageCache.shared.imageFromMemoryCache(forKey: Pictures.fullSizeKey(url))
+        {
+            return show(image, source, from: .memory)
+        }
+
         let (options, base) = Pictures.request(
             url, headers: next.headers, policy: next.policy, priority: props.priority ?? .normal)
         var context = base
         context[.animatedImageClass] = SDAnimatedImage.self
         context[.callbackQueue] = SDCallbackQueue.main
         context[.imageDecodeOptions] = [SDImageCoderOption.pictureSource: source]
-        // A box no picture reaches still keeps the full-size entry apart from downscaled ones.
-        context[.imageThumbnailPixelSize] = NSValue(
-            cgSize: next.box ?? CGSize(width: 1e6, height: 1e6))
+        context[.imageThumbnailPixelSize] = NSValue(cgSize: next.box ?? Pictures.fullSize)
         let current = generation
         operation = SDWebImageManager.shared.loadImage(
             with: url, options: options, context: context,
@@ -229,7 +238,7 @@ public final class Image: UIView, ImageSpec {
         setNeedsLayout()
         layoutIfNeeded()
         let current = generation
-        render { [weak self] in
+        rendered = { [weak self] in
             guard let self, self.generation == current else { return }
             let from: ImageOrigin =
                 switch cacheType {
@@ -252,10 +261,12 @@ public final class Image: UIView, ImageSpec {
                     source: source, width: UInt32(pixels.width), height: UInt32(pixels.height),
                     from: from, animated: image.sd_isAnimated))
         }
+        render()
     }
 
     private func clearPicture() {
         picture = nil
+        rendered = nil
         pictureView.layer.removeAllAnimations()
         pictureView.image = nil
         pictureView.alpha = 1
@@ -268,14 +279,13 @@ public final class Image: UIView, ImageSpec {
     }
 
     /// Puts the picture on screen with its tint, and blurred by `blurRadius` points off the
-    /// main thread, then calls `done`.
-    private func render(_ done: (@MainActor () -> Void)? = nil) {
+    /// main thread, then calls `rendered`.
+    private func render() {
         guard let shown = picture else { return }
         let radius = props.blurRadius ?? 0
         guard radius > 0, !shown.image.sd_isAnimated else {
             pictureView.image = tinted(shown.image)
-            done?()
-            return
+            return finishRender()
         }
         // The radius in the picture's own points, from the points it is drawn at.
         let drawn = frame(for: shown.size).width
@@ -283,15 +293,19 @@ public final class Image: UIView, ImageSpec {
         let image = shown.image
         Task.detached(priority: .userInitiated) { [weak self] in
             let blurred = image.sd_blurredImage(withRadius: scaled) ?? image
-            await self?.showBlurred(blurred, of: image, radius: radius, done)
+            await self?.showBlurred(blurred, of: image, radius: radius)
         }
     }
 
-    private func showBlurred(
-        _ blurred: UIImage, of image: UIImage, radius: Double, _ done: (@MainActor () -> Void)?
-    ) {
+    private func showBlurred(_ blurred: UIImage, of image: UIImage, radius: Double) {
         guard picture?.image === image, props.blurRadius == radius else { return }
         pictureView.image = tinted(blurred)
+        finishRender()
+    }
+
+    private func finishRender() {
+        let done = rendered
+        rendered = nil
         done?()
     }
 
@@ -325,10 +339,11 @@ public final class Image: UIView, ImageSpec {
         } else if let hash = props.blurhash {
             placeholderRequest = nil
             let size = blurhashSize
+            placeholderSize = size
             Task.detached(priority: .userInitiated) { [weak self] in
                 let image = BlurHash.image(
                     hash, width: Int(size.width), height: Int(size.height))
-                await self?.showBlurHash(image, hash)
+                await self?.showBlurHash(image, hash, size)
             }
         } else {
             placeholderRequest = nil
@@ -336,14 +351,17 @@ public final class Image: UIView, ImageSpec {
         }
     }
 
-    private func showBlurHash(_ image: UIImage?, _ hash: String) {
-        guard props.placeholder == nil, props.blurhash == hash else { return }
+    private func showBlurHash(_ image: UIImage?, _ hash: String, _ size: CGSize) {
+        guard props.placeholder == nil, props.blurhash == hash, placeholderSize == size else {
+            return
+        }
         setPlaceholder(image, fills: true)
     }
 
     private func setPlaceholder(_ image: UIImage?, fills: Bool) {
         placeholderPicture = image
         placeholderFills = fills
+        if !fills { placeholderSize = nil }
         placeholderView.image = fills ? image : image.map(tinted)
         setNeedsLayout()
     }

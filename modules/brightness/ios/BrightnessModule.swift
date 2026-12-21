@@ -42,28 +42,39 @@ private final class Screen {
     /// The screen the module changed and the user's brightness before, while the app is active.
     private var changed: (screen: UIScreen, brightness: CGFloat)?
 
+    /// The app-state observations; an iOS 26 token removes its observer when it is released.
+    private var observers: [Any] = []
+
     nonisolated init() {
-        // iOS keeps an app's brightness after the app leaves, until the device locks.
+        Task { @MainActor [weak self] in self?.observeApp() }
+    }
+
+    /// iOS keeps an app's brightness after the app leaves, until the device locks.
+    private func observeApp() {
         let center = NotificationCenter.default
         if #available(iOS 26, *) {
-            _ = center.addObserver(of: UIApplication.self, for: .willResignActive) {
-                [weak self] _ in
-                self?.putBack()
-            }
-            _ = center.addObserver(of: UIApplication.self, for: .didBecomeActive) { [weak self] _ in
-                self?.applyIfActive()
-            }
+            observers = [
+                center.addObserver(of: UIApplication.self, for: .willResignActive) {
+                    [weak self] _ in
+                    self?.putBack()
+                },
+                center.addObserver(of: UIApplication.self, for: .didBecomeActive) { [weak self] _ in
+                    self?.applyIfActive()
+                },
+            ]
         } else {
-            center.addObserver(
-                forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
-            ) { [weak self] _ in
-                MainActor.assumeIsolated { self?.putBack() }
-            }
-            center.addObserver(
-                forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
-            ) { [weak self] _ in
-                MainActor.assumeIsolated { self?.applyIfActive() }
-            }
+            observers = [
+                center.addObserver(
+                    forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.putBack() }
+                },
+                center.addObserver(
+                    forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.applyIfActive() }
+                },
+            ]
         }
     }
 

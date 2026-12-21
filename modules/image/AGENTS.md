@@ -23,9 +23,19 @@ members that manage its cache.
 - **The disk keeps downloaded bytes, memory keeps decoded pictures.** A view
   of another size decodes its own copy from the bytes. `cachePath` returns
   the file of the bytes, which has no extension.
-- **`onLoaded` reports the picture's own size,** read from its header
-  (`CoverCoder` on iOS, `Pictures.ownSize` off the main thread on Android) and
-  cached by source.
+- **A full-size picture in memory serves a view of any size.** `prefetch`
+  with `memory` (or of a file or data URI) decodes at full size under the
+  memory key a `downscale={false}` view uses (`Pictures.fullSize` on both
+  platforms). A downscaled view looks that key up first (iOS:
+  `imageFromMemoryCache`; Android: an `onlyRetrieveFromCache` request whose
+  `error` is the real one) and then its own. iOS reads SDWebImage's original
+  cache from disk only: SDWebImage writes a picture decoded from disk for one
+  view's box into memory under the original key, so reading memory there
+  would hand a small decode to a larger view.
+- **`onLoaded` reports the picture's own size,** read as it decodes
+  (`CoverCoder` on iOS; on Android the `Cover` strategy, which Glide gives
+  the upright source size, and a GIF's header) and cached by source. Android
+  reads the header again (`Pictures.ownSize`) only after that cache lost it.
 - **Sources:** Android reads `content://` through Glide's `Uri` loader and the
   content resolver. There is no `ph://`: SDWebImage would need its Photos
   plugin and the app's photo permission, and `@crosstive/media-library`
@@ -43,7 +53,11 @@ members that manage its cache.
   setup stays; it fetches with React Native's OkHttp client and reports
   progress. Requests use the application's `RequestManager`, so a view clears
   its own when it is detached. Below API 31, `blurRadius` blurs a copy of the
-  bitmap (`Blur`); from API 31 it is a `RenderEffect`.
+  bitmap (`Blur`) and the view gives the picture back to Glide only after the
+  blur ends, since Glide reuses or recycles a bitmap it gets back; from API 31
+  it is a `RenderEffect`. An `AnimatedImageDrawable` (animated WebP, API 28+)
+  starts again at its first frame after `stop()`, so `stopAnimating` leaves it
+  running and shows a still of its current frame in its place.
 - **The web** draws an `<img>` per request over the placeholder; a picture
   with headers is fetched into a `blob:` URI. `autoplay={false}` and
   `stopAnimating` draw the current frame to a canvas.

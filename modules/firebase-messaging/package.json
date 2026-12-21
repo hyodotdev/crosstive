@@ -1,7 +1,7 @@
 {
   "name": "@crosstive/firebase-messaging",
   "version": "0.0.3",
-  "description": "Firebase Cloud Messaging for React Native on Android and iOS: the token, topics, and incoming messages.",
+  "description": "Firebase Cloud Messaging for React Native on Android and iOS: the Firebase installation ID a server sends to, topics, and incoming messages.",
   "license": "MIT",
   "author": "hyodotdev",
   "homepage": "https://crosstive.hyo.dev/modules/firebase-messaging",

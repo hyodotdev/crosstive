@@ -142,17 +142,12 @@ class BannerAd(context: Context) :
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        Ads.releaseOnRemoval(this) { release() }
         if (lifecycle == null) {
             val activity = (context as? ReactContext)?.currentActivity ?: Crosstive.currentActivity
             lifecycle = (activity as? LifecycleOwner)?.lifecycle?.also { it.addObserver(this) }
         }
         if (adView == null) reload()
-    }
-
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        // React detaches a view it moves too; only a view that stays detached lets its ad go.
-        Ads.main.post { if (!isAttachedToWindow) release() }
     }
 
     /** The activity ends: Google's banner has no pause, so it goes with it. */

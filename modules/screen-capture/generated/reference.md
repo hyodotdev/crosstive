@@ -37,7 +37,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 ScreenCapture.preventedTags(): Promise<string[]>
 ```
 
-The tags that prevent capture now.
+The tags that prevent capture now, in the order they were prevented.
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.

@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.view.View
 import android.widget.FrameLayout
 import com.facebook.react.bridge.Dynamic
-import com.facebook.react.bridge.UiThreadUtil
 import com.facebook.react.uimanager.BackgroundStyleApplicator
 import com.facebook.react.uimanager.LengthPercentage
 import com.facebook.react.uimanager.SimpleViewManager
@@ -60,7 +59,12 @@ class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private
 
     /** [container] is on screen for the view [id]. Main thread only. */
     internal fun attach(id: Int, container: ViewContainer) {
-        entries.getOrPut(id) { Entry() }.container = container
+        val entry = entries.getOrPut(id) { Entry() }
+        if (entry.container !== container) {
+            // A reload can leave the view in the container of the screen before it.
+            entry.remove()
+            entry.container = container
+        }
         appear(id)
     }
 
@@ -73,31 +77,34 @@ class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private
     }
 
     /** Shows [props] in the view [id], which appears now if its container is here. */
-    fun update(id: Int, props: P) = onMain {
+    fun update(id: Int, props: P) = MainThread.run {
         val entry = entries.getOrPut(id) { Entry() }
         entry.props = props
         entry.view?.let { show(it, props) } ?: appear(id)
     }
 
     /** The component of the view [id] is gone. */
-    fun drop(id: Int) = onMain {
-        val entry = entries[id] ?: return@onMain
+    fun drop(id: Int) = MainThread.run { forget(id) }
+
+    /** Runs [run] on the view [id], once it exists. */
+    fun command(id: Int, run: (V) -> Unit) = MainThread.run {
+        val entry = entries[id] ?: return@run
+        entry.view?.let(run) ?: entry.pending.add(run)
+    }
+
+    /**
+     * The JavaScript that chose the ids is gone, so every component is. A
+     * container stays: the next JavaScript may have mounted it already.
+     */
+    fun reset() = MainThread.run { entries.keys.toList().forEach(::forget) }
+
+    /** Removes the view [id] and its props. Its container stays until it detaches. */
+    private fun forget(id: Int) {
+        val entry = entries[id] ?: return
         entry.remove()
         entry.props = null
         entry.pending.clear()
         if (entry.container == null) entries.remove(id)
-    }
-
-    /** Runs [run] on the view [id], once it exists. */
-    fun command(id: Int, run: (V) -> Unit) = onMain {
-        val entry = entries[id] ?: return@onMain
-        entry.view?.let(run) ?: entry.pending.add(run)
-    }
-
-    /** Forgets every view: the JavaScript that chose their ids is gone. */
-    fun reset() = onMain {
-        entries.values.forEach { it.remove() }
-        entries.clear()
     }
 
     /** Creates the view [id] once it has a container and props. */
@@ -106,7 +113,7 @@ class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private
         val container = entry.container ?: return
         val props = entry.props ?: return
         if (entry.view != null) return
-        val view = make(container.context, id)
+        val view = make(container.madeWith, id)
         entry.view = view
         container.addView(
             view,
@@ -120,10 +127,6 @@ class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private
         entry.pending.clear()
         pending.forEach { it(view) }
     }
-
-    private fun onMain(work: () -> Unit) {
-        if (UiThreadUtil.isOnUiThread()) work() else UiThreadUtil.runOnUiThread(work)
-    }
 }
 
 /**
@@ -131,6 +134,9 @@ class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private
  * React Native lays out only its own views, so this lays out its child.
  */
 class ViewContainer(context: Context) : FrameLayout(context) {
+    /** Its context. A unit test reads it here: on the JVM `getContext()` returns null. */
+    internal val madeWith = context
+
     internal var viewType: String? = null
     internal var viewId = 0
 

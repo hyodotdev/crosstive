@@ -13,14 +13,17 @@ final class FullScreenSlot: NSObject, FullScreenContentDelegate {
     }
 
     let unitId: String
+    /// The number `Ads.load` gave the load of this ad.
+    let order: Int
     private let ad: Ad
     private let loadedAt = Date()
     /// What the user earned while the ad showed.
     private var earned: AdReward?
     private var finish: CheckedContinuation<Result<AdReward?, AdsError>, Never>?
 
-    init(unitId: String, ad: Ad, request: AdRequest) {
+    init(unitId: String, order: Int, ad: Ad, request: AdRequest) {
         self.unitId = unitId
+        self.order = order
         self.ad = ad
         super.init()
         let options = ServerSideVerificationOptions()
@@ -82,9 +85,14 @@ final class FullScreenSlot: NSObject, FullScreenContentDelegate {
             case .interstitial(let ad):
                 ad.present(from: presenter)
             case .rewarded(let ad):
-                ad.present(from: presenter) { [weak self, ad] in self?.earn(ad.adReward) }
+                // The ad keeps its handler, so the handler holds the ad weakly.
+                ad.present(from: presenter) { [weak self, weak ad] in
+                    if let ad { self?.earn(ad.adReward) }
+                }
             case .rewardedInterstitial(let ad):
-                ad.present(from: presenter) { [weak self, ad] in self?.earn(ad.adReward) }
+                ad.present(from: presenter) { [weak self, weak ad] in
+                    if let ad { self?.earn(ad.adReward) }
+                }
             case .appOpen(let ad):
                 ad.present(from: presenter)
             }

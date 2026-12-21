@@ -83,15 +83,12 @@ class AudioModule : AudioSpec {
             throw AudioError.PermissionDenied()
         }
         val file = File(context.cacheDir, "recording-${System.currentTimeMillis()}.m4a")
-        val recorder = (
-            if (Build.VERSION.SDK_INT >=
-                Build.VERSION_CODES.S
-            ) {
-                MediaRecorder(context)
-            } else {
-                MediaRecorder()
-            }
-            )
+        val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            MediaRecorder(context)
+        } else {
+            @Suppress("DEPRECATION")
+            MediaRecorder()
+        }
         synchronized(this) {
             if (recording != null) {
                 recorder.release()

@@ -79,6 +79,28 @@ fn path(uri: &str) -> Result<PathBuf, FileSystemError> {
     Ok(PathBuf::from(decoded))
 }
 
+/// Whether both paths name one existing file, also through a symbolic or a hard link.
+fn is_same_file(from: &Path, to: &Path) -> bool {
+    let (Ok(source), Ok(target)) = (fs::metadata(from), fs::metadata(to)) else {
+        return false;
+    };
+    if !source.is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        (source.dev(), source.ino()) == (target.dev(), target.ino())
+    }
+    // WASI has no file identity, and its `canonicalize` may be unsupported.
+    #[cfg(not(unix))]
+    {
+        let _ = target;
+        from == to
+            || matches!((fs::canonicalize(from), fs::canonicalize(to)), (Ok(a), Ok(b)) if a == b)
+    }
+}
+
 fn failure(error: std::io::Error) -> FileSystemError {
     match error.kind() {
         ErrorKind::NotFound => FileSystemError::NotFound,
@@ -157,9 +179,12 @@ impl FileSystem for Implementation {
     }
 
     async fn copy(&self, from: String, to: String) -> Result<(), FileSystemError> {
-        fs::copy(path(&from)?, path(&to)?)
-            .map(drop)
-            .map_err(failure)
+        let (from, to) = (path(&from)?, path(&to)?);
+        // `fs::copy` empties `to` before it reads `from`, so a file copied onto itself would be lost.
+        if is_same_file(&from, &to) {
+            return Ok(());
+        }
+        fs::copy(from, to).map(drop).map_err(failure)
     }
 
     async fn rename(&self, from: String, to: String) -> Result<(), FileSystemError> {

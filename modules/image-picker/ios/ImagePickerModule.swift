@@ -150,17 +150,26 @@ private final class PhotoPicker: NSObject, PHPickerViewControllerDelegate,
         configuration.filter = filter
         configuration.selectionLimit = limit
         configuration.selection = .ordered
-        let picker = PHPickerViewController(configuration: configuration)
-        let delegate = PhotoPicker()
-        picker.delegate = delegate
-        picker.presentationController?.delegate = delegate
-        // The continuation keeps the delegate alive until the user is done.
-        return await withCheckedContinuation { continuation in
-            delegate.continuation = continuation
-            host.present(picker, animated: true)
+        var refused = false
+        let results = await withCheckedContinuation { continuation in
+            // Made here, so only UIKit keeps the picker, which owns its delegate.
+            let picker = PHPickerViewController(configuration: configuration)
+            let delegate = PhotoPicker(continuation)
+            picker.delegate = delegate
+            picker.presentationController?.delegate = delegate
             objc_setAssociatedObject(picker, &associated, delegate, .OBJC_ASSOCIATION_RETAIN)
+            refused = !present(picker, over: host)
         }
+        if refused { throw .busy }
+        return results
     }
+
+    private init(_ continuation: CheckedContinuation<[PHPickerResult], Never>) {
+        self.continuation = continuation
+    }
+
+    // The app dismissing a controller under the picker takes it away with no delegate call.
+    deinit { continuation?.resume(returning: []) }
 
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
         // The app may show something of its own next, which needs the picker gone.
@@ -185,18 +194,28 @@ private final class CropPicker: NSObject, UIImagePickerControllerDelegate,
 
     static func image() async throws(ImagePickerError) -> UIImage? {
         let host = try presenter()
-        let picker = UIImagePickerController()
-        picker.sourceType = .photoLibrary
-        picker.allowsEditing = true
-        let delegate = CropPicker()
-        picker.delegate = delegate
-        picker.presentationController?.delegate = delegate
-        return await withCheckedContinuation { continuation in
-            delegate.continuation = continuation
-            host.present(picker, animated: true)
+        var refused = false
+        let image = await withCheckedContinuation { continuation in
+            // Made here, so only UIKit keeps the picker, which owns its delegate.
+            let picker = UIImagePickerController()
+            picker.sourceType = .photoLibrary
+            picker.allowsEditing = true
+            let delegate = CropPicker(continuation)
+            picker.delegate = delegate
+            picker.presentationController?.delegate = delegate
             objc_setAssociatedObject(picker, &associated, delegate, .OBJC_ASSOCIATION_RETAIN)
+            refused = !present(picker, over: host)
         }
+        if refused { throw .busy }
+        return image
     }
+
+    private init(_ continuation: CheckedContinuation<UIImage?, Never>) {
+        self.continuation = continuation
+    }
+
+    // The app dismissing a controller under the picker takes it away with no delegate call.
+    deinit { continuation?.resume(returning: nil) }
 
     func imagePickerController(
         _ picker: UIImagePickerController,
@@ -216,6 +235,14 @@ private final class CropPicker: NSObject, UIImagePickerControllerDelegate,
         continuation?.resume(returning: image)
         continuation = nil
     }
+}
+
+/// Presents `picker` over `host`, or returns `false` when UIKit refuses: it does over a controller
+/// that is presenting, and calls nothing.
+@MainActor
+private func present(_ picker: UIViewController, over host: UIViewController) -> Bool {
+    host.present(picker, animated: true)
+    return host.presentedViewController === picker
 }
 
 /// A picker holds its delegate weakly, so it also owns it under this key.

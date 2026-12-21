@@ -20,7 +20,8 @@ data class ShareContent(
     /**
      * The MIME type of the files, such as `application/pdf`, for a file
      * whose name does not tell it. Android offers the apps that take this
-     * type.
+     * type. `share` rejects text that is not a MIME type with
+     * `invalid-content`.
      */
     val mimeType: String?,
     /**
@@ -67,7 +68,10 @@ data class ShareResult(
 sealed class SharingError : Exception() {
     /** The app is not on screen, or a share sheet is already open. */
     class Busy : SharingError()
-    /** The content is empty, or a file is missing. */
+    /**
+     * The content is empty, a file is missing, or `url` or `mime_type` is
+     * not in its form.
+     */
     class InvalidContent(
         /** What is wrong with it. */
         override val message: String,

@@ -1,7 +1,6 @@
 package io.github.hyodotdev.crosstive.images
 
 import android.net.Uri
-import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.engine.cache.DiskCache
 import com.bumptech.glide.request.FutureTarget
 import io.github.hyodotdev.crosstive.Crosstive
@@ -24,7 +23,10 @@ class ImagesModule : ImagesSpec {
             .all { it }
     }
 
-    /** Keeps the bytes of a remote picture on disk; anything else is decoded into memory. */
+    /**
+     * Keeps the bytes of a remote picture on disk; anything else is decoded at its own size into
+     * memory, where a view of any size finds it.
+     */
     private fun fetch(source: String, options: PrefetchOptions): Boolean {
         val model = Pictures.model(context, source, options.headers) ?: return false
         val policy = options.cachePolicy ?: CachePolicy.DISK
@@ -33,11 +35,7 @@ class ImagesModule : ImagesSpec {
             if (policy == CachePolicy.DISK && model is Remote) {
                 requests.downloadOnly().load(model).submit()
             } else {
-                requests
-                    .load(model)
-                    .diskCacheStrategy(DiskCacheStrategy.NONE)
-                    .skipMemoryCache(policy == CachePolicy.NONE)
-                    .submit()
+                Pictures.fullSize(model).skipMemoryCache(policy == CachePolicy.NONE).submit()
             }
         return try {
             future.get()

@@ -42,7 +42,7 @@ What to share.
 | `text` | `string \| null` | Text, such as a message. |
 | `url` | `string \| null` | A link. Apps that take a link show its preview. |
 | `files` | `string[] \| null` | `file://` URIs of files to share, such as a picture another module returned. On the web, URLs the page can fetch, such as `blob:`. |
-| `mimeType` | `string \| null` | The MIME type of the files, such as `application/pdf`, for a file whose name does not tell it. Android offers the apps that take this type. |
+| `mimeType` | `string \| null` | The MIME type of the files, such as `application/pdf`, for a file whose name does not tell it. Android offers the apps that take this type. `share` rejects text that is not a MIME type with `invalid-content`. |
 | `title` | `string \| null` | The title Android shows above the sheet, and the subject of an email on both platforms. |
 | `anchor` | `ShareAnchor \| null` | Where the sheet points on an iPad, which shows it as a popover. The middle of the screen unless set. |
 
@@ -75,6 +75,6 @@ Why a Sharing operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a share sheet is already open. |
-| `invalid-content` | `message: string` | The content is empty, or a file is missing. |
+| `invalid-content` | `message: string` | The content is empty, a file is missing, or `url` or `mime_type` is not in its form. |
 | `unavailable` |  | The browser cannot share this content. |
 | `failed` | `message: string` | The system reported a failure. |

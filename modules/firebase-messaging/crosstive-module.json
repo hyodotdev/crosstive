@@ -10,6 +10,7 @@
     ],
     "infoPlist": {
       "FirebaseAppDelegateProxyEnabled": false,
+      "FirebaseMessagingAutoInitEnabled": false,
       "FirebaseMessagingInstallationIdEnabled": true
     }
   },

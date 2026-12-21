@@ -50,9 +50,10 @@ name on its sign-in screen.
 
 ## What you get
 
-`signIn` returns an access token that lasts one hour and an OpenID Connect ID
-token. Send the ID token to your server and verify its signature there; the
-module does not.
+`signIn` returns an access token that lasts one hour and, when the Naver
+application uses OpenID Connect, an ID token; otherwise `idToken` is `null`.
+Send the ID token to your server and verify its signature there; the module
+does not.
 
 - **There is no refresh token.** Naver's SDK 6 issues none. When
   `expiresAt` has passed, `profile` and `unlink` fail with `not-signed-in`, and

@@ -153,7 +153,26 @@
       ]
     },
     {
-      "name": "a running compression reports progress, is busy, and stops on cancel",
+      "name": "cancel fails the compression that runs with cancelled",
+      "platforms": ["ios", "android"],
+      "needs": ["video", "video-cancel"],
+      "steps": [
+        {
+          "call": "compress",
+          "args": [
+            {
+              "$saved": "video"
+            },
+            {}
+          ],
+          "throws": {
+            "code": "cancelled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a running compression reports progress and is busy",
       "platforms": ["ios", "android"],
       "needs": ["video", "video-compression"],
       "steps": [

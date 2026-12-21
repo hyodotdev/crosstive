@@ -26,13 +26,18 @@ class FirebaseMessagingModule : FirebaseMessagingSpec {
         return coroutineScope {
             val reported = async(start = CoroutineStart.UNDISPATCHED) { Received.registrations.first() }
             messaging.register().answer()
+            // Firebase may now refresh the registration at later starts by itself.
+            messaging.isAutoInitEnabled = true
             withTimeoutOrNull(REPORT_TIMEOUT_MS) { reported.await() }?.installationId
                 ?: throw FirebaseMessagingError.Unavailable("Firebase did not report the installation ID.")
         }
     }
 
     override suspend fun unregister() {
-        messaging().unregister().answer()
+        val messaging = messaging()
+        // Otherwise Firebase registers again by itself at the next start.
+        messaging.isAutoInitEnabled = false
+        messaging.unregister().answer()
     }
 
     // Firebase registers the app before it changes a topic.

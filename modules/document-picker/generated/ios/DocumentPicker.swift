@@ -13,7 +13,7 @@ public struct PickOptions: Equatable, Sendable {
     /// Whether each file is copied into the app's cache, so `uri` is a
     /// `file://` URI that stays readable. `true` unless set. Without the
     /// copy the URI is the system's own and may stop working when the app
-    /// restarts.
+    /// restarts. The next `pick` that returns files removes the copy.
     public var copy: Bool?
 
     public init(types: [String]?, multiple: Bool?, copy: Bool?) {

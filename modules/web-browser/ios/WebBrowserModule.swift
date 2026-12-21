@@ -82,13 +82,13 @@ private final class Page: NSObject, SFSafariViewControllerDelegate,
     /// The page on screen. The controller holds its delegates weakly.
     static var current: Page?
 
-    private let controller: SFSafariViewController
+    private let controller: SafariPage
     /// `open`, and every `dismiss` that waits for the page to close.
     private var waiting: [CheckedContinuation<Void, Never>] = []
     private var shown = false
     private var closing = false
 
-    private init(_ controller: SFSafariViewController) {
+    private init(_ controller: SafariPage) {
         self.controller = controller
     }
 
@@ -99,7 +99,7 @@ private final class Page: NSObject, SFSafariViewControllerDelegate,
         let configuration = SFSafariViewController.Configuration()
         configuration.entersReaderIfAvailable = options.readerMode ?? false
         configuration.barCollapsingEnabled = options.barCollapsing ?? true
-        let controller = SFSafariViewController(url: url, configuration: configuration)
+        let controller = SafariPage(url: url, configuration: configuration)
         // From iOS 26 the bars are glass, and Safari no longer tints them.
         if #unavailable(iOS 26.0) {
             controller.preferredBarTintColor = bars
@@ -110,7 +110,9 @@ private final class Page: NSObject, SFSafariViewControllerDelegate,
         let page = Page(controller)
         controller.delegate = page
         controller.presentationController?.delegate = page
+        controller.gone = { [weak page] in page?.finish() }
         current = page
+        var refused = false
         await withCheckedContinuation { continuation in
             page.waiting.append(continuation)
             host.present(controller, animated: true) {
@@ -119,7 +121,13 @@ private final class Page: NSObject, SFSafariViewControllerDelegate,
                     if page.closing { page.dismissController() }
                 }
             }
+            // UIKit refuses to present over a controller that is presenting, and calls nothing.
+            if host.presentedViewController !== controller {
+                refused = true
+                page.finish()
+            }
         }
+        if refused { throw .busy }
     }
 
     /// Closes the page that is open, and returns once it is gone.
@@ -138,10 +146,10 @@ private final class Page: NSObject, SFSafariViewControllerDelegate,
     }
 
     private func dismissController() {
+        // The app dismissed a controller under the page, which took the page with it.
+        guard controller.presentingViewController != nil else { return finish() }
         // When the user is closing it already, a delegate call finishes it.
-        guard controller.presentingViewController != nil, !controller.isBeingDismissed else {
-            return
-        }
+        guard !controller.isBeingDismissed else { return }
         controller.dismiss(animated: true) { MainActor.assumeIsolated { self.finish() } }
     }
 
@@ -175,6 +183,21 @@ private final class Page: NSObject, SFSafariViewControllerDelegate,
         Self.current = nil
         for continuation in waiting { continuation.resume() }
         waiting = []
+    }
+}
+
+/// Safari's page, which also says when it is gone without a delegate call: when the app dismisses
+/// a controller under it, UIKit takes the page away too.
+@MainActor
+private final class SafariPage: SFSafariViewController {
+    var gone: (() -> Void)?
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // A page that a full-screen controller covers is still presented.
+        DispatchQueue.main.async { [self] in
+            if presentingViewController == nil { gone?() }
+        }
     }
 }
 

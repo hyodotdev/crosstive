@@ -92,7 +92,7 @@
               "kind": "string"
             }
           },
-          "docs": "The MIME type of the files, such as `application/pdf`, for a file\nwhose name does not tell it. Android offers the apps that take this\ntype."
+          "docs": "The MIME type of the files, such as `application/pdf`, for a file\nwhose name does not tell it. Android offers the apps that take this\ntype. `share` rejects text that is not a MIME type with\n`invalid-content`."
         },
         {
           "name": "title",
@@ -187,7 +187,7 @@
         },
         {
           "name": "InvalidContent",
-          "docs": "The content is empty, or a file is missing.",
+          "docs": "The content is empty, a file is missing, or `url` or `mime_type` is\nnot in its form.",
           "fields": [
             {
               "name": "message",

@@ -6,7 +6,7 @@
     "android",
     "ios"
   ],
-  "docs": "Shows ads from Google AdMob and Ad Manager, and asks for the consent\nthey need. Implemented in Swift and Kotlin with the Google Mobile Ads\nSDK and the User Messaging Platform.",
+  "docs": "Shows ads from Google AdMob, and asks for the consent they need. Implemented in Swift and Kotlin with the Google Mobile Ads\nSDK and the User Messaging Platform.",
   "members": [
     {
       "name": "start",
@@ -396,7 +396,7 @@
               "kind": "f64"
             }
           },
-          "docs": "Loudness of every ad from `0` to `1`. `1` unless set."
+          "docs": "Loudness of every ad from `0` to `1`. `1` unless set. `configure`\nrejects another value with `failed`."
         }
       ]
     },

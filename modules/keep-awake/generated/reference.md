@@ -33,7 +33,7 @@ Throws [`KeepAwakeError`](#keepawakeerror).
 KeepAwake.activeTags(): Promise<string[]>
 ```
 
-The tags that are active.
+The tags that are active, in the order they were activated.
 
 ### Errors
 

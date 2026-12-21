@@ -2,6 +2,7 @@ package io.github.hyodotdev.crosstive.images
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -12,14 +13,18 @@ import android.util.Size
 import androidx.exifinterface.media.ExifInterface
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Priority
+import com.bumptech.glide.RequestBuilder
 import com.bumptech.glide.RequestManager
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.Options
 import com.bumptech.glide.load.data.DataFetcher
+import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.model.ModelLoader
 import com.bumptech.glide.load.model.ModelLoaderFactory
 import com.bumptech.glide.load.model.MultiModelLoaderFactory
+import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
 import com.bumptech.glide.request.FutureTarget
+import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.signature.ObjectKey
 import com.facebook.react.modules.network.OkHttpClientProvider
 import io.github.hyodotdev.crosstive.Crosstive
@@ -137,6 +142,16 @@ internal object Pictures {
             null
         }
     }
+
+    /**
+     * `model` decoded at its own size and kept only in memory. Its memory entry is the one a
+     * full-size view makes, which serves a view of any size.
+     */
+    fun fullSize(model: Any): RequestBuilder<Drawable> = requests
+        .load(model)
+        .override(Target.SIZE_ORIGINAL)
+        .downsample(DownsampleStrategy.NONE)
+        .diskCacheStrategy(DiskCacheStrategy.NONE)
 
     /** The file Glide keeps `model`'s bytes in; waiting on it fails when there is none. */
     fun cachedFile(model: Remote): FutureTarget<File> = requests

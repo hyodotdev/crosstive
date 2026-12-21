@@ -123,8 +123,16 @@ class ScreenOrientationModule : ScreenOrientationSpec {
 
     private fun applyLock(activity: Activity) {
         val requested = lock?.requested ?: return
-        previous.getOrPut(activity) { activity.requestedOrientation }
-        if (activity.requestedOrientation != requested) activity.requestedOrientation = requested
+        val before = activity.requestedOrientation
+        if (before == requested) return
+        try {
+            activity.requestedOrientation = requested
+        } catch (_: IllegalStateException) {
+            // Android 8.0 refuses a fixed orientation to a translucent or floating activity, such as
+            // a sign-in or review sheet of another library; it keeps the orientation it had.
+            return
+        }
+        previous.getOrPut(activity) { before }
     }
 
     private fun release() {

@@ -8,18 +8,18 @@ final class ImagesModule: ImagesSpec {
     }
 
     func prefetch(sources: [String], options: PrefetchOptions) async -> Bool {
-        let urls = sources.compactMap(Pictures.url)
-        guard !urls.isEmpty else { return urls.count == sources.count }
+        let pictures = sources.compactMap { source in Pictures.url(source).map { (source, $0) } }
+        guard !pictures.isEmpty else { return pictures.count == sources.count }
         let policy = options.cachePolicy ?? .disk
         let skipped = await withTaskGroup(of: Bool.self) { group in
-            for url in urls {
-                group.addTask { await Self.load(url, options.headers, policy) }
+            for (source, url) in pictures {
+                group.addTask { await Self.load(source, url, options.headers, policy) }
             }
             var failed = 0
             for await arrived in group where !arrived { failed += 1 }
             return failed
         }
-        return skipped == 0 && urls.count == sources.count
+        return skipped == 0 && pictures.count == sources.count
     }
 
     func cachePath(source: String) async -> String? {
@@ -45,16 +45,31 @@ final class ImagesModule: ImagesSpec {
     }
 
     /// Loads one picture into the cache as `policy` says, and returns whether it arrived.
-    private static func load(_ url: URL, _ headers: [String: String]?, _ policy: CachePolicy)
-        async -> Bool
-    {
+    private static func load(
+        _ source: String, _ url: URL, _ headers: [String: String]?, _ policy: CachePolicy
+    ) async -> Bool {
         var (options, context) = Pictures.request(
             url, headers: headers, policy: policy, priority: .low)
-        // At its own size: views of any size decode their own copy from it.
-        context[.storeCacheType] =
-            (policy == .disk && Pictures.isRemote(url)
-            ? SDImageCacheType.disk : policy == .memory ? .memory : .none).rawValue
-        if policy == .disk { options.insert(.decodeFirstFrameOnly) }
+        switch policy {
+        case .disk where Pictures.isRemote(url):
+            // The bytes on disk, from which views of any size decode their own copy.
+            if let key = SDWebImageManager.shared.cacheKey(for: url),
+                SDImageCache.shared.diskImageDataExists(withKey: key)
+            {
+                return true
+            }
+            context[.storeCacheType] = SDImageCacheType.disk.rawValue
+            options.insert(.decodeFirstFrameOnly)
+        case .disk, .memory:
+            // Decoded at its own size, under the key that views of every size look up.
+            context[.storeCacheType] = SDImageCacheType.memory.rawValue
+            context[.animatedImageClass] = SDAnimatedImage.self
+            context[.imageDecodeOptions] = [SDImageCoderOption.pictureSource: source]
+            context[.imageThumbnailPixelSize] = NSValue(cgSize: Pictures.fullSize)
+        case .none:
+            context[.storeCacheType] = SDImageCacheType.none.rawValue
+            options.insert(.decodeFirstFrameOnly)
+        }
         let request = (options, context)
         return await withCheckedContinuation { continuation in
             SDWebImageManager.shared.loadImage(

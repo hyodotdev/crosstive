@@ -160,8 +160,10 @@ class DatePickerView(context: Context) :
         if (moving) return
         val setup = setup ?: return
         val now = value ?: return
-        val next = change(now)
-        value = next
+        val picked = change(now)
+        // A clock, or a calendar's day with the time it keeps, can go past a bound.
+        val next = setup.clamp(picked)
+        if (next != picked) show(next) else value = next
         val text = next.text(setup.mode)
         reported = text
         events.changed(DateChange(text))

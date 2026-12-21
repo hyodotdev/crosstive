@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.common.AdValue
 import com.google.android.libraries.ads.mobile.sdk.common.AgeRestrictedTreatment
@@ -56,8 +58,11 @@ internal object Ads {
     private var presenting = false
     private val slots = HashMap<String, FullScreenSlot>()
 
-    /** The last `load` of each unit, so a slower earlier one does not replace it. */
-    private val loads = HashMap<String, Int>()
+    /** Numbers every `load` in call order, across JavaScript reloads. Used on the main thread. */
+    private var loadCount = 0
+
+    /** Loads numbered up to this one belong to a JavaScript that stopped. */
+    private var droppedLoads = 0
 
     /** The AdMob app id the app sets in its manifest, or `null`. Nothing touches the SDK without it. */
     val appId: String? by lazy {
@@ -244,12 +249,12 @@ internal object Ads {
     // Full-screen ads
 
     suspend fun load(format: FullScreenFormat, unitId: String, request: AdRequest) {
+        val order = withContext(Dispatchers.Main) { ++loadCount }
         start()
         withContext(Dispatchers.Main) {
-            val generation = (loads[unitId] ?: 0) + 1
-            loads[unitId] = generation
-            val slot = FullScreenSlot.load(format, unitId, request)
-            if (loads[unitId] != generation) {
+            val slot = FullScreenSlot.load(format, unitId, request, order)
+            // The newest ad that loaded wins, so a newer load that fails keeps this one.
+            if (order <= droppedLoads || order < (slots[unitId]?.order ?: 0)) {
                 slot.destroy()
                 return@withContext
             }
@@ -284,7 +289,7 @@ internal object Ads {
     fun dropFullScreenAds() {
         for (slot in slots.values) slot.destroy()
         slots.clear()
-        loads.clear()
+        droppedLoads = loadCount
     }
 
     suspend fun openAdInspector() {
@@ -311,6 +316,23 @@ internal object Ads {
     }
 
     // Shared helpers
+
+    /**
+     * Runs [release] once the runtime takes [view] out of the container React mounts. React only
+     * detaches a view it scrolls off, so its ad stays until then.
+     */
+    fun releaseOnRemoval(view: View, release: () -> Unit) {
+        val container = view.parent as? ViewGroup ?: return
+        container.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+            override fun onChildViewAdded(parent: View, child: View) = Unit
+
+            override fun onChildViewRemoved(parent: View, child: View) {
+                if (child !== view) return
+                container.setOnHierarchyChangeListener(null)
+                release()
+            }
+        })
+    }
 
     /** The extras that ask for ads that are not personalized, or `null`. */
     fun extras(request: AdRequest?): Bundle? =

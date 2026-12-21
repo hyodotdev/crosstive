@@ -6,7 +6,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crosstive_ir::ModuleKind;
+use crosstive_ir::{Module, ModuleKind};
 
 use crate::native::DECLARATION_FILE;
 use crate::parse::{SourceFile, SpecError, parse_spec};
@@ -237,6 +237,35 @@ pub fn apply(root: &Path, outputs: &[Output], drift: &[Drift]) -> io::Result<()>
     Ok(())
 }
 
+/// Why the app cannot create `module` when it starts, if it asks for that.
+fn launch_error(module: &Module, declaration: &Declaration) -> Option<SpecError> {
+    if !declaration.starts_at_launch {
+        return None;
+    }
+    let (message, help) = if module.kind != ModuleKind::Platform {
+        // The app creates the Swift or Kotlin class; a Rust module has neither.
+        (
+            "`startsAtLaunch` needs a module implemented in Swift and Kotlin",
+            "Remove it, or make the module `kind = \"platform\"`.",
+        )
+    } else if module.members.is_empty() {
+        // A module that only has views has no class to create.
+        (
+            "`startsAtLaunch` needs a module with at least one member",
+            "Remove it, or add a member to the module trait.",
+        )
+    } else {
+        return None;
+    };
+    Some(SpecError {
+        file: DECLARATION_FILE.to_owned(),
+        line: 1,
+        column: 1,
+        message: message.into(),
+        help: Some(help.into()),
+    })
+}
+
 /// Generates every module under `repo_root`. With `check`, nothing is
 /// written and the report lists what would change.
 pub fn run(repo_root: &Path, check: bool) -> io::Result<Vec<ModuleReport>> {
@@ -247,16 +276,8 @@ pub fn run(repo_root: &Path, check: bool) -> io::Result<Vec<ModuleReport>> {
         match parse_spec(&read_spec(&module)?) {
             Ok(parsed) if errors.is_empty() => {
                 let declaration = Declaration::read(&module.root)?;
-                if declaration.starts_at_launch && parsed.kind != ModuleKind::Platform {
-                    // The app creates the Swift or Kotlin class; a Rust module has neither.
-                    errors.push(SpecError {
-                        file: DECLARATION_FILE.to_owned(),
-                        line: 1,
-                        column: 1,
-                        message: "`startsAtLaunch` needs a module implemented in Swift and Kotlin"
-                            .into(),
-                        help: Some("Remove it, or make the module `kind = \"platform\"`.".into()),
-                    });
+                if let Some(error) = launch_error(&parsed, &declaration) {
+                    errors.push(error);
                 } else {
                     let outputs = generate(&parsed, &declaration);
                     found = drift(&module.root, &outputs)?;
@@ -282,4 +303,52 @@ fn slashed(path: &Path) -> String {
         .map(|c| c.as_os_str().to_string_lossy())
         .collect::<Vec<_>>()
         .join("/")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn module(text: &str) -> Module {
+        let files = [SourceFile {
+            path: "modules/demo/spec/src/lib.rs".into(),
+            text: text.into(),
+        }];
+        parse_spec(&files).expect("the spec is valid")
+    }
+
+    fn launch_message(text: &str) -> Option<String> {
+        let declaration = Declaration {
+            starts_at_launch: true,
+            ..Declaration::default()
+        };
+        launch_error(&module(text), &declaration).map(|error| error.message)
+    }
+
+    const MEMBER: &str = "pub trait Demo {\n/// Gets.\nfn get(&self) -> u8;\n}\n";
+
+    #[test]
+    fn starting_at_launch_needs_a_swift_and_kotlin_class() {
+        let platform = format!("/// Demo.\n#[crosstive::module(kind = \"platform\")]\n{MEMBER}");
+        assert_eq!(launch_message(&platform), None);
+
+        let rust = format!("/// Demo.\n#[crosstive::module(kind = \"rust\")]\n{MEMBER}");
+        assert_eq!(
+            launch_message(&rust).as_deref(),
+            Some("`startsAtLaunch` needs a module implemented in Swift and Kotlin")
+        );
+
+        // Its bridges have no `launch` for the app to call.
+        let only_views = "/// Demo.\n#[crosstive::module(kind = \"platform\")]\npub trait Demo {}\n\
+             /// Badge.\n#[crosstive::view(name = \"Badge\", props = BadgeProps)]\npub trait Badge {}\n\
+             /// Badge props.\n#[crosstive::record]\npub struct BadgeProps { pub text: String }\n";
+        assert_eq!(
+            launch_message(only_views).as_deref(),
+            Some("`startsAtLaunch` needs a module with at least one member")
+        );
+        assert_eq!(
+            launch_error(&module(only_views), &Declaration::default()),
+            None
+        );
+    }
 }

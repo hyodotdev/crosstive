@@ -24,7 +24,7 @@ sealed class StoreReviewError : Exception() {
     class Busy : StoreReviewError()
     /**
      * The device has no store that can do it: no Google Play, or
-     * `app_store_id` is missing on iOS.
+     * `app_store_id` is missing or not a number on iOS.
      */
     class Unavailable : StoreReviewError()
     /** The store reported a failure. */

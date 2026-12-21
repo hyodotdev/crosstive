@@ -28,6 +28,18 @@
       "steps": [{ "call": "signOut" }]
     },
     {
+      "name": "signIn needs the client ID",
+      "platforms": ["android", "ios"],
+      "needs": ["google-client-id-missing"],
+      "steps": [
+        {
+          "call": "signIn",
+          "args": [{}],
+          "throws": { "code": "not-configured" }
+        }
+      ]
+    },
+    {
       "name": "signIn and signOut are unavailable elsewhere",
       "platforms": ["web", "tvos"],
       "steps": [

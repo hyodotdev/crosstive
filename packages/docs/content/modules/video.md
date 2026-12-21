@@ -341,7 +341,7 @@ can stop a sound from `@crosstive/audio` that is still playing.
 | MP4, MOV (H.264, HEVC)   | Yes           | Yes; HEVC on most devices | MP4 H.264 everywhere; HEVC in Safari and some others |
 | WebM (VP8, VP9, AV1)     | No            | Yes                       | Chrome, Firefox, Edge; recent Safari only            |
 | HLS (`.m3u8`)            | Yes           | Yes                       | Safari; other browsers with hls.js                   |
-| DASH (`.mpd`)            | No            | Yes                       | No                                                   |
+| DASH (`.mpd`)            | No            | Yes                       | Where the browser plays it                           |
 | MKV                      | No            | Yes                       | No                                                   |
 | DRM (FairPlay, Widevine) | No            | No                        | No                                                   |
 

@@ -228,10 +228,19 @@
 			buildActionMask = 2147483647;
 			files = (
 			);
+			inputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-CrosstiveExample/crosstive-link-inputs.xcfilelist",
+			);
+			inputPaths = (
+				"$(SRCROOT)/../node_modules/crosstive/bin/link-packages-once.js",
+			);
 			name = "[CP-User] Link each Swift package once";
+			outputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-CrosstiveExample/crosstive-link-outputs.xcfilelist",
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\n. \"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\n\"$NODE_BINARY\" \"$SRCROOT/../node_modules/crosstive/bin/link-packages-once.js\" \"$PODS_CONFIGURATION_BUILD_DIR\"\n";
+			shellScript = "set -e\n. \"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\n\"$NODE_BINARY\" \"$SRCROOT/../node_modules/crosstive/bin/link-packages-once.js\" \"$PODS_CONFIGURATION_BUILD_DIR\" \"$SCRIPT_INPUT_FILE_LIST_0\"\n";
 		};
 		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;

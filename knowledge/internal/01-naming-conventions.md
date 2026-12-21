@@ -84,6 +84,10 @@ Keyword collisions (`type`, `default`, `class`, ...) are escaped by each
 language plugin. Do not rename a spec member to dodge another language's
 keyword.
 
+Four member names are taken by functions every generated bridge has, and the
+parser refuses them: `free`, `launch`, `javascript_stopped`, and
+`java_script_stopped`.
+
 ## Modules, Packages, and Crates
 
 | Thing                   | Rule                                        | Example                       |

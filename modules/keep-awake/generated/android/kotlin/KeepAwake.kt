@@ -40,7 +40,7 @@ interface KeepAwakeSpec {
     @Throws(KeepAwakeError::class)
     suspend fun deactivate(tag: String)
 
-    /** The tags that are active. */
+    /** The tags that are active, in the order they were activated. */
     suspend fun activeTags(): List<String>
 
     /**

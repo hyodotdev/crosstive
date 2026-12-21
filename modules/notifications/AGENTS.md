@@ -24,6 +24,13 @@ This file holds what is specific to Notifications.
   SharedPreferences `crosstive.notifications`; `NotificationReceiver` posts
   them when the alarm fires and sets the alarms again after a reboot or an app
   update. `Notifier` is shared by the module and the receiver.
+- **An alarm posts within the receiver's time.** `goAsync` gives about 10
+  seconds, so an alarm waits at most 5 seconds in all for an `https`
+  picture (the connection is closed then) and posts without it after that;
+  `show` waits 15. The record is removed only after `notify`, so
+  `scheduled()` lists it until it shows, and a process that ends first
+  leaves it for the restore at the next boot. A restore posts every due
+  notification at once, for the same deadline.
 - **Android `permission` on 13 and later** cannot tell "not asked" from "said
   no", so the module remembers that it asked.
 - **The badge on Android** is a number the module stores and passes to the

@@ -300,17 +300,31 @@ where a tool that uploads the build's symbols reads the ID.
 Two installed modules may name the same Swift package, as the Firebase
 modules do. Xcode puts a package into the library of every pod that uses it,
 which would give the app duplicate symbols, so the app's `Podfile` runs
-`bin/link-packages-once.js` of the `crosstive` package before the app links:
-of the object files two pod libraries both hold, only the first library keeps
-its copy. The script also lists the package's binary frameworks, which no
-pod's library can hold, in a file of linker arguments the app's link reads.
-Modules that share a package name the same version of it.
+`bin/link-packages-once.js` of the `crosstive` package before the app links.
+`post_install` lists the libraries of the pods that use a package; the script
+writes a copy of each into `crosstive-linked-libraries/` of the build
+directory, and the app links the copies. Of the object files two libraries
+both hold, only the first library by name keeps its copy. The pods' own
+libraries are only read, so a build after a module was removed starts from
+what Xcode built. The script also lists the package's binary frameworks,
+which no pod's library can hold, in a file of linker arguments the app's link
+reads. It takes them from the build directory, so the framework of a removed
+package is linked until the directory is cleaned. Modules that share a
+package name the same version of it.
 
 A scheme may also hold an Xcode build setting, such as
 `nidlogin.$(PRODUCT_BUNDLE_IDENTIFIER)`, which Xcode fills in.
 
 A key that `${Key}` names is also one the module requires with
 `#[crosstive::requires]`, so the app sets it once.
+
+A build checks each declaration before it writes anything and fails with
+`MODULE_INVALID` on one that breaks a rule: a repository that is not plain
+`https://` text, an `ios.infoPlist` value with a `null`, a key the app
+template fixes (such as `RCTNewArchEnabled`), or two modules that set one key
+to different values. An entry with the key of another template entry
+replaces it, as the app's own would. A `${Key}` the app has not set as text
+fails with `IOS_INFO_PLIST_KEY_MISSING`.
 
 ### Starting With The App
 
@@ -320,7 +334,8 @@ before that, such as a crash reporter, sets `"startsAtLaunch": true` in
 main thread when it starts: on iOS in `didFinishLaunching`, before the app's
 own hooks and before React starts, and on Android while the process starts,
 before `Application.onCreate`. Only a module implemented in Swift and Kotlin
-can set it; `bun run generate` refuses it on a Rust module. Keep `init` short:
+that has at least one member can set it; `bun run generate` refuses it on a
+Rust module and on a module that only has views. Keep `init` short:
 the app waits for it.
 
 The generated bridge of every such module has `cts_<name>_launch()` in Swift
@@ -347,7 +362,8 @@ receives them and a module subscribes
   `supportedInterfaceOrientations(for:)`. One module owns the limit.
 - **Android:** `Crosstive.onIntent`, for the intent each activity starts with
   and every later one. It keeps the newest eight and gives them to every
-  listener that comes later. Services and receivers go in the module's
+  listener that comes later. A listener runs on the main thread, also one
+  that subscribed from another thread. Services and receivers go in the module's
   `android/AndroidManifest.xml`.
 
 A subscriber receives each tap or intent once, and also ones that another

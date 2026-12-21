@@ -64,7 +64,7 @@ public protocol ScreenCaptureSpec: AnyObject {
     /// Ends `prevent` for `tag`. Does nothing when it was not prevented.
     func allow(tag: String) async
 
-    /// The tags that prevent capture now.
+    /// The tags that prevent capture now, in the order they were prevented.
     func preventedTags() async -> [String]
 
     /// Whether the screen is being recorded or mirrored now. Android

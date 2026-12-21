@@ -26,7 +26,10 @@ data class AdSettings(
     val underAgeOfConsent: Boolean?,
     /** Whether the sound of every ad is off. `false` unless set. */
     val muted: Boolean?,
-    /** Loudness of every ad from `0` to `1`. `1` unless set. */
+    /**
+     * Loudness of every ad from `0` to `1`. `1` unless set. `configure`
+     * rejects another value with `failed`.
+     */
     val volume: Double?,
 )
 
@@ -464,8 +467,7 @@ internal data class NativeAdPaidEvent(
 )
 
 /**
- * Shows ads from Google AdMob and Ad Manager, and asks for the consent
- * they need. Implemented in Swift and Kotlin with the Google Mobile Ads
+ * Shows ads from Google AdMob, and asks for the consent they need. Implemented in Swift and Kotlin with the Google Mobile Ads
  * SDK and the User Messaging Platform.
  *
  * Implement this interface in a class named `GoogleMobileAdsModule` with a constructor

@@ -805,15 +805,16 @@ fn expand(value: &mut Value, env: &impl Fn(&str) -> Option<String>) -> Result<()
 }
 
 /// Letters, digits, and `_`, not starting with a digit.
-fn is_identifier(name: &str) -> bool {
+pub fn is_identifier(name: &str) -> bool {
     name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-const PLAIN_TEXT: &str = "must be text on one line without quotes, `\\`, `$`, `<`, `>`, or `&`.";
+pub const PLAIN_TEXT: &str =
+    "must be text on one line without quotes, `\\`, `$`, `<`, `>`, or `&`.";
 
 /// Text that Ruby, Groovy, and an Android resource all read as it is written.
-fn is_plain_text(text: &str) -> bool {
+pub fn is_plain_text(text: &str) -> bool {
     !text.is_empty()
         && !text.starts_with(['@', '?'])
         && !text
@@ -842,7 +843,7 @@ pub fn is_relative_path(path: &str) -> bool {
 }
 
 /// RFC 3986 scheme, lowercase as both platforms compare it.
-fn is_url_scheme(scheme: &str) -> bool {
+pub fn is_url_scheme(scheme: &str) -> bool {
     scheme.starts_with(|c: char| c.is_ascii_lowercase())
         && scheme
             .chars()
@@ -863,7 +864,7 @@ fn is_java_name(name: &str, hyphens: bool) -> bool {
 
 /// A key of `Info.plist` or an entitlements file, such as
 /// `com.apple.developer.associated-domains`, or the name of a `<meta-data>`.
-fn is_plist_key(key: &str) -> bool {
+pub fn is_plist_key(key: &str) -> bool {
     !key.is_empty()
         && key
             .chars()
@@ -871,7 +872,7 @@ fn is_plist_key(key: &str) -> bool {
 }
 
 /// Why `value` has no property-list form, if it has none.
-fn plist_problem(value: &Value) -> Option<String> {
+pub fn plist_problem(value: &Value) -> Option<String> {
     match value {
         Value::Null => Some("must not be `null`.".into()),
         Value::String(text) if text.trim().is_empty() => Some("must not be empty.".into()),

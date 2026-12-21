@@ -22,6 +22,11 @@ This file holds what is specific to DatePicker.
   calendar's header takes the device's language until it hears of a
   configuration change, so the module dispatches the localized one to it.
   `accentColor` needs a theme resource Android cannot build at run time.
+- **Android bounds.** A `DatePicker` limits itself to 1900 to 2100 unless
+  told otherwise, so both bounds are always set: the given ones, or
+  0001-01-01 and 9999-12-31, every day a value can name. The view clamps what
+  the user chose (a clock, or a day with the time it keeps, can pass a bound)
+  and shows the clamped value.
 - **The view is controlled.** After reporting `changed` it waits 250 ms for
   props with the reported `value`; props with another value in that time may
   predate the report, so they wait too. Without that answer it shows the
@@ -29,6 +34,11 @@ This file holds what is specific to DatePicker.
   the picker (a scroll view tracking or decelerating on iOS, a touch on
   Android) it waits another 250 ms. Only props other than `value`, `enabled`,
   `accentColor`, and `appearance` rebuild the picker.
+- **iOS `pick` settles however the sheet goes**: the buttons, a swipe, a tap
+  outside, or the app dismissing a controller under it (a `Modal` closed from
+  code), which UIKit does without making the sheet `isBeingDismissed`; the
+  sheet then reads `presentingViewController` after `viewDidDisappear`. A
+  presentation UIKit refuses is `busy`.
 - **The web** throws `not-allowed` when the page has no user activation, and
   for a `NotAllowedError` from `showPicker`.
 - **Verify:** type-check Swift for iOS 15.1 and 27.0, compile Kotlin against

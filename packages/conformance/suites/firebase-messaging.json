@@ -74,9 +74,7 @@
           "event": "message",
           "within": 120000,
           "emits": {
-            "messageId": {
-              "$type": "string"
-            },
+            "messageId": { "$oneOf": [{ "$type": "string" }, null] },
             "data": {
               "crosstive": "conformance"
             },

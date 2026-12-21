@@ -38,6 +38,7 @@
     {
       "name": "a portrait lock turns the screen upright and holds until unlock",
       "platforms": ["android", "ios"],
+      "needs": ["orientation-lock"],
       "steps": [
         {
           "call": "supports",

@@ -39,7 +39,7 @@ export interface KeepAwakeModule {
    */
   deactivate(tag: string): Promise<void>;
 
-  /** The tags that are active. */
+  /** The tags that are active, in the order they were activated. */
   activeTags(): Promise<string[]>;
 }
 

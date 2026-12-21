@@ -183,11 +183,21 @@ const AUTHORIZE = "https://auth.example.com/oauth2/authorize";
 const REDIRECT =
   Platform.OS === "web" ? "https://app.example.com/auth" : "myapp://auth";
 
-const base64Url = (bytes: ArrayBuffer) =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+const DIGITS =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+/** Base64 for URLs, without padding. */
+function base64Url(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const three =
+      (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    const four = [18, 12, 6, 0].map((shift) => DIGITS[(three >> shift) & 63]);
+    text += four.slice(0, bytes.length - i + 1).join("");
+  }
+  return text;
+}
 
 function queryOf(url: string): Record<string, string> {
   const query = url.split("#")[0].split("?")[1] ?? "";

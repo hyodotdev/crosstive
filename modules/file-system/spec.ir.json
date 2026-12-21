@@ -8,7 +8,7 @@
     "tvos",
     "web"
   ],
-  "docs": "Reads and writes files of the app. Implemented once in Rust. A location\nis a `file://` URI, such as the ones other modules return, or a path. On\nthe web the files live in the page's memory and are gone after a reload.",
+  "docs": "Reads and writes files of the app. Implemented once in Rust. A location\nis a `file://` URI, such as the ones other modules return, or a path. On\nthe web the browser stores the files of the document directory, and the\ncache directory lasts as long as the page.",
   "members": [
     {
       "name": "document_directory",

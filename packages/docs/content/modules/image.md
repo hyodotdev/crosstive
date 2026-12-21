@@ -71,7 +71,7 @@ and the file or resource the release build holds.
 import { Image as NativeImage } from "react-native";
 import { Image } from "@crosstive/image";
 
-const logo = NativeImage.resolveAssetSource(require("./logo.png")).uri;
+const logo = NativeImage.resolveAssetSource(require("./logo.png"))?.uri;
 
 export function Logo() {
   return (

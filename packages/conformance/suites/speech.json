@@ -106,7 +106,7 @@
       ]
     },
     {
-      "name": "a text starts, reports its words, and finishes",
+      "name": "a text starts and finishes",
       "needs": ["speech-engine"],
       "steps": [
         { "call": "stop" },
@@ -129,6 +129,31 @@
             }
           }
         },
+        { "call": "speaking", "returns": true },
+        {
+          "event": "finished",
+          "within": 30000,
+          "emits": {
+            "id": {
+              "$type": "string"
+            }
+          }
+        },
+        { "call": "speaking", "returns": false }
+      ]
+    },
+    {
+      "name": "wordReached reports a word of the text being read",
+      "needs": ["speech-engine", "speech-words"],
+      "steps": [
+        { "call": "stop" },
+        {
+          "call": "speak",
+          "args": [
+            "Crosstive reads this sentence aloud to check the speech engine, word by word.",
+            {}
+          ]
+        },
         {
           "event": "wordReached",
           "within": 10000,
@@ -144,17 +169,7 @@
             }
           }
         },
-        { "call": "speaking", "returns": true },
-        {
-          "event": "finished",
-          "within": 30000,
-          "emits": {
-            "id": {
-              "$type": "string"
-            }
-          }
-        },
-        { "call": "speaking", "returns": false }
+        { "call": "stop" }
       ]
     },
     {

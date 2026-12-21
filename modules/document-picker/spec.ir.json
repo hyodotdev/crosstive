@@ -96,7 +96,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether each file is copied into the app's cache, so `uri` is a\n`file://` URI that stays readable. `true` unless set. Without the\ncopy the URI is the system's own and may stop working when the app\nrestarts."
+          "docs": "Whether each file is copied into the app's cache, so `uri` is a\n`file://` URI that stays readable. `true` unless set. Without the\ncopy the URI is the system's own and may stop working when the app\nrestarts. The next `pick` that returns files removes the copy."
         }
       ]
     },

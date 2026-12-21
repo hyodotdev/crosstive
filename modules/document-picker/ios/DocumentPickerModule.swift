@@ -88,9 +88,13 @@ private enum Picker {
     static func pick(types: [UTType], multiple: Bool, copy: Bool) async throws(DocumentPickerError)
         -> [PickedDocument]
     {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: copy)
-        picker.allowsMultipleSelection = multiple
-        return try await Browser.show(picker, cancelled: []) { urls in
+        let open = {
+            let picker = UIDocumentPickerViewController(
+                forOpeningContentTypes: types, asCopy: copy)
+            picker.allowsMultipleSelection = multiple
+            return picker
+        }
+        return try await Browser.show(open, cancelled: []) { urls in
             keep(multiple ? urls : Array(urls.prefix(1)), copied: copy)
         }
     }
@@ -154,8 +158,8 @@ private enum Picker {
                 try? FileManager.default.removeItem(at: exported.deletingLastPathComponent())
             }
         }
-        let picker = UIDocumentPickerViewController(forExporting: [exported], asCopy: true)
-        return try await Browser.show(picker, cancelled: false) { _ in .success(true) }
+        let export = { UIDocumentPickerViewController(forExporting: [exported], asCopy: true) }
+        return try await Browser.show(export, cancelled: false) { _ in .success(true) }
     }
 
     /// The file under the name to offer, linked or copied into its own folder when that differs.
@@ -199,30 +203,37 @@ private enum Picker {
 private final class Browser: NSObject, UIDocumentPickerDelegate,
     UIAdaptivePresentationControllerDelegate
 {
-    /// The browser on screen. Holding it keeps the picker's delegate alive.
-    private static var current: Browser?
-    private var done: (([URL]) -> Void)?
+    /// The browser on screen. The picker owns it, so it goes when the picker does.
+    private static weak var current: Browser?
+    private let answer: Answer
+
+    private init(_ answer: Answer) {
+        self.answer = answer
+    }
 
     /// Runs `accept` on the chosen URLs before the delegate returns, while they still exist.
+    /// `make` builds the picker inside, so nothing here keeps it after UIKit lets it go.
     static func show<T: Sendable>(
-        _ picker: UIDocumentPickerViewController, cancelled: T,
+        _ make: () -> UIDocumentPickerViewController, cancelled: T,
         accept: @escaping ([URL]) -> Result<T, DocumentPickerError>
     ) async throws(DocumentPickerError) -> T {
         guard current == nil, let host = presenter() else { throw .busy }
-        let browser = Browser()
-        current = browser
-        defer { current = nil }
-        picker.delegate = browser
-        picker.presentationController?.delegate = browser
         let result: Result<T, DocumentPickerError> = await withCheckedContinuation { continuation in
-            browser.done = { urls in
+            let answer = Answer { urls in
+                guard let urls else { return continuation.resume(returning: .failure(.busy)) }
                 continuation.resume(returning: urls.isEmpty ? .success(cancelled) : accept(urls))
             }
+            let picker = make()
+            let browser = Browser(answer)
+            picker.delegate = browser
+            picker.presentationController?.delegate = browser
+            objc_setAssociatedObject(picker, &owned, browser, .OBJC_ASSOCIATION_RETAIN)
+            current = browser
             host.present(picker, animated: true)
             // UIKit refuses to present over a controller that is presenting, and calls nothing.
             if host.presentedViewController !== picker {
-                browser.done = nil
-                continuation.resume(returning: .failure(.busy))
+                current = nil
+                answer.give(nil)
             }
         }
         switch result {
@@ -241,8 +252,8 @@ private final class Browser: NSObject, UIDocumentPickerDelegate,
     func presentationControllerDidDismiss(_: UIPresentationController) { finish([]) }
 
     private func finish(_ urls: [URL]) {
-        done?(urls)
-        done = nil
+        if Self.current === self { Self.current = nil }
+        answer.give(urls)
     }
 
     /// The controller on top of what the foreground scene shows.
@@ -255,3 +266,24 @@ private final class Browser: NSObject, UIDocumentPickerDelegate,
         return controller
     }
 }
+
+/// The user's answer, given once: the URLs (none for a cancel), or `nil` when UIKit refused to
+/// present. Dismissing a controller under the picker takes the picker away with no delegate call,
+/// so a picker released without an answer counts as a cancel.
+private final class Answer {
+    private var reply: (([URL]?) -> Void)?
+
+    init(_ reply: @escaping ([URL]?) -> Void) {
+        self.reply = reply
+    }
+
+    func give(_ urls: [URL]?) {
+        reply?(urls)
+        reply = nil
+    }
+
+    deinit { reply?([]) }
+}
+
+/// A picker holds its delegate weakly, so it also owns it under this key.
+@MainActor private var owned: UInt8 = 0

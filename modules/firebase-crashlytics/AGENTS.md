@@ -35,9 +35,11 @@ This file holds what is specific to FirebaseCrashlytics.
   because a release bundle is one line and a source map needs it. Android
   frames use the class `JavaScript`; `consumer-rules.pro` keeps the name of
   `JavaScriptError`, which names the issue.
-- **Unsent reports.** Android answers `checkForUnsentReports` only the first
-  time in a run, and neither SDK resets its answer after `send` or `delete`,
-  so the module keeps the task and answers `false` once the app handled them.
+- **Unsent reports.** Both SDKs answer `checkForUnsentReports` only the first
+  time in a run (iOS answers "none" after that), and neither resets its answer
+  after `send` or `delete`, so on both platforms the module keeps the first
+  answer for every later and concurrent call, and answers `false` once the app
+  sent or deleted the reports.
 - **Android dependency:** `firebase-crashlytics` 21.1.1 is built with Kotlin
   2.1.21 and uses `firebase-common` 23.0.0, as `firebase-messaging` 26.0.3
   does.

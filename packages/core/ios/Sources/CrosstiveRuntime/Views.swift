@@ -28,8 +28,16 @@ public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
     }
 }
 
-#if canImport(UIKit)
+#if canImport(AppKit) && !canImport(UIKit)
+    import AppKit
+
+    /// `swift test` builds for the Mac, where a view is AppKit's.
+    public typealias UIView = NSView
+#elseif canImport(UIKit)
     import UIKit
+#endif
+
+#if canImport(UIKit) || canImport(AppKit)
 
     /// What a container asks of the host of its views, whatever their type.
     public protocol ViewAttaching: Sendable {
@@ -68,8 +76,15 @@ public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
 
         public func attach(_ id: Int32, _ container: UIView) {
             MainActor.assumeIsolated {
-                entries[id, default: Entry()].container = container
-                entries[id]?.containerId = ObjectIdentifier(container)
+                var entry = entries[id] ?? Entry()
+                // A reload can leave the view in the container of the screen before it.
+                if let view = entry.view, view.superview !== container {
+                    view.removeFromSuperview()
+                    entry.view = nil
+                }
+                entry.container = container
+                entry.containerId = ObjectIdentifier(container)
+                entries[id] = entry
                 appear(id)
             }
         }
@@ -100,14 +115,7 @@ public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
 
         /// The component of the view `id` is gone.
         public func drop(_ id: Int32) {
-            onMain {
-                guard var entry = self.entries[id] else { return }
-                entry.view?.removeFromSuperview()
-                entry.view = nil
-                entry.props = nil
-                entry.pending = []
-                self.entries[id] = entry.containerId == nil ? nil : entry
-            }
+            onMain { self.forget(id) }
         }
 
         /// Runs `run` on the view `id`, once it exists.
@@ -121,14 +129,25 @@ public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
             }
         }
 
-        /// Forgets every view: the JavaScript that chose their ids is gone.
+        /// The JavaScript that chose the ids is gone, so every component is. A
+        /// container stays: the next JavaScript may have mounted it already.
         public func reset() {
             onMain {
-                for entry in self.entries.values {
-                    entry.view?.removeFromSuperview()
+                for id in Array(self.entries.keys) {
+                    self.forget(id)
                 }
-                self.entries = [:]
             }
+        }
+
+        /// Removes the view `id` and its props. Its container stays until it detaches.
+        @MainActor
+        private func forget(_ id: Int32) {
+            guard var entry = entries[id] else { return }
+            entry.view?.removeFromSuperview()
+            entry.view = nil
+            entry.props = nil
+            entry.pending = []
+            entries[id] = entry.containerId == nil ? nil : entry
         }
 
         /// Creates the view `id` once it has a container and props.
@@ -139,7 +158,11 @@ public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
             else { return }
             let view = make(id)
             view.frame = container.bounds
-            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            #if canImport(UIKit)
+                view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            #else
+                view.autoresizingMask = [.width, .height]
+            #endif
             container.addSubview(view)
             entries[id]?.view = view
             entries[id]?.pending = []

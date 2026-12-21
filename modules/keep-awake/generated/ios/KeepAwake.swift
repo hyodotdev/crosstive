@@ -46,7 +46,7 @@ public protocol KeepAwakeSpec: AnyObject {
     /// is not active.
     func deactivate(tag: String) async throws(KeepAwakeError)
 
-    /// The tags that are active.
+    /// The tags that are active, in the order they were activated.
     func activeTags() async -> [String]
 
     /// Runs when the JavaScript that used the module is gone, such as on a

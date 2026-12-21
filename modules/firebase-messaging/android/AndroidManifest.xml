@@ -4,6 +4,10 @@
         <meta-data
             android:name="firebase_messaging_installation_id_enabled"
             android:value="true" />
+        <!-- Registration starts at register(), not by itself at the first start. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
         <!-- Firebase hands the installation ID and messages to the app here. -->
         <service
             android:name="io.github.hyodotdev.crosstive.firebasemessaging.MessagingService"

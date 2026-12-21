@@ -165,6 +165,23 @@ private enum ShareSheet {
         case refused
     }
 
+    /// How the sheet closed, given once. Dismissing a controller under the sheet takes it away
+    /// without calling its handler, so a sheet released unanswered counts as dismissed.
+    private final class Answer {
+        private var continuation: CheckedContinuation<Closed, Never>?
+
+        init(_ continuation: CheckedContinuation<Closed, Never>) {
+            self.continuation = continuation
+        }
+
+        func give(_ closed: Closed) {
+            continuation?.resume(returning: closed)
+            continuation = nil
+        }
+
+        deinit { continuation?.resume(returning: .finished(target: nil, completed: false)) }
+    }
+
     static func show(_ shared: Shared, anchor: ShareAnchor?) async throws(SharingError)
         -> ShareResult
     {
@@ -173,32 +190,34 @@ private enum ShareSheet {
         }
         isOpen = true
         defer { isOpen = false }
-        let sheet = UIActivityViewController(
-            activityItems: shared.items, applicationActivities: nil)
-        if let popover = sheet.popoverPresentationController {
-            // The anchor is in window points; with none, the popover sits mid-window with no arrow.
-            let rect =
-                anchor.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
-                ?? CGRect(x: window.bounds.midX, y: window.bounds.midY, width: 0, height: 0)
-            popover.sourceView = host.view
-            popover.sourceRect = host.view.convert(rect, from: window)
-            if anchor == nil { popover.permittedArrowDirections = [] }
-        }
+        let items = shared.items
         let closed: Closed = await withCheckedContinuation { continuation in
+            // Made here, so only UIKit keeps the sheet, and its handler owns the answer: a sheet
+            // released without calling the handler still settles.
+            let answer = Answer(continuation)
+            let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            if let popover = sheet.popoverPresentationController {
+                // The anchor is in window points; with none, the popover sits mid-window with no arrow.
+                let rect =
+                    anchor.map { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height) }
+                    ?? CGRect(x: window.bounds.midX, y: window.bounds.midY, width: 0, height: 0)
+                popover.sourceView = host.view
+                popover.sourceRect = host.view.convert(rect, from: window)
+                if anchor == nil { popover.permittedArrowDirections = [] }
+            }
             sheet.completionWithItemsHandler = { [weak sheet] type, completed, _, error in
-                sheet?.completionWithItemsHandler = nil
                 if let error {
-                    continuation.resume(returning: .failed(error.localizedDescription))
+                    answer.give(.failed(error.localizedDescription))
                 } else {
-                    continuation.resume(
-                        returning: .finished(target: type?.rawValue, completed: completed))
+                    answer.give(.finished(target: type?.rawValue, completed: completed))
                 }
+                sheet?.completionWithItemsHandler = nil
             }
             host.present(sheet, animated: true)
             // UIKit refuses to present over a controller that is presenting, and calls nothing.
             if host.presentedViewController !== sheet {
+                answer.give(.refused)
                 sheet.completionWithItemsHandler = nil
-                continuation.resume(returning: .refused)
             }
         }
         switch closed {

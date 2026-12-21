@@ -1224,6 +1224,220 @@ fn build_adds_what_a_module_sdk_needs() {
     assert!(!finding_ids(&data).contains(&"modules/android-value-missing"));
 }
 
+/// The code and message of the error an iOS build of `app` stops on.
+fn build_error(app: &Path) -> (String, String) {
+    let run = build(app, "ios", &["--json"]);
+    assert_eq!(run.code, 1, "{}", run.stdout);
+    let message = run.envelope()["error"]["message"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    (run.error_code(), message)
+}
+
+#[test]
+fn build_refuses_a_module_declaration_that_breaks_its_rules() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    let before = temp.read("my-app/android/build.gradle");
+    let declare = |needs: &str| {
+        temp.write(
+            "my-app/node_modules/@crosstive/host/crosstive-module.json",
+            &format!(r#"{{ "status": "implemented", {needs} }}"#),
+        );
+    };
+    for (needs, named) in [
+        // Text that would end the Groovy string, or run code in it.
+        (
+            r#""android": { "mavenRepositories": ["https://a.example/\"); evil(\""] }"#,
+            "`android.mavenRepositories`",
+        ),
+        (
+            r#""android": { "mavenRepositories": ["https://a.example/${System.exit(1)}"] }"#,
+            "`android.mavenRepositories`",
+        ),
+        (
+            r#""android": { "mavenRepositories": ["http://a.example/maven"] }"#,
+            "`android.mavenRepositories`",
+        ),
+        (
+            r#""ios": { "infoPlist": { "Flag": null } }"#,
+            "`ios.infoPlist.Flag` in crosstive-module.json must not be `null`",
+        ),
+        (
+            r#""ios": { "infoPlist": { "Flags": { "inner": [true, null] } } }"#,
+            "`ios.infoPlist.Flags` in crosstive-module.json must not be `null`",
+        ),
+        (
+            r#""ios": { "infoPlist": { "a key": true } }"#,
+            "`ios.infoPlist` key `a key`",
+        ),
+        (r#""ios": { "urlSchemes": ["sdk${Key"] }"#, "`sdk${Key`"),
+        (r#""ios": { "urlSchemes": ["sdk app"] }"#, "`sdk app`"),
+    ] {
+        declare(needs);
+        for platform in ["ios", "android"] {
+            let run = build(&app, platform, &["--json"]);
+            assert_eq!(run.code, 1, "{needs}: {}", run.stdout);
+            assert_eq!(run.error_code(), "MODULE_INVALID", "{needs}");
+            let envelope = run.envelope();
+            let message = envelope["error"]["message"].as_str().unwrap();
+            assert!(message.contains(named), "{needs}: {message}");
+        }
+    }
+    assert_eq!(temp.read("my-app/android/build.gradle"), before);
+
+    // A build setting and a key of Info.plist may stand in a scheme.
+    declare(r#""ios": { "urlSchemes": ["sdk.$(PRODUCT_BUNDLE_IDENTIFIER)", "sdk${Sdk-Key.1}"] }"#);
+    let (code, message) = build_error(&app);
+    assert_eq!(code, "IOS_INFO_PLIST_KEY_MISSING");
+    assert!(
+        message.contains("Set `Sdk-Key.1` under `ios.infoPlist`")
+            && message.contains("@crosstive/host")
+            && message.contains("`sdk${Sdk-Key.1}`"),
+        "{message}"
+    );
+}
+
+#[test]
+fn build_checks_what_modules_add_to_info_plist() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    install_module(&app, "swatch", "0.0.0");
+    let declare = |module: &str, ios: &str| {
+        temp.write(
+            &format!("my-app/node_modules/@crosstive/{module}/crosstive-module.json"),
+            &format!(r#"{{ "status": "implemented", "ios": {ios} }}"#),
+        );
+    };
+    let configure = |info_plist: &str| {
+        temp.write(
+            "my-app/crosstive.json",
+            &format!(
+                r#"{{ "name": "MyApp", "ios": {{ "infoPlist": {{ "NSCameraUsageDescription": "Scans."{info_plist} }} }} }}"#
+            ),
+        );
+    };
+    configure("");
+
+    // A module replaces a template entry as the app would, and not a fixed one.
+    declare(
+        "host",
+        r#"{ "infoPlist": { "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true }, "Sdk": 1 } }"#,
+    );
+    let run = build(&app, "ios", &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    let plist = temp.read("my-app/ios/MyApp/Info.plist");
+    assert_eq!(
+        plist.matches("<key>NSAppTransportSecurity</key>").count(),
+        1
+    );
+    assert!(!plist.contains("NSAllowsLocalNetworking"), "{plist}");
+    assert!(plist.contains("<key>Sdk</key>\n\t<integer>1</integer>"));
+    assert_eq!(build(&app, "ios", &["--check", "--json"]).code, 0);
+    for key in [
+        "RCTNewArchEnabled",
+        "CFBundleIdentifier",
+        "UISupportedInterfaceOrientations",
+    ] {
+        declare(
+            "host",
+            &format!(r#"{{ "infoPlist": {{ "{key}": false }} }}"#),
+        );
+        let (code, message) = build_error(&app);
+        assert_eq!(code, "MODULE_INVALID", "{key}");
+        assert!(
+            message.starts_with(&format!("@crosstive/host sets `{key}` in Info.plist")),
+            "{message}"
+        );
+    }
+
+    configure(r#", "RCTNewArchEnabled": false"#);
+    let (code, message) = build_error(&app);
+    assert_eq!(code, "CONFIG_INVALID");
+    assert!(message.contains("`ios.infoPlist.RCTNewArchEnabled` is set by the app template"));
+    configure("");
+
+    // Two modules that disagree are both named; the app can change neither.
+    declare("host", r#"{ "infoPlist": { "Sdk": 1, "Same": true } }"#);
+    declare("swatch", r#"{ "infoPlist": { "Sdk": 2, "Same": true } }"#);
+    let (code, message) = build_error(&app);
+    assert_eq!(code, "MODULE_INVALID");
+    assert!(
+        message.contains("@crosstive/host sets `Sdk` in Info.plist to `1`")
+            && message.contains("@crosstive/swatch sets it to `2`")
+            && !message.contains("crosstive.json"),
+        "{message}"
+    );
+    declare("swatch", r#"{ "infoPlist": { "Sdk": 1, "Same": true } }"#);
+    configure(r#", "Sdk": 3"#);
+    let (code, message) = build_error(&app);
+    assert_eq!(code, "CONFIG_INVALID");
+    assert!(
+        message.contains("is set by @crosstive/host to `1`; remove it from crosstive.json"),
+        "{message}"
+    );
+
+    // Schemes a module looks for are never dropped.
+    declare("host", r#"{ "queriedSchemes": ["sdk-app"] }"#);
+    declare("swatch", "{}");
+    configure(r#", "LSApplicationQueriesSchemes": "other""#);
+    let (code, message) = build_error(&app);
+    assert_eq!(code, "CONFIG_INVALID");
+    assert!(
+        message.contains("`ios.infoPlist.LSApplicationQueriesSchemes` must be a list")
+            && message.contains("@crosstive/host adds `sdk-app`"),
+        "{message}"
+    );
+    configure("");
+    declare(
+        "swatch",
+        r#"{ "infoPlist": { "LSApplicationQueriesSchemes": true } }"#,
+    );
+    let (code, message) = build_error(&app);
+    assert_eq!(code, "MODULE_INVALID");
+    assert!(
+        message.contains("@crosstive/swatch sets `LSApplicationQueriesSchemes`")
+            && message.contains("@crosstive/host adds `sdk-app`"),
+        "{message}"
+    );
+
+    // A scheme is written only with every `${Key}` filled in, and as a scheme.
+    declare("swatch", "{}");
+    declare("host", r#"{ "urlSchemes": ["sdk${SdkKey}"] }"#);
+    for (info_plist, code, named) in [
+        ("", "IOS_INFO_PLIST_KEY_MISSING", "Set `SdkKey` under"),
+        (
+            r#", "SdkKey": 7"#,
+            "IOS_INFO_PLIST_KEY_MISSING",
+            "Set `SdkKey` under",
+        ),
+        (
+            r#", "SdkKey": "a b""#,
+            "CONFIG_INVALID",
+            "`sdka b` from `sdk${SdkKey}` and `SdkKey`",
+        ),
+        (
+            r#", "SdkKey": "$(A)${Other}""#,
+            "CONFIG_INVALID",
+            "`sdk$(A)${Other}`",
+        ),
+    ] {
+        configure(info_plist);
+        let (found, message) = build_error(&app);
+        assert_eq!(found, code, "{message}");
+        assert!(message.contains(named), "{message}");
+    }
+    configure(r#", "SdkKey": "A1.$(PRODUCT_BUNDLE_IDENTIFIER)""#);
+    let run = build(&app, "ios", &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    let plist = temp.read("my-app/ios/MyApp/Info.plist");
+    assert!(
+        plist.contains("<string>sdkA1.$(PRODUCT_BUNDLE_IDENTIFIER)</string>"),
+        "{plist}"
+    );
+}
+
 #[test]
 fn build_starts_modules_with_the_app_and_writes_build_ids() {
     let temp = Temp::new();

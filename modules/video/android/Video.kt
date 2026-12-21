@@ -26,6 +26,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -121,40 +122,47 @@ class Video(context: Context) :
     override fun update(props: VideoProps) {
         val old = this.props
         this.props = props
+        if (newSource(old, props)) {
+            // What the last source did is forgotten, also while the view has no player.
+            loadSent = false
+            pendingSeek = null
+            resumeAtMs = null
+        }
         if (player == null) return
         apply(old, props)
     }
 
     private fun apply(old: VideoProps?, props: VideoProps) {
         val player = player ?: return
-        if (old == null || old.source != props.source || old.headers != props.headers ||
-            old.kind != props.kind
-        ) {
-            load(props)
-        }
+        if (newSource(old, props)) load(props)
         if (old == null || old.poster != props.poster) showPoster(props.poster)
         player.volume = if (props.muted == true) 0f else (props.volume ?: 1.0).coerceIn(0.0, 1.0).toFloat()
-        props.rate?.takeIf { it > 0 }?.let { player.setPlaybackSpeed(it.toFloat()) }
+        player.setPlaybackSpeed((props.rate?.takeIf { it > 0 } ?: 1.0).toFloat())
         player.repeatMode = if (props.repeat == true) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         player.setWakeMode(if (props.playsInBackground == true) C.WAKE_MODE_NETWORK else C.WAKE_MODE_NONE)
         // A pause the user made with the controls stays until `paused` itself changes.
-        if (old == null || old.paused != props.paused) player.playWhenReady = props.paused != true
+        if (old == null || old.paused != props.paused) {
+            // An ended player ignores `playWhenReady`, so playing again starts from the beginning.
+            if (props.paused != true && player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+            player.playWhenReady = props.paused != true
+        }
         applyControls()
         applyFit(props.contentFit ?: VideoFit.CONTAIN)
         applyAudio()
         refresh()
     }
 
+    /** Loads the source; after the view came back to a window, the same one goes on where it was. */
     private fun load(props: VideoProps) {
         val player = player ?: return
         ready = false
-        loadSent = false
         firstFrame = false
         seeks = 0
-        pendingSeek = null
         http.setDefaultRequestProperties(props.headers.orEmpty())
         val source = props.source
         if (source == null) {
+            // Stopping first keeps the emptied player idle instead of ended.
+            player.stop()
             player.clearMediaItems()
             return
         }
@@ -238,7 +246,7 @@ class Video(context: Context) :
         val activity = activity ?: return
         if (fullscreen != null || activity.isFinishing) return
         val dialog = Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        removeView(playerView)
+        detachPlayer()
         dialog.setContentView(playerView, LayoutParams(MATCH, MATCH))
         dialog.window?.let { window ->
             WindowCompat.enableEdgeToEdge(window)
@@ -257,14 +265,15 @@ class Video(context: Context) :
     }
 
     override fun exitFullscreen() {
-        fullscreen?.dismiss()
+        fullscreen?.let(::leaveFullscreen)
     }
 
+    /** Takes the picture out of [dialog] now, then closes it; its dismiss listener then finds nothing to do. */
     private fun leaveFullscreen(dialog: Dialog) {
         if (fullscreen !== dialog) return
         fullscreen = null
-        (playerView.parent as? ViewGroup)?.removeView(playerView)
-        addView(playerView, 0, LayoutParams(MATCH, MATCH))
+        restorePlayer()
+        dialog.dismiss()
         playerView.setFullscreenButtonState(false)
         applyControls()
         emit?.fullscreenChanged(VideoFullscreen(false))
@@ -314,22 +323,43 @@ class Video(context: Context) :
 
     private fun pictureInPictureChanged(inPip: Boolean) {
         if (inPip && !pipActive && (pipRequested || autoPip?.get() === this)) {
-            val root = host?.findViewById<ViewGroup>(android.R.id.content) ?: return
+            if (content == null) return
             pipActive = true
-            fullscreen?.dismiss()
-            removeView(playerView)
-            root.addView(playerView, LayoutParams(MATCH, MATCH))
+            val dialog = fullscreen
+            if (dialog != null) leaveFullscreen(dialog) else restorePlayer()
             applyControls()
             emit?.pictureInPictureChanged(VideoPictureInPicture(true))
         } else if (!inPip && pipActive) {
             pipActive = false
             pipRequested = false
-            (playerView.parent as? ViewGroup)?.removeView(playerView)
-            addView(playerView, 0, LayoutParams(MATCH, MATCH))
+            if (fullscreen == null) restorePlayer()
             applyControls()
+            // Closing the small window stops the activity: the sound stops with it, as `onStop` does.
+            val shown = (host as? LifecycleOwner)?.lifecycle?.currentState
+            if (shown?.isAtLeast(Lifecycle.State.STARTED) == false && props?.playsInBackground != true) {
+                player?.playWhenReady = false
+            }
             emit?.pictureInPictureChanged(VideoPictureInPicture(false))
             // The view left its screen while the small window showed.
             if (!isAttachedToWindow) leaveWindow()
+        }
+    }
+
+    private val content: ViewGroup?
+        get() = host?.findViewById(android.R.id.content)
+
+    private fun detachPlayer() {
+        (playerView.parent as? ViewGroup)?.removeView(playerView)
+    }
+
+    /** Puts the picture in the activity's content while Picture in Picture shows it, otherwise in this view. */
+    private fun restorePlayer() {
+        detachPlayer()
+        val root = content?.takeIf { pipActive }
+        if (root != null) {
+            root.addView(playerView, LayoutParams(MATCH, MATCH))
+        } else {
+            addView(playerView, 0, LayoutParams(MATCH, MATCH))
         }
     }
 
@@ -344,7 +374,7 @@ class Video(context: Context) :
                 seek(it)
             }
         }
-        if (playbackState == Player.STATE_ENDED) {
+        if (playbackState == Player.STATE_ENDED && player.mediaItemCount > 0) {
             emit?.ended(VideoPosition(player.currentPosition / 1000.0))
         }
         sendLoad()
@@ -515,7 +545,7 @@ class Video(context: Context) :
     }
 
     private fun leaveWindow() {
-        fullscreen?.dismiss()
+        fullscreen?.let(::leaveFullscreen)
         (host as? LifecycleOwner)?.lifecycle?.removeObserver(this)
         (host as? OnPictureInPictureModeChangedProvider)
             ?.removeOnPictureInPictureModeChangedListener(pipListener)
@@ -552,7 +582,6 @@ class Video(context: Context) :
         dropDuck()
         playerView.keepScreenOn = false
         ready = false
-        loadSent = false
         if (state != VideoState.IDLE) state = VideoState.IDLE
     }
 
@@ -567,6 +596,11 @@ class Video(context: Context) :
 
         /** The video that asked the system to start Picture in Picture when the user leaves the app. */
         var autoPip: WeakReference<Video>? = null
+
+        fun newSource(old: VideoProps?, props: VideoProps) = old == null ||
+            old.source != props.source ||
+            old.headers != props.headers ||
+            old.kind != props.kind
 
         fun seconds(ms: Long) = if (ms == C.TIME_UNSET) 0.0 else ms / 1000.0
     }

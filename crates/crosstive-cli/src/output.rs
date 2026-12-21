@@ -143,7 +143,7 @@ pub const ERROR_CODES: &[(&str, &str)] = &[
     ),
     (
         "MODULE_INVALID",
-        "An installed module's `spec.ir.json` is not a module IR this CLI version reads.",
+        "An installed module's `spec.ir.json` is not a module IR this CLI version reads, or its `crosstive-module.json` breaks a rule.",
     ),
     (
         "IOS_INFO_PLIST_KEY_MISSING",

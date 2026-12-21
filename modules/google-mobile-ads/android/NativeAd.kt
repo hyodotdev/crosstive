@@ -125,7 +125,7 @@ class NativeAd(context: Context) :
         loading = Crosstive.scope.launch(Dispatchers.Main) {
             val result = NativeAdLoader.load(request)
             // A reload or a removal while it loaded wants nothing from this load.
-            val current = loading === coroutineContext.job && isAttachedToWindow
+            val current = loading === coroutineContext.job
             if (current) loading = null
             when (result) {
                 is NativeAdLoadResult.NativeAdSuccess ->
@@ -353,13 +353,8 @@ class NativeAd(context: Context) :
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        Ads.releaseOnRemoval(this) { destroy() }
         if (ad == null && loading == null) reload()
-    }
-
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        // React detaches a view it moves too; only a view that stays detached lets its ad go.
-        Ads.main.post { if (!isAttachedToWindow) destroy() }
     }
 
     private fun destroy() {

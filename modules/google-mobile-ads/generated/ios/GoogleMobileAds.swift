@@ -18,7 +18,8 @@ public struct AdSettings: Equatable, Sendable {
     public var underAgeOfConsent: Bool?
     /// Whether the sound of every ad is off. `false` unless set.
     public var muted: Bool?
-    /// Loudness of every ad from `0` to `1`. `1` unless set.
+    /// Loudness of every ad from `0` to `1`. `1` unless set. `configure`
+    /// rejects another value with `failed`.
     public var volume: Double?
 
     public init(testDeviceIds: [String]?, maxContentRating: AdContentRating?, childDirected: Bool?, underAgeOfConsent: Bool?, muted: Bool?, volume: Double?) {
@@ -1111,8 +1112,7 @@ extension NativeAdPaidEvent: Wire {
     }
 }
 
-/// Shows ads from Google AdMob and Ad Manager, and asks for the consent
-/// they need. Implemented in Swift and Kotlin with the Google Mobile Ads
+/// Shows ads from Google AdMob, and asks for the consent they need. Implemented in Swift and Kotlin with the Google Mobile Ads
 /// SDK and the User Messaging Platform.
 ///
 /// Implement this protocol in a class named `GoogleMobileAdsModule`.

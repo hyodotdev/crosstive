@@ -41,7 +41,7 @@ interface ScreenCaptureSpec {
     /** Ends `prevent` for `tag`. Does nothing when it was not prevented. */
     suspend fun allow(tag: String)
 
-    /** The tags that prevent capture now. */
+    /** The tags that prevent capture now, in the order they were prevented. */
     suspend fun preventedTags(): List<String>
 
     /**

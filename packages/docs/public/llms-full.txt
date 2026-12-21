@@ -4035,7 +4035,7 @@ Throws [`KeepAwakeError`](#keepawakeerror).
 KeepAwake.activeTags(): Promise<string[]>
 ```
 
-The tags that are active.
+The tags that are active, in the order they were activated.
 
 ### Errors
 
@@ -5135,7 +5135,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 ScreenCapture.preventedTags(): Promise<string[]>
 ```
 
-The tags that prevent capture now.
+The tags that prevent capture now, in the order they were prevented.
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -6156,7 +6156,8 @@ if (Platform.OS !== "web" && !Platform.isTV) {
   try {
     await VideoCompressor.compress(video.uri, {});
   } catch (error) {
-    if (error.code !== "cancelled") throw error;
+    if (!(error instanceof VideoCompressorError && error.code === "cancelled"))
+      throw error;
   }
 }
 ```
@@ -7610,9 +7611,10 @@ name on its sign-in screen.
 
 ## What you get
 
-`signIn` returns an access token that lasts one hour and an OpenID Connect ID
-token. Send the ID token to your server and verify its signature there; the
-module does not.
+`signIn` returns an access token that lasts one hour and, when the Naver
+application uses OpenID Connect, an ID token; otherwise `idToken` is `null`.
+Send the ID token to your server and verify its signature there; the module
+does not.
 
 - **There is no refresh token.** Naver's SDK 6 issues none. When
   `expiresAt` has passed, `profile` and `unlink` fail with `not-signed-in`, and
@@ -8125,7 +8127,7 @@ and the file or resource the release build holds.
 import { Image as NativeImage } from "react-native";
 import { Image } from "@crosstive/image";
 
-const logo = NativeImage.resolveAssetSource(require("./logo.png")).uri;
+const logo = NativeImage.resolveAssetSource(require("./logo.png"))?.uri;
 
 export function Logo() {
   return (
@@ -8990,7 +8992,7 @@ can stop a sound from `@crosstive/audio` that is still playing.
 | MP4, MOV (H.264, HEVC)   | Yes           | Yes; HEVC on most devices | MP4 H.264 everywhere; HEVC in Safari and some others |
 | WebM (VP8, VP9, AV1)     | No            | Yes                       | Chrome, Firefox, Edge; recent Safari only            |
 | HLS (`.m3u8`)            | Yes           | Yes                       | Safari; other browsers with hls.js                   |
-| DASH (`.mpd`)            | No            | Yes                       | No                                                   |
+| DASH (`.mpd`)            | No            | Yes                       | Where the browser plays it                           |
 | MKV                      | No            | Yes                       | No                                                   |
 | DRM (FairPlay, Widevine) | No            | No                        | No                                                   |
 
@@ -9515,7 +9517,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `maximum?` | `string \| null` | The latest value the user can choose. |
 | `locale?` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. |
 | `hour24?` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
-| `minuteInterval?` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. iOS only. |
+| `minuteInterval?` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. Only iOS applies it. |
 | `accentColor?` | `string \| null` | Color of the chosen day and the controls, as `#RRGGBB`. iOS and the web. |
 | `appearance?` | `PickerAppearance \| null` | Light or dark. The app's appearance unless set. |
 | `enabled?` | `boolean \| null` | Whether the user can change the value. `true` unless set. |
@@ -9553,7 +9555,7 @@ What `pick` shows.
 | `maximum` | `string \| null` | The latest value the user can choose. |
 | `locale` | `string \| null` | A BCP 47 language tag for the names and the order of the fields, such as `ko-KR`. The app's language unless set. |
 | `hour24` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
-| `minuteInterval` | `number \| null` | Steps between minutes the user can choose: a divisor of 60 up to `30`, such as `5` or `15`. `1` unless set. iOS only. |
+| `minuteInterval` | `number \| null` | Steps between minutes the user can choose: a divisor of 60 up to `30`, such as `5` or `15`. `1` unless set. Only iOS applies it; every platform rejects another value with `invalid-value`. |
 | `title` | `string \| null` | Text above the picker. |
 | `confirmText` | `string \| null` | Text of the button that confirms. The system's unless set. |
 | `cancelText` | `string \| null` | Text of the button that cancels. The system's unless set. |
@@ -9572,7 +9574,7 @@ What a `DatePickerView` shows.
 | `maximum` | `string \| null` | The latest value the user can choose. |
 | `locale` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. |
 | `hour24` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
-| `minuteInterval` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. iOS only. |
+| `minuteInterval` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. Only iOS applies it. |
 | `accentColor` | `string \| null` | Color of the chosen day and the controls, as `#RRGGBB`. iOS and the web. |
 | `appearance` | `PickerAppearance \| null` | Light or dark. The app's appearance unless set. |
 | `enabled` | `boolean \| null` | Whether the user can change the value. `true` unless set. |
@@ -9624,7 +9626,7 @@ Why a DatePicker operation failed.
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a picker is already open. |
 | `not-allowed` |  | The browser opens a picker only from the user's tap or key press, and `pick` was called outside one. |
-| `invalid-value` | `message: string` | A value is not in the form of its mode, or `minimum` is after `maximum`. |
+| `invalid-value` | `message: string` | A value is not in the form of its mode, `minimum` is after `maximum`, or `minute_interval` is not a divisor of 60 up to `30`. |
 
 ---
 
@@ -9874,7 +9876,7 @@ What `pick` offers.
 | --- | --- | --- |
 | `types` | `string[] \| null` | MIME types the user can choose, such as `application/pdf` or `image/*`. Every file unless set. |
 | `multiple` | `boolean \| null` | Whether the user can choose more than one. `false` unless set. |
-| `copy` | `boolean \| null` | Whether each file is copied into the app's cache, so `uri` is a `file://` URI that stays readable. `true` unless set. Without the copy the URI is the system's own and may stop working when the app restarts. |
+| `copy` | `boolean \| null` | Whether each file is copied into the app's cache, so `uri` is a `file://` URI that stays readable. `true` unless set. Without the copy the URI is the system's own and may stop working when the app restarts. The next `pick` that returns files removes the copy. |
 
 #### `SaveOptions`
 
@@ -10156,7 +10158,7 @@ What to share.
 | `text` | `string \| null` | Text, such as a message. |
 | `url` | `string \| null` | A link. Apps that take a link show its preview. |
 | `files` | `string[] \| null` | `file://` URIs of files to share, such as a picture another module returned. On the web, URLs the page can fetch, such as `blob:`. |
-| `mimeType` | `string \| null` | The MIME type of the files, such as `application/pdf`, for a file whose name does not tell it. Android offers the apps that take this type. |
+| `mimeType` | `string \| null` | The MIME type of the files, such as `application/pdf`, for a file whose name does not tell it. Android offers the apps that take this type. `share` rejects text that is not a MIME type with `invalid-content`. |
 | `title` | `string \| null` | The title Android shows above the sheet, and the subject of an email on both platforms. |
 | `anchor` | `ShareAnchor \| null` | Where the sheet points on an iPad, which shows it as a popover. The middle of the screen unless set. |
 
@@ -10189,7 +10191,7 @@ Why a Sharing operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a share sheet is already open. |
-| `invalid-content` | `message: string` | The content is empty, or a file is missing. |
+| `invalid-content` | `message: string` | The content is empty, a file is missing, or `url` or `mime_type` is not in its form. |
 | `unavailable` |  | The browser cannot share this content. |
 | `failed` | `message: string` | The system reported a failure. |
 
@@ -10380,11 +10382,21 @@ const AUTHORIZE = "https://auth.example.com/oauth2/authorize";
 const REDIRECT =
   Platform.OS === "web" ? "https://app.example.com/auth" : "myapp://auth";
 
-const base64Url = (bytes: ArrayBuffer) =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+const DIGITS =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+/** Base64 for URLs, without padding. */
+function base64Url(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const three =
+      (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    const four = [18, 12, 6, 0].map((shift) => DIGITS[(three >> shift) & 63]);
+    text += four.slice(0, bytes.length - i + 1).join("");
+  }
+  return text;
+}
 
 function queryOf(url: string): Record<string, string> {
   const query = url.split("#")[0].split("?")[1] ?? "";
@@ -10904,7 +10916,7 @@ Why a StoreReview operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen. |
-| `unavailable` |  | The device has no store that can do it: no Google Play, or `app_store_id` is missing on iOS. |
+| `unavailable` |  | The device has no store that can do it: no Google Play, or `app_store_id` is missing or not a number on iOS. |
 | `failed` | `message: string` | The store reported a failure. |
 
 ---
@@ -13606,7 +13618,7 @@ What applies to every ad request.
 | `childDirected` | `boolean \| null` | Whether the app is directed at children, under COPPA. Not said unless set. |
 | `underAgeOfConsent` | `boolean \| null` | Whether the user is under the age of consent, under the GDPR. Not said unless set. |
 | `muted` | `boolean \| null` | Whether the sound of every ad is off. `false` unless set. |
-| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. |
+| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. `configure` rejects another value with `failed`. |
 
 #### `ConsentOptions`
 
@@ -13916,7 +13928,7 @@ same between runs.
 | `CONFIG_INVALID` | `crosstive.json` is not valid JSON, has an unknown key, or holds a value that breaks its rule. |
 | `DEPENDENCIES_NOT_INSTALLED` | A dependency in `package.json` is not in `node_modules`, so installed modules cannot be read. |
 | `MODULE_UNKNOWN` | `add` was given a name that is not an official module. |
-| `MODULE_INVALID` | An installed module's `spec.ir.json` is not a module IR this CLI version reads. |
+| `MODULE_INVALID` | An installed module's `spec.ir.json` is not a module IR this CLI version reads, or its `crosstive-module.json` breaks a rule. |
 | `IOS_INFO_PLIST_KEY_MISSING` | An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set. |
 | `ANDROID_VALUE_MISSING` | An installed module needs a value that `android.values` in `crosstive.json` does not set. |
 | `NATIVE_DIR_NOT_MANAGED` | `ios/` or `android/` exists but Crosstive did not create it. |
@@ -16399,7 +16411,7 @@ if (token) await signInOnServer(token.idToken);
 - [Sharing](/modules/sharing) opens the system's share sheet with text, a link, or files, and reports which app was chosen where the system tells.
 - [WebBrowser](/modules/web-browser) opens a page inside the app and runs a sign-in that ends on your redirect address.
 - [DocumentPicker](/modules/document-picker) lets the user choose files, and saves a file where the user chooses.
-- [Clipboard](/modules/clipboard) reads and writes text, links, and images.
+- [Clipboard](/modules/clipboard) reads and writes text, HTML, and images.
 - [Network](/modules/network) reports whether the device is online and over which connection, and tells when that changes.
 - [Speech](/modules/speech) reads text aloud with the system's voices and reports each word as it is spoken.
 - [ScreenOrientation](/modules/screen-orientation) reads and locks the orientation, and [ScreenCapture](/modules/screen-capture) hides the app from screenshots and recordings on Android and from the app switcher and recordings on iOS.
@@ -16424,6 +16436,23 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/file-system`
 - `@crosstive/video-thumbnails`
 - `@crosstive/video-compressor`
+- `@crosstive/firebase-crashlytics`
+- `@crosstive/firebase-analytics`
+- `@crosstive/clipboard`
+- `@crosstive/keep-awake`
+- `@crosstive/network`
+- `@crosstive/brightness`
+- `@crosstive/screen-orientation`
+- `@crosstive/screen-capture`
+- `@crosstive/image`
+- `@crosstive/video`
+- `@crosstive/date-picker`
+- `@crosstive/speech`
+- `@crosstive/document-picker`
+- `@crosstive/sharing`
+- `@crosstive/web-browser`
+- `@crosstive/store-review`
+- `@crosstive/google-mobile-ads`
 
 ## Modules on more platforms, and no crash where one is missing (2026-12-20)
 

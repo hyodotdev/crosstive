@@ -18,10 +18,15 @@ import androidx.core.app.NotificationManagerCompat
 import io.github.hyodotdev.crosstive.Crosstive
 import java.io.File
 import java.io.IOException
+import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -44,7 +49,10 @@ internal object Notifier {
     private const val PICTURE_WIDTH = 1024
 
     /** A picture that does not load in this time fails, so a notification is never stuck on it. */
-    private const val PICTURE_TIMEOUT_MS = 15_000
+    private const val PICTURE_TIMEOUT_MS = 15_000L
+
+    /** An alarm's receiver has about 10 seconds; a picture slower than this is left out. */
+    private const val ALARM_PICTURE_TIMEOUT_MS = 5_000L
 
     @Volatile
     var presentation = ForegroundPresentation(banner = true, sound = true, badge = true)
@@ -83,9 +91,14 @@ internal object Notifier {
 
     // `check` confirmed the app may post.
     @SuppressLint("MissingPermission")
-    suspend fun post(context: Context, id: String, content: NotificationContent) {
+    suspend fun post(
+        context: Context,
+        id: String,
+        content: NotificationContent,
+        pictureTimeoutMs: Long = PICTURE_TIMEOUT_MS
+    ) {
         val channel = check(context, content)
-        val picture = content.imageUri?.let { picture(it) }
+        val picture = content.imageUri?.let { picture(it, pictureTimeoutMs) }
         content.badge?.let { setBadge(context, it.toInt()) }
         val inFront = Crosstive.currentActivity != null
         val shown = presentation
@@ -116,17 +129,30 @@ internal object Notifier {
         }
     }
 
-    /** Posts a scheduled notification whose time came, without the picture if it is gone. */
+    /**
+     * Posts a scheduled notification whose time came, without the picture if it is gone or slow,
+     * and only then forgets it, so a process that ends first leaves it to [restore].
+     */
     suspend fun fire(context: Context, id: String) {
-        val content = take(context, id) ?: return
+        val record = synchronized(this) { scheduled(context).optJSONObject(id)?.toString() } ?: return
+        val content = content(JSONObject(record))
         try {
             try {
-                post(context, id, content)
+                post(context, id, content, ALARM_PICTURE_TIMEOUT_MS)
             } catch (error: NotificationsError.ImageUnreadable) {
                 post(context, id, content.copy(imageUri = null))
             }
         } catch (error: NotificationsError) {
             Log.w("Crosstive", "A scheduled notification could not show", error)
+        } finally {
+            synchronized(this) {
+                val all = scheduled(context)
+                // A `schedule` of the same id while this posted keeps its own record.
+                if (all.optJSONObject(id)?.toString() == record) {
+                    all.remove(id)
+                    preferences(context).edit().putString(SCHEDULED, all.toString()).apply()
+                }
+            }
         }
     }
 
@@ -153,9 +179,12 @@ internal object Notifier {
     suspend fun restore(context: Context) {
         val now = System.currentTimeMillis()
         val all = synchronized(this) { scheduled(context) }
-        for (id in all.keys()) {
-            val atMs = all.getJSONObject(id).getLong("atMs")
-            if (atMs <= now) fire(context, id) else arm(context, id, atMs)
+        // Together, so the receiver's time covers every notification that is due.
+        coroutineScope {
+            for (id in all.keys()) {
+                val atMs = all.getJSONObject(id).getLong("atMs")
+                if (atMs <= now) launch { fire(context, id) } else arm(context, id, atMs)
+            }
         }
     }
 
@@ -242,31 +271,48 @@ internal object Notifier {
         )
     }
 
-    suspend fun picture(uri: String): Bitmap = withContext(Dispatchers.IO) {
+    /** The picture at [uri], read within [timeoutMs] in all. */
+    suspend fun picture(uri: String, timeoutMs: Long = PICTURE_TIMEOUT_MS): Bitmap {
         val parsed = Uri.parse(uri)
-        val bytes = try {
-            when (parsed.scheme?.lowercase()) {
-                "file" -> File(parsed.path.orEmpty()).readBytes()
-
-                "https" -> URL(uri).openConnection().run {
-                    connectTimeout = PICTURE_TIMEOUT_MS
-                    readTimeout = PICTURE_TIMEOUT_MS
-                    getInputStream().use { it.readBytes() }
-                }
-
-                else -> null
-            }
-        } catch (error: IOException) {
-            null
-        } catch (error: SecurityException) {
-            null
+        val bytes = when (parsed.scheme?.lowercase()) {
+            "file" -> withContext(Dispatchers.IO) { readable { File(parsed.path.orEmpty()).readBytes() } }
+            "https" -> download(uri, timeoutMs)
+            else -> null
         } ?: throw NotificationsError.ImageUnreadable()
+        return withContext(Dispatchers.Default) { decode(bytes) }
+    }
+
+    /** Downloads [url], or `null`; at [timeoutMs] it closes the connection, which ends the read. */
+    private suspend fun download(url: String, timeoutMs: Long): ByteArray? {
+        val connection = readable { URL(url).openConnection() } ?: return null
+        connection.connectTimeout = timeoutMs.toInt()
+        connection.readTimeout = timeoutMs.toInt()
+        val bytes = CompletableDeferred<ByteArray?>()
+        Crosstive.scope.launch(Dispatchers.IO) {
+            bytes.complete(readable { connection.getInputStream().use { it.readBytes() } })
+        }
+        return try {
+            withTimeoutOrNull(timeoutMs) { bytes.await() }
+        } finally {
+            (connection as? HttpURLConnection)?.disconnect()
+        }
+    }
+
+    private inline fun <T> readable(read: () -> T): T? = try {
+        read()
+    } catch (error: IOException) {
+        null
+    } catch (error: SecurityException) {
+        null
+    }
+
+    private fun decode(bytes: ByteArray): Bitmap {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         var sample = 1
         while (bounds.outWidth / (sample * 2) >= PICTURE_WIDTH) sample *= 2
         val scaled = BitmapFactory.Options().apply { inSampleSize = sample }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, scaled)
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, scaled)
             ?: throw NotificationsError.ImageUnreadable()
     }
 }
