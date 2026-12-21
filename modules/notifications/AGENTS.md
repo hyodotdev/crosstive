@@ -30,7 +30,8 @@ This file holds what is specific to Notifications.
   `show` waits 15. The record is removed only after `notify`, so
   `scheduled()` lists it until it shows, and a process that ends first
   leaves it for the restore at the next boot. A restore posts every due
-  notification at once, for the same deadline.
+  notification at once, for the same deadline. An id posts once even when a
+  restore and its alarm fire it together (`Notifier.firing`).
 - **Android `permission` on 13 and later** cannot tell "not asked" from "said
   no", so the module remembers that it asked.
 - **The badge on Android** is a number the module stores and passes to the

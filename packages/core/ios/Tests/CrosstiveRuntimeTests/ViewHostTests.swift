@@ -14,7 +14,12 @@ private final class Label: UIView {
 
 @MainActor
 final class ViewHostTests: XCTestCase {
-    private let host = ViewHost<Label, String>(make: { _ in Label() }, update: { $0.text = $1 })
+    private var made = 0
+    private lazy var host = ViewHost<Label, String>(
+        make: { [unowned self] _ in
+            made += 1
+            return Label()
+        }, update: { $0.text = $1 })
 
     private func shown(in container: UIView) -> [String] {
         container.subviews.compactMap { ($0 as? Label)?.text }
@@ -32,14 +37,6 @@ final class ViewHostTests: XCTestCase {
         XCTAssertEqual(shown(in: container), [])
     }
 
-    func testAContainerMountedBeforeAResetShowsTheNextProps() {
-        let container = UIView()
-        host.attach(1, container)
-        host.reset()
-        host.update(1, "after")
-        XCTAssertEqual(shown(in: container), ["after"])
-    }
-
     func testAResetForgetsPropsAndCommands() {
         let container = UIView()
         var ran = 0
@@ -53,20 +50,37 @@ final class ViewHostTests: XCTestCase {
         XCTAssertEqual(ran, 0)
     }
 
-    func testAViewMovesToTheContainerThatReplacesAStaleOne() {
+    func testAContainerFromBeforeAResetShowsNoViewOfTheNextJavaScript() {
         let stale = UIView()
         let next = UIView()
         host.attach(1, stale)
+        host.update(1, "before")
         host.reset()
-        host.update(1, "after")
-        XCTAssertEqual(shown(in: stale), ["after"])
-        host.attach(1, next)
         XCTAssertEqual(shown(in: stale), [])
+        host.update(1, "after")
+        XCTAssertEqual(shown(in: stale), [])
+        XCTAssertEqual(made, 1)
+        host.attach(1, next)
         XCTAssertEqual(shown(in: next), ["after"])
+        XCTAssertEqual(made, 2)
         // The stale container leaves late and takes nothing with it.
         host.detach(1, stale)
         XCTAssertEqual(shown(in: next), ["after"])
         host.detach(1, next)
         XCTAssertEqual(shown(in: next), [])
+    }
+
+    func testAContainerCountsAsStaleFromTheMomentOfTheResetOnAnyThread() {
+        let host = host
+        host.attach(1, UIView())
+        let done = DispatchSemaphore(value: 0)
+        Thread.detachNewThread {
+            host.reset()
+            done.signal()
+        }
+        // The main thread waits here, so it has not forgotten the views yet.
+        done.wait()
+        host.update(1, "after")
+        XCTAssertEqual(made, 0)
     }
 }

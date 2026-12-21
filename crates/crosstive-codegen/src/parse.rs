@@ -14,7 +14,7 @@ use proc_macro2::Span;
 use syn::spanned::Spanned;
 
 use crate::names::camel;
-use crate::views;
+use crate::{abi, views};
 
 /// One source file of a spec crate.
 #[derive(Debug, Clone)]
@@ -95,6 +95,8 @@ struct Parser {
     file: String,
     errors: Vec<SpecError>,
     module: Option<(Module, Site)>,
+    /// Where each member of the module is, in their order.
+    member_sites: Vec<Site>,
     views: Vec<(View, Site)>,
     records: Vec<Record>,
     enums: Vec<Enum>,
@@ -658,17 +660,7 @@ impl Parser {
                         None,
                     );
                 }
-                if GENERATED_NAMES.contains(&member.name.as_str()) {
-                    self.error(
-                        function.sig.ident.span(),
-                        format!(
-                            "Member name `{}` is taken by a function every generated bridge has",
-                            member.name
-                        ),
-                        Some("Rename the member."),
-                    );
-                }
-                members.push(member);
+                members.push((member, self.site(function.sig.ident.span())));
             }
         }
         if self.module.is_some() {
@@ -680,6 +672,8 @@ impl Parser {
             return;
         }
         let site = self.site(item.ident.span());
+        let (members, member_sites) = members.into_iter().unzip();
+        self.member_sites = member_sites;
         self.module = Some((
             Module {
                 ir_version: IR_VERSION,
@@ -1236,22 +1230,30 @@ impl Parser {
             member.params.iter_mut().for_each(|p| resolve(&mut p.ty));
             resolve(&mut member.returns);
         }
-        let hidden: BTreeSet<String> = views::hidden(&module)
-            .into_iter()
-            .map(|hidden| hidden.member.name)
-            .collect();
-        let clashes: Vec<String> = module
-            .members
-            .iter()
-            .filter(|member| hidden.contains(&member.name))
-            .map(|member| member.name.clone())
-            .collect();
-        for name in clashes {
-            self.error_at(
-                &module_site,
-                format!("Member name `{name}` is taken by a view of the module"),
-                None,
-            );
+        let mut taken = generated_names(&module);
+        for hidden in views::hidden(&module) {
+            for name in names_of(&hidden.member, module.kind) {
+                taken.insert(name, "a view of the module".to_owned());
+            }
+        }
+        let mut seen = BTreeSet::new();
+        for (member, site) in module.members.iter().zip(&self.member_sites.clone()) {
+            // A member declared twice is reported as that.
+            if !seen.insert(&member.name) {
+                continue;
+            }
+            let names = names_of(member, module.kind);
+            if let Some(owner) = names.iter().find_map(|name| taken.get(name)) {
+                let message = format!("Member name `{}` is taken by {owner}", member.name);
+                self.error_at(site, message, Some("Rename the member."));
+            }
+            let owner = match member.kind {
+                MemberKind::Event => format!("event `{}`", member.name),
+                MemberKind::Sync | MemberKind::Async => format!("member `{}`", member.name),
+            };
+            for name in names {
+                taken.entry(name).or_insert_with(|| owner.clone());
+            }
         }
         module.records = records;
         module.enums = enums;
@@ -1265,14 +1267,66 @@ impl Parser {
     }
 }
 
-/// Member names whose C symbol or bridge method a generated one already has:
-/// `cts_<module>_free`, `_launch`, `_javascript_stopped`, and `javaScriptStopped()`.
-const GENERATED_NAMES: [&str; 4] = [
-    "free",
-    "launch",
-    "javascript_stopped",
-    "java_script_stopped",
-];
+/// A name in generated code that only one thing can have.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum Taken {
+    /// The end of a C symbol, after `cts_<module>_`.
+    Symbol(String),
+    /// A property of the module in JavaScript.
+    Js(String),
+    /// A method of the module's Swift and Kotlin class.
+    Method(String),
+    /// A static of the Rust glue.
+    Static(String),
+}
+
+/// The names generated code gives `member` in a module of `kind`.
+fn names_of(member: &Member, kind: ModuleKind) -> Vec<Taken> {
+    let name = &member.name;
+    let mut names = vec![Taken::Js(abi::js_name(member))];
+    match member.kind {
+        MemberKind::Event => {
+            names.push(Taken::Symbol(format!("{name}_subscribe")));
+            names.push(Taken::Symbol(format!("{name}_unsubscribe")));
+            if kind == ModuleKind::Rust {
+                names.push(Taken::Static(name.to_ascii_uppercase()));
+            }
+        }
+        MemberKind::Sync | MemberKind::Async => names.push(Taken::Symbol(name.clone())),
+    }
+    if kind == ModuleKind::Platform {
+        names.push(Taken::Method(camel(name)));
+    }
+    names
+}
+
+/// The names the generated code of `module` has beside those of its members.
+fn generated_names(module: &Module) -> BTreeMap<Taken, String> {
+    let mut symbols = vec!["free"];
+    let mut names = Vec::new();
+    match module.kind {
+        ModuleKind::Rust => {
+            symbols.extend(["init", "alloc", "web_done", "web_emit"]);
+            names.push(Taken::Static("MODULE".to_owned()));
+        }
+        ModuleKind::Platform => {
+            symbols.extend(["javascript_stopped", "launch"]);
+            names.push(Taken::Method("javaScriptStopped".to_owned()));
+        }
+    }
+    if !module.views.is_empty() {
+        symbols.extend(["view_attach", "view_detach"]);
+    }
+    names.extend(
+        symbols
+            .into_iter()
+            .map(|symbol| Taken::Symbol(symbol.to_owned())),
+    );
+    names
+        .into_iter()
+        .map(|name| (name, "the generated bridge".to_owned()))
+        .collect()
+}
 
 type Marks<'a> = Vec<(String, &'a syn::Attribute)>;
 type Problem = (Span, String, Option<&'static str>);

@@ -146,9 +146,13 @@ Keyword collisions (`type`, `default`, `class`, ...) are escaped by each
 language plugin. Do not rename a spec member to dodge another language's
 keyword.
 
-Four member names are taken by functions every generated bridge has, and the
-parser refuses them: `free`, `launch`, `javascript_stopped`, and
-`java_script_stopped`.
+The parser refuses a member whose name in generated code something else
+has: a C symbol of the bridge (`free`; `launch` and `javascript_stopped` in a
+Swift and Kotlin module; `init`, `alloc`, `web_done`, and `web_emit` in a Rust
+one; `view_attach` and `view_detach` beside views), an event's
+`<event>_subscribe`, `<event>_unsubscribe`, or `on_<event>`, the
+`javaScriptStopped` method of a module class, or another member that reads
+the same in camelCase.
 
 ## Modules, Packages, and Crates
 
@@ -536,6 +540,10 @@ fix ([JSON Values](../../specs/module-spec/CONVENTION.md#json-values)).
 - **Reload.** The one instance of a thin module outlives the JavaScript
   runtime. The C++ glue calls its `javaScriptStopped()` once per runtime, when
   the runtime is destroyed or the next one starts, whichever comes first.
+  A module's views are forgotten then, and a container still mounted shows
+  no view again: it belongs to the earlier JavaScript, whose ids the next
+  one reuses. A view's component starts its module while it renders, so the
+  containers of the next JavaScript mount after that.
 - **Errors** are thrown as a JS `Error` subclass carrying the kebab-case code
   generated from `#[crosstive::error]` and the variant's fields. A Rust panic
   or an exception the spec does not describe is caught at the boundary and

@@ -336,8 +336,14 @@ class Video(context: Context) :
             applyControls()
             // Closing the small window stops the activity: the sound stops with it, as `onStop` does.
             val shown = (host as? LifecycleOwner)?.lifecycle?.currentState
-            if (shown?.isAtLeast(Lifecycle.State.STARTED) == false && props?.playsInBackground != true) {
-                player?.playWhenReady = false
+            val player = player
+            if (shown?.isAtLeast(Lifecycle.State.STARTED) == false &&
+                props?.playsInBackground != true &&
+                player?.playWhenReady == true
+            ) {
+                // Returning to the app resumes it, as after any other stop.
+                pausedForStop = true
+                player.playWhenReady = false
             }
             emit?.pictureInPictureChanged(VideoPictureInPicture(false))
             // The view left its screen while the small window showed.

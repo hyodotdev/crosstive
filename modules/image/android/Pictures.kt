@@ -1,6 +1,8 @@
 package io.github.hyodotdev.crosstive.images
 
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
 import android.net.Uri
@@ -55,11 +57,27 @@ internal object Pictures {
     /** The picture's own pixel size, upright, by source. */
     val sizes = LruCache<String, Size>(512)
 
+    /** Models whose full-size picture `prefetch` or a full-size view put in Glide's memory. */
+    private val fullSizes = LruCache<Any, Unit>(32)
+
     /** Adds the HTTP loader once, so the app's own Glide setup stays as it is. */
     private val glide: Glide by lazy {
+        Crosstive.applicationContext.registerComponentCallbacks(Trim)
         Glide.get(Crosstive.applicationContext).also {
             it.registry.prepend(Remote::class.java, InputStream::class.java, RemoteLoader.Factory)
         }
+    }
+
+    /** Forgets the full-size pictures once Glide starts trimming its memory, at `UI_HIDDEN`. */
+    private object Trim : ComponentCallbacks2 {
+        override fun onTrimMemory(level: Int) {
+            if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) fullSizes.evictAll()
+        }
+
+        override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+        @Deprecated("The system calls onTrimMemory instead.")
+        override fun onLowMemory() = fullSizes.evictAll()
     }
 
     /** Glide's requests for the whole app; a view clears its own when it leaves the screen. */
@@ -153,6 +171,18 @@ internal object Pictures {
         .downsample(DownsampleStrategy.NONE)
         .diskCacheStrategy(DiskCacheStrategy.NONE)
 
+    /** Notes that Glide's memory holds `model` at full size, under the key `fullSize` reads. */
+    fun keepFullSize(model: Any) {
+        fullSizes.put(model, Unit)
+    }
+
+    /** Whether `model` is likely in memory at full size; only then is it worth looking up. */
+    fun hasFullSize(model: Any) = fullSizes.get(model) != null
+
+    fun lostFullSize(model: Any) {
+        fullSizes.remove(model)
+    }
+
     /** The file Glide keeps `model`'s bytes in; waiting on it fails when there is none. */
     fun cachedFile(model: Remote): FutureTarget<File> = requests
         .downloadOnly()
@@ -187,6 +217,7 @@ internal object Pictures {
 
     fun clearMemory() {
         sizes.evictAll()
+        fullSizes.evictAll()
         BlurHash.clear()
     }
 

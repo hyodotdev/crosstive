@@ -60,16 +60,16 @@ object Crosstive {
      */
     fun onIntent(listener: (Intent) -> Unit): () -> Unit {
         val stopped = AtomicBoolean()
+        // Registered in place of the listener: nothing reaches it once it stopped.
+        val guarded = { intent: Intent -> if (!stopped.get()) listener(intent) }
         // One step on the main thread: no intent arrives between the kept ones and the next.
         MainThread.run {
-            for (intent in keptIntents.toList()) {
-                if (!stopped.get()) listener(intent)
-            }
-            if (!stopped.get()) intentListeners += listener
+            keptIntents.toList().forEach(guarded)
+            if (!stopped.get()) intentListeners += guarded
         }
         return {
             stopped.set(true)
-            MainThread.run { intentListeners -= listener }
+            MainThread.run { intentListeners -= guarded }
         }
     }
 

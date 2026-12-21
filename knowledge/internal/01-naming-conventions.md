@@ -84,9 +84,13 @@ Keyword collisions (`type`, `default`, `class`, ...) are escaped by each
 language plugin. Do not rename a spec member to dodge another language's
 keyword.
 
-Four member names are taken by functions every generated bridge has, and the
-parser refuses them: `free`, `launch`, `javascript_stopped`, and
-`java_script_stopped`.
+The parser refuses a member whose name in generated code something else
+has: a C symbol of the bridge (`free`; `launch` and `javascript_stopped` in a
+Swift and Kotlin module; `init`, `alloc`, `web_done`, and `web_emit` in a Rust
+one; `view_attach` and `view_detach` beside views), an event's
+`<event>_subscribe`, `<event>_unsubscribe`, or `on_<event>`, the
+`javaScriptStopped` method of a module class, or another member that reads
+the same in camelCase.
 
 ## Modules, Packages, and Crates
 

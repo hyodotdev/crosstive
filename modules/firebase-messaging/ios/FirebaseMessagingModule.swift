@@ -95,24 +95,33 @@ private final class Push: NSObject, MessagingDelegate {
             Messaging.messaging().register { continuation.resume(returning: $0) }
         }
         if let failure { throw .failed(message: failure.localizedDescription) }
-        // Firebase may now refresh the registration at later starts by itself.
-        Messaging.messaging().isAutoInitEnabled = true
         // Firebase reports nothing when an ID it registered again did not change.
-        if let installationID { return installationID }
-        guard let reported = await nextRegistration() else {
+        let id: String
+        if let installationID {
+            id = installationID
+        } else if let reported = await nextRegistration() {
+            id = reported
+        } else {
             throw .unavailable(message: "Firebase did not report the installation ID.")
         }
-        return reported
+        // Firebase may now refresh the registration at later starts by itself.
+        Messaging.messaging().isAutoInitEnabled = true
+        return id
     }
 
     func unregister() async throws(FirebaseMessagingError) {
         try start()
         // Otherwise Firebase registers again by itself at the next start.
+        let autoInit = Messaging.messaging().isAutoInitEnabled
         Messaging.messaging().isAutoInitEnabled = false
         let failure = await withCheckedContinuation { continuation in
             Messaging.messaging().unregister { continuation.resume(returning: $0) }
         }
-        if let failure { throw .failed(message: failure.localizedDescription) }
+        if let failure {
+            // Still registered, so Firebase keeps refreshing it as before.
+            Messaging.messaging().isAutoInitEnabled = autoInit
+            throw .failed(message: failure.localizedDescription)
+        }
         installationID = nil
     }
 

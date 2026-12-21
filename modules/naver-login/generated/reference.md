@@ -99,7 +99,7 @@ Why a NaverLogin operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` |  | The client ID is missing from `crosstive.json`: `NidClientID` on iOS, `naver_client_id` on Android. |
+| `not-configured` |  | The client ID in `crosstive.json` is empty text. Only an Android app can be built that way; a build stops without the client ID. |
 | `busy` |  | The app is not on screen, or a sign-in is already open. |
 | `not-signed-in` |  | Nobody is signed in, or the tokens expired. |
 | `failed` | `reason: string \| null`, `message: string` | Naver reported a failure. |

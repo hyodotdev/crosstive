@@ -22,9 +22,10 @@ This file holds what is specific to FirebaseMessaging.
   auto-init registers by itself at a start. The module turns it off by default
   (`firebase_messaging_auto_init_enabled` in `android/AndroidManifest.xml`,
   `FirebaseMessagingAutoInitEnabled` in `ios.infoPlist`), turns it on after a
-  successful `register` so Firebase keeps the registration fresh, and off
-  again in `unregister` before it unregisters, so a signed-out device stays
-  unregistered across starts. Both SDKs keep the switch on disk. `subscribe`
+  successful `register` (with the ID reported) so Firebase keeps the
+  registration fresh, and off again in `unregister` before it unregisters, so
+  a signed-out device stays unregistered across starts; a failed `unregister`
+  puts back the value it had. Both SDKs keep the switch on disk. `subscribe`
   still registers, because a topic needs a registration.
 - **Android registers over the new API only with Google Play services
   26.12 or later** (`GmsRegistrationClient`, version code 261200000); older

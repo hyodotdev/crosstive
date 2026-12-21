@@ -13,6 +13,7 @@ import com.facebook.react.uimanager.ViewProps
 import com.facebook.react.uimanager.annotations.ReactProp
 import com.facebook.react.uimanager.annotations.ReactPropGroup
 import com.facebook.react.uimanager.style.BorderRadiusProp
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -42,6 +43,9 @@ class ViewEvents<T> {
 class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private val show: (V, P) -> Unit) {
     private inner class Entry {
         var container: ViewContainer? = null
+
+        /** What [runtimes] was when the container came: it is on a screen of that JavaScript. */
+        var runtime = 0
         var props: P? = null
         var view: V? = null
 
@@ -57,6 +61,9 @@ class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private
     // Read and written on the main thread only.
     private val entries = HashMap<Int, Entry>()
 
+    /** How many JavaScript runtimes went away. */
+    private val runtimes = AtomicInteger()
+
     /** [container] is on screen for the view [id]. Main thread only. */
     internal fun attach(id: Int, container: ViewContainer) {
         val entry = entries.getOrPut(id) { Entry() }
@@ -65,6 +72,7 @@ class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private
             entry.remove()
             entry.container = container
         }
+        entry.runtime = runtimes.get()
         appear(id)
     }
 
@@ -94,9 +102,14 @@ class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private
 
     /**
      * The JavaScript that chose the ids is gone, so every component is. A
-     * container stays: the next JavaScript may have mounted it already.
+     * container that is still here is on a screen of that JavaScript, and
+     * shows no view of the next one, which reuses the ids.
      */
-    fun reset() = MainThread.run { entries.keys.toList().forEach(::forget) }
+    fun reset() {
+        // Counted on this thread: a container the next JavaScript mounts comes after.
+        runtimes.incrementAndGet()
+        MainThread.run { entries.keys.toList().forEach(::forget) }
+    }
 
     /** Removes the view [id] and its props. Its container stays until it detaches. */
     private fun forget(id: Int) {
@@ -107,10 +120,10 @@ class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private
         if (entry.container == null) entries.remove(id)
     }
 
-    /** Creates the view [id] once it has a container and props. */
+    /** Creates the view [id] once it has a container of this JavaScript and props. */
     private fun appear(id: Int) {
         val entry = entries[id] ?: return
-        val container = entry.container ?: return
+        val container = entry.container?.takeIf { entry.runtime == runtimes.get() } ?: return
         val props = entry.props ?: return
         if (entry.view != null) return
         val view = make(container.madeWith, id)

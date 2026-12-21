@@ -39,6 +39,18 @@ public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
 
 #if canImport(UIKit) || canImport(AppKit)
 
+    /// A number any thread reads and adds to.
+    private final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+
+        var value: Int { lock.withLock { count } }
+
+        func increment() {
+            lock.withLock { count += 1 }
+        }
+    }
+
     /// What a container asks of the host of its views, whatever their type.
     public protocol ViewAttaching: Sendable {
         /// `container` is on screen for the view `id`. Main thread only.
@@ -55,6 +67,8 @@ public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
             weak var container: UIView?
             /// Names the container even while it is going away, when `container` reads nil.
             var containerId: ObjectIdentifier?
+            /// What `runtimes` was when the container came: it is on a screen of that JavaScript.
+            var runtime = 0
             var props: Props?
             var view: View?
             /// Commands that arrived before the view existed.
@@ -65,6 +79,8 @@ public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
         private let show: @MainActor (View, Props) -> Void
         // Read and written on the main thread only.
         private var entries: [Int32: Entry] = [:]
+        /// How many JavaScript runtimes went away.
+        private let runtimes = Counter()
 
         public init(
             make: @escaping @MainActor (Int32) -> View,
@@ -84,6 +100,7 @@ public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
                 }
                 entry.container = container
                 entry.containerId = ObjectIdentifier(container)
+                entry.runtime = runtimes.value
                 entries[id] = entry
                 appear(id)
             }
@@ -130,8 +147,11 @@ public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
         }
 
         /// The JavaScript that chose the ids is gone, so every component is. A
-        /// container stays: the next JavaScript may have mounted it already.
+        /// container that is still here is on a screen of that JavaScript, and
+        /// shows no view of the next one, which reuses the ids.
         public func reset() {
+            // Counted on this thread: a container the next JavaScript mounts comes after.
+            runtimes.increment()
             onMain {
                 for id in Array(self.entries.keys) {
                     self.forget(id)
@@ -150,10 +170,10 @@ public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
             entries[id] = entry.containerId == nil ? nil : entry
         }
 
-        /// Creates the view `id` once it has a container and props.
+        /// Creates the view `id` once it has a container of this JavaScript and props.
         @MainActor
         private func appear(_ id: Int32) {
-            guard let entry = entries[id], entry.view == nil,
+            guard let entry = entries[id], entry.view == nil, entry.runtime == runtimes.value,
                 let container = entry.container, let props = entry.props
             else { return }
             let view = make(id)

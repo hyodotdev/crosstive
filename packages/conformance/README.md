@@ -103,18 +103,18 @@ A case can be limited with two fields:
 | `firebase-missing`          | The app sets no Firebase keys                                         |
 | `firebase-register-in-case` | The Firebase keys are set and the device reaches Firebase             |
 | `google-account`            | The Google client IDs are set, and a person signs in                  |
-| `google-client-id-missing`  | The app sets no Google client ID                                      |
+| `google-client-id-missing`  | The Android app sets an empty Google client ID                        |
 | `google-play`               | Google Play installed the app                                         |
 | `inspector-closed`          | The user closes the ad inspector                                      |
 | `kakao-account`             | The Kakao app key is set, and a person signs in                       |
 | `kakao-app-key`             | The Kakao app key is set                                              |
-| `kakao-app-key-missing`     | The app sets no Kakao app key                                         |
+| `kakao-app-key-missing`     | The Android app sets an empty Kakao app key                           |
 | `kakao-shipping-address`    | The Kakao account has a default shipping address                      |
 | `location`                  | The app may read the location, and the device has one                 |
 | `microphone`                | The app may record from a microphone                                  |
 | `naver-account`             | The Naver client ID is set, and a person signs in                     |
 | `naver-client-id`           | The Naver client ID is set                                            |
-| `naver-client-id-missing`   | The app sets no Naver client ID                                       |
+| `naver-client-id-missing`   | The Android app sets an empty Naver client ID                         |
 | `network-change`            | The host turns the network off or on while the case waits             |
 | `no-user-activation`        | Web: the case runs before anyone taps the page                        |
 | `notification-arrival`      | A notification arrives while the app is open                          |

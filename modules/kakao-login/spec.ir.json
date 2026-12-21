@@ -463,7 +463,7 @@
       "variants": [
         {
           "name": "NotConfigured",
-          "docs": "The app key is missing from `crosstive.json`: `KAKAO_APP_KEY` on iOS,\n`kakao_app_key` on Android."
+          "docs": "The app key in `crosstive.json` is empty text. Only an Android app\ncan be built that way; a build stops without the key."
         },
         {
           "name": "Busy",

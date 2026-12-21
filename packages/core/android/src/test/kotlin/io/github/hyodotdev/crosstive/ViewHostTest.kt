@@ -34,14 +34,6 @@ class ViewHostTest {
     }
 
     @Test
-    fun aContainerMountedBeforeAResetShowsTheNextProps() {
-        host.attach(1, ViewContainer(context))
-        host.reset()
-        host.update(1, "after")
-        assertEquals(listOf(made.single() to "after"), shown)
-    }
-
-    @Test
     fun aResetForgetsPropsAndCommands() {
         var ran = 0
         host.update(1, "before")
@@ -55,18 +47,34 @@ class ViewHostTest {
     }
 
     @Test
-    fun aViewIsMadeAgainForTheContainerThatReplacesAStaleOne() {
+    fun aContainerFromBeforeAResetShowsNoViewOfTheNextJavaScript() {
         val stale = ViewContainer(context)
         val next = ViewContainer(context)
         host.attach(1, stale)
+        host.update(1, "before")
         host.reset()
         host.update(1, "after")
+        assertEquals(1, made.size)
         host.attach(1, next)
-        assertEquals(listOf(made[0] to "after", made[1] to "after"), shown)
+        assertEquals(listOf(made[0] to "before", made[1] to "after"), shown)
         // The stale container leaves late and takes nothing with it.
         host.detach(1, stale)
         host.update(1, "later")
         assertEquals(made[1] to "later", shown.last())
         assertEquals(2, made.size)
+    }
+
+    @Test
+    fun aContainerCountsAsStaleFromTheMomentOfTheResetOnAnyThread() {
+        val stale = ViewContainer(context)
+        host.attach(1, stale)
+        main.away { host.reset() }
+        // The main thread has not forgotten the views yet.
+        host.update(1, "after")
+        assertEquals(0, made.size)
+        main.drain()
+        host.attach(1, ViewContainer(context))
+        host.update(1, "next")
+        assertEquals(listOf(made.single() to "next"), shown)
     }
 }

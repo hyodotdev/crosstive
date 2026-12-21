@@ -249,10 +249,10 @@ class Image(context: Context) :
                 ).skipMemoryCache(next.policy == CachePolicy.NONE)
                 .downsample(if (fullSize) DownsampleStrategy.NONE else Cover(source))
                 .listener(load)
-        if (fullSize || next.policy == CachePolicy.NONE) {
+        if (fullSize || next.policy == CachePolicy.NONE || !Pictures.hasFullSize(model)) {
             request.into(load)
         } else {
-            // A full-size picture in memory, from `prefetch` or a full-size view, serves any box.
+            // A full-size picture in memory serves any box; Glide answers a memory hit inline.
             Pictures
                 .fullSize(model)
                 .onlyRetrieveFromCache(true)
@@ -296,6 +296,8 @@ class Image(context: Context) :
         arrange()
         // The picture shown before goes back to Glide once the new one is on screen.
         previous?.let(::release)
+
+        if (load.box == null && request?.policy != CachePolicy.NONE) Pictures.keepFullSize(load.model)
 
         val fade = (props.transitionMs ?: 0u).toLong()
         pictureView.animate().cancel()
@@ -461,7 +463,10 @@ class Image(context: Context) :
                     model: Any?,
                     target: Target<Drawable>,
                     isFirstResource: Boolean
-                ) = true
+                ): Boolean {
+                    Pictures.lostFullSize(this@Load.model)
+                    return true
+                }
             }
 
         override fun onResourceReady(

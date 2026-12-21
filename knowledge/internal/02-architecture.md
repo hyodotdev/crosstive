@@ -289,6 +289,10 @@ fix ([JSON Values](../../specs/module-spec/CONVENTION.md#json-values)).
 - **Reload.** The one instance of a thin module outlives the JavaScript
   runtime. The C++ glue calls its `javaScriptStopped()` once per runtime, when
   the runtime is destroyed or the next one starts, whichever comes first.
+  A module's views are forgotten then, and a container still mounted shows
+  no view again: it belongs to the earlier JavaScript, whose ids the next
+  one reuses. A view's component starts its module while it renders, so the
+  containers of the next JavaScript mount after that.
 - **Errors** are thrown as a JS `Error` subclass carrying the kebab-case code
   generated from `#[crosstive::error]` and the variant's fields. A Rust panic
   or an exception the spec does not describe is caught at the boundary and

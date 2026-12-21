@@ -77,4 +77,28 @@ class IntentsTest {
         Crosstive.onNewIntent(second)
         assertEquals(listOf(first), received)
     }
+
+    @Test
+    fun aListenerStoppedFromAnotherThreadReceivesNothingAfterThat() {
+        val later = Intent()
+        val received = Received(setOf(later))
+        val stop = Crosstive.onIntent(received)
+        main.away { stop() }
+        // Arrives before the main thread took the listener off its list.
+        Crosstive.onNewIntent(later)
+        assertEquals(emptyList<Intent>(), received.intents)
+        main.drain()
+    }
+
+    @Test
+    fun aListenerStoppedByAnEarlierOneDoesNotReceiveThatIntent() {
+        val intent = Intent()
+        val received = Received(setOf(intent))
+        var stopSecond = {}
+        val stopFirst = Crosstive.onIntent { if (it === intent) stopSecond() }
+        stopSecond = Crosstive.onIntent(received)
+        Crosstive.onNewIntent(intent)
+        assertEquals(emptyList<Intent>(), received.intents)
+        stopFirst()
+    }
 }

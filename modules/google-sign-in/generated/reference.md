@@ -66,7 +66,7 @@ Why a GoogleSignIn operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` |  | A client ID is missing from `crosstive.json`. |
+| `not-configured` |  | The client ID in `crosstive.json` is empty text. Only an Android app can be built that way; a build stops without the client ID. |
 | `busy` |  | The app is not on screen, or a sign-in is already open. |
 | `unavailable` |  | The device cannot sign in: it has no Google Play services, or no Google account can be added. |
 | `network` |  | The network could not be reached. |

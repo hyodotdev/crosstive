@@ -77,7 +77,8 @@ extension GoogleUser: Wire {
 
 /// Why a GoogleSignIn operation failed.
 public enum GoogleSignInError: Error, Equatable, Sendable {
-    /// A client ID is missing from `crosstive.json`.
+    /// The client ID in `crosstive.json` is empty text. Only an Android app
+    /// can be built that way; a build stops without the client ID.
     case notConfigured
     /// The app is not on screen, or a sign-in is already open.
     case busy

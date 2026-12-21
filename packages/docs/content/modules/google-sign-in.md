@@ -53,8 +53,10 @@ Then build the app again.
   `keytool -list -v -keystore <keystore> -alias <alias>`.
 - **`GIDServerClientID` is optional.** Without it the iOS ID token is issued
   for the iOS client, so the server must accept two audiences.
-- **A build without `google_web_client_id` fails** with `ANDROID_VALUE_MISSING`.
-  Without `GIDClientID` on iOS, `signIn` rejects with `not-configured`.
+- **A build without a client ID fails**, with `ANDROID_VALUE_MISSING` for
+  `google_web_client_id` and `IOS_INFO_PLIST_KEY_MISSING` for `GIDClientID`.
+  Android accepts empty text: that app builds, and `signIn` rejects with
+  `not-configured`.
 
 ## What you get
 

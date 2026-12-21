@@ -143,7 +143,7 @@
       "variants": [
         {
           "name": "NotConfigured",
-          "docs": "A client ID is missing from `crosstive.json`."
+          "docs": "The client ID in `crosstive.json` is empty text. Only an Android app\ncan be built that way; a build stops without the client ID."
         },
         {
           "name": "Busy",

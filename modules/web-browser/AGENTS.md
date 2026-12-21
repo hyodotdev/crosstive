@@ -51,10 +51,11 @@ This file holds what is specific to WebBrowser.
   it is on the app's origin, and a `BroadcastChannel` message that the app's
   own copy in the popup sends from `start()`. A provider page that isolates
   itself with `Cross-Origin-Opener-Policy` makes the popup look closed, so a
-  closed popup ends the sign-in only once the opener has focus again. Such a
-  page also clears the popup's name and opener, so the redirect page closes
-  only when the waiting page answers its message within `ANSWER_MS`;
-  otherwise the stored redirect is stale and `start()` removes it.
+  closed popup ends the sign-in only once the opener has focus again. The
+  redirect page sends its URL and closes at once when it still has an opener
+  or the popup's name, even if the waiting tab is suspended. A page that
+  cleared both closes only when the waiting page answers its message within
+  `ANSWER_MS`; otherwise the stored redirect is stale and `start()` removes it.
 - **Verify:** `packages/conformance/suites/web-browser.json` runs URL and color
   checks without a person. `redirect-page` needs the device online and an
   `https` page that redirects to `crosstive-conformance://auth?code=conformance`;

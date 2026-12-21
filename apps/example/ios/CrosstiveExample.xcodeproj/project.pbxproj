@@ -225,6 +225,7 @@
 		};
 		099977C85339176EF11BCB4E /* [CP-User] Link each Swift package once */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);

@@ -34,8 +34,9 @@ target 'MyApp' do
   # Xcode puts a Swift package into the library of every pod that uses it.
   # Before the app links, a copy of each such library is written in which
   # only the first holds the package, and the app links the copies.
-  # `post_install` writes the lists; Xcode runs the phase when a library in
-  # them changed.
+  # `post_install` writes the lists. Xcode runs the phase in every build:
+  # the package frameworks it also lists are found in the products directory,
+  # which no input names. A run that changes nothing writes nothing.
   link_lists = '${PODS_ROOT}/Target Support Files/Pods-MyApp/crosstive-link'
   link_script = '$SRCROOT/../node_modules/crosstive/bin/link-packages-once.js'
   script_phase :name => 'Link each Swift package once',
@@ -43,6 +44,7 @@ target 'MyApp' do
     :input_files => [link_script.sub('$SRCROOT', '$(SRCROOT)')],
     :input_file_lists => ["#{link_lists}-inputs.xcfilelist"],
     :output_file_lists => ["#{link_lists}-outputs.xcfilelist"],
+    :always_out_of_date => '1',
     :execution_position => :before_compile
 
   post_install do |installer|

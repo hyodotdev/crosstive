@@ -183,7 +183,7 @@ Why a KakaoLogin operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` |  | The app key is missing from `crosstive.json`: `KAKAO_APP_KEY` on iOS, `kakao_app_key` on Android. |
+| `not-configured` |  | The app key in `crosstive.json` is empty text. Only an Android app can be built that way; a build stops without the key. |
 | `busy` |  | The app is not on screen, or a sign-in is already open. |
 | `not-signed-in` |  | Nobody is signed in, or the tokens expired. |
 | `failed` | `reason: string \| null`, `message: string` | Kakao reported a failure. |

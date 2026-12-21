@@ -48,9 +48,10 @@ on **OpenID Connect** to receive `idToken`.
 
 Every build then registers the `kakao<key>` URL scheme on iOS and the
 `kakao<key>://oauth` redirect on Android, and adds Kakao's Maven repository,
-which holds the Android SDK. Without the key a call rejects with
-`not-configured`; without `kakao_app_key` the Android build stops with
-`ANDROID_VALUE_MISSING`.
+which holds the Android SDK. A build stops without the key, with
+`IOS_INFO_PLIST_KEY_MISSING` or `ANDROID_VALUE_MISSING`. Android accepts
+empty text for `kakao_app_key`: that app builds, and every call rejects with
+`not-configured`.
 
 ## Signing in
 

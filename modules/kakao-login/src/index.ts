@@ -100,8 +100,8 @@ export interface KakaoShippingAddress {
 /** Code of a {@link KakaoLoginError}. */
 export type KakaoLoginErrorCode =
   /**
-   * The app key is missing from `crosstive.json`: `KAKAO_APP_KEY` on iOS,
-   * `kakao_app_key` on Android.
+   * The app key in `crosstive.json` is empty text. Only an Android app
+   * can be built that way; a build stops without the key.
    */
   | 'not-configured'
   /** The app is not on screen, or a sign-in is already open. */

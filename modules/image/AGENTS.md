@@ -28,7 +28,11 @@ members that manage its cache.
   memory key a `downscale={false}` view uses (`Pictures.fullSize` on both
   platforms). A downscaled view looks that key up first (iOS:
   `imageFromMemoryCache`; Android: an `onlyRetrieveFromCache` request whose
-  `error` is the real one) and then its own. iOS reads SDWebImage's original
+  `error` is the real one) and then its own. Glide answers that look-up inline
+  only on a hit; a miss queues a job and logs `Load failed`, so Android looks
+  up only the models `Pictures.hasFullSize` lists: added by `prefetch` and by
+  full-size views, dropped on a miss, on `clearMemoryCache`, and when Glide trims
+  its memory (`TRIM_MEMORY_UI_HIDDEN` and up). iOS reads SDWebImage's original
   cache from disk only: SDWebImage writes a picture decoded from disk for one
   view's box into memory under the original key, so reading memory there
   would hand a small decode to a larger view.

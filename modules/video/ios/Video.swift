@@ -578,7 +578,10 @@ public final class Video: UIView, VideoSpec {
                     guard let self, let item = self.item, ObjectIdentifier(item) == id else {
                         return
                     }
-                    if seeked { self.events.seeked(VideoPosition(position: self.position)) }
+                    // A seek made meanwhile reports instead, once it lands.
+                    if seeked && self.pendingSeek == nil {
+                        self.events.seeked(VideoPosition(position: self.position))
+                    }
                     self.becameReady()
                 }
             }

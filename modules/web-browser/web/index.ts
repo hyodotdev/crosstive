@@ -53,9 +53,18 @@ export async function start(): Promise<void> {
   if (redirect === null || !isAt(location.href, redirect)) {
     return;
   }
+  const here = location.href;
+  // The popup the sign-in opened hands the URL over and closes at once, even
+  // when the waiting tab is suspended and answers later.
+  if (window.opener !== null || window.name === CHANNEL) {
+    const channel = new BroadcastChannel(CHANNEL);
+    channel.postMessage({url: here});
+    channel.close();
+    window.close();
+    return;
+  }
   // A provider page that isolates itself clears the popup's name and opener, so
   // only an answer from the waiting page tells the popup from the app's own tab.
-  const here = location.href;
   const answered = await new Promise<boolean>((resolve) => {
     const channel = new BroadcastChannel(CHANNEL);
     const end = (received: boolean) => {

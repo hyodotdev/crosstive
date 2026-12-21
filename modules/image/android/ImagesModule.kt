@@ -31,14 +31,16 @@ class ImagesModule : ImagesSpec {
         val model = Pictures.model(context, source, options.headers) ?: return false
         val policy = options.cachePolicy ?: CachePolicy.DISK
         val requests = Pictures.requests
+        val decodes = policy != CachePolicy.DISK || model !is Remote
         val future: FutureTarget<*> =
-            if (policy == CachePolicy.DISK && model is Remote) {
-                requests.downloadOnly().load(model).submit()
-            } else {
+            if (decodes) {
                 Pictures.fullSize(model).skipMemoryCache(policy == CachePolicy.NONE).submit()
+            } else {
+                requests.downloadOnly().load(model).submit()
             }
         return try {
             future.get()
+            if (decodes && policy != CachePolicy.NONE) Pictures.keepFullSize(model)
             true
         } catch (_: ExecutionException) {
             false

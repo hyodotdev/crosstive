@@ -29,7 +29,7 @@
     },
     {
       "name": "signIn needs the client ID",
-      "platforms": ["android", "ios"],
+      "platforms": ["android"],
       "needs": ["google-client-id-missing"],
       "steps": [
         {

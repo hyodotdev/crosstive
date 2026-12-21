@@ -45,8 +45,8 @@ export interface NaverProfile {
 /** Code of a {@link NaverLoginError}. */
 export type NaverLoginErrorCode =
   /**
-   * The client ID is missing from `crosstive.json`: `NidClientID` on iOS,
-   * `naver_client_id` on Android.
+   * The client ID in `crosstive.json` is empty text. Only an Android app
+   * can be built that way; a build stops without the client ID.
    */
   | 'not-configured'
   /** The app is not on screen, or a sign-in is already open. */

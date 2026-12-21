@@ -92,7 +92,14 @@ export function createView<P, E, H>(module: string, definition: ViewDefinition):
   const handlerNames = Object.keys(definition.events);
 
   const Component = forwardRef<unknown, Record<string, unknown>>((props, ref) => {
-    const [id] = useState(() => nextId++);
+    const [id] = useState(() => {
+      // Starts the module before the first container mounts: native code takes a
+      // container that came earlier for one of the JavaScript before a reload.
+      if (drawn) {
+        methods(module);
+      }
+      return nextId++;
+    });
     const latest = useRef(props);
     latest.current = props;
 

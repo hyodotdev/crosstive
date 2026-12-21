@@ -54,6 +54,9 @@ internal object Notifier {
     /** An alarm's receiver has about 10 seconds; a picture slower than this is left out. */
     private const val ALARM_PICTURE_TIMEOUT_MS = 5_000L
 
+    /** Ids of scheduled notifications being posted, guarded by this object's lock. */
+    private val firing = mutableSetOf<String>()
+
     @Volatile
     var presentation = ForegroundPresentation(banner = true, sound = true, badge = true)
 
@@ -134,7 +137,13 @@ internal object Notifier {
      * and only then forgets it, so a process that ends first leaves it to [restore].
      */
     suspend fun fire(context: Context, id: String) {
-        val record = synchronized(this) { scheduled(context).optJSONObject(id)?.toString() } ?: return
+        val record =
+            synchronized(this) {
+                val record = scheduled(context).optJSONObject(id)?.toString()
+                // A restore and the alarm can fire the same id at once; it posts once.
+                if (record == null || !firing.add(id)) return
+                record
+            }
         val content = content(JSONObject(record))
         try {
             try {
@@ -146,11 +155,15 @@ internal object Notifier {
             Log.w("Crosstive", "A scheduled notification could not show", error)
         } finally {
             synchronized(this) {
+                firing.remove(id)
                 val all = scheduled(context)
-                // A `schedule` of the same id while this posted keeps its own record.
-                if (all.optJSONObject(id)?.toString() == record) {
+                val kept = all.optJSONObject(id)
+                if (kept?.toString() == record) {
                     all.remove(id)
                     preferences(context).edit().putString(SCHEDULED, all.toString()).apply()
+                } else if (kept != null && kept.getLong("atMs") <= System.currentTimeMillis()) {
+                    // A `schedule` of the same id while this posted fell due, and its alarm was skipped.
+                    arm(context, id, kept.getLong("atMs"))
                 }
             }
         }

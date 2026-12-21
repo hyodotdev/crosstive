@@ -7052,8 +7052,10 @@ Then build the app again.
   `keytool -list -v -keystore <keystore> -alias <alias>`.
 - **`GIDServerClientID` is optional.** Without it the iOS ID token is issued
   for the iOS client, so the server must accept two audiences.
-- **A build without `google_web_client_id` fails** with `ANDROID_VALUE_MISSING`.
-  Without `GIDClientID` on iOS, `signIn` rejects with `not-configured`.
+- **A build without a client ID fails**, with `ANDROID_VALUE_MISSING` for
+  `google_web_client_id` and `IOS_INFO_PLIST_KEY_MISSING` for `GIDClientID`.
+  Android accepts empty text: that app builds, and `signIn` rejects with
+  `not-configured`.
 
 ## What you get
 
@@ -7207,7 +7209,7 @@ Why a GoogleSignIn operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` |  | A client ID is missing from `crosstive.json`. |
+| `not-configured` |  | The client ID in `crosstive.json` is empty text. Only an Android app can be built that way; a build stops without the client ID. |
 | `busy` |  | The app is not on screen, or a sign-in is already open. |
 | `unavailable` |  | The device cannot sign in: it has no Google Play services, or no Google account can be added. |
 | `network` |  | The network could not be reached. |
@@ -7265,9 +7267,10 @@ on **OpenID Connect** to receive `idToken`.
 
 Every build then registers the `kakao<key>` URL scheme on iOS and the
 `kakao<key>://oauth` redirect on Android, and adds Kakao's Maven repository,
-which holds the Android SDK. Without the key a call rejects with
-`not-configured`; without `kakao_app_key` the Android build stops with
-`ANDROID_VALUE_MISSING`.
+which holds the Android SDK. A build stops without the key, with
+`IOS_INFO_PLIST_KEY_MISSING` or `ANDROID_VALUE_MISSING`. Android accepts
+empty text for `kakao_app_key`: that app builds, and every call rejects with
+`not-configured`.
 
 ## Signing in
 
@@ -7552,7 +7555,7 @@ Why a KakaoLogin operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` |  | The app key is missing from `crosstive.json`: `KAKAO_APP_KEY` on iOS, `kakao_app_key` on Android. |
+| `not-configured` |  | The app key in `crosstive.json` is empty text. Only an Android app can be built that way; a build stops without the key. |
 | `busy` |  | The app is not on screen, or a sign-in is already open. |
 | `not-signed-in` |  | Nobody is signed in, or the tokens expired. |
 | `failed` | `reason: string \| null`, `message: string` | Kakao reported a failure. |
@@ -7794,7 +7797,7 @@ Why a NaverLogin operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` |  | The client ID is missing from `crosstive.json`: `NidClientID` on iOS, `naver_client_id` on Android. |
+| `not-configured` |  | The client ID in `crosstive.json` is empty text. Only an Android app can be built that way; a build stops without the client ID. |
 | `busy` |  | The app is not on screen, or a sign-in is already open. |
 | `not-signed-in` |  | Nobody is signed in, or the tokens expired. |
 | `failed` | `reason: string \| null`, `message: string` | Naver reported a failure. |

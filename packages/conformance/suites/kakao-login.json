@@ -183,7 +183,7 @@
     },
     {
       "name": "every call needs the app key",
-      "platforms": ["android", "ios"],
+      "platforms": ["android"],
       "needs": ["kakao-app-key-missing"],
       "steps": [
         {

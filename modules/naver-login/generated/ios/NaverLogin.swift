@@ -102,8 +102,8 @@ extension NaverProfile: Wire {
 
 /// Why a NaverLogin operation failed.
 public enum NaverLoginError: Error, Equatable, Sendable {
-    /// The client ID is missing from `crosstive.json`: `NidClientID` on iOS,
-    /// `naver_client_id` on Android.
+    /// The client ID in `crosstive.json` is empty text. Only an Android app
+    /// can be built that way; a build stops without the client ID.
     case notConfigured
     /// The app is not on screen, or a sign-in is already open.
     case busy

@@ -34,7 +34,10 @@ export interface GoogleUser {
 
 /** Code of a {@link GoogleSignInError}. */
 export type GoogleSignInErrorCode =
-  /** A client ID is missing from `crosstive.json`. */
+  /**
+   * The client ID in `crosstive.json` is empty text. Only an Android app
+   * can be built that way; a build stops without the client ID.
+   */
   | 'not-configured'
   /** The app is not on screen, or a sign-in is already open. */
   | 'busy'

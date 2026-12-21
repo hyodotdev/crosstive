@@ -41,7 +41,8 @@ This file holds what is specific to Video, a module whose only surface is the
   content. Every move detaches it from its actual parent first, and leaving
   full screen moves it back before the dialog is dismissed (a dismiss listener
   runs later). Closing the Picture in Picture window stops the activity, so the
-  sound stops unless `playsInBackground`. An ended ExoPlayer ignores
+  sound stops unless `playsInBackground`, and returning to the app plays
+  again, as after any other stop. An ended ExoPlayer ignores
   `playWhenReady`, so `paused` turning `false` there seeks to the start; a
   `null` source stops the player before clearing it, so no `ended` follows. The manifest marks `${applicationId}.MainActivity` with
   `supportsPictureInPicture`, which is the template's activity. There is no

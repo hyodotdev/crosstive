@@ -133,7 +133,7 @@
     },
     {
       "name": "signIn and signOut need the client ID",
-      "platforms": ["ios", "android"],
+      "platforms": ["android"],
       "needs": ["naver-client-id-missing"],
       "steps": [
         { "call": "signIn", "throws": { "code": "not-configured" } },

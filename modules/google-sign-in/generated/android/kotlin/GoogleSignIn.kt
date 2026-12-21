@@ -38,7 +38,10 @@ data class GoogleUser(
 
 /** Why a GoogleSignIn operation failed. */
 sealed class GoogleSignInError : Exception() {
-    /** A client ID is missing from `crosstive.json`. */
+    /**
+     * The client ID in `crosstive.json` is empty text. Only an Android app
+     * can be built that way; a build stops without the client ID.
+     */
     class NotConfigured : GoogleSignInError()
     /** The app is not on screen, or a sign-in is already open. */
     class Busy : GoogleSignInError()

@@ -203,7 +203,7 @@
       "variants": [
         {
           "name": "NotConfigured",
-          "docs": "The client ID is missing from `crosstive.json`: `NidClientID` on iOS,\n`naver_client_id` on Android."
+          "docs": "The client ID in `crosstive.json` is empty text. Only an Android app\ncan be built that way; a build stops without the client ID."
         },
         {
           "name": "Busy",

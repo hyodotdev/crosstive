@@ -112,23 +112,114 @@ fn enforces_member_rules() {
     );
 }
 
+/// A module of `kind` whose trait holds `members`.
+fn module_of(kind: &str, members: &str) -> String {
+    module_with(members).replace("kind = \"rust\"", &format!("kind = \"{kind}\""))
+}
+
+fn clash(kind: &str, members: &str) -> String {
+    let errors = parse(&module_of(kind, members)).expect_err("the spec is invalid");
+    errors.into_iter().next().expect("at least one error")
+}
+
+fn accepts(kind: &str, members: &str) {
+    parse(&module_of(kind, members)).expect("the spec is valid");
+}
+
+const TAKEN_BY_BRIDGE: &str = "is taken by the generated bridge at \
+    modules/demo/spec/src/lib.rs:5:4. Rename the member.";
+
 #[test]
-fn a_member_cannot_take_a_name_every_bridge_has() {
-    for name in [
-        "free",
-        "launch",
-        "javascript_stopped",
-        "java_script_stopped",
+fn a_member_cannot_take_a_symbol_of_the_generated_bridge() {
+    for (kind, name) in [
+        ("rust", "free"),
+        ("rust", "init"),
+        ("rust", "alloc"),
+        ("rust", "web_done"),
+        ("rust", "web_emit"),
+        ("platform", "free"),
+        ("platform", "launch"),
+        ("platform", "javascript_stopped"),
     ] {
         assert_eq!(
-            first_error(&format!("/// Runs.\nfn {name}(&self);")),
-            format!(
-                "Member name `{name}` is taken by a function every generated bridge has at \
-                 modules/demo/spec/src/lib.rs:5:4. Rename the member."
-            )
+            clash(kind, &format!("/// Runs.\nfn {name}(&self);")),
+            format!("Member name `{name}` {TAKEN_BY_BRIDGE}")
         );
     }
-    parse(&module_with("/// Runs.\nfn launch_app(&self);")).expect("the spec is valid");
+    // A symbol only the other kind of module has is free.
+    accepts(
+        "rust",
+        "/// Runs.\nfn launch(&self);\n/// Runs.\nfn view_attach(&self);",
+    );
+    accepts(
+        "platform",
+        "/// Runs.\nfn init(&self);\n/// Runs.\nfn alloc(&self);",
+    );
+}
+
+#[test]
+fn a_member_cannot_take_the_method_every_module_class_has() {
+    for member in [
+        "/// Runs.\nfn java_script_stopped(&self);",
+        "/// Changes.\n#[crosstive::event]\nfn java_script_stopped(&self) -> u8;",
+    ] {
+        let error = clash("platform", member);
+        assert!(
+            error.starts_with("Member name `java_script_stopped` is taken by the generated bridge"),
+            "{error}"
+        );
+        accepts("rust", member);
+    }
+}
+
+#[test]
+fn a_member_cannot_take_a_name_an_event_has() {
+    const EVENT: &str = "/// Changes.\n#[crosstive::event]\nfn changed(&self) -> u8;\n";
+    for name in ["changed_subscribe", "changed_unsubscribe", "on_changed"] {
+        for kind in ["rust", "platform"] {
+            let error = clash(kind, &format!("{EVENT}/// Runs.\nfn {name}(&self);"));
+            assert!(
+                error.starts_with(&format!(
+                    "Member name `{name}` is taken by event `changed` at "
+                )),
+                "{error}"
+            );
+        }
+    }
+    // Declared first, the member has the name and the event clashes with it.
+    let error = clash(
+        "rust",
+        &format!("/// Runs.\nfn on_changed(&self);\n{EVENT}"),
+    );
+    assert!(
+        error.starts_with("Member name `changed` is taken by member `on_changed` at "),
+        "{error}"
+    );
+    accepts("rust", &format!("{EVENT}/// Runs.\nfn subscribe(&self);"));
+}
+
+#[test]
+fn two_members_cannot_share_a_name_in_another_language() {
+    let members = "/// Runs.\nfn step1(&self);\n/// Runs.\nfn step_1(&self);";
+    for kind in ["rust", "platform"] {
+        let error = clash(kind, members);
+        assert!(
+            error.starts_with("Member name `step_1` is taken by member `step1` at "),
+            "{error}"
+        );
+    }
+}
+
+#[test]
+fn an_event_cannot_take_a_static_of_the_rust_glue() {
+    let event = "/// Changes.\n#[crosstive::event]\nfn module(&self) -> u8;";
+    let error = clash("rust", event);
+    assert!(
+        error.starts_with("Member name `module` is taken by the generated bridge"),
+        "{error}"
+    );
+    accepts("platform", event);
+    accepts("rust", "/// Runs.\nfn module(&self);");
 }
 
 #[test]
@@ -329,4 +420,26 @@ fn a_module_needs_a_member_or_a_view() {
         errors[0].contains("A module needs at least one member"),
         "{errors:#?}"
     );
+}
+
+#[test]
+fn a_member_cannot_take_a_name_a_view_has() {
+    let with = |member: &str| {
+        view_with(PLATFORM, "", "").replace(
+            "pub trait Demo {}",
+            &format!("pub trait Demo {{\n/// Runs.\nfn {member}(&self);\n}}"),
+        )
+    };
+    for (name, owner) in [
+        ("view_attach", "the generated bridge"),
+        ("view_detach", "the generated bridge"),
+        ("badge_view_props", "a view of the module"),
+    ] {
+        let errors = parse(&with(name)).expect_err("the spec is invalid");
+        assert!(
+            errors[0].starts_with(&format!("Member name `{name}` is taken by {owner} at ")),
+            "{errors:#?}"
+        );
+    }
+    parse(&with("attach")).expect("the spec is valid");
 }
