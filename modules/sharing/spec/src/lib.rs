@@ -26,7 +26,8 @@ pub struct ShareContent {
     pub files: Option<Vec<String>>,
     /// The MIME type of the files, such as `application/pdf`, for a file
     /// whose name does not tell it. Android offers the apps that take this
-    /// type.
+    /// type. `share` rejects text that is not a MIME type with
+    /// `invalid-content`.
     pub mime_type: Option<String>,
     /// The title Android shows above the sheet, and the subject of an
     /// email on both platforms.
@@ -67,7 +68,8 @@ pub struct ShareResult {
 pub enum SharingError {
     /// The app is not on screen, or a share sheet is already open.
     Busy,
-    /// The content is empty, or a file is missing.
+    /// The content is empty, a file is missing, or `url` or `mime_type` is
+    /// not in its form.
     InvalidContent {
         /// What is wrong with it.
         message: String,

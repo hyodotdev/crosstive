@@ -18,7 +18,7 @@ pub trait KeepAwake {
     /// is not active.
     async fn deactivate(&self, tag: String) -> Result<(), KeepAwakeError>;
 
-    /// The tags that are active.
+    /// The tags that are active, in the order they were activated.
     async fn active_tags(&self) -> Vec<String>;
 }
 

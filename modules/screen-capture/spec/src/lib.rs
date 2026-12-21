@@ -15,7 +15,7 @@ pub trait ScreenCapture {
     /// Ends `prevent` for `tag`. Does nothing when it was not prevented.
     async fn allow(&self, tag: String);
 
-    /// The tags that prevent capture now.
+    /// The tags that prevent capture now, in the order they were prevented.
     async fn prevented_tags(&self) -> Vec<String>;
 
     /// Whether the screen is being recorded or mirrored now. Android

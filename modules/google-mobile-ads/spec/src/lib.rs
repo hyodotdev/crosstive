@@ -1,7 +1,6 @@
 //! Spec of the GoogleMobileAds module: declarations only.
 
-/// Shows ads from Google AdMob and Ad Manager, and asks for the consent
-/// they need. Implemented in Swift and Kotlin with the Google Mobile Ads
+/// Shows ads from Google AdMob, and asks for the consent they need. Implemented in Swift and Kotlin with the Google Mobile Ads
 /// SDK and the User Messaging Platform.
 #[crosstive::module(name = "GoogleMobileAds", kind = "platform", platforms(android, ios))]
 pub trait GoogleMobileAds {
@@ -131,7 +130,8 @@ pub struct AdSettings {
     pub under_age_of_consent: Option<bool>,
     /// Whether the sound of every ad is off. `false` unless set.
     pub muted: Option<bool>,
-    /// Loudness of every ad from `0` to `1`. `1` unless set.
+    /// Loudness of every ad from `0` to `1`. `1` unless set. `configure`
+    /// rejects another value with `failed`.
     pub volume: Option<f64>,
 }
 

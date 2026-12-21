@@ -43,7 +43,8 @@ pub struct PickOptions {
     /// browser always follows its own setting.
     pub hour24: Option<bool>,
     /// Steps between minutes the user can choose: a divisor of 60 up to
-    /// `30`, such as `5` or `15`. `1` unless set. iOS only.
+    /// `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
+    /// every platform rejects another value with `invalid-value`.
     pub minute_interval: Option<u32>,
     /// Text above the picker.
     pub title: Option<String>,
@@ -77,7 +78,7 @@ pub struct DatePickerViewProps {
     /// browser always follows its own setting.
     pub hour24: Option<bool>,
     /// Steps between minutes, a divisor of 60 up to `30`. `1` unless set.
-    /// iOS only.
+    /// Only iOS applies it.
     pub minute_interval: Option<u32>,
     /// Color of the chosen day and the controls, as `#RRGGBB`. iOS and the
     /// web.
@@ -134,8 +135,8 @@ pub enum DatePickerError {
     /// The browser opens a picker only from the user's tap or key press,
     /// and `pick` was called outside one.
     NotAllowed,
-    /// A value is not in the form of its mode, or `minimum` is after
-    /// `maximum`.
+    /// A value is not in the form of its mode, `minimum` is after
+    /// `maximum`, or `minute_interval` is not a divisor of 60 up to `30`.
     InvalidValue {
         /// Which value, and why.
         message: String,

@@ -2,7 +2,8 @@
 
 /// Reads and writes files of the app. Implemented once in Rust. A location
 /// is a `file://` URI, such as the ones other modules return, or a path. On
-/// the web the files live in the page's memory and are gone after a reload.
+/// the web the browser stores the files of the document directory, and the
+/// cache directory lasts as long as the page.
 #[crosstive::module(name = "FileSystem", kind = "rust")]
 pub trait FileSystem {
     /// `file://` URI of the directory for files the app keeps. It ends in `/`.
