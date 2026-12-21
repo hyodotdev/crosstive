@@ -63,8 +63,8 @@ pub struct NaverProfile {
 /// Why a NaverLogin operation failed.
 #[crosstive::error]
 pub enum NaverLoginError {
-    /// The client ID is missing from `crosstive.json`: `NidClientID` on iOS,
-    /// `naver_client_id` on Android.
+    /// The client ID in `crosstive.json` is empty text. Only an Android app
+    /// can be built that way; a build stops without the client ID.
     NotConfigured,
     /// The app is not on screen, or a sign-in is already open.
     Busy,

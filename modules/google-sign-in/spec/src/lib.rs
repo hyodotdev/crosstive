@@ -49,7 +49,8 @@ pub struct GoogleUser {
 /// Why a GoogleSignIn operation failed.
 #[crosstive::error]
 pub enum GoogleSignInError {
-    /// A client ID is missing from `crosstive.json`.
+    /// The client ID in `crosstive.json` is empty text. Only an Android app
+    /// can be built that way; a build stops without the client ID.
     NotConfigured,
     /// The app is not on screen, or a sign-in is already open.
     Busy,
