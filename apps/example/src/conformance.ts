@@ -40,8 +40,24 @@ export async function runConformance(
     "scratch-copy": scratch + "copy.txt",
     "scratch-file": FileSystem.cacheDirectory() + "conformance.txt",
     ...(provides.includes("photos") && { photo: await newestPhoto() }),
+    // The check scripts put the clip where each platform lets the app read it.
+    video:
+      platform === "android"
+        ? "file:///sdcard/Download/crosstive-conformance-video.mp4"
+        : FileSystem.cacheDirectory() + "conformance-video.mp4",
   };
-  const host = { platform, provides, values, onStart };
+  const host = {
+    platform,
+    provides,
+    values,
+    onStart(module: string, name: string) {
+      onStart(module, name);
+      if (module === "VideoCompressor" && name.startsWith("a running")) {
+        // `video-compression`: a compression is running when the case starts.
+        VideoCompressor.compress(values.video, {}).catch(() => undefined);
+      }
+    },
+  };
   return [
     ...(await runSuite(suites.Kv, Kv, host)),
     ...(await runSuite(suites.Crypto, Crypto, host)),

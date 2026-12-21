@@ -33,6 +33,19 @@ fi
 if adb shell content query --uri content://media/external/images/media --projection _id | grep -q '^Row'; then
   PROVIDES="$PROVIDES,photos"
 fi
+# `video`: a short clip made here, where the app can read it.
+make_video() {
+  command -v ffmpeg >/dev/null || return 1
+  ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -t 20 \
+    -c:v libx264 -pix_fmt yuv420p -b:v 3M "$1"
+}
+# Before Android 13 the storage permission above also reads a video in Download.
+VIDEO="$(mktemp -t crosstive-video).mp4"
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -lt 33 ] && make_video "$VIDEO" &&
+  adb push "$VIDEO" /sdcard/Download/crosstive-conformance-video.mp4 >/dev/null; then
+  PROVIDES="$PROVIDES,video,video-compression"
+fi
+rm -f "$VIDEO"
 TOUCH=
 if adb shell pm list features | grep -q 'android.hardware.fingerprint'; then
   ENROLLED="$(adb shell dumpsys fingerprint | grep -o '"id":0,"count":[0-9]*' | head -1 | cut -d: -f3)"

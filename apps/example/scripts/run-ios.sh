@@ -33,6 +33,16 @@ PHOTO_ACCESS="$(sqlite3 "$SIMULATOR/Library/TCC/TCC.db" \
 if [ "$PHOTO_ACCESS" = "2|2" ] && [ -n "$(find "$SIMULATOR/Media/DCIM" -type f 2>/dev/null | head -1)" ]; then
   PROVIDES="$PROVIDES,photos"
 fi
+# `video`: a short clip made here, where the app can read it.
+make_video() {
+  command -v ffmpeg >/dev/null || return 1
+  ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -t 20 \
+    -c:v libx264 -pix_fmt yuv420p -b:v 3M "$1"
+}
+VIDEO_DIR="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)/Library/Caches/crosstive/files"
+if mkdir -p "$VIDEO_DIR" && make_video "$VIDEO_DIR/conformance-video.mp4"; then
+  PROVIDES="$PROVIDES,video,video-compression"
+fi
 notify() { xcrun simctl spawn "$UDID" notifyutil "$@"; }
 ENROLLMENT="com.apple.BiometricKit.enrollmentChanged"
 ENROLLED_BEFORE="$(notify -g "$ENROLLMENT" | awk '{print $2}')"
