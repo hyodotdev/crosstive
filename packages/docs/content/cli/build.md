@@ -43,12 +43,15 @@ simulator or device, use [`run`](/cli/run).
 ## Pass arguments to the tool
 
 An argument or a flag `build` does not have goes to the tool of step 3
-unchanged. Put `--` before an argument that starts with one dash:
+unchanged, one that starts with a single dash included:
 
 ```bash
 npx crosstive build android --mode release
-npx crosstive build tvos -- -configuration Release -sdk appletvos
+npx crosstive build android --extra-params -PreactNativeArchitectures=arm64-v8a
+npx crosstive build tvos -configuration Release -sdk appletvos
 ```
+
+Put `--` before the arguments when one has the name of a flag `build` has.
 
 With no argument, `tvos` builds for the Apple TV simulator.
 
