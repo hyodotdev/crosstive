@@ -150,6 +150,10 @@ pub const ERROR_CODES: &[(&str, &str)] = &[
         "An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set.",
     ),
     (
+        "ANDROID_VALUE_MISSING",
+        "An installed module needs a value that `android.values` in `crosstive.json` does not set.",
+    ),
+    (
         "NATIVE_DIR_NOT_MANAGED",
         "`ios/` or `android/` exists but Crosstive did not create it.",
     ),

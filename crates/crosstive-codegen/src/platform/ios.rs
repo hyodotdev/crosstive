@@ -8,9 +8,13 @@ use crosstive_ir::{Module, ModuleKind};
 use super::targets;
 use crate::abi::native_name;
 use crate::lang::Generate;
+use crate::native::SwiftPackage;
 use crate::{GENERATED_NOTICE, Output, manifest};
 
-pub struct Ios;
+pub struct Ios {
+    /// Swift packages the implementation imports.
+    pub packages: Vec<SwiftPackage>,
+}
 
 /// The platforms this plugin packages for, as CocoaPods names them. The pod
 /// builds on each, so a platform the module skips gets members that answer
@@ -35,7 +39,7 @@ fn scopes(module: &Module) -> Vec<String> {
 /// Pod that holds the Swift runtime.
 const RUNTIME_POD: &str = "CrosstiveRuntime";
 
-fn podspec(module: &Module) -> String {
+fn podspec(module: &Module, packages: &[SwiftPackage]) -> String {
     let name = native_name(module);
     let rust = module.kind == ModuleKind::Rust;
     let mut out = String::new();
@@ -116,6 +120,32 @@ fn podspec(module: &Module) -> String {
              s.tvos.user_target_xcconfig = { 'EXCLUDED_ARCHS[sdk=appletvsimulator*]' => 'x86_64' }\n",
         );
     }
+    if !packages.is_empty() {
+        // React Native adds the package to the Pods project.
+        let indent = if targets(module, "tvos") {
+            "  "
+        } else {
+            out.push_str(
+                "  # The Apple TV project builds this pod without its implementation.\n  \
+                 unless Pod::Config.instance.podfile_path.read.include?('platform :tvos')\n",
+            );
+            "    "
+        };
+        for package in packages {
+            let products: Vec<String> = package.products.iter().map(|p| format!("'{p}'")).collect();
+            writeln!(
+                out,
+                "{indent}spm_dependency(s,\n{indent}  url: '{}',\n{indent}  requirement: {{ kind: 'upToNextMajorVersion', minimumVersion: '{}' }},\n{indent}  products: [{}])",
+                package.url,
+                package.version,
+                products.join(", ")
+            )
+            .unwrap();
+        }
+        if indent.len() > 2 {
+            out.push_str("  end\n");
+        }
+    }
     out.push_str("  install_modules_dependencies(s)\nend\n");
     out
 }
@@ -137,7 +167,7 @@ fn condition(module: &Module) -> String {
 
 /// The SwiftPM manifest. Swift and C++ cannot share a target, so the C++ glue
 /// is one target and the Swift implementation another; they meet at the C ABI.
-fn swift_package(module: &Module) -> String {
+fn swift_package(module: &Module, packages: &[SwiftPackage]) -> String {
     let name = native_name(module);
     let apple = PLATFORMS.iter().any(|id| targets(module, id));
     let rust = module.kind == ModuleKind::Rust && apple;
@@ -163,11 +193,17 @@ fn swift_package(module: &Module) -> String {
         "    dependencies: [\n        \
          .package(name: \"ReactNative\", path: \"../../../../xcframeworks\"),\n        \
          .package(name: \"React-GeneratedCode\", path: \"../../../ios\"),\n        \
-         .package(name: \"CrosstiveRuntime\", path: \"../CrosstiveRuntime\"),\n    \
-         ],\n    \
-         targets: [\n        \
-         .target(\n",
+         .package(name: \"CrosstiveRuntime\", path: \"../CrosstiveRuntime\"),\n",
     );
+    for package in packages {
+        writeln!(
+            out,
+            "        .package(url: \"{}\", from: \"{}\"),",
+            package.url, package.version
+        )
+        .unwrap();
+    }
+    out.push_str("    ],\n    targets: [\n        .target(\n");
     writeln!(out, "            name: \"{name}\",").unwrap();
     out.push_str(
         "            dependencies: [\n                \
@@ -228,10 +264,28 @@ fn swift_package(module: &Module) -> String {
     if swift {
         out.push_str("        .target(\n");
         writeln!(out, "            name: \"{name}Swift\",").unwrap();
-        out.push_str(
-            "            dependencies: [.product(name: \"CrosstiveRuntime\", package: \"CrosstiveRuntime\")],\n            \
-             path: \".\",\n",
-        );
+        let runtime = ".product(name: \"CrosstiveRuntime\", package: \"CrosstiveRuntime\")";
+        if packages.is_empty() {
+            writeln!(out, "            dependencies: [{runtime}],").unwrap();
+        } else {
+            writeln!(
+                out,
+                "            dependencies: [\n                {runtime},"
+            )
+            .unwrap();
+            for package in packages {
+                for product in &package.products {
+                    writeln!(
+                        out,
+                        "                .product(name: \"{product}\", package: \"{}\"{condition}),",
+                        package.identity()
+                    )
+                    .unwrap();
+                }
+            }
+            out.push_str("            ],\n");
+        }
+        out.push_str("            path: \".\",\n");
         writeln!(
             out,
             "            sources: [\"ios\", \"{}\", \"{}\"]",
@@ -278,11 +332,11 @@ impl Generate for Ios {
         vec![
             Output {
                 path: manifest::SWIFT_PACKAGE.to_owned(),
-                content: swift_package(module),
+                content: swift_package(module, &self.packages),
             },
             Output {
                 path: manifest::podspec(module),
-                content: podspec(module),
+                content: podspec(module, &self.packages),
             },
             Output {
                 path: manifest::ios_provider(module),

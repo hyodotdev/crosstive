@@ -203,6 +203,22 @@ it, `crosstive doctor` reports one that is missing, and
 ([ADR 0012](../decisions/0012-prebuild-owns-native-directories.md)). A module
 must not ship a script that edits the host app's native files.
 
+### What An SDK Needs From The App
+
+A module that wraps a third-party SDK declares the rest in
+`crosstive-module.json`
+([ADR 0026](../decisions/0026-modules-declare-sdk-needs.md)):
+
+| Field                | Holds                                                                         | Applied by                                                     |
+| -------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `ios.packages`       | Swift packages the implementation imports: `url`, `version`, `products`       | `bun run generate`, into `Package.swift` and the podspec       |
+| `ios.urlSchemes`     | Schemes that return to the app; `${Key}` is the text of an `Info.plist` key   | Every build, into `CFBundleURLTypes`                           |
+| `ios.queriedSchemes` | Schemes of other apps the module opens                                        | Every build, into `LSApplicationQueriesSchemes`                |
+| `android.values`     | Names the app sets in `android.values`; the module's manifest reads `${name}` | Every build; without one it fails with `ANDROID_VALUE_MISSING` |
+
+A key that `${Key}` names is also one the module requires with
+`#[crosstive::requires]`, so the app sets it once.
+
 ### What A Module Publishes
 
 A module's `package.json` lists what it ships in `files`: `src`, `types`,

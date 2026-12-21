@@ -1807,6 +1807,7 @@ Each finding has a stable ID, listed with what it prevents under
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | `CONFIG_INVALID`             | A typo, an unknown key, a missing file, or an unset `${env.NAME}` in `crosstive.json`; or a file `native/` does not take | The message names the key or the file. `npx crosstive schema config` prints every key.                                 |
 | `IOS_INFO_PLIST_KEY_MISSING` | A module needs a permission text you have not written                                                                    | Add the key it names under `ios.infoPlist`.                                                                            |
+| `ANDROID_VALUE_MISSING`      | A module needs a value you have not set, such as an SDK's app key                                                        | Add the name it gives under `android.values`.                                                                          |
 | `NATIVE_DIR_NOT_MANAGED`     | `ios/` or `android/` exists and Crosstive did not create it                                                              | Keep maintaining it by hand, or [hand it over](/getting-started/existing-app#let-crosstive-write-the-native-projects). |
 | `DEPENDENCIES_NOT_INSTALLED` | `package.json` names a package that is not in `node_modules`                                                             | Run `npm install` first.                                                                                               |
 
@@ -4555,6 +4556,7 @@ same between runs.
 | `MODULE_UNKNOWN` | `add` was given a name that is not an official module. |
 | `MODULE_INVALID` | An installed module's `spec.ir.json` is not a module IR this CLI version reads. |
 | `IOS_INFO_PLIST_KEY_MISSING` | An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set. |
+| `ANDROID_VALUE_MISSING` | An installed module needs a value that `android.values` in `crosstive.json` does not set. |
 | `NATIVE_DIR_NOT_MANAGED` | `ios/` or `android/` exists but Crosstive did not create it. |
 | `MODULE_EXISTS` | `module new` found the module directory already there. |
 | `NO_MODULES` | No module directory with a `spec/` crate exists under the root. |
@@ -5411,6 +5413,7 @@ crosstive doctor [flags]
 | `modules/runtime-version-mismatch` | error | A module built against another runtime version fails to compile or misreads data at run time. |
 | `modules/ios-info-plist-key-missing` | error | iOS terminates the app when the module first uses the protected capability. |
 | `modules/android-permission-missing` | error | Android refuses the call the permission protects. |
+| `modules/android-value-missing` | error | `crosstive build android` refuses to run, and a hand-run Gradle build stops without saying where the value goes. |
 | `modules/prebuilt-library-missing` | error | The app fails to link the module's Rust library. |
 | `generate/spec-invalid` | error | Nothing can be generated from the spec. |
 | `generate/drift` | error | The bindings in the repository are not what the spec says, so the published types and native code disagree. |
@@ -6064,15 +6067,15 @@ bun run crosstive module new region --kind platform
 
 It writes `modules/region/` with one working member wired through every layer:
 
-| Path                                                                                                   | Holds                                        | Written by           |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------- | -------------------- |
-| `spec/src/lib.rs`                                                                                      | The API                                      | You                  |
-| `ios/RegionModule.swift`                                                                               | The Swift implementation                     | You                  |
-| `android/RegionModule.kt`                                                                              | The Kotlin implementation                    | You                  |
-| `web/index.ts`                                                                                         | The TypeScript implementation for the web    | You                  |
-| `package.json`, `README.md`, `AGENTS.md`                                                               | Package metadata and notes                   | You                  |
-| `crosstive-module.json`                                                                                | The module's status: `spec` or `implemented` | You                  |
-| `src/`, `types/`, `generated/`, `spec.ir.json`, the podspec, `Package.swift`, `react-native.config.js` | Bindings and build files                     | `crosstive generate` |
+| Path                                                                                                   | Holds                                                    | Written by           |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | -------------------- |
+| `spec/src/lib.rs`                                                                                      | The API                                                  | You                  |
+| `ios/RegionModule.swift`                                                                               | The Swift implementation                                 | You                  |
+| `android/RegionModule.kt`                                                                              | The Kotlin implementation                                | You                  |
+| `web/index.ts`                                                                                         | The TypeScript implementation for the web                | You                  |
+| `package.json`, `README.md`, `AGENTS.md`                                                               | Package metadata and notes                               | You                  |
+| `crosstive-module.json`                                                                                | The module's status, and what its SDK needs from the app | You                  |
+| `src/`, `types/`, `generated/`, `spec.ir.json`, the podspec, `Package.swift`, `react-native.config.js` | Bindings and build files                                 | `crosstive generate` |
 
 It also writes `packages/conformance/suites/region.json`, the module's
 behavior as data; see [Test a module](/guides/testing).

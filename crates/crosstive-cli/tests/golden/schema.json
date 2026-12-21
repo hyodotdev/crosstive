@@ -831,6 +831,10 @@
       "meaning": "An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set."
     },
     {
+      "code": "ANDROID_VALUE_MISSING",
+      "meaning": "An installed module needs a value that `android.values` in `crosstive.json` does not set."
+    },
+    {
       "code": "NATIVE_DIR_NOT_MANAGED",
       "meaning": "`ios/` or `android/` exists but Crosstive did not create it."
     },
@@ -955,6 +959,11 @@
       "id": "modules/android-permission-missing",
       "level": "error",
       "prevents": "Android refuses the call the permission protects."
+    },
+    {
+      "id": "modules/android-value-missing",
+      "level": "error",
+      "prevents": "`crosstive build android` refuses to run, and a hand-run Gradle build stops without saying where the value goes."
     },
     {
       "id": "modules/prebuilt-library-missing",

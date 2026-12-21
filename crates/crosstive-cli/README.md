@@ -324,6 +324,7 @@ Warnings never change the exit code.
 | `MODULE_UNKNOWN`             | `add` was given a name that is not an official module                                               |
 | `MODULE_INVALID`             | An installed module's `spec.ir.json` is not a module IR this CLI version reads                      |
 | `IOS_INFO_PLIST_KEY_MISSING` | An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set |
+| `ANDROID_VALUE_MISSING`      | An installed module needs a value that `android.values` in `crosstive.json` does not set            |
 | `NATIVE_DIR_NOT_MANAGED`     | `ios/` or `android/` exists but Crosstive did not create it                                         |
 | `MODULE_EXISTS`              | `module new` found the module directory or one of its files already there                           |
 | `NO_MODULES`                 | No module directory with a `spec/` crate exists under the root                                      |
@@ -340,25 +341,26 @@ An ID is `<area>/<problem>`. It never changes meaning and is never reused. An
 **error** is something the checkout proves and makes `doctor` exit `1`; a
 **warning** is something it suggests but cannot settle.
 
-| ID                                   | Level   | Without this check                                                                                      |
-| ------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------- |
-| `env/node-version-unsupported`       | error   | Metro and the React Native CLI fail to start, or fail later with a syntax error                         |
-| `env/xcode-version-unsupported`      | error   | `pod install` stops, or the iOS build fails in React Native's own sources                               |
-| `env/cocoapods-version-unsupported`  | error   | `pod install` fails or writes a project that does not build                                             |
-| `env/jdk-version-unsupported`        | error   | Gradle cannot compile React Native's Android sources                                                    |
-| `env/ndk-not-installed`              | warning | The first Android build downloads the NDK, or fails when it cannot                                      |
-| `rn/new-architecture-disabled`       | error   | Crosstive modules are C++ TurboModules; with the New Architecture off they are never registered         |
-| `rn/react-native-duplicated`         | error   | The app stops at launch: a second React Native beside react-native-tvos registers no native components  |
-| `config/invalid`                     | error   | `crosstive build` and `crosstive run` refuse to run                                                     |
-| `native/config-drift`                | error   | The native project does not match `crosstive.json` and the modules, so the app builds with stale values |
-| `native/directory-unmanaged`         | warning | A build refuses the directory, and `crosstive.json` changes never reach it                              |
-| `modules/runtime-missing`            | error   | Every module fails to build: the runtime's headers and native libraries are absent                      |
-| `modules/runtime-version-mismatch`   | error   | A module built against another runtime version fails to compile or misreads data at run time            |
-| `modules/ios-info-plist-key-missing` | error   | iOS terminates the app when the module first uses the protected capability                              |
-| `modules/android-permission-missing` | error   | Android refuses the call the permission protects                                                        |
-| `modules/prebuilt-library-missing`   | error   | The app fails to link the module's Rust library                                                         |
-| `generate/spec-invalid`              | error   | Nothing can be generated from the spec                                                                  |
-| `generate/drift`                     | error   | The bindings in the repository are not what the spec says, so types and native code disagree            |
+| ID                                   | Level   | Without this check                                                                                              |
+| ------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `env/node-version-unsupported`       | error   | Metro and the React Native CLI fail to start, or fail later with a syntax error                                 |
+| `env/xcode-version-unsupported`      | error   | `pod install` stops, or the iOS build fails in React Native's own sources                                       |
+| `env/cocoapods-version-unsupported`  | error   | `pod install` fails or writes a project that does not build                                                     |
+| `env/jdk-version-unsupported`        | error   | Gradle cannot compile React Native's Android sources                                                            |
+| `env/ndk-not-installed`              | warning | The first Android build downloads the NDK, or fails when it cannot                                              |
+| `rn/new-architecture-disabled`       | error   | Crosstive modules are C++ TurboModules; with the New Architecture off they are never registered                 |
+| `rn/react-native-duplicated`         | error   | The app stops at launch: a second React Native beside react-native-tvos registers no native components          |
+| `config/invalid`                     | error   | `crosstive build` and `crosstive run` refuse to run                                                             |
+| `native/config-drift`                | error   | The native project does not match `crosstive.json` and the modules, so the app builds with stale values         |
+| `native/directory-unmanaged`         | warning | A build refuses the directory, and `crosstive.json` changes never reach it                                      |
+| `modules/runtime-missing`            | error   | Every module fails to build: the runtime's headers and native libraries are absent                              |
+| `modules/runtime-version-mismatch`   | error   | A module built against another runtime version fails to compile or misreads data at run time                    |
+| `modules/ios-info-plist-key-missing` | error   | iOS terminates the app when the module first uses the protected capability                                      |
+| `modules/android-permission-missing` | error   | Android refuses the call the permission protects                                                                |
+| `modules/android-value-missing`      | error   | `crosstive build android` refuses to run, and a hand-run Gradle build stops without saying where the value goes |
+| `modules/prebuilt-library-missing`   | error   | The app fails to link the module's Rust library                                                                 |
+| `generate/spec-invalid`              | error   | Nothing can be generated from the spec                                                                          |
+| `generate/drift`                     | error   | The bindings in the repository are not what the spec says, so types and native code disagree                    |
 
 Where the required versions come from:
 

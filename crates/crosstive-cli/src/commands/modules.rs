@@ -33,7 +33,7 @@ pub fn list(invocation: &Invocation) -> Result<Outcome, Failure> {
             "version": module.version,
             "name": module.ir.name,
             "kind": kind,
-            "status": module.status,
+            "status": module.declaration.status,
             "platforms": module.ir.platforms,
             "requires": requirements
                 .iter()

@@ -39,15 +39,15 @@ bun run crosstive module new region --kind platform
 
 It writes `modules/region/` with one working member wired through every layer:
 
-| Path                                                                                                   | Holds                                        | Written by           |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------- | -------------------- |
-| `spec/src/lib.rs`                                                                                      | The API                                      | You                  |
-| `ios/RegionModule.swift`                                                                               | The Swift implementation                     | You                  |
-| `android/RegionModule.kt`                                                                              | The Kotlin implementation                    | You                  |
-| `web/index.ts`                                                                                         | The TypeScript implementation for the web    | You                  |
-| `package.json`, `README.md`, `AGENTS.md`                                                               | Package metadata and notes                   | You                  |
-| `crosstive-module.json`                                                                                | The module's status: `spec` or `implemented` | You                  |
-| `src/`, `types/`, `generated/`, `spec.ir.json`, the podspec, `Package.swift`, `react-native.config.js` | Bindings and build files                     | `crosstive generate` |
+| Path                                                                                                   | Holds                                                    | Written by           |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | -------------------- |
+| `spec/src/lib.rs`                                                                                      | The API                                                  | You                  |
+| `ios/RegionModule.swift`                                                                               | The Swift implementation                                 | You                  |
+| `android/RegionModule.kt`                                                                              | The Kotlin implementation                                | You                  |
+| `web/index.ts`                                                                                         | The TypeScript implementation for the web                | You                  |
+| `package.json`, `README.md`, `AGENTS.md`                                                               | Package metadata and notes                               | You                  |
+| `crosstive-module.json`                                                                                | The module's status, and what its SDK needs from the app | You                  |
+| `src/`, `types/`, `generated/`, `spec.ir.json`, the podspec, `Package.swift`, `react-native.config.js` | Bindings and build files                                 | `crosstive generate` |
 
 It also writes `packages/conformance/suites/region.json`, the module's
 behavior as data; see [Test a module](/guides/testing).

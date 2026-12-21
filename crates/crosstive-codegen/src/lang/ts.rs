@@ -1,6 +1,6 @@
 //! TypeScript plugin: the facade app code imports and its declarations.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 use crosstive_ir::{Enum, Field, Member, MemberKind, Module, Record, Type};
@@ -136,13 +136,71 @@ impl Language for TypeScript {
     }
 
     fn generate_record(&self, out: &mut String, record: &Record) {
-        block_comment(out, record.docs.as_deref(), "");
-        writeln!(out, "export interface {} {{", record.name).unwrap();
-        self.fields(out, &record.fields, "  ", "");
-        out.push_str("}\n");
+        self.record(out, record, false);
     }
 
     fn generate_enum(&self, out: &mut String, item: &Enum) {
+        self.enumeration(out, item, false);
+    }
+
+    fn generate_error(&self, out: &mut String, _module: &Module, item: &Enum) {
+        self.error(out, item, false);
+    }
+}
+
+/// Names of the records and enums `ty` holds, directly or through another.
+fn names_in<'a>(module: &'a Module, ty: &'a Type, found: &mut BTreeSet<&'a str>) {
+    match ty {
+        Type::Option { of } | Type::List { of } | Type::Map { of } => names_in(module, of, found),
+        Type::Record { name } if found.insert(name) => {
+            for field in module.record(name).into_iter().flat_map(|r| &r.fields) {
+                names_in(module, &field.ty, found);
+            }
+        }
+        Type::Enum { name } if found.insert(name) => {
+            let variants = module
+                .enumeration(name)
+                .into_iter()
+                .flat_map(|e| &e.variants);
+            for field in variants.flat_map(|variant| &variant.fields) {
+                names_in(module, &field.ty, found);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Names of the types JavaScript only passes in. Nothing hands one out, so
+/// what it leaves out needs no `null`.
+fn arguments_only(module: &Module) -> BTreeSet<&str> {
+    let (mut passed, mut returned) = (BTreeSet::new(), BTreeSet::new());
+    for member in &module.members {
+        for param in &member.params {
+            names_in(module, &param.ty, &mut passed);
+        }
+        names_in(module, &member.returns, &mut returned);
+    }
+    for field in module
+        .errors
+        .iter()
+        .flat_map(|e| &e.variants)
+        .flat_map(|v| &v.fields)
+    {
+        names_in(module, &field.ty, &mut returned);
+    }
+    passed.difference(&returned).copied().collect()
+}
+
+impl TypeScript {
+    /// `passed_in`: JavaScript may leave an optional field out.
+    fn record(&self, out: &mut String, record: &Record, passed_in: bool) {
+        block_comment(out, record.docs.as_deref(), "");
+        writeln!(out, "export interface {} {{", record.name).unwrap();
+        self.fields(out, &record.fields, "  ", passed_in);
+        out.push_str("}\n");
+    }
+
+    fn enumeration(&self, out: &mut String, item: &Enum, passed_in: bool) {
         block_comment(out, item.docs.as_deref(), "");
         writeln!(out, "export type {} =", item.name).unwrap();
         let last = item.variants.len() - 1;
@@ -155,25 +213,24 @@ impl Language for TypeScript {
             } else {
                 out.push_str("  | {\n");
                 writeln!(out, "      type: '{tag}';").unwrap();
-                self.fields(out, &variant.fields, "      ", "");
+                self.fields(out, &variant.fields, "      ", passed_in);
                 writeln!(out, "    }}{end}").unwrap();
             }
         }
     }
 
-    fn generate_error(&self, out: &mut String, _module: &Module, item: &Enum) {
-        self.error(out, item, false);
-    }
-}
-
-impl TypeScript {
-    fn fields(&self, out: &mut String, fields: &[Field], indent: &str, modifier: &str) {
+    fn fields(&self, out: &mut String, fields: &[Field], indent: &str, passed_in: bool) {
         for field in fields {
             block_comment(out, field.docs.as_deref(), indent);
             writeln!(
                 out,
-                "{indent}{modifier}{}: {};",
+                "{indent}{}{}: {};",
                 self.field_name(&field.name),
+                if passed_in && matches!(field.ty, Type::Option { .. }) {
+                    "?"
+                } else {
+                    ""
+                },
                 self.map_type(&field.ty)
             )
             .unwrap();
@@ -342,12 +399,13 @@ impl TypeScript {
             writeln!(out, "import {{{}}} from 'crosstive';\n", imports.join(", ")).unwrap();
         }
 
+        let passed_in = arguments_only(module);
         for record in &module.records {
-            self.generate_record(&mut out, record);
+            self.record(&mut out, record, passed_in.contains(record.name.as_str()));
             out.push('\n');
         }
         for item in &module.enums {
-            self.generate_enum(&mut out, item);
+            self.enumeration(&mut out, item, passed_in.contains(item.name.as_str()));
             out.push('\n');
         }
         for item in &module.errors {

@@ -38,6 +38,9 @@ pub fn render(
     let tvos = platform == "tvos";
     let platform = if tvos { "ios" } else { platform };
     let ios = platform == "ios";
+    if platform == "android" {
+        check_android_values(config, modules)?;
+    }
     let owned = app_owned(root, platform)?;
     let has = |name: &str| owned.iter().any(|entry| entry == name);
     // The class whose hooks run: the app's, when it has one.
@@ -1119,14 +1122,38 @@ fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<St
         }
         entries.insert(key, value.clone());
     }
-    let mut schemes: Vec<&String> = config.scheme.iter().collect();
-    schemes.extend(
-        config
-            .ios
-            .scheme
+    let on_ios = || {
+        modules
             .iter()
-            .filter(|own| !config.scheme.contains(own)),
-    );
+            .filter(|module| module.ir.platforms.iter().any(|id| id == "ios"))
+            .map(|module| &module.declaration.ios)
+    };
+    let mut schemes: Vec<String> = Vec::new();
+    for scheme in config
+        .scheme
+        .iter()
+        .chain(&config.ios.scheme)
+        .cloned()
+        .chain(
+            on_ios()
+                .flat_map(|needs| &needs.url_schemes)
+                .map(|scheme| with_plist_texts(scheme, &config.ios.info_plist)),
+        )
+    {
+        if !schemes.contains(&scheme) {
+            schemes.push(scheme);
+        }
+    }
+    for scheme in on_ios().flat_map(|needs| &needs.queried_schemes) {
+        let queried = entries
+            .entry("LSApplicationQueriesSchemes")
+            .or_insert_with(|| json!([]));
+        if let Some(list) = queried.as_array_mut()
+            && !list.contains(&json!(scheme))
+        {
+            list.push(json!(scheme));
+        }
+    }
     let fonts: Vec<&str> = config
         .fonts
         .iter()
@@ -1151,6 +1178,41 @@ fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<St
     Ok(native::plist_entries(
         entries.iter().map(|(key, value)| (*key, value)),
         1,
+    ))
+}
+
+/// `scheme` with the text of each `${Key}`. A module requires the keys its
+/// schemes name, so they are set.
+fn with_plist_texts(scheme: &str, info_plist: &BTreeMap<String, Value>) -> String {
+    info_plist
+        .iter()
+        .filter_map(|(key, value)| Some((key, value.as_str()?)))
+        .fold(scheme.to_owned(), |scheme, (key, text)| {
+            scheme.replace(&format!("${{{key}}}"), text)
+        })
+}
+
+/// Fails when an installed module reads a value the app does not set: Gradle
+/// would stop later, without saying where the value goes.
+fn check_android_values(config: &Config, modules: &[InstalledModule]) -> Result<(), Failure> {
+    let missing: Vec<String> = modules
+        .iter()
+        .flat_map(|module| {
+            let values = module.declaration.android.values.iter();
+            values.map(move |name| (name, &module.package))
+        })
+        .filter(|(name, _)| !config.android.values.contains_key(*name))
+        .map(|(name, package)| format!("`{name}` (needed by {package})"))
+        .collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(Failure::new(
+        "ANDROID_VALUE_MISSING",
+        format!(
+            "Set these under `android.values` in crosstive.json: {}.",
+            missing.join(", ")
+        ),
     ))
 }
 

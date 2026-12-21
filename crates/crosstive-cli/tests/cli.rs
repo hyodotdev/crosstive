@@ -1169,6 +1169,55 @@ fn build_adds_what_the_installed_modules_require() {
 }
 
 #[test]
+fn build_adds_what_a_module_sdk_needs() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    install_module(&app, "host", "0.0.0");
+    temp.write(
+        "my-app/node_modules/@crosstive/host/crosstive-module.json",
+        r#"{ "status": "implemented", "ios": { "urlSchemes": ["sdk${SdkKey}"], "queriedSchemes": ["sdk-app"] }, "android": { "values": ["sdkKey"] } }"#,
+    );
+    let config = |android: &str| {
+        format!(
+            r#"{{ "name": "MyApp", "scheme": ["myapp"], "ios": {{ "infoPlist": {{ "NSCameraUsageDescription": "Scans.", "SdkKey": "a1", "LSApplicationQueriesSchemes": ["other", "sdk-app"] }} }}, "android": {{ {android} }} }}"#
+        )
+    };
+
+    temp.write("my-app/crosstive.json", &config(""));
+    let run = build(&app, "android", &["--json"]);
+    assert_eq!(run.error_code(), "ANDROID_VALUE_MISSING");
+    let envelope = run.envelope();
+    let message = envelope["error"]["message"].as_str().unwrap();
+    assert!(
+        message.contains("`sdkKey` (needed by @crosstive/host)"),
+        "{message}"
+    );
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    let value = finding(&data, "modules/android-value-missing");
+    assert_eq!(value["file"], "crosstive.json");
+    assert_eq!(
+        value["message"],
+        "@crosstive/host needs the value `sdkKey`."
+    );
+
+    temp.write(
+        "my-app/crosstive.json",
+        &config(r#""values": { "sdkKey": "a1" }"#),
+    );
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    let plist = temp.read("my-app/ios/MyApp/Info.plist");
+    for text in ["<string>myapp</string>", "<string>sdka1</string>"] {
+        assert!(plist.contains(text), "{plist}");
+    }
+    assert_eq!(plist.matches("<string>sdk-app</string>").count(), 1);
+    assert!(plist.contains("<string>other</string>"));
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    assert!(!finding_ids(&data).contains(&"modules/android-value-missing"));
+}
+
+#[test]
 fn build_clean_needs_yes() {
     let temp = Temp::new();
     let app = create_app(&temp);

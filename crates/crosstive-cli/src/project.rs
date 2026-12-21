@@ -5,27 +5,25 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crosstive_codegen::manifest;
+use crosstive_codegen::{Declaration, manifest};
 use crosstive_ir::{IR_VERSION, Module};
 use serde_json::Value;
 
 use crate::output::Failure;
 
-/// Holds a module's status. A package is a Crosstive module when it ships
-/// the IR snapshot, which every generated module has.
-const DECLARATION_FILE: &str = "crosstive-module.json";
 /// npm name of the runtime every module needs.
 pub const RUNTIME_PACKAGE: &str = "crosstive";
 
-/// A Crosstive module among the app's dependencies.
+/// A Crosstive module among the app's dependencies: a package that ships the
+/// IR snapshot, which every generated module has.
 #[derive(Debug)]
 pub struct InstalledModule {
     /// npm name, such as `@crosstive/device`.
     pub package: String,
     pub version: String,
     pub directory: PathBuf,
-    /// `spec` or `implemented`, when the package says.
-    pub status: Option<String>,
+    /// Its status and what it needs from the native projects.
+    pub declaration: Declaration,
     /// The `crosstive` range in the module's `peerDependencies`.
     pub runtime_range: Option<String>,
     pub ir: Module,
@@ -150,8 +148,8 @@ pub fn installed_modules(root: &Path) -> Result<Vec<InstalledModule>, Failure> {
             .ok_or_else(|| invalid("package.json is not JSON"))?;
         modules.push(InstalledModule {
             version: manifest["version"].as_str().unwrap_or_default().to_owned(),
-            status: read_json(&directory.join(DECLARATION_FILE))
-                .and_then(|declaration| declaration["status"].as_str().map(str::to_owned)),
+            declaration: Declaration::read(&directory)
+                .map_err(|_| invalid("crosstive-module.json has a field this CLI does not know; install matching versions of `crosstive` and the module"))?,
             runtime_range: manifest["peerDependencies"][RUNTIME_PACKAGE]
                 .as_str()
                 .map(str::to_owned),

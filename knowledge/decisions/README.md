@@ -31,6 +31,7 @@ change.
 | [0023](0023-release-workflow.md)                  | Accepted | A workflow started by hand publishes every npm package; npm trusts it instead of a token             |
 | [0024](0024-typed-routes-and-rendered-pages.md)   | Accepted | Paths are type-checked from the files; catch-all routes, a drawer, and pages rendered to HTML        |
 | [0025](0025-missing-members-do-not-throw.md)      | Accepted | A member the platform lacks returns `null` or stays silent instead of throwing; modules widened      |
+| [0026](0026-modules-declare-sdk-needs.md)         | Proposed | A module declares the Swift packages, URL schemes, and Android values its SDK needs                  |
 
 ## Format
 

@@ -7,7 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::parse::{SourceFile, SpecError, parse_spec};
-use crate::{Output, generate, manifest};
+use crate::{Declaration, Output, generate, manifest};
 
 /// A directory that holds one module.
 #[derive(Debug, Clone)]
@@ -243,7 +243,7 @@ pub fn run(repo_root: &Path, check: bool) -> io::Result<Vec<ModuleReport>> {
         let mut found = Vec::new();
         match parse_spec(&read_spec(&module)?) {
             Ok(parsed) if errors.is_empty() => {
-                let outputs = generate(&parsed);
+                let outputs = generate(&parsed, &Declaration::read(&module.root)?);
                 found = drift(&module.root, &outputs)?;
                 if !check {
                     apply(&module.root, &outputs, &found)?;
