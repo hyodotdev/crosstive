@@ -2054,6 +2054,19 @@ fn run_and_build_update_the_project_then_resolve_libraries_and_compile() {
         steps(),
         ["node my-app: <app>/node_modules/react-native/cli.js build-android --mode release"]
     );
+    // A value that starts with a dash is passed on too.
+    build(&[
+        "build",
+        "android",
+        "--extra-params",
+        "-PreactNativeArchitectures=arm64-v8a",
+    ]);
+    assert_eq!(
+        steps(),
+        [
+            "node my-app: <app>/node_modules/react-native/cli.js build-android --extra-params -PreactNativeArchitectures=arm64-v8a"
+        ]
+    );
     let web = build(&["build", "web"]);
     assert_eq!(web.stdout, "web/: up to date.\n");
     assert_eq!(

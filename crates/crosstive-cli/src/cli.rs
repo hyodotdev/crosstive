@@ -391,8 +391,10 @@ pub fn parse(arguments: &[String]) -> Result<Request, Failure> {
             invocation.positionals.extend(rest.cloned());
             break;
         }
+        let passes_through = matches!(command.words, ["build"] | ["run"]);
         let Some(name) = argument.strip_prefix("--") else {
-            if argument.len() > 1 && argument.starts_with('-') {
+            // A value such as `-Pkey=value` goes to the tool the command starts.
+            if argument.len() > 1 && argument.starts_with('-') && !passes_through {
                 return Err(fail(command, format!("Unknown flag `{argument}`.")));
             }
             invocation.positionals.push(argument.clone());
@@ -405,7 +407,7 @@ pub fn parse(arguments: &[String]) -> Result<Request, Failure> {
         };
         let Some(flag) = command.flags.iter().find(|flag| flag.name == name) else {
             // `build` and `run` hand a flag they do not know to the tool they start.
-            if matches!(command.words, ["build"] | ["run"]) {
+            if passes_through {
                 invocation.positionals.push(argument.clone());
                 continue;
             }
