@@ -144,8 +144,8 @@ internal object Notifier {
                 if (record == null || !firing.add(id)) return
                 record
             }
-        val content = content(JSONObject(record))
         try {
+            val content = content(JSONObject(record))
             try {
                 post(context, id, content, ALARM_PICTURE_TIMEOUT_MS)
             } catch (error: NotificationsError.ImageUnreadable) {

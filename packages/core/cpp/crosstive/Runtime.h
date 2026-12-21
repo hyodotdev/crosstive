@@ -936,6 +936,8 @@ template <void (*stopped)()>
 class Session final {
  public:
   Session() : id_(next_++) {
+    // A stop still running for the runtime before ends first.
+    std::lock_guard<std::mutex> lock(mutex_);
     if (current_.exchange(id_) != 0) {
       stopped();
     }
@@ -943,6 +945,7 @@ class Session final {
   Session(const Session &) = delete;
   Session &operator=(const Session &) = delete;
   ~Session() {
+    std::lock_guard<std::mutex> lock(mutex_);
     if (uint64_t id = id_; current_.compare_exchange_strong(id, 0)) {
       stopped();
     }
@@ -951,6 +954,7 @@ class Session final {
  private:
   inline static std::atomic<uint64_t> next_{1};
   inline static std::atomic<uint64_t> current_{0};
+  inline static std::mutex mutex_;
   uint64_t id_;
 };
 

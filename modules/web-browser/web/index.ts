@@ -54,9 +54,9 @@ export async function start(): Promise<void> {
     return;
   }
   const here = location.href;
-  // The popup the sign-in opened hands the URL over and closes at once, even
-  // when the waiting tab is suspended and answers later.
-  if (window.opener !== null || window.name === CHANNEL) {
+  // The popup the sign-in opened, known by its name, hands the URL over and
+  // closes at once, even when the waiting tab is suspended and answers later.
+  if (window.name === CHANNEL) {
     const channel = new BroadcastChannel(CHANNEL);
     channel.postMessage({url: here});
     channel.close();
