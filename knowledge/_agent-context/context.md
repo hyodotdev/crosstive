@@ -52,6 +52,7 @@ Compiled from `knowledge/internal/`, `knowledge/external/`, and
 - `knowledge/decisions/0024-typed-routes-and-rendered-pages.md`: 0024: Typed routes, a drawer, and pages rendered to HTML
 - `knowledge/decisions/0025-missing-members-do-not-throw.md`: 0025: A member the platform lacks does not throw
 - `knowledge/decisions/0026-modules-declare-sdk-needs.md`: 0026: A module declares what its SDK needs from the app
+- `knowledge/decisions/0027-app-events-reach-modules-through-the-runtime.md`: 0027: App events reach modules through the runtime
 - `knowledge/decisions/README.md`: Decisions
 
 ---
@@ -5041,6 +5042,100 @@ caller writes `null` for each option it does not use.
 
 ---
 
+<!-- Source: knowledge/decisions/0027-app-events-reach-modules-through-the-runtime.md -->
+
+# 0027: App events reach modules through the runtime
+
+## Status
+
+Proposed. Hyo asked on 2026-12-21 for every native module Petgu uses, which
+includes notifications and Firebase Cloud Messaging.
+
+## Context
+
+A module is created the first time JavaScript uses it. That is too late for
+three things iOS and Android hand only to the app itself:
+
+- **The tap that started the app.** iOS reports it to the delegate of
+  `UNUserNotificationCenter`, which must be set before the app finishes
+  launching. A module created later never sees it.
+- **The device's push token and silent pushes.** iOS reports them to the app
+  delegate: `didRegisterForRemoteNotificationsWithDeviceToken`,
+  `didFailToRegisterForRemoteNotificationsWithError`, and
+  `didReceiveRemoteNotification`.
+- **A tap while the app runs on Android.** It arrives at the activity's
+  `onNewIntent`, which a module cannot override.
+
+`UNUserNotificationCenter` has one delegate. A module for local notifications
+and a module for Firebase messages both need it, and the one that sets it last
+takes it from the other.
+
+Firebase and similar SDKs solve this by replacing methods of the app delegate
+at run time. That hides which code receives an event, and two SDKs that do it
+depend on the order they load in.
+
+## Decision
+
+1. **The runtime owns these events, and modules subscribe.** On iOS,
+   `CrosstiveRuntime` gains `AppEvents`. On Android, `Crosstive` gains
+   `intents`. No module sets a system delegate or replaces a method.
+
+2. **`AppEvents` on iOS** is the delegate of `UNUserNotificationCenter` and
+   receives what the app delegate forwards:
+
+   | Event                         | What a subscriber gets                               |
+   | ----------------------------- | ---------------------------------------------------- |
+   | A notification arrives        | The notification; the answers decide how it is shown |
+   | The user taps a notification  | The response                                         |
+   | The device token is known     | The token, or the error                              |
+   | A remote notification arrives | The payload, and a result to report when done        |
+
+   It keeps the tap that started the app and the newest device token, so a
+   module created later still receives them once. A notification that arrives
+   in the foreground before any module subscribed is shown as a banner with
+   its sound.
+
+3. **The app template forwards.** `AppDelegate` starts `AppEvents` in
+   `didFinishLaunching` and passes on the three remote-notification
+   callbacks. On Android, `MainActivity.onNewIntent` passes the intent to
+   `Crosstive`, which also reports the intent each activity starts with.
+   `native/` hooks of the app ([0018](0018-app-owned-native-folder.md)) are
+   unchanged.
+
+4. **Android needs nothing else.** A module declares its services and
+   receivers in its own `android/AndroidManifest.xml`, which the build already
+   merges. The system starts them without JavaScript.
+
+5. **Two modules share the work.**
+   - `@crosstive/notifications` asks for permission, shows and cancels local
+     notifications, manages Android channels, sets the badge, and reports a
+     notification that arrived or was tapped, local or remote.
+   - `@crosstive/firebase-messaging` returns the Firebase token, reports a
+     new one, and reports a data message. It never shows a notification.
+
+## Consequences
+
+- An app that updates Crosstive must build its native projects again; the
+  build reports a stale project
+  ([0021](0021-build-keeps-native-projects-current.md)).
+- An SDK's method replacing must be off where the SDK allows it. The Firebase
+  module sets `FirebaseAppDelegateProxyEnabled` to `false` and gives Firebase
+  the device token from `AppEvents`.
+- A module that needs another app-level event asks for it here. The list
+  grows by decision, not by a module reaching into the app.
+
+## Alternatives
+
+- **Create a module when the app starts**, through a flag in
+  `crosstive-module.json`. It solves the late start but not the single
+  delegate, and it runs module code before the app has a window.
+- **Let each SDK replace the app delegate's methods.** It needs no template
+  change, and it is the behavior this decision removes.
+- **One module for local notifications and Firebase.** An app that shows
+  local notifications would ship Firebase.
+
+---
+
 <!-- Source: knowledge/decisions/README.md -->
 
 # Decisions
@@ -5049,34 +5144,35 @@ Architecture decision records. An ADR states why a design was chosen; the rule
 that follows from it lives in `knowledge/internal/` and is updated in the same
 change.
 
-| ADR                                               | Status   | Decision                                                                                             |
-| ------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| [0001](0001-spec-source-is-rust.md)               | Accepted | Rust source is the module contract; every other language is generated                                |
-| [0002](0002-thin-module-call-path.md)             | Accepted | Thin modules call C++ → Swift / Kotlin with no Rust in the path                                      |
-| [0003](0003-binding-backend.md)                   | Accepted | Own generator that reuses proven designs, not an adopted tool                                        |
-| [0004](0004-e2e-tool.md)                          | Accepted | Maestro drives device end-to-end and conformance runs                                                |
-| [0005](0005-minimum-platform-versions.md)         | Accepted | Minimum iOS, Android, and toolchain versions follow React Native 0.88                                |
-| [0006](0006-spec-and-implementation-split.md)     | Accepted | A module's spec is its own declarations-only crate, approved before implementation                   |
-| [0007](0007-module-c-abi-and-platform-plugins.md) | Accepted | One generated C ABI per module is the seam; a platform is a registry row plus plugins                |
-| [0008](0008-wire-format-below-the-c-abi.md)       | Accepted | Below the C ABI, compound values cross in an internal binary format; JS never serializes             |
-| [0009](0009-react-native-packaging.md)            | Accepted | The generator writes the build files that let React Native autolinking install a module              |
-| [0010](0010-conformance-suites-as-data.md)        | Accepted | A module's behavior is one JSON suite that the Rust and the device runners both read                 |
-| [0011](0011-runtime-and-cli-distribution.md)      | Accepted | The npm `crosstive` package carries every runtime and launches a prebuilt CLI binary                 |
-| [0012](0012-prebuild-owns-native-directories.md)  | Accepted | `prebuild` renders and owns `ios/` and `android/` from `crosstive.json`; no hook at `prebuild` time  |
-| [0013](0013-docs-on-github-pages.md)              | Accepted | The docs site deploys to GitHub Pages from the repository's only workflow                            |
-| [0014](0014-native-settings-in-crosstive-json.md) | Accepted | Icons, start screens, URL schemes, entitlements, files, and Gradle plugins are `crosstive.json` keys |
-| [0015](0015-one-official-module-set.md)           | Accepted | Every module lives in this repository and arrives by pull request; no third-party module ecosystem   |
-| [0016](0016-one-release-version.md)               | Accepted | The runtime, the CLI, and every module share one version; `crosstive add` installs modules at it     |
-| [0017](0017-platforms-beyond-mobile-and-web.md)   | Accepted | Every platform from one spec, starting with the web: Rust modules as WebAssembly, thin ones in TS    |
-| [0018](0018-app-owned-native-folder.md)           | Accepted | An app keeps its own native code and merged files in `native/`; `ios/` and `android/` stay generated |
-| [0019](0019-swiftpm-and-one-run-command.md)       | Accepted | iOS builds with SwiftPM from a generated `Package.swift`; `crosstive run` leaves no step to remember |
-| [0020](0020-file-based-router.md)                 | Accepted | `@crosstive/router`: files under `app/` are the screens, on React Navigation                         |
-| [0021](0021-build-is-one-step.md)                 | Accepted | No `prebuild`: `crosstive build` and `crosstive run` write the native project as their first step    |
-| [0022](0022-native-project-checks-itself.md)      | Accepted | A build started in Xcode or Android Studio stops on a native project that is out of date             |
-| [0023](0023-release-workflow.md)                  | Accepted | A workflow started by hand publishes every npm package; npm trusts it instead of a token             |
-| [0024](0024-typed-routes-and-rendered-pages.md)   | Accepted | Paths are type-checked from the files; catch-all routes, a drawer, and pages rendered to HTML        |
-| [0025](0025-missing-members-do-not-throw.md)      | Accepted | A member the platform lacks returns `null` or stays silent instead of throwing; modules widened      |
-| [0026](0026-modules-declare-sdk-needs.md)         | Proposed | A module declares the Swift packages, URL schemes, and Android values its SDK needs                  |
+| ADR                                                          | Status   | Decision                                                                                             |
+| ------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------- |
+| [0001](0001-spec-source-is-rust.md)                          | Accepted | Rust source is the module contract; every other language is generated                                |
+| [0002](0002-thin-module-call-path.md)                        | Accepted | Thin modules call C++ → Swift / Kotlin with no Rust in the path                                      |
+| [0003](0003-binding-backend.md)                              | Accepted | Own generator that reuses proven designs, not an adopted tool                                        |
+| [0004](0004-e2e-tool.md)                                     | Accepted | Maestro drives device end-to-end and conformance runs                                                |
+| [0005](0005-minimum-platform-versions.md)                    | Accepted | Minimum iOS, Android, and toolchain versions follow React Native 0.88                                |
+| [0006](0006-spec-and-implementation-split.md)                | Accepted | A module's spec is its own declarations-only crate, approved before implementation                   |
+| [0007](0007-module-c-abi-and-platform-plugins.md)            | Accepted | One generated C ABI per module is the seam; a platform is a registry row plus plugins                |
+| [0008](0008-wire-format-below-the-c-abi.md)                  | Accepted | Below the C ABI, compound values cross in an internal binary format; JS never serializes             |
+| [0009](0009-react-native-packaging.md)                       | Accepted | The generator writes the build files that let React Native autolinking install a module              |
+| [0010](0010-conformance-suites-as-data.md)                   | Accepted | A module's behavior is one JSON suite that the Rust and the device runners both read                 |
+| [0011](0011-runtime-and-cli-distribution.md)                 | Accepted | The npm `crosstive` package carries every runtime and launches a prebuilt CLI binary                 |
+| [0012](0012-prebuild-owns-native-directories.md)             | Accepted | `prebuild` renders and owns `ios/` and `android/` from `crosstive.json`; no hook at `prebuild` time  |
+| [0013](0013-docs-on-github-pages.md)                         | Accepted | The docs site deploys to GitHub Pages from the repository's only workflow                            |
+| [0014](0014-native-settings-in-crosstive-json.md)            | Accepted | Icons, start screens, URL schemes, entitlements, files, and Gradle plugins are `crosstive.json` keys |
+| [0015](0015-one-official-module-set.md)                      | Accepted | Every module lives in this repository and arrives by pull request; no third-party module ecosystem   |
+| [0016](0016-one-release-version.md)                          | Accepted | The runtime, the CLI, and every module share one version; `crosstive add` installs modules at it     |
+| [0017](0017-platforms-beyond-mobile-and-web.md)              | Accepted | Every platform from one spec, starting with the web: Rust modules as WebAssembly, thin ones in TS    |
+| [0018](0018-app-owned-native-folder.md)                      | Accepted | An app keeps its own native code and merged files in `native/`; `ios/` and `android/` stay generated |
+| [0019](0019-swiftpm-and-one-run-command.md)                  | Accepted | iOS builds with SwiftPM from a generated `Package.swift`; `crosstive run` leaves no step to remember |
+| [0020](0020-file-based-router.md)                            | Accepted | `@crosstive/router`: files under `app/` are the screens, on React Navigation                         |
+| [0021](0021-build-is-one-step.md)                            | Accepted | No `prebuild`: `crosstive build` and `crosstive run` write the native project as their first step    |
+| [0022](0022-native-project-checks-itself.md)                 | Accepted | A build started in Xcode or Android Studio stops on a native project that is out of date             |
+| [0023](0023-release-workflow.md)                             | Accepted | A workflow started by hand publishes every npm package; npm trusts it instead of a token             |
+| [0024](0024-typed-routes-and-rendered-pages.md)              | Accepted | Paths are type-checked from the files; catch-all routes, a drawer, and pages rendered to HTML        |
+| [0025](0025-missing-members-do-not-throw.md)                 | Accepted | A member the platform lacks returns `null` or stays silent instead of throwing; modules widened      |
+| [0026](0026-modules-declare-sdk-needs.md)                    | Proposed | A module declares the Swift packages, URL schemes, and Android values its SDK needs                  |
+| [0027](0027-app-events-reach-modules-through-the-runtime.md) | Proposed | The runtime owns notification and push events of the app, and modules subscribe                      |
 
 ## Format
 
