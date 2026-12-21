@@ -168,9 +168,10 @@ What a member needs from the app is declared on it:
 
 Every `crosstive build` applies the declarations to the native projects, and
 `crosstive doctor` reports one that is missing. A module does not run
-JavaScript against the native project. Other native settings (Gradle or Pod
-dependencies, manifest entries that are not permissions) cannot be declared
-yet.
+JavaScript against the native project. What a third-party SDK needs (Swift
+packages, URL schemes, Android values) is declared in `crosstive-module.json`:
+see
+[What An SDK Needs From The App](../../knowledge/internal/04-modules.md#what-an-sdk-needs-from-the-app).
 
 ## Generation
 
