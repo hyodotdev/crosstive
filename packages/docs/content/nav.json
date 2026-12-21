@@ -50,7 +50,12 @@
   {
     "tab": "Modules",
     "title": "Storage and security",
-    "pages": ["modules/kv", "modules/secure-store", "modules/crypto"]
+    "pages": [
+      "modules/kv",
+      "modules/file-system",
+      "modules/secure-store",
+      "modules/crypto"
+    ]
   },
   {
     "tab": "Modules",
@@ -70,7 +75,9 @@
       "modules/audio",
       "modules/image-picker",
       "modules/image-manipulator",
-      "modules/media-library"
+      "modules/media-library",
+      "modules/video-thumbnails",
+      "modules/video-compressor"
     ]
   },
   {
@@ -81,7 +88,13 @@
   {
     "tab": "Modules",
     "title": "Sign-in and privacy",
-    "pages": ["modules/apple-authentication", "modules/tracking-transparency"]
+    "pages": [
+      "modules/apple-authentication",
+      "modules/google-sign-in",
+      "modules/kakao-login",
+      "modules/naver-login",
+      "modules/tracking-transparency"
+    ]
   },
   {
     "tab": "Modules",

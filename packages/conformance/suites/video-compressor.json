@@ -1,0 +1,207 @@
+{
+  "module": "VideoCompressor",
+  "cases": [
+    {
+      "name": "a video that is not there is unreadable",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "metadata",
+          "args": ["file:///crosstive-missing/video.mp4"],
+          "throws": {
+            "code": "unreadable"
+          }
+        },
+        {
+          "call": "compress",
+          "args": ["file:///crosstive-missing/video.mp4", {}],
+          "throws": {
+            "code": "unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel does nothing when no video is compressed",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "cancel"
+        }
+      ]
+    },
+    {
+      "name": "a video below skipBelowBytes is returned unchanged",
+      "platforms": ["ios", "android"],
+      "needs": ["video"],
+      "steps": [
+        {
+          "call": "metadata",
+          "args": [
+            {
+              "$saved": "video"
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            },
+            "durationMs": {
+              "$type": "number"
+            },
+            "size": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "compress",
+          "args": [
+            {
+              "$saved": "video"
+            },
+            {
+              "skipBelowBytes": 1000000000000
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            },
+            "durationMs": {
+              "$type": "number"
+            },
+            "size": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "compress writes a smaller video",
+      "platforms": ["ios", "android"],
+      "needs": ["video"],
+      "steps": [
+        {
+          "call": "compress",
+          "args": [
+            {
+              "$saved": "video"
+            },
+            {
+              "maxSize": 320,
+              "bitrate": 400000
+            }
+          ],
+          "saves": "small",
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            },
+            "durationMs": {
+              "$type": "number"
+            },
+            "size": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "metadata",
+          "args": [
+            {
+              "$saved": "small.uri"
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            },
+            "durationMs": {
+              "$type": "number"
+            },
+            "size": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a running compression reports progress, is busy, and stops on cancel",
+      "platforms": ["ios", "android"],
+      "needs": ["video", "video-compression"],
+      "steps": [
+        {
+          "event": "progress",
+          "within": 15000,
+          "emits": {
+            "fraction": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "compress",
+          "args": [
+            {
+              "$saved": "video"
+            },
+            {}
+          ],
+          "throws": {
+            "code": "busy"
+          }
+        },
+        {
+          "call": "cancel"
+        }
+      ]
+    },
+    {
+      "name": "compression is unavailable on Apple TV and the web",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "metadata",
+          "args": ["file:///crosstive-missing/video.mp4"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "compress",
+          "args": ["file:///crosstive-missing/video.mp4", {}],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

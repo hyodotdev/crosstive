@@ -56,6 +56,8 @@ pub struct AndroidNeeds {
     /// Names the app must set in `android.values`, which the module's
     /// manifest reads as `${name}`.
     pub values: Vec<String>,
+    /// `https://` Maven repositories that hold the module's dependencies.
+    pub maven_repositories: Vec<String>,
 }
 
 impl Declaration {

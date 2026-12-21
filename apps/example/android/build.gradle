@@ -20,6 +20,12 @@ buildscript {
 
 apply plugin: "com.facebook.react.rootproject"
 
+allprojects {
+    repositories {
+        maven { url = uri("https://devrepo.kakao.com/nexus/content/groups/public/") }
+    }
+}
+
 // Libraries that name no NDK build with the app's, not the Gradle plugin's default.
 subprojects { project ->
     plugins.withId("com.android.library") {

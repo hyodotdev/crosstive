@@ -30,7 +30,7 @@ caller writes `null` for each option it does not use.
 
 ## Decision
 
-1. **`crosstive-module.json` gains four fields**, next to `status`:
+1. **`crosstive-module.json` gains five fields**, next to `status`:
 
    ```json
    {
@@ -46,7 +46,12 @@ caller writes `null` for each option it does not use.
        "urlSchemes": ["kakao${KakaoAppKey}"],
        "queriedSchemes": ["kakaokompassauth", "kakaolink"]
      },
-     "android": { "values": ["kakao_app_key"] }
+     "android": {
+       "values": ["kakao_app_key"],
+       "mavenRepositories": [
+         "https://devrepo.kakao.com/nexus/content/groups/public/"
+       ]
+     }
    }
    ```
 
@@ -60,6 +65,11 @@ caller writes `null` for each option it does not use.
      app's own.
    - `android.values`: names the app sets in `android.values` in
      `crosstive.json`. The module's manifest reads each as `${name}`.
+   - `android.mavenRepositories`: `https://` repositories that hold the
+     module's dependencies. A build adds them after the app's own.
+
+   A module also ships the rules a shrunk release build needs as
+   `android/consumer-rules.pro`, which its generated Gradle file applies.
 
 2. **A build refuses to run without a value a module reads**, with the new
    error code `ANDROID_VALUE_MISSING`, as it does for a missing `Info.plist`
@@ -80,7 +90,7 @@ caller writes `null` for each option it does not use.
 - All 18 modules and fixtures generate the same files with the change; no
   published module uses the new fields yet.
 - `build_adds_what_a_module_sdk_needs` in `crates/crosstive-cli/tests/cli.rs`
-  builds an app with a module that declares all four, checks the error and the
+  builds an app with a module that declares them, checks the error and the
   doctor finding without the value, and the `Info.plist` with it.
 - Kakao's iOS SDK 2.30.0 and Naver's 6.0.0 are published as Swift packages;
   React Native 0.88's `spm_dependency` adds a Swift package to a pod.
@@ -90,7 +100,7 @@ caller writes `null` for each option it does not use.
 - The first modules that use the fields are the sign-in modules; their specs
   are reviewed separately.
 - `crosstive-module.json` becomes a public contract for module authors: the
-  four fields are documented in
+  fields are documented in
   [`04-modules.md`](../internal/04-modules.md#what-an-sdk-needs-from-the-app).
 - An app on Apple TV builds a module with packages without its
   implementation, as it builds any module that does not target tvOS.

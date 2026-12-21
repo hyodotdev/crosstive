@@ -89,6 +89,7 @@ framework and when Expo fits better.
 | Storage and security                                                        |                                                       |
 | --------------------------------------------------------------------------- | ----------------------------------------------------- |
 | [`@crosstive/kv`](https://crosstive.hyo.dev/modules/kv)                     | Persistent key-value storage with synchronous reads   |
+| [`@crosstive/file-system`](https://crosstive.hyo.dev/modules/file-system)   | Reading and writing the app's files                   |
 | [`@crosstive/secure-store`](https://crosstive.hyo.dev/modules/secure-store) | Small secrets, encrypted by the system or the browser |
 | [`@crosstive/crypto`](https://crosstive.hyo.dev/modules/crypto)             | SHA-2 digests and secure random bytes                 |
 
@@ -98,6 +99,8 @@ framework and when Expo fits better.
 | [`@crosstive/media-library`](https://crosstive.hyo.dev/modules/media-library)         | Photo library access and thumbnails on iOS, Apple TV, and Android |
 | [`@crosstive/image-picker`](https://crosstive.hyo.dev/modules/image-picker)           | The system's photo and video picker                               |
 | [`@crosstive/image-manipulator`](https://crosstive.hyo.dev/modules/image-manipulator) | Smaller JPEG copies of pictures                                   |
+| [`@crosstive/video-thumbnails`](https://crosstive.hyo.dev/modules/video-thumbnails)   | A picture from one frame of a video                               |
+| [`@crosstive/video-compressor`](https://crosstive.hyo.dev/modules/video-compressor)   | Smaller video files before an upload on iOS and Android           |
 | [`@crosstive/location`](https://crosstive.hyo.dev/modules/location)                   | The device's position and its address                             |
 | [`@crosstive/haptics`](https://crosstive.hyo.dev/modules/haptics)                     | Short taps and vibration patterns                                 |
 
@@ -108,6 +111,9 @@ framework and when Expo fits better.
 | [`@crosstive/localization`](https://crosstive.hyo.dev/modules/localization)                   | The user's preferred languages                                |
 | [`@crosstive/system-ui`](https://crosstive.hyo.dev/modules/system-ui)                         | The color the system draws behind the app                     |
 | [`@crosstive/apple-authentication`](https://crosstive.hyo.dev/modules/apple-authentication)   | Sign in with Apple on iOS and Apple TV                        |
+| [`@crosstive/google-sign-in`](https://crosstive.hyo.dev/modules/google-sign-in)               | Sign in with Google on iOS and Android                        |
+| [`@crosstive/kakao-login`](https://crosstive.hyo.dev/modules/kakao-login)                     | Sign in with Kakao on iOS and Android                         |
+| [`@crosstive/naver-login`](https://crosstive.hyo.dev/modules/naver-login)                     | Sign in with Naver on iOS and Android                         |
 | [`@crosstive/tracking-transparency`](https://crosstive.hyo.dev/modules/tracking-transparency) | Apple's tracking permission on iOS and Apple TV               |
 | [`@crosstive/in-app-updates`](https://crosstive.hyo.dev/modules/in-app-updates)               | Updates from Google Play on Android                           |
 

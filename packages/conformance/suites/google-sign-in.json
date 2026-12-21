@@ -1,0 +1,39 @@
+{
+  "module": "GoogleSignIn",
+  "cases": [
+    {
+      "name": "signIn returns the account and a token",
+      "platforms": ["android", "ios"],
+      "needs": ["google-account"],
+      "steps": [
+        {
+          "call": "signIn",
+          "args": [{ "nonce": "crosstive-conformance" }],
+          "returns": {
+            "id": { "$type": "string" },
+            "idToken": { "$type": "string" },
+            "email": { "$oneOf": [{ "$type": "string" }, null] },
+            "name": { "$oneOf": [{ "$type": "string" }, null] },
+            "givenName": { "$oneOf": [{ "$type": "string" }, null] },
+            "familyName": { "$oneOf": [{ "$type": "string" }, null] },
+            "photoUrl": { "$oneOf": [{ "$type": "string" }, null] }
+          }
+        },
+        { "call": "signOut" }
+      ]
+    },
+    {
+      "name": "signOut succeeds with nobody signed in",
+      "platforms": ["android", "ios"],
+      "steps": [{ "call": "signOut" }]
+    },
+    {
+      "name": "signIn and signOut are unavailable elsewhere",
+      "platforms": ["web", "tvos"],
+      "steps": [
+        { "call": "signIn", "args": [{}], "throws": { "code": "unavailable" } },
+        { "call": "signOut", "throws": { "code": "unavailable" } }
+      ]
+    }
+  ]
+}

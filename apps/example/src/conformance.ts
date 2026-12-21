@@ -4,17 +4,23 @@ import { Application } from "@crosstive/application";
 import { Audio } from "@crosstive/audio";
 import { Crypto } from "@crosstive/crypto";
 import { Device } from "@crosstive/device";
+import { FileSystem } from "@crosstive/file-system";
+import { GoogleSignIn } from "@crosstive/google-sign-in";
 import { Haptics } from "@crosstive/haptics";
 import { ImageManipulator } from "@crosstive/image-manipulator";
 import { ImagePicker } from "@crosstive/image-picker";
 import { InAppUpdates } from "@crosstive/in-app-updates";
+import { KakaoLogin } from "@crosstive/kakao-login";
 import { Kv } from "@crosstive/kv";
 import { Localization } from "@crosstive/localization";
 import { Location } from "@crosstive/location";
 import { MediaLibrary } from "@crosstive/media-library";
+import { NaverLogin } from "@crosstive/naver-login";
 import { SecureStore } from "@crosstive/secure-store";
 import { SystemUi } from "@crosstive/system-ui";
 import { TrackingTransparency } from "@crosstive/tracking-transparency";
+import { VideoCompressor } from "@crosstive/video-compressor";
+import { VideoThumbnails } from "@crosstive/video-thumbnails";
 
 import { brokenSound } from "./brokenSound";
 import { platform } from "./platform";
@@ -27,8 +33,12 @@ export async function runConformance(
   provides: string[],
   onStart: (module: string, name: string) => void,
 ): Promise<Result[]> {
+  const scratch = FileSystem.cacheDirectory() + "conformance/";
   const values = {
     "broken-sound": brokenSound(),
+    "scratch-directory": scratch,
+    "scratch-copy": scratch + "copy.txt",
+    "scratch-file": FileSystem.cacheDirectory() + "conformance.txt",
     ...(provides.includes("photos") && { photo: await newestPhoto() }),
   };
   const host = { platform, provides, values, onStart };
@@ -53,6 +63,12 @@ export async function runConformance(
     ...(await runSuite(suites.Location, Location, host)),
     ...(await runSuite(suites.AppleAuthentication, AppleAuthentication, host)),
     ...(await runSuite(suites.InAppUpdates, InAppUpdates, host)),
+    ...(await runSuite(suites.FileSystem, FileSystem, host)),
+    ...(await runSuite(suites.GoogleSignIn, GoogleSignIn, host)),
+    ...(await runSuite(suites.KakaoLogin, KakaoLogin, host)),
+    ...(await runSuite(suites.NaverLogin, NaverLogin, host)),
+    ...(await runSuite(suites.VideoCompressor, VideoCompressor, host)),
+    ...(await runSuite(suites.VideoThumbnails, VideoThumbnails, host)),
   ];
 }
 

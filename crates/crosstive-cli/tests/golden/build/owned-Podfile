@@ -38,6 +38,13 @@ target 'MyApp' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+    # React Native builds every pod with a Swift package into one directory,
+    # where two module maps with an umbrella header cannot both stand.
+    installer.pod_targets.each do |pod|
+      next unless pod.name.start_with?('Crosstive') && pod.module_map_path.exist?
+      map = pod.module_map_path.read
+      pod.module_map_path.write(map.sub(/^\s*umbrella header .*\n/, '').sub(/^\s*module \* \{ export \* \}\n/, ''))
+    end
   end
 end
 

@@ -1,0 +1,92 @@
+---
+title: KakaoLogin
+description: Sign in with Kakao through KakaoTalk or Kakao's web page, implemented in Swift and Kotlin on Kakao's SDK.
+generated: api kakao-login
+---
+
+```bash
+npx crosstive add kakao-login
+```
+
+```ts
+import { KakaoLogin } from "@crosstive/kakao-login";
+
+const token = await KakaoLogin.signIn({});
+if (token) {
+  const profile = await KakaoLogin.profile();
+  await signInOnServer(token.accessToken, profile.id);
+} // null: the user closed the screen
+```
+
+`signIn` opens KakaoTalk when it is installed and Kakao's web page otherwise.
+JavaScript passes no key: the module reads it from `crosstive.json`.
+
+## Setup
+
+**1. Kakao Developers console.** Create an app and copy its **native app
+key**. Under the app's platform keys register:
+
+- iOS: the bundle ID.
+- Android: the package name, and the key hash of every keystore that signs
+  the app: debug, release, and Google Play's app signing key.
+
+Turn on **Kakao Login**, and choose the consent items the app asks for. Turn
+on **OpenID Connect** to receive `idToken`.
+
+**2. `crosstive.json`.** Set the key once for each platform:
+
+```json
+{
+  "ios": {
+    "infoPlist": { "KAKAO_APP_KEY": "<your native app key>" }
+  },
+  "android": {
+    "values": { "kakao_app_key": "<your native app key>" }
+  }
+}
+```
+
+Every build then registers the `kakao<key>` URL scheme on iOS and the
+`kakao<key>://oauth` redirect on Android, and adds Kakao's Maven repository,
+which holds the Android SDK. Without the key a call rejects with
+`not-configured`; without `kakao_app_key` the Android build stops with
+`ANDROID_VALUE_MISSING`.
+
+## Signing in
+
+```ts
+const token = await KakaoLogin.signIn({
+  nonce, // comes back inside idToken
+  serviceTerms: ["service_20240101"],
+  webOnly: true, // ask for the account on the web page
+});
+```
+
+- `null` means the user closed the screen or refused to agree.
+- The SDK stores the tokens on the device and refreshes the access token by
+  itself. `profile`, `serviceTerms`, `shippingAddress`, `requestScopes`, and
+  `unlink` reject with `not-signed-in` when no token is stored or the refresh
+  token expired.
+- Send `accessToken` or `idToken` to your server and verify it there. The app
+  alone cannot tell whether a token is real.
+- `requestScopes(["account_email"])` asks for consent items the user has not
+  agreed to yet, on Kakao's web page.
+- `signOut` deletes the tokens on the device. `unlink` also disconnects the
+  account from the app.
+
+## Platform notes
+
+- **A profile field is `null`** when the user did not agree to share it or
+  the app has no permission for it in the console.
+- **`shippingAddress` is the default address**, or `null` when the user saved
+  none. Kakao's SDK reads one address at a time.
+- **`serviceTerms` in `signIn`** needs Kakao Sync turned on for the app.
+- **A second sign-in** while one is open rejects with `busy`, as does a call
+  while the app is in the background.
+- **On iOS**, a user who returns from KakaoTalk without finishing gets `null`
+  about a second later.
+- **`failed` carries Kakao's code** in `reason`, such as `InvalidRequest` or
+  `InsufficientScope`, and Kakao's text in `message`.
+- **Android release builds** shrunk with `android.minify` need no rules of
+  yours; the module ships Kakao's.
+- **On the web** every call rejects with `unavailable`.

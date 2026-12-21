@@ -146,10 +146,17 @@ pub fn installed_modules(root: &Path) -> Result<Vec<InstalledModule>, Failure> {
         }
         let manifest = read_json(&directory.join("package.json"))
             .ok_or_else(|| invalid("package.json is not JSON"))?;
+        let declaration = Declaration::read(&directory)
+            .map_err(|_| invalid("crosstive-module.json has a field this CLI does not know; install matching versions of `crosstive` and the module"))?;
+        let repositories = &declaration.android.maven_repositories;
+        if repositories.iter().any(|url| !url.starts_with("https://")) {
+            return Err(invalid(
+                "`android.mavenRepositories` in crosstive-module.json must be `https://` URLs",
+            ));
+        }
         modules.push(InstalledModule {
             version: manifest["version"].as_str().unwrap_or_default().to_owned(),
-            declaration: Declaration::read(&directory)
-                .map_err(|_| invalid("crosstive-module.json has a field this CLI does not know; install matching versions of `crosstive` and the module"))?,
+            declaration,
             runtime_range: manifest["peerDependencies"][RUNTIME_PACKAGE]
                 .as_str()
                 .map(str::to_owned),

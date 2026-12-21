@@ -40,8 +40,20 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>crosstive-example</string>
+				<string>kakao00000000000000000000000000000000</string>
+				<string>nidlogin.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			</array>
 		</dict>
+	</array>
+	<key>GIDClientID</key>
+	<string>000000000000-example.apps.googleusercontent.com</string>
+	<key>KAKAO_APP_KEY</key>
+	<string>00000000000000000000000000000000</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>kakaokompassauth</string>
+		<string>naversearchapp</string>
+		<string>naversearchthirdlogin</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>The example reads whether this device has a camera.</string>
@@ -55,6 +67,8 @@
 	<string>Gallery shows the photos in your library.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>The example shows this question. It tracks nothing.</string>
+	<key>NidClientID</key>
+	<string>example-client-id</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

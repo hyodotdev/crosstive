@@ -14,12 +14,15 @@
       "com.apple.developer.applesignin": ["Default"]
     },
     "infoPlist": {
+      "GIDClientID": "000000000000-example.apps.googleusercontent.com",
+      "KAKAO_APP_KEY": "00000000000000000000000000000000",
       "NSCameraUsageDescription": "The example reads whether this device has a camera.",
       "NSFaceIDUsageDescription": "Vault opens after Face ID confirms it is you.",
       "NSLocationWhenInUseUsageDescription": "Where Am I finds this device.",
       "NSMicrophoneUsageDescription": "Voice Memos records from the microphone.",
       "NSPhotoLibraryUsageDescription": "Gallery shows the photos in your library.",
-      "NSUserTrackingUsageDescription": "The example shows this question. It tracks nothing."
+      "NSUserTrackingUsageDescription": "The example shows this question. It tracks nothing.",
+      "NidClientID": "example-client-id"
     }
   },
   "android": {
@@ -27,6 +30,11 @@
     "adaptiveIcon": {
       "foregroundImage": "assets/adaptive-icon.png",
       "backgroundColor": "#A83C0D"
+    },
+    "values": {
+      "google_web_client_id": "000000000000-example.apps.googleusercontent.com",
+      "kakao_app_key": "00000000000000000000000000000000",
+      "naver_client_id": "example-client-id"
     }
   }
 }

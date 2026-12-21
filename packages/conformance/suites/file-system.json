@@ -1,0 +1,161 @@
+{
+  "module": "FileSystem",
+  "cases": [
+    {
+      "name": "the directories are file URIs that exist",
+      "steps": [
+        {
+          "call": "documentDirectory",
+          "returns": { "$type": "string" },
+          "saves": "documents"
+        },
+        { "call": "cacheDirectory", "returns": { "$type": "string" } },
+        {
+          "call": "info",
+          "args": [{ "$saved": "documents" }],
+          "returns": {
+            "isDirectory": true,
+            "size": 0,
+            "modifiedAt": { "$type": "number" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "text is written, read back, and removed",
+      "steps": [
+        {
+          "call": "writeText",
+          "args": [{ "$saved": "scratch-file" }, "héllo 둘"]
+        },
+        {
+          "call": "readText",
+          "args": [{ "$saved": "scratch-file" }],
+          "returns": "héllo 둘"
+        },
+        {
+          "call": "info",
+          "args": [{ "$saved": "scratch-file" }],
+          "returns": {
+            "isDirectory": false,
+            "size": 10,
+            "modifiedAt": { "$type": "number" }
+          }
+        },
+        { "call": "remove", "args": [{ "$saved": "scratch-file" }] },
+        {
+          "call": "info",
+          "args": [{ "$saved": "scratch-file" }],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "bytes are written and read back",
+      "steps": [
+        {
+          "call": "writeBytes",
+          "args": [{ "$saved": "scratch-file" }, { "$bytes": "00ff10" }]
+        },
+        {
+          "call": "readBytes",
+          "args": [{ "$saved": "scratch-file" }],
+          "returns": { "$bytes": "00ff10" }
+        },
+        {
+          "call": "readText",
+          "args": [{ "$saved": "scratch-file" }],
+          "throws": { "code": "not-text" }
+        },
+        { "call": "remove", "args": [{ "$saved": "scratch-file" }] }
+      ]
+    },
+    {
+      "name": "a missing file is not found",
+      "steps": [
+        { "call": "remove", "args": [{ "$saved": "scratch-file" }] },
+        {
+          "call": "readText",
+          "args": [{ "$saved": "scratch-file" }],
+          "throws": { "code": "not-found" }
+        },
+        {
+          "call": "readBytes",
+          "args": [{ "$saved": "scratch-file" }],
+          "throws": { "code": "not-found" }
+        },
+        {
+          "call": "list",
+          "args": [{ "$saved": "scratch-file" }],
+          "throws": { "code": "not-found" }
+        }
+      ]
+    },
+    {
+      "name": "a location that is not a file URI is rejected",
+      "steps": [
+        {
+          "call": "readText",
+          "args": ["https://example.com/a.txt"],
+          "throws": { "code": "invalid-uri" }
+        },
+        {
+          "call": "info",
+          "args": ["relative.txt"],
+          "throws": { "code": "invalid-uri" }
+        }
+      ]
+    },
+    {
+      "name": "a directory is made, listed, and removed with what it holds",
+      "steps": [
+        { "call": "remove", "args": [{ "$saved": "scratch-directory" }] },
+        {
+          "call": "makeDirectory",
+          "args": [{ "$saved": "scratch-directory" }]
+        },
+        {
+          "call": "makeDirectory",
+          "args": [{ "$saved": "scratch-directory" }]
+        },
+        {
+          "call": "list",
+          "args": [{ "$saved": "scratch-directory" }],
+          "returns": []
+        },
+        { "call": "writeText", "args": [{ "$saved": "scratch-file" }, "a"] },
+        {
+          "call": "copy",
+          "args": [{ "$saved": "scratch-file" }, { "$saved": "scratch-copy" }]
+        },
+        {
+          "call": "list",
+          "args": [{ "$saved": "scratch-directory" }],
+          "returns": ["copy.txt"]
+        },
+        {
+          "call": "rename",
+          "args": [{ "$saved": "scratch-copy" }, { "$saved": "scratch-file" }]
+        },
+        {
+          "call": "list",
+          "args": [{ "$saved": "scratch-directory" }],
+          "returns": []
+        },
+        {
+          "call": "readText",
+          "args": [{ "$saved": "scratch-file" }],
+          "returns": "a"
+        },
+        { "call": "writeText", "args": [{ "$saved": "scratch-copy" }, "b"] },
+        { "call": "remove", "args": [{ "$saved": "scratch-directory" }] },
+        {
+          "call": "info",
+          "args": [{ "$saved": "scratch-copy" }],
+          "returns": null
+        },
+        { "call": "remove", "args": [{ "$saved": "scratch-file" }] }
+      ]
+    }
+  ]
+}

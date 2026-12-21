@@ -78,13 +78,22 @@ A case can be limited with two fields:
 | `battery-changes`         | The battery level changes while the case runs             |
 | `biometric-match`         | A biometric is enrolled and matches when the prompt shows |
 | `biometric-none-enrolled` | The device has a biometric sensor and nothing enrolled    |
+| `google-account`          | The Google client IDs are set, and a person signs in      |
+| `kakao-account`           | The Kakao app key is set, and a person signs in           |
+| `kakao-app-key`           | The Kakao app key is set                                  |
+| `kakao-app-key-missing`   | The app sets no Kakao app key                             |
+| `kakao-shipping-address`  | The Kakao account has a default shipping address          |
 | `location`                | The app may read the location, and the device has one     |
 | `microphone`              | The app may record from a microphone                      |
+| `naver-account`           | The Naver client ID is set, and a person signs in         |
+| `naver-client-id`         | The Naver client ID is set                                |
 | `photo-choice`            | The user chooses a photo, and accepts the crop            |
 | `photos`                  | The app may read the photos, and the library has one      |
 | `play-update`             | Google Play installed the app and has a newer version     |
 | `recording-interruption`  | A call or similar ends the recording while the case runs  |
 | `tracking-answer`         | The user answers the tracking prompt                      |
+| `video`                   | `values.video` is the URI of a short video                |
+| `video-compression`       | The host starts compressing `values.video` in `onStart`   |
 
 A host that acts during a case, such as by placing a call, passes `onStart`,
 which receives each case before it runs. `values` gives every case named values

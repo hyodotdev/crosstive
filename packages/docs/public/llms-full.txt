@@ -2150,6 +2150,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | Module                                                 | Package                            | Kind                                 | What it does                                                      |
 | ------------------------------------------------------ | ---------------------------------- | ------------------------------------ | ----------------------------------------------------------------- |
 | [Kv](/modules/kv)                                      | `@crosstive/kv`                    | Thick (Rust)                         | Persistent key-value storage with synchronous reads               |
+| [FileSystem](/modules/file-system)                     | `@crosstive/file-system`           | Thick (Rust)                         | Reading and writing the app's files                               |
 | [SecureStore](/modules/secure-store)                   | `@crosstive/secure-store`          | Thin (Swift, Kotlin, and TypeScript) | Small secrets, encrypted by the system or the browser             |
 | [Crypto](/modules/crypto)                              | `@crosstive/crypto`                | Thick (Rust)                         | SHA-2 digests and secure random bytes                             |
 | [Device](/modules/device)                              | `@crosstive/device`                | Thin (Swift, Kotlin, and TypeScript) | Device model, system version, battery, biometric confirmation     |
@@ -2161,8 +2162,13 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [ImagePicker](/modules/image-picker)                   | `@crosstive/image-picker`          | Thin (Swift, Kotlin, and TypeScript) | The system's photo and video picker                               |
 | [ImageManipulator](/modules/image-manipulator)         | `@crosstive/image-manipulator`     | Thin (Swift, Kotlin, and TypeScript) | Smaller JPEG copies of pictures                                   |
 | [MediaLibrary](/modules/media-library)                 | `@crosstive/media-library`         | Thin (Swift and Kotlin)              | Photo library access and thumbnails on iOS, Apple TV, and Android |
+| [VideoThumbnails](/modules/video-thumbnails)           | `@crosstive/video-thumbnails`      | Thin (Swift, Kotlin, and TypeScript) | A picture from one frame of a video                               |
+| [VideoCompressor](/modules/video-compressor)           | `@crosstive/video-compressor`      | Thin (Swift and Kotlin)              | Smaller video files before an upload on iOS and Android           |
 | [Location](/modules/location)                          | `@crosstive/location`              | Thin (Swift, Kotlin, and TypeScript) | The device's position and its address                             |
 | [AppleAuthentication](/modules/apple-authentication)   | `@crosstive/apple-authentication`  | Thin (Swift)                         | Sign in with Apple on iOS and Apple TV                            |
+| [GoogleSignIn](/modules/google-sign-in)                | `@crosstive/google-sign-in`        | Thin (Swift and Kotlin)              | Sign in with Google on iOS and Android                            |
+| [KakaoLogin](/modules/kakao-login)                     | `@crosstive/kakao-login`           | Thin (Swift and Kotlin)              | Sign in with Kakao on iOS and Android                             |
+| [NaverLogin](/modules/naver-login)                     | `@crosstive/naver-login`           | Thin (Swift and Kotlin)              | Sign in with Naver on iOS and Android                             |
 | [TrackingTransparency](/modules/tracking-transparency) | `@crosstive/tracking-transparency` | Thin (Swift)                         | Apple's tracking permission on iOS and Apple TV                   |
 | [InAppUpdates](/modules/in-app-updates)                | `@crosstive/in-app-updates`        | Thin (Kotlin)                        | Updates from Google Play on Android                               |
 
@@ -2221,6 +2227,7 @@ has the reasons.
 | Module | iOS | Android | Apple TV | Web |
 | --- | --- | --- | --- | --- |
 | [Kv](/modules/kv#platforms) | ✓ | ✓ | ✓ | ✓ |
+| [FileSystem](/modules/file-system#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [SecureStore](/modules/secure-store#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [Crypto](/modules/crypto#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [Device](/modules/device#platforms) | ✓ | ✓ | In part | In part |
@@ -2232,8 +2239,13 @@ has the reasons.
 | [ImagePicker](/modules/image-picker#platforms) | ✓ | ✓ | – | ✓ |
 | [ImageManipulator](/modules/image-manipulator#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [MediaLibrary](/modules/media-library#platforms) | ✓ | ✓ | ✓ | – |
+| [VideoThumbnails](/modules/video-thumbnails#platforms) | ✓ | ✓ | ✓ | ✓ |
+| [VideoCompressor](/modules/video-compressor#platforms) | ✓ | ✓ | – | – |
 | [Location](/modules/location#platforms) | ✓ | ✓ | ✓ | In part |
 | [AppleAuthentication](/modules/apple-authentication#platforms) | ✓ | – | ✓ | – |
+| [GoogleSignIn](/modules/google-sign-in#platforms) | ✓ | ✓ | – | – |
+| [KakaoLogin](/modules/kakao-login#platforms) | ✓ | ✓ | – | – |
+| [NaverLogin](/modules/naver-login#platforms) | ✓ | ✓ | – | – |
 | [TrackingTransparency](/modules/tracking-transparency#platforms) | ✓ | – | ✓ | – |
 | [InAppUpdates](/modules/in-app-updates#platforms) | – | ✓ | – | – |
 
@@ -2413,6 +2425,224 @@ Why a Kv operation failed.
 | --- | --- | --- |
 | `io` | `message: string` | Reading or writing the storage file failed. |
 | `corrupted` |  | The storage file exists but cannot be read as Kv data. |
+
+---
+
+# FileSystem
+
+Page: https://crosstive.hyo.dev/modules/file-system
+
+Reads and writes the app's files, implemented once in Rust.
+
+```bash
+npx crosstive add file-system
+```
+
+```ts
+import { FileSystem } from "@crosstive/file-system";
+
+const notes = FileSystem.documentDirectory() + "notes.json";
+await FileSystem.writeText(notes, JSON.stringify({ title: "Hello" }));
+await FileSystem.readText(notes); // '{"title":"Hello"}'
+
+const info = await FileSystem.info(notes); // null when nothing is there
+info?.size; // 17
+```
+
+## Setup
+
+Nothing.
+
+## Locations
+
+A location is a `file://` URI or a path that starts with `/`. The URIs other
+modules return, such as a picked photo or a recording, work as they are.
+
+| Directory             | Holds                                         |
+| --------------------- | --------------------------------------------- |
+| `documentDirectory()` | Files the app keeps until it is uninstalled   |
+| `cacheDirectory()`    | Files the system may delete when space is low |
+
+Both end in `/`, so a name is appended to them. They are inside the app's own
+storage: no permission is needed, and other apps cannot read them.
+
+## Behavior
+
+- **A write replaces the file** and does not create the directory above it:
+  call `makeDirectory` first, which also creates the directories above.
+- **`info` returns `null`** when nothing is at the location; reading it
+  fails with `not-found`.
+- **`remove` deletes a directory with everything in it** and does nothing when
+  nothing is there.
+- **`readText` reads UTF-8.** Another encoding fails with `not-text`; read it
+  with `readBytes`.
+- **A whole file is in memory** while it is read or written. Upload a large
+  file with `fetch(uri)` instead of reading it here.
+
+## Platform notes
+
+- **On the web** the browser stores the files of the document directory, and
+  the cache directory lasts as long as the page. An empty directory is gone
+  after a reload. A `blob:` URL is not a location: read it with `fetch`.
+- **On Android** a `content://` URI is not a location. The modules that hand
+  out files copy them and return `file://` URIs.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `FileSystem` | ✓ | ✓ | ✓ | ✓ |
+
+Importing `FileSystem` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `documentDirectory`
+
+```ts
+FileSystem.documentDirectory(): string
+```
+
+`file://` URI of the directory for files the app keeps. It ends in `/`.
+
+#### `cacheDirectory`
+
+```ts
+FileSystem.cacheDirectory(): string
+```
+
+`file://` URI of the directory the system may clear at any time. It
+ends in `/`.
+
+#### `info`
+
+```ts
+FileSystem.info(uri: string): Promise<FileInfo | null>
+```
+
+What is at a location, or nothing when nothing is there.
+
+Throws [`FileSystemError`](#filesystemerror).
+
+#### `list`
+
+```ts
+FileSystem.list(uri: string): Promise<string[]>
+```
+
+The names of what a directory holds, in alphabetical order.
+
+Throws [`FileSystemError`](#filesystemerror).
+
+#### `readText`
+
+```ts
+FileSystem.readText(uri: string): Promise<string>
+```
+
+Reads a file as UTF-8 text.
+
+Throws [`FileSystemError`](#filesystemerror).
+
+#### `readBytes`
+
+```ts
+FileSystem.readBytes(uri: string): Promise<ArrayBuffer>
+```
+
+Reads a file as bytes.
+
+Throws [`FileSystemError`](#filesystemerror).
+
+#### `writeText`
+
+```ts
+FileSystem.writeText(uri: string, text: string): Promise<void>
+```
+
+Writes text as UTF-8, replacing the file. The directory must exist.
+
+Throws [`FileSystemError`](#filesystemerror).
+
+#### `writeBytes`
+
+```ts
+FileSystem.writeBytes(uri: string, bytes: ArrayBuffer | ArrayBufferView | string): Promise<void>
+```
+
+Writes bytes, replacing the file. The directory must exist.
+
+Throws [`FileSystemError`](#filesystemerror).
+
+#### `makeDirectory`
+
+```ts
+FileSystem.makeDirectory(uri: string): Promise<void>
+```
+
+Creates a directory and the directories above it. Does nothing when
+it exists.
+
+Throws [`FileSystemError`](#filesystemerror).
+
+#### `copy`
+
+```ts
+FileSystem.copy(from: string, to: string): Promise<void>
+```
+
+Copies a file, replacing what is at `to`.
+
+Throws [`FileSystemError`](#filesystemerror).
+
+#### `rename`
+
+```ts
+FileSystem.rename(from: string, to: string): Promise<void>
+```
+
+Moves or renames a file or a directory, replacing a file at `to`.
+
+Throws [`FileSystemError`](#filesystemerror).
+
+#### `remove`
+
+```ts
+FileSystem.remove(uri: string): Promise<void>
+```
+
+Deletes a file, or a directory with everything in it. Does nothing
+when nothing is there.
+
+Throws [`FileSystemError`](#filesystemerror).
+
+### Types
+
+#### `FileInfo`
+
+A file or a directory.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `isDirectory` | `boolean` | Whether it is a directory. |
+| `size` | `number` | Size in bytes; `0` for a directory. |
+| `modifiedAt` | `number` | When it last changed, in milliseconds since 1970. |
+
+### Errors
+
+#### `FileSystemError`
+
+Why a FileSystem operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `not-found` |  | Nothing is at the location, or a directory above it is missing. |
+| `permission-denied` |  | The app may not read or write there. |
+| `invalid-uri` |  | The location is not a `file://` URI or a path. |
+| `not-text` |  | The file is not UTF-8 text. |
+| `failed` | `message: string` | The operating system reported a failure. |
 
 ---
 
@@ -3966,6 +4196,306 @@ Why a MediaLibrary operation failed.
 
 ---
 
+# VideoThumbnails
+
+Page: https://crosstive.hyo.dev/modules/video-thumbnails
+
+A JPEG of one frame of a video, implemented in Swift and Kotlin, and in TypeScript on the web.
+
+```bash
+npx crosstive add video-thumbnails
+```
+
+```ts
+import { VideoThumbnails } from "@crosstive/video-thumbnails";
+
+const { uri, width, height } = await VideoThumbnails.generate(video.uri, {
+  timeMs: 1000,
+  maxSize: 480,
+});
+```
+
+## Setup
+
+Nothing.
+
+## What the picture is
+
+A JPEG in the cache directory, which the system may clear, so upload or move
+it. It is turned upright, and `width` and `height` are as shown. `maxSize`
+limits the longest side and never makes the picture larger than the video.
+Without `timeMs` the picture is the first frame, and `quality` is `0.8` unless
+you set it.
+
+`uri` is a `file://` URI or an `https://` URL. A video that is missing, cannot
+be opened, or holds only sound fails with `unreadable`.
+
+## Platform notes
+
+- **iOS, Apple TV, and Android take the key frame nearest to `timeMs`**, which
+  can be a second or two away from it. The web seeks to the time itself.
+- **Android reads an `https://` video only when the server allows requests for
+  a part of a file**, which most do.
+- **On the web** the picture is a `blob:` URL that lasts as long as the page.
+  A video from another site can be read only when that site allows it (CORS);
+  otherwise the call fails with `unreadable`. iPhone browsers load a video
+  only after the user tapped the page.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `VideoThumbnails` | ✓ | ✓ | ✓ | ✓ |
+
+Importing `VideoThumbnails` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `generate`
+
+```ts
+VideoThumbnails.generate(uri: string, options: ThumbnailOptions): Promise<Thumbnail>
+```
+
+Saves a key frame near a time as a JPEG in the cache directory.
+`uri` is a `file://` URI or an `https://` URL. A browser reads a
+video of another site only when that site allows it.
+
+Throws [`VideoThumbnailsError`](#videothumbnailserror).
+
+### Types
+
+#### `ThumbnailOptions`
+
+Which frame to take and how to save it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `timeMs` | `number \| null` | Where the frame is, in milliseconds from the start. The first frame when missing. |
+| `maxSize` | `number \| null` | Longest side of the picture in pixels. The video's own size when missing. |
+| `quality` | `number \| null` | JPEG quality from `0` to `1`. `0.8` when missing. |
+
+#### `Thumbnail`
+
+A saved frame.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | `file://` URI of the JPEG; a `blob:` URL on the web. |
+| `width` | `number` | Width in pixels as shown, after rotation. |
+| `height` | `number` | Height in pixels as shown, after rotation. |
+
+### Errors
+
+#### `VideoThumbnailsError`
+
+Why a VideoThumbnails operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unreadable` |  | The video could not be opened, or it has no picture. |
+| `failed` | `message: string` | The operating system reported a failure. |
+
+---
+
+# VideoCompressor
+
+Page: https://crosstive.hyo.dev/modules/video-compressor
+
+Smaller H.264 copies of videos for upload, implemented in Swift and Kotlin with the encoders of the device.
+
+```bash
+npx crosstive add video-compressor
+```
+
+```ts
+import { Platform } from "react-native";
+import { VideoCompressor } from "@crosstive/video-compressor";
+
+// A browser and Apple TV upload the video as it is.
+if (Platform.OS !== "web" && !Platform.isTV) {
+  const progress = VideoCompressor.onProgress(({ fraction }) => {
+    // A few times a second, from 0 to 1.
+  });
+  const small = await VideoCompressor.compress(video.uri, { maxSize: 1280 });
+  progress.remove();
+  await upload(small.uri); // {uri, width, height, durationMs, size}
+}
+```
+
+## Setup
+
+Nothing. On Android the module brings AndroidX Media3 into the app.
+
+## What the copy is
+
+An MP4 file in the cache directory with H.264 video and AAC sound. The system
+may clear that directory, so upload or move the file. The video keeps its
+shape and the way it is turned, and an HDR video is converted to standard
+colors.
+
+- **`maxSize`** limits the longest side, `1280` unless you set it. A smaller
+  video keeps its size.
+- **`bitrate`** is the video bits per second. Without it the module uses a
+  tenth of a bit for each pixel at 30 frames a second, which is about
+  2.8 Mbit/s at 1280 × 720. The copy never gets more bits than the file has:
+  its size in bits divided by its length.
+
+## When the video comes back unchanged
+
+`compress` returns the file you passed, with the same `uri`, in two cases:
+
+- the file is smaller than `skipBelowBytes`;
+- its longest side is within `maxSize` and the file already has no more bits
+  per second than `bitrate`, or than the default when you set none.
+
+Compare `uri` with the one you passed to tell. An unchanged file is not
+converted, so it keeps its own format.
+
+## One at a time, and stopping
+
+A second `compress` while one runs fails with `busy`. `cancel()` stops the one
+that runs: its `compress` fails with `cancelled` and the partial file is
+removed. A reload of the JavaScript stops it the same way.
+
+```ts
+if (Platform.OS !== "web" && !Platform.isTV) {
+  try {
+    await VideoCompressor.compress(video.uri, {});
+  } catch (error) {
+    if (error.code !== "cancelled") throw error;
+  }
+}
+```
+
+`metadata(uri)` reads the shown size, the length in milliseconds, and the file
+size of any video file without compressing it.
+
+## Platform notes
+
+- **`uri` is a `file://` URI.** A file that is missing, or holds no video,
+  fails with `unreadable`.
+- **The web and Apple TV** have no implementation: `metadata` and `compress`
+  reject with `unavailable`, and `onProgress` never fires.
+- **Android** may encode at a slightly different size or bit rate when the
+  device's encoder does not take the one asked for. A video with HDR needs
+  Android 10 or later; below it `compress` fails with `failed`.
+- **A file whose sound has more than two channels** gets stereo sound on iOS.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `VideoCompressor` | ✓ | ✓ | – | – |
+
+Importing `VideoCompressor` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `metadata`
+
+```ts
+VideoCompressor.metadata(uri: string): Promise<VideoMetadata>
+```
+
+Size, length, and file size of a video at a `file://` URI.
+
+Throws [`VideoCompressorError`](#videocompressorerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `compress`
+
+```ts
+VideoCompressor.compress(uri: string, options: CompressOptions): Promise<VideoMetadata>
+```
+
+Encodes the video at a `file://` URI again as H.264 and AAC in an MP4
+file in the cache directory, and returns it. Returns the video
+unchanged when it is already within the limits. One video is
+compressed at a time.
+
+Throws [`VideoCompressorError`](#videocompressorerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `cancel`
+
+```ts
+VideoCompressor.cancel(): void
+```
+
+Stops the compression that runs; `compress` then fails with
+`cancelled`. Does nothing when none runs.
+
+Available on Android and iOS only. On other platforms it does nothing.
+
+### Events
+
+#### `onProgress`
+
+```ts
+VideoCompressor.onProgress(listener: (event: CompressProgress) => void): Subscription
+```
+
+Emits a few times a second while a video is compressed.
+
+Available on Android and iOS only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `CompressOptions`
+
+How small to make a video.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `maxSize` | `number \| null` | Longest side in pixels. `1280` when missing. A smaller video keeps its size. |
+| `bitrate` | `number \| null` | Video bits per second. Chosen from the size when missing. |
+| `skipBelowBytes` | `number \| null` | A file smaller than this many bytes is returned unchanged. |
+
+#### `VideoMetadata`
+
+A video file.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | `file://` URI of the video. |
+| `width` | `number` | Width in pixels as shown, after rotation. |
+| `height` | `number` | Height in pixels as shown, after rotation. |
+| `durationMs` | `number` | Length in milliseconds. |
+| `size` | `number` | File size in bytes. |
+
+#### `CompressProgress`
+
+How far a compression is.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `fraction` | `number` | From `0` to `1`. |
+
+### Errors
+
+#### `VideoCompressorError`
+
+Why a VideoCompressor operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unreadable` |  | The file could not be opened, or it has no video. |
+| `busy` |  | Another video is being compressed. |
+| `cancelled` |  | `cancel` stopped the compression. |
+| `failed` | `message: string` | The encoder reported a failure. |
+
+---
+
 # Location
 
 Page: https://crosstive.hyo.dev/modules/location
@@ -4201,6 +4731,670 @@ Why signing in failed.
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a sign-in sheet is already open. |
 | `failed` | `message: string` | Apple reported a failure. |
+
+---
+
+# GoogleSignIn
+
+Page: https://crosstive.hyo.dev/modules/google-sign-in
+
+Sign in with Google, implemented in Swift without Google's SDK and in Kotlin with Android's Credential Manager.
+
+```bash
+npx crosstive add google-sign-in
+```
+
+```ts
+import { GoogleSignIn } from "@crosstive/google-sign-in";
+
+const user = await GoogleSignIn.signIn({ nonce });
+if (user) {
+  await signInOnServer(user.idToken);
+} // null: the user closed Google's screen
+```
+
+## Setup
+
+Create three OAuth client IDs in one project of the
+[Google Cloud console](https://console.cloud.google.com/auth/clients), under
+**Google Auth Platform > Clients**:
+
+| Client type     | What to enter                                                             | Where its ID goes                                                           |
+| --------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| iOS             | The app's bundle identifier                                               | `ios.infoPlist.GIDClientID`                                                 |
+| Web application | Nothing; it needs no origin or redirect URI                               | `ios.infoPlist.GIDServerClientID` and `android.values.google_web_client_id` |
+| Android         | The app's package name and the SHA-1 of the certificate it is signed with | Nowhere; Google matches the installed app to it                             |
+
+```json
+{
+  "ios": {
+    "infoPlist": {
+      "GIDClientID": "<ios client id>.apps.googleusercontent.com",
+      "GIDServerClientID": "<web client id>.apps.googleusercontent.com"
+    }
+  },
+  "android": {
+    "values": {
+      "google_web_client_id": "<web client id>.apps.googleusercontent.com"
+    }
+  }
+}
+```
+
+Then build the app again.
+
+- **Android needs one Android client per signing certificate**: the debug
+  keystore, your upload key, and the app signing key Google Play shows under
+  **App integrity**. Print a keystore's SHA-1 with
+  `keytool -list -v -keystore <keystore> -alias <alias>`.
+- **`GIDServerClientID` is optional.** Without it the iOS ID token is issued
+  for the iOS client, so the server must accept two audiences.
+- **A build without `google_web_client_id` fails** with `ANDROID_VALUE_MISSING`.
+  Without `GIDClientID` on iOS, `signIn` rejects with `not-configured`.
+
+## What you get
+
+`idToken` is a JWT signed by Google. Send it to your server and verify it
+there: the signature, `aud` equal to the web client ID, and `nonce` equal to the
+one you passed. The app reads `id` and `email` from the token without verifying
+it, so do not trust them on the server.
+
+`null` means the user closed Google's screen or refused.
+
+## Platform notes
+
+- **iOS opens Google's web page in the system's sign-in sheet**, after an alert
+  that asks whether the app may use `google.com` to sign in. The sheet shares
+  Safari's Google session, so a user signed in there only picks the account.
+- **Android shows the Credential Manager sheet**, where the user picks an
+  account on the device or adds one.
+- **`signOut` on Android** clears what Credential Manager remembers for the
+  app. **On iOS** it does nothing, because nothing is stored on the device and
+  every `signIn` already asks Google for the account chooser. Neither signs the
+  user out of Google or revokes the app's access.
+- **A wrong package name or SHA-1 on Android** often looks like a closed
+  sheet: `signIn` resolves `null` right after the user picks an account, or
+  rejects with `failed` and a message that the developer console is not set up
+  correctly.
+- **`network` is reported on iOS only**, when the token request fails. With no
+  connection before that, Google's page shows its own error and the user closes
+  it. Android reports a connection failure as `failed`.
+- **`unavailable` on Android** means the device has no Google Play services,
+  or no Google account can be used.
+- **A second `signIn`** while one is open, or one while the app is in the
+  background, fails with `busy`.
+- **On Apple TV and the web** both members reject with `unavailable`.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `GoogleSignIn` | ✓ | ✓ | – | – |
+
+Importing `GoogleSignIn` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `signIn`
+
+```ts
+GoogleSignIn.signIn(options: GoogleSignInOptions): Promise<GoogleUser | null>
+```
+
+Shows Google's account chooser and returns who signed in, or nothing
+when the user closed it.
+
+Throws [`GoogleSignInError`](#googlesigninerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `GIDClientID` on iOS.
+
+#### `signOut`
+
+```ts
+GoogleSignIn.signOut(): Promise<void>
+```
+
+Forgets the account on this device, so the next sign-in shows the
+chooser again. The user stays signed in to Google itself.
+
+Throws [`GoogleSignInError`](#googlesigninerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `GoogleSignInOptions`
+
+How to sign in.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `nonce` | `string \| null` | Random text your server made. It comes back inside the ID token, which proves the token was issued for this sign-in. |
+
+#### `GoogleUser`
+
+A signed-in Google account.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Identifies the account; it never changes. |
+| `idToken` | `string` | Signed token a server verifies. Its audience is the web client ID when the app sets one, otherwise the platform's client ID. |
+| `email` | `string \| null` | Email address. |
+| `name` | `string \| null` | Full name. |
+| `givenName` | `string \| null` | Given name. |
+| `familyName` | `string \| null` | Family name. |
+| `photoUrl` | `string \| null` | URL of the profile photo. |
+
+### Errors
+
+#### `GoogleSignInError`
+
+Why a GoogleSignIn operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `not-configured` |  | A client ID is missing from `crosstive.json`. |
+| `busy` |  | The app is not on screen, or a sign-in is already open. |
+| `unavailable` |  | The device cannot sign in: it has no Google Play services, or no Google account can be added. |
+| `network` |  | The network could not be reached. |
+| `failed` | `message: string` | Google reported a failure. |
+
+---
+
+# KakaoLogin
+
+Page: https://crosstive.hyo.dev/modules/kakao-login
+
+Sign in with Kakao through KakaoTalk or Kakao's web page, implemented in Swift and Kotlin on Kakao's SDK.
+
+```bash
+npx crosstive add kakao-login
+```
+
+```ts
+import { KakaoLogin } from "@crosstive/kakao-login";
+
+const token = await KakaoLogin.signIn({});
+if (token) {
+  const profile = await KakaoLogin.profile();
+  await signInOnServer(token.accessToken, profile.id);
+} // null: the user closed the screen
+```
+
+`signIn` opens KakaoTalk when it is installed and Kakao's web page otherwise.
+JavaScript passes no key: the module reads it from `crosstive.json`.
+
+## Setup
+
+**1. Kakao Developers console.** Create an app and copy its **native app
+key**. Under the app's platform keys register:
+
+- iOS: the bundle ID.
+- Android: the package name, and the key hash of every keystore that signs
+  the app: debug, release, and Google Play's app signing key.
+
+Turn on **Kakao Login**, and choose the consent items the app asks for. Turn
+on **OpenID Connect** to receive `idToken`.
+
+**2. `crosstive.json`.** Set the key once for each platform:
+
+```json
+{
+  "ios": {
+    "infoPlist": { "KAKAO_APP_KEY": "<your native app key>" }
+  },
+  "android": {
+    "values": { "kakao_app_key": "<your native app key>" }
+  }
+}
+```
+
+Every build then registers the `kakao<key>` URL scheme on iOS and the
+`kakao<key>://oauth` redirect on Android, and adds Kakao's Maven repository,
+which holds the Android SDK. Without the key a call rejects with
+`not-configured`; without `kakao_app_key` the Android build stops with
+`ANDROID_VALUE_MISSING`.
+
+## Signing in
+
+```ts
+const token = await KakaoLogin.signIn({
+  nonce, // comes back inside idToken
+  serviceTerms: ["service_20240101"],
+  webOnly: true, // ask for the account on the web page
+});
+```
+
+- `null` means the user closed the screen or refused to agree.
+- The SDK stores the tokens on the device and refreshes the access token by
+  itself. `profile`, `serviceTerms`, `shippingAddress`, `requestScopes`, and
+  `unlink` reject with `not-signed-in` when no token is stored or the refresh
+  token expired.
+- Send `accessToken` or `idToken` to your server and verify it there. The app
+  alone cannot tell whether a token is real.
+- `requestScopes(["account_email"])` asks for consent items the user has not
+  agreed to yet, on Kakao's web page.
+- `signOut` deletes the tokens on the device. `unlink` also disconnects the
+  account from the app.
+
+## Platform notes
+
+- **A profile field is `null`** when the user did not agree to share it or
+  the app has no permission for it in the console.
+- **`shippingAddress` is the default address**, or `null` when the user saved
+  none. Kakao's SDK reads one address at a time.
+- **`serviceTerms` in `signIn`** needs Kakao Sync turned on for the app.
+- **A second sign-in** while one is open rejects with `busy`, as does a call
+  while the app is in the background.
+- **On iOS**, a user who returns from KakaoTalk without finishing gets `null`
+  about a second later.
+- **`failed` carries Kakao's code** in `reason`, such as `InvalidRequest` or
+  `InsufficientScope`, and Kakao's text in `message`.
+- **Android release builds** shrunk with `android.minify` need no rules of
+  yours; the module ships Kakao's.
+- **On the web** every call rejects with `unavailable`.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `KakaoLogin` | ✓ | ✓ | – | – |
+
+Importing `KakaoLogin` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `signIn`
+
+```ts
+KakaoLogin.signIn(options: KakaoSignInOptions): Promise<KakaoToken | null>
+```
+
+Signs in through KakaoTalk when it is installed and through Kakao's
+web page otherwise. Returns the tokens, or nothing when the user
+closed the screen.
+
+Throws [`KakaoLoginError`](#kakaologinerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `KAKAO_APP_KEY` on iOS.
+
+#### `requestScopes`
+
+```ts
+KakaoLogin.requestScopes(scopes: string[]): Promise<KakaoToken | null>
+```
+
+Asks the signed-in user to agree to more scopes, such as
+`account_email`, and returns new tokens, or nothing when they closed
+the screen.
+
+Throws [`KakaoLoginError`](#kakaologinerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `profile`
+
+```ts
+KakaoLogin.profile(): Promise<KakaoProfile>
+```
+
+What the signed-in user agreed to share.
+
+Throws [`KakaoLoginError`](#kakaologinerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `serviceTerms`
+
+```ts
+KakaoLogin.serviceTerms(): Promise<KakaoServiceTerm[]>
+```
+
+The service terms of the app and whether the user agreed to each.
+
+Throws [`KakaoLoginError`](#kakaologinerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `shippingAddress`
+
+```ts
+KakaoLogin.shippingAddress(): Promise<KakaoShippingAddress | null>
+```
+
+The user's default shipping address in Kakao, or nothing when they
+saved none. Needs the `shipping_address` scope.
+
+Throws [`KakaoLoginError`](#kakaologinerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `signOut`
+
+```ts
+KakaoLogin.signOut(): Promise<void>
+```
+
+Deletes the tokens on this device. Does nothing when nobody is signed
+in.
+
+Throws [`KakaoLoginError`](#kakaologinerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `unlink`
+
+```ts
+KakaoLogin.unlink(): Promise<void>
+```
+
+Disconnects the user's Kakao account from the app and deletes the
+tokens. They agree to everything again on the next sign-in.
+
+Throws [`KakaoLoginError`](#kakaologinerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `KakaoSignInOptions`
+
+How to sign in.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `nonce` | `string \| null` | Random text your server made. It comes back inside the ID token. Only an app with OpenID Connect turned on receives an ID token. |
+| `serviceTerms` | `string[] \| null` | Tags of the service terms to show on the consent screen. |
+| `webOnly` | `boolean \| null` | Always asks for the Kakao account on the web page, even when KakaoTalk is installed. For a user who wants another account. |
+
+#### `KakaoToken`
+
+Tokens of a signed-in Kakao user.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `accessToken` | `string` | Calls Kakao's API for the user. |
+| `refreshToken` | `string` | Gets a new access token. The SDK uses it by itself. |
+| `idToken` | `string \| null` | Signed token a server verifies. Missing when OpenID Connect is off. |
+| `accessTokenExpiresAt` | `number` | When the access token stops working, in milliseconds since 1970. |
+| `refreshTokenExpiresAt` | `number` | When the refresh token stops working, in milliseconds since 1970. |
+| `scopes` | `string[]` | What the user agreed to share. |
+
+#### `KakaoProfile`
+
+A Kakao user. A field is missing when the user did not agree to share it
+or the app has no permission for it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Identifies the user to this app; it never changes. |
+| `nickname` | `string \| null` | Nickname. |
+| `profileImageUrl` | `string \| null` | URL of the profile image. |
+| `thumbnailImageUrl` | `string \| null` | URL of a small profile image. |
+| `email` | `string \| null` | Email address. |
+| `emailVerified` | `boolean \| null` | Whether Kakao verified the email address. |
+| `name` | `string \| null` | Legal name. |
+| `phoneNumber` | `string \| null` | Phone number, such as `+82 10-1234-5678`. |
+| `gender` | `string \| null` | Gender: `male` or `female`. |
+| `ageRange` | `string \| null` | Age range, such as `20~29`. |
+| `birthyear` | `string \| null` | Year of birth, such as `1990`. |
+| `birthday` | `string \| null` | Birthday as month and day, such as `0131`. |
+
+#### `KakaoServiceTerm`
+
+One of the app's service terms.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `tag` | `string` | Tag set in Kakao's developer console. |
+| `required` | `boolean` | Whether the user must agree to it. |
+| `agreed` | `boolean` | Whether the user agreed. |
+| `agreedAt` | `number \| null` | When they agreed, in milliseconds since 1970. |
+
+#### `KakaoShippingAddress`
+
+A shipping address saved in Kakao.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Identifies the address. |
+| `name` | `string \| null` | Name the user gave the address. |
+| `isDefault` | `boolean` | Whether it is the default address. |
+| `receiverName` | `string \| null` | Who receives the parcel. |
+| `receiverPhoneNumber` | `string \| null` | First phone number of the receiver. |
+| `baseAddress` | `string \| null` | Street or lot address. |
+| `detailAddress` | `string \| null` | Apartment, floor, or unit. |
+| `zoneNumber` | `string \| null` | Postal code. |
+
+### Errors
+
+#### `KakaoLoginError`
+
+Why a KakaoLogin operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `not-configured` |  | The app key is missing from `crosstive.json`: `KAKAO_APP_KEY` on iOS, `kakao_app_key` on Android. |
+| `busy` |  | The app is not on screen, or a sign-in is already open. |
+| `not-signed-in` |  | Nobody is signed in, or the tokens expired. |
+| `failed` | `reason: string \| null`, `message: string` | Kakao reported a failure. |
+
+---
+
+# NaverLogin
+
+Page: https://crosstive.hyo.dev/modules/naver-login
+
+Sign in with Naver through the Naver app or Naver's web page, implemented in Swift and Kotlin on Naver's SDK.
+
+```bash
+npx crosstive add naver-login
+```
+
+```ts
+import { NaverLogin } from "@crosstive/naver-login";
+
+const token = await NaverLogin.signIn();
+if (token) {
+  await signInOnServer(token.idToken ?? token.accessToken);
+  const { id, email } = await NaverLogin.profile();
+} // null: the user closed the screen
+```
+
+## Setup
+
+**1. Register the app** in [Naver Developers](https://developers.naver.com/apps),
+under Application > API settings for Naver Login. The module uses Naver's SDK 6,
+which signs in without a client secret, so add these two environments, not the
+older iOS and Android ones:
+
+| Environment                   | Register                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| iOS (SDK v6.0.0 or later)     | The app's bundle identifier                                                           |
+| Android (SDK v6.0.0 or later) | The package name, and the SHA-256 fingerprint of every certificate that signs the app |
+
+`keytool -list -v -keystore <keystore>` prints a fingerprint. Register the
+debug keystore's for development and, for an app Google Play signs, the app
+signing key's from the Play Console.
+
+**2. Put the client ID in `crosstive.json`** and build the app again:
+
+```json
+{
+  "ios": { "infoPlist": { "NidClientID": "<your client ID>" } },
+  "android": { "values": { "naver_client_id": "<your client ID>" } }
+}
+```
+
+The build adds the rest: the URL scheme `nidlogin.<bundle identifier>` that the
+Naver app returns to, the schemes iOS needs to find the Naver app, and on
+Android the SDK's own return address. The Naver app shows the app's display
+name on its sign-in screen.
+
+## What you get
+
+`signIn` returns an access token that lasts one hour and an OpenID Connect ID
+token. Send the ID token to your server and verify its signature there; the
+module does not.
+
+- **There is no refresh token.** Naver's SDK 6 issues none. When
+  `expiresAt` has passed, `profile` and `unlink` fail with `not-signed-in`, and
+  `signIn` opens Naver again. A server that needs Naver's API for longer keeps
+  its own session after the first sign-in.
+- **`profile` holds what the user agreed to share**, out of the items you
+  selected in Naver Developers. Anything else is `null`.
+
+## Signing out
+
+`signOut` deletes the token on the device. `unlink` first revokes it at Naver,
+so the user agrees to everything again next time; it needs a token that has not
+expired, so call it within the hour after `signIn`.
+
+After either, the next sign-in on Naver's web page asks for the ID and
+password again, so a different person can sign in. Naver's page would
+otherwise continue as the last account.
+
+## Platform notes
+
+- **With the Naver app installed** the sign-in opens there. Without it, iOS
+  shows Naver's page in the system's sign-in sheet and Android in a browser
+  tab.
+- **A user who leaves the Naver app** without finishing gets `null`, as if they
+  had closed the screen.
+- **Before the app is reviewed by Naver**, only the accounts listed as members
+  in Naver Developers can sign in.
+- **`busy`** means the app is not on screen or a sign-in is already open.
+- **Android below 5.0 and iOS below 15** are not supported by Naver's SDK.
+- **On the web and Apple TV** every call rejects with `unavailable`.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `NaverLogin` | ✓ | ✓ | – | – |
+
+Importing `NaverLogin` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `signIn`
+
+```ts
+NaverLogin.signIn(): Promise<NaverToken | null>
+```
+
+Signs in through the Naver app when it is installed and through
+Naver's web page otherwise. Returns the tokens, or nothing when the
+user closed the screen.
+
+Throws [`NaverLoginError`](#naverloginerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `NidClientID` on iOS.
+
+#### `profile`
+
+```ts
+NaverLogin.profile(): Promise<NaverProfile>
+```
+
+What the signed-in user agreed to share.
+
+Throws [`NaverLoginError`](#naverloginerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `signOut`
+
+```ts
+NaverLogin.signOut(): Promise<void>
+```
+
+Deletes the tokens on this device. Does nothing when nobody is signed
+in.
+
+Throws [`NaverLoginError`](#naverloginerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `unlink`
+
+```ts
+NaverLogin.unlink(): Promise<void>
+```
+
+Disconnects the user's Naver account from the app and deletes the
+tokens. They agree to everything again on the next sign-in.
+
+Throws [`NaverLoginError`](#naverloginerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `NaverToken`
+
+Tokens of a signed-in Naver user.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `accessToken` | `string` | Calls Naver's API for the user. It lasts an hour, and Naver's SDK issues no refresh token: sign in again after that. |
+| `idToken` | `string \| null` | Signed token a server verifies. Missing when the app does not use OpenID Connect. |
+| `expiresAt` | `number` | When the access token stops working, in milliseconds since 1970. |
+
+#### `NaverProfile`
+
+A Naver user. A field is missing when the user did not agree to share it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Identifies the user to this app; it never changes. |
+| `name` | `string \| null` | Legal name. |
+| `nickname` | `string \| null` | Nickname. |
+| `email` | `string \| null` | Email address. |
+| `profileImageUrl` | `string \| null` | URL of the profile image. |
+| `mobile` | `string \| null` | Phone number, such as `010-1234-5678`. |
+| `gender` | `string \| null` | Gender: `M`, `F`, or `U` when unknown. |
+| `age` | `string \| null` | Age range, such as `20-29`. |
+| `birthyear` | `string \| null` | Year of birth, such as `1990`. |
+| `birthday` | `string \| null` | Birthday as month and day, such as `01-31`. |
+
+### Errors
+
+#### `NaverLoginError`
+
+Why a NaverLogin operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `not-configured` |  | The client ID is missing from `crosstive.json`: `NidClientID` on iOS, `naver_client_id` on Android. |
+| `busy` |  | The app is not on screen, or a sign-in is already open. |
+| `not-signed-in` |  | Nobody is signed in, or the tokens expired. |
+| `failed` | `reason: string \| null`, `message: string` | Naver reported a failure. |
 
 ---
 
@@ -6964,6 +8158,49 @@ Release notes for the Crosstive runtime, command line tool, and official modules
 The runtime, the CLI, and every module are released together at one version,
 so [an upgrade](/guides/upgrading) moves them all. This site describes the
 latest code: a card can appear here shortly before its packages do.
+
+## Sign in with Google, Kakao, and Naver; files and video (2026-12-21)
+
+Six new modules: three sign-ins that take their keys from crosstive.json, a file system, video thumbnails, and video compression.
+
+```ts
+import { KakaoLogin } from "@crosstive/kakao-login";
+
+// The app key comes from crosstive.json
+const token = await KakaoLogin.signIn({});
+if (token) await signInOnServer(token.idToken);
+```
+
+### Runtime and CLI
+
+- A module that wraps an SDK now brings what the SDK needs: every build adds its Swift packages, URL schemes, and Maven repositories, so the app sets only its keys in `crosstive.json`.
+- `crosstive build android` stops with `ANDROID_VALUE_MISSING` when a module needs a value under `android.values` that the app has not set, and [`crosstive doctor`](/cli/doctor) reports it.
+- `crosstive build` and `crosstive run` [pass an argument that starts with one dash](/cli/build#pass-arguments-to-the-tool) to the tool they start, such as `--extra-params -PreactNativeArchitectures=arm64-v8a`.
+- An optional field of an options object can be left out instead of passed as `null`.
+
+### Modules
+
+- [GoogleSignIn](/modules/google-sign-in) signs in on iOS without Google's SDK and on Android with Credential Manager, and returns an ID token for your server.
+- [KakaoLogin](/modules/kakao-login) signs in through KakaoTalk or Kakao's web page, asks for more scopes later, and reads the profile, the service terms, and the default shipping address.
+- [NaverLogin](/modules/naver-login) uses Naver's SDK 6, which needs no client secret.
+- [FileSystem](/modules/file-system) reads, writes, copies, moves, and lists the app's files, with one Rust implementation on every platform.
+- [VideoThumbnails](/modules/video-thumbnails) saves a frame of a local or remote video as a JPEG, also on Apple TV and the web.
+- [VideoCompressor](/modules/video-compressor) encodes a video again as H.264 at a smaller size on iOS and Android, with progress and cancel.
+
+### Integration notes
+
+- The sign-in modules read their keys from `crosstive.json`; nothing is configured from JavaScript. Each module's page lists the keys and what to register in the provider's console.
+- Naver's SDK 6 issues no refresh token and no client secret: a server that exchanged the refresh token verifies the ID token or calls Naver with the access token instead.
+
+### [Package Releases 0.0.4](https://github.com/hyodotdev/crosstive/releases/tag/v0.0.4)
+
+- `crosstive`
+- `@crosstive/google-sign-in`
+- `@crosstive/kakao-login`
+- `@crosstive/naver-login`
+- `@crosstive/file-system`
+- `@crosstive/video-thumbnails`
+- `@crosstive/video-compressor`
 
 ## Modules on more platforms, and no crash where one is missing (2026-12-20)
 

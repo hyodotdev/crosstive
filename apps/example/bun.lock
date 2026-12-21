@@ -11,19 +11,25 @@
         "@crosstive/conformance": "link:../../packages/conformance",
         "@crosstive/crypto": "link:../../modules/crypto",
         "@crosstive/device": "link:../../modules/device",
+        "@crosstive/file-system": "link:../../modules/file-system",
         "@crosstive/fixture-echo": "link:../../specs/module-spec/fixtures/echo",
         "@crosstive/fixture-host": "link:../../specs/module-spec/fixtures/host",
+        "@crosstive/google-sign-in": "link:../../modules/google-sign-in",
         "@crosstive/haptics": "link:../../modules/haptics",
         "@crosstive/image-manipulator": "link:../../modules/image-manipulator",
         "@crosstive/image-picker": "link:../../modules/image-picker",
         "@crosstive/in-app-updates": "link:../../modules/in-app-updates",
+        "@crosstive/kakao-login": "link:../../modules/kakao-login",
         "@crosstive/kv": "link:../../modules/kv",
         "@crosstive/localization": "link:../../modules/localization",
         "@crosstive/location": "link:../../modules/location",
         "@crosstive/media-library": "link:../../modules/media-library",
+        "@crosstive/naver-login": "link:../../modules/naver-login",
         "@crosstive/secure-store": "link:../../modules/secure-store",
         "@crosstive/system-ui": "link:../../modules/system-ui",
         "@crosstive/tracking-transparency": "link:../../modules/tracking-transparency",
+        "@crosstive/video-compressor": "link:../../modules/video-compressor",
+        "@crosstive/video-thumbnails": "link:../../modules/video-thumbnails",
         "crosstive": "link:../../packages/core",
         "react": "19.3.0",
         "react-dom": "19.3.0",
@@ -177,9 +183,13 @@
 
     "@crosstive/device": ["@crosstive/device@link:../../modules/device", {}],
 
+    "@crosstive/file-system": ["@crosstive/file-system@link:../../modules/file-system", {}],
+
     "@crosstive/fixture-echo": ["@crosstive/fixture-echo@link:../../specs/module-spec/fixtures/echo", {}],
 
     "@crosstive/fixture-host": ["@crosstive/fixture-host@link:../../specs/module-spec/fixtures/host", {}],
+
+    "@crosstive/google-sign-in": ["@crosstive/google-sign-in@link:../../modules/google-sign-in", {}],
 
     "@crosstive/haptics": ["@crosstive/haptics@link:../../modules/haptics", {}],
 
@@ -189,6 +199,8 @@
 
     "@crosstive/in-app-updates": ["@crosstive/in-app-updates@link:../../modules/in-app-updates", {}],
 
+    "@crosstive/kakao-login": ["@crosstive/kakao-login@link:../../modules/kakao-login", {}],
+
     "@crosstive/kv": ["@crosstive/kv@link:../../modules/kv", {}],
 
     "@crosstive/localization": ["@crosstive/localization@link:../../modules/localization", {}],
@@ -197,11 +209,17 @@
 
     "@crosstive/media-library": ["@crosstive/media-library@link:../../modules/media-library", {}],
 
+    "@crosstive/naver-login": ["@crosstive/naver-login@link:../../modules/naver-login", {}],
+
     "@crosstive/secure-store": ["@crosstive/secure-store@link:../../modules/secure-store", {}],
 
     "@crosstive/system-ui": ["@crosstive/system-ui@link:../../modules/system-ui", {}],
 
     "@crosstive/tracking-transparency": ["@crosstive/tracking-transparency@link:../../modules/tracking-transparency", {}],
+
+    "@crosstive/video-compressor": ["@crosstive/video-compressor@link:../../modules/video-compressor", {}],
+
+    "@crosstive/video-thumbnails": ["@crosstive/video-thumbnails@link:../../modules/video-thumbnails", {}],
 
     "@hapi/hoek": ["@hapi/hoek@9.3.0", "", {}, "sha512-/c6rf4UJlmHlC9b5BaNvzAcFv7HZ2QHaV0D4/HNlBdvFnvQq8RI4kYdhyPCl7Xj+oWvTWQ8ujhqS53LIgAe6KQ=="],
 

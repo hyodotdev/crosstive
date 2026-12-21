@@ -30,6 +30,12 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/apple-authentication": "person",
   "modules/tracking-transparency": "shield",
   "modules/in-app-updates": "download",
+  "modules/file-system": "storage",
+  "modules/video-thumbnails": "image",
+  "modules/video-compressor": "crop",
+  "modules/google-sign-in": "person",
+  "modules/kakao-login": "person",
+  "modules/naver-login": "person",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */

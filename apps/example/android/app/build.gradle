@@ -84,6 +84,12 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0.0"
+        manifestPlaceholders["google_web_client_id"] = "000000000000-example.apps.googleusercontent.com"
+        resValue "string", "google_web_client_id", "000000000000-example.apps.googleusercontent.com"
+        manifestPlaceholders["kakao_app_key"] = "00000000000000000000000000000000"
+        resValue "string", "kakao_app_key", "00000000000000000000000000000000"
+        manifestPlaceholders["naver_client_id"] = "example-client-id"
+        resValue "string", "naver_client_id", "example-client-id"
     }
     signingConfigs {
         debug {
@@ -103,6 +109,9 @@ android {
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
+    }
+    buildFeatures {
+        resValues true
     }
 }
 

@@ -1,0 +1,3 @@
+dependencies {
+    implementation 'com.navercorp.nid:oauth:6.0.0'
+}

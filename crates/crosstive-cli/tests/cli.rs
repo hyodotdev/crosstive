@@ -1176,7 +1176,7 @@ fn build_adds_what_a_module_sdk_needs() {
     install_module(&app, "host", "0.0.0");
     temp.write(
         "my-app/node_modules/@crosstive/host/crosstive-module.json",
-        r#"{ "status": "implemented", "ios": { "urlSchemes": ["sdk${SdkKey}"], "queriedSchemes": ["sdk-app"] }, "android": { "values": ["sdkKey"] } }"#,
+        r#"{ "status": "implemented", "ios": { "urlSchemes": ["sdk${SdkKey}"], "queriedSchemes": ["sdk-app"] }, "android": { "values": ["sdkKey"], "mavenRepositories": ["https://sdk.example.com/maven", "https://app.example.com/maven"] } }"#,
     );
     let config = |android: &str| {
         format!(
@@ -1203,7 +1203,9 @@ fn build_adds_what_a_module_sdk_needs() {
 
     temp.write(
         "my-app/crosstive.json",
-        &config(r#""values": { "sdkKey": "a1" }"#),
+        &config(
+            r#""values": { "sdkKey": "a1" }, "mavenRepositories": ["https://app.example.com/maven"]"#,
+        ),
     );
     let run = build_all(&app, &["--json"]);
     assert_eq!(run.code, 0, "{}", run.stdout);
@@ -1213,6 +1215,11 @@ fn build_adds_what_a_module_sdk_needs() {
     }
     assert_eq!(plist.matches("<string>sdk-app</string>").count(), 1);
     assert!(plist.contains("<string>other</string>"));
+    // The app's repositories come first, and one both name is written once.
+    let gradle = temp.read("my-app/android/build.gradle");
+    let app_at = gradle.find("https://app.example.com/maven").unwrap();
+    assert!(app_at < gradle.find("https://sdk.example.com/maven").unwrap());
+    assert_eq!(gradle.matches("https://app.example.com/maven").count(), 1);
     let data = crosstive(&app, &["doctor", "--json"]).data();
     assert!(!finding_ids(&data).contains(&"modules/android-value-missing"));
 }

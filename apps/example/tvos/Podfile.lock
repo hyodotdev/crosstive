@@ -143,6 +143,53 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveFileSystem (0.0.3):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveGoogleSignIn (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveHaptics (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -262,6 +309,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveKakaoLogin (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveKv (0.0.3):
     - hermes-engine
     - RCTRequired
@@ -357,6 +428,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveNaverLogin (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveRuntime (0.0.3)
   - CrosstiveSecureStore (0.0.3):
     - CrosstiveRuntime
@@ -407,6 +502,54 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - CrosstiveTrackingTransparency (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveVideoCompressor (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveVideoThumbnails (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -2254,19 +2397,25 @@ DEPENDENCIES:
   - "CrosstiveCrypto (from `../node_modules/@crosstive/crypto`)"
   - "CrosstiveDevice (from `../node_modules/@crosstive/device`)"
   - "CrosstiveEcho (from `../node_modules/@crosstive/fixture-echo`)"
+  - "CrosstiveFileSystem (from `../node_modules/@crosstive/file-system`)"
+  - "CrosstiveGoogleSignIn (from `../node_modules/@crosstive/google-sign-in`)"
   - "CrosstiveHaptics (from `../node_modules/@crosstive/haptics`)"
   - "CrosstiveHost (from `../node_modules/@crosstive/fixture-host`)"
   - "CrosstiveImageManipulator (from `../node_modules/@crosstive/image-manipulator`)"
   - "CrosstiveImagePicker (from `../node_modules/@crosstive/image-picker`)"
   - "CrosstiveInAppUpdates (from `../node_modules/@crosstive/in-app-updates`)"
+  - "CrosstiveKakaoLogin (from `../node_modules/@crosstive/kakao-login`)"
   - "CrosstiveKv (from `../node_modules/@crosstive/kv`)"
   - "CrosstiveLocalization (from `../node_modules/@crosstive/localization`)"
   - "CrosstiveLocation (from `../node_modules/@crosstive/location`)"
   - "CrosstiveMediaLibrary (from `../node_modules/@crosstive/media-library`)"
+  - "CrosstiveNaverLogin (from `../node_modules/@crosstive/naver-login`)"
   - CrosstiveRuntime (from `../node_modules/crosstive`)
   - "CrosstiveSecureStore (from `../node_modules/@crosstive/secure-store`)"
   - "CrosstiveSystemUi (from `../node_modules/@crosstive/system-ui`)"
   - "CrosstiveTrackingTransparency (from `../node_modules/@crosstive/tracking-transparency`)"
+  - "CrosstiveVideoCompressor (from `../node_modules/@crosstive/video-compressor`)"
+  - "CrosstiveVideoThumbnails (from `../node_modules/@crosstive/video-thumbnails`)"
   - DoubleConversion (from `build/rndeps-facades/DoubleConversion`)
   - fast_float (from `build/rndeps-facades/fast_float`)
   - FBLazyVector (from `build/rncore-facades/FBLazyVector`)
@@ -2370,6 +2519,10 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/device"
   CrosstiveEcho:
     :path: "../node_modules/@crosstive/fixture-echo"
+  CrosstiveFileSystem:
+    :path: "../node_modules/@crosstive/file-system"
+  CrosstiveGoogleSignIn:
+    :path: "../node_modules/@crosstive/google-sign-in"
   CrosstiveHaptics:
     :path: "../node_modules/@crosstive/haptics"
   CrosstiveHost:
@@ -2380,6 +2533,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/image-picker"
   CrosstiveInAppUpdates:
     :path: "../node_modules/@crosstive/in-app-updates"
+  CrosstiveKakaoLogin:
+    :path: "../node_modules/@crosstive/kakao-login"
   CrosstiveKv:
     :path: "../node_modules/@crosstive/kv"
   CrosstiveLocalization:
@@ -2388,6 +2543,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/location"
   CrosstiveMediaLibrary:
     :path: "../node_modules/@crosstive/media-library"
+  CrosstiveNaverLogin:
+    :path: "../node_modules/@crosstive/naver-login"
   CrosstiveRuntime:
     :path: "../node_modules/crosstive"
   CrosstiveSecureStore:
@@ -2396,6 +2553,10 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/system-ui"
   CrosstiveTrackingTransparency:
     :path: "../node_modules/@crosstive/tracking-transparency"
+  CrosstiveVideoCompressor:
+    :path: "../node_modules/@crosstive/video-compressor"
+  CrosstiveVideoThumbnails:
+    :path: "../node_modules/@crosstive/video-thumbnails"
   DoubleConversion:
     :path: build/rndeps-facades/DoubleConversion
   fast_float:
@@ -2578,19 +2739,25 @@ SPEC CHECKSUMS:
   CrosstiveCrypto: 52513e112b8130ae66603cabf4df26c7015ff25c
   CrosstiveDevice: c3b799e7c2fcb9610022068c0dc847c67e16e756
   CrosstiveEcho: b12aca8b2697aa59b666d376c644a6743df2be91
+  CrosstiveFileSystem: c91549e936633789043a47ae78efaea19fef5a01
+  CrosstiveGoogleSignIn: e12ccb0b27ec686e768131658a9e40ef264e2aeb
   CrosstiveHaptics: 6162d820c0113fc31cc5be766487d5ff3726d7d5
   CrosstiveHost: 824596cd3cd12acf9f97d7249b77de83b660f06f
   CrosstiveImageManipulator: 0a4ab67a9c933137f9bf5c47a480cf9ea42f79b3
   CrosstiveImagePicker: ee28bf30519265f405da7984f9ccc03db3f5bc3a
   CrosstiveInAppUpdates: 2f2fc6e1c99534ed25e863d6fff70d2eebc2e733
+  CrosstiveKakaoLogin: 9a622fa1a4421861d6d0eba3e8c69c82f0da0cb9
   CrosstiveKv: dac1b5ac1546bfdaf289236d59cd5f2511320694
   CrosstiveLocalization: 32ab17df1067b06e3820f931e962186bfe52f363
   CrosstiveLocation: 680b5cc6a224458081f965a92070fe6df19cd086
   CrosstiveMediaLibrary: 2161f4ab6ea20541d47e2794176285c85d7462f8
+  CrosstiveNaverLogin: 7dbb0e490901680484567bf6b6c65ceef9e3cdac
   CrosstiveRuntime: 2be3458b870f828c268a2336c25ed21e3f9a079a
   CrosstiveSecureStore: 449c1eae02b118832eec073607e3f7649037833f
   CrosstiveSystemUi: f678b13005c4c13f8e5c07ad8188b0f52852ba7b
   CrosstiveTrackingTransparency: c73b1ba75828f9de64e993c7a4e314a154304208
+  CrosstiveVideoCompressor: 1d8332459e32b0724e8f7f8135700a48a9d78723
+  CrosstiveVideoThumbnails: 12d99e3dd4d0f963bce25d9e67156ed1c418fd92
   DoubleConversion: 8f7bb893b95daf51b28f546f231ef1a0fb5ab0fb
   fast_float: 9144af874ef70099046d5746e79e8082405e72e2
   FBLazyVector: 03d0ca692c46f8aa212446ed686b750b4f6dbc07
@@ -2678,6 +2845,6 @@ SPEC CHECKSUMS:
   SocketRocket: 09e4141b59ced105b5c60de78bc4ea8b35add6d2
   Yoga: 4dd81e8fac4602f65c14f4775bf1782dc315033a
 
-PODFILE CHECKSUM: ae45fd5a417e4924bf91786b3d3d1f204d72b320
+PODFILE CHECKSUM: 25f3eed8db02e4d277c334c7fb13f14312794264
 
 COCOAPODS: 1.16.2

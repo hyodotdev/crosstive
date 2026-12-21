@@ -182,7 +182,7 @@ pub fn render(
         ),
         (
             "__ANDROID_MAVEN_REPOSITORIES__",
-            android_maven_repositories(config),
+            android_maven_repositories(config, modules),
         ),
         ("__ANDROID_MINIFY__", config.android.minify.to_string()),
         (
@@ -446,14 +446,22 @@ fn podfile_settings(config: &Config) -> String {
     text
 }
 
-fn android_maven_repositories(config: &Config) -> String {
-    if config.android.maven_repositories.is_empty() {
+/// The app's Maven repositories, then the ones its modules need.
+fn android_maven_repositories(config: &Config, modules: &[InstalledModule]) -> String {
+    let mut all: Vec<&String> = Vec::new();
+    let needed = modules
+        .iter()
+        .flat_map(|module| &module.declaration.android.maven_repositories);
+    for repository in config.android.maven_repositories.iter().chain(needed) {
+        if !all.contains(&repository) {
+            all.push(repository);
+        }
+    }
+    if all.is_empty() {
         return String::new();
     }
-    let repositories: String = config
-        .android
-        .maven_repositories
-        .iter()
+    let repositories: String = all
+        .into_iter()
         .map(|repository| {
             let place = match repository.contains("://") {
                 true => repository.clone(),

@@ -7,6 +7,7 @@ generated: platforms
 | Module                                                 | Package                            | Kind                                 | What it does                                                      |
 | ------------------------------------------------------ | ---------------------------------- | ------------------------------------ | ----------------------------------------------------------------- |
 | [Kv](/modules/kv)                                      | `@crosstive/kv`                    | Thick (Rust)                         | Persistent key-value storage with synchronous reads               |
+| [FileSystem](/modules/file-system)                     | `@crosstive/file-system`           | Thick (Rust)                         | Reading and writing the app's files                               |
 | [SecureStore](/modules/secure-store)                   | `@crosstive/secure-store`          | Thin (Swift, Kotlin, and TypeScript) | Small secrets, encrypted by the system or the browser             |
 | [Crypto](/modules/crypto)                              | `@crosstive/crypto`                | Thick (Rust)                         | SHA-2 digests and secure random bytes                             |
 | [Device](/modules/device)                              | `@crosstive/device`                | Thin (Swift, Kotlin, and TypeScript) | Device model, system version, battery, biometric confirmation     |
@@ -18,8 +19,13 @@ generated: platforms
 | [ImagePicker](/modules/image-picker)                   | `@crosstive/image-picker`          | Thin (Swift, Kotlin, and TypeScript) | The system's photo and video picker                               |
 | [ImageManipulator](/modules/image-manipulator)         | `@crosstive/image-manipulator`     | Thin (Swift, Kotlin, and TypeScript) | Smaller JPEG copies of pictures                                   |
 | [MediaLibrary](/modules/media-library)                 | `@crosstive/media-library`         | Thin (Swift and Kotlin)              | Photo library access and thumbnails on iOS, Apple TV, and Android |
+| [VideoThumbnails](/modules/video-thumbnails)           | `@crosstive/video-thumbnails`      | Thin (Swift, Kotlin, and TypeScript) | A picture from one frame of a video                               |
+| [VideoCompressor](/modules/video-compressor)           | `@crosstive/video-compressor`      | Thin (Swift and Kotlin)              | Smaller video files before an upload on iOS and Android           |
 | [Location](/modules/location)                          | `@crosstive/location`              | Thin (Swift, Kotlin, and TypeScript) | The device's position and its address                             |
 | [AppleAuthentication](/modules/apple-authentication)   | `@crosstive/apple-authentication`  | Thin (Swift)                         | Sign in with Apple on iOS and Apple TV                            |
+| [GoogleSignIn](/modules/google-sign-in)                | `@crosstive/google-sign-in`        | Thin (Swift and Kotlin)              | Sign in with Google on iOS and Android                            |
+| [KakaoLogin](/modules/kakao-login)                     | `@crosstive/kakao-login`           | Thin (Swift and Kotlin)              | Sign in with Kakao on iOS and Android                             |
+| [NaverLogin](/modules/naver-login)                     | `@crosstive/naver-login`           | Thin (Swift and Kotlin)              | Sign in with Naver on iOS and Android                             |
 | [TrackingTransparency](/modules/tracking-transparency) | `@crosstive/tracking-transparency` | Thin (Swift)                         | Apple's tracking permission on iOS and Apple TV                   |
 | [InAppUpdates](/modules/in-app-updates)                | `@crosstive/in-app-updates`        | Thin (Kotlin)                        | Updates from Google Play on Android                               |
 

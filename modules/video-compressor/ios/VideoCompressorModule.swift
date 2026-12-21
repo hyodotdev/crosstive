@@ -1,0 +1,321 @@
+import AVFoundation
+import Foundation
+
+/// The Swift implementation of the VideoCompressor module.
+final class VideoCompressorModule: VideoCompressorSpec {
+    private let lock = NSLock()
+    /// The compression that runs.
+    private var job: Job?
+    private let progressEvents = Broadcast<CompressProgress>()
+
+    /// One compression: `cancel` and the progress ticker reach it from other threads.
+    private final class Job: @unchecked Sendable {
+        private let lock = NSLock()
+        private var cancelled = false
+        private var done = 0.0
+
+        var isCancelled: Bool { lock.withLock { cancelled } }
+        var fraction: Double { lock.withLock { done } }
+
+        func cancel() { lock.withLock { cancelled = true } }
+        func advance(to fraction: Double) { lock.withLock { done = max(done, fraction) } }
+    }
+
+    /// A video file and what its first video track says.
+    private struct Source {
+        let url: URL
+        let asset: AVURLAsset
+        let video: AVAssetTrack
+        /// Size as stored, before the track is turned upright.
+        let stored: CGSize
+        let transform: CGAffineTransform
+        let seconds: Double
+        let bytes: Double
+
+        var metadata: VideoMetadata {
+            let shown = CGRect(origin: .zero, size: stored).applying(transform)
+            return VideoMetadata(
+                uri: url.absoluteString,
+                width: UInt32(abs(shown.width).rounded()),
+                height: UInt32(abs(shown.height).rounded()),
+                durationMs: seconds * 1000,
+                size: bytes)
+        }
+    }
+
+    /// The stored size and video bit rate a compression writes.
+    private struct Target {
+        let width: Int
+        let height: Int
+        let bitrate: Int
+    }
+
+    /// A reader output and the writer input its samples go to.
+    private typealias Track = (output: AVAssetReaderOutput, input: AVAssetWriterInput)
+
+    init() {}
+
+    func metadata(uri: String) async throws(VideoCompressorError) -> VideoMetadata {
+        try await open(uri).metadata
+    }
+
+    func compress(uri: String, options: CompressOptions) async throws(VideoCompressorError)
+        -> VideoMetadata
+    {
+        let job = Job()
+        let free = lock.withLock {
+            guard self.job == nil else { return false }
+            self.job = job
+            return true
+        }
+        guard free else { throw .busy }
+        defer { lock.withLock { self.job = nil } }
+
+        let source = try await open(uri)
+        if let limit = options.skipBelowBytes, source.bytes < limit { return source.metadata }
+        guard let target = target(for: source, options) else { return source.metadata }
+        let file = try outputFile()
+        do throws(VideoCompressorError) {
+            try await encode(source, to: file, target, job)
+        } catch {
+            try? FileManager.default.removeItem(at: file)
+            throw error
+        }
+        progressEvents.yield(CompressProgress(fraction: 1))
+        return try await open(file.absoluteString).metadata
+    }
+
+    func cancel() {
+        lock.withLock { job }?.cancel()
+    }
+
+    func progress() -> AsyncStream<CompressProgress> {
+        progressEvents.stream()
+    }
+
+    func javaScriptStopped() {
+        // Only the JavaScript that is gone waited for the file.
+        cancel()
+    }
+
+    private func open(_ uri: String) async throws(VideoCompressorError) -> Source {
+        guard let url = URL(string: uri), url.isFileURL,
+            let bytes = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        else { throw .unreadable }
+        let asset = AVURLAsset(url: url)
+        do {
+            guard let video = try await asset.loadTracks(withMediaType: .video).first else {
+                throw VideoCompressorError.unreadable
+            }
+            let (stored, transform) = try await video.load(.naturalSize, .preferredTransform)
+            let seconds = try await asset.load(.duration).seconds
+            guard stored.width >= 1, stored.height >= 1, seconds.isFinite, seconds > 0 else {
+                throw VideoCompressorError.unreadable
+            }
+            return Source(
+                url: url, asset: asset, video: video, stored: stored, transform: transform,
+                seconds: seconds, bytes: Double(bytes))
+        } catch {
+            throw .unreadable
+        }
+    }
+
+    /// What to encode the source as; `nil` when encoding would not make it smaller.
+    private func target(for source: Source, _ options: CompressOptions) -> Target? {
+        let longest = max(source.stored.width, source.stored.height)
+        let scale = min(1, Double(max(options.maxSize ?? 1280, 2)) / longest)
+        // Encoders take even sizes only.
+        let width = max(2, Int((source.stored.width * scale / 2).rounded()) * 2)
+        let height = max(2, Int((source.stored.height * scale / 2).rounded()) * 2)
+        // A tenth of a bit for each pixel of 30 frames a second: 2.8 Mbit/s at 1280 × 720.
+        let wanted = options.bitrate.map(Double.init) ?? 0.1 * Double(width * height) * 30
+        let present = source.bytes * 8 / source.seconds
+        if scale == 1, present <= wanted { return nil }
+        return Target(width: width, height: height, bitrate: max(1, Int(min(wanted, present))))
+    }
+
+    private func outputFile() throws(VideoCompressorError) -> URL {
+        let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("crosstive-video-compressor")
+        do {
+            try FileManager.default.createDirectory(
+                at: directory, withIntermediateDirectories: true)
+        } catch {
+            throw .failed(message: error.localizedDescription)
+        }
+        return directory.appendingPathComponent("\(UUID().uuidString).mp4")
+    }
+
+    private func encode(_ source: Source, to file: URL, _ target: Target, _ job: Job)
+        async
+        throws(VideoCompressorError)
+    {
+        let reader: AVAssetReader
+        let writer: AVAssetWriter
+        do {
+            reader = try AVAssetReader(asset: source.asset)
+            writer = try AVAssetWriter(outputURL: file, fileType: .mp4)
+        } catch {
+            throw .failed(message: error.localizedDescription)
+        }
+        writer.shouldOptimizeForNetworkUse = true
+
+        var tracks = [try addVideo(of: source, target, reader, writer)]
+        if let sound = try await addAudio(of: source, reader, writer) { tracks.append(sound) }
+        guard reader.startReading() else { throw failure(reader, writer) }
+        guard writer.startWriting() else {
+            reader.cancelReading()
+            throw failure(reader, writer)
+        }
+        writer.startSession(atSourceTime: .zero)
+
+        let ticker = Task { [progressEvents] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                guard !Task.isCancelled else { return }
+                progressEvents.yield(CompressProgress(fraction: job.fraction))
+            }
+        }
+        defer { ticker.cancel() }
+        await copy(tracks, with: writer, job, seconds: source.seconds)
+
+        guard !job.isCancelled, reader.status == .completed, writer.status == .writing else {
+            reader.cancelReading()
+            writer.cancelWriting()
+            throw job.isCancelled ? .cancelled : failure(reader, writer)
+        }
+        await writer.finishWriting()
+        guard writer.status == .completed else { throw failure(reader, writer) }
+    }
+
+    /// Decodes the pictures as stored and encodes them as H.264 at the target size.
+    private func addVideo(
+        of source: Source, _ target: Target, _ reader: AVAssetReader, _ writer: AVAssetWriter
+    ) throws(VideoCompressorError) -> Track {
+        let output = AVAssetReaderTrackOutput(
+            track: source.video,
+            outputSettings: [
+                kCVPixelBufferPixelFormatTypeKey as String:
+                    kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+                // H.264 here holds no HDR, so an HDR video is converted to standard colors.
+                AVVideoColorPropertiesKey: [
+                    AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+                    AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+                    AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+                ],
+            ])
+        output.alwaysCopiesSampleData = false
+        let settings: [String: Any] = [
+            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: target.width,
+            AVVideoHeightKey: target.height,
+            AVVideoCompressionPropertiesKey: [
+                AVVideoAverageBitRateKey: target.bitrate,
+                AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
+            ],
+        ]
+        guard writer.canApply(outputSettings: settings, forMediaType: .video) else {
+            throw .failed(message: "This device cannot encode the video at this size.")
+        }
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
+        // The pictures stay as stored; the file says how to turn them, as the source does.
+        input.transform = source.transform
+        return try add(output, input, reader, writer)
+    }
+
+    /// Decodes the first sound track and encodes it as AAC. `nil` for a silent video.
+    private func addAudio(of source: Source, _ reader: AVAssetReader, _ writer: AVAssetWriter)
+        async throws(VideoCompressorError) -> Track?
+    {
+        guard let track = try? await source.asset.loadTracks(withMediaType: .audio).first,
+            let format = try? await track.load(.formatDescriptions).first?
+                .audioStreamBasicDescription
+        else { return nil }
+        // AAC here holds one or two channels at up to 48 kHz.
+        let channels = min(max(Int(format.mChannelsPerFrame), 1), 2)
+        let rate = (8_000...48_000).contains(format.mSampleRate) ? format.mSampleRate : 44_100
+        let output = AVAssetReaderTrackOutput(
+            track: track,
+            outputSettings: [
+                AVFormatIDKey: kAudioFormatLinearPCM,
+                AVNumberOfChannelsKey: channels,
+            ])
+        output.alwaysCopiesSampleData = false
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVNumberOfChannelsKey: channels,
+            AVSampleRateKey: rate,
+        ]
+        guard writer.canApply(outputSettings: settings, forMediaType: .audio) else {
+            throw .failed(message: "This device cannot encode the sound.")
+        }
+        return try add(
+            output, AVAssetWriterInput(mediaType: .audio, outputSettings: settings), reader, writer)
+    }
+
+    private func add(
+        _ output: AVAssetReaderOutput, _ input: AVAssetWriterInput, _ reader: AVAssetReader,
+        _ writer: AVAssetWriter
+    ) throws(VideoCompressorError) -> Track {
+        input.expectsMediaDataInRealTime = false
+        guard reader.canAdd(output), writer.canAdd(input) else {
+            throw .failed(message: "This device cannot read or write the video.")
+        }
+        reader.add(output)
+        writer.add(input)
+        return (output, input)
+    }
+
+    /// Moves samples from the reader to the writer until a track ends, the writer fails,
+    /// or the job is cancelled. One loop serves every track, so nothing waits on a callback.
+    private func copy(
+        _ tracks: [Track], with writer: AVAssetWriter, _ job: Job, seconds: Double
+    ) async {
+        var open = tracks
+        while !open.isEmpty, !job.isCancelled, writer.status == .writing {
+            var idle = true
+            for track in open where track.input.isReadyForMoreMediaData {
+                idle = false
+                guard let sample = track.output.copyNextSampleBuffer() else {
+                    track.input.markAsFinished()
+                    open.removeAll { $0.input === track.input }
+                    continue
+                }
+                guard track.input.append(sample) else { return }
+                if track.input.mediaType == .video {
+                    job.advance(to: min(sample.presentationTimeStamp.seconds / seconds, 1))
+                }
+            }
+            // The writer takes more once it has encoded what it holds.
+            if idle { try? await Task.sleep(nanoseconds: 2_000_000) }
+        }
+    }
+
+    private func failure(_ reader: AVAssetReader, _ writer: AVAssetWriter) -> VideoCompressorError {
+        .failed(
+            message: (reader.error ?? writer.error)?.localizedDescription
+                ?? "The encoder stopped.")
+    }
+}
+
+/// Sends each value to every stream that is open.
+private final class Broadcast<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuations: [UUID: AsyncStream<Value>.Continuation] = [:]
+
+    func stream() -> AsyncStream<Value> {
+        AsyncStream { continuation in
+            let id = UUID()
+            lock.withLock { continuations[id] = continuation }
+            continuation.onTermination = { [weak self] _ in
+                self?.lock.withLock { _ = self?.continuations.removeValue(forKey: id) }
+            }
+        }
+    }
+
+    func yield(_ value: Value) {
+        for continuation in lock.withLock({ Array(continuations.values) }) {
+            continuation.yield(value)
+        }
+    }
+}

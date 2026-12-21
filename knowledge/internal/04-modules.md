@@ -216,6 +216,14 @@ A module that wraps a third-party SDK declares the rest in
 | `ios.queriedSchemes` | Schemes of other apps the module opens                                        | Every build, into `LSApplicationQueriesSchemes`                |
 | `android.values`     | Names the app sets in `android.values`; the module's manifest reads `${name}` | Every build; without one it fails with `ANDROID_VALUE_MISSING` |
 
+`android.mavenRepositories` lists `https://` Maven repositories that hold the
+module's dependencies; every build adds them after the app's own. Rules a
+shrunk release build needs go in `android/consumer-rules.pro`, which the
+generated Gradle file applies.
+
+A scheme may also hold an Xcode build setting, such as
+`nidlogin.$(PRODUCT_BUNDLE_IDENTIFIER)`, which Xcode fills in.
+
 A key that `${Key}` names is also one the module requires with
 `#[crosstive::requires]`, so the app sets it once.
 

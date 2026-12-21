@@ -1,5 +1,51 @@
 [
   {
+    "id": "sign-in-files-and-video-2026-12-21",
+    "date": "2026-12-21",
+    "title": "Sign in with Google, Kakao, and Naver; files and video",
+    "summary": "Six new modules: three sign-ins that take their keys from crosstive.json, a file system, video thumbnails, and video compression.",
+    "sections": [
+      {
+        "title": "Runtime and CLI",
+        "items": [
+          "A module that wraps an SDK now brings what the SDK needs: every build adds its Swift packages, URL schemes, and Maven repositories, so the app sets only its keys in `crosstive.json`.",
+          "`crosstive build android` stops with `ANDROID_VALUE_MISSING` when a module needs a value under `android.values` that the app has not set, and [`crosstive doctor`](/cli/doctor) reports it.",
+          "`crosstive build` and `crosstive run` [pass an argument that starts with one dash](/cli/build#pass-arguments-to-the-tool) to the tool they start, such as `--extra-params -PreactNativeArchitectures=arm64-v8a`.",
+          "An optional field of an options object can be left out instead of passed as `null`."
+        ]
+      },
+      {
+        "title": "Modules",
+        "items": [
+          "[GoogleSignIn](/modules/google-sign-in) signs in on iOS without Google's SDK and on Android with Credential Manager, and returns an ID token for your server.",
+          "[KakaoLogin](/modules/kakao-login) signs in through KakaoTalk or Kakao's web page, asks for more scopes later, and reads the profile, the service terms, and the default shipping address.",
+          "[NaverLogin](/modules/naver-login) uses Naver's SDK 6, which needs no client secret.",
+          "[FileSystem](/modules/file-system) reads, writes, copies, moves, and lists the app's files, with one Rust implementation on every platform.",
+          "[VideoThumbnails](/modules/video-thumbnails) saves a frame of a local or remote video as a JPEG, also on Apple TV and the web.",
+          "[VideoCompressor](/modules/video-compressor) encodes a video again as H.264 at a smaller size on iOS and Android, with progress and cancel."
+        ]
+      },
+      {
+        "title": "Integration notes",
+        "items": [
+          "The sign-in modules read their keys from `crosstive.json`; nothing is configured from JavaScript. Each module's page lists the keys and what to register in the provider's console.",
+          "Naver's SDK 6 issues no refresh token and no client secret: a server that exchanged the refresh token verifies the ID token or calls Naver with the access token instead."
+        ]
+      }
+    ],
+    "version": "0.0.4",
+    "packages": [
+      "crosstive",
+      "@crosstive/google-sign-in",
+      "@crosstive/kakao-login",
+      "@crosstive/naver-login",
+      "@crosstive/file-system",
+      "@crosstive/video-thumbnails",
+      "@crosstive/video-compressor"
+    ],
+    "example": "```ts\nimport { KakaoLogin } from \"@crosstive/kakao-login\";\n\n// The app key comes from crosstive.json\nconst token = await KakaoLogin.signIn({});\nif (token) await signInOnServer(token.idToken);\n```"
+  },
+  {
     "id": "modules-on-more-platforms-2026-12-20",
     "date": "2026-12-20",
     "title": "Modules on more platforms, and no crash where one is missing",

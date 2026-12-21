@@ -93,7 +93,10 @@ fn gradle(module: &Module) -> String {
          android {{\n    \
          namespace '{namespace}'\n    \
          compileSdk rootProject.ext.compileSdkVersion\n\n    \
-         defaultConfig {{\n        minSdk rootProject.ext.minSdkVersion\n    }}\n\n    \
+         defaultConfig {{\n        minSdk rootProject.ext.minSdkVersion\n        \
+         // Rules a shrunk release build of the app needs for the implementation.\n        \
+         if (file('../android/consumer-rules.pro').exists()) {{\n            \
+         consumerProguardFiles '../android/consumer-rules.pro'\n        }}\n    }}\n\n    \
          sourceSets.main {{\n        \
          kotlin.srcDirs = ['android/kotlin', '../android']\n        \
          // Permissions and components the implementation declares.\n        \

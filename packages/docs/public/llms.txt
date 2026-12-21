@@ -44,6 +44,7 @@ Versions: crosstive 0.0.3.
 ## Storage and security
 
 - [Kv](https://crosstive.hyo.dev/modules/kv): Persistent key-value storage with synchronous reads, implemented once in Rust.
+- [FileSystem](https://crosstive.hyo.dev/modules/file-system): Reads and writes the app's files, implemented once in Rust.
 - [SecureStore](https://crosstive.hyo.dev/modules/secure-store): Small secrets encrypted by the Keychain on Apple platforms, a Keystore key on Android, and a key the browser keeps on the web.
 - [Crypto](https://crosstive.hyo.dev/modules/crypto): SHA-2 digests and secure random bytes, implemented once in Rust.
 
@@ -61,6 +62,8 @@ Versions: crosstive 0.0.3.
 - [ImagePicker](https://crosstive.hyo.dev/modules/image-picker): Photos and videos chosen in the system's own picker, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [ImageManipulator](https://crosstive.hyo.dev/modules/image-manipulator): Smaller JPEG copies of pictures for upload, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [MediaLibrary](https://crosstive.hyo.dev/modules/media-library): Photo library access and thumbnails on iOS, Apple TV, and Android, implemented in Swift and Kotlin.
+- [VideoThumbnails](https://crosstive.hyo.dev/modules/video-thumbnails): A JPEG of one frame of a video, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [VideoCompressor](https://crosstive.hyo.dev/modules/video-compressor): Smaller H.264 copies of videos for upload, implemented in Swift and Kotlin with the encoders of the device.
 
 ## Location
 
@@ -69,6 +72,9 @@ Versions: crosstive 0.0.3.
 ## Sign-in and privacy
 
 - [AppleAuthentication](https://crosstive.hyo.dev/modules/apple-authentication): Sign in with Apple, implemented in Swift.
+- [GoogleSignIn](https://crosstive.hyo.dev/modules/google-sign-in): Sign in with Google, implemented in Swift without Google's SDK and in Kotlin with Android's Credential Manager.
+- [KakaoLogin](https://crosstive.hyo.dev/modules/kakao-login): Sign in with Kakao through KakaoTalk or Kakao's web page, implemented in Swift and Kotlin on Kakao's SDK.
+- [NaverLogin](https://crosstive.hyo.dev/modules/naver-login): Sign in with Naver through the Naver app or Naver's web page, implemented in Swift and Kotlin on Naver's SDK.
 - [TrackingTransparency](https://crosstive.hyo.dev/modules/tracking-transparency): Apple's permission to track the user across other companies' apps, implemented in Swift.
 
 ## App updates
