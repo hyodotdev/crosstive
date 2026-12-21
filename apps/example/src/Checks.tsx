@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FileSystem } from "@crosstive/file-system";
 import { FlatList, StyleSheet } from "react-native";
 
 import { runBench } from "./bench";
@@ -48,6 +49,9 @@ async function runChecks(provides: string[], emit: (line: string) => void) {
   emit(`DONE passed=${passed}/${total} blocked=${count("blocked")}`);
 }
 
+/** Where the report of the last run is kept, for a device with no readable log. */
+const REPORT = FileSystem.documentDirectory() + "checks.txt";
+
 const LINE_COLORS: Record<string, keyof Colors> = {
   PASS: "green",
   FAIL: "red",
@@ -67,12 +71,16 @@ export function Checks({ autorun }: { autorun: string[] | null }) {
   const run = (provides: string[]) => {
     setLines([]);
     setRunning(true);
+    const report: string[] = [];
     const emit = (line: string) => {
       console.log(`${TAG} ${line}`);
+      report.push(`${TAG} ${line}`);
       setLines((current) => [...current, line]);
     };
     runChecks(provides, emit)
       .catch((error: unknown) => emit(`CRASH ${String(error)}`))
+      // A phone has no log a script can read, so the report is also a file.
+      .then(() => FileSystem.writeText(REPORT, report.join("\n") + "\n"))
       .finally(() => setRunning(false));
   };
 
