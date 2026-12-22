@@ -106,6 +106,7 @@ function explain(provider: Provider, error: unknown): string {
     case "network":
       return "There is no connection.";
     case "not-signed-in":
+    case "signed-out":
       return `${provider.name} no longer knows this sign-in. Sign in again.`;
     case "failed":
       return `${provider.name} refused: ${error.message}`;
