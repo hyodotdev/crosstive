@@ -87,8 +87,12 @@ class Exchange {
         this.fail(failure('http-status', {status: xhr.status}));
       }
     };
-    // Not on the answer: a server may send one before it has everything.
-    xhr.upload.onload = ({loaded}) => this.reportAll(loaded);
+    if (!isDownload) {
+      // A listener here makes the browser send a preflight, which many servers of
+      // plain files refuse. The answer does not tell the end: a server may send
+      // one before it has everything.
+      xhr.upload.onload = ({loaded}) => this.reportAll(loaded);
+    }
     // Bytes of the body that moves: the answer's, or the request's.
     (isDownload ? xhr : xhr.upload).onprogress = ({loaded, total, lengthComputable}) => {
       this.wait();
