@@ -24,6 +24,13 @@ pub trait Network {
     #[crosstive::platforms(android)]
     async fn airplane_mode_android(&self) -> bool;
 
+    /// The mobile network the device is registered in, whether or not the
+    /// app's traffic uses it. `None` without one: no SIM, no signal, or
+    /// airplane mode. With two SIMs, it is the one that carries data.
+    #[crosstive::requires(android = "android.permission.READ_BASIC_PHONE_STATE")]
+    #[crosstive::platforms(android, ios)]
+    async fn cellular(&self) -> Option<CellularNetwork>;
+
     /// The connection changed. It reports changes only: call `state` for the
     /// connection now.
     #[crosstive::requires(android = "android.permission.ACCESS_NETWORK_STATE")]
@@ -50,6 +57,37 @@ pub struct NetworkState {
     /// Whether the user turned on a mode that saves data: Low Data Mode on
     /// iOS, Data Saver on Android and in a browser. `None` where unknown.
     pub constrained: Option<bool>,
+}
+
+/// A mobile network.
+#[crosstive::record]
+pub struct CellularNetwork {
+    /// The generation of its radio. Android says 4G for a 5G connection
+    /// that runs over a 4G network, and tells it from Android 13. `None`
+    /// where unknown.
+    pub generation: Option<CellularGeneration>,
+    /// The carrier's name, such as `SKTelecom`. `None` on iOS, which no
+    /// longer tells it.
+    pub carrier: Option<String>,
+    /// The country of the network, not of the SIM, as a two-letter ISO 3166
+    /// code such as `KR`. `None` on iOS.
+    pub country: Option<String>,
+    /// The mobile country code and network code together, such as `45005`.
+    /// `None` on iOS.
+    pub operator_code: Option<String>,
+}
+
+/// A generation of mobile networks.
+#[crosstive::enumeration]
+pub enum CellularGeneration {
+    /// 2G, such as EDGE.
+    Second,
+    /// 3G, such as HSPA.
+    Third,
+    /// 4G: LTE.
+    Fourth,
+    /// 5G: NR.
+    Fifth,
 }
 
 /// A kind of network.
