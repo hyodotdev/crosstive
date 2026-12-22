@@ -1,0 +1,55 @@
+{
+  "name": "@crosstive/speech-recognition",
+  "version": "0.0.3",
+  "description": "Speech to text for React Native on iOS, Android, and the web.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/speech-recognition",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/speech-recognition"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "speech-recognition",
+    "speech-to-text",
+    "voice",
+    "dictation",
+    "transcription",
+    "ios",
+    "android",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "android",
+    "ios",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveSpeechRecognitionSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveSpeechRecognition": "CrosstiveSpeechRecognitionProvider"
+      }
+    }
+  }
+}

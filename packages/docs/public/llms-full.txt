@@ -2290,6 +2290,8 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Camera](/modules/camera)                              | `@crosstive/camera`                | Swift, Kotlin, TypeScript     | Shows the camera inside the app, takes photos, and records videos         |
 | [AppIntegrity](/modules/app-integrity)                 | `@crosstive/app-integrity`         | Swift, Kotlin                 | Proves to your server that a request comes from your app on a real device |
 | [AgeRange](/modules/age-range)                         | `@crosstive/age-range`             | Swift, Kotlin                 | The user's age range from Apple or Google Play                            |
+| [SpeechRecognition](/modules/speech-recognition)       | `@crosstive/speech-recognition`    | Swift, Kotlin, TypeScript     | Speech to text, from the microphone or a recording                        |
+| [Intents](/modules/intents)                            | `@crosstive/intents`               | Kotlin                        | Screens of the system and of other apps on Android, and their results     |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2370,6 +2372,7 @@ has the reasons.
 | [Contacts](/modules/contacts#platforms) | ✓ | ✓ | – | – |
 | [Calendar](/modules/calendar#platforms) | ✓ | ✓ | – | – |
 | [BackgroundTasks](/modules/background-tasks#platforms) | ✓ | ✓ | – | – |
+| [Intents](/modules/intents#platforms) | – | ✓ | – | – |
 | [Audio](/modules/audio#platforms) | ✓ | ✓ | In part | ✓ |
 | [ImagePicker](/modules/image-picker#platforms) | ✓ | ✓ | – | In part |
 | [ImageManipulator](/modules/image-manipulator#platforms) | ✓ | ✓ | ✓ | ✓ |
@@ -2378,6 +2381,7 @@ has the reasons.
 | [VideoCompressor](/modules/video-compressor#platforms) | ✓ | ✓ | – | – |
 | [Speech](/modules/speech#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [Camera](/modules/camera#platforms) | ✓ | ✓ | – | ✓ |
+| [SpeechRecognition](/modules/speech-recognition#platforms) | ✓ | ✓ | – | ✓ |
 | [Location](/modules/location#platforms) | ✓ | ✓ | ✓ | In part |
 | [AppleAuthentication](/modules/apple-authentication#platforms) | ✓ | – | ✓ | – |
 | [GoogleSignIn](/modules/google-sign-in#platforms) | ✓ | ✓ | – | – |
@@ -8889,6 +8893,213 @@ Why a BackgroundTasks operation failed.
 
 ---
 
+# Intents
+
+Page: https://crosstive.hyo.dev/modules/intents
+
+Opens screens of the system and of other apps on Android, and returns what they answer. Implemented in Kotlin.
+
+```bash
+npx crosstive add intents
+```
+
+```ts
+import { Intents } from "@crosstive/intents";
+
+await Intents.start({ action: "android.settings.WIFI_SETTINGS" });
+```
+
+An intent is Android's way to say what should open: an action, what to do it
+with, and further values. `start` opens it and returns when the user is back.
+
+**Where you do not need it.** React Native's `Linking` opens web pages, phone
+numbers, and your app's settings, on iOS too. [Composer](/modules/composer)
+writes emails, [DocumentPicker](/modules/document-picker) opens and saves files,
+and [Sharing](/modules/sharing) shows the share sheet. The build needs nothing
+from you for this module.
+
+## Examples
+
+```ts
+import { Intents } from "@crosstive/intents";
+
+// Notification settings of one app.
+await Intents.start({
+  action: "android.settings.APP_NOTIFICATION_SETTINGS",
+  extras: { "android.provider.extra.APP_PACKAGE": "com.example.app" },
+});
+
+// A place, in the map app the user chose.
+await Intents.start({ data: "geo:0,0?q=Seoul+Station" });
+
+// A file of your app, in another app that shows PDFs.
+await Intents.start({ data: "file:///path/to/ticket.pdf" });
+
+// Another app, at its first screen.
+await Intents.openApp("com.google.android.calendar");
+```
+
+Without `action`, an intent views its `data`. The names of actions and extras
+are the constants' values in Android's documentation, such as
+[Settings](https://developer.android.com/reference/android/provider/Settings)
+and [common intents](https://developer.android.com/guide/components/intents-common).
+
+The other app may read a `file://` file: the module gives it a read-only copy.
+The copy stays until the next file is opened, so do not open what must not leave
+your app.
+
+## The answer
+
+```ts
+import { Intents, IntentsError } from "@crosstive/intents";
+
+/** Returns the ringtone's URI, or `null` when the user chose none. */
+export async function pickRingtone(): Promise<string | null> {
+  try {
+    const { completed, extras } = await Intents.start({
+      action: "android.intent.action.RINGTONE_PICKER",
+    });
+    const uri = extras["android.intent.extra.ringtone.PICKED_URI"];
+    return completed && typeof uri === "string" ? uri : null;
+  } catch (error) {
+    if (error instanceof IntentsError && error.code === "no-app") return null;
+    throw error;
+  }
+}
+```
+
+`completed` is `true` when the screen reports success. Most settings screens
+report nothing, which is `false`: read the setting again instead. `data` holds a
+URI the screen returns, and `extras` its other values. Android's `Uri` values
+come as text, and what JSON cannot hold is left out.
+
+## Extras
+
+Android gives each extra a type, and a screen ignores one of the wrong type:
+
+| In JavaScript           | In Android                                         |
+| ----------------------- | -------------------------------------------------- |
+| Text, `true`, `false`   | `String`, `boolean`                                |
+| A whole number          | `int`, or `long` when it is too large for an `int` |
+| Another number          | `double`                                           |
+| A list of texts         | `String[]`                                         |
+| A list of whole numbers | `ArrayList<Integer>`                               |
+| An object               | `Bundle`                                           |
+
+## Errors
+
+| Code              | When                                                                            |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `no-app`          | No app opens this, or the app of `packageName` is not installed                 |
+| `not-allowed`     | The screen is not open to other apps, or needs a permission; `message` names it |
+| `busy`            | Your app is not on screen, or a screen that `start` opened still is             |
+| `file-unreadable` | `data` names a file that is not there                                           |
+
+Android 11 and later hide which apps are installed, so there is no call that
+asks first. Open the intent, and handle `no-app`.
+
+A screen may need a permission of your app: `android.intent.action.SET_ALARM`
+needs `com.android.alarm.permission.SET_ALARM`. Add it under
+`android.permissions` in `crosstive.json`.
+
+## Platform notes
+
+- **iOS, Apple TV, and the web** have no intents: every call rejects with
+  `unavailable`. Use `Linking` there.
+- **When Android ends your app** while the other screen is open, the answer is
+  lost and the app starts anew.
+
+## Coming from `expo-intent-launcher`
+
+- `start({ action, data, extras })` replaces
+  `startActivityAsync(action, params)`, and `openApp` replaces
+  `openApplication`.
+- `mimeType` replaces `type`, `categories` replaces `category` and takes several,
+  and `extras` replaces `extra`.
+- A `file://` URI works as it is. You need no `getContentUriAsync`.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Intents` | – | ✓ | – | – |
+
+Importing `Intents` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `start`
+
+```ts
+Intents.start(intent: Intent): Promise<IntentResult>
+```
+
+Opens the screen that an intent describes, and returns its answer
+when the user is back.
+
+Throws [`IntentsError`](#intentserror).
+
+Available on Android only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `openApp`
+
+```ts
+Intents.openApp(packageName: string): Promise<void>
+```
+
+Opens another app at its first screen, or where the user left it.
+
+Throws [`IntentsError`](#intentserror).
+
+Available on Android only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `Intent`
+
+What to open. Android's documentation names what each screen takes.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `action` | `string \| null` | What to do, such as `"android.settings.WIFI_SETTINGS"`. `"android.intent.action.VIEW"` unless set. |
+| `data` | `string \| null` | What to do it with: a URI such as `"geo:37.57,126.98"`. The other app may read a `file://` or `content://` one. |
+| `mimeType` | `string \| null` | The type of the data, such as `"application/pdf"`. Found out for a file unless set. |
+| `packageName` | `string \| null` | The app that has to open it, such as `"com.google.android.apps.maps"`. Android chooses unless set. |
+| `className` | `string \| null` | The full name of the screen's class in that app. |
+| `categories` | `string[] \| null` | Further categories, such as `"android.intent.category.HOME"`. |
+| `extras` | `Record<string, Json> \| null` | More values, by their full names. A whole number goes as an `int`, or as a `long` when it is too large for one, and a list of texts as a `String[]`. |
+| `flags` | `number \| null` | Flags of `android.content.Intent`, added up. With `0x10000000`, a new task, there is no answer to wait for. |
+
+#### `IntentResult`
+
+What a screen answers.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `completed` | `boolean` | Whether the screen reports success. Many report nothing, which is `false`. |
+| `code` | `number` | The result code: `-1` for success, `0` for none, or the screen's own. |
+| `data` | `string \| null` | The URI it returns. |
+| `extras` | `Record<string, Json>` | More values it returns. What JSON cannot hold is left out. |
+
+### Errors
+
+#### `IntentsError`
+
+Why an Intents operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `no-app` |  | No app opens this. |
+| `not-allowed` | `message: string` | The screen is not open to other apps, or needs a permission this app does not have. |
+| `busy` |  | The app is not on screen, or a screen that `start` opened still is. |
+| `file-unreadable` |  | `data` names a file that is not there or cannot be read. |
+
+---
+
 # Audio
 
 Page: https://crosstive.hyo.dev/modules/audio
@@ -11815,6 +12026,355 @@ Why a Camera operation failed.
 | `busy` |  | A photo or a recording is in progress, or the app is not on screen. |
 | `wrong-mode` |  | `record` needs the mode `Video`. |
 | `failed` | `message: string` | The camera reported a failure. Try again. |
+
+---
+
+# SpeechRecognition
+
+Page: https://crosstive.hyo.dev/modules/speech-recognition
+
+Turns speech into text, from the microphone or a recording. Implemented in Swift and Kotlin, and in TypeScript on the web with the Web Speech API.
+
+```bash
+npx crosstive add speech-recognition
+```
+
+```ts
+import { SpeechRecognition } from "@crosstive/speech-recognition";
+
+export async function dictate(): Promise<string> {
+  const access = await SpeechRecognition.requestPermission();
+  if (access !== "granted") return "";
+  return SpeechRecognition.listen(); // returns when the user stops speaking
+}
+```
+
+## Setup
+
+- **iOS** asks the user for the microphone. It also asks for speech recognition
+  before iOS 26, and later for a language it has no model for. Say why in `crosstive.json`, and build the app again:
+
+  ```json
+  {
+    "ios": {
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Write notes by speaking.",
+        "NSSpeechRecognitionUsageDescription": "Turn what you say into text."
+      }
+    }
+  }
+  ```
+
+- **Android** needs nothing from you: the build adds the microphone permission.
+- **The web** asks for the microphone in the browser, on `https://` pages and
+  `localhost` only.
+
+`available()` tells whether the device can recognize speech. Some browsers, such
+as Firefox, and Android devices without a speech app cannot.
+
+## Show the text while the user speaks
+
+`onHeard` gives all text so far each time it changes. Replace what you show, and
+do not append: later words can correct earlier ones.
+
+```tsx
+import { useEffect, useState } from "react";
+import { Button, Text, View } from "react-native";
+import {
+  SpeechRecognition,
+  SpeechRecognitionError,
+} from "@crosstive/speech-recognition";
+
+export function Dictation() {
+  const [text, setText] = useState("");
+  const [listening, setListening] = useState(false);
+
+  useEffect(() => {
+    const heard = SpeechRecognition.onHeard(setText);
+    return () => {
+      heard.remove();
+      SpeechRecognition.stop();
+    };
+  }, []);
+
+  const listen = async () => {
+    setListening(true);
+    try {
+      await SpeechRecognition.requestPermission();
+      setText(await SpeechRecognition.listen({ locale: "en-US" }));
+    } catch (error) {
+      if (!(error instanceof SpeechRecognitionError)) throw error;
+      setText(error.message);
+    } finally {
+      setListening(false);
+    }
+  };
+
+  return (
+    <View>
+      <Text>{text}</Text>
+      <Button
+        title={listening ? "Done" : "Speak"}
+        onPress={() => (listening ? SpeechRecognition.stop() : listen())}
+      />
+    </View>
+  );
+}
+```
+
+Without the permission, `listen` fails with `permission-denied`, whose message
+says so. It returns after a pause, or when you call `stop`. The text is empty when
+nothing was said. For dictation that goes on over pauses, pass
+`continuous: true` and call `stop` yourself.
+
+A phone call, a changed microphone, and leaving the app also end listening on
+iOS. `listen` then returns what was heard until there.
+
+## Options
+
+| Option       | What it does                                                             |
+| ------------ | ------------------------------------------------------------------------ |
+| `locale`     | The language as a BCP 47 tag, such as `"ko-KR"`; the device's unless set |
+| `continuous` | Goes on over pauses until `stop`                                         |
+| `phrases`    | Names and terms to expect. Android uses them from version 13 on; not web |
+| `onDevice`   | Fails rather than sending the sound to a server                          |
+
+`locales()` lists the languages. The list is empty in browsers and before
+Android 13, where the system does not tell.
+
+## Where the sound goes
+
+| Platform         | Recognized                                                                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| iOS 26 and later | On the device. iOS downloads a language the first time, so that call takes longer. A language it has no model for goes the way of iOS 15 to 18 |
+| iOS 15 to 18     | On the device where it can, otherwise by Apple                                                                                                 |
+| Android          | By the device's speech app, mostly Google's, on the device or on a server                                                                      |
+| Web              | By the browser, mostly on its maker's server                                                                                                   |
+
+With `onDevice: true` the sound stays on the device, and `listen` fails with
+`locale-unsupported` where that cannot be had. On Android this needs version 12.
+
+## Turn a recording into text
+
+On iOS, `transcribeIOS` reads a sound or video file. `lines` holds the text in
+parts short enough for subtitles, each with its times in seconds:
+
+```ts
+import { SpeechRecognition } from "@crosstive/speech-recognition";
+import { Platform } from "react-native";
+
+const clock = (seconds: number) =>
+  new Date(seconds * 1000).toISOString().slice(11, 23);
+
+/** WebVTT subtitles for a recording in English. */
+export async function subtitles(uri: string): Promise<string | null> {
+  if (Platform.OS !== "ios") return null;
+  const { lines } = await SpeechRecognition.transcribeIOS(uri, {
+    locale: "en-US",
+  });
+  const cues = lines.map(
+    ({ start, end, text }) => `${clock(start)} --> ${clock(end)}\n${text}`,
+  );
+  return ["WEBVTT", ...cues].join("\n\n");
+}
+```
+
+`words` has the times of each word, to highlight it while the sound plays, and
+`text` is all of it.
+
+## Errors
+
+| Code                 | When                                                         | Then                                   |
+| -------------------- | ------------------------------------------------------------ | -------------------------------------- |
+| `permission-denied`  | The app may not listen                                       | Call `requestPermission` first         |
+| `busy`               | It listens already, or the app is not on screen              | Call `stop`, or wait                   |
+| `locale-unsupported` | The recognizer does not know the language, or not `onDevice` | Offer one of `locales()`               |
+| `offline`            | The recognizer needs a network                               | Try again later                        |
+| `file-unreadable`    | The file is not there, or holds no sound                     | Check the URI                          |
+| `failed`             | Anything else; `message` holds what the system said          | Show it, and let the user type instead |
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `SpeechRecognition` | ✓ | ✓ | – | ✓ |
+| `SpeechRecognition.transcribeIOS` | ✓ | – | – | – |
+
+Importing `SpeechRecognition` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `available`
+
+```ts
+SpeechRecognition.available(): Promise<boolean>
+```
+
+Returns whether the device can recognize speech.
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `locales`
+
+```ts
+SpeechRecognition.locales(): Promise<string[]>
+```
+
+Returns the languages it can recognize, as BCP 47 tags such as
+`"ko-KR"`. The list is empty where the system does not tell: in
+browsers, and before Android 13.
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `requestPermission`
+
+```ts
+SpeechRecognition.requestPermission(): Promise<SpeechAccess>
+```
+
+Asks for what `listen` needs, and returns the answer: the microphone,
+and before iOS 26 also speech recognition.
+
+Throws [`SpeechRecognitionError`](#speechrecognitionerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.RECORD_AUDIO` on Android and `NSMicrophoneUsageDescription` on iOS and `NSSpeechRecognitionUsageDescription` on iOS.
+
+#### `permission`
+
+```ts
+SpeechRecognition.permission(): Promise<SpeechAccess>
+```
+
+Returns the access without asking.
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `listen`
+
+```ts
+SpeechRecognition.listen(options?: ListenOptions | null): Promise<string>
+```
+
+Listens to the microphone, and returns the text when the user stops
+speaking, or when `stop` is called. The text is empty when nothing was
+said. `heard` reports it as it grows.
+
+Throws [`SpeechRecognitionError`](#speechrecognitionerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `stop`
+
+```ts
+SpeechRecognition.stop(): void
+```
+
+Ends listening. `listen` returns what was said.
+
+Available on Android, iOS, and Web only. On other platforms it does nothing.
+
+#### `transcribeIOS`
+
+```ts
+SpeechRecognition.transcribeIOS(uri: string, options?: TranscribeOptions | null): Promise<Transcript>
+```
+
+Turns the speech of a sound or video file into text.
+
+Throws [`SpeechRecognitionError`](#speechrecognitionerror).
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onHeard`
+
+```ts
+SpeechRecognition.onHeard(listener: (event: string) => void): Subscription
+```
+
+Emits all text of the current `listen` each time it changes. Later
+text can correct what came before.
+
+Available on Android, iOS, and Web only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `ListenOptions`
+
+How to listen.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `locale` | `string \| null` | The language as a BCP 47 tag, such as `"ko-KR"`. The device's language unless set. |
+| `continuous` | `boolean \| null` | Goes on over pauses, until `stop`. |
+| `phrases` | `string[] \| null` | Words that are likely, such as names, which the recognizer then prefers. Browsers ignore them. |
+| `onDevice` | `boolean \| null` | Fails rather than sending the sound to a server. |
+
+#### `TranscribeOptions`
+
+How to read a file.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `locale` | `string \| null` | The language as a BCP 47 tag. The device's language unless set. |
+| `phrases` | `string[] \| null` | Words that are likely, such as names. |
+
+#### `Transcript`
+
+The speech of a file.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `text` | `string` | All of it. |
+| `lines` | `TimedText[]` | The text in lines short enough for subtitles. A sentence and a pause end a line. |
+| `words` | `TimedText[]` | Each word, for example to highlight it while the sound plays. |
+
+#### `TimedText`
+
+A part of a transcript, and when it is said.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `text` | `string` | What is said. |
+| `start` | `number` | Where it starts, in seconds from the start of the file. |
+| `end` | `number` | Where it ends, in seconds. |
+
+#### `SpeechAccess`
+
+Whether the app may listen.
+
+| Value | Description |
+| --- | --- |
+| `granted` | The app may listen. |
+| `denied` | The user refused. |
+| `not-asked` | The user has not answered. |
+
+### Errors
+
+#### `SpeechRecognitionError`
+
+Why a SpeechRecognition operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `permission-denied` |  | The app may not use the microphone or speech recognition. |
+| `busy` |  | It listens already, or the app is not on screen. |
+| `locale-unsupported` |  | The recognizer does not know this language, or not on the device. |
+| `offline` |  | The recognizer needs a network here, and there is none. |
+| `file-unreadable` |  | The file is not there, or holds no sound the system can read. |
+| `failed` | `message: string` | The system reported a failure. |
 
 ---
 
@@ -24702,6 +25262,8 @@ if (token) await signInOnServer(token.idToken);
 - [Sqlite](/modules/sqlite) keeps SQL databases with transactions and migrations, also in the browser, and copies a database from and to a file.
 - [AppIntegrity](/modules/app-integrity) proves to your server that a request comes from your app on a real device, with App Attest, Play Integrity, and attested keys.
 - [AgeRange](/modules/age-range) asks for the user's age range from Apple or Google Play, and tells what the law asks of the app.
+- [SpeechRecognition](/modules/speech-recognition) turns speech into text while the user speaks, on the device from iOS 26 on, and reads recordings on iOS.
+- [Intents](/modules/intents) opens screens of the system and of other apps on Android, and returns what they answer.
 - [BackgroundTasks](/modules/background-tasks) runs JavaScript from time to time while the app is closed, such as to sync.
 - [Transfer](/modules/transfer) downloads and uploads files with progress and cancel, without loading them into JavaScript, and goes on with a download that was interrupted.
 - [Camera](/modules/camera) shows the camera inside the app, takes photos, and records videos, with zoom, flash, exposure, and focus.
@@ -24777,11 +25339,13 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/image-manipulator`
 - `@crosstive/image-picker`
 - `@crosstive/in-app-updates`
+- `@crosstive/intents`
 - `@crosstive/kv`
 - `@crosstive/localization`
 - `@crosstive/location`
 - `@crosstive/media-library`
 - `@crosstive/secure-store`
+- `@crosstive/speech-recognition`
 - `@crosstive/system-ui`
 - `@crosstive/tracking-transparency`
 

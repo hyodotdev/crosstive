@@ -1,0 +1,62 @@
+{
+  "module": "Intents",
+  "cases": [
+    {
+      "name": "start reports that no app opens an intent",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [{ "action": "dev.hyo.crosstive.NOTHING" }],
+          "throws": { "code": "no-app" }
+        }
+      ]
+    },
+    {
+      "name": "start refuses a file that is not there",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [{ "data": "file:///crosstive/missing.txt" }],
+          "throws": { "code": "file-unreadable" }
+        }
+      ]
+    },
+    {
+      "name": "openApp reports an app that is not installed",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "openApp",
+          "args": ["dev.hyo.crosstive.nothing"],
+          "throws": { "code": "no-app" }
+        }
+      ]
+    },
+    {
+      "name": "start returns when the user is back",
+      "platforms": ["android"],
+      "needs": ["returns-to-app"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [{ "action": "android.settings.DATE_SETTINGS" }],
+          "returns": {
+            "completed": false,
+            "code": 0,
+            "data": null,
+            "extras": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "start is unavailable elsewhere",
+      "platforms": ["ios", "web", "tvos"],
+      "steps": [
+        { "call": "start", "args": [{}], "throws": { "code": "unavailable" } }
+      ]
+    }
+  ]
+}

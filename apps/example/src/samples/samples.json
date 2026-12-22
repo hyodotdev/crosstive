@@ -1,5 +1,16 @@
 [
   {
+    "id": "dictation",
+    "screen": "Dictation",
+    "title": "Dictation",
+    "summary": "Speak and read along, or turn a recording into text.",
+    "group": "Media",
+    "modules": ["speech-recognition", "document-picker"],
+    "icon": "microphone",
+    "tint": "blue",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
     "id": "voice-memos",
     "screen": "VoiceMemos",
     "title": "Voice Memos",
@@ -339,6 +350,17 @@
     "icon": "moon",
     "tint": "violet",
     "platforms": ["android", "ios"]
+  },
+  {
+    "id": "system-screens",
+    "screen": "SystemScreens",
+    "title": "System screens",
+    "summary": "Open Android's settings, a map, or a file in another app.",
+    "group": "Device",
+    "modules": ["intents", "file-system"],
+    "icon": "phone",
+    "tint": "green",
+    "platforms": ["android"]
   },
   {
     "id": "date-and-time",

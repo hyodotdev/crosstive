@@ -55,6 +55,8 @@ import backgroundTasks from "../suites/background-tasks.json";
 import camera from "../suites/camera.json";
 import appIntegrity from "../suites/app-integrity.json";
 import ageRange from "../suites/age-range.json";
+import speechRecognition from "../suites/speech-recognition.json";
+import intents from "../suites/intents.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -113,4 +115,6 @@ export const suites = {
   Camera: camera as Suite,
   AppIntegrity: appIntegrity as Suite,
   AgeRange: ageRange as Suite,
+  SpeechRecognition: speechRecognition as Suite,
+  Intents: intents as Suite,
 };

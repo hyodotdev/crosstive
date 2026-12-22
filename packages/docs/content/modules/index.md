@@ -61,6 +61,8 @@ generated: platforms
 | [Camera](/modules/camera)                              | `@crosstive/camera`                | Swift, Kotlin, TypeScript     | Shows the camera inside the app, takes photos, and records videos         |
 | [AppIntegrity](/modules/app-integrity)                 | `@crosstive/app-integrity`         | Swift, Kotlin                 | Proves to your server that a request comes from your app on a real device |
 | [AgeRange](/modules/age-range)                         | `@crosstive/age-range`             | Swift, Kotlin                 | The user's age range from Apple or Google Play                            |
+| [SpeechRecognition](/modules/speech-recognition)       | `@crosstive/speech-recognition`    | Swift, Kotlin, TypeScript     | Speech to text, from the microphone or a recording                        |
+| [Intents](/modules/intents)                            | `@crosstive/intents`               | Kotlin                        | Screens of the system and of other apps on Android, and their results     |
 
 [Where each one works](#platforms) is the last table on this page.
 

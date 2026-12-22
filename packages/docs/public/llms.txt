@@ -67,6 +67,7 @@ Versions: crosstive 0.0.3.
 - [Contacts](https://crosstive.hyo.dev/modules/contacts): Pick a contact without a permission, and read, add, and change the device's contacts, in Swift and Kotlin.
 - [Calendar](https://crosstive.hyo.dev/modules/calendar): Add an event in the system's form, and read, add, and change the events in the device's calendars, in Swift and Kotlin.
 - [BackgroundTasks](https://crosstive.hyo.dev/modules/background-tasks): Runs JavaScript in the background from time to time, also after the app was closed, implemented in Swift with BackgroundTasks and in Kotlin with WorkManager.
+- [Intents](https://crosstive.hyo.dev/modules/intents): Opens screens of the system and of other apps on Android, and returns what they answer. Implemented in Kotlin.
 
 ## Media
 
@@ -78,6 +79,7 @@ Versions: crosstive 0.0.3.
 - [VideoCompressor](https://crosstive.hyo.dev/modules/video-compressor): Smaller H.264 copies of videos for upload, implemented in Swift and Kotlin with the encoders of the device.
 - [Speech](https://crosstive.hyo.dev/modules/speech): Text read aloud with the device's voices, implemented in Swift and Kotlin, and in TypeScript on the web with the Web Speech API.
 - [Camera](https://crosstive.hyo.dev/modules/camera): Shows the camera inside the app, takes photos, and records videos, with zoom, flash, and focus. Implemented in Swift and Kotlin, and in TypeScript on the web.
+- [SpeechRecognition](https://crosstive.hyo.dev/modules/speech-recognition): Turns speech into text, from the microphone or a recording. Implemented in Swift and Kotlin, and in TypeScript on the web with the Web Speech API.
 
 ## Location
 

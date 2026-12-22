@@ -12,6 +12,7 @@ import { Connection } from "./Connection";
 import { DateAndTime } from "./DateAndTime";
 import { DeskClock } from "./DeskClock";
 import { DeviceInfo } from "./DeviceInfo";
+import { Dictation } from "./Dictation";
 import { Downloads } from "./Downloads";
 import { Expenses } from "./Expenses";
 import { Files } from "./Files";
@@ -38,6 +39,7 @@ import list from "./samples.json";
 import { Scanner } from "./Scanner";
 import { SignIn } from "./SignIn";
 import { SmallerVideo } from "./SmallerVideo";
+import { SystemScreens } from "./SystemScreens";
 import { Ticket } from "./Ticket";
 import { Touch } from "./Touch";
 import { Vault } from "./Vault";
@@ -74,6 +76,7 @@ const screens: Record<string, ComponentType> = {
   DateAndTime,
   DeskClock,
   DeviceInfo,
+  Dictation,
   Downloads,
   Expenses,
   Files,
@@ -99,6 +102,7 @@ const screens: Record<string, ComponentType> = {
   Scanner,
   SignIn,
   SmallerVideo,
+  SystemScreens,
   Ticket,
   Touch,
   Vault,

@@ -77,7 +77,8 @@
       "modules/sensors",
       "modules/contacts",
       "modules/calendar",
-      "modules/background-tasks"
+      "modules/background-tasks",
+      "modules/intents"
     ]
   },
   {
@@ -91,7 +92,8 @@
       "modules/video-thumbnails",
       "modules/video-compressor",
       "modules/speech",
-      "modules/camera"
+      "modules/camera",
+      "modules/speech-recognition"
     ]
   },
   {

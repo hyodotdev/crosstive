@@ -69,6 +69,8 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/camera": "camera",
   "modules/app-integrity": "key",
   "modules/age-range": "person",
+  "modules/speech-recognition": "microphone",
+  "modules/intents": "phone",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */

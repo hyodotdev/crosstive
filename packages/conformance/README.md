@@ -91,6 +91,7 @@ A case can be limited with two fields:
 | `app-closes`                | The host expects the app to close, and starts it again                                    |
 | `apple-account`             | An Apple account is signed in, and the user accepts                                       |
 | `attested-keys`             | The device has hardware that attests keys                                                 |
+| `background-run`            | The system runs the task in the background                                                |
 | `barcode-pictures`          | `values["qr-picture"]` and `values["upc-a-picture"]` are pictures of codes                |
 | `barometer`                 | The device has a barometer                                                                |
 | `battery-changes`           | The battery level changes while the case runs                                             |
@@ -103,8 +104,6 @@ A case can be limited with two fields:
 | `camera-allowed`            | The user allows the camera                                                                |
 | `camera-closed`             | The user closes the camera without a picture                                              |
 | `camera-missing`            | The device has no camera                                                                  |
-| `update-notice`             | The user acknowledges the notice                                                          |
-| `video-camera-missing`      | The device has no camera that records video, as an iOS simulator                          |
 | `camera-photo`              | The user takes a photo                                                                    |
 | `camera-video`              | The user takes a video                                                                    |
 | `clipboard-change`          | Another app or the host changes the clipboard while the case waits                        |
@@ -137,10 +136,13 @@ A case can be limited with two fields:
 | `kakao-app-key`             | The Kakao app key is set                                                                  |
 | `kakao-app-key-missing`     | The Android app sets an empty Kakao app key                                               |
 | `kakao-shipping-address`    | The Kakao account has a default shipping address                                          |
+| `light-sensor`              | The device has a light sensor                                                             |
 | `location`                  | The app may read the location, and the device has one                                     |
 | `mail-closed`               | The user closes the email without sending it                                              |
 | `mail-unavailable`          | The device has no app or account for email                                                |
 | `microphone`                | The app may record from a microphone                                                      |
+| `microphone-allowed`        | The user allows the microphone                                                            |
+| `microphone-denied`         | The user refused the microphone                                                           |
 | `motion-sensors`            | The device has an accelerometer, a gyroscope, and a magnetometer                          |
 | `naver-account`             | The Naver client ID is set, and a person signs in                                         |
 | `naver-client-id`           | The Naver client ID is set                                                                |
@@ -173,6 +175,7 @@ A case can be limited with two fields:
 | `print-saved`               | The user saves the page as a PDF                                                          |
 | `recording-interruption`    | A call or similar ends the recording while the case runs                                  |
 | `redirect-page`             | `values["redirect-page"]` is a page that redirects to the app at once                     |
+| `returns-to-app`            | The host brings the user back to the app from another screen                              |
 | `rotation`                  | The host turns an upright phone on its side and back, 3 seconds apart                     |
 | `screen-brightness`         | A real screen, so a set brightness reads back exactly                                     |
 | `screen-recording`          | A screen recording or mirroring starts within 30 seconds                                  |
@@ -181,6 +184,7 @@ A case can be limited with two fields:
 | `share-sheet-closed`        | The user closes the share sheet without choosing                                          |
 | `share-target`              | The user chooses an app in the share sheet                                                |
 | `speech-engine`             | The device has a speech engine with a voice                                               |
+| `speech-heard`              | The host calls `SpeechRecognition.listen()` and someone speaks                            |
 | `speech-stop`               | The host calls `Speech.stop()` about a second into the case                               |
 | `speech-words`              | The voice that reads reports each word it reaches                                         |
 | `store-page`                | The device can open the store page                                                        |
@@ -191,7 +195,9 @@ A case can be limited with two fields:
 | `transfer-progress`         | The host downloads as `conformance-progress` while the case listens                       |
 | `transfer-resume`           | The host cancels `conformance-resume` at its first progress, once                         |
 | `transfer-running`          | A download that never ends runs as `conformance-running`                                  |
+| `update-notice`             | The user acknowledges the notice                                                          |
 | `video`                     | `values.video` is the URI of a short video                                                |
+| `video-camera-missing`      | The device has no camera that records video, as an iOS simulator                          |
 | `video-cancel`              | The host calls `VideoCompressor.cancel()` at the first `progress`                         |
 | `video-compression`         | The host starts compressing `values.video` in `onStart`                                   |
 | `walking`                   | The user allows the motion data and walks                                                 |

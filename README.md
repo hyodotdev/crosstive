@@ -95,18 +95,19 @@ framework and when Expo fits better.
 | [`@crosstive/sqlite`](https://crosstive.hyo.dev/modules/sqlite)               | SQL databases with transactions and migrations                            |
 | [`@crosstive/app-integrity`](https://crosstive.hyo.dev/modules/app-integrity) | Proves to your server that a request comes from your app on a real device |
 
-| Media and sensors                                                                     |                                                                   |
-| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [`@crosstive/audio`](https://crosstive.hyo.dev/modules/audio)                         | Microphone recording and sound playback                           |
-| [`@crosstive/media-library`](https://crosstive.hyo.dev/modules/media-library)         | Photo library access and thumbnails on iOS, Apple TV, and Android |
-| [`@crosstive/image-picker`](https://crosstive.hyo.dev/modules/image-picker)           | The system's photo and video picker                               |
-| [`@crosstive/image-manipulator`](https://crosstive.hyo.dev/modules/image-manipulator) | Smaller, cropped, turned, or mirrored copies of pictures          |
-| [`@crosstive/video-thumbnails`](https://crosstive.hyo.dev/modules/video-thumbnails)   | A picture from one frame of a video                               |
-| [`@crosstive/video-compressor`](https://crosstive.hyo.dev/modules/video-compressor)   | Smaller video files before an upload on iOS and Android           |
-| [`@crosstive/location`](https://crosstive.hyo.dev/modules/location)                   | The device's position and its address                             |
-| [`@crosstive/haptics`](https://crosstive.hyo.dev/modules/haptics)                     | Short taps and vibration patterns                                 |
-| [`@crosstive/speech`](https://crosstive.hyo.dev/modules/speech)                       | Reading text aloud with the system's voices                       |
-| [`@crosstive/camera`](https://crosstive.hyo.dev/modules/camera)                       | Shows the camera inside the app, takes photos, and records videos |
+| Media and sensors                                                                       |                                                                   |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [`@crosstive/audio`](https://crosstive.hyo.dev/modules/audio)                           | Microphone recording and sound playback                           |
+| [`@crosstive/media-library`](https://crosstive.hyo.dev/modules/media-library)           | Photo library access and thumbnails on iOS, Apple TV, and Android |
+| [`@crosstive/image-picker`](https://crosstive.hyo.dev/modules/image-picker)             | The system's photo and video picker                               |
+| [`@crosstive/image-manipulator`](https://crosstive.hyo.dev/modules/image-manipulator)   | Smaller, cropped, turned, or mirrored copies of pictures          |
+| [`@crosstive/video-thumbnails`](https://crosstive.hyo.dev/modules/video-thumbnails)     | A picture from one frame of a video                               |
+| [`@crosstive/video-compressor`](https://crosstive.hyo.dev/modules/video-compressor)     | Smaller video files before an upload on iOS and Android           |
+| [`@crosstive/location`](https://crosstive.hyo.dev/modules/location)                     | The device's position and its address                             |
+| [`@crosstive/haptics`](https://crosstive.hyo.dev/modules/haptics)                       | Short taps and vibration patterns                                 |
+| [`@crosstive/speech`](https://crosstive.hyo.dev/modules/speech)                         | Reading text aloud with the system's voices                       |
+| [`@crosstive/camera`](https://crosstive.hyo.dev/modules/camera)                         | Shows the camera inside the app, takes photos, and records videos |
+| [`@crosstive/speech-recognition`](https://crosstive.hyo.dev/modules/speech-recognition) | Speech to text, from the microphone or a recording                |
 
 | Device and app                                                                                |                                                                       |
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -131,6 +132,7 @@ framework and when Expo fits better.
 | [`@crosstive/calendar`](https://crosstive.hyo.dev/modules/calendar)                           | Reading and changing the device's calendars                           |
 | [`@crosstive/background-tasks`](https://crosstive.hyo.dev/modules/background-tasks)           | JavaScript that runs while the app is closed                          |
 | [`@crosstive/age-range`](https://crosstive.hyo.dev/modules/age-range)                         | The user's age range from Apple or Google Play                        |
+| [`@crosstive/intents`](https://crosstive.hyo.dev/modules/intents)                             | Screens of the system and of other apps on Android, and their results |
 
 | Views                                                                             |                                                              |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------ |

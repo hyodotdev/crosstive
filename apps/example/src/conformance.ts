@@ -27,6 +27,7 @@ import { Images } from "@crosstive/image";
 import { ImageManipulator } from "@crosstive/image-manipulator";
 import { ImagePicker } from "@crosstive/image-picker";
 import { InAppUpdates } from "@crosstive/in-app-updates";
+import { Intents } from "@crosstive/intents";
 import { KakaoLogin } from "@crosstive/kakao-login";
 import { KeepAwake } from "@crosstive/keep-awake";
 import { Kv } from "@crosstive/kv";
@@ -44,6 +45,7 @@ import { SecureStore } from "@crosstive/secure-store";
 import { Sensors } from "@crosstive/sensors";
 import { Sharing } from "@crosstive/sharing";
 import { Speech } from "@crosstive/speech";
+import { SpeechRecognition } from "@crosstive/speech-recognition";
 import { Sqlite } from "@crosstive/sqlite";
 import { StoreReview } from "@crosstive/store-review";
 import { SystemUi } from "@crosstive/system-ui";
@@ -250,6 +252,8 @@ export async function runConformance(
     ...(await runSuite(suites.Camera, Camera, host)),
     ...(await runSuite(suites.AppIntegrity, AppIntegrity, host)),
     ...(await runSuite(suites.AgeRange, AgeRange, host)),
+    ...(await runSuite(suites.SpeechRecognition, SpeechRecognition, host)),
+    ...(await runSuite(suites.Intents, Intents, host)),
   ];
 }
 

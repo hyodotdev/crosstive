@@ -1,0 +1,104 @@
+package io.github.hyodotdev.crosstive.speechrecognition
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
+import android.speech.SpeechRecognizer
+import io.github.hyodotdev.crosstive.Broadcast
+import io.github.hyodotdev.crosstive.Crosstive
+import io.github.hyodotdev.crosstive.PermissionAccess
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** The Kotlin implementation of the SpeechRecognition module. */
+class SpeechRecognitionModule : SpeechRecognitionSpec {
+    private val context get() = Crosstive.applicationContext
+    private val text = Broadcast<String>()
+
+    /** What listens now. Used on the main thread only. */
+    private var current: Listening? = null
+
+    override suspend fun available(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+
+    override suspend fun locales(): List<String> = withContext(Dispatchers.Main) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            !available()
+        ) {
+            return@withContext emptyList()
+        }
+        val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+        try {
+            // Some recognizers answer twice, first with an error or with nothing.
+            val found = CompletableDeferred<List<String>>()
+            val answer = object : RecognitionSupportCallback {
+                override fun onSupportResult(support: RecognitionSupport) {
+                    val all = support.onlineLanguages + support.supportedOnDeviceLanguages +
+                        support.installedOnDeviceLanguages
+                    if (all.isNotEmpty()) found.complete(all.distinct().sorted())
+                }
+
+                override fun onError(error: Int) = Unit
+            }
+            recognizer.checkRecognitionSupport(null.toIntent(), context.mainExecutor, answer)
+            withTimeoutOrNull(LOCALES_TIMEOUT_MS) { found.await() }.orEmpty()
+        } finally {
+            recognizer.destroy()
+        }
+    }
+
+    override suspend fun requestPermission(): SpeechAccess {
+        if (permission() != SpeechAccess.GRANTED) {
+            if (!Crosstive.canAskPermissions) throw SpeechRecognitionError.Busy()
+            Crosstive.requestPermissions(Manifest.permission.RECORD_AUDIO)
+        }
+        return permission()
+    }
+
+    override suspend fun permission(): SpeechAccess =
+        when (Crosstive.permissionAccess(Manifest.permission.RECORD_AUDIO)) {
+            PermissionAccess.GRANTED -> SpeechAccess.GRANTED
+            PermissionAccess.DENIED -> SpeechAccess.DENIED
+            PermissionAccess.NOT_ASKED -> SpeechAccess.NOT_ASKED
+        }
+
+    override suspend fun listen(options: ListenOptions?): String = withContext(Dispatchers.Main) {
+        if (current != null || Crosstive.currentActivity == null) throw SpeechRecognitionError.Busy()
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            throw SpeechRecognitionError.PermissionDenied()
+        }
+        if (!available()) {
+            throw SpeechRecognitionError.Failed(
+                "This device has no app that recognizes speech."
+            )
+        }
+        val listening = Listening(context, options, text::send)
+        current = listening
+        try {
+            listening.run().also { text.delivered() }
+        } finally {
+            current = null
+        }
+    }
+
+    override fun stop() {
+        Crosstive.scope.launch(Dispatchers.Main) { current?.stop() }
+    }
+
+    override fun heard(): Flow<String> = text.flow
+
+    override fun javaScriptStopped() {
+        Crosstive.scope.launch(Dispatchers.Main) { current?.cancel() }
+    }
+
+    private companion object {
+        const val LOCALES_TIMEOUT_MS = 3_000L
+    }
+}

@@ -84,13 +84,15 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Where Am I finds this device.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Voice Memos records from the microphone, and Camera records the sound of a video.</string>
+	<string>Voice Memos records from the microphone, Camera records the sound of a video, and Dictation listens to you.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Level counts your steps.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Camera saves what you take to your photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Gallery shows the photos in your library.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Dictation turns what you say into text.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Google's test ads may use this device's advertising ID. Nothing else here tracks you.</string>
 	<key>NidClientID</key>

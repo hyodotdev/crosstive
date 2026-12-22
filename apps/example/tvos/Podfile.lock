@@ -717,6 +717,29 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveIntents (0.0.3):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveKakaoLogin (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -1102,6 +1125,30 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - CrosstiveSpeech (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveSpeechRecognition (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -3237,6 +3284,7 @@ DEPENDENCIES:
   - "CrosstiveImagePicker (from `../node_modules/@crosstive/image-picker`)"
   - "CrosstiveImages (from `../node_modules/@crosstive/image`)"
   - "CrosstiveInAppUpdates (from `../node_modules/@crosstive/in-app-updates`)"
+  - "CrosstiveIntents (from `../node_modules/@crosstive/intents`)"
   - "CrosstiveKakaoLogin (from `../node_modules/@crosstive/kakao-login`)"
   - "CrosstiveKeepAwake (from `../node_modules/@crosstive/keep-awake`)"
   - "CrosstiveKv (from `../node_modules/@crosstive/kv`)"
@@ -3255,6 +3303,7 @@ DEPENDENCIES:
   - "CrosstiveSensors (from `../node_modules/@crosstive/sensors`)"
   - "CrosstiveSharing (from `../node_modules/@crosstive/sharing`)"
   - "CrosstiveSpeech (from `../node_modules/@crosstive/speech`)"
+  - "CrosstiveSpeechRecognition (from `../node_modules/@crosstive/speech-recognition`)"
   - "CrosstiveSqlite (from `../node_modules/@crosstive/sqlite`)"
   - "CrosstiveStoreReview (from `../node_modules/@crosstive/store-review`)"
   - "CrosstiveSwatches (from `../node_modules/@crosstive/fixture-swatch`)"
@@ -3417,6 +3466,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/image"
   CrosstiveInAppUpdates:
     :path: "../node_modules/@crosstive/in-app-updates"
+  CrosstiveIntents:
+    :path: "../node_modules/@crosstive/intents"
   CrosstiveKakaoLogin:
     :path: "../node_modules/@crosstive/kakao-login"
   CrosstiveKeepAwake:
@@ -3453,6 +3504,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/sharing"
   CrosstiveSpeech:
     :path: "../node_modules/@crosstive/speech"
+  CrosstiveSpeechRecognition:
+    :path: "../node_modules/@crosstive/speech-recognition"
   CrosstiveSqlite:
     :path: "../node_modules/@crosstive/sqlite"
   CrosstiveStoreReview:
@@ -3681,6 +3734,7 @@ SPEC CHECKSUMS:
   CrosstiveImagePicker: a2090cfc72bd1eba17fd97211a11c34cedf62733
   CrosstiveImages: 97a52d6951e986bdb145324e1b2e6f00d26f0fd3
   CrosstiveInAppUpdates: 2f2fc6e1c99534ed25e863d6fff70d2eebc2e733
+  CrosstiveIntents: 3522724cb2a6a4dc8dcd8919b0aee570339b0f84
   CrosstiveKakaoLogin: 9a622fa1a4421861d6d0eba3e8c69c82f0da0cb9
   CrosstiveKeepAwake: 1163241ecc4a23ec17242eebdcb51003f0bfe910
   CrosstiveKv: dac1b5ac1546bfdaf289236d59cd5f2511320694
@@ -3699,6 +3753,7 @@ SPEC CHECKSUMS:
   CrosstiveSensors: 87b88fae0a759e18b82153bdaf449cf0324314a1
   CrosstiveSharing: 50fbdc27a265861060eac3023bc3a425bc6335f1
   CrosstiveSpeech: bba601f1e2b355a5971f8e10556ca4275e3b52f7
+  CrosstiveSpeechRecognition: ed58f4d7d1cf299a00059189adcadc57a8cffacb
   CrosstiveSqlite: 80f4dc8c0c73d0fb4cf24499cbd014cbc9175abe
   CrosstiveStoreReview: d38154380610e83057952e00728a8f6497aa07a7
   CrosstiveSwatches: fab26a36afc8111783f1e221cc1a8e332e0edf3c
