@@ -26,7 +26,8 @@ pub struct AppleButtonProps {
     /// Its colors. `Black` in the light appearance and `White` in the dark
     /// one unless set.
     pub color: Option<AppleButtonColor>,
-    /// Radius of the corners in points. Apple's own unless set.
+    /// Radius of the corners in points. Apple's own unless set, and always
+    /// on Apple TV.
     pub corner_radius: Option<f64>,
 }
 
