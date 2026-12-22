@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 
-import { DatePicker } from "@crosstive/date-picker";
+import { DatePicker, DatePickerError } from "@crosstive/date-picker";
 import { Kv } from "@crosstive/kv";
 import { Notifications, NotificationsError } from "@crosstive/notifications";
 
@@ -88,16 +88,23 @@ export function Reminders() {
 
   const pickTime = async () => {
     const now = new Date();
-    const picked = await DatePicker.pick({
-      mode: "date-time",
-      minimum: `${toDay(now)}T${toTime(now)}`,
-      title: "Remind me",
-      confirmText: "Schedule",
-    });
-    // `null` when the user cancels.
-    if (picked !== null) {
-      const [day, time] = picked.split("T");
-      await remind(toDate(day, time).getTime());
+    try {
+      const picked = await DatePicker.pick({
+        mode: "date-time",
+        minimum: `${toDay(now)}T${toTime(now)}`,
+        title: "Remind me",
+        confirmText: "Schedule",
+      });
+      // `null` when the user cancels.
+      if (picked !== null) {
+        const [day, time] = picked.split("T");
+        await remind(toDate(day, time).getTime());
+      }
+    } catch (error) {
+      // A second tap while the dialog opens changes nothing.
+      if (!(error instanceof DatePickerError) || error.code !== "busy") {
+        throw error;
+      }
     }
   };
 

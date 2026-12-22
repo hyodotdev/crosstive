@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
-import { ImagePicker } from "@crosstive/image-picker";
+import { ImagePicker, ImagePickerError } from "@crosstive/image-picker";
 import { Video, type VideoHandle, type VideoState } from "@crosstive/video";
 import {
   VideoThumbnails,
@@ -89,13 +89,20 @@ export function Player() {
     video.current?.seek(Math.min(duration, Math.max(0, seconds)));
 
   const pick = async () => {
-    // Empty when the user closes the picker.
-    const [picked] = await ImagePicker.pick("videos", 1);
-    if (picked) {
-      setMessage(null);
-      setPosition(0);
-      setDuration(0);
-      setSource(picked.uri);
+    try {
+      // Empty when the user closes the picker.
+      const [picked] = await ImagePicker.pick("videos", 1);
+      if (picked) {
+        setMessage(null);
+        setPosition(0);
+        setDuration(0);
+        setSource(picked.uri);
+      }
+    } catch (error) {
+      if (!(error instanceof ImagePickerError)) {
+        throw error;
+      }
+      setMessage(`No video picked: ${error.message}`);
     }
   };
 

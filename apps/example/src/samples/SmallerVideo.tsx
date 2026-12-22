@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { ImagePicker } from "@crosstive/image-picker";
+import { ImagePicker, ImagePickerError } from "@crosstive/image-picker";
 import {
   VideoCompressor,
   VideoCompressorError,
@@ -62,10 +62,13 @@ export function SmallerVideo() {
     try {
       await step();
     } catch (error) {
-      if (!(error instanceof VideoCompressorError)) {
+      if (error instanceof ImagePickerError) {
+        setMessage(`Nothing picked: ${error.message}`);
+      } else if (error instanceof VideoCompressorError) {
+        setMessage(REASONS[error.code]);
+      } else {
         throw error;
       }
-      setMessage(REASONS[error.code]);
     }
   };
 

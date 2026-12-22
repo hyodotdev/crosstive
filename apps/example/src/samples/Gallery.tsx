@@ -139,10 +139,18 @@ function Grid({ kind, limited }: { kind: Kind; limited: boolean }) {
 
   // The system asks the user first.
   const remove = async (item: Item) => {
-    if (await MediaLibrary.remove([item.id])) {
-      drop(item.id);
-      setOpen(null);
+    try {
+      if (!(await MediaLibrary.remove([item.id]))) {
+        return;
+      }
+    } catch (error) {
+      // Another app deleted it first, so it goes from the grid too.
+      if (!(error instanceof MediaLibraryError) || error.code !== "not-found") {
+        throw error;
+      }
     }
+    drop(item.id);
+    setOpen(null);
   };
 
   return (

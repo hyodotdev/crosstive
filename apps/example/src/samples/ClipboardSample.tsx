@@ -8,7 +8,7 @@ import {
   type ClipboardErrorCode,
   type ClipboardImage,
 } from "@crosstive/clipboard";
-import { ImagePicker } from "@crosstive/image-picker";
+import { ImagePicker, ImagePickerError } from "@crosstive/image-picker";
 
 import { Button, Card, Field, Label, Screen, Toggle } from "../ui";
 
@@ -57,10 +57,13 @@ export function ClipboardSample() {
     try {
       setMessage(await action());
     } catch (error) {
-      if (!(error instanceof ClipboardError)) {
+      if (error instanceof ImagePickerError) {
+        setMessage(`Nothing picked: ${error.message}`);
+      } else if (error instanceof ClipboardError) {
+        setMessage(REASONS[error.code]);
+      } else {
         throw error;
       }
-      setMessage(REASONS[error.code]);
     }
     await look();
   };
