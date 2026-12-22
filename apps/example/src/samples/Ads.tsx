@@ -9,10 +9,20 @@ import {
   type FullScreenFormat,
   GoogleMobileAds,
   NativeAd,
+  type NativeAdLayout,
 } from "@crosstive/google-mobile-ads";
 
 import { platform } from "../platform";
-import { Button, Card, Empty, Label, Row, Screen, useColors } from "../ui";
+import {
+  Button,
+  Card,
+  Empty,
+  Label,
+  Row,
+  Screen,
+  Segmented,
+  useColors,
+} from "../ui";
 
 /** Google's test units, which always have an ad and earn nothing. */
 const unit = (ios: string, android: string) =>
@@ -23,6 +33,8 @@ const UNITS = {
   interstitial: unit("4411468910", "1033173712"),
   rewarded: unit("1712485313", "5224354917"),
 };
+
+const LAYOUTS: NativeAdLayout[] = ["small", "medium", "row", "card"];
 
 const REASONS: Record<AdsErrorCode, string> = {
   "not-configured": "The app sets no AdMob app ID.",
@@ -53,6 +65,7 @@ async function start(): Promise<ConsentState> {
 function InTheScreen() {
   const colors = useColors();
   const [bannerHeight, setBannerHeight] = useState(0);
+  const [layout, setLayout] = useState<NativeAdLayout>("card");
   const [nativeHeight, setNativeHeight] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   return (
@@ -63,13 +76,15 @@ function InTheScreen() {
           unitId={UNITS.banner}
           onLoaded={({ height }) => setBannerHeight(height)}
           onFailed={(failure) => setMessage(failure.message)}
-          style={{ height: bannerHeight }}
+          style={{ height: bannerHeight || 1 }}
         />
       </Card>
       <Card>
         <Label kind="title">Native, in the app's colors</Label>
+        <Segmented options={LAYOUTS} value={layout} onChange={setLayout} />
         <NativeAd
           unitId={UNITS.native}
+          layout={layout}
           backgroundColor={colors.card}
           headlineColor={colors.text}
           bodyColor={colors.muted}

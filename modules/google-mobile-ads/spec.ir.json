@@ -757,6 +757,46 @@
           "docs": "Color of the button's text."
         },
         {
+          "name": "badge_text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The word that marks the ad as one, in the user's language. `Ad`\nunless set."
+        },
+        {
+          "name": "badge_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the badge. Yellow in `Small` and `Medium`, and the color of\nthe text in `Row` and `Card`, unless set."
+        },
+        {
+          "name": "font_family",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The font of every text, by the name `fontFamily` has in a React Native\nstyle. The system's unless set."
+        },
+        {
+          "name": "headline_font_family",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The font of the headline and the button. `font_family` in bold unless\nset."
+        },
+        {
           "name": "corner_radius",
           "type": {
             "kind": "option",
@@ -994,6 +1034,14 @@
         {
           "name": "Medium",
           "docs": "The picture or video on top, then icon, headline, text, and the\nbutton."
+        },
+        {
+          "name": "Row",
+          "docs": "One row like a chat or a contact in a list: icon, headline, one line\nof text, and the badge at the end. It has no button. About 72 points\nhigh."
+        },
+        {
+          "name": "Card",
+          "docs": "A card like a post in a feed: icon, headline, and advertiser with the\nbadge at the end, then text, the picture or video cropped to a fixed\nheight, and a button as wide as the card."
         }
       ]
     }

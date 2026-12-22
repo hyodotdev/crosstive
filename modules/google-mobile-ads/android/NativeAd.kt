@@ -15,6 +15,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.facebook.react.common.assets.ReactFontManager
 import com.google.android.libraries.ads.mobile.sdk.common.AdValue
 import com.google.android.libraries.ads.mobile.sdk.common.VideoOptions
 import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
@@ -40,7 +41,8 @@ class NativeAd(context: Context) :
     NativeAdSpec,
     StartObserver {
     override var events = NativeAdEvents()
-    private var props = NativeAdProps(null, null, null, null, null, null, null, null, null, null)
+    private var props =
+        NativeAdProps(null, null, null, null, null, null, null, null, null, null, null, null, null, null)
     private var loading: Job? = null
     private var ad: GoogleNativeAd? = null
 
@@ -48,35 +50,30 @@ class NativeAd(context: Context) :
     private var reportedWidth = 0
 
     private val adView = NativeAdView(context)
-    private val badge = text(11f, bold = true)
+    private val badge = text()
     private val icon = ImageView(context)
-    private val headline = text(15f, bold = true)
-    private val advertiser = text(12f)
-    private val body = text(13f)
-    private val store = text(12f)
-    private val price = text(12f)
+    private val headline = text()
+    private val advertiser = text()
+    private val body = text()
+    private val store = text()
+    private val price = text()
     private val media = MediaView(context)
-    private val button = text(14f, bold = true)
+    private val button = text()
     private val buttonBackground = GradientDrawable()
+    private val badgeBackground = GradientDrawable()
     private var radius = dp(DEFAULT_RADIUS)
 
     init {
         addView(adView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         adView.visibility = INVISIBLE
-        badge.text = BADGE
-        badge.setTextColor(Color.WHITE)
-        badge.background = GradientDrawable().apply {
-            setColor(BADGE_COLOR)
-            cornerRadius = dp(3.0)
-        }
-        badge.setPadding(dp(4.0).toInt(), 0, dp(4.0).toInt(), 0)
+        badge.gravity = Gravity.CENTER
+        badge.background = badgeBackground
         icon.scaleType = ImageView.ScaleType.CENTER_CROP
         icon.clipToOutline = true
-        media.imageScaleType = ImageView.ScaleType.FIT_CENTER
         media.clipToOutline = true
         val rounded = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
-                val corner = if (view === icon) minOf(radius, dp(DEFAULT_RADIUS)) else radius
+                val corner = if (view === icon) minOf(radius, dp(12.0)) else radius
                 outline.setRoundRect(0, 0, view.width, view.height, corner)
             }
         }
@@ -101,7 +98,12 @@ class NativeAd(context: Context) :
         style()
         if (props.unitId != old.unitId || props.request != old.request) {
             reload()
-        } else if (props.layout != old.layout || props.cornerRadius != old.cornerRadius) {
+        } else if (
+            props.layout != old.layout ||
+            props.badgeText != old.badgeText ||
+            props.fontFamily != old.fontFamily ||
+            props.headlineFontFamily != old.headlineFontFamily
+        ) {
             ad?.let(::show)
         }
     }
@@ -156,36 +158,98 @@ class NativeAd(context: Context) :
             }
         }
         headline.text = nativeAd.headline
-        fill(advertiser, nativeAd.advertiser)
-        fill(body, nativeAd.body)
-        fill(store, nativeAd.store)
-        fill(price, nativeAd.price)
-        fill(button, nativeAd.callToAction)
+        advertiser.text = nativeAd.advertiser
+        body.text = nativeAd.body
+        store.text = nativeAd.store
+        price.text = nativeAd.price
+        button.text = nativeAd.callToAction
         icon.setImageDrawable(nativeAd.icon?.drawable)
-        icon.visibility = if (icon.drawable == null) GONE else VISIBLE
         media.mediaContent = nativeAd.mediaContent
         ad = nativeAd
         show(nativeAd)
     }
 
-    private fun fill(view: TextView, text: String?) {
-        view.text = text
-        view.visibility = if (text.isNullOrEmpty()) GONE else VISIBLE
-    }
-
     /** Lays the parts out for the layout, registers them, and reports the height. */
     private fun show(nativeAd: GoogleNativeAd) {
-        val small = props.layout == NativeAdLayout.SMALL
+        val content = nativeAd.mediaContent
+        val hasMedia = layout == NativeAdLayout.MEDIUM || layout == NativeAdLayout.CARD
+        media.visibility =
+            if (hasMedia && (content.hasVideoContent || content.aspectRatio > 0f)) VISIBLE else GONE
+        icon.visibility = if (icon.drawable == null) GONE else VISIBLE
+        for (label in listOf(advertiser, body, store, price, button)) {
+            label.visibility = if (label.text.isNullOrEmpty()) GONE else VISIBLE
+        }
+        headline.maxLines = if (badgeAtEnd) 1 else 2
         adView.removeAllViews()
         for (part in listOf(badge, icon, headline, advertiser, body, store, price, media, button)) {
             (part.parent as? ViewGroup)?.removeView(part)
         }
-        adView.addView(if (small) small() else medium(nativeAd))
-        // Small has no media view: Google's small template has none either.
-        adView.registerNativeAd(nativeAd, if (small) null else media)
+        adView.addView(
+            when (layout) {
+                NativeAdLayout.SMALL -> small()
+                NativeAdLayout.MEDIUM -> medium()
+                NativeAdLayout.ROW -> row()
+                NativeAdLayout.CARD -> card()
+            }
+        )
+        // Small and Row have no media view: Google's small template has none either.
+        adView.registerNativeAd(nativeAd, if (hasMedia) media else null)
         adView.visibility = VISIBLE
         reportedWidth = 0
         report()
+    }
+
+    /** One row: icon, then the headline and one line of text, then the badge. */
+    private fun row(): View {
+        body.maxLines = 1
+        val padding = dp(PADDING).toInt()
+        return names(body, 48.0).apply { setPadding(padding, padding, padding, padding) }
+    }
+
+    /** Icon, headline, advertiser and badge, then text, the media, and a wide button. */
+    private fun card(): View {
+        val padding = dp(PADDING).toInt()
+        val column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding, padding, padding)
+        }
+        column.addView(names(advertiser, 44.0))
+        body.maxLines = 2
+        for ((view, height) in listOf(
+            body to LayoutParams.WRAP_CONTENT,
+            media to dp(180.0).toInt(),
+            button to dp(40.0).toInt()
+        )) {
+            column.addView(
+                view,
+                LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, height).apply {
+                    topMargin = dp(GAP).toInt()
+                }
+            )
+        }
+        return column
+    }
+
+    /** The icon, two lines beside it, and the badge at the end, all on one middle line. */
+    private fun names(second: View, iconSide: Double): LinearLayout {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val side = dp(iconSide).toInt()
+        val gap = dp(GAP).toInt()
+        row.addView(icon, LinearLayout.LayoutParams(side, side).apply { marginEnd = gap })
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(headline)
+        column.addView(second)
+        row.addView(column, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(
+            badge,
+            LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, dp(20.0).toInt()).apply {
+                marginStart = gap
+            }
+        )
+        return row
     }
 
     /** One row: icon, then the badge, headline and text, then the button. */
@@ -198,7 +262,6 @@ class NativeAd(context: Context) :
         }
         val side = dp(56.0).toInt()
         row.addView(icon, LinearLayout.LayoutParams(side, side).apply { marginEnd = dp(GAP).toInt() })
-        headline.maxLines = 2
         body.maxLines = 1
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         column.addView(headlineRow())
@@ -215,14 +278,12 @@ class NativeAd(context: Context) :
     }
 
     /** The media on top, then icon and headline, text, and store, price and button. */
-    private fun medium(nativeAd: GoogleNativeAd): View {
+    private fun medium(): View {
         val padding = dp(PADDING).toInt()
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(padding, padding, padding, padding)
         }
-        val content = nativeAd.mediaContent
-        media.visibility = if (content.hasVideoContent || content.aspectRatio > 0f) VISIBLE else GONE
         column.addView(
             media,
             LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, mediaHeight(width)).apply {
@@ -232,7 +293,6 @@ class NativeAd(context: Context) :
         val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val side = dp(40.0).toInt()
         top.addView(icon, LinearLayout.LayoutParams(side, side).apply { marginEnd = dp(GAP).toInt() })
-        headline.maxLines = 2
         val names = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         names.addView(headlineRow())
         names.addView(advertiser)
@@ -290,7 +350,7 @@ class NativeAd(context: Context) :
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        if (props.layout != NativeAdLayout.SMALL) {
+        if (layout == NativeAdLayout.MEDIUM) {
             (media.layoutParams as? LinearLayout.LayoutParams)?.let {
                 it.height = mediaHeight(w)
                 media.layoutParams = it
@@ -320,7 +380,20 @@ class NativeAd(context: Context) :
         )
     }
 
+    private val layout get() = props.layout ?: NativeAdLayout.MEDIUM
+
+    /** Whether the badge stands at the end of the row, as an outline. */
+    private val badgeAtEnd get() = layout == NativeAdLayout.ROW || layout == NativeAdLayout.CARD
+
     private fun style() {
+        val card = layout == NativeAdLayout.CARD
+        font(headline, if (card) 16f else 15f, bold = true)
+        font(body, if (card) 14f else 13f)
+        for (label in listOf(advertiser, store, price)) font(label, 12f)
+        font(button, 14f, bold = true)
+        font(badge, 11f, bold = true)
+        media.imageScaleType =
+            if (card) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
         radius = dp(props.cornerRadius ?: DEFAULT_RADIUS)
         setBackgroundColor(color(props.backgroundColor) ?: Color.TRANSPARENT)
         headline.setTextColor(
@@ -328,6 +401,7 @@ class NativeAd(context: Context) :
         )
         val bodyColor = color(props.bodyColor) ?: themeColor(android.R.attr.textColorSecondary, Color.DKGRAY)
         for (label in listOf(advertiser, body, store, price)) label.setTextColor(bodyColor)
+        styleBadge(color(props.badgeColor) ?: if (badgeAtEnd) bodyColor else BADGE_COLOR)
         buttonBackground.setColor(
             color(props.buttonColor) ?: themeColor(android.R.attr.colorAccent, DEFAULT_BUTTON)
         )
@@ -337,17 +411,34 @@ class NativeAd(context: Context) :
         media.invalidateOutline()
     }
 
+    /** White on [color], or an outline in it. */
+    private fun styleBadge(color: Int) {
+        badge.text = props.badgeText ?: "Ad"
+        badge.setTextColor(if (badgeAtEnd) color else Color.WHITE)
+        badgeBackground.setColor(if (badgeAtEnd) Color.TRANSPARENT else color)
+        badgeBackground.setStroke(if (badgeAtEnd) dp(1.0).toInt() else 0, color)
+        badgeBackground.cornerRadius = dp(if (badgeAtEnd) 6.0 else 3.0)
+        val side = dp(if (badgeAtEnd) 6.0 else 4.0).toInt()
+        badge.setPadding(side, 0, side, 0)
+    }
+
+    /** The font the props name, which React Native finds in `assets/fonts`, else the system's. */
+    private fun font(label: TextView, size: Float, bold: Boolean = false) {
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+        val headline = props.headlineFontFamily.takeIf { bold }
+        val style = if (bold && headline == null) Typeface.BOLD else Typeface.NORMAL
+        label.typeface = (headline ?: props.fontFamily)
+            ?.let { ReactFontManager.getInstance().getTypeface(it, style, context.assets) }
+            ?: if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+    }
+
     private fun themeColor(attribute: Int, fallback: Int): Int {
         val value = TypedValue()
         if (!context.theme.resolveAttribute(attribute, value, true)) return fallback
         return if (value.resourceId != 0) context.getColor(value.resourceId) else value.data
     }
 
-    private fun text(size: Float, bold: Boolean = false) = TextView(context).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-        ellipsize = TextUtils.TruncateAt.END
-        if (bold) typeface = Typeface.DEFAULT_BOLD
-    }
+    private fun text() = TextView(context).apply { ellipsize = TextUtils.TruncateAt.END }
 
     private fun dp(value: Double) = (value * resources.displayMetrics.density).toFloat()
 
@@ -370,7 +461,6 @@ class NativeAd(context: Context) :
     }
 
     private companion object {
-        const val BADGE = "Ad"
         const val BADGE_COLOR = 0xFFFBBC04.toInt()
         const val DEFAULT_BUTTON = 0xFF1A73E8.toInt()
         const val DEFAULT_RADIUS = 8.0

@@ -11,15 +11,15 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
     var events = NativeAdEvents()
     private var props = NativeAdProps(
         unitId: nil, layout: nil, request: nil, backgroundColor: nil, headlineColor: nil,
-        bodyColor: nil, buttonColor: nil, buttonTextColor: nil, cornerRadius: nil,
-        videoMuted: nil)
+        bodyColor: nil, buttonColor: nil, buttonTextColor: nil, badgeText: nil, badgeColor: nil,
+        fontFamily: nil, headlineFontFamily: nil, cornerRadius: nil, videoMuted: nil)
     private var loader: AdLoader?
     private var ad: GoogleMobileAds.NativeAd?
     /// The width the last `loaded` event measured at.
     private var reportedWidth: CGFloat = 0
 
     private let adView = NativeAdView()
-    private let badge = UILabel()
+    private let badge = Badge()
     private let icon = UIImageView()
     private let headline = UILabel()
     private let advertiser = UILabel()
@@ -36,24 +36,10 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         super.init(frame: .zero)
         addSubview(adView)
         adView.isHidden = true
-        badge.text = "Ad"
-        badge.font = .systemFont(ofSize: 11, weight: .bold)
         badge.textAlignment = .center
-        badge.textColor = .white
-        badge.backgroundColor = UIColor(red: 0.98, green: 0.74, blue: 0.02, alpha: 1)
-        badge.layer.cornerRadius = 3
-        badge.clipsToBounds = true
         icon.contentMode = .scaleAspectFill
         icon.clipsToBounds = true
-        headline.font = .systemFont(ofSize: 15, weight: .semibold)
-        headline.numberOfLines = 2
-        advertiser.font = .systemFont(ofSize: 12)
-        body.font = .systemFont(ofSize: 13)
-        store.font = .systemFont(ofSize: 12)
-        price.font = .systemFont(ofSize: 12)
-        media.contentMode = .scaleAspectFit
         media.clipsToBounds = true
-        button.font = .systemFont(ofSize: 14, weight: .semibold)
         button.textAlignment = .center
         button.clipsToBounds = true
         // The SDK handles the taps on registered views; the button only shows.
@@ -61,13 +47,6 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         for part in [badge, icon, headline, advertiser, body, store, price, media, button] {
             adView.addSubview(part)
         }
-        adView.headlineView = headline
-        adView.advertiserView = advertiser
-        adView.bodyView = body
-        adView.iconView = icon
-        adView.storeView = store
-        adView.priceView = price
-        adView.callToActionView = button
         style()
     }
 
@@ -82,7 +61,10 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         style()
         if props.unitId != old.unitId || props.request != old.request {
             reload()
-        } else if props.layout != old.layout || props.cornerRadius != old.cornerRadius {
+        } else if props.layout != old.layout || props.badgeText != old.badgeText
+            || props.fontFamily != old.fontFamily
+            || props.headlineFontFamily != old.headlineFontFamily
+        {
             if props.layout != old.layout, adView.nativeAd != nil, let ad { register(ad) }
             reportedWidth = 0
             setNeedsLayout()
@@ -114,21 +96,51 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         loader.load(Ads.shared.request(props.request))
     }
 
-    private var small: Bool { props.layout == .small }
+    private var layout: NativeAdLayout { props.layout ?? .medium }
+    /// Whether the badge stands at the end of the row, as an outline.
+    private var badgeAtEnd: Bool { layout == .row || layout == .card }
+    /// Small and Row have no media view: Google's small template has none either.
+    private var hasMedia: Bool { layout == .medium || layout == .card }
 
     private func style() {
         let radius = CGFloat(props.cornerRadius ?? 8)
+        let card = layout == .card
+        headline.font = font(card ? 16 : 15, bold: true)
+        body.font = font(card ? 14 : 13)
+        for label in [advertiser, store, price] { label.font = font(12) }
+        button.font = font(14, bold: true)
+        badge.font = font(11, bold: true)
+        badge.text = props.badgeText ?? "Ad"
         backgroundColor = color(props.backgroundColor)
         headline.textColor = color(props.headlineColor) ?? .label
         let bodyColor = color(props.bodyColor) ?? .secondaryLabel
         for label in [advertiser, body, store, price] {
             label.textColor = bodyColor
         }
+        badge.outlined = badgeAtEnd
+        badge.color =
+            color(props.badgeColor)
+            ?? (badgeAtEnd ? bodyColor : UIColor(red: 0.98, green: 0.74, blue: 0.02, alpha: 1))
         button.backgroundColor = color(props.buttonColor) ?? tintColor
         button.textColor = color(props.buttonTextColor) ?? .white
         button.layer.cornerRadius = radius
         media.layer.cornerRadius = radius
-        icon.layer.cornerRadius = min(radius, 8)
+        icon.layer.cornerRadius = min(radius, 12)
+    }
+
+    /// The font the props name, by its own name or its family's, else the system's.
+    private func font(_ size: CGFloat, bold: Bool = false) -> UIFont {
+        let system = UIFont.systemFont(ofSize: size, weight: bold ? .semibold : .regular)
+        func named(_ name: String) -> UIFont? {
+            UIFont(name: name, size: size)
+                ?? UIFont.fontNames(forFamilyName: name).first.flatMap {
+                    UIFont(name: $0, size: size)
+                }
+        }
+        if bold, let headline = props.headlineFontFamily { return named(headline) ?? system }
+        guard let family = props.fontFamily, let font = named(family) else { return system }
+        let heavy = bold ? font.fontDescriptor.withSymbolicTraits(.traitBold) : nil
+        return heavy.map { UIFont(descriptor: $0, size: size) } ?? font
     }
 
     override func tintColorDidChange() {
@@ -157,28 +169,90 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
     @discardableResult
     private func arrange(width: CGFloat) -> CGFloat {
         guard let ad, width >= 1 else { return 0 }
+        let content = ad.mediaContent
+        icon.isHidden = icon.image == nil
+        body.isHidden = isEmpty(body)
+        advertiser.isHidden = layout == .row || isEmpty(advertiser)
+        button.isHidden = layout == .row || isEmpty(button)
+        store.isHidden = layout != .medium || isEmpty(store)
+        price.isHidden = layout != .medium || isEmpty(price)
+        media.isHidden = !hasMedia || !(content.hasVideoContent || content.aspectRatio > 0)
+        headline.numberOfLines = badgeAtEnd ? 1 : 2
         let inner = width - 2 * Self.padding
-        return small ? arrangeSmall(ad, inner) : arrangeMedium(ad, inner)
+        return switch layout {
+        case .small: arrangeSmall(inner)
+        case .medium: arrangeMedium(content, inner)
+        case .row: arrangeRow(inner)
+        case .card: arrangeCard(inner)
+        }
+    }
+
+    private func isEmpty(_ label: UILabel) -> Bool { label.text?.isEmpty ?? true }
+
+    /// One row: icon, then the headline and one line of text, then the badge.
+    private func arrangeRow(_ inner: CGFloat) -> CGFloat {
+        body.numberOfLines = 1
+        return (names(second: body, iconSide: 48, inner) + Self.padding).rounded(.up)
+    }
+
+    /// Icon, headline, advertiser and badge, then text, the media, and a wide button.
+    private func arrangeCard(_ inner: CGFloat) -> CGFloat {
+        let x = Self.padding
+        var y = names(second: advertiser, iconSide: 44, inner)
+        body.numberOfLines = 2
+        y = line(body, y: y, x: x, width: inner, gap: Self.gap)
+        if !media.isHidden {
+            media.frame = CGRect(x: x, y: y + Self.gap, width: inner, height: 180)
+            y = media.frame.maxY
+        }
+        if !button.isHidden {
+            button.frame = CGRect(x: x, y: y + Self.gap, width: inner, height: 40)
+            y = button.frame.maxY
+        }
+        return (y + Self.padding).rounded(.up)
+    }
+
+    /// The icon, two lines beside it, and the badge at the end, all on one middle line; returns
+    /// the bottom.
+    private func names(second: UILabel, iconSide: CGFloat, _ inner: CGFloat) -> CGFloat {
+        let x = Self.padding
+        let top = Self.padding
+        let side = icon.isHidden ? 0 : iconSide
+        let textX = x + (side > 0 ? side + Self.gap : 0)
+        let badgeSize = badge.size
+        let textWidth = max(x + inner - badgeSize.width - Self.gap - textX, 0)
+        let fit = CGSize(width: textWidth, height: .infinity)
+        let first = headline.sizeThatFits(fit).height
+        let texts = first + (second.isHidden ? 0 : 2 + second.sizeThatFits(fit).height)
+        let height = max(texts, side, badgeSize.height)
+        icon.frame = CGRect(x: x, y: top + (height - side) / 2, width: side, height: side)
+        let textY = top + (height - texts) / 2
+        headline.frame = CGRect(x: textX, y: textY, width: textWidth, height: first)
+        _ = line(second, y: textY + first, x: textX, width: textWidth, gap: 2)
+        badge.frame = CGRect(
+            origin: CGPoint(
+                x: x + inner - badgeSize.width, y: top + (height - badgeSize.height) / 2),
+            size: badgeSize)
+        return top + height
     }
 
     /// One row: icon, then the badge, headline and text, then the button.
-    private func arrangeSmall(_ ad: GoogleMobileAds.NativeAd, _ inner: CGFloat) -> CGFloat {
+    private func arrangeSmall(_ inner: CGFloat) -> CGFloat {
         let x = Self.padding
         let top = Self.padding
-        media.isHidden = true
         let iconSide: CGFloat = icon.isHidden ? 0 : 56
         icon.frame = CGRect(x: x, y: top, width: iconSide, height: iconSide)
-        let buttonWidth = min(
-            max(button.intrinsicContentSize.width + 24, 72), inner * 0.35)
+        let buttonWidth =
+            button.isHidden
+            ? 0 : min(max(button.intrinsicContentSize.width + 24, 72), inner * 0.35)
         let textX = x + (iconSide > 0 ? iconSide + Self.gap : 0)
-        let textWidth = max(inner - (textX - x) - buttonWidth - Self.gap, 0)
+        let buttonSpace = buttonWidth > 0 ? buttonWidth + Self.gap : 0
+        let textWidth = max(inner - (textX - x) - buttonSpace, 0)
         body.numberOfLines = 1
         var y = top
         y = line(badgeRow: y, x: textX, width: textWidth)
         y = line(body, y: y, x: textX, width: textWidth, gap: 2)
         y = line(advertiser, y: y, x: textX, width: textWidth, gap: 2)
-        store.isHidden = true
-        price.isHidden = true
         let rowHeight = max(y - top, iconSide)
         button.frame = CGRect(
             x: x + inner - buttonWidth, y: top + (rowHeight - 36) / 2, width: buttonWidth,
@@ -187,11 +261,9 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
     }
 
     /// The media on top, then icon and headline, text, and store, price and button.
-    private func arrangeMedium(_ ad: GoogleMobileAds.NativeAd, _ inner: CGFloat) -> CGFloat {
+    private func arrangeMedium(_ content: MediaContent, _ inner: CGFloat) -> CGFloat {
         let x = Self.padding
         var y = Self.padding
-        let content = ad.mediaContent
-        media.isHidden = !(content.hasVideoContent || content.aspectRatio > 0)
         if !media.isHidden {
             let ratio = content.aspectRatio > 0 ? content.aspectRatio : 16 / 9
             // Google needs at least 120 by 120 points for a video.
@@ -208,8 +280,6 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         y = max(textY, y + iconSide)
         body.numberOfLines = 3
         y = line(body, y: y, x: x, width: inner, gap: Self.gap)
-        store.isHidden = ad.store?.isEmpty ?? true
-        price.isHidden = ad.price?.isEmpty ?? true
         let buttonWidth = min(max(button.intrinsicContentSize.width + 32, 96), inner * 0.5)
         let rowY = y + Self.gap
         button.frame = CGRect(
@@ -229,10 +299,11 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
 
     /// The badge and the headline after it, from `y`; returns the bottom.
     private func line(badgeRow y: CGFloat, x: CGFloat, width: CGFloat) -> CGFloat {
-        badge.frame = CGRect(x: x, y: y + 2, width: 22, height: 16)
-        let headlineX = x + 22 + 6
-        let size = headline.sizeThatFits(CGSize(width: max(width - 28, 0), height: .infinity))
-        headline.frame = CGRect(x: headlineX, y: y, width: max(width - 28, 0), height: size.height)
+        badge.frame = CGRect(origin: CGPoint(x: x, y: y + 2), size: badge.size)
+        let taken = badge.size.width + 6
+        let size = headline.sizeThatFits(CGSize(width: max(width - taken, 0), height: .infinity))
+        headline.frame = CGRect(
+            x: x + taken, y: y, width: max(width - taken, 0), height: size.height)
         return y + max(size.height, 20)
     }
 
@@ -286,14 +357,12 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         nativeAd.delegate = self
         nativeAd.rootViewController = Ads.presenter()
         headline.text = nativeAd.headline
-        show(advertiser, nativeAd.advertiser)
-        show(body, nativeAd.body)
-        show(store, nativeAd.store)
-        show(price, nativeAd.price)
+        advertiser.text = nativeAd.advertiser
+        body.text = nativeAd.body
+        store.text = nativeAd.store
+        price.text = nativeAd.price
         button.text = nativeAd.callToAction
-        button.isHidden = nativeAd.callToAction?.isEmpty ?? true
         icon.image = nativeAd.icon?.image
-        icon.isHidden = icon.image == nil
         media.mediaContent = nativeAd.mediaContent
         ad = nativeAd
         adView.isHidden = false
@@ -305,14 +374,20 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
     /// Hands the ad to Google's view, which registers the asset views set before. Google checks
     /// their places at once, so `layoutSubviews` waits for the app to give the view its height.
     private func register(_ nativeAd: GoogleMobileAds.NativeAd) {
-        // Small has no media view: Google's small template has none either.
-        adView.mediaView = small ? nil : media
+        // Google counts a hidden part as one that lies on top of the others.
+        func shown<Part: UIView>(_ part: Part) -> Part? { part.isHidden ? nil : part }
+        arrange(width: bounds.width)
+        adView.headlineView = headline
+        adView.advertiserView = shown(advertiser)
+        adView.bodyView = shown(body)
+        adView.iconView = shown(icon)
+        adView.storeView = shown(store)
+        adView.priceView = shown(price)
+        adView.callToActionView = shown(button)
+        adView.mediaView = shown(media)
         adView.nativeAd = nativeAd
-    }
-
-    private func show(_ label: UILabel, _ text: String?) {
-        label.text = text
-        label.isHidden = text?.isEmpty ?? true
+        // Google's view applies this only to the picture it already has.
+        media.contentMode = layout == .card ? .scaleAspectFill : .scaleAspectFit
     }
 
     func adLoader(_ adLoader: AdLoader, didFailToReceiveAdWithError error: any Error) {
@@ -331,5 +406,35 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
 
     func nativeAd(_ nativeAd: GoogleMobileAds.NativeAd, didRecordPaidEventWith value: AdValue) {
         events.paid(Ads.revenue(props.unitId ?? "", value))
+    }
+}
+
+/// The word that marks an ad: white on a color, or an outline in it. It draws itself, so its
+/// colors follow light and dark.
+private final class Badge: UILabel {
+    var outlined = false { didSet { recolor() } }
+    var color = UIColor.label { didSet { recolor() } }
+
+    private func recolor() {
+        textColor = outlined ? color : .white
+        setNeedsDisplay()
+    }
+
+    var size: CGSize {
+        let text = intrinsicContentSize
+        return CGSize(width: max(text.width + (outlined ? 12 : 8), 22), height: outlined ? 20 : 16)
+    }
+
+    override func draw(_ rect: CGRect) {
+        if outlined {
+            let line = UIBezierPath(
+                roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 6)
+            color.setStroke()
+            line.stroke()
+        } else {
+            color.setFill()
+            UIBezierPath(roundedRect: bounds, cornerRadius: 3).fill()
+        }
+        super.draw(rect)
     }
 }

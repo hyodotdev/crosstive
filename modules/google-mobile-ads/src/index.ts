@@ -139,6 +139,26 @@ export interface NativeAdProps {
   buttonColor?: string | null;
   /** Color of the button's text. */
   buttonTextColor?: string | null;
+  /**
+   * The word that marks the ad as one, in the user's language. `Ad`
+   * unless set.
+   */
+  badgeText?: string | null;
+  /**
+   * Color of the badge. Yellow in `Small` and `Medium`, and the color of
+   * the text in `Row` and `Card`, unless set.
+   */
+  badgeColor?: string | null;
+  /**
+   * The font of every text, by the name `fontFamily` has in a React Native
+   * style. The system's unless set.
+   */
+  fontFamily?: string | null;
+  /**
+   * The font of the headline and the button. `font_family` in bold unless
+   * set.
+   */
+  headlineFontFamily?: string | null;
   /** Radius of the button's and the picture's corners, in points. */
   cornerRadius?: number | null;
   /** Whether a video starts without sound. `true` unless set. */
@@ -252,7 +272,19 @@ export type NativeAdLayout =
    * The picture or video on top, then icon, headline, text, and the
    * button.
    */
-  | 'medium';
+  | 'medium'
+  /**
+   * One row like a chat or a contact in a list: icon, headline, one line
+   * of text, and the badge at the end. It has no button. About 72 points
+   * high.
+   */
+  | 'row'
+  /**
+   * A card like a post in a feed: icon, headline, and advertiser with the
+   * badge at the end, then text, the picture or video cropped to a fixed
+   * height, and a button as wide as the card.
+   */
+  | 'card';
 
 /** Code of a {@link AdsError}. */
 export type AdsErrorCode =
@@ -354,7 +386,7 @@ export interface NativeAdHandle {
  */
 export const NativeAd: ViewComponent<NativeAdProps, NativeAdEvents, NativeAdHandle> = createView('GoogleMobileAds', {
   name: 'NativeAd',
-  props: ['unitId', 'layout', 'request', 'backgroundColor', 'headlineColor', 'bodyColor', 'buttonColor', 'buttonTextColor', 'cornerRadius', 'videoMuted'],
+  props: ['unitId', 'layout', 'request', 'backgroundColor', 'headlineColor', 'bodyColor', 'buttonColor', 'buttonTextColor', 'badgeText', 'badgeColor', 'fontFamily', 'headlineFontFamily', 'cornerRadius', 'videoMuted'],
   update: 'nativeAdViewProps',
   drop: 'nativeAdViewDrop',
   commands: {reload: 'nativeAdViewCallReload'},

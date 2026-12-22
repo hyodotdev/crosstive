@@ -319,12 +319,24 @@ public struct NativeAdProps: Equatable, Sendable {
     public var buttonColor: String?
     /// Color of the button's text.
     public var buttonTextColor: String?
+    /// The word that marks the ad as one, in the user's language. `Ad`
+    /// unless set.
+    public var badgeText: String?
+    /// Color of the badge. Yellow in `Small` and `Medium`, and the color of
+    /// the text in `Row` and `Card`, unless set.
+    public var badgeColor: String?
+    /// The font of every text, by the name `fontFamily` has in a React Native
+    /// style. The system's unless set.
+    public var fontFamily: String?
+    /// The font of the headline and the button. `font_family` in bold unless
+    /// set.
+    public var headlineFontFamily: String?
     /// Radius of the button's and the picture's corners, in points.
     public var cornerRadius: Double?
     /// Whether a video starts without sound. `true` unless set.
     public var videoMuted: Bool?
 
-    public init(unitId: String?, layout: NativeAdLayout?, request: AdRequest?, backgroundColor: String?, headlineColor: String?, bodyColor: String?, buttonColor: String?, buttonTextColor: String?, cornerRadius: Double?, videoMuted: Bool?) {
+    public init(unitId: String?, layout: NativeAdLayout?, request: AdRequest?, backgroundColor: String?, headlineColor: String?, bodyColor: String?, buttonColor: String?, buttonTextColor: String?, badgeText: String?, badgeColor: String?, fontFamily: String?, headlineFontFamily: String?, cornerRadius: Double?, videoMuted: Bool?) {
         self.unitId = unitId
         self.layout = layout
         self.request = request
@@ -333,6 +345,10 @@ public struct NativeAdProps: Equatable, Sendable {
         self.bodyColor = bodyColor
         self.buttonColor = buttonColor
         self.buttonTextColor = buttonTextColor
+        self.badgeText = badgeText
+        self.badgeColor = badgeColor
+        self.fontFamily = fontFamily
+        self.headlineFontFamily = headlineFontFamily
         self.cornerRadius = cornerRadius
         self.videoMuted = videoMuted
     }
@@ -348,6 +364,10 @@ extension NativeAdProps: Wire {
         bodyColor = try Optional<String>(from: &reader)
         buttonColor = try Optional<String>(from: &reader)
         buttonTextColor = try Optional<String>(from: &reader)
+        badgeText = try Optional<String>(from: &reader)
+        badgeColor = try Optional<String>(from: &reader)
+        fontFamily = try Optional<String>(from: &reader)
+        headlineFontFamily = try Optional<String>(from: &reader)
         cornerRadius = try Optional<Double>(from: &reader)
         videoMuted = try Optional<Bool>(from: &reader)
     }
@@ -361,6 +381,10 @@ extension NativeAdProps: Wire {
         bodyColor.write(to: &writer)
         buttonColor.write(to: &writer)
         buttonTextColor.write(to: &writer)
+        badgeText.write(to: &writer)
+        badgeColor.write(to: &writer)
+        fontFamily.write(to: &writer)
+        headlineFontFamily.write(to: &writer)
         cornerRadius.write(to: &writer)
         videoMuted.write(to: &writer)
     }
@@ -668,6 +692,14 @@ public enum NativeAdLayout: Equatable, Sendable {
     /// The picture or video on top, then icon, headline, text, and the
     /// button.
     case medium
+    /// One row like a chat or a contact in a list: icon, headline, one line
+    /// of text, and the badge at the end. It has no button. About 72 points
+    /// high.
+    case row
+    /// A card like a post in a feed: icon, headline, and advertiser with the
+    /// badge at the end, then text, the picture or video cropped to a fixed
+    /// height, and a button as wide as the card.
+    case card
 }
 
 extension NativeAdLayout: Wire {
@@ -675,6 +707,8 @@ extension NativeAdLayout: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .small
         case 1: self = .medium
+        case 2: self = .row
+        case 3: self = .card
         default: throw WireError("unknown `NativeAdLayout` variant")
         }
     }
@@ -685,6 +719,10 @@ extension NativeAdLayout: Wire {
             UInt32(0).write(to: &writer)
         case .medium:
             UInt32(1).write(to: &writer)
+        case .row:
+            UInt32(2).write(to: &writer)
+        case .card:
+            UInt32(3).write(to: &writer)
         }
     }
 }

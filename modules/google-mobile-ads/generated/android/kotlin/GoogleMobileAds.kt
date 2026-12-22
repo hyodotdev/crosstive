@@ -145,6 +145,26 @@ data class NativeAdProps(
     val buttonColor: String?,
     /** Color of the button's text. */
     val buttonTextColor: String?,
+    /**
+     * The word that marks the ad as one, in the user's language. `Ad`
+     * unless set.
+     */
+    val badgeText: String?,
+    /**
+     * Color of the badge. Yellow in `Small` and `Medium`, and the color of
+     * the text in `Row` and `Card`, unless set.
+     */
+    val badgeColor: String?,
+    /**
+     * The font of every text, by the name `fontFamily` has in a React Native
+     * style. The system's unless set.
+     */
+    val fontFamily: String?,
+    /**
+     * The font of the headline and the button. `font_family` in bold unless
+     * set.
+     */
+    val headlineFontFamily: String?,
     /** Radius of the button's and the picture's corners, in points. */
     val cornerRadius: Double?,
     /** Whether a video starts without sound. `true` unless set. */
@@ -265,6 +285,18 @@ enum class NativeAdLayout {
      * button.
      */
     MEDIUM,
+    /**
+     * One row like a chat or a contact in a list: icon, headline, one line
+     * of text, and the badge at the end. It has no button. About 72 points
+     * high.
+     */
+    ROW,
+    /**
+     * A card like a post in a feed: icon, headline, and advertiser with the
+     * badge at the end, then text, the picture or video cropped to a fixed
+     * height, and a button as wide as the card.
+     */
+    CARD,
 }
 
 /** Why a GoogleMobileAds operation failed. */
@@ -688,6 +720,10 @@ internal fun WireWriter.nativeAdProps(value: NativeAdProps) {
     option(value.bodyColor) { string(it) }
     option(value.buttonColor) { string(it) }
     option(value.buttonTextColor) { string(it) }
+    option(value.badgeText) { string(it) }
+    option(value.badgeColor) { string(it) }
+    option(value.fontFamily) { string(it) }
+    option(value.headlineFontFamily) { string(it) }
     option(value.cornerRadius) { f64(it) }
     option(value.videoMuted) { bool(it) }
 }
@@ -701,6 +737,10 @@ internal fun WireReader.nativeAdProps(): NativeAdProps = NativeAdProps(
     bodyColor = option { string() },
     buttonColor = option { string() },
     buttonTextColor = option { string() },
+    badgeText = option { string() },
+    badgeColor = option { string() },
+    fontFamily = option { string() },
+    headlineFontFamily = option { string() },
     cornerRadius = option { f64() },
     videoMuted = option { bool() },
 )

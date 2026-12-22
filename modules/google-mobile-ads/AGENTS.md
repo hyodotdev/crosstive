@@ -67,3 +67,8 @@ This file holds what is specific to GoogleMobileAds.
   UserMessagingPlatform simulator xcframeworks for iOS 15.1 and the latest
   SDK; compile Kotlin with `-Werror`; then run the conformance suite on
   devices with Google's sample app IDs.
+- **iOS registers only the native ad's visible parts.** Google's validator, which
+  opens over a test ad, counts a hidden label as one on top of another. Open the
+  sample and read it after a layout change.
+- **A view that starts without a height stays blank on Android**, so the examples
+  start at 1.

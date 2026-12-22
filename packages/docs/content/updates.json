@@ -54,7 +54,7 @@
           "[Image](/modules/image) shows local and remote images with a disk cache, BlurHash placeholders, transitions, and animated formats, and `Images` prefetches and clears the cache.",
           "[Video](/modules/video) plays files, HLS, and DASH with native controls, full screen, picture in picture, and background audio.",
           "[DatePicker](/modules/date-picker) asks for a date, a time, or both in the system's dialog, or shows the picker inline as a view.",
-          "[GoogleMobileAds](/modules/google-mobile-ads) shows banner, native, interstitial, rewarded, and app open ads, with Google's consent form. It uses Google's Next-Gen SDK on Android.",
+          "[GoogleMobileAds](/modules/google-mobile-ads) shows banner, native, interstitial, rewarded, and app open ads, with Google's consent form. A native ad comes in [four layouts](/modules/google-mobile-ads#native-ads-in-a-feed), among them a row for a list and a card for a feed. It uses Google's Next-Gen SDK on Android.",
           "[FirebaseAnalytics](/modules/firebase-analytics) logs events and screens, and rejects a name or value that Firebase would drop without saying so.",
           "[FirebaseCrashlytics](/modules/firebase-crashlytics) reports native crashes and JavaScript errors with their stacks.",
           "[Sharing](/modules/sharing) opens the system's share sheet with text, a link, or files, and reports which app was chosen where the system tells.",

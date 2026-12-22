@@ -53,8 +53,8 @@ struct BannerSizeNames {
 using BannerSizeCodec = crosstive::PlainEnum<BannerSizeNames>;
 
 struct NativeAdLayoutNames {
-  static constexpr const char *names[] = {"small", "medium"};
-  static constexpr const char *expected = "'small' or 'medium'";
+  static constexpr const char *names[] = {"small", "medium", "row", "card"};
+  static constexpr const char *expected = "'small', 'medium', 'row', or 'card'";
 };
 using NativeAdLayoutCodec = crosstive::PlainEnum<NativeAdLayoutNames>;
 
@@ -321,6 +321,10 @@ void NativeAdPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosst
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "bodyColor"), w, "bodyColor");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "buttonColor"), w, "buttonColor");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "buttonTextColor"), w, "buttonTextColor");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "badgeText"), w, "badgeText");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "badgeColor"), w, "badgeColor");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "fontFamily"), w, "fontFamily");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "headlineFontFamily"), w, "headlineFontFamily");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "cornerRadius"), w, "cornerRadius");
   crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "videoMuted"), w, "videoMuted");
 }
@@ -335,6 +339,10 @@ jsi::Value NativeAdPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "bodyColor", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "buttonColor", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "buttonTextColor", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "badgeText", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "badgeColor", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "fontFamily", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "headlineFontFamily", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "cornerRadius", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "videoMuted", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;

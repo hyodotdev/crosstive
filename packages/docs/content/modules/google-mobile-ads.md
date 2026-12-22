@@ -235,7 +235,8 @@ export async function showAd(unitId: string) {
 
 ## A banner at the bottom
 
-A banner is as wide as its view and picks its height from that width. Give it
+A banner is as wide as its view and picks its height from that width. Start at a
+height of 1, because Android draws nothing in a view without one, then give it
 the height `onLoaded` reports:
 
 ```tsx
@@ -245,13 +246,13 @@ import { useState } from "react";
 import { units } from "./ads";
 
 export function BottomBanner() {
-  const [height, setHeight] = useState(0);
+  const [height, setHeight] = useState(1);
   return (
     <BannerAd
       unitId={units.banner}
       style={{ alignSelf: "stretch", height }}
       onLoaded={(size) => setHeight(size.height)}
-      onFailed={() => setHeight(0)}
+      onFailed={() => setHeight(1)}
     />
   );
 }
@@ -273,7 +274,7 @@ import { useState } from "react";
 import { units } from "./ads";
 
 export function InlineBanner() {
-  const [height, setHeight] = useState(0);
+  const [height, setHeight] = useState(1);
   return (
     <BannerAd
       unitId={units.banner}
@@ -412,8 +413,16 @@ follow one of them on Android.
 ## Native ads in a feed
 
 `NativeAd` draws the ad in the app's colors, with every part Google requires.
-`small` is one row about 90 points high; `medium` adds the picture or video
-on top. It reports the height it needs:
+Pick the `layout` that looks like the list around it:
+
+| `layout`           | What it draws                                                                                                                  | For                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| `medium` (default) | The picture or video on top, then icon, headline, text, and the button                                                         | An ad on its own         |
+| `small`            | One row: icon, headline, text, and the button, about 90 points high                                                            | Below or between content |
+| `row`              | One row without a button: icon, headline, one line of text, and the badge at the end, about 72 points high                     | A list of chats          |
+| `card`             | Icon, headline, advertiser, and badge, then text, the picture or video cropped to 180 points, and a button as wide as the card | A feed of posts          |
+
+It reports the height it needs:
 
 ```tsx
 import { NativeAd } from "@crosstive/google-mobile-ads";
@@ -423,12 +432,12 @@ import { FlatList, Text } from "react-native";
 import { units } from "./ads";
 
 function FeedAd() {
-  const [height, setHeight] = useState<number | null>(0);
+  const [height, setHeight] = useState<number | null>(1);
   if (height === null) return null; // no ad for this slot
   return (
     <NativeAd
       unitId={units.native}
-      layout="medium"
+      layout="card"
       backgroundColor="#FFFFFF"
       headlineColor="#111111"
       bodyColor="#555555"
@@ -464,6 +473,10 @@ export function Feed({ posts }: { posts: { id: string; title: string }[] }) {
   );
 }
 ```
+
+`badgeText` is the word that marks the ad, `Ad` unless you set it in the user's
+language. `fontFamily` and `headlineFontFamily` name a font of your app as a
+`Text` style does.
 
 Each view holds one ad and destroys it when it is removed or loads another.
 `onLoaded` comes again with a new `height` when the width changes.
@@ -539,7 +552,7 @@ A `load-failed` with no fill is normal: not every request gets an ad.
 - A full-screen ad is a unit ID, not an object: `load(format, unitId)` and
   `show(unitId)` replace `InterstitialAd.createForAdRequest`, `addAdEventListener`,
   and the hooks. `show` waits until the ad closes and returns the reward.
-- `NativeAd` is one view with two layouts and color props, instead of
+- `NativeAd` is one view with four layouts, and props for the colors and fonts, instead of
   composing `NativeAdView`, `NativeAsset`, and `NativeMediaView` in
   JavaScript.
 - `BannerAd` reports its height with `onLoaded`; the size names are

@@ -53,6 +53,10 @@ It also takes the props of React Native's `View`, and its size comes from
 | `bodyColor?` | `string \| null` | Color of the text and the advertiser's name. |
 | `buttonColor?` | `string \| null` | Color of the button. |
 | `buttonTextColor?` | `string \| null` | Color of the button's text. |
+| `badgeText?` | `string \| null` | The word that marks the ad as one, in the user's language. `Ad` unless set. |
+| `badgeColor?` | `string \| null` | Color of the badge. Yellow in `Small` and `Medium`, and the color of the text in `Row` and `Card`, unless set. |
+| `fontFamily?` | `string \| null` | The font of every text, by the name `fontFamily` has in a React Native style. The system's unless set. |
+| `headlineFontFamily?` | `string \| null` | The font of the headline and the button. `font_family` in bold unless set. |
 | `cornerRadius?` | `number \| null` | Radius of the button's and the picture's corners, in points. |
 | `videoMuted?` | `boolean \| null` | Whether a video starts without sound. `true` unless set. |
 | `onLoaded?` | `(event: NativeAdContent) => void` | An ad arrived and is drawn. |
@@ -351,6 +355,10 @@ What a native ad view shows.
 | `bodyColor` | `string \| null` | Color of the text and the advertiser's name. |
 | `buttonColor` | `string \| null` | Color of the button. |
 | `buttonTextColor` | `string \| null` | Color of the button's text. |
+| `badgeText` | `string \| null` | The word that marks the ad as one, in the user's language. `Ad` unless set. |
+| `badgeColor` | `string \| null` | Color of the badge. Yellow in `Small` and `Medium`, and the color of the text in `Row` and `Card`, unless set. |
+| `fontFamily` | `string \| null` | The font of every text, by the name `fontFamily` has in a React Native style. The system's unless set. |
+| `headlineFontFamily` | `string \| null` | The font of the headline and the button. `font_family` in bold unless set. |
 | `cornerRadius` | `number \| null` | Radius of the button's and the picture's corners, in points. |
 | `videoMuted` | `boolean \| null` | Whether a video starts without sound. `true` unless set. |
 
@@ -450,6 +458,8 @@ How a native ad is laid out.
 | --- | --- |
 | `small` | One row: icon, headline, text, and the button. About 90 points high. |
 | `medium` | The picture or video on top, then icon, headline, text, and the button. |
+| `row` | One row like a chat or a contact in a list: icon, headline, one line of text, and the badge at the end. It has no button. About 72 points high. |
+| `card` | A card like a post in a feed: icon, headline, and advertiser with the badge at the end, then text, the picture or video cropped to a fixed height, and a button as wide as the card. |
 
 ### Errors
 
