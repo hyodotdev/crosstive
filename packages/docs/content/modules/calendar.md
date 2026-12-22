@@ -326,7 +326,8 @@ export function moveToRoom(event: CalendarEvent, location: string) {
   `at` is the new start.
 - **With `following`** the earlier times stay as they are, and `update` returns
   the `id` of a new series for the rest. In it, times that were changed alone
-  are like the others again on Android.
+  are like the others again, and on iOS the deleted ones are back. From then on
+  the two series do not change together.
 - **`repeats`** needs `following`, or no `at`. **`calendarId`** takes no `at`.
 
 ### Every time

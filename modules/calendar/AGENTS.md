@@ -39,8 +39,11 @@ This file holds what is specific to Calendar.
   adds a new one, as the calendar app does. The provider's own way through
   `CONTENT_EXCEPTION_URI` with a rule is not used: it stops on an event without
   a status. A `COUNT` is split by the times that are over, deleted ones too.
-- **"This and the following" on iOS** is `EKSpan.futureEvents`. EventKit splits
-  the series and decides what the times changed alone become.
+- **"This and the following" on iOS** saves a copy as a new series and ends the
+  old one. EventKit's own split, `EKSpan.futureEvents`, keeps both parts tied:
+  moving or deleting the first one reaches the second, and a time changed alone
+  is there twice. Only an event with guests, whom an app cannot copy, and a
+  counted rule the spec cannot hold still go that way.
 - **A series starts at its first time.** iOS returns that one from
   `event(withIdentifier:)`, Android stores it as `DTSTART`.
 - **Reminders the module does not show stay**: alarms at a place on iOS, emails

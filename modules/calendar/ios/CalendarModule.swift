@@ -227,13 +227,22 @@ private actor DeviceEvents {
         let end = span == .thisEvent ? nil : series.recurrenceRules?.first?.recurrenceEnd?.endDate
         let kept = EventFields.times(of: event).map { EventPlan.Kept(times: $0, until: end) }
         let plan = try EventPlan(details, device: .current, kept: kept)
+        if options.following == true, event.startDate != series.startDate,
+            let rest = EventFields.copy(event, of: series, in: store, repeating: details.repeats)
+        {
+            if let calendarId = details.calendarId { rest.calendar = try writableCalendar(calendarId) }
+            EventFields.write(details, plan, link, to: rest)
+            try commit {
+                try store.save(rest, span: .thisEvent, commit: false)
+                try store.remove(event, span: .futureEvents, commit: true)
+            }
+            return EventFields.id(of: rest)
+        }
         if let calendarId = details.calendarId, calendarId != event.calendar?.calendarIdentifier {
-            let target = try calendar(calendarId)
-            guard target.allowsContentModifications else { throw .readOnly }
-            event.calendar = target
+            event.calendar = try writableCalendar(calendarId)
         }
         let day = EventFields.day(of: event)
-        let rule = EventFields.rule(of: series, from: event)
+        let rule = EventFields.namesDay(series) ? EventFields.rule(of: series, from: event) : nil
         EventFields.write(details, plan, link, to: event)
         // The rule names the day of the old start.
         if let rule, span == .futureEvents, details.repeats == nil,
@@ -274,6 +283,12 @@ private actor DeviceEvents {
         guard let event = store.event(withIdentifier: id) else { throw .notFound }
         guard event.calendar?.allowsContentModifications == true else { throw .readOnly }
         return event
+    }
+
+    private func writableCalendar(_ id: String) throws(CalendarError) -> EKCalendar {
+        let found = try calendar(id)
+        guard found.allowsContentModifications else { throw .readOnly }
+        return found
     }
 
     private func calendar(_ id: String) throws(CalendarError) -> EKCalendar {

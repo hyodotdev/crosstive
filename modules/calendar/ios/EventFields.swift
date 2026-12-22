@@ -115,13 +115,53 @@ enum EventFields {
         event.startDate.map { Day(of: $0, in: event.timeZone ?? .current) }
     }
 
-    /// The rule for `event` and the later times of its series, or `nil` for one that names no day
-    /// or that `Recurrence` cannot hold.
+    /// A new event like `event` that repeats as the rest of its series, or `nil` when a copy would
+    /// lose something. EventKit's own split keeps both parts tied: moving or deleting the first
+    /// one reaches the second, and a time changed alone is there twice.
+    static func copy(
+        _ event: EKEvent, of series: EKEvent, in store: EKEventStore,
+        repeating repeats: RecurrenceDetails?
+    ) -> EKEvent? {
+        // Only a server can write guests.
+        guard !event.hasAttendees else { return nil }
+        let copy = EKEvent(eventStore: store)
+        if repeats == nil {
+            if let rule = rule(of: series, from: event) {
+                copy.recurrenceRules = [rule]
+            } else if let rules = series.recurrenceRules,
+                rules.allSatisfy({ $0.recurrenceEnd?.occurrenceCount ?? 0 == 0 })
+            {
+                copy.recurrenceRules = rules.compactMap { $0.copy() as? EKRecurrenceRule }
+            } else {
+                return nil
+            }
+        }
+        copy.calendar = event.calendar
+        copy.title = event.title
+        copy.location = event.location
+        if let place = event.structuredLocation { copy.structuredLocation = place }
+        copy.notes = event.notes
+        copy.url = event.url
+        copy.availability = event.availability
+        copy.isAllDay = event.isAllDay
+        copy.timeZone = event.timeZone
+        copy.startDate = event.startDate
+        copy.endDate = event.endDate
+        copy.alarms = event.alarms?.compactMap { $0.copy() as? EKAlarm }
+        return copy
+    }
+
+    /// Whether the rule of a series names the day it happens on.
+    static func namesDay(_ series: EKEvent) -> Bool {
+        guard let rule = series.recurrenceRules?.first else { return false }
+        return [rule.daysOfTheMonth, rule.monthsOfTheYear].contains { $0?.isEmpty == false }
+            || rule.daysOfTheWeek?.isEmpty == false
+    }
+
+    /// The rule for `event` and the later times of its series, or `nil` for one that `Recurrence`
+    /// cannot hold.
     static func rule(of series: EKEvent, from event: EKEvent) -> EKRecurrenceRule? {
-        guard let rule = series.recurrenceRules?.first, let repeats = repeats(of: series)
-        else { return nil }
-        let days = (rule.daysOfTheMonth ?? []) + (rule.monthsOfTheYear ?? [])
-        guard rule.daysOfTheWeek?.isEmpty == false || !days.isEmpty else { return nil }
+        guard let repeats = repeats(of: series) else { return nil }
         let count = repeats.count.map { max(1, $0 - min($0, times(of: series, repeats, event))) }
         return Self.rule(
             RecurrenceDetails(
