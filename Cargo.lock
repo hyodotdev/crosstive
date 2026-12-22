@@ -530,6 +530,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-visual-effects-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-web-browser-spec"
 version = "0.0.0"
 dependencies = [
