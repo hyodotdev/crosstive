@@ -14,6 +14,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Rational
+import android.view.PixelCopy
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -72,6 +75,18 @@ class Video(context: Context) :
         setFullscreenButtonClickListener { full -> if (full) enterFullscreen() else exitFullscreen() }
     }
     private val poster = ImageView(context).apply { visibility = GONE }
+
+    /** The last frame of a video that ended: an ended player draws nothing on a new surface. */
+    private val lastFrame = ImageView(context).apply { visibility = GONE }
+    private val surfaceListener = object : SurfaceHolder.Callback {
+        override fun surfaceCreated(holder: SurfaceHolder) = Unit
+
+        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
+
+        override fun surfaceDestroyed(holder: SurfaceHolder) {
+            if (lastFrame.drawable != null) lastFrame.visibility = VISIBLE
+        }
+    }
     private val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
     private val main = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
@@ -114,6 +129,8 @@ class Video(context: Context) :
     init {
         setBackgroundColor(Color.BLACK)
         playerView.overlayFrameLayout?.addView(poster, LayoutParams(MATCH, MATCH))
+        playerView.overlayFrameLayout?.addView(lastFrame, LayoutParams(MATCH, MATCH))
+        (playerView.videoSurfaceView as? SurfaceView)?.holder?.addCallback(surfaceListener)
         addView(playerView, LayoutParams(MATCH, MATCH))
     }
 
@@ -142,9 +159,10 @@ class Video(context: Context) :
         player.setWakeMode(if (props.playsInBackground == true) C.WAKE_MODE_NETWORK else C.WAKE_MODE_NONE)
         // A pause the user made with the controls stays until `paused` itself changes.
         if (old == null || old.paused != props.paused) {
-            // An ended player ignores `playWhenReady`, so playing again starts from the beginning.
-            if (props.paused != true && player.playbackState == Player.STATE_ENDED) player.seekTo(0)
             player.playWhenReady = props.paused != true
+            // An ended player ignores `playWhenReady`, so playing again starts from the beginning.
+            // The seek comes second: before `playWhenReady` it would report a pause.
+            if (props.paused != true && player.playbackState == Player.STATE_ENDED) player.seekTo(0)
         }
         applyControls()
         applyFit(props.contentFit ?: VideoFit.CONTAIN)
@@ -197,6 +215,7 @@ class Video(context: Context) :
             VideoFit.COVER -> ImageView.ScaleType.CENTER_CROP
             VideoFit.FILL -> ImageView.ScaleType.FIT_XY
         }
+        lastFrame.scaleType = poster.scaleType
     }
 
     /**
@@ -450,6 +469,7 @@ class Video(context: Context) :
         }
         if (next != state) {
             state = next
+            if (next == VideoState.ENDED) keepLastFrame() else dropLastFrame()
             emit?.stateChanged(VideoStateChange(next))
         }
         val playing = player?.isPlaying == true
@@ -462,6 +482,21 @@ class Video(context: Context) :
         }
         applyAudio()
         updateAutoPip()
+    }
+
+    private fun keepLastFrame() {
+        val surface = playerView.videoSurfaceView as? SurfaceView ?: return
+        if (surface.width == 0 || surface.height == 0 || !surface.holder.surface.isValid) return
+        val bitmap = Bitmap.createBitmap(surface.width, surface.height, Bitmap.Config.ARGB_8888)
+        // A protected video cannot be copied, and stays black.
+        PixelCopy.request(surface, bitmap, { result ->
+            if (result == PixelCopy.SUCCESS && state == VideoState.ENDED) lastFrame.setImageBitmap(bitmap)
+        }, main)
+    }
+
+    private fun dropLastFrame() {
+        lastFrame.visibility = GONE
+        lastFrame.setImageDrawable(null)
     }
 
     private fun tick() {
@@ -588,7 +623,8 @@ class Video(context: Context) :
         dropDuck()
         playerView.keepScreenOn = false
         ready = false
-        if (state != VideoState.IDLE) state = VideoState.IDLE
+        state = VideoState.IDLE
+        dropLastFrame()
     }
 
     private companion object {

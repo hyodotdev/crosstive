@@ -168,12 +168,8 @@ export function Player() {
             icon={paused ? "play" : "pause"}
             label={paused ? "Play" : "Pause"}
             color={colors.accent}
-            onPress={() => {
-              if (paused && state === "ended") {
-                seek(0);
-              }
-              setPaused(!paused);
-            }}
+            // After the end, playing starts over.
+            onPress={() => setPaused(!paused)}
           />
           <IconButton
             icon="forward"

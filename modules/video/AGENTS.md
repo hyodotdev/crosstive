@@ -43,9 +43,12 @@ This file holds what is specific to Video, a module whose only surface is the
   runs later). Closing the Picture in Picture window stops the activity, so the
   sound stops unless `playsInBackground`, and returning to the app plays
   again, as after any other stop. An ended ExoPlayer ignores
-  `playWhenReady`, so `paused` turning `false` there seeks to the start; a
-  `null` source stops the player before clearing it, so no `ended` follows. The manifest marks `${applicationId}.MainActivity` with
-  `supportsPictureInPicture`, which is the template's activity. There is no
+  `playWhenReady`, so `paused` turning `false` there seeks to the start; it
+  also draws nothing on a new surface, so `lastFrame`, a copy taken when the
+  video ends, covers it after a move or a return to the app. A `null` source
+  stops the player before clearing it, so no `ended` follows. The manifest
+  marks `${applicationId}.MainActivity` with `supportsPictureInPicture`,
+  which is the template's activity. There is no
   `MediaSessionService`, so no notification and no lock-screen controls.
 - **The web** plays HLS natively or through the app's `globalThis.Hls`
   (hls.js), never a bundled copy, and fetches a progressive file with headers

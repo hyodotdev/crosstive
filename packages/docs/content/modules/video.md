@@ -140,6 +140,8 @@ export function Player({ uri }: { uri: string }) {
 `seek` can come before the video is ready; it is applied once the video can
 play, and `onSeeked` follows. Of several quick seeks, only the last one sends
 `onSeeked`. A seek after the end plays again unless `paused` is `true`.
+To play an ended video from the start, set `paused` to `false`; it needs no
+`seek(0)`.
 
 ### Events
 
