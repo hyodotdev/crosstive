@@ -63,7 +63,8 @@ This file holds what is specific to Contacts.
   be `busy`.
 - **`showAccessPickerIOS`** shows `contactAccessPicker`, which exists for SwiftUI
   only, from a clear screen that goes away with it. Apple calls its completion
-  with no IDs when the access is not `limited`; the module then shows nothing.
+  with no IDs when the access is not `limited`; the module then shows nothing. The
+  completion comes on a background thread, so it moves to the main one.
 - **`changed`** starts at the first look that finds the contacts readable, in
   any member, and joins what comes within 300 ms.
 - **Verify:** type-check Swift for iOS 15.1 and 27.0, compile Kotlin against

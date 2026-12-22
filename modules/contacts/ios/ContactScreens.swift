@@ -103,13 +103,16 @@ private final class Answer<T> {
 @available(iOS 18, *)
 private struct AccessPicker: View {
     /// Gets the IDs of the added contacts once the picker closes.
-    var closed: ([String]) -> Void = { _ in }
+    var closed: @MainActor ([String]) -> Void = { _ in }
     @State private var isOpen = false
 
     var body: some View {
         Color.clear
             .onAppear { isOpen = true }
-            .contactAccessPicker(isPresented: $isOpen) { closed($0) }
+            // The picker calls back on a background thread.
+            .contactAccessPicker(isPresented: $isOpen) { @Sendable [closed] added in
+                Task { @MainActor in closed(added) }
+            }
     }
 }
 
