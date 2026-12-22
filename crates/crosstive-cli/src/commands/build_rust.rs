@@ -232,7 +232,7 @@ fn compile(crate_manifest: &Path, target: &str) -> io::Result<PathBuf> {
     let mut cargo = Command::new("cargo");
     cargo
         .args(["build", "--release", "--locked", "--message-format=json"])
-        .args(["--config", &remap_cargo_home()])
+        .args(["--config", &remap_paths(crate_manifest)?])
         .arg("--target")
         .arg(target)
         .arg("--manifest-path")
@@ -290,7 +290,7 @@ fn compile_wasm(crate_manifest: &Path) -> io::Result<PathBuf> {
         .args(["--lib", "--crate-type", "cdylib", "--target", WASM_TARGET])
         .args(["--config", "profile.release.opt-level='z'"])
         .args(["--config", "profile.release.strip=true"])
-        .args(["--config", &remap_cargo_home()])
+        .args(["--config", &remap_paths(crate_manifest)?])
         .arg("--manifest-path")
         .arg(crate_manifest);
     artifact(cargo, "wasm")?.ok_or_else(|| {
@@ -301,18 +301,30 @@ fn compile_wasm(crate_manifest: &Path) -> io::Result<PathBuf> {
     })
 }
 
-/// Cargo `--config` that writes `cargo/` for the Cargo home in the paths a
-/// library keeps for panic messages, so it does not publish the builder's
-/// home directory. Rust's own library paths are already `/rustc/<commit>/`.
-fn remap_cargo_home() -> String {
+/// Cargo `--config` that shortens the paths a library keeps for panic messages,
+/// so it does not publish the builder's home directory: `cargo/` for the Cargo
+/// home, and the module's name for its directory, from which the generated glue
+/// is included. Rust's own library paths are already `/rustc/<commit>/`.
+fn remap_paths(crate_manifest: &Path) -> io::Result<String> {
     let cargo_home = std::env::var_os("CARGO_HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::home_dir().map(|home| home.join(".cargo")))
         .unwrap_or_default();
-    format!(
-        "build.rustflags=[{:?}]",
-        format!("--remap-path-prefix={}=cargo", cargo_home.display())
-    )
+    let mut flags = vec![format!(
+        "--remap-path-prefix={}=cargo",
+        cargo_home.display()
+    )];
+    let crate_manifest = std::path::absolute(crate_manifest)?;
+    if let Some(module) = crate_manifest.parent().and_then(Path::parent)
+        && let Some(name) = module.file_name()
+    {
+        flags.push(format!(
+            "--remap-path-prefix={}={}",
+            module.display(),
+            name.display()
+        ));
+    }
+    Ok(format!("build.rustflags={flags:?}"))
 }
 
 /// Runs `cargo` and returns the last file with `extension` it reports: the
@@ -356,6 +368,12 @@ mod tests {
         assert_eq!(cli::PLATFORMS, platforms);
         let abis: Vec<&str> = ANDROID_TARGETS.iter().map(|(abi, _)| *abi).collect();
         assert_eq!(cli::ANDROID_ABIS, abis);
+    }
+
+    #[test]
+    fn a_library_does_not_name_the_directory_it_was_built_in() {
+        let config = remap_paths(Path::new("/home/me/app/modules/kv/rust/Cargo.toml")).unwrap();
+        assert!(config.contains("--remap-path-prefix=/home/me/app/modules/kv=kv"));
     }
 
     #[test]
