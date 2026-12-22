@@ -17,6 +17,23 @@ ABI="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
   --console=plain -q "-PreactNativeArchitectures=$ABI")
 adb install -r android/app/build/outputs/apk/release/app-release.apk >/dev/null
 
+CALENDAR_ROWS="content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=crosstive&account_type=LOCAL"
+STIMULUS_PID=
+CALL_PID=
+TURN_PID=
+AUTO_ROTATE=
+# Every step runs, also after one that failed.
+restore() {
+  set +e
+  kill $STIMULUS_PID $CALL_PID $TURN_PID 2>/dev/null
+  adb shell dumpsys battery reset
+  [[ "$SERIAL" == emulator-* ]] || return 0
+  adb shell "content delete --uri '$CALENDAR_ROWS'"
+  adb emu sensor set acceleration 0:9.8:0.8 >/dev/null
+  [ -z "$AUTO_ROTATE" ] || adb shell settings put system accelerometer_rotation "$AUTO_ROTATE"
+}
+trap restore EXIT
+
 # What this script arranges for the conformance cases that need it.
 PROVIDES="run,battery-changes"
 # `microphone`: recording is allowed.
@@ -40,7 +57,6 @@ if adb shell content query --uri content://media/external/images/media --project
 fi
 # `contacts`, `calendar`, `photo-saving`: only on an emulator, because the
 # cases change what a person keeps on a device.
-CALENDAR_ROWS="content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=crosstive&account_type=LOCAL"
 if [[ "$SERIAL" == emulator-* ]]; then
   for permission in READ_CONTACTS WRITE_CONTACTS READ_CALENDAR WRITE_CALENDAR; do
     adb shell pm grant "$PACKAGE" "android.permission.$permission"
@@ -112,16 +128,6 @@ fi
   done
 ) &
 STIMULUS_PID=$!
-CALL_PID=
-TURN_PID=
-restore_emulator() {
-  [[ "$SERIAL" == emulator-* ]] || return 0
-  adb shell "content delete --uri '$CALENDAR_ROWS'"
-  adb emu sensor set acceleration 0:9.8:0.8 >/dev/null
-  adb shell settings put system accelerometer_rotation "$AUTO_ROTATE"
-}
-trap 'kill "$STIMULUS_PID" $CALL_PID $TURN_PID 2>/dev/null; adb shell dumpsys battery reset; restore_emulator' EXIT
-
 report() {
   adb logcat -d -s ReactNativeJS:V | sed -n 's/.*ReactNativeJS: \(CrosstiveExample .*\)/\1/p'
 }
