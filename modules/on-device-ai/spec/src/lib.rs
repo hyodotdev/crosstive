@@ -183,7 +183,7 @@ pub enum OnDeviceAiError {
     Cancelled,
     /// The app is not in front, where Android lets it use the model.
     InBackground,
-    /// The input does not fit `token_limit`.
+    /// The input is longer than the model can hold. Send less of it.
     TooLong,
     /// The model does not answer this, for safety.
     Refused {
