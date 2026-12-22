@@ -24,14 +24,14 @@
             {
               "$saved": "photo"
             },
-            16,
+            4,
             0.8
           ],
           "returns": {
             "uri": {
               "$type": "string"
             },
-            "width": 16,
+            "width": 4,
             "height": {
               "$type": "number"
             }
