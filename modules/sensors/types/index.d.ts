@@ -43,6 +43,17 @@ export interface Pressure {
   at: number;
 }
 
+/** The light on the screen at a moment. */
+export interface Light {
+  /**
+   * In lux: about `1` under a full moon, `300` in an office, and more
+   * than `10000` in daylight.
+   */
+  lux: number;
+  /** When it was read, in milliseconds since 1970. */
+  at: number;
+}
+
 /** Steps the user took. */
 export interface Steps {
   /**
@@ -67,7 +78,9 @@ export type Sensor =
   /** Behind `pressure_changed`. No browser has it. */
   | 'barometer'
   /** Behind `stepped`. No browser has it. */
-  | 'step-counter';
+  | 'step-counter'
+  /** Behind `light_changed_android`. Android only. */
+  | 'light';
 
 /** Whether the app may read a sensor. */
 export type SensorAccess =
@@ -207,6 +220,14 @@ export interface SensorsModule {
    * never called.
    */
   onStepped(listener: (event: Steps) => void): Subscription;
+
+  /**
+   * The brightness of the light on the screen. iOS does not tell it.
+   *
+   * Available on Android only. On other platforms the listener is
+   * never called.
+   */
+  onLightChangedAndroid(listener: (event: Light) => void): Subscription;
 
   /**
    * The steps between two moments of the last seven days, in

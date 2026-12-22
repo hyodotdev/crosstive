@@ -1,0 +1,49 @@
+{
+  "module": "VisualEffects",
+  "cases": [
+    {
+      "name": "glassAvailable answers",
+      "platforms": ["android", "ios", "tvos", "web"],
+      "steps": [
+        {
+          "call": "glassAvailable",
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "glassAvailable is false where the system has no Liquid Glass",
+      "platforms": ["android", "web"],
+      "steps": [
+        {
+          "call": "glassAvailable",
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "blurAvailable answers",
+      "platforms": ["android", "web"],
+      "steps": [
+        {
+          "call": "blurAvailable",
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "blurAvailable is true on Apple's systems",
+      "platforms": ["ios", "tvos"],
+      "steps": [
+        {
+          "call": "blurAvailable",
+          "returns": true
+        }
+      ]
+    }
+  ]
+}

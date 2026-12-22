@@ -33,7 +33,7 @@ generated: platforms
 | [Network](/modules/network)                            | `@crosstive/network`               | Swift, Kotlin, and TypeScript | Whether the device is online, and how                                 |
 | [Brightness](/modules/brightness)                      | `@crosstive/brightness`            | Swift and Kotlin              | The screen's brightness on iOS and Android                            |
 | [ScreenOrientation](/modules/screen-orientation)       | `@crosstive/screen-orientation`    | Swift, Kotlin, and TypeScript | Which way the screen is turned, and locking it                        |
-| [ScreenCapture](/modules/screen-capture)               | `@crosstive/screen-capture`        | Swift and Kotlin              | Hiding the screen from captures, and hearing of screenshots           |
+| [ScreenCapture](/modules/screen-capture)               | `@crosstive/screen-capture`        | Swift and Kotlin              | Hiding the screen from captures, and turning a view into a picture    |
 | [Images](/modules/image)                               | `@crosstive/image`                 | Swift, Kotlin, and TypeScript | A cached picture view with placeholders and animated formats          |
 | [VideoPlayer](/modules/video)                          | `@crosstive/video`                 | Swift, Kotlin, and TypeScript | A video player view for files and streams                             |
 | [DatePicker](/modules/date-picker)                     | `@crosstive/date-picker`           | Swift, Kotlin, and TypeScript | The system's date and time pickers                                    |
@@ -56,6 +56,7 @@ generated: platforms
 | [Print](/modules/print)                                | `@crosstive/print`                 | Swift, Kotlin, and TypeScript | Printing, and PDF files from HTML                                     |
 | [Transfer](/modules/transfer)                          | `@crosstive/transfer`              | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel               |
 | [OnDeviceAi](/modules/on-device-ai)                    | `@crosstive/on-device-ai`          | Swift, Kotlin, and TypeScript | Text from the language model built into the device                    |
+| [VisualEffects](/modules/visual-effects)               | `@crosstive/visual-effects`        | Swift, Kotlin, and TypeScript | Blur and Liquid Glass behind a part of the screen                     |
 
 [Where each one works](#platforms) is the last table on this page.
 

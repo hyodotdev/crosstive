@@ -2,14 +2,20 @@ package io.github.hyodotdev.crosstive.screencapture
 
 import android.app.Activity
 import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import io.github.hyodotdev.crosstive.Crosstive
+import java.io.File
+import java.io.IOException
 import java.util.Collections
+import java.util.UUID
 import java.util.WeakHashMap
 import java.util.function.Consumer
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -89,6 +95,29 @@ class ScreenCaptureModule : ScreenCaptureSpec {
             val state = windows.addScreenRecordingCallback(application.mainExecutor, callback)
             windows.removeScreenRecordingCallback(callback)
             state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
+        }
+    }
+
+    override suspend fun capture(options: CaptureOptions): CapturedImage {
+        val picture = withContext(Dispatchers.Main) { ViewPicture.draw(options.view) }
+        return withContext(Dispatchers.IO) {
+            val directory = File(application.cacheDir, "crosstive-screen-capture")
+            val jpeg = options.format == CaptureFormat.JPEG
+            val file = File(directory, "${UUID.randomUUID()}.${if (jpeg) "jpg" else "png"}")
+            try {
+                directory.mkdirs()
+                file.outputStream().use { output ->
+                    if (jpeg) {
+                        val percent = ((options.quality ?: 0.9f).coerceIn(0f, 1f) * 100).roundToInt()
+                        ViewPicture.onWhite(picture).compress(Bitmap.CompressFormat.JPEG, percent, output)
+                    } else {
+                        picture.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    }
+                }
+            } catch (error: IOException) {
+                throw ScreenCaptureError.Failed(error.toString())
+            }
+            CapturedImage(Uri.fromFile(file).toString(), picture.width.toUInt(), picture.height.toUInt())
         }
     }
 

@@ -123,7 +123,7 @@ framework and when Expo fits better.
 | [`@crosstive/network`](https://crosstive.hyo.dev/modules/network)                             | Whether the device is online, and how                                 |
 | [`@crosstive/brightness`](https://crosstive.hyo.dev/modules/brightness)                       | The screen's brightness on iOS and Android                            |
 | [`@crosstive/screen-orientation`](https://crosstive.hyo.dev/modules/screen-orientation)       | Which way the screen is turned, and locking it                        |
-| [`@crosstive/screen-capture`](https://crosstive.hyo.dev/modules/screen-capture)               | Hiding the screen from captures, and hearing of screenshots           |
+| [`@crosstive/screen-capture`](https://crosstive.hyo.dev/modules/screen-capture)               | Hiding the screen from captures, and turning a view into a picture    |
 | [`@crosstive/sensors`](https://crosstive.hyo.dev/modules/sensors)                             | Motion, rotation, air pressure, and steps                             |
 | [`@crosstive/contacts`](https://crosstive.hyo.dev/modules/contacts)                           | Choosing, reading, and changing the device's contacts                 |
 | [`@crosstive/calendar`](https://crosstive.hyo.dev/modules/calendar)                           | Reading and changing the device's calendars                           |
@@ -134,6 +134,7 @@ framework and when Expo fits better.
 | [`@crosstive/video`](https://crosstive.hyo.dev/modules/video)                     | A video player view for files and streams                    |
 | [`@crosstive/date-picker`](https://crosstive.hyo.dev/modules/date-picker)         | The system's date and time pickers                           |
 | [`@crosstive/barcode-scanner`](https://crosstive.hyo.dev/modules/barcode-scanner) | QR codes and barcodes from the camera or a picture           |
+| [`@crosstive/visual-effects`](https://crosstive.hyo.dev/modules/visual-effects)   | Blur and Liquid Glass behind a part of the screen            |
 
 | Sharing and files                                                                 |                                                         |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------- |

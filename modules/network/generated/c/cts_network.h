@@ -33,6 +33,9 @@ void cts_network_ip_address(void *cts_context, void (*cts_done)(void *context, i
 // Defined on android only.
 void cts_network_airplane_mode_android(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
+// Defined on android, ios only.
+void cts_network_cellular(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
 int32_t cts_network_changed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_network_changed_unsubscribe(void *cts_context);
 

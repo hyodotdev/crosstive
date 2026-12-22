@@ -401,6 +401,14 @@
         "react-native": ">=0.88.0",
       },
     },
+    "modules/visual-effects": {
+      "name": "@crosstive/visual-effects",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
     "modules/web-browser": {
       "name": "@crosstive/web-browser",
       "version": "0.0.3",
@@ -737,6 +745,8 @@
     "@crosstive/video-compressor": ["@crosstive/video-compressor@workspace:modules/video-compressor"],
 
     "@crosstive/video-thumbnails": ["@crosstive/video-thumbnails@workspace:modules/video-thumbnails"],
+
+    "@crosstive/visual-effects": ["@crosstive/visual-effects@workspace:modules/visual-effects"],
 
     "@crosstive/web-browser": ["@crosstive/web-browser@workspace:modules/web-browser"],
 

@@ -43,6 +43,17 @@ public func cts_network_ip_address(_ context: UnsafeMutableRawPointer?, _ done: 
     }
 }
 
+#if os(iOS)
+@_cdecl("cts_network_cellular")
+public func cts_network_cellular(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        completion.resolve(await module.cellular())
+    }
+}
+#endif
+
 private let changedSources = EventSources()
 
 @_cdecl("cts_network_changed_subscribe")

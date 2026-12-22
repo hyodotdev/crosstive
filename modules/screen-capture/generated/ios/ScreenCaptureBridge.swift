@@ -65,6 +65,20 @@ public func cts_screen_capture_recording(_ context: UnsafeMutableRawPointer?, _ 
     }
 }
 
+@_cdecl("cts_screen_capture_capture")
+public func cts_screen_capture_capture(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    guard let v0: CaptureOptions = completion.decode(a0, a0Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(ScreenCaptureError) {
+            completion.resolve(try await module.capture(options: v0))
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+
 private let screenshotTakenSources = EventSources()
 
 @_cdecl("cts_screen_capture_screenshot_taken_subscribe")

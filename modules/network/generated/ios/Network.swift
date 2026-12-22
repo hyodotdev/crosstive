@@ -49,6 +49,83 @@ extension NetworkState: Wire {
     }
 }
 
+/// A mobile network.
+public struct CellularNetwork: Equatable, Sendable {
+    /// The generation of its radio. Android says 4G for a 5G connection
+    /// that runs over a 4G network, and tells it from Android 13. `None`
+    /// where unknown.
+    public var generation: CellularGeneration?
+    /// The carrier's name, such as `SKTelecom`. `None` on iOS, which no
+    /// longer tells it.
+    public var carrier: String?
+    /// The country of the network, not of the SIM, as a two-letter ISO 3166
+    /// code such as `KR`. `None` on iOS.
+    public var country: String?
+    /// The mobile country code and network code together, such as `45005`.
+    /// `None` on iOS.
+    public var operatorCode: String?
+
+    public init(generation: CellularGeneration?, carrier: String?, country: String?, operatorCode: String?) {
+        self.generation = generation
+        self.carrier = carrier
+        self.country = country
+        self.operatorCode = operatorCode
+    }
+}
+
+extension CellularNetwork: Wire {
+    public init(from reader: inout WireReader) throws {
+        generation = try Optional<CellularGeneration>(from: &reader)
+        carrier = try Optional<String>(from: &reader)
+        country = try Optional<String>(from: &reader)
+        operatorCode = try Optional<String>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        generation.write(to: &writer)
+        carrier.write(to: &writer)
+        country.write(to: &writer)
+        operatorCode.write(to: &writer)
+    }
+}
+
+/// A generation of mobile networks.
+public enum CellularGeneration: Equatable, Sendable {
+    /// 2G, such as EDGE.
+    case second
+    /// 3G, such as HSPA.
+    case third
+    /// 4G: LTE.
+    case fourth
+    /// 5G: NR.
+    case fifth
+}
+
+extension CellularGeneration: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .second
+        case 1: self = .third
+        case 2: self = .fourth
+        case 3: self = .fifth
+        default: throw WireError("unknown `CellularGeneration` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .second:
+            UInt32(0).write(to: &writer)
+        case .third:
+            UInt32(1).write(to: &writer)
+        case .fourth:
+            UInt32(2).write(to: &writer)
+        case .fifth:
+            UInt32(3).write(to: &writer)
+        }
+    }
+}
+
 /// A kind of network.
 public enum NetworkKind: Equatable, Sendable {
     /// No network.
@@ -113,6 +190,13 @@ public protocol NetworkSpec: AnyObject {
     /// when it has one, else IPv6. `None` without a network. It is the
     /// address inside the local network, not the one a server sees.
     func ipAddress() async -> String?
+
+#if os(iOS)
+    /// The mobile network the device is registered in, whether or not the
+    /// app's traffic uses it. `None` without one: no SIM, no signal, or
+    /// airplane mode. With two SIMs, it is the one that carries data.
+    func cellular() async -> CellularNetwork?
+#endif
 
     /// The connection changed. It reports changes only: call `state` for the
     /// connection now.

@@ -96,6 +96,10 @@ class SensorsModule : SensorsSpec {
         attitude(w, x, y, z, it.epochMilliseconds())
     }
 
+    override fun lightChangedAndroid(): Flow<Light> = readings(Sensor.LIGHT) {
+        Light(lux = it.values[0].toDouble(), at = it.epochMilliseconds())
+    }
+
     override fun pressureChanged(): Flow<Pressure> = flow {
         var start: Float? = null
         val pressures = readings(Sensor.BAROMETER) {
@@ -190,6 +194,8 @@ class SensorsModule : SensorsSpec {
         Sensor.BAROMETER -> listOf(SystemSensor.TYPE_PRESSURE)
 
         Sensor.STEP_COUNTER -> listOf(SystemSensor.TYPE_STEP_COUNTER)
+
+        Sensor.LIGHT -> listOf(SystemSensor.TYPE_LIGHT)
     }
 
     /** What [read] makes of the sensor's events, at the interval the app set, also when it changes. */

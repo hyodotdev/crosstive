@@ -1,6 +1,8 @@
 # @crosstive/sensors
 
-The accelerometer, gyroscope, compass, attitude, barometer, and step counter, with the same axes, signs, and units everywhere, implemented in Swift and Kotlin, and in TypeScript on the web.
+The accelerometer, gyroscope, compass, attitude, barometer, step
+counter, and Android's light sensor, with the same axes, signs, and units
+everywhere, implemented in Swift and Kotlin, and in TypeScript on the web.
 
 **Works on:** iOS, Android, Web (part of it).
 

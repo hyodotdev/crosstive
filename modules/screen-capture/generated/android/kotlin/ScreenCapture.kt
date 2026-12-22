@@ -7,6 +7,29 @@ import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
 import kotlinx.coroutines.flow.Flow
 
+/** What `capture` draws, and how it writes the file. */
+data class CaptureOptions(
+    /**
+     * The `nativeID` of the view to draw. A part of it that is scrolled out
+     * of the screen is drawn too. Without it, the app's whole window.
+     */
+    val view: String?,
+    /** The format of the file. `Png` unless set. */
+    val format: CaptureFormat?,
+    /** Quality of a JPEG from `0.0` to `1.0`. `0.9` unless set. */
+    val quality: Float?,
+)
+
+/** A picture of a view. */
+data class CapturedImage(
+    /** `file://` URI of the file. */
+    val uri: String,
+    /** Width in pixels. */
+    val width: UInt,
+    /** Height in pixels. */
+    val height: UInt,
+)
+
 /** A screenshot the user took. */
 data class Screenshot(
     /** When, in milliseconds since 1970. */
@@ -19,9 +42,34 @@ data class RecordingChange(
     val recording: Boolean,
 )
 
+/** A format of a picture file. */
+enum class CaptureFormat {
+    /** Without loss, and transparent where the view is. */
+    PNG,
+    /**
+     * A smaller file for a view with photos. Transparent parts become
+     * white.
+     */
+    JPEG,
+}
+
+/** Why `capture` failed. */
+sealed class ScreenCaptureError : Exception() {
+    /**
+     * No view on the screen has this `nativeID`, or the app shows no
+     * window.
+     */
+    class NotFound : ScreenCaptureError()
+    /** The view could not be drawn, or the file not written. */
+    class Failed(
+        /** What went wrong. */
+        override val message: String,
+    ) : ScreenCaptureError()
+}
+
 /**
- * Keeps the screen out of screenshots and recordings, and tells the app
- * when the user takes one. Implemented in Swift and Kotlin.
+ * Keeps the screen out of screenshots and recordings, tells the app when
+ * the user takes one, and draws a view of the app into a picture. Implemented in Swift and Kotlin.
  *
  * Implement this interface in a class named `ScreenCaptureModule` with a constructor
  * that takes no arguments. It runs the first time JavaScript uses the module,
@@ -51,6 +99,15 @@ interface ScreenCaptureSpec {
     suspend fun recording(): Boolean
 
     /**
+     * Draws one view of the app, or all of it, into a picture file in the
+     * cache directory. `prevent` does not stop it. What the system draws
+     * outside of the app's own drawing stays blank: a video, a map, a web
+     * page, or a camera.
+     */
+    @Throws(ScreenCaptureError::class)
+    suspend fun capture(options: CaptureOptions): CapturedImage
+
+    /**
      * The user took a screenshot. Android sends it from Android 14 on.
      *
      * Collected while at least one listener is subscribed, and cancelled when
@@ -75,6 +132,30 @@ interface ScreenCaptureSpec {
     fun javaScriptStopped() = Unit
 }
 
+internal fun WireWriter.captureOptions(value: CaptureOptions) {
+    option(value.view) { string(it) }
+    option(value.format) { captureFormat(it) }
+    option(value.quality) { f32(it) }
+}
+
+internal fun WireReader.captureOptions(): CaptureOptions = CaptureOptions(
+    view = option { string() },
+    format = option { captureFormat() },
+    quality = option { f32() },
+)
+
+internal fun WireWriter.capturedImage(value: CapturedImage) {
+    string(value.uri)
+    u32(value.width)
+    u32(value.height)
+}
+
+internal fun WireReader.capturedImage(): CapturedImage = CapturedImage(
+    uri = string(),
+    width = u32(),
+    height = u32(),
+)
+
 internal fun WireWriter.screenshot(value: Screenshot) {
     f64(value.takenAt)
 }
@@ -90,3 +171,28 @@ internal fun WireWriter.recordingChange(value: RecordingChange) {
 internal fun WireReader.recordingChange(): RecordingChange = RecordingChange(
     recording = bool(),
 )
+
+internal fun WireWriter.captureFormat(value: CaptureFormat) = i32(value.ordinal)
+
+internal fun WireReader.captureFormat(): CaptureFormat =
+    CaptureFormat.entries.getOrNull(i32()) ?: throw WireException("unknown `CaptureFormat` variant")
+
+internal fun WireWriter.screenCaptureError(value: ScreenCaptureError) {
+    when (value) {
+        is ScreenCaptureError.NotFound -> {
+            i32(0)
+        }
+        is ScreenCaptureError.Failed -> {
+            i32(1)
+            string(value.message)
+        }
+    }
+}
+
+internal fun WireReader.screenCaptureError(): ScreenCaptureError = when (i32()) {
+    0 -> ScreenCaptureError.NotFound()
+    1 -> ScreenCaptureError.Failed(
+        message = string(),
+    )
+    else -> throw WireException("unknown `ScreenCaptureError` variant")
+}

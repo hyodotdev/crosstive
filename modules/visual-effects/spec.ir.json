@@ -1,0 +1,158 @@
+{
+  "irVersion": 1,
+  "name": "VisualEffects",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Blurs what lies behind a part of the screen, and draws it as glass.\nImplemented in Swift and Kotlin, and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "glass_available",
+      "kind": "sync",
+      "docs": "Whether `GlassView` draws the system's Liquid Glass here: iOS and\nApple TV from version 26. Elsewhere it draws a blur.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "blur_available",
+      "kind": "sync",
+      "docs": "Whether the views blur what lies behind them here. `false` on\nAndroid 11 and older and in a browser without `backdrop-filter`,\nwhere they draw a denser color instead.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "BlurView",
+      "docs": "Blurs what lies behind it. It has no children: lay it under the content\nthat goes on top.",
+      "props": "BlurViewProps",
+      "members": []
+    },
+    {
+      "name": "GlassView",
+      "docs": "Draws what lies behind it as the system's Liquid Glass, and as a blur\nwhere the system has none. It has no children: lay it under the content\nthat goes on top.",
+      "props": "GlassViewProps",
+      "members": []
+    }
+  ],
+  "records": [
+    {
+      "name": "BlurViewProps",
+      "docs": "How a `BlurView` looks.",
+      "fields": [
+        {
+          "name": "intensity",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f32"
+            }
+          },
+          "docs": "How strong the blur is, from `0.0` for none to `1.0`. `0.5` unless\nset."
+        },
+        {
+          "name": "tint",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "EffectTint"
+            }
+          },
+          "docs": "The shade laid over the blur, which keeps text on it readable.\n`System` unless set."
+        }
+      ]
+    },
+    {
+      "name": "GlassViewProps",
+      "docs": "How a `GlassView` looks.",
+      "fields": [
+        {
+          "name": "variant",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "GlassVariant"
+            }
+          },
+          "docs": "`Regular` unless set."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A color for the glass, as `#RRGGBB` or `#RRGGBBAA`, for the one\nbutton that matters most."
+        },
+        {
+          "name": "interactive",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the glass answers a touch by growing and shining, as a\nbutton does. `false` unless set. Only Liquid Glass does."
+        },
+        {
+          "name": "tint",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "EffectTint"
+            }
+          },
+          "docs": "Light or dark glass. `System` unless set."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "EffectTint",
+      "docs": "A light or dark shade.",
+      "variants": [
+        {
+          "name": "System",
+          "docs": "As the app's appearance."
+        },
+        {
+          "name": "Light",
+          "docs": "Light, for dark text."
+        },
+        {
+          "name": "Dark",
+          "docs": "Dark, for light text."
+        }
+      ]
+    },
+    {
+      "name": "GlassVariant",
+      "docs": "A kind of glass.",
+      "variants": [
+        {
+          "name": "Regular",
+          "docs": "Adapts to what lies behind it, so text on it stays readable."
+        },
+        {
+          "name": "Clear",
+          "docs": "More transparent, for controls over photos and video."
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

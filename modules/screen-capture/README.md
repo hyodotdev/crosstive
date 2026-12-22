@@ -1,8 +1,9 @@
 # @crosstive/screen-capture
 
 Keeps sensitive screens, such as one with a card number, out of screenshots,
-recordings, and the app switcher, and reports when the user takes a
-screenshot or records the screen. Implemented in Swift and Kotlin.
+recordings, and the app switcher, reports when the user takes a screenshot or
+records the screen, and draws a view of the app into a picture. Implemented in
+Swift and Kotlin.
 
 **Works on:** iOS, Android.
 
@@ -11,6 +12,8 @@ import { ScreenCapture } from "@crosstive/screen-capture";
 
 await ScreenCapture.prevent("card"); // out of captures until allowed
 await ScreenCapture.allow("card");
+
+const { uri } = await ScreenCapture.capture({ view: "receipt" }); // by its nativeID
 
 const subscription = ScreenCapture.onScreenshotTaken(({ takenAt }) => {
   // the user took a screenshot

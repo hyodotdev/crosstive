@@ -58,11 +58,11 @@ Versions: crosstive 0.0.3.
 - [Haptics](https://crosstive.hyo.dev/modules/haptics): Short taps and vibration patterns, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Clipboard](https://crosstive.hyo.dev/modules/clipboard): Copy and paste text, HTML, and pictures through the system clipboard, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [KeepAwake](https://crosstive.hyo.dev/modules/keep-awake): Keeps the screen from dimming and locking while the app needs it, implemented in Swift and Kotlin, and in TypeScript on the web with the Screen Wake Lock API.
-- [Network](https://crosstive.hyo.dev/modules/network): Whether the device has a network, which kind, whether it costs money or saves data, when that changes, and the device's IP address. Implemented in Swift and Kotlin, and in TypeScript on the web.
+- [Network](https://crosstive.hyo.dev/modules/network): Whether the device has a network, which kind, whether it costs money or saves data, when that changes, the mobile network's generation and carrier, and the device's IP address. Implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Brightness](https://crosstive.hyo.dev/modules/brightness): Reads and sets the screen's brightness while the app is in front, implemented in Swift and Kotlin, with no permission.
 - [ScreenOrientation](https://crosstive.hyo.dev/modules/screen-orientation): Reads which way the screen is turned, locks it to portrait or landscape, and reports each turn, implemented in Swift, Kotlin, and on the web with the Screen Orientation API.
-- [ScreenCapture](https://crosstive.hyo.dev/modules/screen-capture): Keeps sensitive screens out of screenshots, recordings, and the app switcher, and reports screenshots and recordings, implemented in Swift and Kotlin.
-- [Sensors](https://crosstive.hyo.dev/modules/sensors): The accelerometer, gyroscope, compass, attitude, barometer, and step counter, with the same axes, signs, and units everywhere. Implemented in Swift and Kotlin, and in TypeScript on the web.
+- [ScreenCapture](https://crosstive.hyo.dev/modules/screen-capture): Keeps sensitive screens out of screenshots, recordings, and the app switcher, reports screenshots and recordings, and draws a view of the app into a picture, implemented in Swift and Kotlin.
+- [Sensors](https://crosstive.hyo.dev/modules/sensors): The accelerometer, gyroscope, compass, attitude, barometer, step counter, and Android's light sensor, with the same axes, signs, and units everywhere. Implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Contacts](https://crosstive.hyo.dev/modules/contacts): Pick a contact without a permission, and read, add, and change the device's contacts, in Swift and Kotlin.
 - [Calendar](https://crosstive.hyo.dev/modules/calendar): Add an event in the system's form, and read, add, and change the events in the device's calendars, in Swift and Kotlin.
 
@@ -98,6 +98,7 @@ Versions: crosstive 0.0.3.
 - [Video](https://crosstive.hyo.dev/modules/video): A video player view, implemented in Swift with AVPlayer, in Kotlin with Media3 ExoPlayer, and with a video element on the web.
 - [DatePicker](https://crosstive.hyo.dev/modules/date-picker): The system's date and time pickers, as a modal picker and as a view in the screen, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [BarcodeScanner](https://crosstive.hyo.dev/modules/barcode-scanner): Reads QR codes and barcodes on the device, from the camera in a view and from a picture. Implemented in Swift and Kotlin, and in TypeScript on the web, in browsers that can detect barcodes.
+- [VisualEffects](https://crosstive.hyo.dev/modules/visual-effects): Blurs what lies behind a part of the screen, and draws it as Liquid Glass on iOS 26 and Apple TV, implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ## Sharing and files
 

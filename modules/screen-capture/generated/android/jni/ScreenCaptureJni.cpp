@@ -19,6 +19,7 @@ struct Bridge {
   jmethodID allow_;
   jmethodID preventedTags_;
   jmethodID recording_;
+  jmethodID capture_;
   jmethodID screenshotTakenSubscribe;
   jmethodID screenshotTakenUnsubscribe;
   jmethodID recordingChangedSubscribe;
@@ -38,6 +39,7 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "allow", "([BJJ)V"),
         env->GetStaticMethodID(cls, "preventedTags", "(JJ)V"),
         env->GetStaticMethodID(cls, "recording", "(JJ)V"),
+        env->GetStaticMethodID(cls, "capture", "([BJJ)V"),
         env->GetStaticMethodID(cls, "screenshotTakenSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "screenshotTakenUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "recordingChangedSubscribe", "(JJ)V"),
@@ -109,6 +111,20 @@ void cts_screen_capture_recording(void *cts_context, void (*cts_done)(void *, in
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   env->CallStaticVoidMethod(b.cls, b.recording_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_screen_capture_capture(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  env->CallStaticVoidMethod(b.cls, b.capture_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

@@ -62,6 +62,29 @@
       ]
     },
     {
+      "name": "cellular",
+      "kind": "async",
+      "docs": "The mobile network the device is registered in, whether or not the\napp's traffic uses it. `None` without one: no SIM, no signal, or\nairplane mode. With two SIMs, it is the one that carries data.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "CellularNetwork"
+        }
+      },
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.READ_BASIC_PHONE_STATE"
+        }
+      ]
+    },
+    {
       "name": "changed",
       "kind": "event",
       "docs": "The connection changed. It reports changes only: call `state` for the\nconnection now.",
@@ -129,9 +152,78 @@
           "docs": "Whether the user turned on a mode that saves data: Low Data Mode on\niOS, Data Saver on Android and in a browser. `None` where unknown."
         }
       ]
+    },
+    {
+      "name": "CellularNetwork",
+      "docs": "A mobile network.",
+      "fields": [
+        {
+          "name": "generation",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "CellularGeneration"
+            }
+          },
+          "docs": "The generation of its radio. Android says 4G for a 5G connection\nthat runs over a 4G network, and tells it from Android 13. `None`\nwhere unknown."
+        },
+        {
+          "name": "carrier",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The carrier's name, such as `SKTelecom`. `None` on iOS, which no\nlonger tells it."
+        },
+        {
+          "name": "country",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The country of the network, not of the SIM, as a two-letter ISO 3166\ncode such as `KR`. `None` on iOS."
+        },
+        {
+          "name": "operator_code",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The mobile country code and network code together, such as `45005`.\n`None` on iOS."
+        }
+      ]
     }
   ],
   "enums": [
+    {
+      "name": "CellularGeneration",
+      "docs": "A generation of mobile networks.",
+      "variants": [
+        {
+          "name": "Second",
+          "docs": "2G, such as EDGE."
+        },
+        {
+          "name": "Third",
+          "docs": "3G, such as HSPA."
+        },
+        {
+          "name": "Fourth",
+          "docs": "4G: LTE."
+        },
+        {
+          "name": "Fifth",
+          "docs": "5G: NR."
+        }
+      ]
+    },
     {
       "name": "NetworkKind",
       "docs": "A kind of network.",

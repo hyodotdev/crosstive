@@ -25,6 +25,13 @@ This file holds what is specific to ScreenCapture.
   `capturedDidChangeNotification` before (deprecated for the trait).
   Screenshots: `UIApplication.UserDidTakeScreenshotMessage` on 26+, the
   notification before.
+- **`capture`** finds a view by `nativeID`: React Native's `nativeId` property
+  on iOS, `ReactFindViewUtil` on Android, the view on top first. iOS uses
+  `drawHierarchy`, which has effects such as blur, and `CALayer.render` for a
+  view larger than the screen, which `drawHierarchy` cuts off. Android records
+  the view into a `RenderNode` and lets `HardwareRenderer` draw it (API 29 on,
+  up to 4096 pixels a side), since a software canvas has no shadows and fails on
+  hardware bitmaps; larger views and older versions use the software canvas.
 - **One owner of the state per platform**, the main actor or main thread.
   `javaScriptStopped()` allows every tag.
 - **Verify:** the conformance suite checks the tags and that `recording`

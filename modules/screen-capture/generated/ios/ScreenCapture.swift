@@ -3,6 +3,67 @@
 import CrosstiveRuntime
 import Foundation
 
+/// What `capture` draws, and how it writes the file.
+public struct CaptureOptions: Equatable, Sendable {
+    /// The `nativeID` of the view to draw. A part of it that is scrolled out
+    /// of the screen is drawn too. Without it, the app's whole window.
+    public var view: String?
+    /// The format of the file. `Png` unless set.
+    public var format: CaptureFormat?
+    /// Quality of a JPEG from `0.0` to `1.0`. `0.9` unless set.
+    public var quality: Float?
+
+    public init(view: String?, format: CaptureFormat?, quality: Float?) {
+        self.view = view
+        self.format = format
+        self.quality = quality
+    }
+}
+
+extension CaptureOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        view = try Optional<String>(from: &reader)
+        format = try Optional<CaptureFormat>(from: &reader)
+        quality = try Optional<Float>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        view.write(to: &writer)
+        format.write(to: &writer)
+        quality.write(to: &writer)
+    }
+}
+
+/// A picture of a view.
+public struct CapturedImage: Equatable, Sendable {
+    /// `file://` URI of the file.
+    public var uri: String
+    /// Width in pixels.
+    public var width: UInt32
+    /// Height in pixels.
+    public var height: UInt32
+
+    public init(uri: String, width: UInt32, height: UInt32) {
+        self.uri = uri
+        self.width = width
+        self.height = height
+    }
+}
+
+extension CapturedImage: Wire {
+    public init(from reader: inout WireReader) throws {
+        uri = try String(from: &reader)
+        width = try UInt32(from: &reader)
+        height = try UInt32(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        uri.write(to: &writer)
+        width.write(to: &writer)
+        height.write(to: &writer)
+    }
+}
+
 /// A screenshot the user took.
 public struct Screenshot: Equatable, Sendable {
     /// When, in milliseconds since 1970.
@@ -43,8 +104,70 @@ extension RecordingChange: Wire {
     }
 }
 
-/// Keeps the screen out of screenshots and recordings, and tells the app
-/// when the user takes one. Implemented in Swift and Kotlin.
+/// A format of a picture file.
+public enum CaptureFormat: Equatable, Sendable {
+    /// Without loss, and transparent where the view is.
+    case png
+    /// A smaller file for a view with photos. Transparent parts become
+    /// white.
+    case jpeg
+}
+
+extension CaptureFormat: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .png
+        case 1: self = .jpeg
+        default: throw WireError("unknown `CaptureFormat` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .png:
+            UInt32(0).write(to: &writer)
+        case .jpeg:
+            UInt32(1).write(to: &writer)
+        }
+    }
+}
+
+/// Why `capture` failed.
+public enum ScreenCaptureError: Error, Equatable, Sendable {
+    /// No view on the screen has this `nativeID`, or the app shows no
+    /// window.
+    case notFound
+    /// The view could not be drawn, or the file not written.
+    ///
+    /// - `message`: What went wrong.
+    case failed(message: String)
+}
+
+extension ScreenCaptureError: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .notFound
+        case 1:
+            self = .failed(
+                message: try String(from: &reader)
+            )
+        default: throw WireError("unknown `ScreenCaptureError` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .notFound:
+            UInt32(0).write(to: &writer)
+        case let .failed(message):
+            UInt32(1).write(to: &writer)
+            message.write(to: &writer)
+        }
+    }
+}
+
+/// Keeps the screen out of screenshots and recordings, tells the app when
+/// the user takes one, and draws a view of the app into a picture. Implemented in Swift and Kotlin.
 ///
 /// Implement this protocol in a class named `ScreenCaptureModule`.
 public protocol ScreenCaptureSpec: AnyObject {
@@ -70,6 +193,12 @@ public protocol ScreenCaptureSpec: AnyObject {
     /// Whether the screen is being recorded or mirrored now. Android
     /// answers from Android 15 on and `false` before.
     func recording() async -> Bool
+
+    /// Draws one view of the app, or all of it, into a picture file in the
+    /// cache directory. `prevent` does not stop it. What the system draws
+    /// outside of the app's own drawing stays blank: a video, a map, a web
+    /// page, or a camera.
+    func capture(options: CaptureOptions) async throws(ScreenCaptureError) -> CapturedImage
 
     /// The user took a screenshot. Android sends it from Android 14 on.
     ///

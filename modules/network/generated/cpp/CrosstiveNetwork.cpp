@@ -16,6 +16,12 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_network_free;
 };
 
+struct CellularGenerationNames {
+  static constexpr const char *names[] = {"second", "third", "fourth", "fifth"};
+  static constexpr const char *expected = "'second', 'third', 'fourth', or 'fifth'";
+};
+using CellularGenerationCodec = crosstive::PlainEnum<CellularGenerationNames>;
+
 struct NetworkKindNames {
   static constexpr const char *names[] = {"none", "wifi", "cellular", "ethernet", "vpn", "other"};
   static constexpr const char *expected = "'none', 'wifi', 'cellular', 'ethernet', 'vpn', or 'other'";
@@ -23,6 +29,11 @@ struct NetworkKindNames {
 using NetworkKindCodec = crosstive::PlainEnum<NetworkKindNames>;
 
 struct NetworkStateCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct CellularNetworkCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
@@ -43,6 +54,23 @@ jsi::Value NetworkStateCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "kind", NetworkKindCodec::read(rt, r));
   object.setProperty(rt, "expensive", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "constrained", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  return object;
+}
+
+void CellularNetworkCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<CellularGenerationCodec>::write(rt, object.getProperty(rt, "generation"), w, "generation");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "carrier"), w, "carrier");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "country"), w, "country");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "operatorCode"), w, "operatorCode");
+}
+
+jsi::Value CellularNetworkCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "generation", crosstive::Opt<CellularGenerationCodec>::read(rt, r));
+  object.setProperty(rt, "carrier", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "country", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "operatorCode", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
 }
 
@@ -88,6 +116,18 @@ jsi::Value airplaneModeAndroid_(jsi::Runtime &rt, react::TurboModule &turboModul
 #endif
 }
 
+jsi::Value cellular_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
+  crosstive::requireArgs(rt, count, 0, "Network.cellular");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_network_cellular(context, &crosstive::complete<Abi, crosstive::Opt<CellularNetworkCodec>, crosstive::NoError>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "cellular");
+#endif
+}
+
 jsi::Value onChanged_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
   crosstive::requireArgs(rt, count, 1, "Network.onChanged");
   auto &module = static_cast<CrosstiveNetwork &>(turboModule);
@@ -102,5 +142,6 @@ CrosstiveNetwork::CrosstiveNetwork(std::shared_ptr<facebook::react::CallInvoker>
   methodMap_["state"] = MethodMetadata{0, crosstive::generated::network::state_};
   methodMap_["ipAddress"] = MethodMetadata{0, crosstive::generated::network::ipAddress_};
   methodMap_["airplaneModeAndroid"] = MethodMetadata{0, crosstive::generated::network::airplaneModeAndroid_};
+  methodMap_["cellular"] = MethodMetadata{0, crosstive::generated::network::cellular_};
   methodMap_["onChanged"] = MethodMetadata{1, crosstive::generated::network::onChanged_};
 }

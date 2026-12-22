@@ -147,8 +147,12 @@
               "$oneOf": [null, false]
             },
             "kind": "none",
-            "expensive": { "$type": "boolean" },
-            "constrained": { "$type": "boolean" }
+            "expensive": {
+              "$type": "boolean"
+            },
+            "constrained": {
+              "$type": "boolean"
+            }
           }
         }
       ]
@@ -277,6 +281,78 @@
       "steps": [
         {
           "call": "airplaneModeAndroid",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cellular on Android describes the mobile network, or is null without one",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "cellular",
+          "returns": {
+            "$oneOf": [
+              null,
+              {
+                "generation": {
+                  "$oneOf": [null, "second", "third", "fourth", "fifth"]
+                },
+                "carrier": {
+                  "$oneOf": [
+                    null,
+                    {
+                      "$type": "string"
+                    }
+                  ]
+                },
+                "country": {
+                  "$oneOf": [
+                    null,
+                    {
+                      "$type": "string"
+                    }
+                  ]
+                },
+                "operatorCode": {
+                  "$type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "cellular on iOS tells the generation only",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "cellular",
+          "returns": {
+            "$oneOf": [
+              null,
+              {
+                "generation": {
+                  "$oneOf": [null, "second", "third", "fourth", "fifth"]
+                },
+                "carrier": null,
+                "country": null,
+                "operatorCode": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "cellular is unavailable on Apple TV and the web",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "cellular",
           "throws": {
             "code": "unavailable"
           }

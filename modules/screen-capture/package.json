@@ -1,7 +1,7 @@
 {
   "name": "@crosstive/screen-capture",
   "version": "0.0.3",
-  "description": "Keeps sensitive screens out of screenshots, recordings, and the app switcher, and reports screenshots and recordings on iOS and Android.",
+  "description": "Keeps sensitive screens out of screenshots, recordings, and the app switcher, reports screenshots and recordings, and draws a view into a picture on iOS and Android.",
   "license": "MIT",
   "author": "hyodotdev",
   "homepage": "https://crosstive.hyo.dev/modules/screen-capture",

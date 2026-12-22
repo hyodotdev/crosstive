@@ -117,4 +117,13 @@ internal object SensorsBridge {
 
     @JvmStatic
     fun steppedUnsubscribe(context: Long) = steppedSources.unsubscribe(context)
+
+    private val lightChangedAndroidSources = EventSources()
+
+    @JvmStatic
+    fun lightChangedAndroidSubscribe(context: Long, emit: Long) =
+        lightChangedAndroidSources.subscribe(context, emit, module.lightChangedAndroid()) { light(it) }
+
+    @JvmStatic
+    fun lightChangedAndroidUnsubscribe(context: Long) = lightChangedAndroidSources.unsubscribe(context)
 }

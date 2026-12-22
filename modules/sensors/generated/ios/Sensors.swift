@@ -106,6 +106,32 @@ extension Pressure: Wire {
     }
 }
 
+/// The light on the screen at a moment.
+public struct Light: Equatable, Sendable {
+    /// In lux: about `1` under a full moon, `300` in an office, and more
+    /// than `10000` in daylight.
+    public var lux: Double
+    /// When it was read, in milliseconds since 1970.
+    public var at: Double
+
+    public init(lux: Double, at: Double) {
+        self.lux = lux
+        self.at = at
+    }
+}
+
+extension Light: Wire {
+    public init(from reader: inout WireReader) throws {
+        lux = try Double(from: &reader)
+        at = try Double(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        lux.write(to: &writer)
+        at.write(to: &writer)
+    }
+}
+
 /// Steps the user took.
 public struct Steps: Equatable, Sendable {
     /// How many, since the event got its first listener, or since the user
@@ -143,6 +169,8 @@ public enum Sensor: Equatable, Sendable {
     case barometer
     /// Behind `stepped`. No browser has it.
     case stepCounter
+    /// Behind `light_changed_android`. Android only.
+    case light
 }
 
 extension Sensor: Wire {
@@ -155,6 +183,7 @@ extension Sensor: Wire {
         case 4: self = .attitude
         case 5: self = .barometer
         case 6: self = .stepCounter
+        case 7: self = .light
         default: throw WireError("unknown `Sensor` variant")
         }
     }
@@ -175,6 +204,8 @@ extension Sensor: Wire {
             UInt32(5).write(to: &writer)
         case .stepCounter:
             UInt32(6).write(to: &writer)
+        case .light:
+            UInt32(7).write(to: &writer)
         }
     }
 }

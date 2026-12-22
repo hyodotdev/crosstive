@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import {
+  type CellularNetwork,
   Network,
   type NetworkKind,
   type NetworkState,
@@ -18,6 +19,13 @@ const NAMES: Record<NetworkKind, string> = {
   vpn: "VPN",
   other: "Online",
 };
+
+const GENERATIONS = { second: "2G", third: "3G", fourth: "4G", fifth: "5G" };
+
+/** "SKTelecom 5G", as far as the system tells. */
+const mobileName = ({ carrier, generation }: CellularNetwork) =>
+  [carrier, generation && GENERATIONS[generation]].filter(Boolean).join(" ") ||
+  "Connected";
 
 /** A system that does not know answers `null`. */
 const answer = (value: boolean | null) =>
@@ -39,6 +47,7 @@ export function Connection() {
   const colors = useColors();
   const [state, setState] = useState<NetworkState | null>(null);
   const [address, setAddress] = useState<string | null>(null);
+  const [mobile, setMobile] = useState<CellularNetwork | null>(null);
   const [changes, setChanges] = useState<Change[]>([]);
 
   useEffect(() => {
@@ -54,6 +63,9 @@ export function Connection() {
     // A browser does not tell the address.
     if (platform !== "web") {
       Network.ipAddress().then(setAddress);
+    }
+    if (platform === "ios" || platform === "android") {
+      Network.cellular().then(setMobile);
     }
   }, [state]);
 
@@ -75,6 +87,9 @@ export function Connection() {
           <Row label="Costs or is limited" value={answer(state.expensive)} />
           <Row label="Saving data" value={answer(state.constrained)} />
           {address !== null && <Row label="Address" value={address} />}
+          {mobile !== null && (
+            <Row label="Mobile network" value={mobileName(mobile)} />
+          )}
         </Card>
       )}
       {changes.length === 0 ? (

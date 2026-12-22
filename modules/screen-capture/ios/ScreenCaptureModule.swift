@@ -24,6 +24,34 @@ final class ScreenCaptureModule: ScreenCaptureSpec {
         await shield.recording()
     }
 
+    func capture(options: CaptureOptions) async throws(ScreenCaptureError) -> CapturedImage {
+        let picture = try await ViewPicture.draw(options.view)
+        guard let pixels = picture.cgImage else {
+            throw .failed(message: "There is not enough memory for the picture.")
+        }
+        let jpeg = options.format == .jpeg
+        do {
+            let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("crosstive-screen-capture")
+            try FileManager.default.createDirectory(
+                at: directory, withIntermediateDirectories: true)
+            let file = directory.appendingPathComponent(
+                "\(UUID().uuidString).\(jpeg ? "jpg" : "png")")
+            let quality = CGFloat(min(max(options.quality ?? 0.9, 0), 1))
+            let data =
+                jpeg
+                ? ViewPicture.onWhite(picture).jpegData(compressionQuality: quality)
+                : picture.pngData()
+            guard let data else { throw CocoaError(.fileWriteUnknown) }
+            try data.write(to: file)
+            return CapturedImage(
+                uri: file.absoluteString, width: UInt32(pixels.width),
+                height: UInt32(pixels.height))
+        } catch {
+            throw .failed(message: error.localizedDescription)
+        }
+    }
+
     func screenshotTaken() -> AsyncStream<Screenshot> {
         stream(of: shield.screenshots)
     }

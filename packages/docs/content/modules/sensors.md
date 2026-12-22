@@ -1,6 +1,6 @@
 ---
 title: Sensors
-description: The accelerometer, gyroscope, compass, attitude, barometer, and step counter, with the same axes, signs, and units everywhere. Implemented in Swift and Kotlin, and in TypeScript on the web.
+description: The accelerometer, gyroscope, compass, attitude, barometer, step counter, and Android's light sensor, with the same axes, signs, and units everywhere. Implemented in Swift and Kotlin, and in TypeScript on the web.
 generated: api sensors
 ---
 
@@ -53,6 +53,7 @@ subscription.remove();
 | `attitude`            | `onAttitudeChanged`           | How the device is held: `pitch`, `roll`, `yaw`, in radians                                 | Yes |
 | `barometer`           | `onPressureChanged`           | Air pressure in hectopascals, and the change of altitude in meters since the event started | No  |
 | `step-counter`        | `onStepped`                   | Steps since the event started                                                              | No  |
+| `light`               | `onLightChangedAndroid`       | Light on the screen, in lux. Android only                                                  | No  |
 
 A sensor runs while its event has a listener and stops with the last one, so
 remove the listener when the screen goes away. `at` in a reading is when it was
@@ -192,6 +193,34 @@ the sensor, applies at once to every listener of its event, and goes back to
 barometer reads about once a second on iOS. When JavaScript is busy, readings
 in between are dropped and the newest one arrives.
 
+## The light in the room
+
+Android tells how much light falls on the screen, so a reader can choose a dark
+page at night. iOS keeps its light sensor to itself: there, and everywhere, the
+user's own setting is in React Native's `useColorScheme`.
+
+```tsx
+import { Sensors } from "@crosstive/sensors";
+import { useEffect, useState } from "react";
+import { Platform } from "react-native";
+
+/** Whether the room is dark. Always `false` where the system does not tell. */
+export function useDarkRoom() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const subscription = Sensors.onLightChangedAndroid(({ lux }) =>
+      setDark(lux < 10),
+    );
+    return () => subscription.remove();
+  }, []);
+  return dark;
+}
+```
+
+About `1` lux is a full moon, `300` an office, and more than `10000` daylight.
+Many sensors report only when the light changes.
+
 ## Permission
 
 | Sensor                                                          | iOS app          | Android app                        | Safari on iPhone and iPad | Other browsers |
@@ -200,6 +229,7 @@ in between are dropped and the newest one arrives.
 | `magnetometer`                                                  | No question      | No question                        | -                         | -              |
 | `barometer`                                                     | Motion & Fitness | No question                        | -                         | -              |
 | `step-counter`                                                  | Motion & Fitness | Physical activity, from Android 10 | -                         | -              |
+| `light`                                                         | -                | No question                        | -                         | -              |
 
 `requestPermission(sensor)` returns the access, and asks when the user can still
 answer. The answer is a text, so compare it: `if ("denied")` is true too. A call
@@ -346,5 +376,7 @@ counter. Android keeps no history an app can read without Health Connect.
 - `onAttitudeChanged` replaces `DeviceMotion.rotation`, with `pitch` and `roll`
   in place of `beta` and `gamma`.
 - `onMagneticFieldChanged` is the calibrated field. The uncalibrated one is not
-  offered, and neither is the light sensor.
+  offered.
+- `onLightChangedAndroid` replaces `LightSensor`, with `lux` in place of
+  `illuminance`.
 - `stepsBetweenIOS` replaces `Pedometer.getStepCountAsync`.

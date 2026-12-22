@@ -428,6 +428,48 @@
           }
         }
       ]
+    },
+    {
+      "name": "only Android has a light sensor",
+      "platforms": ["ios", "web"],
+      "steps": [
+        {
+          "call": "available",
+          "args": ["light"],
+          "returns": false
+        },
+        {
+          "call": "permission",
+          "args": ["light"],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "lightChangedAndroid reports the light",
+      "platforms": ["android"],
+      "needs": ["light-sensor"],
+      "steps": [
+        {
+          "call": "available",
+          "args": ["light"],
+          "returns": true
+        },
+        {
+          "event": "lightChangedAndroid",
+          "within": 5000,
+          "emits": {
+            "lux": {
+              "$type": "number"
+            },
+            "at": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -18,6 +18,10 @@ This file holds what is specific to Network.
   filtered to `availableInterfaces.first?.name`, on Android the
   `LinkProperties` of `activeNetwork`. IPv4 first, else the first IPv6 that is
   not link-local. With a VPN it is the tunnel's address. Not on the web.
+- **`cellular`** reads the subscription that carries data. iOS returns `--` for
+  the carrier since 16.4, so the module does not ask. Android reads the
+  generation with `READ_BASIC_PHONE_STATE`, granted at install from Android 13;
+  the older `READ_PHONE_STATE` would show a prompt, so it is not used.
 - **`airplaneModeAndroid`** reads `Settings.Global.AIRPLANE_MODE_ON`.
 - **VPN on iOS** has no system flag. The module reports `vpn` when the path's
   preferred interface (the first of `availableInterfaces`, which Apple orders by

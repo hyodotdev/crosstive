@@ -98,6 +98,64 @@
           "returns": true
         }
       ]
+    },
+    {
+      "name": "capture draws the app's window",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "capture",
+          "args": [],
+          "returns": {
+            "uri": {
+              "$contains": ".png"
+            },
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "capture",
+          "args": [
+            {
+              "format": "jpeg",
+              "quality": 0.5
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$contains": ".jpg"
+            },
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "capture finds no view with an unknown name",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "capture",
+          "args": [
+            {
+              "view": "no such view"
+            }
+          ],
+          "throws": {
+            "code": "not-found"
+          }
+        }
+      ]
     }
   ]
 }

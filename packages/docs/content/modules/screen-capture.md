@@ -1,6 +1,6 @@
 ---
 title: ScreenCapture
-description: Keeps sensitive screens out of screenshots, recordings, and the app switcher, and reports screenshots and recordings, implemented in Swift and Kotlin.
+description: Keeps sensitive screens out of screenshots, recordings, and the app switcher, reports screenshots and recordings, and draws a view of the app into a picture, implemented in Swift and Kotlin.
 generated: api screen-capture
 ---
 
@@ -14,6 +14,7 @@ import { ScreenCapture } from "@crosstive/screen-capture";
 await ScreenCapture.prevent("card"); // the screen stays out of captures
 await ScreenCapture.allow("card"); // captures show it again
 const recorded = await ScreenCapture.recording(); // true while recorded or mirrored
+const picture = await ScreenCapture.capture({ view: "receipt" }); // a view as a file
 ```
 
 ## Setup
@@ -147,10 +148,70 @@ export function Balance({ amount }: { amount: string }) {
 
 The module watches screenshots only while a listener is subscribed.
 
+## Turning a view into a picture
+
+`capture()` draws a view of the app into a PNG or JPEG file: a receipt to
+share, a score card, a drawing. Give the view a `nativeID`, and pass the same
+name:
+
+```tsx
+import { ScreenCapture } from "@crosstive/screen-capture";
+import { Sharing } from "@crosstive/sharing";
+import { Button, Text, View } from "react-native";
+
+export function Receipt({ total }: { total: string }) {
+  const share = async () => {
+    const { uri } = await ScreenCapture.capture({ view: "receipt" });
+    await Sharing.share({ files: [uri] });
+  };
+  return (
+    <View>
+      <View
+        nativeID="receipt"
+        style={{ backgroundColor: "white", padding: 24 }}
+      >
+        <Text>Thank you for your order</Text>
+        <Text>{total}</Text>
+      </View>
+      <Button title="Share" onPress={share} />
+    </View>
+  );
+}
+```
+
+`Sharing` is its own module: `npx crosstive add sharing`.
+
+| Option    | Meaning                                                             |
+| --------- | ------------------------------------------------------------------- |
+| `view`    | The `nativeID` of the view. Without it, the whole window of the app |
+| `format`  | `png` (the default) keeps transparency; `jpeg` is smaller, on white |
+| `quality` | Of a JPEG, from `0` to `1`. `0.9` unless set                        |
+
+- **The size** is the view's size in the screen's pixels, so a view 300 wide on
+  a 3x screen makes a picture 900 wide. The answer has `width` and `height`.
+- **A long list**: name the content inside of a `ScrollView`, not the
+  `ScrollView`, to draw what is scrolled away too. A `FlatList` draws only the
+  rows it has mounted.
+- **Left blank**: what the system draws outside of the app's own drawing, such
+  as a video, a map, a web page, or the camera. The status bar and the
+  keyboard are not in the picture.
+- **The file** is in the cache directory, which the system may empty. Copy it
+  to keep it, or save it to the photos with
+  [MediaLibrary](/modules/media-library).
+- `prevent` keeps others from capturing the screen; it does not stop the app's
+  own `capture`.
+
 ## Errors
 
 `prevent`, `allow`, `preventedTags`, and `recording` never reject on iOS and
-Android. On the web and Apple TV every call rejects with `unavailable`, and
+Android. `capture` rejects with:
+
+| Code        | When                                                                  |
+| ----------- | --------------------------------------------------------------------- |
+| `not-found` | No view on the screen has this `nativeID`, or the app shows no window |
+| `failed`    | The view has no size, does not fit in memory, or the disk is full     |
+
+On the web and Apple TV every call rejects with `unavailable`, and
 the events never fire.
 
 ## Platform notes

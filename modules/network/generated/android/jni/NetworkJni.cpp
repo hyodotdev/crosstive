@@ -18,6 +18,7 @@ struct Bridge {
   jmethodID state_;
   jmethodID ipAddress_;
   jmethodID airplaneModeAndroid_;
+  jmethodID cellular_;
   jmethodID changedSubscribe;
   jmethodID changedUnsubscribe;
 };
@@ -34,6 +35,7 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "state", "(JJ)V"),
         env->GetStaticMethodID(cls, "ipAddress", "(JJ)V"),
         env->GetStaticMethodID(cls, "airplaneModeAndroid", "(JJ)V"),
+        env->GetStaticMethodID(cls, "cellular", "(JJ)V"),
         env->GetStaticMethodID(cls, "changedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "changedUnsubscribe", "(J)V"),
     };
@@ -88,6 +90,19 @@ void cts_network_airplane_mode_android(void *cts_context, void (*cts_done)(void 
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   env->CallStaticVoidMethod(b.cls, b.airplaneModeAndroid_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_network_cellular(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.cellular_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

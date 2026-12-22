@@ -46,7 +46,7 @@ final class MotionReader: @unchecked Sendable {
         case .accelerometer: manager.isAccelerometerAvailable
         case .linearAcceleration, .gyroscope, .attitude: manager.isDeviceMotionAvailable
         case .magnetometer: manager.isDeviceMotionAvailable && manager.isMagnetometerAvailable
-        case .barometer, .stepCounter: false
+        case .barometer, .stepCounter, .light: false
         }
     }
 

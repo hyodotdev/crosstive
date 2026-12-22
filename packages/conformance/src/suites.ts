@@ -50,6 +50,7 @@ import composer from "../suites/composer.json";
 import print from "../suites/print.json";
 import transfer from "../suites/transfer.json";
 import onDeviceAi from "../suites/on-device-ai.json";
+import visualEffects from "../suites/visual-effects.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -103,4 +104,5 @@ export const suites = {
   Print: print as Suite,
   Transfer: transfer as Suite,
   OnDeviceAi: onDeviceAi as Suite,
+  VisualEffects: visualEffects as Suite,
 };

@@ -43,6 +43,11 @@ internal object NetworkBridge {
         val value = module.airplaneModeAndroid(); encode { bool(value) }
     }
 
+    @JvmStatic
+    fun cellular(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.cellular(); encode { option(value) { cellularNetwork(it) } }
+    }
+
     private val changedSources = EventSources()
 
     @JvmStatic

@@ -88,6 +88,17 @@
     "platforms": ["android", "ios"]
   },
   {
+    "id": "frosted",
+    "screen": "Frosted",
+    "title": "Blur and glass",
+    "summary": "Photos that scroll under a blurred bar, or under Liquid Glass.",
+    "group": "Media",
+    "modules": ["visual-effects"],
+    "icon": "drop",
+    "tint": "blue",
+    "platforms": ["android", "ios", "tvos", "web"]
+  },
+  {
     "id": "writer",
     "screen": "Writer",
     "title": "Writer",
@@ -256,9 +267,9 @@
     "id": "ticket",
     "screen": "Ticket",
     "title": "Ticket",
-    "summary": "A code at full brightness that stays out of screenshots.",
+    "summary": "A code at full brightness that stays out of screenshots, and a picture to share.",
     "group": "Device",
-    "modules": ["brightness", "screen-capture", "keep-awake"],
+    "modules": ["brightness", "screen-capture", "keep-awake", "sharing"],
     "icon": "ticket",
     "tint": "red",
     "platforms": ["android", "ios"]

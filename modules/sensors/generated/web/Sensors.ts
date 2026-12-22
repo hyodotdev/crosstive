@@ -11,7 +11,7 @@ const Reading: c.Codec = c.record([['x', () => c.f64], ['y', () => c.f64], ['z',
 
 const Attitude: c.Codec = c.record([['pitch', () => c.f64], ['roll', () => c.f64], ['yaw', () => c.f64], ['at', () => c.f64]]);
 
-const Sensor: c.Codec = c.plainEnum(['accelerometer', 'linear-acceleration', 'gyroscope', 'magnetometer', 'attitude', 'barometer', 'step-counter']);
+const Sensor: c.Codec = c.plainEnum(['accelerometer', 'linear-acceleration', 'gyroscope', 'magnetometer', 'attitude', 'barometer', 'step-counter', 'light']);
 
 const SensorAccess: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
 
@@ -67,6 +67,7 @@ const module: PlatformModule = {
     {kind: 'event', name: 'onAttitudeChanged', symbol: 'attitude_changed', payload: Attitude},
     {kind: 'unavailable', name: 'onPressureChanged', call: 'event'},
     {kind: 'unavailable', name: 'onStepped', call: 'event'},
+    {kind: 'unavailable', name: 'onLightChangedAndroid', call: 'event'},
     {kind: 'unavailable', name: 'stepsBetweenIOS', call: 'async'},
   ],
 };

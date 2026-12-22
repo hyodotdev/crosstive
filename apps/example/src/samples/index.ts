@@ -15,6 +15,7 @@ import { Downloads } from "./Downloads";
 import { Expenses } from "./Expenses";
 import { Files } from "./Files";
 import { Firebase } from "./Firebase";
+import { Frosted } from "./Frosted";
 import { Gallery } from "./Gallery";
 import { Invite } from "./Invite";
 import { Invoice } from "./Invoice";
@@ -72,6 +73,7 @@ const screens: Record<string, ComponentType> = {
   Expenses,
   Files,
   Firebase,
+  Frosted,
   Gallery,
   Invite,
   Invoice,

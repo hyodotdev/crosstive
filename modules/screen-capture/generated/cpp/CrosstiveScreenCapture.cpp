@@ -16,6 +16,22 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_screen_capture_free;
 };
 
+struct CaptureFormatNames {
+  static constexpr const char *names[] = {"png", "jpeg"};
+  static constexpr const char *expected = "'png' or 'jpeg'";
+};
+using CaptureFormatCodec = crosstive::PlainEnum<CaptureFormatNames>;
+
+struct CaptureOptionsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct CapturedImageCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
 struct ScreenshotCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
@@ -25,6 +41,36 @@ struct RecordingChangeCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
+
+void CaptureOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "view"), w, "view");
+  crosstive::Opt<CaptureFormatCodec>::write(rt, object.getProperty(rt, "format"), w, "format");
+  crosstive::Opt<crosstive::F32>::write(rt, object.getProperty(rt, "quality"), w, "quality");
+}
+
+jsi::Value CaptureOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "view", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "format", crosstive::Opt<CaptureFormatCodec>::read(rt, r));
+  object.setProperty(rt, "quality", crosstive::Opt<crosstive::F32>::read(rt, r));
+  return object;
+}
+
+void CapturedImageCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Str::write(rt, object.getProperty(rt, "uri"), w, "uri");
+  crosstive::U32::write(rt, object.getProperty(rt, "width"), w, "width");
+  crosstive::U32::write(rt, object.getProperty(rt, "height"), w, "height");
+}
+
+jsi::Value CapturedImageCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "uri", crosstive::Str::read(rt, r));
+  object.setProperty(rt, "width", crosstive::U32::read(rt, r));
+  object.setProperty(rt, "height", crosstive::U32::read(rt, r));
+  return object;
+}
 
 void ScreenshotCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
@@ -47,6 +93,21 @@ jsi::Value RecordingChangeCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "recording", crosstive::Bool::read(rt, r));
   return object;
 }
+
+struct ScreenCaptureErrorCodec {
+  [[noreturn]] static void raise(jsi::Runtime &rt, const char *module, crosstive::Reader &r) {
+    jsi::Object fields(rt);
+    switch (r.take<uint32_t>()) {
+      case 0:
+        crosstive::throwError(rt, module, "ScreenCaptureError", "not-found", std::move(fields));
+      case 1:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "ScreenCaptureError", "failed", std::move(fields));
+      default:
+        crosstive::malformed();
+    }
+  }
+};
 
 using ScreenshotTakenEvent = crosstive::Event<Abi, ScreenshotCodec>;
 using RecordingChangedEvent = crosstive::Event<Abi, RecordingChangeCodec>;
@@ -114,6 +175,20 @@ jsi::Value recording_(jsi::Runtime &rt, react::TurboModule &turboModule, const j
 #endif
 }
 
+jsi::Value capture_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
+  crosstive::requireArgs(rt, count, 0, "ScreenCapture.capture");
+  crosstive::Writer a0;
+  CaptureOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_screen_capture_capture(a0.data(), a0.size(), context, &crosstive::complete<Abi, CapturedImageCodec, ScreenCaptureErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "capture");
+#endif
+}
+
 jsi::Value onScreenshotTaken_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
   crosstive::requireArgs(rt, count, 1, "ScreenCapture.onScreenshotTaken");
@@ -145,6 +220,7 @@ CrosstiveScreenCapture::CrosstiveScreenCapture(std::shared_ptr<facebook::react::
   methodMap_["allow"] = MethodMetadata{1, crosstive::generated::screen_capture::allow_};
   methodMap_["preventedTags"] = MethodMetadata{0, crosstive::generated::screen_capture::preventedTags_};
   methodMap_["recording"] = MethodMetadata{0, crosstive::generated::screen_capture::recording_};
+  methodMap_["capture"] = MethodMetadata{1, crosstive::generated::screen_capture::capture_};
   methodMap_["onScreenshotTaken"] = MethodMetadata{1, crosstive::generated::screen_capture::onScreenshotTaken_};
   methodMap_["onRecordingChanged"] = MethodMetadata{1, crosstive::generated::screen_capture::onRecordingChanged_};
 }

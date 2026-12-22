@@ -56,9 +56,10 @@ import Transfer from "@crosstive/transfer/generated/web/Transfer";
 import VideoPlayer from "@crosstive/video/generated/web/VideoPlayer";
 import VideoCompressor from "@crosstive/video-compressor/generated/web/VideoCompressor";
 import VideoThumbnails from "@crosstive/video-thumbnails/generated/web/VideoThumbnails";
+import VisualEffects from "@crosstive/visual-effects/generated/web/VisualEffects";
 import WebBrowser from "@crosstive/web-browser/generated/web/WebBrowser";
 ;
-startOnServer([AppleAuthentication, Application, Audio, BarcodeScanner, Brightness, Calendar, Clipboard, Composer, Contacts, Crypto, DatePicker, Device, DocumentPicker, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, KakaoLogin, KeepAwake, Kv, Localization, Location, MediaLibrary, NaverLogin, Network, Notifications, OnDeviceAi, Print, ScreenCapture, ScreenOrientation, SecureStore, Sensors, Sharing, Speech, Sqlite, StoreReview, SystemUi, TrackingTransparency, Transfer, VideoPlayer, VideoCompressor, VideoThumbnails, WebBrowser]);
+startOnServer([AppleAuthentication, Application, Audio, BarcodeScanner, Brightness, Calendar, Clipboard, Composer, Contacts, Crypto, DatePicker, Device, DocumentPicker, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, KakaoLogin, KeepAwake, Kv, Localization, Location, MediaLibrary, NaverLogin, Network, Notifications, OnDeviceAi, Print, ScreenCapture, ScreenOrientation, SecureStore, Sensors, Sharing, Speech, Sqlite, StoreReview, SystemUi, TrackingTransparency, Transfer, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser]);
 require("../index");
 
 globalThis.crosstiveWebServer = createWebServer(() =>

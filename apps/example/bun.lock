@@ -58,6 +58,7 @@
         "@crosstive/video": "link:../../modules/video",
         "@crosstive/video-compressor": "link:../../modules/video-compressor",
         "@crosstive/video-thumbnails": "link:../../modules/video-thumbnails",
+        "@crosstive/visual-effects": "link:../../modules/visual-effects",
         "@crosstive/web-browser": "link:../../modules/web-browser",
         "crosstive": "link:../../packages/core",
         "react": "19.3.0",
@@ -305,6 +306,8 @@
     "@crosstive/video-compressor": ["@crosstive/video-compressor@link:../../modules/video-compressor", {}],
 
     "@crosstive/video-thumbnails": ["@crosstive/video-thumbnails@link:../../modules/video-thumbnails", {}],
+
+    "@crosstive/visual-effects": ["@crosstive/visual-effects@link:../../modules/visual-effects", {}],
 
     "@crosstive/web-browser": ["@crosstive/web-browser@link:../../modules/web-browser", {}],
 

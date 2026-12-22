@@ -30,6 +30,42 @@ export interface NetworkState {
   constrained: boolean | null;
 }
 
+/** A mobile network. */
+export interface CellularNetwork {
+  /**
+   * The generation of its radio. Android says 4G for a 5G connection
+   * that runs over a 4G network, and tells it from Android 13. `None`
+   * where unknown.
+   */
+  generation: CellularGeneration | null;
+  /**
+   * The carrier's name, such as `SKTelecom`. `None` on iOS, which no
+   * longer tells it.
+   */
+  carrier: string | null;
+  /**
+   * The country of the network, not of the SIM, as a two-letter ISO 3166
+   * code such as `KR`. `None` on iOS.
+   */
+  country: string | null;
+  /**
+   * The mobile country code and network code together, such as `45005`.
+   * `None` on iOS.
+   */
+  operatorCode: string | null;
+}
+
+/** A generation of mobile networks. */
+export type CellularGeneration =
+  /** 2G, such as EDGE. */
+  | 'second'
+  /** 3G, such as HSPA. */
+  | 'third'
+  /** 4G: LTE. */
+  | 'fourth'
+  /** 5G: NR. */
+  | 'fifth';
+
 /** A kind of network. */
 export type NetworkKind =
   /** No network. */
@@ -71,6 +107,16 @@ export interface NetworkModule {
    * `CrosstiveError` with code `unavailable`.
    */
   airplaneModeAndroid(): Promise<boolean>;
+
+  /**
+   * The mobile network the device is registered in, whether or not the
+   * app's traffic uses it. `None` without one: no SIM, no signal, or
+   * airplane mode. With two SIMs, it is the one that carries data.
+   *
+   * Available on Android and iOS only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   */
+  cellular(): Promise<CellularNetwork | null>;
 
   /**
    * The connection changed. It reports changes only: call `state` for the

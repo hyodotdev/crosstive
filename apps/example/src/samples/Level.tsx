@@ -76,6 +76,26 @@ function StepCounter() {
   );
 }
 
+/** How bright the room is. Only Android tells. */
+function RoomLight() {
+  const [lux, setLux] = useState<number | null>(null);
+  useEffect(() => {
+    const subscription = Sensors.onLightChangedAndroid((light) =>
+      setLux(light.lux),
+    );
+    return () => subscription.remove();
+  }, []);
+  return (
+    <Card>
+      <Row
+        label="Light on the screen"
+        value={lux === null ? "No reading" : `${Math.round(lux)} lux`}
+      />
+      <Label kind="muted">Cover the top of the phone, and it drops.</Label>
+    </Card>
+  );
+}
+
 /** A spirit level: lay the device on a table and see how flat it is. */
 export function Level() {
   const colors = useColors();
@@ -148,6 +168,7 @@ export function Level() {
         <Row label="Side to side" value={`${roll.toFixed(1)}°`} />
       </Card>
       {platform !== "web" && <StepCounter />}
+      {platform === "android" && <RoomLight />}
     </Screen>
   );
 }

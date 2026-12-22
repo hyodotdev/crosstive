@@ -35,6 +35,43 @@ data class NetworkState(
     val constrained: Boolean?,
 )
 
+/** A mobile network. */
+data class CellularNetwork(
+    /**
+     * The generation of its radio. Android says 4G for a 5G connection
+     * that runs over a 4G network, and tells it from Android 13. `None`
+     * where unknown.
+     */
+    val generation: CellularGeneration?,
+    /**
+     * The carrier's name, such as `SKTelecom`. `None` on iOS, which no
+     * longer tells it.
+     */
+    val carrier: String?,
+    /**
+     * The country of the network, not of the SIM, as a two-letter ISO 3166
+     * code such as `KR`. `None` on iOS.
+     */
+    val country: String?,
+    /**
+     * The mobile country code and network code together, such as `45005`.
+     * `None` on iOS.
+     */
+    val operatorCode: String?,
+)
+
+/** A generation of mobile networks. */
+enum class CellularGeneration {
+    /** 2G, such as EDGE. */
+    SECOND,
+    /** 3G, such as HSPA. */
+    THIRD,
+    /** 4G: LTE. */
+    FOURTH,
+    /** 5G: NR. */
+    FIFTH,
+}
+
 /** A kind of network. */
 enum class NetworkKind {
     /** No network. */
@@ -77,6 +114,13 @@ interface NetworkSpec {
     suspend fun airplaneModeAndroid(): Boolean
 
     /**
+     * The mobile network the device is registered in, whether or not the
+     * app's traffic uses it. `None` without one: no SIM, no signal, or
+     * airplane mode. With two SIMs, it is the one that carries data.
+     */
+    suspend fun cellular(): CellularNetwork?
+
+    /**
      * The connection changed. It reports changes only: call `state` for the
      * connection now.
      *
@@ -108,6 +152,25 @@ internal fun WireReader.networkState(): NetworkState = NetworkState(
     expensive = option { bool() },
     constrained = option { bool() },
 )
+
+internal fun WireWriter.cellularNetwork(value: CellularNetwork) {
+    option(value.generation) { cellularGeneration(it) }
+    option(value.carrier) { string(it) }
+    option(value.country) { string(it) }
+    option(value.operatorCode) { string(it) }
+}
+
+internal fun WireReader.cellularNetwork(): CellularNetwork = CellularNetwork(
+    generation = option { cellularGeneration() },
+    carrier = option { string() },
+    country = option { string() },
+    operatorCode = option { string() },
+)
+
+internal fun WireWriter.cellularGeneration(value: CellularGeneration) = i32(value.ordinal)
+
+internal fun WireReader.cellularGeneration(): CellularGeneration =
+    CellularGeneration.entries.getOrNull(i32()) ?: throw WireException("unknown `CellularGeneration` variant")
 
 internal fun WireWriter.networkKind(value: NetworkKind) = i32(value.ordinal)
 

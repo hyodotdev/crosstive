@@ -54,6 +54,22 @@ answers from Android 15 on and `false` before.
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
+#### `capture`
+
+```ts
+ScreenCapture.capture(options?: CaptureOptions): Promise<CapturedImage>
+```
+
+Draws one view of the app, or all of it, into a picture file in the
+cache directory. `prevent` does not stop it. What the system draws
+outside of the app's own drawing stays blank: a video, a map, a web
+page, or a camera.
+
+Throws [`ScreenCaptureError`](#screencaptureerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
 ### Events
 
 #### `onScreenshotTaken`
@@ -81,6 +97,26 @@ never called.
 
 ### Types
 
+#### `CaptureOptions`
+
+What `capture` draws, and how it writes the file.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `view` | `string \| null` | The `nativeID` of the view to draw. A part of it that is scrolled out of the screen is drawn too. Without it, the app's whole window. |
+| `format` | `CaptureFormat \| null` | The format of the file. `Png` unless set. |
+| `quality` | `number \| null` | Quality of a JPEG from `0.0` to `1.0`. `0.9` unless set. |
+
+#### `CapturedImage`
+
+A picture of a view.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | `file://` URI of the file. |
+| `width` | `number` | Width in pixels. |
+| `height` | `number` | Height in pixels. |
+
 #### `Screenshot`
 
 A screenshot the user took.
@@ -96,3 +132,23 @@ Whether the screen is being recorded.
 | Field | Type | Description |
 | --- | --- | --- |
 | `recording` | `boolean` | `true` while a recording or mirroring runs. |
+
+#### `CaptureFormat`
+
+A format of a picture file.
+
+| Value | Description |
+| --- | --- |
+| `png` | Without loss, and transparent where the view is. |
+| `jpeg` | A smaller file for a view with photos. Transparent parts become white. |
+
+### Errors
+
+#### `ScreenCaptureError`
+
+Why `capture` failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `not-found` |  | No view on the screen has this `nativeID`, or the app shows no window. |
+| `failed` | `message: string` | The view could not be drawn, or the file not written. |

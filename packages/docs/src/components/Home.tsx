@@ -64,6 +64,7 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/sensors": "vibrate",
   "modules/sqlite": "storage",
   "modules/on-device-ai": "assistant",
+  "modules/visual-effects": "sparkle",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */

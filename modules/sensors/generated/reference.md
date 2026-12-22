@@ -160,6 +160,17 @@ The user walked. Counts from when the event got its first listener.
 Available on Android and iOS only. On other platforms the listener is
 never called.
 
+#### `onLightChangedAndroid`
+
+```ts
+Sensors.onLightChangedAndroid(listener: (event: Light) => void): Subscription
+```
+
+The brightness of the light on the screen. iOS does not tell it.
+
+Available on Android only. On other platforms the listener is
+never called.
+
 ### Types
 
 #### `Reading`
@@ -194,6 +205,15 @@ Air pressure at a moment.
 | `relativeAltitude` | `number` | Meters the device rose since the event got its first listener. |
 | `at` | `number` | When it was read, in milliseconds since 1970. |
 
+#### `Light`
+
+The light on the screen at a moment.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `lux` | `number` | In lux: about `1` under a full moon, `300` in an office, and more than `10000` in daylight. |
+| `at` | `number` | When it was read, in milliseconds since 1970. |
+
 #### `Steps`
 
 Steps the user took.
@@ -215,6 +235,7 @@ A sensor of the device.
 | `attitude` | Behind `attitude_changed`. |
 | `barometer` | Behind `pressure_changed`. No browser has it. |
 | `step-counter` | Behind `stepped`. No browser has it. |
+| `light` | Behind `light_changed_android`. Android only. |
 
 #### `SensorAccess`
 

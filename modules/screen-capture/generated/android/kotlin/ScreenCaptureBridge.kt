@@ -8,6 +8,13 @@ import io.github.hyodotdev.crosstive.ModuleFailure
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
+/** Runs [member] and turns its error into the form that crosses to JavaScript. */
+private inline fun <T> screenCaptureErrorOr(member: () -> T): T = try {
+    member()
+} catch (error: ScreenCaptureError) {
+    throw ModuleFailure(encode { screenCaptureError(error) })
+}
+
 /**
  * What the JNI glue calls: `ScreenCaptureModule` behind JVM primitives and byte
  * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
@@ -46,6 +53,11 @@ internal object ScreenCaptureBridge {
     @JvmStatic
     fun recording(context: Long, done: Long) = calls.launch(context, done) {
         val value = module.recording(); encode { bool(value) }
+    }
+
+    @JvmStatic
+    fun capture(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        screenCaptureErrorOr { val value = module.capture(decode(a0) { captureOptions() }); encode { capturedImage(value) } }
     }
 
     private val screenshotTakenSources = EventSources()

@@ -102,6 +102,7 @@ const icons = {
   compress: require("../assets/icons/compress.png"),
   crop: require("../assets/icons/crop.png"),
   download: require("../assets/icons/download.png"),
+  drop: require("../assets/icons/drop.png"),
   expand: require("../assets/icons/expand.png"),
   flip: require("../assets/icons/flip.png"),
   film: require("../assets/icons/film.png"),

@@ -47,6 +47,7 @@ import { TrackingTransparency } from "@crosstive/tracking-transparency";
 import { Transfer } from "@crosstive/transfer";
 import { VideoCompressor } from "@crosstive/video-compressor";
 import { VideoThumbnails } from "@crosstive/video-thumbnails";
+import { VisualEffects } from "@crosstive/visual-effects";
 import { WebBrowser } from "@crosstive/web-browser";
 
 import { hasAdMobAppId } from "./adMob";
@@ -240,6 +241,7 @@ export async function runConformance(
     ...(await runSuite(suites.Composer, Composer, host)),
     ...(await runSuite(suites.Print, Print, host)),
     ...(await runSuite(suites.OnDeviceAi, OnDeviceAi, host)),
+    ...(await runSuite(suites.VisualEffects, VisualEffects, host)),
   ];
 }
 

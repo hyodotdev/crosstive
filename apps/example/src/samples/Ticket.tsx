@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { Brightness } from "@crosstive/brightness";
 import { KeepAwake } from "@crosstive/keep-awake";
 import { ScreenCapture } from "@crosstive/screen-capture";
+import { Sharing } from "@crosstive/sharing";
 
 import { platform } from "../platform";
 import { Button, Card, Label, Progress, Row, Screen, useColors } from "../ui";
@@ -68,27 +69,41 @@ export function Ticket() {
     };
   }, [showing]);
 
+  // Drawn while the code is hidden, so a friend gets the event and not the ticket.
+  const tellFriend = async () => {
+    const { uri } = await ScreenCapture.capture({ view: "ticket" });
+    await Sharing.share({ title: "Harbor Lights Festival", files: [uri] });
+  };
+
   return (
     <Screen>
-      <Card style={styles.ticket}>
-        <Label color="#65605A">Admit one</Label>
-        <Label kind="heading" color="#1D1B18">
-          Harbor Lights Festival
-        </Label>
-        <View style={[styles.code, !showing && styles.hidden]}>
-          {BARS.map((bar, index) => (
-            <View key={index} style={[styles.bar, { width: 1 + bar }]} />
-          ))}
-        </View>
-        <Label kind="mono" color="#1D1B18">
-          {showing ? CODE : "•••••••••"}
-        </Label>
-      </Card>
+      <View nativeID="ticket">
+        <Card style={styles.ticket}>
+          <Label color="#65605A">Admit one</Label>
+          <Label kind="heading" color="#1D1B18">
+            Harbor Lights Festival
+          </Label>
+          <View style={[styles.code, !showing && styles.hidden]}>
+            {BARS.map((bar, index) => (
+              <View
+                key={index}
+                style={[styles.bar, { width: showing ? 1 + bar : 2 }]}
+              />
+            ))}
+          </View>
+          <Label kind="mono" color="#1D1B18">
+            {showing ? CODE : "•••••••••"}
+          </Label>
+        </Card>
+      </View>
       <Button
         icon={showing ? "check" : "ticket"}
         title={showing ? "Done" : "Show at the gate"}
         onPress={() => setShowing(!showing)}
       />
+      {!showing && (
+        <Button icon="upload" title="Tell a friend" onPress={tellFriend} />
+      )}
       <Card>
         <Row label="Brightness" value={`${Math.round(brightness * 100)}%`} />
         <Progress value={brightness} color={colors.amber} />

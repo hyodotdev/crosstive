@@ -2,6 +2,10 @@ import Darwin
 import Foundation
 import Network
 
+#if os(iOS)
+    import CoreTelephony
+#endif
+
 /// The Swift implementation of the Network module, on iOS and tvOS.
 final class NetworkModule: NetworkSpec {
     private let paths = PathWatcher()
@@ -23,6 +27,33 @@ final class NetworkModule: NetworkSpec {
     func changed() -> AsyncStream<NetworkState> {
         paths.changes()
     }
+
+    #if os(iOS)
+        func cellular() async -> CellularNetwork? {
+            let info = CTTelephonyNetworkInfo()
+            let radios = info.serviceCurrentRadioAccessTechnology ?? [:]
+            let radio = info.dataServiceIdentifier.flatMap { radios[$0] } ?? radios.values.first
+            guard let radio else { return nil }
+            return CellularNetwork(
+                generation: Self.generation(radio), carrier: nil, country: nil, operatorCode: nil)
+        }
+
+        private static func generation(_ radio: String) -> CellularGeneration? {
+            switch radio {
+            case CTRadioAccessTechnologyNR, CTRadioAccessTechnologyNRNSA: .fifth
+            case CTRadioAccessTechnologyLTE: .fourth
+            case CTRadioAccessTechnologyWCDMA, CTRadioAccessTechnologyHSDPA,
+                CTRadioAccessTechnologyHSUPA, CTRadioAccessTechnologyeHRPD,
+                CTRadioAccessTechnologyCDMAEVDORev0, CTRadioAccessTechnologyCDMAEVDORevA,
+                CTRadioAccessTechnologyCDMAEVDORevB:
+                .third
+            case CTRadioAccessTechnologyGPRS, CTRadioAccessTechnologyEdge,
+                CTRadioAccessTechnologyCDMA1x:
+                .second
+            default: nil
+            }
+        }
+    #endif
 
     /// The interface's IPv4 address, else its first IPv6 address that is not link-local.
     private static func address(of interface: String) -> String? {

@@ -1,10 +1,11 @@
 # @crosstive/network
 
 Whether the device has a network, which kind it is, whether it costs money or
-saves data, when that changes, and the device's IP address. Implemented in Swift and Kotlin, and in
+saves data, when that changes, the mobile network's generation and carrier,
+and the device's IP address. Implemented in Swift and Kotlin, and in
 TypeScript on the web.
 
-**Works on:** iOS, Android, Apple TV, Web (part of it).
+**Works on:** iOS, Android, Apple TV (part of it), Web (part of it).
 
 ```ts
 import { Network } from "@crosstive/network";

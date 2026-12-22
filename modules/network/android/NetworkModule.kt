@@ -1,16 +1,21 @@
 package io.github.hyodotdev.crosstive.network
 
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.provider.Settings
+import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import io.github.hyodotdev.crosstive.Crosstive
 import java.net.Inet4Address
+import java.util.Locale
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -43,6 +48,44 @@ class NetworkModule : NetworkSpec {
 
     override suspend fun airplaneModeAndroid(): Boolean =
         Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0
+
+    override suspend fun cellular(): CellularNetwork? {
+        val phone = context.getSystemService(TelephonyManager::class.java)
+            .createForSubscriptionId(SubscriptionManager.getDefaultDataSubscriptionId())
+        // Empty while the phone is in no network, and on a device without a radio.
+        val operator = phone.networkOperator.orEmpty().ifEmpty { return null }
+        return CellularNetwork(
+            generation = generation(phone),
+            carrier = phone.networkOperatorName.orEmpty().ifEmpty { null },
+            country = phone.networkCountryIso.orEmpty().uppercase(Locale.ROOT).ifEmpty { null },
+            operatorCode = operator
+        )
+    }
+
+    private fun generation(phone: TelephonyManager): CellularGeneration? {
+        // Before Android 13 this needs a permission the user must grant, which the module never asks.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            context.checkSelfPermission(Manifest.permission.READ_BASIC_PHONE_STATE) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return null
+        }
+        return when (phone.dataNetworkType) {
+            TelephonyManager.NETWORK_TYPE_NR -> CellularGeneration.FIFTH
+
+            TelephonyManager.NETWORK_TYPE_LTE -> CellularGeneration.FOURTH
+
+            TelephonyManager.NETWORK_TYPE_UMTS, TelephonyManager.NETWORK_TYPE_HSDPA,
+            TelephonyManager.NETWORK_TYPE_HSUPA, TelephonyManager.NETWORK_TYPE_HSPA,
+            TelephonyManager.NETWORK_TYPE_HSPAP, TelephonyManager.NETWORK_TYPE_TD_SCDMA
+            -> CellularGeneration.THIRD
+
+            TelephonyManager.NETWORK_TYPE_GPRS, TelephonyManager.NETWORK_TYPE_EDGE,
+            TelephonyManager.NETWORK_TYPE_GSM -> CellularGeneration.SECOND
+
+            else -> null
+        }
+    }
 
     override fun changed(): Flow<NetworkState> = callbackFlow {
         val callback = object : ConnectivityManager.NetworkCallback() {

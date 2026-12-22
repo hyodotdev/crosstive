@@ -1245,6 +1245,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveVisualEffects (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveWebBrowser (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -3140,6 +3164,7 @@ DEPENDENCIES:
   - "CrosstiveVideoCompressor (from `../node_modules/@crosstive/video-compressor`)"
   - "CrosstiveVideoPlayer (from `../node_modules/@crosstive/video`)"
   - "CrosstiveVideoThumbnails (from `../node_modules/@crosstive/video-thumbnails`)"
+  - "CrosstiveVisualEffects (from `../node_modules/@crosstive/visual-effects`)"
   - "CrosstiveWebBrowser (from `../node_modules/@crosstive/web-browser`)"
   - DoubleConversion (from `build/rndeps-facades/DoubleConversion`)
   - fast_float (from `build/rndeps-facades/fast_float`)
@@ -3338,6 +3363,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/video"
   CrosstiveVideoThumbnails:
     :path: "../node_modules/@crosstive/video-thumbnails"
+  CrosstiveVisualEffects:
+    :path: "../node_modules/@crosstive/visual-effects"
   CrosstiveWebBrowser:
     :path: "../node_modules/@crosstive/web-browser"
   DoubleConversion:
@@ -3538,7 +3565,7 @@ SPEC CHECKSUMS:
   CrosstiveGoogleSignIn: e12ccb0b27ec686e768131658a9e40ef264e2aeb
   CrosstiveHaptics: 6162d820c0113fc31cc5be766487d5ff3726d7d5
   CrosstiveHost: 824596cd3cd12acf9f97d7249b77de83b660f06f
-  CrosstiveImageManipulator: 0a4ab67a9c933137f9bf5c47a480cf9ea42f79b3
+  CrosstiveImageManipulator: 705d14789b4cc55fc133fcb9c29839d879094e71
   CrosstiveImagePicker: a2090cfc72bd1eba17fd97211a11c34cedf62733
   CrosstiveImages: 97a52d6951e986bdb145324e1b2e6f00d26f0fd3
   CrosstiveInAppUpdates: 2f2fc6e1c99534ed25e863d6fff70d2eebc2e733
@@ -3549,12 +3576,12 @@ SPEC CHECKSUMS:
   CrosstiveLocation: 680b5cc6a224458081f965a92070fe6df19cd086
   CrosstiveMediaLibrary: 3788c99d76aa237f77e6e181a24cb2294101ccc0
   CrosstiveNaverLogin: 7dbb0e490901680484567bf6b6c65ceef9e3cdac
-  CrosstiveNetwork: a40bea47cba4c0d3be7fed0af4e54fc18286edb8
+  CrosstiveNetwork: 76411e39104eab1f02d003017b2762638ad7d77f
   CrosstiveNotifications: 98436aa5b007a04ee6e9d9355528d8d7b9bb16b7
   CrosstiveOnDeviceAi: 68e1a7c601ba4f4277e378512c0ac158ebbbf7a2
   CrosstivePrint: 81c9a5bff608bdff7151313f4ed1d30d5a706c1f
   CrosstiveRuntime: 2be3458b870f828c268a2336c25ed21e3f9a079a
-  CrosstiveScreenCapture: 0f77358c1461b8f02beba2257be6f4784cbfc66c
+  CrosstiveScreenCapture: 5c4d31a607716e9e7377b14616681637987196f0
   CrosstiveScreenOrientation: d8f58329435b9592eff2b0bfc07d26106005a1c9
   CrosstiveSecureStore: 449c1eae02b118832eec073607e3f7649037833f
   CrosstiveSensors: 87b88fae0a759e18b82153bdaf449cf0324314a1
@@ -3563,12 +3590,13 @@ SPEC CHECKSUMS:
   CrosstiveSqlite: 80f4dc8c0c73d0fb4cf24499cbd014cbc9175abe
   CrosstiveStoreReview: d38154380610e83057952e00728a8f6497aa07a7
   CrosstiveSwatches: fab26a36afc8111783f1e221cc1a8e332e0edf3c
-  CrosstiveSystemUi: f678b13005c4c13f8e5c07ad8188b0f52852ba7b
+  CrosstiveSystemUi: d98b3da77790e8a1517c90ccdf3263e0c3049f9c
   CrosstiveTrackingTransparency: c73b1ba75828f9de64e993c7a4e314a154304208
   CrosstiveTransfer: 5a2debe7bd31ad5561768fff59f47a13aaed75c2
   CrosstiveVideoCompressor: 1d8332459e32b0724e8f7f8135700a48a9d78723
   CrosstiveVideoPlayer: 493c5d676189b555504d8923db34377daaa5a9ee
   CrosstiveVideoThumbnails: 12d99e3dd4d0f963bce25d9e67156ed1c418fd92
+  CrosstiveVisualEffects: 7c066f2fc2cd0e7da9d469cec2cbed0d61e843fe
   CrosstiveWebBrowser: a2999a4d210450577b4a439dda965e6e2d2bb2c5
   DoubleConversion: 8f7bb893b95daf51b28f546f231ef1a0fb5ab0fb
   fast_float: 9144af874ef70099046d5746e79e8082405e72e2

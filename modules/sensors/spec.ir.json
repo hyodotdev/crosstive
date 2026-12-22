@@ -181,6 +181,19 @@
       ]
     },
     {
+      "name": "light_changed_android",
+      "kind": "event",
+      "docs": "The brightness of the light on the screen. iOS does not tell it.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Light"
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
       "name": "steps_between_ios",
       "kind": "async",
       "docs": "The steps between two moments of the last seven days, in\nmilliseconds since 1970.",
@@ -304,6 +317,26 @@
       ]
     },
     {
+      "name": "Light",
+      "docs": "The light on the screen at a moment.",
+      "fields": [
+        {
+          "name": "lux",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "In lux: about `1` under a full moon, `300` in an office, and more\nthan `10000` in daylight."
+        },
+        {
+          "name": "at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it was read, in milliseconds since 1970."
+        }
+      ]
+    },
+    {
       "name": "Steps",
       "docs": "Steps the user took.",
       "fields": [
@@ -349,6 +382,10 @@
         {
           "name": "StepCounter",
           "docs": "Behind `stepped`. No browser has it."
+        },
+        {
+          "name": "Light",
+          "docs": "Behind `light_changed_android`. Android only."
         }
       ]
     },

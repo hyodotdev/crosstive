@@ -20,7 +20,7 @@ final class SensorsModule: SensorsSpec {
         switch sensor {
         case .barometer, .stepCounter:
             return try await motionPermission.request(sensor)
-        case .accelerometer, .linearAcceleration, .gyroscope, .magnetometer, .attitude:
+        case .accelerometer, .linearAcceleration, .gyroscope, .magnetometer, .attitude, .light:
             return .granted
         }
     }
@@ -83,6 +83,8 @@ final class SensorsModule: SensorsSpec {
         switch sensor {
         case .barometer: CMAltimeter.isRelativeAltitudeAvailable()
         case .stepCounter: CMPedometer.isStepCountingAvailable()
+        // iOS keeps its light sensor to itself.
+        case .light: false
         case .accelerometer, .linearAcceleration, .gyroscope, .magnetometer, .attitude:
             motion.has(sensor)
         }

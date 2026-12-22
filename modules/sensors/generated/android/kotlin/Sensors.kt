@@ -48,6 +48,17 @@ data class Pressure(
     val at: Double,
 )
 
+/** The light on the screen at a moment. */
+data class Light(
+    /**
+     * In lux: about `1` under a full moon, `300` in an office, and more
+     * than `10000` in daylight.
+     */
+    val lux: Double,
+    /** When it was read, in milliseconds since 1970. */
+    val at: Double,
+)
+
 /** Steps the user took. */
 data class Steps(
     /**
@@ -73,6 +84,8 @@ enum class Sensor {
     BAROMETER,
     /** Behind `stepped`. No browser has it. */
     STEP_COUNTER,
+    /** Behind `light_changed_android`. Android only. */
+    LIGHT,
 }
 
 /** Whether the app may read a sensor. */
@@ -204,6 +217,14 @@ interface SensorsSpec {
     fun stepped(): Flow<Steps>
 
     /**
+     * The brightness of the light on the screen. iOS does not tell it.
+     *
+     * Collected while at least one listener is subscribed, and cancelled when
+     * the last one leaves.
+     */
+    fun lightChangedAndroid(): Flow<Light>
+
+    /**
      * Runs when the JavaScript that used the module is gone, such as on a
      * reload. Stop what it started; the next JavaScript gets the same instance.
      * Does nothing unless the module implements it.
@@ -248,6 +269,16 @@ internal fun WireWriter.pressure(value: Pressure) {
 internal fun WireReader.pressure(): Pressure = Pressure(
     hectopascals = f64(),
     relativeAltitude = f64(),
+    at = f64(),
+)
+
+internal fun WireWriter.light(value: Light) {
+    f64(value.lux)
+    f64(value.at)
+}
+
+internal fun WireReader.light(): Light = Light(
+    lux = f64(),
     at = f64(),
 )
 

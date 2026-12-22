@@ -33,6 +33,8 @@ struct Bridge {
   jmethodID pressureChangedUnsubscribe;
   jmethodID steppedSubscribe;
   jmethodID steppedUnsubscribe;
+  jmethodID lightChangedAndroidSubscribe;
+  jmethodID lightChangedAndroidUnsubscribe;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -62,6 +64,8 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "pressureChangedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "steppedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "steppedUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "lightChangedAndroidSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "lightChangedAndroidUnsubscribe", "(J)V"),
     };
     jni::throwPending(env);
     return found;
@@ -246,5 +250,21 @@ void cts_sensors_stepped_unsubscribe(void *cts_context) {
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   env->CallStaticVoidMethod(b.cls, b.steppedUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->ExceptionClear();
+}
+
+int32_t cts_sensors_light_changed_android_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.lightChangedAndroidSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  return jni::failure(env, cts_error, cts_error_len);
+}
+
+void cts_sensors_light_changed_android_unsubscribe(void *cts_context) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.lightChangedAndroidUnsubscribe, reinterpret_cast<jlong>(cts_context));
   env->ExceptionClear();
 }

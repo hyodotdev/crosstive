@@ -41,6 +41,21 @@ is.
 Available on Android only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
+#### `cellular`
+
+```ts
+Network.cellular(): Promise<CellularNetwork | null>
+```
+
+The mobile network the device is registered in, whether or not the
+app's traffic uses it. `None` without one: no SIM, no signal, or
+airplane mode. With two SIMs, it is the one that carries data.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.READ_BASIC_PHONE_STATE` on Android.
+
 ### Events
 
 #### `onChanged`
@@ -67,6 +82,28 @@ A connection of the device.
 | `kind` | `NetworkKind` | The kind of network the app's traffic uses. |
 | `expensive` | `boolean \| null` | Whether data on it costs money or is limited, as on a mobile network or a personal hotspot. `None` on the web. |
 | `constrained` | `boolean \| null` | Whether the user turned on a mode that saves data: Low Data Mode on iOS, Data Saver on Android and in a browser. `None` where unknown. |
+
+#### `CellularNetwork`
+
+A mobile network.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `generation` | `CellularGeneration \| null` | The generation of its radio. Android says 4G for a 5G connection that runs over a 4G network, and tells it from Android 13. `None` where unknown. |
+| `carrier` | `string \| null` | The carrier's name, such as `SKTelecom`. `None` on iOS, which no longer tells it. |
+| `country` | `string \| null` | The country of the network, not of the SIM, as a two-letter ISO 3166 code such as `KR`. `None` on iOS. |
+| `operatorCode` | `string \| null` | The mobile country code and network code together, such as `45005`. `None` on iOS. |
+
+#### `CellularGeneration`
+
+A generation of mobile networks.
+
+| Value | Description |
+| --- | --- |
+| `second` | 2G, such as EDGE. |
+| `third` | 3G, such as HSPA. |
+| `fourth` | 4G: LTE. |
+| `fifth` | 5G: NR. |
 
 #### `NetworkKind`
 

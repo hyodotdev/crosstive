@@ -119,7 +119,8 @@
       "modules/image",
       "modules/video",
       "modules/date-picker",
-      "modules/barcode-scanner"
+      "modules/barcode-scanner",
+      "modules/visual-effects"
     ]
   },
   {

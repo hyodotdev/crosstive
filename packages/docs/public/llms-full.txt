@@ -2262,7 +2262,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Network](/modules/network)                            | `@crosstive/network`               | Swift, Kotlin, and TypeScript | Whether the device is online, and how                                 |
 | [Brightness](/modules/brightness)                      | `@crosstive/brightness`            | Swift and Kotlin              | The screen's brightness on iOS and Android                            |
 | [ScreenOrientation](/modules/screen-orientation)       | `@crosstive/screen-orientation`    | Swift, Kotlin, and TypeScript | Which way the screen is turned, and locking it                        |
-| [ScreenCapture](/modules/screen-capture)               | `@crosstive/screen-capture`        | Swift and Kotlin              | Hiding the screen from captures, and hearing of screenshots           |
+| [ScreenCapture](/modules/screen-capture)               | `@crosstive/screen-capture`        | Swift and Kotlin              | Hiding the screen from captures, and turning a view into a picture    |
 | [Images](/modules/image)                               | `@crosstive/image`                 | Swift, Kotlin, and TypeScript | A cached picture view with placeholders and animated formats          |
 | [VideoPlayer](/modules/video)                          | `@crosstive/video`                 | Swift, Kotlin, and TypeScript | A video player view for files and streams                             |
 | [DatePicker](/modules/date-picker)                     | `@crosstive/date-picker`           | Swift, Kotlin, and TypeScript | The system's date and time pickers                                    |
@@ -2285,6 +2285,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Print](/modules/print)                                | `@crosstive/print`                 | Swift, Kotlin, and TypeScript | Printing, and PDF files from HTML                                     |
 | [Transfer](/modules/transfer)                          | `@crosstive/transfer`              | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel               |
 | [OnDeviceAi](/modules/on-device-ai)                    | `@crosstive/on-device-ai`          | Swift, Kotlin, and TypeScript | Text from the language model built into the device                    |
+| [VisualEffects](/modules/visual-effects)               | `@crosstive/visual-effects`        | Swift, Kotlin, and TypeScript | Blur and Liquid Glass behind a part of the screen                     |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2356,7 +2357,7 @@ has the reasons.
 | [Haptics](/modules/haptics#platforms) | ✓ | ✓ | – | ✓ |
 | [Clipboard](/modules/clipboard#platforms) | ✓ | ✓ | – | In part |
 | [KeepAwake](/modules/keep-awake#platforms) | ✓ | ✓ | ✓ | ✓ |
-| [Network](/modules/network#platforms) | ✓ | ✓ | ✓ | In part |
+| [Network](/modules/network#platforms) | ✓ | ✓ | In part | In part |
 | [Brightness](/modules/brightness#platforms) | ✓ | ✓ | – | – |
 | [ScreenOrientation](/modules/screen-orientation#platforms) | ✓ | ✓ | – | ✓ |
 | [ScreenCapture](/modules/screen-capture#platforms) | ✓ | ✓ | – | – |
@@ -2381,6 +2382,7 @@ has the reasons.
 | [VideoPlayer](/modules/video#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [DatePicker](/modules/date-picker#platforms) | ✓ | ✓ | – | ✓ |
 | [BarcodeScanner](/modules/barcode-scanner#platforms) | ✓ | ✓ | – | ✓ |
+| [VisualEffects](/modules/visual-effects#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [DocumentPicker](/modules/document-picker#platforms) | ✓ | ✓ | – | In part |
 | [Sharing](/modules/sharing#platforms) | ✓ | ✓ | – | ✓ |
 | [WebBrowser](/modules/web-browser#platforms) | ✓ | ✓ | – | In part |
@@ -4870,7 +4872,7 @@ Why a KeepAwake operation failed.
 
 Page: https://crosstive.hyo.dev/modules/network
 
-Whether the device has a network, which kind, whether it costs money or saves data, when that changes, and the device's IP address. Implemented in Swift and Kotlin, and in TypeScript on the web.
+Whether the device has a network, which kind, whether it costs money or saves data, when that changes, the mobile network's generation and carrier, and the device's IP address. Implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ```bash
 npx crosstive add network
@@ -4891,8 +4893,8 @@ subscription.remove();
 
 ## Setup
 
-Nothing. The Android permission to read the network state is added for you, and
-the user is not asked for it. iOS and the web need no permission.
+Nothing. The Android permissions to read the network and phone state are added
+for you, and the user is not asked for them. iOS and the web need no permission.
 
 ## What the state says
 
@@ -4994,6 +4996,31 @@ const { expensive, constrained } = await Network.state();
 const quality = expensive || constrained ? "low" : "high";
 ```
 
+## The mobile network
+
+`cellular()` describes the mobile network the phone is registered in, also while
+Wi-Fi carries the traffic, and returns `null` without one: no SIM, no signal, or
+airplane mode.
+
+```ts
+import { Platform } from "react-native";
+import { Network } from "@crosstive/network";
+
+if (Platform.OS !== "web") {
+  const mobile = await Network.cellular();
+  // {generation: "fifth", carrier: "SKTelecom", country: "KR", operatorCode: "45005"}
+  const slow =
+    mobile?.generation === "second" || mobile?.generation === "third";
+}
+```
+
+| Field          | iOS                    | Android                                                                  |
+| -------------- | ---------------------- | ------------------------------------------------------------------------ |
+| `generation`   | `second` to `fifth`    | From Android 13, else `null`. 5G that runs over a 4G network is `fourth` |
+| `carrier`      | `null`: Apple hides it | The name of the network's operator                                       |
+| `country`      | `null`                 | Where the network is, which differs from the SIM's country while roaming |
+| `operatorCode` | `null`                 | The mobile country code and network code together                        |
+
 ## The device's IP address
 
 `ipAddress()` returns the device's address on the network the app's traffic
@@ -5054,20 +5081,20 @@ iOS does not let an app read airplane mode.
   reach the same network segment.
 - **Errors.** `state` and `onChanged` never fail; with no network, `state()`
   resolves with `connected: false` and `kind: "none"`. The only error is
-  `unavailable`, from `ipAddress` on the web and `airplaneModeAndroid` outside
-  Android.
+  `unavailable`, from a member the platform does not have.
 
-| Code          | When                                                                |
-| ------------- | ------------------------------------------------------------------- |
-| `unavailable` | `ipAddress` on the web; `airplaneModeAndroid` on iOS, tvOS, the web |
+| Code          | When                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| `unavailable` | `ipAddress` on the web; `cellular` on tvOS and the web; `airplaneModeAndroid` on iOS, tvOS, the web |
 
 ## Platforms
 
 |  | iOS | Android | Apple TV | Web |
 | --- | --- | --- | --- | --- |
-| `Network` | ✓ | ✓ | ✓ | In part |
+| `Network` | ✓ | ✓ | In part | In part |
 | `Network.ipAddress` | ✓ | ✓ | ✓ | – |
 | `Network.airplaneModeAndroid` | – | ✓ | – | – |
+| `Network.cellular` | ✓ | ✓ | – | – |
 
 Importing `Network` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
 
@@ -5112,6 +5139,21 @@ is.
 Available on Android only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
+#### `cellular`
+
+```ts
+Network.cellular(): Promise<CellularNetwork | null>
+```
+
+The mobile network the device is registered in, whether or not the
+app's traffic uses it. `None` without one: no SIM, no signal, or
+airplane mode. With two SIMs, it is the one that carries data.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.READ_BASIC_PHONE_STATE` on Android.
+
 ### Events
 
 #### `onChanged`
@@ -5138,6 +5180,28 @@ A connection of the device.
 | `kind` | `NetworkKind` | The kind of network the app's traffic uses. |
 | `expensive` | `boolean \| null` | Whether data on it costs money or is limited, as on a mobile network or a personal hotspot. `None` on the web. |
 | `constrained` | `boolean \| null` | Whether the user turned on a mode that saves data: Low Data Mode on iOS, Data Saver on Android and in a browser. `None` where unknown. |
+
+#### `CellularNetwork`
+
+A mobile network.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `generation` | `CellularGeneration \| null` | The generation of its radio. Android says 4G for a 5G connection that runs over a 4G network, and tells it from Android 13. `None` where unknown. |
+| `carrier` | `string \| null` | The carrier's name, such as `SKTelecom`. `None` on iOS, which no longer tells it. |
+| `country` | `string \| null` | The country of the network, not of the SIM, as a two-letter ISO 3166 code such as `KR`. `None` on iOS. |
+| `operatorCode` | `string \| null` | The mobile country code and network code together, such as `45005`. `None` on iOS. |
+
+#### `CellularGeneration`
+
+A generation of mobile networks.
+
+| Value | Description |
+| --- | --- |
+| `second` | 2G, such as EDGE. |
+| `third` | 3G, such as HSPA. |
+| `fourth` | 4G: LTE. |
+| `fifth` | 5G: NR. |
 
 #### `NetworkKind`
 
@@ -5738,7 +5802,7 @@ Why a ScreenOrientation operation failed.
 
 Page: https://crosstive.hyo.dev/modules/screen-capture
 
-Keeps sensitive screens out of screenshots, recordings, and the app switcher, and reports screenshots and recordings, implemented in Swift and Kotlin.
+Keeps sensitive screens out of screenshots, recordings, and the app switcher, reports screenshots and recordings, and draws a view of the app into a picture, implemented in Swift and Kotlin.
 
 ```bash
 npx crosstive add screen-capture
@@ -5750,6 +5814,7 @@ import { ScreenCapture } from "@crosstive/screen-capture";
 await ScreenCapture.prevent("card"); // the screen stays out of captures
 await ScreenCapture.allow("card"); // captures show it again
 const recorded = await ScreenCapture.recording(); // true while recorded or mirrored
+const picture = await ScreenCapture.capture({ view: "receipt" }); // a view as a file
 ```
 
 ## Setup
@@ -5883,10 +5948,70 @@ export function Balance({ amount }: { amount: string }) {
 
 The module watches screenshots only while a listener is subscribed.
 
+## Turning a view into a picture
+
+`capture()` draws a view of the app into a PNG or JPEG file: a receipt to
+share, a score card, a drawing. Give the view a `nativeID`, and pass the same
+name:
+
+```tsx
+import { ScreenCapture } from "@crosstive/screen-capture";
+import { Sharing } from "@crosstive/sharing";
+import { Button, Text, View } from "react-native";
+
+export function Receipt({ total }: { total: string }) {
+  const share = async () => {
+    const { uri } = await ScreenCapture.capture({ view: "receipt" });
+    await Sharing.share({ files: [uri] });
+  };
+  return (
+    <View>
+      <View
+        nativeID="receipt"
+        style={{ backgroundColor: "white", padding: 24 }}
+      >
+        <Text>Thank you for your order</Text>
+        <Text>{total}</Text>
+      </View>
+      <Button title="Share" onPress={share} />
+    </View>
+  );
+}
+```
+
+`Sharing` is its own module: `npx crosstive add sharing`.
+
+| Option    | Meaning                                                             |
+| --------- | ------------------------------------------------------------------- |
+| `view`    | The `nativeID` of the view. Without it, the whole window of the app |
+| `format`  | `png` (the default) keeps transparency; `jpeg` is smaller, on white |
+| `quality` | Of a JPEG, from `0` to `1`. `0.9` unless set                        |
+
+- **The size** is the view's size in the screen's pixels, so a view 300 wide on
+  a 3x screen makes a picture 900 wide. The answer has `width` and `height`.
+- **A long list**: name the content inside of a `ScrollView`, not the
+  `ScrollView`, to draw what is scrolled away too. A `FlatList` draws only the
+  rows it has mounted.
+- **Left blank**: what the system draws outside of the app's own drawing, such
+  as a video, a map, a web page, or the camera. The status bar and the
+  keyboard are not in the picture.
+- **The file** is in the cache directory, which the system may empty. Copy it
+  to keep it, or save it to the photos with
+  [MediaLibrary](/modules/media-library).
+- `prevent` keeps others from capturing the screen; it does not stop the app's
+  own `capture`.
+
 ## Errors
 
 `prevent`, `allow`, `preventedTags`, and `recording` never reject on iOS and
-Android. On the web and Apple TV every call rejects with `unavailable`, and
+Android. `capture` rejects with:
+
+| Code        | When                                                                  |
+| ----------- | --------------------------------------------------------------------- |
+| `not-found` | No view on the screen has this `nativeID`, or the app shows no window |
+| `failed`    | The view has no size, does not fit in memory, or the disk is full     |
+
+On the web and Apple TV every call rejects with `unavailable`, and
 the events never fire.
 
 ## Platform notes
@@ -5974,6 +6099,22 @@ answers from Android 15 on and `false` before.
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
+#### `capture`
+
+```ts
+ScreenCapture.capture(options?: CaptureOptions): Promise<CapturedImage>
+```
+
+Draws one view of the app, or all of it, into a picture file in the
+cache directory. `prevent` does not stop it. What the system draws
+outside of the app's own drawing stays blank: a video, a map, a web
+page, or a camera.
+
+Throws [`ScreenCaptureError`](#screencaptureerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
 ### Events
 
 #### `onScreenshotTaken`
@@ -6001,6 +6142,26 @@ never called.
 
 ### Types
 
+#### `CaptureOptions`
+
+What `capture` draws, and how it writes the file.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `view` | `string \| null` | The `nativeID` of the view to draw. A part of it that is scrolled out of the screen is drawn too. Without it, the app's whole window. |
+| `format` | `CaptureFormat \| null` | The format of the file. `Png` unless set. |
+| `quality` | `number \| null` | Quality of a JPEG from `0.0` to `1.0`. `0.9` unless set. |
+
+#### `CapturedImage`
+
+A picture of a view.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | `file://` URI of the file. |
+| `width` | `number` | Width in pixels. |
+| `height` | `number` | Height in pixels. |
+
 #### `Screenshot`
 
 A screenshot the user took.
@@ -6017,13 +6178,33 @@ Whether the screen is being recorded.
 | --- | --- | --- |
 | `recording` | `boolean` | `true` while a recording or mirroring runs. |
 
+#### `CaptureFormat`
+
+A format of a picture file.
+
+| Value | Description |
+| --- | --- |
+| `png` | Without loss, and transparent where the view is. |
+| `jpeg` | A smaller file for a view with photos. Transparent parts become white. |
+
+### Errors
+
+#### `ScreenCaptureError`
+
+Why `capture` failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `not-found` |  | No view on the screen has this `nativeID`, or the app shows no window. |
+| `failed` | `message: string` | The view could not be drawn, or the file not written. |
+
 ---
 
 # Sensors
 
 Page: https://crosstive.hyo.dev/modules/sensors
 
-The accelerometer, gyroscope, compass, attitude, barometer, and step counter, with the same axes, signs, and units everywhere. Implemented in Swift and Kotlin, and in TypeScript on the web.
+The accelerometer, gyroscope, compass, attitude, barometer, step counter, and Android's light sensor, with the same axes, signs, and units everywhere. Implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ```bash
 npx crosstive add sensors
@@ -6074,6 +6255,7 @@ subscription.remove();
 | `attitude`            | `onAttitudeChanged`           | How the device is held: `pitch`, `roll`, `yaw`, in radians                                 | Yes |
 | `barometer`           | `onPressureChanged`           | Air pressure in hectopascals, and the change of altitude in meters since the event started | No  |
 | `step-counter`        | `onStepped`                   | Steps since the event started                                                              | No  |
+| `light`               | `onLightChangedAndroid`       | Light on the screen, in lux. Android only                                                  | No  |
 
 A sensor runs while its event has a listener and stops with the last one, so
 remove the listener when the screen goes away. `at` in a reading is when it was
@@ -6213,6 +6395,34 @@ the sensor, applies at once to every listener of its event, and goes back to
 barometer reads about once a second on iOS. When JavaScript is busy, readings
 in between are dropped and the newest one arrives.
 
+## The light in the room
+
+Android tells how much light falls on the screen, so a reader can choose a dark
+page at night. iOS keeps its light sensor to itself: there, and everywhere, the
+user's own setting is in React Native's `useColorScheme`.
+
+```tsx
+import { Sensors } from "@crosstive/sensors";
+import { useEffect, useState } from "react";
+import { Platform } from "react-native";
+
+/** Whether the room is dark. Always `false` where the system does not tell. */
+export function useDarkRoom() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const subscription = Sensors.onLightChangedAndroid(({ lux }) =>
+      setDark(lux < 10),
+    );
+    return () => subscription.remove();
+  }, []);
+  return dark;
+}
+```
+
+About `1` lux is a full moon, `300` an office, and more than `10000` daylight.
+Many sensors report only when the light changes.
+
 ## Permission
 
 | Sensor                                                          | iOS app          | Android app                        | Safari on iPhone and iPad | Other browsers |
@@ -6221,6 +6431,7 @@ in between are dropped and the newest one arrives.
 | `magnetometer`                                                  | No question      | No question                        | -                         | -              |
 | `barometer`                                                     | Motion & Fitness | No question                        | -                         | -              |
 | `step-counter`                                                  | Motion & Fitness | Physical activity, from Android 10 | -                         | -              |
+| `light`                                                         | -                | No question                        | -                         | -              |
 
 `requestPermission(sensor)` returns the access, and asks when the user can still
 answer. The answer is a text, so compare it: `if ("denied")` is true too. A call
@@ -6367,7 +6578,9 @@ counter. Android keeps no history an app can read without Health Connect.
 - `onAttitudeChanged` replaces `DeviceMotion.rotation`, with `pitch` and `roll`
   in place of `beta` and `gamma`.
 - `onMagneticFieldChanged` is the calibrated field. The uncalibrated one is not
-  offered, and neither is the light sensor.
+  offered.
+- `onLightChangedAndroid` replaces `LightSensor`, with `lux` in place of
+  `illuminance`.
 - `stepsBetweenIOS` replaces `Pedometer.getStepCountAsync`.
 
 ## Platforms
@@ -6378,6 +6591,7 @@ counter. Android keeps no history an app can read without Health Connect.
 | `Sensors.onMagneticFieldChanged` | ✓ | ✓ | – | – |
 | `Sensors.onPressureChanged` | ✓ | ✓ | – | – |
 | `Sensors.onStepped` | ✓ | ✓ | – | – |
+| `Sensors.onLightChangedAndroid` | – | ✓ | – | – |
 | `Sensors.stepsBetweenIOS` | ✓ | – | – | – |
 
 Importing `Sensors` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
@@ -6542,6 +6756,17 @@ The user walked. Counts from when the event got its first listener.
 Available on Android and iOS only. On other platforms the listener is
 never called.
 
+#### `onLightChangedAndroid`
+
+```ts
+Sensors.onLightChangedAndroid(listener: (event: Light) => void): Subscription
+```
+
+The brightness of the light on the screen. iOS does not tell it.
+
+Available on Android only. On other platforms the listener is
+never called.
+
 ### Types
 
 #### `Reading`
@@ -6576,6 +6801,15 @@ Air pressure at a moment.
 | `relativeAltitude` | `number` | Meters the device rose since the event got its first listener. |
 | `at` | `number` | When it was read, in milliseconds since 1970. |
 
+#### `Light`
+
+The light on the screen at a moment.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `lux` | `number` | In lux: about `1` under a full moon, `300` in an office, and more than `10000` in daylight. |
+| `at` | `number` | When it was read, in milliseconds since 1970. |
+
 #### `Steps`
 
 Steps the user took.
@@ -6597,6 +6831,7 @@ A sensor of the device.
 | `attitude` | Behind `attitude_changed`. |
 | `barometer` | Behind `pressure_changed`. No browser has it. |
 | `step-counter` | Behind `stepped`. No browser has it. |
+| `light` | Behind `light_changed_android`. Android only. |
 
 #### `SensorAccess`
 
@@ -13982,6 +14217,275 @@ Why a BarcodeScanner operation failed.
 | `unavailable` |  | This device or browser cannot read these codes. Use another one. |
 | `busy` |  | The app is not on screen. Return to it, and try again. |
 | `failed` | `message: string` | Scanning failed. Try again. |
+
+---
+
+# VisualEffects
+
+Page: https://crosstive.hyo.dev/modules/visual-effects
+
+Blurs what lies behind a part of the screen, and draws it as Liquid Glass on iOS 26 and Apple TV, implemented in Swift and Kotlin, and in TypeScript on the web.
+
+```bash
+npx crosstive add visual-effects
+```
+
+```tsx
+import { BlurView } from "@crosstive/visual-effects";
+import { StyleSheet, Text, View } from "react-native";
+
+export function Caption() {
+  return (
+    <View style={{ padding: 16 }}>
+      <BlurView style={styles.blur} intensity={0.6} />
+      <Text>Text over a blurred photo</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  blur: { ...StyleSheet.absoluteFill, borderRadius: 16 },
+});
+```
+
+## Setup
+
+Nothing. The views use what the system draws, so they add no library to the
+app.
+
+## How to lay it out
+
+`BlurView` and `GlassView` have no children. Put one first in a container with
+`StyleSheet.absoluteFill`, and the content after it:
+
+1. The container has the size and the padding.
+2. The effect fills it, and has the rounded corners: set `borderRadius` on the
+   effect, since a browser does not clip a blur to its parent's corners, and
+   glass bends light along its own edge.
+3. What comes after it in the container is drawn on top and stays sharp.
+
+An effect takes in everything the window draws before it: earlier siblings, the
+screen's background, and the screen under a transparent one. It cannot see into
+another window, so an effect inside of React Native's `Modal` blurs only what
+is in that modal.
+
+## Blur
+
+| Prop        | Meaning                                                              |
+| ----------- | -------------------------------------------------------------------- |
+| `intensity` | How strong it is, from `0` to `1`. `0.5` unless set                  |
+| `tint`      | `system` (the default) follows the app's appearance; `light`; `dark` |
+
+A header that a list scrolls under:
+
+```tsx
+import { BlurView } from "@crosstive/visual-effects";
+import { FlatList, StyleSheet, Text, View } from "react-native";
+
+export function Inbox({ messages }: { messages: string[] }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <FlatList
+        data={messages}
+        contentContainerStyle={{ paddingTop: 100 }}
+        renderItem={({ item }) => <Text style={{ padding: 16 }}>{item}</Text>}
+      />
+      <View style={styles.header}>
+        <BlurView style={StyleSheet.absoluteFill} intensity={0.8} />
+        <Text style={styles.title}>Inbox</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { position: "absolute", top: 0, left: 0, right: 0, height: 100 },
+  title: { marginTop: 60, textAlign: "center", fontWeight: "600" },
+});
+```
+
+## Glass
+
+`GlassView` draws Liquid Glass on iOS 26 and Apple TV 26, and a light blur
+everywhere else, so one screen works on every system.
+
+```tsx
+import { GlassView } from "@crosstive/visual-effects";
+import { Pressable, StyleSheet, Text } from "react-native";
+
+export function PlayButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={styles.button}>
+      <GlassView style={[StyleSheet.absoluteFill, styles.round]} interactive />
+      <Text style={styles.label}>Play</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: { height: 52, paddingHorizontal: 28, justifyContent: "center" },
+  round: { borderRadius: 26 },
+  label: { fontWeight: "600" },
+});
+```
+
+| Prop          | Meaning                                                                             |
+| ------------- | ----------------------------------------------------------------------------------- |
+| `variant`     | `regular` (the default) keeps text on it readable; `clear` is for controls on media |
+| `color`       | Colors the glass, as `#RRGGBB` or `#RRGGBBAA`. Keep it for the main button          |
+| `interactive` | The glass grows and shines under a finger. Only Liquid Glass does                   |
+| `tint`        | `system` (the default), `light`, or `dark`                                          |
+
+`VisualEffects.glassAvailable()` tells whether the system has Liquid Glass, for
+a screen that should look different without it.
+
+## Gradients need no module
+
+React Native draws CSS gradients itself, on every platform, through the
+`backgroundImage` style. A shade that keeps a title readable over a photo:
+
+```tsx
+import { Text, View } from "react-native";
+
+export function PhotoTitle({ title }: { title: string }) {
+  return (
+    <View
+      style={{
+        padding: 16,
+        paddingTop: 48,
+        backgroundImage: "linear-gradient(to bottom, transparent, #000000B0)",
+      }}
+    >
+      <Text style={{ color: "white" }}>{title}</Text>
+    </View>
+  );
+}
+```
+
+`radial-gradient(...)` works the same way.
+
+## Platform notes
+
+- **iOS and Apple TV** use `UIVisualEffectView`. When the user turns on Reduce
+  Transparency, the system draws a plain color instead. Apple TV has one blur
+  style, so `intensity` and `tint` change it less than on a phone.
+- **Android 12 and later** blur on the graphics processor. The blur follows
+  scrolling and animations behind it, frame by frame. A video in a
+  `SurfaceView`, a map, and a web page are not part of the app's own drawing and
+  stay out of the blur.
+- **Android 11 and older** cannot blur a part of a window.
+  `VisualEffects.blurAvailable()` is `false` there, and the views draw a denser
+  color, which keeps text readable.
+- **On the web** the views use CSS `backdrop-filter`. An ancestor with an
+  `opacity` below 1, a `filter`, or a `mask` limits what a browser lets the
+  effect see.
+- **Many effects on one screen** cost drawing time on every platform. Use one
+  for a bar or a card, not one for each row of a list.
+- An opacity below 1 on the effect or on a container of it turns the effect off
+  on iOS. Animate `intensity` through state, or fade the content on top.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `VisualEffects` | ✓ | ✓ | ✓ | ✓ |
+
+Importing `VisualEffects` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Views
+
+#### `BlurView`
+
+Blurs what lies behind it. It has no children: lay it under the content
+that goes on top.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `intensity?` | `number \| null` | How strong the blur is, from `0.0` for none to `1.0`. `0.5` unless set. |
+| `tint?` | `EffectTint \| null` | The shade laid over the blur, which keeps text on it readable. `System` unless set. |
+
+#### `GlassView`
+
+Draws what lies behind it as the system's Liquid Glass, and as a blur
+where the system has none. It has no children: lay it under the content
+that goes on top.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `variant?` | `GlassVariant \| null` | `Regular` unless set. |
+| `color?` | `string \| null` | A color for the glass, as `#RRGGBB` or `#RRGGBBAA`, for the one button that matters most. |
+| `interactive?` | `boolean \| null` | Whether the glass answers a touch by growing and shining, as a button does. `false` unless set. Only Liquid Glass does. |
+| `tint?` | `EffectTint \| null` | Light or dark glass. `System` unless set. |
+
+### Methods
+
+#### `glassAvailable`
+
+```ts
+VisualEffects.glassAvailable(): boolean
+```
+
+Whether `GlassView` draws the system's Liquid Glass here: iOS and
+Apple TV from version 26. Elsewhere it draws a blur.
+
+#### `blurAvailable`
+
+```ts
+VisualEffects.blurAvailable(): boolean
+```
+
+Whether the views blur what lies behind them here. `false` on
+Android 11 and older and in a browser without `backdrop-filter`,
+where they draw a denser color instead.
+
+### Types
+
+#### `BlurViewProps`
+
+How a `BlurView` looks.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `intensity` | `number \| null` | How strong the blur is, from `0.0` for none to `1.0`. `0.5` unless set. |
+| `tint` | `EffectTint \| null` | The shade laid over the blur, which keeps text on it readable. `System` unless set. |
+
+#### `GlassViewProps`
+
+How a `GlassView` looks.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `variant` | `GlassVariant \| null` | `Regular` unless set. |
+| `color` | `string \| null` | A color for the glass, as `#RRGGBB` or `#RRGGBBAA`, for the one button that matters most. |
+| `interactive` | `boolean \| null` | Whether the glass answers a touch by growing and shining, as a button does. `false` unless set. Only Liquid Glass does. |
+| `tint` | `EffectTint \| null` | Light or dark glass. `System` unless set. |
+
+#### `EffectTint`
+
+A light or dark shade.
+
+| Value | Description |
+| --- | --- |
+| `system` | As the app's appearance. |
+| `light` | Light, for dark text. |
+| `dark` | Dark, for light text. |
+
+#### `GlassVariant`
+
+A kind of glass.
+
+| Value | Description |
+| --- | --- |
+| `regular` | Adapts to what lies behind it, so text on it stays readable. |
+| `clear` | More transparent, for controls over photos and video. |
 
 ---
 
@@ -22528,15 +23032,16 @@ if (token) await signInOnServer(token.idToken);
 - [DocumentPicker](/modules/document-picker) lets the user choose files, and saves a file where the user chooses.
 - [Clipboard](/modules/clipboard) reads and writes text, HTML, and images.
 - [ImageManipulator](/modules/image-manipulator#crop-turn-and-mirror) crops, turns, mirrors, and resizes a picture with `edit`, and writes JPEG, PNG, or WebP.
-- [Network](/modules/network) reports whether the device is online and over which connection, and tells when that changes.
+- [Network](/modules/network) reports whether the device is online and over which connection, tells when that changes, and names the mobile network's generation and carrier.
 - [Speech](/modules/speech) reads text aloud with the system's voices and reports each word as it is spoken.
-- [ScreenOrientation](/modules/screen-orientation) reads and locks the orientation, and [ScreenCapture](/modules/screen-capture) hides the app from screenshots and recordings on Android and from the app switcher and recordings on iOS.
+- [VisualEffects](/modules/visual-effects) blurs what lies behind a view, and draws it as Liquid Glass on iOS 26.
+- [ScreenOrientation](/modules/screen-orientation) reads and locks the orientation, and [ScreenCapture](/modules/screen-capture) hides the app from screenshots and recordings on Android and from the app switcher and recordings on iOS, and [draws a view into a picture](/modules/screen-capture#turning-a-view-into-a-picture).
 - [Brightness](/modules/brightness) and [KeepAwake](/modules/keep-awake) set the screen's brightness and keep it on, and [StoreReview](/modules/store-review) asks for a rating in the app.
 - Every official module now has a sample in the [playground](/playground), and each module's page links to its own.
 - [Sqlite](/modules/sqlite) keeps SQL databases with transactions and migrations, also in the browser, and copies a database from and to a file.
 - [Transfer](/modules/transfer) downloads and uploads files with progress and cancel, without loading them into JavaScript, and goes on with a download that was interrupted.
 - [BarcodeScanner](/modules/barcode-scanner) reads QR codes and barcodes from the camera, as a view, and from a picture.
-- [Sensors](/modules/sensors) reports motion, rotation, how the device is held, air pressure, and steps, with the same axes and units on every platform.
+- [Sensors](/modules/sensors) reports motion, rotation, how the device is held, air pressure, steps, and the light on Android, with the same axes and units on every platform.
 - [Contacts](/modules/contacts) and [Calendar](/modules/calendar) read and change what is on the device, and open the system's own screens, which need no permission, except the calendar's on iOS 15 and 16.
 - [Composer](/modules/composer) opens an email or a text message for the user to send, and [Print](/modules/print) prints HTML, PDF files, and pictures, and makes a PDF from HTML.
 - [ImagePicker](/modules/image-picker) takes a photo or a video with the system's camera through `capture`, and `pendingResultAndroid` returns what the user chose while Android ended the app.
@@ -22574,6 +23079,7 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/brightness`
 - `@crosstive/screen-orientation`
 - `@crosstive/screen-capture`
+- `@crosstive/visual-effects`
 - `@crosstive/image`
 - `@crosstive/video`
 - `@crosstive/date-picker`

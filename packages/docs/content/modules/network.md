@@ -1,6 +1,6 @@
 ---
 title: Network
-description: Whether the device has a network, which kind, whether it costs money or saves data, when that changes, and the device's IP address. Implemented in Swift and Kotlin, and in TypeScript on the web.
+description: Whether the device has a network, which kind, whether it costs money or saves data, when that changes, the mobile network's generation and carrier, and the device's IP address. Implemented in Swift and Kotlin, and in TypeScript on the web.
 generated: api network
 ---
 
@@ -23,8 +23,8 @@ subscription.remove();
 
 ## Setup
 
-Nothing. The Android permission to read the network state is added for you, and
-the user is not asked for it. iOS and the web need no permission.
+Nothing. The Android permissions to read the network and phone state are added
+for you, and the user is not asked for them. iOS and the web need no permission.
 
 ## What the state says
 
@@ -126,6 +126,31 @@ const { expensive, constrained } = await Network.state();
 const quality = expensive || constrained ? "low" : "high";
 ```
 
+## The mobile network
+
+`cellular()` describes the mobile network the phone is registered in, also while
+Wi-Fi carries the traffic, and returns `null` without one: no SIM, no signal, or
+airplane mode.
+
+```ts
+import { Platform } from "react-native";
+import { Network } from "@crosstive/network";
+
+if (Platform.OS !== "web") {
+  const mobile = await Network.cellular();
+  // {generation: "fifth", carrier: "SKTelecom", country: "KR", operatorCode: "45005"}
+  const slow =
+    mobile?.generation === "second" || mobile?.generation === "third";
+}
+```
+
+| Field          | iOS                    | Android                                                                  |
+| -------------- | ---------------------- | ------------------------------------------------------------------------ |
+| `generation`   | `second` to `fifth`    | From Android 13, else `null`. 5G that runs over a 4G network is `fourth` |
+| `carrier`      | `null`: Apple hides it | The name of the network's operator                                       |
+| `country`      | `null`                 | Where the network is, which differs from the SIM's country while roaming |
+| `operatorCode` | `null`                 | The mobile country code and network code together                        |
+
 ## The device's IP address
 
 `ipAddress()` returns the device's address on the network the app's traffic
@@ -186,9 +211,8 @@ iOS does not let an app read airplane mode.
   reach the same network segment.
 - **Errors.** `state` and `onChanged` never fail; with no network, `state()`
   resolves with `connected: false` and `kind: "none"`. The only error is
-  `unavailable`, from `ipAddress` on the web and `airplaneModeAndroid` outside
-  Android.
+  `unavailable`, from a member the platform does not have.
 
-| Code          | When                                                                |
-| ------------- | ------------------------------------------------------------------- |
-| `unavailable` | `ipAddress` on the web; `airplaneModeAndroid` on iOS, tvOS, the web |
+| Code          | When                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| `unavailable` | `ipAddress` on the web; `cellular` on tvOS and the web; `airplaneModeAndroid` on iOS, tvOS, the web |

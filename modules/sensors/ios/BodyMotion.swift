@@ -32,7 +32,7 @@ final class MotionPermission: @unchecked Sendable {
         switch sensor {
         case .barometer: status = CMAltimeter.authorizationStatus()
         case .stepCounter: status = CMPedometer.authorizationStatus()
-        case .accelerometer, .linearAcceleration, .gyroscope, .magnetometer, .attitude:
+        case .accelerometer, .linearAcceleration, .gyroscope, .magnetometer, .attitude, .light:
             return .granted
         }
         switch status {
