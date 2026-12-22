@@ -2,8 +2,12 @@ import { type Result, runSuite, suites } from "@crosstive/conformance";
 import { AppleAuthentication } from "@crosstive/apple-authentication";
 import { Application } from "@crosstive/application";
 import { Audio } from "@crosstive/audio";
+import { BarcodeScanner } from "@crosstive/barcode-scanner";
 import { Brightness } from "@crosstive/brightness";
+import { Calendar } from "@crosstive/calendar";
 import { Clipboard } from "@crosstive/clipboard";
+import { Composer } from "@crosstive/composer";
+import { Contacts } from "@crosstive/contacts";
 import { Crypto } from "@crosstive/crypto";
 import { DatePicker } from "@crosstive/date-picker";
 import { Device } from "@crosstive/device";
@@ -28,22 +32,26 @@ import { MediaLibrary } from "@crosstive/media-library";
 import { NaverLogin } from "@crosstive/naver-login";
 import { Network } from "@crosstive/network";
 import { Notifications } from "@crosstive/notifications";
+import { Print } from "@crosstive/print";
 import { ScreenCapture } from "@crosstive/screen-capture";
 import { ScreenOrientation } from "@crosstive/screen-orientation";
 import { SecureStore } from "@crosstive/secure-store";
+import { Sensors } from "@crosstive/sensors";
 import { Sharing } from "@crosstive/sharing";
 import { Speech } from "@crosstive/speech";
+import { Sqlite } from "@crosstive/sqlite";
 import { StoreReview } from "@crosstive/store-review";
 import { SystemUi } from "@crosstive/system-ui";
 import { TrackingTransparency } from "@crosstive/tracking-transparency";
+import { Transfer } from "@crosstive/transfer";
 import { VideoCompressor } from "@crosstive/video-compressor";
 import { VideoThumbnails } from "@crosstive/video-thumbnails";
 import { WebBrowser } from "@crosstive/web-browser";
 
 import { hasAdMobAppId } from "./adMob";
 import { hasKey, locksOrientation, signedForPush } from "./appConfig";
-import { brokenSound } from "./brokenSound";
-import { pictureBytes } from "./picture";
+import { mediaUri } from "./assetUri";
+import { pictureFiles } from "./picture";
 import { platform } from "./platform";
 import { videoClip } from "./videoClip";
 
@@ -57,14 +65,28 @@ export async function runConformance(
 ): Promise<Result[]> {
   const scratch = FileSystem.cacheDirectory() + "conformance/";
   const picture = FileSystem.cacheDirectory() + "conformance-picture.png";
-  await FileSystem.writeBytes(picture, pictureBytes());
+  const broken = FileSystem.cacheDirectory() + "conformance-broken.jpg";
+  const qr = FileSystem.cacheDirectory() + "conformance-qr.png";
+  const upcA = FileSystem.cacheDirectory() + "conformance-upc-a.png";
+  await FileSystem.writeBytes(picture, pictureFiles.plain);
+  await FileSystem.writeBytes(broken, pictureFiles.broken);
+  await FileSystem.writeBytes(qr, pictureFiles.qr);
+  await FileSystem.writeBytes(upcA, pictureFiles.upcA);
+  if (provides.includes("calendar")) await clearCalendar();
+  const now = Date.now();
   const values = {
-    "broken-sound": brokenSound(),
+    "broken-picture": broken,
+    // Its second half is missing, so it fails while it plays.
+    "broken-sound": mediaUri(require("../assets/broken-sound.m4a")),
+    "day-ago": now - 24 * 60 * 60 * 1000,
+    now,
     picture,
+    "qr-picture": qr,
     "scratch-directory": scratch,
     "scratch-copy": scratch + "copy.txt",
     "scratch-file": FileSystem.cacheDirectory() + "conformance.txt",
     ...(provides.includes("photos") && { photo: await newestPhoto() }),
+    "upc-a-picture": upcA,
     video: videoClip(),
   };
   /** Ends what `onStart` left listening for the case before. */
@@ -91,6 +113,12 @@ export async function runConformance(
       ...(platform === "ios" || platform === "tvos" ? ["speech-words"] : []),
       "video-cancel",
       "picture",
+      "broken-picture",
+      "barcode-pictures",
+      "transfer-progress",
+      "transfer-resume",
+      "transfer-running",
+      "transfer-cancel",
       "firebase-missing",
       "clipboard-change",
       "speech-stop",
@@ -117,6 +145,26 @@ export async function runConformance(
       if (module === "Speech" && name.startsWith("stop ends")) {
         // `speech-stop`: reading has started when the stop comes.
         setTimeout(() => Speech.stop(), 1000);
+      }
+      if (module === "Transfer" && name.startsWith("a running")) {
+        // `transfer-progress`: the download runs while the case listens.
+        setTimeout(() => download("conformance-progress", PICTURE), 1000);
+      }
+      if (module === "Transfer" && name.startsWith("an ID is busy")) {
+        // `transfer-running`: no computer has this address, so it never ends.
+        download("conformance-running", "https://192.0.2.1/");
+      }
+      if (module === "Transfer" && name.startsWith("resume")) {
+        // `transfer-resume`: only the first download of the case is cancelled.
+        cancelling = Transfer.onProgressed(({ id }) => {
+          if (id !== "conformance-resume") return;
+          cancelling?.remove();
+          Transfer.cancel(id);
+        });
+      }
+      if (module === "Transfer" && name.startsWith("cancel fails")) {
+        // `transfer-cancel`: the case's own download is running by then.
+        setTimeout(() => Transfer.cancel("conformance-cancel"), 1000);
       }
       if (module === "Notifications" && name.startsWith("received reports")) {
         // `notification-arrival`: it arrives while the case listens.
@@ -173,7 +221,38 @@ export async function runConformance(
     ...(await runSuite(suites.FirebaseCrashlytics, FirebaseCrashlytics, host)),
     ...(await runSuite(suites.FirebaseAnalytics, FirebaseAnalytics, host)),
     ...(await runSuite(suites.GoogleMobileAds, GoogleMobileAds, host)),
+    ...(await runSuite(suites.Sqlite, Sqlite, host)),
+    ...(await runSuite(suites.Transfer, Transfer, host)),
+    ...(await runSuite(suites.Sensors, Sensors, host)),
+    ...(await runSuite(suites.BarcodeScanner, BarcodeScanner, host)),
+    ...(await runSuite(suites.Contacts, Contacts, host)),
+    ...(await runSuite(suites.Calendar, Calendar, host)),
+    ...(await runSuite(suites.Composer, Composer, host)),
+    ...(await runSuite(suites.Print, Print, host)),
   ];
+}
+
+const PICTURE = "https://crosstive.hyo.dev/platforms.webp";
+
+/** Runs a download beside a case. The case may end it, so it can fail. */
+function download(id: string, url: string): void {
+  const to = `${FileSystem.cacheDirectory()}${id}`;
+  Transfer.download(id, url, to).catch(() => undefined);
+}
+
+/** Removes the events and calendars of a run that failed halfway. */
+async function clearCalendar(): Promise<void> {
+  const isOurs = ({ title }: { title: string }) =>
+    title.startsWith("Zqcrosstive");
+  const calendars = (await Calendar.calendars()).filter(isOurs);
+  for (const { id } of calendars) await Calendar.removeCalendar(id);
+  const year = { from: Date.UTC(2031, 0), to: Date.UTC(2032, 0) };
+  let left = (await Calendar.events(year)).find(isOurs);
+  while (left) {
+    // One series may go with another, so each round looks again.
+    await Calendar.remove(left.id);
+    left = (await Calendar.events(year)).find(isOurs);
+  }
 }
 
 /** A `file://` URI of the newest photo in the library. */

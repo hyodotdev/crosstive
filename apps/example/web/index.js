@@ -7,8 +7,12 @@ import { start } from "crosstive/src/web";
 import AppleAuthentication from "@crosstive/apple-authentication/generated/web/AppleAuthentication";
 import Application from "@crosstive/application/generated/web/Application";
 import Audio from "@crosstive/audio/generated/web/Audio";
+import BarcodeScanner from "@crosstive/barcode-scanner/generated/web/BarcodeScanner";
 import Brightness from "@crosstive/brightness/generated/web/Brightness";
+import Calendar from "@crosstive/calendar/generated/web/Calendar";
 import Clipboard from "@crosstive/clipboard/generated/web/Clipboard";
+import Composer from "@crosstive/composer/generated/web/Composer";
+import Contacts from "@crosstive/contacts/generated/web/Contacts";
 import Crypto from "@crosstive/crypto/generated/web/Crypto";
 import DatePicker from "@crosstive/date-picker/generated/web/DatePicker";
 import Device from "@crosstive/device/generated/web/Device";
@@ -36,14 +40,18 @@ import MediaLibrary from "@crosstive/media-library/generated/web/MediaLibrary";
 import NaverLogin from "@crosstive/naver-login/generated/web/NaverLogin";
 import Network from "@crosstive/network/generated/web/Network";
 import Notifications from "@crosstive/notifications/generated/web/Notifications";
+import Print from "@crosstive/print/generated/web/Print";
 import ScreenCapture from "@crosstive/screen-capture/generated/web/ScreenCapture";
 import ScreenOrientation from "@crosstive/screen-orientation/generated/web/ScreenOrientation";
 import SecureStore from "@crosstive/secure-store/generated/web/SecureStore";
+import Sensors from "@crosstive/sensors/generated/web/Sensors";
 import Sharing from "@crosstive/sharing/generated/web/Sharing";
 import Speech from "@crosstive/speech/generated/web/Speech";
+import Sqlite from "@crosstive/sqlite/generated/web/Sqlite";
 import StoreReview from "@crosstive/store-review/generated/web/StoreReview";
 import SystemUi from "@crosstive/system-ui/generated/web/SystemUi";
 import TrackingTransparency from "@crosstive/tracking-transparency/generated/web/TrackingTransparency";
+import Transfer from "@crosstive/transfer/generated/web/Transfer";
 import VideoPlayer from "@crosstive/video/generated/web/VideoPlayer";
 import VideoCompressor from "@crosstive/video-compressor/generated/web/VideoCompressor";
 import VideoThumbnails from "@crosstive/video-thumbnails/generated/web/VideoThumbnails";
@@ -52,7 +60,7 @@ import WebBrowser from "@crosstive/web-browser/generated/web/WebBrowser";
 start({
   storage: "CrosstiveExample",
   application: { id: "io.github.hyodotdev.crosstive.example", version: "1.0.0", build: "1" },
-  modules: [AppleAuthentication, Application, Audio, Brightness, Clipboard, Crypto, DatePicker, Device, DocumentPicker, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, KakaoLogin, KeepAwake, Kv, Localization, Location, MediaLibrary, NaverLogin, Network, Notifications, ScreenCapture, ScreenOrientation, SecureStore, Sharing, Speech, StoreReview, SystemUi, TrackingTransparency, VideoPlayer, VideoCompressor, VideoThumbnails, WebBrowser],
+  modules: [AppleAuthentication, Application, Audio, BarcodeScanner, Brightness, Calendar, Clipboard, Composer, Contacts, Crypto, DatePicker, Device, DocumentPicker, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, KakaoLogin, KeepAwake, Kv, Localization, Location, MediaLibrary, NaverLogin, Network, Notifications, Print, ScreenCapture, ScreenOrientation, SecureStore, Sensors, Sharing, Speech, Sqlite, StoreReview, SystemUi, TrackingTransparency, Transfer, VideoPlayer, VideoCompressor, VideoThumbnails, WebBrowser],
   wasmUrl(asset) {
     const { httpServerLocation, name, type } = getAssetByID(asset);
     return `${httpServerLocation}/${name}.${type}`;

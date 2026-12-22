@@ -17,16 +17,23 @@
       "GADApplicationIdentifier": "ca-app-pub-3940256099942544~1458002511",
       "GIDClientID": "000000000000-example.apps.googleusercontent.com",
       "KAKAO_APP_KEY": "00000000000000000000000000000000",
-      "NSCameraUsageDescription": "The example reads whether this device has a camera.",
+      "NSCalendarsFullAccessUsageDescription": "Agenda shows the week ahead.",
+      "NSCalendarsUsageDescription": "Agenda shows the week ahead.",
+      "NSCameraUsageDescription": "Camera takes photos and videos, and Scanner reads codes.",
+      "NSContactsUsageDescription": "Module checks add, change, and remove a contact of their own.",
       "NSFaceIDUsageDescription": "Vault opens after Face ID confirms it is you.",
       "NSLocationWhenInUseUsageDescription": "Where Am I finds this device.",
-      "NSMicrophoneUsageDescription": "Voice Memos records from the microphone.",
+      "NSMicrophoneUsageDescription": "Voice Memos records from the microphone, and Camera records the sound of a video.",
+      "NSMotionUsageDescription": "Level counts your steps.",
+      "NSPhotoLibraryAddUsageDescription": "Camera saves what you take to your photos.",
       "NSPhotoLibraryUsageDescription": "Gallery shows the photos in your library.",
-      "NSUserTrackingUsageDescription": "The example shows this question. It tracks nothing.",
+      "NSUserTrackingUsageDescription": "Google's test ads may use this device's advertising ID. Nothing else here tracks you.",
+      "NidClientID": "example-client-id",
       "SKAdNetworkItems": [
-        { "SKAdNetworkIdentifier": "cstr6suwn9.skadnetwork" }
-      ],
-      "NidClientID": "example-client-id"
+        {
+          "SKAdNetworkIdentifier": "cstr6suwn9.skadnetwork"
+        }
+      ]
     }
   },
   "android": {
@@ -35,6 +42,7 @@
       "foregroundImage": "assets/adaptive-icon.png",
       "backgroundColor": "#A83C0D"
     },
+    "permissions": ["android.permission.READ_MEDIA_VIDEO"],
     "metaData": {
       "com.google.android.gms.ads.APPLICATION_ID": "ca-app-pub-3940256099942544~3347511713"
     },

@@ -19,6 +19,7 @@ const provides = [
   "microphone",
   "recording-interruption",
   "location",
+  "camera-allowed",
 ];
 const TIMEOUT_MS = 180_000;
 
@@ -37,7 +38,7 @@ const server = createServer(async (request, response) => {
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 
-// `microphone`: a fake device that plays a tone, allowed without a prompt.
+// `microphone`, `camera-allowed`: fake devices, allowed without a prompt.
 // Playback starts without a user gesture, as it does after a tap.
 const browser = await chromium.launch({
   args: [
@@ -48,7 +49,7 @@ const browser = await chromium.launch({
 });
 // `location`: a place, allowed without a prompt.
 const context = await browser.newContext({
-  permissions: ["microphone", "geolocation"],
+  permissions: ["microphone", "camera", "geolocation"],
   geolocation: { latitude: 37.5665, longitude: 126.978 },
 });
 const page = await context.newPage();
@@ -74,7 +75,7 @@ const finished = new Promise((resolve) => {
       if (/^CrosstiveExample RUN .*interrupted recording/.test(text)) {
         setTimeout(async () => {
           await context.clearPermissions();
-          await context.grantPermissions(["geolocation"]);
+          await context.grantPermissions(["camera", "geolocation"]);
         }, 2000);
       }
       lines.push(text);
@@ -208,4 +209,5 @@ if (process.env.CROSSTIVE_REPORT_DIR) {
 }
 const passed =
   /^CrosstiveExample DONE/m.test(log) && !/^CrosstiveExample FAIL/m.test(log);
-process.exit(passed ? 0 : 1);
+// `process.exit` would cut off a log that a pipe has not taken yet.
+process.exitCode = passed ? 0 : 1;

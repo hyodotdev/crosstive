@@ -186,10 +186,11 @@ async function shared(
     "option",
     [
       module.echoOption(null),
+      module.echoOption(),
       module.echoOption(""),
       module.echoOption(UNICODE),
     ],
-    [null, "", UNICODE],
+    [null, null, "", UNICODE],
   );
   t.equal(
     "list",
@@ -229,7 +230,7 @@ async function shared(
     name: errorName,
     module: moduleName,
     code: "not-ready",
-    message: `${moduleName}: not-ready`,
+    message: "The module is not ready.",
   });
   t.throws("error with fields", () => module.fail(2), {
     name: errorName,

@@ -2,19 +2,43 @@ import type { ComponentType } from "react";
 
 import { platform } from "../platform";
 import type { IconName, Tint } from "../ui";
+import { Ads } from "./Ads";
+import { Agenda } from "./Agenda";
 import { AppUpdate } from "./AppUpdate";
+import { Camera } from "./Camera";
+import { ClipboardSample } from "./ClipboardSample";
+import { Connection } from "./Connection";
+import { DateAndTime } from "./DateAndTime";
+import { DeskClock } from "./DeskClock";
 import { DeviceInfo } from "./DeviceInfo";
+import { Downloads } from "./Downloads";
+import { Expenses } from "./Expenses";
+import { Files } from "./Files";
+import { Firebase } from "./Firebase";
 import { Gallery } from "./Gallery";
+import { Invite } from "./Invite";
+import { Invoice } from "./Invoice";
 import { Languages } from "./Languages";
+import { Level } from "./Level";
 import { Notes } from "./Notes";
 import { Passwords } from "./Passwords";
 import { PhotoResizer } from "./PhotoResizer";
+import { Pictures } from "./Pictures";
 import { Place } from "./Place";
+import { Player } from "./Player";
 import { Privacy } from "./Privacy";
+import { RateThisApp } from "./RateThisApp";
+import { ReadAloud } from "./ReadAloud";
+import { Reminders } from "./Reminders";
 import list from "./samples.json";
+import { Scanner } from "./Scanner";
+import { SignIn } from "./SignIn";
+import { SmallerVideo } from "./SmallerVideo";
+import { Ticket } from "./Ticket";
 import { Touch } from "./Touch";
 import { Vault } from "./Vault";
 import { VoiceMemos } from "./VoiceMemos";
+import { WebPage } from "./WebPage";
 
 /** A small app inside the example, built on official modules. */
 export interface Sample {
@@ -22,6 +46,8 @@ export interface Sample {
   id: string;
   title: string;
   summary: string;
+  /** The heading it is listed under. */
+  group: string;
   /** The modules it uses, as their packages name them. */
   modules: string[];
   icon: IconName;
@@ -32,19 +58,52 @@ export interface Sample {
 }
 
 const screens: Record<string, ComponentType> = {
+  Ads,
+  Agenda,
   AppUpdate,
+  Camera,
+  ClipboardSample,
+  Connection,
+  DateAndTime,
+  DeskClock,
   DeviceInfo,
+  Downloads,
+  Expenses,
+  Files,
+  Firebase,
   Gallery,
+  Invite,
+  Invoice,
   Languages,
+  Level,
   Notes,
   Passwords,
   PhotoResizer,
+  Pictures,
   Place,
+  Player,
   Privacy,
+  RateThisApp,
+  ReadAloud,
+  Reminders,
+  Scanner,
+  SignIn,
+  SmallerVideo,
+  Ticket,
   Touch,
   Vault,
   VoiceMemos,
+  WebPage,
 };
+
+/** Samples under their headings, in the order of `samples.json`. */
+export function groupsOf(some: Sample[]): { title: string; list: Sample[] }[] {
+  const titles = [...new Set(some.map(({ group }) => group))];
+  return titles.map((title) => ({
+    title,
+    list: some.filter(({ group }) => group === title),
+  }));
+}
 
 /** Every sample. The documentation's playground reads the same list. */
 export const samples: Sample[] = list.map(

@@ -6,7 +6,11 @@ import {
   ImageManipulator,
   ImageManipulatorError,
 } from "@crosstive/image-manipulator";
-import { type Asset, ImagePicker } from "@crosstive/image-picker";
+import {
+  type Asset,
+  ImagePicker,
+  ImagePickerError,
+} from "@crosstive/image-picker";
 
 import { Button, Card, Label, Row, Screen, Segmented } from "../ui";
 
@@ -37,20 +41,24 @@ export function PhotoResizer() {
     }
   };
 
-  const pick = async () => {
-    // Empty when the user closes the picker.
-    const [picked] = await ImagePicker.pick("images", 1);
-    if (picked) {
-      await resize(picked, width);
+  const choose = async (picker: () => Promise<Asset | null | undefined>) => {
+    try {
+      const picked = await picker();
+      if (picked) {
+        await resize(picked, width);
+      }
+    } catch (error) {
+      if (!(error instanceof ImagePickerError)) {
+        throw error;
+      }
+      setMessage(error.message);
     }
   };
-
-  const pickSquare = async () => {
-    const picked = await ImagePicker.pickCropped({ width: 1, height: 1 });
-    if (picked) {
-      await resize(picked, width);
-    }
-  };
+  // Nothing when the user closes the picker.
+  const pick = () =>
+    choose(async () => (await ImagePicker.pick("images", 1))[0]);
+  const pickSquare = () =>
+    choose(() => ImagePicker.pickCropped({ width: 1, height: 1 }));
 
   return (
     <Screen>
@@ -62,7 +70,6 @@ export function PhotoResizer() {
           />
           <Row label="Picked" value={sizeOf(photo)} />
           {copy && <Row label="Copy" value={sizeOf(copy)} />}
-          {message && <Label kind="muted">{message}</Label>}
           <Segmented
             options={WIDTHS}
             value={width}
@@ -71,6 +78,7 @@ export function PhotoResizer() {
           />
         </Card>
       )}
+      {message && <Label kind="muted">{message}</Label>}
       <View style={styles.actions}>
         <Button icon="image" title="Pick a photo" onPress={pick} />
         <Button quiet icon="crop" title="Pick a square" onPress={pickSquare} />

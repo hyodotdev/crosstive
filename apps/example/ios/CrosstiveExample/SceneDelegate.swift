@@ -57,7 +57,8 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     if !links.isEmpty { RCTLinkingManager.scene(scene, openURLContexts: links) }
   }
 
-  #if os(iOS)
+  // Xcode 26 does not know this method of iOS 27.
+  #if os(iOS) && compiler(>=6.4)
   // Modules limit the orientations through `AppEvents`.
   @available(iOS 27.0, *)
   func supportedInterfaceOrientations(for windowScene: UIWindowScene) -> UIInterfaceOrientationMask {

@@ -27,11 +27,36 @@ fi
 # `photos`: reading is allowed, and the library already holds a photo.
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
   adb shell pm grant "$PACKAGE" android.permission.READ_MEDIA_IMAGES
+  adb shell pm grant "$PACKAGE" android.permission.READ_MEDIA_VIDEO
 else
   adb shell pm grant "$PACKAGE" android.permission.READ_EXTERNAL_STORAGE
 fi
 if adb shell content query --uri content://media/external/images/media --projection _id | grep -q '^Row'; then
   PROVIDES="$PROVIDES,photos"
+fi
+# `contacts`, `calendar`, `photo-saving`: only on an emulator, because the
+# cases change what a person keeps on a device.
+CALENDAR_ROWS="content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=crosstive&account_type=LOCAL"
+if [[ "$SERIAL" == emulator-* ]]; then
+  for permission in READ_CONTACTS WRITE_CONTACTS READ_CALENDAR WRITE_CALENDAR; do
+    adb shell pm grant "$PACKAGE" "android.permission.$permission"
+  done
+  # A calendar of its own, kept on the emulator: nothing syncs it.
+  adb shell "content delete --uri '$CALENDAR_ROWS'"
+  adb shell "content insert --uri '$CALENDAR_ROWS' --bind account_name:s:crosstive \
+    --bind account_type:s:LOCAL --bind ownerAccount:s:crosstive --bind name:s:crosstive \
+    --bind calendar_displayName:s:Crosstive --bind calendar_color:i:-5751795 \
+    --bind calendar_access_level:i:700 --bind visible:i:1 --bind sync_events:i:1"
+  PROVIDES="$PROVIDES,contacts,calendar,photo-saving"
+fi
+FEATURES="$(adb shell pm list features)"
+has() { grep -q "android.hardware.$1" <<<"$FEATURES"; }
+# `motion-sensors`, `barometer`: the sensors this device has.
+if has sensor.accelerometer && has sensor.gyroscope && has sensor.compass; then
+  PROVIDES="$PROVIDES,motion-sensors"
+fi
+if has sensor.barometer; then
+  PROVIDES="$PROVIDES,barometer"
 fi
 # `video`: a short clip made here, where the app can read it.
 make_video() {
@@ -60,7 +85,7 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
 fi
 PROVIDES="$PROVIDES,notifications"
 TOUCH=
-if adb shell pm list features | grep -q 'android.hardware.fingerprint'; then
+if has fingerprint; then
   ENROLLED="$(adb shell dumpsys fingerprint | grep -o '"id":0,"count":[0-9]*' | head -1 | cut -d: -f3)"
   if [ "$ENROLLED" = 0 ]; then
     PROVIDES="$PROVIDES,biometric-none-enrolled"
@@ -84,15 +109,20 @@ fi
 ) &
 STIMULUS_PID=$!
 CALL_PID=
-trap 'kill "$STIMULUS_PID" $CALL_PID 2>/dev/null; adb shell dumpsys battery reset' EXIT
+restore_calendar() {
+  [[ "$SERIAL" != emulator-* ]] || adb shell "content delete --uri '$CALENDAR_ROWS'"
+}
+trap 'kill "$STIMULUS_PID" $CALL_PID 2>/dev/null; adb shell dumpsys battery reset; restore_calendar' EXIT
 
 report() {
   adb logcat -d -s ReactNativeJS:V | sed -n 's/.*ReactNativeJS: \(CrosstiveExample .*\)/\1/p'
 }
+# `grep -q` would end `report` early, which `pipefail` takes for a failure.
+reports() { report | grep -E "^CrosstiveExample $1" >/dev/null; }
 
 # A call that is answered takes the microphone from the recording.
 interrupt_recording() {
-  until report | grep -q '^CrosstiveExample RUN .*interrupted recording'; do
+  until reports 'RUN .*interrupted recording'; do
     sleep 1
   done
   sleep 2
@@ -116,7 +146,7 @@ if [[ "$PROVIDES" == *recording-interruption* ]]; then
 fi
 
 for _ in $(seq 1 180); do
-  report | grep -qE '^CrosstiveExample (DONE|CRASH)' && break
+  reports '(DONE|CRASH)' && break
   sleep 1
 done
 report
@@ -126,4 +156,4 @@ if [ -n "${CROSSTIVE_REPORT_DIR:-}" ]; then
   report | node ../../packages/conformance/scripts/report.mjs --platform android --device "$DEVICE" \
     >"$CROSSTIVE_REPORT_DIR/conformance-android.json"
 fi
-report | grep -q '^CrosstiveExample DONE' && ! report | grep -q '^CrosstiveExample FAIL'
+reports DONE && ! reports FAIL

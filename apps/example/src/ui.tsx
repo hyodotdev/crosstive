@@ -90,28 +90,56 @@ export function Label({
 }
 
 const icons = {
+  agenda: require("../assets/icons/agenda.png"),
   back: require("../assets/icons/back.png"),
+  bell: require("../assets/icons/bell.png"),
+  browser: require("../assets/icons/browser.png"),
+  calendar: require("../assets/icons/calendar.png"),
+  camera: require("../assets/icons/camera.png"),
   check: require("../assets/icons/check.png"),
+  clipboard: require("../assets/icons/clipboard.png"),
+  clock: require("../assets/icons/clock.png"),
+  compress: require("../assets/icons/compress.png"),
   crop: require("../assets/icons/crop.png"),
   download: require("../assets/icons/download.png"),
+  expand: require("../assets/icons/expand.png"),
+  film: require("../assets/icons/film.png"),
+  flame: require("../assets/icons/flame.png"),
+  folder: require("../assets/icons/folder.png"),
+  forward: require("../assets/icons/forward.png"),
   globe: require("../assets/icons/globe.png"),
   hash: require("../assets/icons/hash.png"),
   image: require("../assets/icons/image.png"),
+  key: require("../assets/icons/key.png"),
+  level: require("../assets/icons/level.png"),
   lock: require("../assets/icons/lock.png"),
+  megaphone: require("../assets/icons/megaphone.png"),
   microphone: require("../assets/icons/microphone.png"),
   next: require("../assets/icons/next.png"),
   note: require("../assets/icons/note.png"),
   pause: require("../assets/icons/pause.png"),
+  people: require("../assets/icons/people.png"),
   person: require("../assets/icons/person.png"),
   phone: require("../assets/icons/phone.png"),
   photos: require("../assets/icons/photos.png"),
   pin: require("../assets/icons/pin.png"),
   play: require("../assets/icons/play.png"),
+  plus: require("../assets/icons/plus.png"),
+  printer: require("../assets/icons/printer.png"),
+  qr: require("../assets/icons/qr.png"),
+  receipt: require("../assets/icons/receipt.png"),
   refresh: require("../assets/icons/refresh.png"),
+  rewind: require("../assets/icons/rewind.png"),
   shield: require("../assets/icons/shield.png"),
+  speaker: require("../assets/icons/speaker.png"),
+  star: require("../assets/icons/star.png"),
   stop: require("../assets/icons/stop.png"),
+  ticket: require("../assets/icons/ticket.png"),
   trash: require("../assets/icons/trash.png"),
+  upload: require("../assets/icons/upload.png"),
   vibrate: require("../assets/icons/vibrate.png"),
+  wifi: require("../assets/icons/wifi.png"),
+  window: require("../assets/icons/window.png"),
 };
 
 export type IconName = keyof typeof icons;
@@ -330,6 +358,38 @@ export function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Something that is on or off. */
+export function Toggle({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={label}
+      onPress={() => onChange(!value)}
+      style={({ focused }) => [styles.toggle, focus(focused, colors)]}
+    >
+      <Label style={styles.toggleLabel}>{label}</Label>
+      <View
+        style={[
+          styles.switch,
+          { backgroundColor: value ? colors.accent : colors.border },
+        ]}
+      >
+        <View style={[styles.knob, value && styles.knobOn]} />
+      </View>
+    </Pressable>
+  );
+}
+
 /** How much of something there is, from 0 to 1. */
 export function Progress({ value, color }: { value: number; color: string }) {
   const part = Math.min(1, Math.max(0, value));
@@ -385,6 +445,14 @@ export function clock(seconds: number): string {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
+/** `1500` → `1.5 kB`. */
+export function bytes(count: number): string {
+  if (count < 1000) return `${count} B`;
+  return count < 1_000_000
+    ? `${(count / 1000).toFixed(1)} kB`
+    : `${(count / 1_000_000).toFixed(1)} MB`;
+}
+
 const tabular: TextStyle = { fontVariant: ["tabular-nums"] };
 
 const styles = StyleSheet.create({
@@ -428,7 +496,25 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 16 },
-  value: { flexShrink: 1, textAlign: "right", fontWeight: "500", ...tabular },
+  value: {
+    flexShrink: 1,
+    minWidth: 0, // A browser otherwise keeps the width of a long word.
+    textAlign: "right",
+    fontWeight: "500",
+    ...tabular,
+  },
+  toggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 16,
+    minHeight: 36,
+    borderRadius: 8,
+  },
+  toggleLabel: { flexShrink: 1 },
+  switch: { width: 48, height: 28, borderRadius: 14, padding: 3 },
+  knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#FFFFFF" },
+  knobOn: { marginLeft: 20 },
   track: { height: 6, borderRadius: 3, overflow: "hidden" },
   part: { height: 6, borderRadius: 3 },
   chip: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },

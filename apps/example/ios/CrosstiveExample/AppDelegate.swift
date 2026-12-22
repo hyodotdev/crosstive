@@ -13,6 +13,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     cts_firebase_analytics_launch()
     cts_firebase_crashlytics_launch()
     cts_host_launch()
+    cts_image_picker_launch()
     CrosstiveAppHooks.shared.didFinishLaunching(application, options: launchOptions)
     return true
   }

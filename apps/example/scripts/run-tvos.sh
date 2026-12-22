@@ -57,8 +57,10 @@ xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" \
 report() {
   tr -d '\r' <"$LOG" | sed -n 's/.*\] \(CrosstiveExample .*\)/\1/p'
 }
+# `grep -q` would end `report` early, which `pipefail` takes for a failure.
+reports() { report | grep -E "^CrosstiveExample $1" >/dev/null; }
 for _ in $(seq 1 180); do
-  report | grep -qE '^CrosstiveExample (DONE|CRASH)' && break
+  reports '(DONE|CRASH)' && break
   sleep 1
 done
 report
@@ -68,4 +70,4 @@ if [ -n "${CROSSTIVE_REPORT_DIR:-}" ]; then
   report | node ../../packages/conformance/scripts/report.mjs --platform tvos --device "$DEVICE" \
     >"$CROSSTIVE_REPORT_DIR/conformance-tvos.json"
 fi
-report | grep -q '^CrosstiveExample DONE' && ! report | grep -q '^CrosstiveExample FAIL'
+reports DONE && ! reports FAIL

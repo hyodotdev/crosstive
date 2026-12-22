@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import {
   Image,
   Platform,
@@ -10,7 +11,7 @@ import {
 import { Kv } from "@crosstive/kv";
 
 import { platform } from "./platform";
-import { runsHere, type Sample, samples } from "./samples";
+import { groupsOf, runsHere, type Sample, samples } from "./samples";
 import {
   focus,
   Icon,
@@ -131,7 +132,6 @@ export function Home({
   onOpen: (sample: Sample) => void;
   onChecks: () => void;
 }) {
-  const here = samples.filter(runsHere);
   const elsewhere = samples.filter((sample) => !runsHere(sample));
   return (
     <Screen>
@@ -143,7 +143,14 @@ export function Home({
           iOS, Android, Apple TV, and the web.
         </Label>
       </View>
-      <Grid list={here} onOpen={onOpen} />
+      {groupsOf(samples.filter(runsHere)).map(({ title, list }) => (
+        <Fragment key={title}>
+          <Label kind="heading" style={styles.section}>
+            {title}
+          </Label>
+          <Grid list={list} onOpen={onOpen} />
+        </Fragment>
+      ))}
       {elsewhere.length > 0 && (
         <>
           <Label kind="heading" style={styles.section}>

@@ -1,5 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { AppleButton } from "@crosstive/apple-authentication";
+import {
+  BarcodeScanner,
+  BarcodeScannerView,
+  type CameraFailure,
+  type CameraInfo,
+} from "@crosstive/barcode-scanner";
 import { type DateChange, DatePickerView } from "@crosstive/date-picker";
 import {
   type AdSize,
@@ -235,6 +242,64 @@ async function runAds(draw: Draw, online: boolean): Promise<Result[]> {
   return checks.results;
 }
 
+/** Apple draws its button in every look without reporting a press. */
+async function runAppleButton(draw: Draw): Promise<Result[]> {
+  const checks = new Checks("AppleButton");
+  let presses = 0;
+  const press = () => {
+    presses += 1;
+  };
+  let height = 0;
+  draw(
+    <View
+      onLayout={({ nativeEvent }) => {
+        height = nativeEvent.layout.height;
+      }}
+    >
+      <AppleButton style={SIZE} onPressed={press} />
+      <AppleButton
+        style={SIZE}
+        title="continue"
+        color="white-outline"
+        cornerRadius={12}
+        onPressed={press}
+      />
+    </View>,
+  );
+  await sleep(200);
+  checks.equal("fills its style", Math.round(height), 2 * SIZE.height);
+  checks.equal("no press by itself", presses, 0);
+  draw(null);
+  return checks.results;
+}
+
+/** The scanner starts its camera, or says why it cannot. */
+async function runBarcodeScannerView(draw: Draw): Promise<Result[]> {
+  const checks = new Checks("BarcodeScannerView");
+  const answers = new Reports<CameraInfo | CameraFailure>();
+  draw(
+    <BarcodeScannerView
+      style={styles.scanner}
+      onStarted={answers.push}
+      onFailed={answers.push}
+    />,
+  );
+  const answer = await answers.next(10_000);
+  const outcome =
+    answer === null ? "silent" : "reason" in answer ? answer.reason : "started";
+  // The checks ask for no camera, so a device may refuse it.
+  const expected = (await BarcodeScanner.available())
+    ? ["started", "permission-denied"]
+    : ["unavailable"];
+  checks.equal(
+    "starts, or says why not",
+    expected.includes(outcome) ? "answered" : outcome,
+    "answered",
+  );
+  draw(null);
+  return checks.results;
+}
+
 /** Checks the views of the modules, then the view of the generator fixture. */
 export async function runViewFixtures(provides: string[]): Promise<Result[]> {
   const draw = show;
@@ -246,11 +311,20 @@ export async function runViewFixtures(provides: string[]): Promise<Result[]> {
   return [
     ...(await runImage(draw)),
     ...(await runVideo(draw, provides.includes("video") ? videoClip() : null)),
-    // Apple TV has no date picker.
-    ...(platform === "tvos" ? [] : await runDatePickerView(draw)),
+    // Apple TV has no date picker and no camera.
+    ...(platform === "tvos"
+      ? []
+      : [
+          ...(await runDatePickerView(draw)),
+          ...(await runBarcodeScannerView(draw)),
+        ]),
     // Ads are for iOS and Android.
     ...(platform === "ios" || platform === "android"
       ? await runAds(draw, provides.includes("online"))
+      : []),
+    // Apple's button is for Apple's systems.
+    ...(platform === "ios" || platform === "tvos"
+      ? await runAppleButton(draw)
       : []),
     ...(await runSwatch(draw)),
   ];
@@ -264,6 +338,7 @@ async function runSwatch(draw: Draw): Promise<Result[]> {
   const checks = new Checks("Swatch");
 
   const first = new Reports();
+  let starts = 0;
   let handle: SwatchHandle | null = null;
   let started = false;
   const one = (label: string, note?: string) => (
@@ -282,6 +357,9 @@ async function runSwatch(draw: Draw): Promise<Result[]> {
       cornerRadius={8}
       note={note}
       tone={note === undefined ? "warm" : "cool"}
+      onStarted={() => {
+        starts += 1;
+      }}
       onFlashed={first.push}
     />
   );
@@ -300,6 +378,7 @@ async function runSwatch(draw: Draw): Promise<Result[]> {
     times: 1,
     ...SIZE,
   });
+  checks.equal("an event without a value", starts, 2);
 
   const second = new Reports();
   let other: SwatchHandle | null = null;
@@ -368,4 +447,5 @@ const styles = StyleSheet.create({
   wide: { flex: 1, height: 40 },
   clipped: { ...SIZE, borderRadius: 28, borderTopLeftRadius: 0 },
   picker: { width: 320, height: 216 },
+  scanner: { width: 160, height: 160 },
 });

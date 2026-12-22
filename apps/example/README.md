@@ -3,20 +3,44 @@
 Small sample apps built on every official module, and the checks that keep
 the modules working. The menu opens each sample inside the app:
 
-| Sample              | Modules                                         | What to try                                               |
-| ------------------- | ----------------------------------------------- | --------------------------------------------------------- |
-| Voice Memos         | `audio`, `kv`                                   | Record, play back, restart the app and play again         |
-| Notes               | `kv`                                            | Notes that survive a restart; compact the store           |
-| Passwords           | `crypto`                                        | Passwords from secure random bytes; SHA-2 of typed text   |
-| Device              | `device`, `application`                         | The device, the app, the battery, biometrics              |
-| Languages           | `localization`                                  | The preferred languages, with a date and a number in each |
-| Gallery             | `media-library`                                 | Grid of the photo library, a photo full screen            |
-| Photo Resizer       | `image-picker`, `image-manipulator`             | Pick or crop a photo, then compare the sizes of the copy  |
-| Vault               | `secure-store`, `device`                        | A secret behind a biometric prompt, where there is one    |
-| Where Am I          | `location`                                      | The position, and its address outside a browser           |
-| Touch               | `haptics`                                       | Every pattern; needs a device with a vibration motor      |
-| Sign-In and Privacy | `apple-authentication`, `tracking-transparency` | Both sheets Apple shows                                   |
-| App Update          | `in-app-updates`, `application`                 | Google Play's answer                                      |
+| Sample              | Modules                                                                | What to try                                                             |
+| ------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Voice Memos         | `audio`, `kv`                                                          | Record, play back, restart the app and play again                       |
+| Player              | `video`, `video-thumbnails`, `image-picker`                            | Play, seek by the strip of frames, change the speed, full screen        |
+| Pictures            | `image`                                                                | Tap a picture to fade it in; load the grid again; the cache             |
+| Photo Resizer       | `image-picker`, `image-manipulator`                                    | Pick or crop a photo, then compare the sizes of the copy                |
+| Read Aloud          | `speech`                                                               | A text in three accents, each word marked as it is spoken               |
+| Gallery             | `media-library`                                                        | Grid of the photo library, a photo full screen                          |
+| Smaller Video       | `video-compressor`, `image-picker`                                     | Compress a video, stop it, compare the sizes                            |
+| Camera              | `image-picker`, `media-library`, `video`                               | Take a photo and a video, save each to the photo library                |
+| Notes               | `kv`                                                                   | Notes that survive a restart; compact the store                         |
+| Files               | `file-system`, `document-picker`, `sharing`                            | Write, add, open, share, and delete files                               |
+| Clipboard           | `clipboard`, `image-picker`                                            | Copy text, bold text, or a photo, and paste each                        |
+| Passwords           | `crypto`                                                               | Passwords from secure random bytes; SHA-2 of typed text                 |
+| Vault               | `secure-store`, `device`                                               | A secret behind a biometric prompt, where there is one                  |
+| Expenses            | `sqlite`                                                               | Add amounts, restart the app; a price of zero is refused                |
+| Downloads           | `transfer`, `file-system`                                              | Watch the bar, stop a download, reopen the sample                       |
+| Invoice             | `print`, `sharing`, `composer`                                         | Print, share a PDF, attach it to an email                               |
+| Device              | `device`, `application`                                                | The device, the app, the battery, biometrics                            |
+| Connection          | `network`                                                              | Turn Wi-Fi off and on                                                   |
+| Where Am I          | `location`                                                             | The position, and its address outside a browser                         |
+| Languages           | `localization`                                                         | The preferred languages, with a date and a number in each               |
+| Desk Clock          | `keep-awake`, `screen-orientation`, `system-ui`                        | Screen on, turned on its side, in a color                               |
+| Touch               | `haptics`                                                              | Every pattern; needs a device with a vibration motor                    |
+| Ticket              | `brightness`, `screen-capture`, `keep-awake`                           | Full brightness, and no copy in a screenshot                            |
+| Scanner             | `barcode-scanner`, `image-picker`, `clipboard`                         | Point it at a code, or read a picture of one                            |
+| Level               | `sensors`                                                              | Lay the device flat; count steps on a phone                             |
+| Date and Time       | `date-picker`                                                          | A day in the screen, a time in a dialog                                 |
+| Web Page            | `web-browser`                                                          | A page over the app; a stand-in sign-in that returns                    |
+| Reminders           | `notifications`, `date-picker`, `kv`                                   | Schedule one in a minute, close the app, wait                           |
+| Invite a Friend     | `contacts`, `composer`                                                 | Choose a contact without a permission, write to them                    |
+| Agenda              | `calendar`                                                             | Save an event in the system's form, then list the week                  |
+| Sign In             | `apple-authentication`, `google-sign-in`, `kakao-login`, `naver-login` | Provider buttons (Kakao's is plain); placeholder keys, so each says why |
+| Tracking Permission | `tracking-transparency`                                                | The question Apple shows before an app may track you                    |
+| Firebase            | `firebase-messaging`, `firebase-analytics`, `firebase-crashlytics`     | No keys: each action says so                                            |
+| Ads                 | `google-mobile-ads`                                                    | Google's test ads in every shape                                        |
+| Rate This App       | `store-review`                                                         | Finish the list, and the store is asked                                 |
+| App Update          | `in-app-updates`, `application`                                        | Google Play's answer                                                    |
 
 `system-ui` colors what the system draws behind the app, in `App.tsx`. The app
 follows the system's light or dark setting. A sample whose modules do not work
@@ -41,7 +65,8 @@ and the text of the permission prompts the modules require.
 A sample is plain usage to copy. When one needs refs, retries, or timers to
 work, the module gets the missing piece instead. Add a sample for a new module
 in `src/samples/`: its screen, its entry in `samples.json`, and its screen's
-name in `index.ts`.
+name in `index.ts`. `bun run audit:parity` fails for an implemented module
+without one.
 
 ## Run The Checks
 
@@ -85,39 +110,46 @@ there.
 Some conformance cases need the device in a certain state. The scripts arrange
 what they can and tell the app at launch:
 
-| Need                       | `check:android`                                   | `check:ios`                                    | `check:web`                                        |
-| -------------------------- | ------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------- |
-| `battery-changes`          | Changes the reported level with `dumpsys battery` | Not possible: the simulator reports no battery | Replaces the Battery Status API with a moving one  |
-| `biometric-match`          | On an emulator with a fingerprint enrolled        | Enrolls a face and matches it (the default)    | Not needed: `authenticate` is iOS and Android only |
-| `biometric-none-enrolled`  | When the device has a sensor and nothing enrolled | With `BIOMETRICS=none`                         | Not needed                                         |
-| `microphone`               | Grants `RECORD_AUDIO`                             | Grants the microphone; records the Mac's input | A fake microphone that plays a tone                |
-| `photos`                   | Grants photo access; needs a photo on the device  | Once you allow full access in Gallery          | Not needed: MediaLibrary is iOS and Android only   |
-| `recording-interruption`   | On an emulator: calls it and answers              | Not possible: the simulator receives no call   | Revokes the microphone permission                  |
-| `online`                   | When the device reaches crosstive.hyo.dev         | When the Mac reaches crosstive.hyo.dev         | When this machine reaches crosstive.hyo.dev        |
-| `speech-engine`            | When an engine answers the text-to-speech intent  | Always: the simulator's runtime has voices     | Never: a browser reads only after a tap            |
-| `page-without-interaction` | Not needed: a web need                            | Not needed                                     | Always: nothing taps the page during the checks    |
-| `notifications`            | Grants posting; before Android 13 no one is asked | Not possible: only a person can allow it       | Not needed: Notifications is iOS and Android only  |
-| `video`                    | Before Android 13: a clip made with `ffmpeg`      | A clip made with `ffmpeg`                      | Not arranged                                       |
-| `video-compression`        | With `video`                                      | With `video`                                   | Not needed                                         |
-| `screen-wake-lock`         | Not needed                                        | Not needed                                     | When the browser grants one                        |
+| Need                                                           | `check:android`                                              | `check:ios`                                    | `check:web`                                        |
+| -------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------- | -------------------------------------------------- |
+| `battery-changes`                                              | Changes the reported level with `dumpsys battery`            | Not possible: the simulator reports no battery | Replaces the Battery Status API with a moving one  |
+| `biometric-match`                                              | On an emulator with a fingerprint enrolled                   | Enrolls a face and matches it (the default)    | Not needed: `authenticate` is iOS and Android only |
+| `biometric-none-enrolled`                                      | When the device has a sensor and nothing enrolled            | With `BIOMETRICS=none`                         | Not needed                                         |
+| `microphone`                                                   | Grants `RECORD_AUDIO`                                        | Grants the microphone; records the Mac's input | A fake microphone that plays a tone                |
+| `photos`                                                       | Grants photo access; needs a photo on the device             | Once you allow full access in Gallery          | Not needed: MediaLibrary is iOS and Android only   |
+| `recording-interruption`                                       | On an emulator: calls it and answers                         | Not possible: the simulator receives no call   | Revokes the microphone permission                  |
+| `online`                                                       | When the device reaches crosstive.hyo.dev                    | When the Mac reaches crosstive.hyo.dev         | When this machine reaches crosstive.hyo.dev        |
+| `speech-engine`                                                | When an engine answers the text-to-speech intent             | Always: the simulator's runtime has voices     | Never: a browser reads only after a tap            |
+| `page-without-interaction`                                     | Not needed: a web need                                       | Not needed                                     | Always: nothing taps the page during the checks    |
+| `notifications`                                                | Grants posting; before Android 13 no one is asked            | Not possible: only a person can allow it       | Not needed: Notifications is iOS and Android only  |
+| `video`                                                        | Before Android 13: a clip made with `ffmpeg`                 | A clip made with `ffmpeg`                      | Not arranged                                       |
+| `video-compression`                                            | With `video`                                                 | With `video`                                   | Not needed                                         |
+| `contacts`, `calendar`                                         | On an emulator: grants both, and adds a calendar for the run | Grants both, and resets them                   | Not needed: no browser has them                    |
+| `photo-saving`                                                 | On an emulator                                               | With `photos`                                  | Not needed                                         |
+| `motion-sensors`, `barometer`                                  | When the device lists them                                   | Not possible: a simulator has none             | Not needed                                         |
+| `camera-allowed`                                               | Not arranged                                                 | Not possible: a simulator has no camera        | A fake camera                                      |
+| `video-camera-missing`, `mail-unavailable`, `text-unavailable` | Not arranged                                                 | Always: a simulator has none of them           | Not needed                                         |
+| `screen-wake-lock`                                             | Not needed                                                   | Not needed                                     | When the browser grants one                        |
 
 `check:tvos` arranges `online`, `speech-engine`, and `video` the way
 `check:ios` does. The app arranges the rest itself on every run:
 
-| Need                               | The app                                                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------ |
-| `picture`                          | Writes the file                                                                |
-| `firebase-missing`                 | Sets no Firebase keys in `crosstive.json`                                      |
-| `admob-app-id`                     | Sets Google's sample AdMob app IDs                                             |
-| `kakao-app-key`, `naver-client-id` | Sets a placeholder key and client ID, enough for the calls that sign nobody in |
-| `google-client-id-missing`         | Never: the app sets a placeholder Google client ID                             |
-| `apns-missing`                     | Carries no push entitlement                                                    |
-| `orientation-lock`                 | Except on an iPad: the app does not set `UIRequiresFullScreen`                 |
-| `speech-words`                     | On iOS and Apple TV, whose voices report every word                            |
-| `video-cancel`                     | Calls `VideoCompressor.cancel()` at the first `progress`                       |
-| `clipboard-change`                 | Copies a text while the case waits                                             |
-| `speech-stop`                      | Stops the speech a second into the case                                        |
-| `notification-arrival`             | Shows a notification while the case waits                                      |
+| Need                                                       | The app                                                                        |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `barcode-pictures`                                         | Writes a picture of a QR code and of a UPC-A code                              |
+| `transfer-progress`, `transfer-running`, `transfer-cancel` | Runs and cancels a download beside the case                                    |
+| `picture`, `broken-picture`                                | Writes the files                                                               |
+| `firebase-missing`                                         | Sets no Firebase keys in `crosstive.json`                                      |
+| `admob-app-id`                                             | Sets Google's sample AdMob app IDs                                             |
+| `kakao-app-key`, `naver-client-id`                         | Sets a placeholder key and client ID, enough for the calls that sign nobody in |
+| `google-client-id-missing`                                 | Never: the app sets a placeholder Google client ID                             |
+| `apns-missing`                                             | Carries no push entitlement                                                    |
+| `orientation-lock`                                         | Except on an iPad: the app does not set `UIRequiresFullScreen`                 |
+| `speech-words`                                             | On iOS and Apple TV, whose voices report every word                            |
+| `video-cancel`                                             | Calls `VideoCompressor.cancel()` at the first `progress`                       |
+| `clipboard-change`                                         | Copies a text while the case waits                                             |
+| `speech-stop`                                              | Stops the speech a second into the case                                        |
+| `notification-arrival`                                     | Shows a notification while the case waits                                      |
 
 The app reads the keys, the entitlement, and `UIRequiresFullScreen` from
 `crosstive.json`, so a key removed there turns its need into the `-missing`
@@ -129,8 +161,12 @@ pass in the same run. `check:android` reads the state and does not change it.
 `check:ios` sets it and restores the simulator's state afterwards, and resets
 the microphone access it granted. iOS 26 asks again after a photo grant from
 `simctl`, so for `photos` open Gallery once and allow full access by hand.
-Neither script adds a photo: a device with an empty library reports the
-`photos` cases as blocked.
+Neither script adds a photo first: a device with an empty library reports the
+`photos` cases as blocked. With `photo-saving`, a run leaves a photo and a
+video in the library.
+
+The scripts never let the cases change the contacts, the calendars, or the
+photos of a connected device, because it may be somebody's own.
 
 The app must stay in the foreground while it runs: React Native pauses timers
 in a backgrounded app, and the run then times out.
