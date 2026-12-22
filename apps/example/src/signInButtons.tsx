@@ -67,6 +67,22 @@ export function GoogleButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** https://developers.kakao.com/docs/latest/en/kakaologin/design-guide */
+export function KakaoButton({ onPress }: { onPress: () => void }) {
+  return (
+    <BrandButton
+      brand={{
+        title: "Login with Kakao",
+        logo: require("../assets/brand/kakao.png"),
+        logoSize: 15,
+        background: "#FEE500",
+        ink: "#191919",
+      }}
+      onPress={onPress}
+    />
+  );
+}
+
 /** https://developers.naver.com/docs/login/bi/bi.md */
 export function NaverButton({ onPress }: { onPress: () => void }) {
   return (

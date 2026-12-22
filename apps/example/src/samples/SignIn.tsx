@@ -10,7 +10,12 @@ import { GoogleSignIn, GoogleSignInError } from "@crosstive/google-sign-in";
 import { KakaoLogin, KakaoLoginError } from "@crosstive/kakao-login";
 import { NaverLogin, NaverLoginError } from "@crosstive/naver-login";
 
-import { GoogleButton, NaverButton, SIGN_IN_BUTTON } from "../signInButtons";
+import {
+  GoogleButton,
+  KakaoButton,
+  NaverButton,
+  SIGN_IN_BUTTON,
+} from "../signInButtons";
 import { Button, Card, Empty, Label, Row, Screen, useColors } from "../ui";
 
 interface Person {
@@ -20,7 +25,7 @@ interface Person {
 
 interface Provider {
   name: string;
-  /** The button its brand rules ask for, except Kakao's. */
+  /** The button its brand rules ask for. */
   SignInButton: ComponentType<{ onPress: () => void }>;
   /** Who signed in, or `null` when the user closed the screen. */
   signIn: () => Promise<Person | null>;
@@ -59,10 +64,7 @@ const PROVIDERS: Provider[] = [
   },
   {
     name: "Kakao",
-    // Plain: Kakao's rules ask for its symbol, which this app does not have.
-    SignInButton: ({ onPress }) => (
-      <Button quiet title="Login with Kakao" onPress={onPress} />
-    ),
+    SignInButton: KakaoButton,
     signIn: async () => {
       const token = await KakaoLogin.signIn();
       if (token === null) {
