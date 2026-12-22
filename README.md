@@ -86,13 +86,14 @@ framework and when Expo fits better.
 
 ## Modules
 
-| Storage and security                                                        |                                                       |
-| --------------------------------------------------------------------------- | ----------------------------------------------------- |
-| [`@crosstive/kv`](https://crosstive.hyo.dev/modules/kv)                     | Persistent key-value storage with synchronous reads   |
-| [`@crosstive/file-system`](https://crosstive.hyo.dev/modules/file-system)   | Reading and writing the app's files                   |
-| [`@crosstive/secure-store`](https://crosstive.hyo.dev/modules/secure-store) | Small secrets, encrypted by the system or the browser |
-| [`@crosstive/crypto`](https://crosstive.hyo.dev/modules/crypto)             | SHA-2 digests and secure random bytes                 |
-| [`@crosstive/sqlite`](https://crosstive.hyo.dev/modules/sqlite)             | SQL databases with transactions and migrations        |
+| Storage and security                                                          |                                                                           |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [`@crosstive/kv`](https://crosstive.hyo.dev/modules/kv)                       | Persistent key-value storage with synchronous reads                       |
+| [`@crosstive/file-system`](https://crosstive.hyo.dev/modules/file-system)     | Reading and writing the app's files                                       |
+| [`@crosstive/secure-store`](https://crosstive.hyo.dev/modules/secure-store)   | Small secrets, encrypted by the system or the browser                     |
+| [`@crosstive/crypto`](https://crosstive.hyo.dev/modules/crypto)               | SHA-2 digests and secure random bytes                                     |
+| [`@crosstive/sqlite`](https://crosstive.hyo.dev/modules/sqlite)               | SQL databases with transactions and migrations                            |
+| [`@crosstive/app-integrity`](https://crosstive.hyo.dev/modules/app-integrity) | Proves to your server that a request comes from your app on a real device |
 
 | Media and sensors                                                                     |                                                                   |
 | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -129,6 +130,7 @@ framework and when Expo fits better.
 | [`@crosstive/contacts`](https://crosstive.hyo.dev/modules/contacts)                           | Choosing, reading, and changing the device's contacts                 |
 | [`@crosstive/calendar`](https://crosstive.hyo.dev/modules/calendar)                           | Reading and changing the device's calendars                           |
 | [`@crosstive/background-tasks`](https://crosstive.hyo.dev/modules/background-tasks)           | JavaScript that runs while the app is closed                          |
+| [`@crosstive/age-range`](https://crosstive.hyo.dev/modules/age-range)                         | The user's age range from Apple or Google Play                        |
 
 | Views                                                                             |                                                              |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------ |

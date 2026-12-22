@@ -1,3 +1,5 @@
+import { AgeRange } from "@crosstive/age-range";
+import { AppIntegrity } from "@crosstive/app-integrity";
 import { BackgroundTasks } from "@crosstive/background-tasks";
 import { Camera } from "@crosstive/camera";
 import { type Result, runSuite, suites } from "@crosstive/conformance";
@@ -246,6 +248,8 @@ export async function runConformance(
     ...(await runSuite(suites.VisualEffects, VisualEffects, host)),
     ...(await runSuite(suites.BackgroundTasks, BackgroundTasks, host)),
     ...(await runSuite(suites.Camera, Camera, host)),
+    ...(await runSuite(suites.AppIntegrity, AppIntegrity, host)),
+    ...(await runSuite(suites.AgeRange, AgeRange, host)),
   ];
 }
 

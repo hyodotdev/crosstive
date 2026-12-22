@@ -55,7 +55,8 @@
       "modules/file-system",
       "modules/secure-store",
       "modules/crypto",
-      "modules/sqlite"
+      "modules/sqlite",
+      "modules/app-integrity"
     ]
   },
   {
@@ -106,7 +107,8 @@
       "modules/google-sign-in",
       "modules/kakao-login",
       "modules/naver-login",
-      "modules/tracking-transparency"
+      "modules/tracking-transparency",
+      "modules/age-range"
     ]
   },
   {

@@ -1,0 +1,79 @@
+{
+  "module": "AppIntegrity",
+  "cases": [
+    {
+      "name": "available answers",
+      "platforms": ["ios", "android"],
+      "steps": [{ "call": "available", "returns": { "$type": "boolean" } }]
+    },
+    {
+      "name": "tokenAndroid needs prepareAndroid",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "tokenAndroid",
+          "args": ["hash"],
+          "throws": { "code": "not-prepared" }
+        }
+      ]
+    },
+    {
+      "name": "prepareAndroid refuses what is not a project number",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "prepareAndroid",
+          "args": ["my-project"],
+          "throws": { "code": "failed" }
+        }
+      ]
+    },
+    {
+      "name": "createKeyAndroid makes a key that signs",
+      "platforms": ["android"],
+      "needs": ["attested-keys"],
+      "steps": [
+        { "call": "createKeyAndroid", "args": ["conformance", "challenge"] },
+        {
+          "call": "signAndroid",
+          "args": ["conformance", "data"],
+          "returns": { "$type": "string" }
+        }
+      ]
+    },
+    {
+      "name": "signAndroid needs an existing key",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "signAndroid",
+          "args": ["no-such-key", "data"],
+          "throws": { "code": "invalid-key" }
+        }
+      ]
+    },
+    {
+      "name": "a key signs after Apple attested it",
+      "platforms": ["ios"],
+      "needs": ["app-attest"],
+      "steps": [
+        { "call": "createKeyIOS", "saves": "key" },
+        {
+          "call": "attestKeyIOS",
+          "args": [{ "$saved": "key" }, "challenge"],
+          "returns": { "$type": "string" }
+        },
+        {
+          "call": "signIOS",
+          "args": [{ "$saved": "key" }, "data"],
+          "returns": { "$type": "string" }
+        }
+      ]
+    },
+    {
+      "name": "available is unavailable elsewhere",
+      "platforms": ["web", "tvos"],
+      "steps": [{ "call": "available", "throws": { "code": "unavailable" } }]
+    }
+  ]
+}

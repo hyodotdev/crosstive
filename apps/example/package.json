@@ -12,6 +12,8 @@
     "check:tvos": "scripts/run-tvos.sh"
   },
   "dependencies": {
+    "@crosstive/age-range": "link:../../modules/age-range",
+    "@crosstive/app-integrity": "link:../../modules/app-integrity",
     "@crosstive/apple-authentication": "link:../../modules/apple-authentication",
     "@crosstive/application": "link:../../modules/application",
     "@crosstive/audio": "link:../../modules/audio",

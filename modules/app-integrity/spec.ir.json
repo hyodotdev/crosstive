@@ -1,0 +1,224 @@
+{
+  "irVersion": 1,
+  "name": "AppIntegrity",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Proves to your server that a request comes from your app on a real device.\nImplemented in Swift with App Attest, and in Kotlin with Play Integrity\nand the Android Keystore. Your server checks each proof; the app cannot.",
+  "members": [
+    {
+      "name": "available",
+      "kind": "sync",
+      "docs": "Returns whether this device can prove anything: App Attest on iOS, and\nGoogle Play on Android. It is `false` in the iOS simulator.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "create_key_ios",
+      "kind": "async",
+      "docs": "Creates a key in the Secure Enclave and returns its ID. Keep the ID:\none key serves for as long as the app is installed.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "AppIntegrityError",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "name": "attest_key_ios",
+      "kind": "async",
+      "docs": "Has Apple confirm that the key belongs to your app on a real device,\nand returns the attestation object in Base64. It works once per key.\nThe attestation holds the SHA-256 hash of `challenge`, a value from\nyour server.",
+      "params": [
+        {
+          "name": "key_id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "challenge",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "AppIntegrityError",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "name": "sign_ios",
+      "kind": "async",
+      "docs": "Signs a request with an attested key, and returns the assertion object\nin Base64. It holds the SHA-256 hash of `data`, and needs no network.",
+      "params": [
+        {
+          "name": "key_id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "AppIntegrityError",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "name": "prepare_android",
+      "kind": "async",
+      "docs": "Gets Google Play ready, which takes a few seconds. Call it when the\napp starts, with the number of your Google Cloud project.",
+      "params": [
+        {
+          "name": "cloud_project_number",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AppIntegrityError",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "token_android",
+      "kind": "async",
+      "docs": "Returns an integrity token, which your server has Google decode. It\nholds `request_hash`, a hash of the request it is for, of up to 500\ncharacters.",
+      "params": [
+        {
+          "name": "request_hash",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "AppIntegrityError",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "create_key_android",
+      "kind": "async",
+      "docs": "Creates a key in the device's secure hardware, which works without\nGoogle Play. The certificates hold `challenge`, a value from your\nserver of up to 128 bytes. A key with the same ID is replaced.",
+      "params": [
+        {
+          "name": "key_id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "challenge",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "AppIntegrityError",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "sign_android",
+      "kind": "async",
+      "docs": "Signs data with a key of `createKeyAndroid`, and returns the signature\nin Base64: ECDSA with SHA-256.",
+      "params": [
+        {
+          "name": "key_id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "AppIntegrityError",
+      "platforms": [
+        "android"
+      ]
+    }
+  ],
+  "records": [],
+  "enums": [],
+  "errors": [
+    {
+      "name": "AppIntegrityError",
+      "docs": "Why an AppIntegrity operation failed.",
+      "variants": [
+        {
+          "name": "Unsupported",
+          "docs": "The device cannot do it, such as the iOS simulator."
+        },
+        {
+          "name": "InvalidKey",
+          "docs": "There is no such key, or Apple attested it before or refuses it.\nCreate another one."
+        },
+        {
+          "name": "NotPrepared",
+          "docs": "`tokenAndroid` before `prepareAndroid`."
+        },
+        {
+          "name": "TryLater",
+          "docs": "Apple or Google cannot be reached now, or gets too many requests. Try\nagain later, with the same key."
+        },
+        {
+          "name": "PlayUnavailable",
+          "docs": "Google Play is missing, turned off, or too old. Ask the user to update\nit."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

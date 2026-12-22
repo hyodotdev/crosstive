@@ -83,10 +83,14 @@ A case can be limited with two fields:
 | `ad-watched`                | The user watches the rewarded ad to its end                                               |
 | `admob-app-id`              | The AdMob app id is set                                                                   |
 | `admob-app-id-missing`      | The app sets no AdMob app id                                                              |
+| `age-services`              | Apple or Google Play tells what the law asks of the app                                   |
+| `age-shared`                | The user shares an age range with the app                                                 |
 | `apns`                      | The app is signed for push and Apple answers with a token                                 |
 | `apns-missing`              | The app is not signed for push                                                            |
+| `app-attest`                | The host is a device with App Attest, and Apple can be reached                            |
 | `app-closes`                | The host expects the app to close, and starts it again                                    |
 | `apple-account`             | An Apple account is signed in, and the user accepts                                       |
+| `attested-keys`             | The device has hardware that attests keys                                                 |
 | `barcode-pictures`          | `values["qr-picture"]` and `values["upc-a-picture"]` are pictures of codes                |
 | `barometer`                 | The device has a barometer                                                                |
 | `battery-changes`           | The battery level changes while the case runs                                             |
@@ -99,6 +103,7 @@ A case can be limited with two fields:
 | `camera-allowed`            | The user allows the camera                                                                |
 | `camera-closed`             | The user closes the camera without a picture                                              |
 | `camera-missing`            | The device has no camera                                                                  |
+| `update-notice`             | The user acknowledges the notice                                                          |
 | `video-camera-missing`      | The device has no camera that records video, as an iOS simulator                          |
 | `camera-photo`              | The user takes a photo                                                                    |
 | `camera-video`              | The user takes a video                                                                    |

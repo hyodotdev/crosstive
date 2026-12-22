@@ -176,6 +176,17 @@
     "platforms": ["android", "ios", "tvos", "web"]
   },
   {
+    "id": "genuine",
+    "screen": "Genuine",
+    "title": "Genuine app",
+    "summary": "Sign a request so that a server knows it comes from this app.",
+    "group": "Accounts and services",
+    "modules": ["app-integrity"],
+    "icon": "shield",
+    "tint": "green",
+    "platforms": ["android", "ios"]
+  },
+  {
     "id": "expenses",
     "screen": "Expenses",
     "title": "Expenses",
@@ -185,6 +196,17 @@
     "icon": "receipt",
     "tint": "green",
     "platforms": ["android", "ios", "tvos", "web"]
+  },
+  {
+    "id": "age-check",
+    "screen": "AgeCheck",
+    "title": "Age check",
+    "summary": "Ask for the user's age range, and show what fits it.",
+    "group": "Accounts and services",
+    "modules": ["age-range"],
+    "icon": "people",
+    "tint": "violet",
+    "platforms": ["android", "ios"]
   },
   {
     "id": "downloads",

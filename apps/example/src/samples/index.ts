@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import { platform } from "../platform";
 import type { IconName, Tint } from "../ui";
 import { Ads } from "./Ads";
+import { AgeCheck } from "./AgeCheck";
 import { Agenda } from "./Agenda";
 import { AppUpdate } from "./AppUpdate";
 import { Camera } from "./Camera";
@@ -16,6 +17,7 @@ import { Expenses } from "./Expenses";
 import { Files } from "./Files";
 import { Firebase } from "./Firebase";
 import { Frosted } from "./Frosted";
+import { Genuine } from "./Genuine";
 import { Gallery } from "./Gallery";
 import { Invite } from "./Invite";
 import { Invoice } from "./Invoice";
@@ -63,6 +65,7 @@ export interface Sample {
 
 const screens: Record<string, ComponentType> = {
   Ads,
+  AgeCheck,
   Agenda,
   AppUpdate,
   Camera,
@@ -76,6 +79,7 @@ const screens: Record<string, ComponentType> = {
   Files,
   Firebase,
   Frosted,
+  Genuine,
   Gallery,
   Invite,
   Invoice,

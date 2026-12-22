@@ -4,6 +4,8 @@
 import { AppRegistry } from "react-native";
 import { getAssetByID } from "react-native-web/dist/modules/AssetRegistry";
 import { start } from "crosstive/src/web";
+import AgeRange from "@crosstive/age-range/generated/web/AgeRange";
+import AppIntegrity from "@crosstive/app-integrity/generated/web/AppIntegrity";
 import AppleAuthentication from "@crosstive/apple-authentication/generated/web/AppleAuthentication";
 import Application from "@crosstive/application/generated/web/Application";
 import Audio from "@crosstive/audio/generated/web/Audio";
@@ -64,7 +66,7 @@ import WebBrowser from "@crosstive/web-browser/generated/web/WebBrowser";
 start({
   storage: "CrosstiveExample",
   application: { id: "io.github.hyodotdev.crosstive.example", version: "1.0.0", build: "1" },
-  modules: [AppleAuthentication, Application, Audio, BackgroundTasks, BarcodeScanner, Brightness, Calendar, Camera, Clipboard, Composer, Contacts, Crypto, DatePicker, Device, DocumentPicker, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, KakaoLogin, KeepAwake, Kv, Localization, Location, MediaLibrary, NaverLogin, Network, Notifications, OnDeviceAi, Print, ScreenCapture, ScreenOrientation, SecureStore, Sensors, Sharing, Speech, Sqlite, StoreReview, SystemUi, TrackingTransparency, Transfer, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser],
+  modules: [AgeRange, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundTasks, BarcodeScanner, Brightness, Calendar, Camera, Clipboard, Composer, Contacts, Crypto, DatePicker, Device, DocumentPicker, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, KakaoLogin, KeepAwake, Kv, Localization, Location, MediaLibrary, NaverLogin, Network, Notifications, OnDeviceAi, Print, ScreenCapture, ScreenOrientation, SecureStore, Sensors, Sharing, Speech, Sqlite, StoreReview, SystemUi, TrackingTransparency, Transfer, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser],
   wasmUrl(asset) {
     const { httpServerLocation, name, type } = getAssetByID(asset);
     return `${httpServerLocation}/${name}.${type}`;

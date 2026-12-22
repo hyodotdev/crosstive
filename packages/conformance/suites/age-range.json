@@ -1,0 +1,66 @@
+{
+  "module": "AgeRange",
+  "cases": [
+    {
+      "name": "request refuses ages that are too close or too many",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "request",
+          "args": [[]],
+          "throws": { "code": "invalid-ages" }
+        },
+        {
+          "call": "request",
+          "args": [[13, 14]],
+          "throws": { "code": "invalid-ages" }
+        },
+        {
+          "call": "request",
+          "args": [[10, 13, 16, 18]],
+          "throws": { "code": "invalid-ages" }
+        }
+      ]
+    },
+    {
+      "name": "requirements names what a law asks for",
+      "platforms": ["ios", "android"],
+      "needs": ["age-services"],
+      "steps": [{ "call": "requirements" }]
+    },
+    {
+      "name": "request returns the range the user shares",
+      "platforms": ["ios", "android"],
+      "needs": ["age-shared"],
+      "steps": [
+        {
+          "call": "request",
+          "args": [[13, 16, 18]],
+          "returns": {
+            "atLeast": { "$type": "number" },
+            "limitsCommunication": { "$type": "boolean" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "showUpdateNoticeIOS returns after the user acknowledges the change",
+      "platforms": ["ios"],
+      "needs": ["update-notice"],
+      "steps": [
+        { "call": "showUpdateNoticeIOS", "args": ["The app now has a chat."] }
+      ]
+    },
+    {
+      "name": "request is unavailable elsewhere",
+      "platforms": ["web", "tvos"],
+      "steps": [
+        {
+          "call": "request",
+          "args": [[18]],
+          "throws": { "code": "unavailable" }
+        }
+      ]
+    }
+  ]
+}

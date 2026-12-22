@@ -53,6 +53,8 @@ import onDeviceAi from "../suites/on-device-ai.json";
 import visualEffects from "../suites/visual-effects.json";
 import backgroundTasks from "../suites/background-tasks.json";
 import camera from "../suites/camera.json";
+import appIntegrity from "../suites/app-integrity.json";
+import ageRange from "../suites/age-range.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -109,4 +111,6 @@ export const suites = {
   VisualEffects: visualEffects as Suite,
   BackgroundTasks: backgroundTasks as Suite,
   Camera: camera as Suite,
+  AppIntegrity: appIntegrity as Suite,
+  AgeRange: ageRange as Suite,
 };

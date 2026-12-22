@@ -48,6 +48,7 @@ Versions: crosstive 0.0.3.
 - [SecureStore](https://crosstive.hyo.dev/modules/secure-store): Small secrets encrypted by the Keychain on Apple platforms, a Keystore key on Android, and a key the browser keeps on the web.
 - [Crypto](https://crosstive.hyo.dev/modules/crypto): SHA-2 digests and secure random bytes, implemented once in Rust.
 - [Sqlite](https://crosstive.hyo.dev/modules/sqlite): SQLite databases with migrations and transactions on iOS, Android, Apple TV, and the web.
+- [AppIntegrity](https://crosstive.hyo.dev/modules/app-integrity): Proves to your server that a request comes from your app on a real device, with App Attest on iOS, and Play Integrity and attested keys on Android. Implemented in Swift and Kotlin.
 
 ## Device and system
 
@@ -89,6 +90,7 @@ Versions: crosstive 0.0.3.
 - [KakaoLogin](https://crosstive.hyo.dev/modules/kakao-login): Sign in with Kakao through KakaoTalk or Kakao's web page, implemented in Swift and Kotlin on Kakao's SDK.
 - [NaverLogin](https://crosstive.hyo.dev/modules/naver-login): Sign in with Naver through the Naver app or Naver's web page, implemented in Swift and Kotlin on Naver's SDK.
 - [TrackingTransparency](https://crosstive.hyo.dev/modules/tracking-transparency): Apple's permission to track the user across other companies' apps, implemented in Swift.
+- [AgeRange](https://crosstive.hyo.dev/modules/age-range): Asks for the user's age range, which the user or a guardian told Apple or Google Play, and tells what the law asks of the app. Implemented in Swift and Kotlin.
 
 ## App updates
 

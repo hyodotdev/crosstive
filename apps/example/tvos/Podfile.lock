@@ -1,6 +1,54 @@
 PODS:
   - boost (1.84.0):
     - ReactNativeDependencies
+  - CrosstiveAgeRange (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveAppIntegrity (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveAppleAuthentication (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -3159,6 +3207,8 @@ PODS:
 
 DEPENDENCIES:
   - boost (from `build/rndeps-facades/boost`)
+  - "CrosstiveAgeRange (from `../node_modules/@crosstive/age-range`)"
+  - "CrosstiveAppIntegrity (from `../node_modules/@crosstive/app-integrity`)"
   - "CrosstiveAppleAuthentication (from `../node_modules/@crosstive/apple-authentication`)"
   - "CrosstiveApplication (from `../node_modules/@crosstive/application`)"
   - "CrosstiveAudio (from `../node_modules/@crosstive/audio`)"
@@ -3307,6 +3357,10 @@ DEPENDENCIES:
 EXTERNAL SOURCES:
   boost:
     :path: build/rndeps-facades/boost
+  CrosstiveAgeRange:
+    :path: "../node_modules/@crosstive/age-range"
+  CrosstiveAppIntegrity:
+    :path: "../node_modules/@crosstive/app-integrity"
   CrosstiveAppleAuthentication:
     :path: "../node_modules/@crosstive/apple-authentication"
   CrosstiveApplication:
@@ -3597,6 +3651,8 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   boost: ef372953b7741c4a7630aa1cd31a35a42d019d76
+  CrosstiveAgeRange: 640253be040b587216a71bc4be74ddbfa86bc4d1
+  CrosstiveAppIntegrity: 1ce36aad4738f8064ba9128aa0818e67998989b2
   CrosstiveAppleAuthentication: b89420727f67bff63a199e04a375be3572cfd59f
   CrosstiveApplication: b70bd27fca968e8e0a73dc696e05aefd531edb0d
   CrosstiveAudio: 1621ccb1ac5c7311af7bf77266e6ab0a55304379

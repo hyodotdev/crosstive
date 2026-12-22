@@ -11,7 +11,8 @@
   "ios": {
     "bundleIdentifier": "io.github.hyodotdev.crosstive.example",
     "entitlements": {
-      "com.apple.developer.applesignin": ["Default"]
+      "com.apple.developer.applesignin": ["Default"],
+      "com.apple.developer.declared-age-range": true
     },
     "infoPlist": {
       "GADApplicationIdentifier": "ca-app-pub-3940256099942544~1458002511",
