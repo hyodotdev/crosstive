@@ -75,10 +75,16 @@ export function loadedModule(name: string): unknown {
   return module;
 }
 
-function requireArgs(module: string, member: string, args: readonly unknown[], count: number): void {
-  if (args.length < count) {
-    throw new TypeError(`${module}.${member} takes ${count} arguments, got ${args.length}.`);
+type Params = readonly (readonly [string, Codec])[];
+
+/** Every argument of a call, with those left out at the end filled in. */
+export function allArgs(module: string, member: string, params: Params, args: readonly unknown[]): unknown[] {
+  const leftOut = params.map(([name, codec]) => codec.leftOut?.(name));
+  const required = leftOut.lastIndexOf(undefined) + 1;
+  if (args.length < required) {
+    throw new TypeError(`${module}.${member} takes ${required} arguments, got ${args.length}.`);
   }
+  return leftOut.map((value, index) => (index >= required && args[index] === undefined ? value : args[index]));
 }
 
 function requireListener(listener: unknown): asserts listener is (value: unknown) => void {
@@ -144,8 +150,8 @@ function rustMethods(host: WasmModule, members: readonly Member[]): Record<strin
     } else {
       const call = member.kind === 'sync' ? host.sync.bind(host) : host.async.bind(host);
       methods[member.name] = (...args) => {
-        requireArgs(host.name, member.name, args, member.params.length);
-        return call(member.symbol, member.params, member.returns, member.error, args);
+        const all = allArgs(host.name, member.name, member.params, args);
+        return call(member.symbol, member.params, member.returns, member.error, all);
       };
     }
   }
@@ -176,7 +182,7 @@ function conform(codec: Codec, value: unknown, what: string): unknown {
  * Checks arguments and returns what a web implementation gets: what native
  * code would, so bytes arrive as a new ArrayBuffer.
  */
-function check(params: readonly (readonly [string, Codec])[], args: readonly unknown[]): unknown[] {
+function check(params: Params, args: readonly unknown[]): unknown[] {
   return params.map(([name, codec], index) => {
     const value = args[index];
     if (codec.pass === 'scalar') {
@@ -221,14 +227,12 @@ function platformMethods(definition: PlatformModule): Record<string, Method> {
       );
     } else if (member.kind === 'sync') {
       methods[member.name] = (...args) => {
-        requireArgs(module, member.name, args, member.params.length);
-        const checked = check(member.params, args);
+        const checked = check(member.params, allArgs(module, member.name, member.params, args));
         return settle(module, member.returns, () => run(...checked));
       };
     } else {
       methods[member.name] = (...args) => {
-        requireArgs(module, member.name, args, member.params.length);
-        const checked = check(member.params, args);
+        const checked = check(member.params, allArgs(module, member.name, member.params, args));
         return Promise.resolve()
           .then(() => run(...checked))
           .then(

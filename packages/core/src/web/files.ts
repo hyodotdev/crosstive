@@ -4,6 +4,8 @@
 export interface FileNode {
   data: Uint8Array;
   size: number;
+  /** When its content last changed, in milliseconds since 1970. */
+  modified: number;
   readonly ino: number;
 }
 
@@ -12,6 +14,8 @@ export const DATA_DIR = '/data/crosstive';
 export const CACHE_DIR = '/cache/crosstive';
 
 const STORE = 'files';
+/** Holds `modified` of every stored file by path; no module can reach a file here. */
+const TIMES = '/modified';
 
 /**
  * Every module on the page shares one `Files`. One tab at a time holds an
@@ -43,13 +47,13 @@ export class Files {
       console.warn(`This browser does not keep the app's files: ${String(error)}`);
       return;
     }
-    addEventListener('pagehide', () => void this.flush());
+    addEventListener('pagehide', () => this.store());
     void navigator.storage?.persist?.();
   }
 
   /** Stores what is left and stops storing: another tab has the files now. */
   private async handOver(): Promise<void> {
-    await this.flush();
+    await this.store();
     this.db?.close();
     this.db = null;
     const loadAgain = () => {
@@ -70,15 +74,24 @@ export class Files {
       request(store.getAllKeys()),
       request(store.getAll()),
     ]);
+    const times = (contents[paths.indexOf(TIMES)] ?? {}) as Record<string, number>;
     paths.forEach((path, index) => {
+      if (path === TIMES) {
+        return;
+      }
       const data = new Uint8Array(contents[index] as ArrayBuffer);
-      this.nodes.set(String(path), {data, size: data.length, ino: this.nextIno++});
+      this.nodes.set(String(path), {
+        data,
+        size: data.length,
+        modified: times[String(path)] ?? 0,
+        ino: this.nextIno++,
+      });
       this.mkdirs(parent(String(path)));
     });
   }
 
   create(path: string): FileNode {
-    const node = {data: new Uint8Array(0), size: 0, ino: this.nextIno++};
+    const node = {data: new Uint8Array(0), size: 0, modified: Date.now(), ino: this.nextIno++};
     this.nodes.set(path, node);
     this.changed(node);
     return node;
@@ -89,6 +102,12 @@ export class Files {
       this.dirs.add(path);
       path = parent(path);
     }
+  }
+
+  /** Marks `node` as written now. */
+  written(node: FileNode): void {
+    node.modified = Date.now();
+    this.changed(node);
   }
 
   /** Marks every path of `node` for storing after the current task. */
@@ -115,13 +134,21 @@ export class Files {
       this.scheduled = true;
       queueMicrotask(() => {
         this.scheduled = false;
-        void this.flush();
+        void this.store();
       });
     }
   }
 
+  private async store(): Promise<void> {
+    try {
+      await this.flush();
+    } catch (error) {
+      console.warn(`The browser did not store the app's files: ${String(error)}`);
+    }
+  }
+
   /** Stores every changed file; resolves once IndexedDB has committed it. */
-  flush(): Promise<void> {
+  private async flush(): Promise<void> {
     if (this.db === null || (this.dirty.size === 0 && this.deleted.size === 0)) {
       return this.stored;
     }
@@ -136,11 +163,22 @@ export class Files {
     for (const path of this.deleted) {
       store.delete(path);
     }
+    const stored = [...this.nodes].filter(([path]) => persists(path));
+    store.put(Object.fromEntries(stored.map(([path, {modified}]) => [path, modified])), TIMES);
+    // Without it a page that closes now loses the changes.
+    transaction.commit();
+    const paths = [...this.dirty, ...this.deleted];
     this.dirty.clear();
     this.deleted.clear();
     this.stored = new Promise((resolve, reject) => {
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
+      // Such as when the disk is full. The next change stores these files too.
+      transaction.onabort = () => {
+        for (const path of paths) {
+          (this.nodes.has(path) ? this.dirty : this.deleted).add(path);
+        }
+        reject(transaction.error);
+      };
     });
     return this.stored;
   }

@@ -1632,6 +1632,38 @@ fn add_pins_official_modules_to_the_runtime_version() {
 }
 
 #[test]
+fn add_names_the_keys_a_new_module_needs() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    let path = app.join("crosstive.json");
+    let mut config: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    config["ios"]["infoPlist"]["NSCameraUsageDescription"] = json!("Scans a code.");
+    fs::write(&path, config.to_string()).unwrap();
+
+    // Only what `crosstive.json` lacks, on both platforms.
+    let data = crosstive(&app, &["add", "image-picker", "kakao-login", "--json"]).data();
+    assert_eq!(
+        data["configure"],
+        json!([
+            "ios.infoPlist.NSMicrophoneUsageDescription",
+            "ios.infoPlist.KAKAO_APP_KEY",
+            "android.values.kakao_app_key",
+        ])
+    );
+    let run = crosstive(&app, &["add", "sensors"]);
+    assert!(
+        run.stdout.contains(
+            "Set in crosstive.json before you build:\n  \
+             ios.infoPlist.NSMotionUsageDescription  https://crosstive.hyo.dev/modules/sensors\n"
+        ),
+        "{}",
+        run.stdout
+    );
+    let data = crosstive(&app, &["add", "kv", "--json"]).data();
+    assert_eq!(data["configure"], json!([]));
+}
+
+#[test]
 fn add_keeps_line_ends_and_refuses_a_package_json_it_cannot_edit() {
     let temp = Temp::new();
     temp.write(
@@ -2542,7 +2574,7 @@ fn doctor_compares_tools_with_what_react_native_requires() {
     if cfg!(target_os = "macos") {
         assert_eq!(
             finding(&data, "env/xcode-version-unsupported")["expected"],
-            ">=16.1.0"
+            ">=26.0.0"
         );
         assert_eq!(
             finding(&data, "env/cocoapods-version-unsupported")["actual"],
@@ -2568,7 +2600,7 @@ fn doctor_compares_tools_with_what_react_native_requires() {
         &[
             ("node", "echo v24.3.0"),
             ("java", "echo 'openjdk version \"17.0.12\" 2024-07-16' >&2"),
-            ("xcodebuild", "echo 'Xcode 16.1'"),
+            ("xcodebuild", "echo 'Xcode 26.0'"),
             ("pod", "echo 1.16.2"),
         ],
     );

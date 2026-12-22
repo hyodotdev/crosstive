@@ -28,6 +28,8 @@ export interface Codec {
   fromJs(value: unknown, what: string): number | bigint | boolean | Uint8Array;
   write(w: Writer, value: unknown, what: string): void;
   read(r: Reader): unknown;
+  /** What the argument `name` stands for when it is left out at the end; `undefined` when it is required. */
+  leftOut?(name: string): unknown;
 }
 
 const encoder = new TextEncoder();
@@ -218,17 +220,20 @@ function wire(
 
 /** `null` and `undefined` both mean "no value"; results use `null`. */
 export function option(of: Codec): Codec {
-  return wire(
-    (w, value, what) => {
-      if (value === null || value === undefined) {
-        w.u8(0);
-      } else {
-        w.u8(1);
-        of.write(w, value, what);
-      }
-    },
-    (r) => (r.u8() !== 0 ? of.read(r) : null),
-  );
+  return {
+    ...wire(
+      (w, value, what) => {
+        if (value === null || value === undefined) {
+          w.u8(0);
+        } else {
+          w.u8(1);
+          of.write(w, value, what);
+        }
+      },
+      (r) => (r.u8() !== 0 ? of.read(r) : null),
+    ),
+    leftOut: () => null,
+  };
 }
 
 export function list(of: Codec): Codec {
@@ -423,10 +428,15 @@ function readFields(r: Reader, fields: Fields, into: Record<string, unknown>): R
 }
 
 export function record(fields: Fields): Codec {
-  return wire(
-    (w, value, what) => writeFields(w, asObject(value, what), fields),
-    (r) => readFields(r, fields, {}),
-  );
+  return {
+    ...wire(
+      (w, value, what) => writeFields(w, asObject(value, what), fields),
+      (r) => readFields(r, fields, {}),
+    ),
+    // The rule of `required_params` in `abi.rs`.
+    leftOut: (name) =>
+      name === 'options' && fields.every(([field, codec]) => codec().leftOut?.(field) === null) ? {} : undefined,
+  };
 }
 
 /** `'a'`, `'a' or 'b'`, `'a', 'b', or 'c'`. */

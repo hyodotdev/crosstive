@@ -196,6 +196,17 @@ inline void requireArgs(jsi::Runtime &rt, size_t count, size_t expected, const c
   }
 }
 
+// An optional argument at the end of a call, which JavaScript may leave out.
+inline jsi::Value optionalArg(jsi::Runtime &rt, const jsi::Value *args, size_t count, size_t index) {
+  return index < count ? jsi::Value(rt, args[index]) : jsi::Value::undefined();
+}
+
+// The same for a record with only optional fields: left out, it is `{}`.
+inline jsi::Value optionsArg(jsi::Runtime &rt, const jsi::Value *args, size_t count, size_t index) {
+  auto value = optionalArg(rt, args, count, index);
+  return value.isUndefined() ? jsi::Value(rt, jsi::Object(rt)) : std::move(value);
+}
+
 // Codecs. Each converts one spec type between JSI and either a C argument
 // (`fromJs` / `toJs`) or the wire format (`write` / `read`).
 

@@ -14,26 +14,6 @@ import com.facebook.react.uimanager.annotations.ReactProp
 import com.facebook.react.uimanager.annotations.ReactPropGroup
 import com.facebook.react.uimanager.style.BorderRadiusProp
 import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-
-/**
- * Where every view of one type sends an event. A collector gets every event
- * sent after it started; when it falls behind, the oldest are dropped.
- */
-class ViewEvents<T> {
-    private val events = MutableSharedFlow<T>(
-        extraBufferCapacity = 64,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-
-    val flow: Flow<T> get() = events
-
-    fun send(event: T) {
-        events.tryEmit(event)
-    }
-}
 
 /**
  * The views of one type that are on screen, by the id their React component

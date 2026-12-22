@@ -1,33 +1,5 @@
 import Foundation
 
-/// Where every view of one type sends an event. Each subscriber gets every
-/// event sent after it subscribed.
-public final class ViewEvents<Payload: Wire & Sendable>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var subscribers: [UUID: AsyncStream<Payload>.Continuation] = [:]
-
-    public init() {}
-
-    public func send(_ payload: Payload) {
-        let all = lock.withLock { Array(subscribers.values) }
-        for subscriber in all {
-            subscriber.yield(payload)
-        }
-    }
-
-    /// A stream that is subscribed by the time this returns.
-    public func stream() -> AsyncStream<Payload> {
-        AsyncStream { continuation in
-            let key = UUID()
-            lock.withLock { subscribers[key] = continuation }
-            continuation.onTermination = { [weak self] _ in
-                guard let self else { return }
-                self.lock.withLock { self.subscribers[key] = nil }
-            }
-        }
-    }
-}
-
 #if canImport(AppKit) && !canImport(UIKit)
     import AppKit
 

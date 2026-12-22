@@ -69,7 +69,7 @@ function listen(module: string, event: string, id: number, handler: Handler): ()
   }
   const {handlers} = source;
   handlers.set(id, handler);
-  source.subscription ??= methods(module)[event]((payload: {viewId: number; value: unknown}) => {
+  source.subscription ??= methods(module)[event]((payload: {viewId: number; value?: unknown}) => {
     handlers.get(payload.viewId)?.(payload.value);
   }) as Subscription;
   return () => {

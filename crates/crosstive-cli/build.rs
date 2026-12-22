@@ -68,6 +68,43 @@ fn main() {
         .collect();
     names.sort();
     fs::write(out.join("modules.rs"), format!("&{names:?}\n")).expect("writes the module list");
+    let required: Vec<_> = names
+        .iter()
+        .map(|name| required_keys(&modules.join(name)))
+        .collect();
+    let table: Vec<_> = names.iter().zip(&required).collect();
+    let table = format!("&{table:?}\n")
+        .replace(", [(", ", &[(")
+        .replace(", [])", ", &[])");
+    fs::write(out.join("required.rs"), table).expect("writes the required keys");
+}
+
+/// The keys of `crosstive.json` an app with this module sets: the table each
+/// is in, and its name.
+fn required_keys(module: &Path) -> Vec<(&'static str, String)> {
+    let json = |file: &str| -> serde_json::Value {
+        let text = fs::read_to_string(module.join(file)).expect("a module file");
+        serde_json::from_str(&text).expect("JSON")
+    };
+    let texts = |value: &serde_json::Value| -> Vec<String> {
+        let list = value.as_array().into_iter().flatten();
+        list.map(|item| item.as_str().expect("text").to_owned())
+            .collect()
+    };
+    let mut keys = Vec::new();
+    let spec = json("spec.ir.json");
+    let members = spec["members"].as_array().into_iter().flatten();
+    for needed in members.filter_map(|m| m["requires"].as_array()).flatten() {
+        if needed["platform"] == "ios" {
+            let key = needed["value"].as_str().expect("text").to_owned();
+            keys.push(("ios.infoPlist", key));
+        }
+    }
+    let values = texts(&json("crosstive-module.json")["android"]["values"]);
+    keys.extend(values.into_iter().map(|key| ("android.values", key)));
+    let mut seen = std::collections::BTreeSet::new();
+    keys.retain(|key| seen.insert(key.clone()));
+    keys
 }
 
 fn collect(directory: &Path, files: &mut Vec<PathBuf>) {

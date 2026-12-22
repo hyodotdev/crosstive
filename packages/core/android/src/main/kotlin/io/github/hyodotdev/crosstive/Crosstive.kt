@@ -11,6 +11,7 @@ import android.util.Log
 import com.facebook.react.modules.core.PermissionAwareActivity
 import java.io.File
 import java.lang.ref.WeakReference
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
@@ -111,17 +112,33 @@ object Crosstive {
     /** Android answers one permission request at a time. */
     private val requests = Mutex()
 
+    /** How often the user answered for each permission. */
+    private val answers = ConcurrentHashMap<String, Int>()
+
+    /** Whether the user can answer [requestPermissions] now: the app is on screen, or under a prompt. */
+    val canAskPermissions: Boolean
+        get() = currentActivity != null || requests.isLocked
+
     /** The activity showing a permission prompt, and who waits for the answer. Main thread only. */
     private var prompt: Pair<Activity, CancellableContinuation<Unit>>? = null
 
     /**
      * Asks the user for the [permissions] the app does not have yet, and
      * returns whether it has all of them. Without an activity on screen it
-     * cannot ask, and returns `false`.
+     * cannot ask, and returns `false`. Called again while the prompt is open, it
+     * returns the answer to that one.
      */
-    suspend fun requestPermissions(vararg permissions: String): Boolean = requests.withLock {
-        val missing = permissions.filterNot(::hasPermission)
-        if (missing.isEmpty()) return true
+    suspend fun requestPermissions(vararg permissions: String): Boolean {
+        val before = permissions.associateWith(answers::get)
+        return requests.withLock {
+            ask(permissions.filter { !hasPermission(it) && answers[it] == before[it] })
+            // An interrupted prompt reports no results, so ask the system instead.
+            permissions.all(::hasPermission)
+        }
+    }
+
+    private suspend fun ask(missing: List<String>) {
+        if (missing.isEmpty()) return
         withContext(Dispatchers.Main) {
             val activity = currentActivity
             if (activity !is PermissionAwareActivity) return@withContext
@@ -133,10 +150,40 @@ object Crosstive {
                     answered == code
                 }
             }
+            for (permission in missing) {
+                answers[permission] = (answers[permission] ?: 0) + 1
+                keep(permission, activity)
+            }
         }
-        // An interrupted prompt reports no results, so ask the system instead.
-        permissions.all(::hasPermission)
     }
+
+    /** What the user said about [permissions] so far, without asking. */
+    fun permissionAccess(vararg permissions: String): PermissionAccess = when {
+        permissions.all(::hasPermission) -> PermissionAccess.GRANTED
+        permissions.any { refusal(it).exists() || isRefused(it, currentActivity) } -> PermissionAccess.DENIED
+        else -> PermissionAccess.NOT_ASKED
+    }
+
+    /**
+     * Android tells a refusal from a prompt closed unanswered only until the second
+     * refusal, so the first one is kept, until the user allows it.
+     */
+    private fun keep(permission: String, activity: Activity) {
+        val refusal = refusal(permission)
+        if (hasPermission(permission)) {
+            refusal.delete()
+        } else if (isRefused(permission, activity)) {
+            refusal.parentFile?.mkdirs()
+            refusal.createNewFile()
+        }
+    }
+
+    private fun isRefused(permission: String, activity: Activity?): Boolean =
+        activity?.shouldShowRequestPermissionRationale(permission) == true
+
+    /** A file that exists once the user refused [permission]. */
+    private fun refusal(permission: String) =
+        File(application.noBackupFilesDir, "crosstive-refused/$permission")
 
     private fun hasPermission(permission: String): Boolean =
         application.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
@@ -153,6 +200,9 @@ object Crosstive {
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(resumed: Activity) {
                 activity = WeakReference(resumed)
+                // The prompt is gone. React Native gives its answer to the last caller only,
+                // which another library may be.
+                settlePrompt(resumed)
             }
 
             override fun onActivityPaused(paused: Activity) {

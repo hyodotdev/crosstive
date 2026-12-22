@@ -86,13 +86,15 @@ export function wasi(
       v.getUint32(ptr + i * 8 + 4, true),
     ]);
   };
-  const filestat = (out: number, type: number, size: number, ino: number) => {
+  const filestat = (out: number, type: number, node?: FileNode) => {
     const v = view();
     bytes().fill(0, out, out + 64);
-    v.setBigUint64(out + 8, BigInt(ino), true);
+    v.setBigUint64(out + 8, BigInt(node?.ino ?? 0), true);
     v.setUint8(out + 16, type);
     v.setBigUint64(out + 24, 1n, true);
-    v.setBigUint64(out + 32, BigInt(size), true);
+    v.setBigUint64(out + 32, BigInt(node?.size ?? 0), true);
+    // In nanoseconds. A directory's time is not kept.
+    v.setBigUint64(out + 48, BigInt(node?.modified ?? 0) * 1_000_000n, true);
   };
   const resize = (node: FileNode, size: number) => {
     if (size > node.data.length) {
@@ -214,7 +216,7 @@ export function wasi(
           node = files.create(path);
         } else if (openFlags & O_TRUNC) {
           node.size = 0;
-          files.changed(node);
+          files.written(node);
         }
         handle = {
           kind: "file",
@@ -276,7 +278,7 @@ export function wasi(
         file.position = at + len;
         total += len;
       }
-      files.changed(file.node);
+      files.written(file.node);
       view().setUint32(outWritten, total, true);
       return SUCCESS;
     },
@@ -301,11 +303,11 @@ export function wasi(
     fd_filestat_get: (fd: number, out: number) => {
       const handle = handles.get(fd);
       if (handle?.kind === "file") {
-        filestat(out, FILETYPE_REGULAR_FILE, handle.node.size, handle.node.ino);
+        filestat(out, FILETYPE_REGULAR_FILE, handle.node);
       } else if (handle?.kind === "dir") {
-        filestat(out, FILETYPE_DIRECTORY, 0, 0);
+        filestat(out, FILETYPE_DIRECTORY);
       } else if (fd <= 2) {
-        filestat(out, FILETYPE_CHARACTER_DEVICE, 0, 0);
+        filestat(out, FILETYPE_CHARACTER_DEVICE);
       } else {
         return EBADF;
       }
@@ -322,7 +324,7 @@ export function wasi(
         file.node.data.fill(0, file.node.size, n);
       }
       file.node.size = n;
-      files.changed(file.node);
+      files.written(file.node);
       return SUCCESS;
     },
     fd_readdir: (
@@ -369,9 +371,9 @@ export function wasi(
       }
       const node = files.nodes.get(path);
       if (files.dirs.has(path)) {
-        filestat(out, FILETYPE_DIRECTORY, 0, 0);
+        filestat(out, FILETYPE_DIRECTORY);
       } else if (node !== undefined) {
-        filestat(out, FILETYPE_REGULAR_FILE, node.size, node.ino);
+        filestat(out, FILETYPE_REGULAR_FILE, node);
       } else {
         return ENOENT;
       }

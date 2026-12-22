@@ -41,15 +41,19 @@ export interface Subscription {
 /** A module's error class. */
 export type ErrorClass = new (fields: ErrorFields) => CrosstiveError;
 
-const errorClasses = new Map<string, ErrorClass>();
+/** What the codes of each error class mean: the message of an error that brings none. */
+export type ErrorMessages = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+const known = new Map<string, {Class: ErrorClass; messages?: Readonly<Record<string, string>>}>();
 
 /** Records a module's error classes so the errors it throws are their instances. */
 export function registerErrors(
   name: string,
   errors: Readonly<Record<string, ErrorClass>>,
+  messages: ErrorMessages,
 ): void {
   for (const [errorName, Class] of Object.entries(errors)) {
-    errorClasses.set(`${name}.${errorName}`, Class);
+    known.set(`${name}.${errorName}`, {Class, messages: messages[errorName]});
   }
 }
 
@@ -59,8 +63,9 @@ declare global {
 }
 
 globalThis.__crosstiveError = (name, fields) => {
-  const Class = errorClasses.get(`${fields.module}.${name}`) ?? CrosstiveError;
-  const error = new Class(fields);
+  const {Class, messages} = known.get(`${fields.module}.${name}`) ?? {Class: CrosstiveError};
+  const message = fields.message ?? messages?.[fields.code];
+  const error = new Class(message === undefined ? fields : {...fields, message});
   // Set from the spec name: a minifier may rename the class.
   error.name = name;
   return error;

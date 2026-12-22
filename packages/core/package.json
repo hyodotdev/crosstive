@@ -30,6 +30,7 @@
   },
   "files": [
     "src",
+    "!src/**/*.test.ts",
     "cpp",
     "bin/crosstive.js",
     "bin/check-native-project.js",
