@@ -75,7 +75,8 @@
       "modules/screen-capture",
       "modules/sensors",
       "modules/contacts",
-      "modules/calendar"
+      "modules/calendar",
+      "modules/background-tasks"
     ]
   },
   {

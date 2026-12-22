@@ -297,6 +297,17 @@
     "platforms": ["android", "ios", "web"]
   },
   {
+    "id": "night-shift",
+    "screen": "NightShift",
+    "title": "Night Shift",
+    "summary": "Work that goes on while the app is closed, and when it did.",
+    "group": "Device",
+    "modules": ["background-tasks", "kv"],
+    "icon": "moon",
+    "tint": "violet",
+    "platforms": ["android", "ios"]
+  },
+  {
     "id": "date-and-time",
     "screen": "DateAndTime",
     "title": "Date and Time",

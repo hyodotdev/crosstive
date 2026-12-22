@@ -1,0 +1,242 @@
+{
+  "irVersion": 1,
+  "name": "BackgroundTasks",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Runs JavaScript from time to time while the app is closed or in the\nbackground. Implemented in Swift with BackgroundTasks and in Kotlin with\nWorkManager. The system chooses the moment. A browser has nothing like it\nthat every engine supports.",
+  "members": [
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "Whether the system may run the app in the background. The user can\nturn it off: Background App Refresh on iOS, and the app's battery use\non Android. Nobody can be asked for it.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "BackgroundPermission"
+      }
+    },
+    {
+      "name": "schedule",
+      "kind": "async",
+      "docs": "Runs the task `name` again and again, also after the app was closed or\nthe device restarted. Call it at every start of the app: a task that is\nscheduled keeps its time, and one with other options changes. The first\nrun is one interval from now.",
+      "params": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "TaskOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "BackgroundTasksError"
+    },
+    {
+      "name": "cancel",
+      "kind": "async",
+      "docs": "Stops the task `name` from running again. Does nothing for a name that\nis not scheduled.",
+      "params": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "scheduled",
+      "kind": "async",
+      "docs": "The names of the scheduled tasks, in alphabetical order.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      }
+    },
+    {
+      "name": "run_now",
+      "kind": "async",
+      "docs": "Runs a scheduled task now, once, for trying it out. Its next run stays\nwhere it is.",
+      "params": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "BackgroundTasksError"
+    },
+    {
+      "name": "started",
+      "kind": "event",
+      "docs": "A run began, and the app does its work now. Listen in a file that\n`index.js` imports, not in a component: no screen exists in the\nbackground. A run from before the listener is reported to it.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "BackgroundRun"
+      }
+    },
+    {
+      "name": "expiring",
+      "kind": "event",
+      "docs": "The system is about to end a run that is not finished. Stop, and keep\nwhat is done: the app may be paused seconds later.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "BackgroundRun"
+      }
+    },
+    {
+      "name": "finish",
+      "kind": "sync",
+      "docs": "Ends a run, so the system can let the device sleep. Call it for every\nrun, also after an error. An unknown id does nothing.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "TaskOptions",
+      "docs": "How often a task runs, and when.",
+      "fields": [
+        {
+          "name": "every_minutes",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The shortest time between two runs, in minutes: `15` or more, and\n`60` unless set. The system often waits longer."
+        },
+        {
+          "name": "needs_network",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether to run only with a network connection. iOS keeps to it only\ntogether with `needs_charging`."
+        },
+        {
+          "name": "needs_charging",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether to run only while the device charges. On iOS such a run gets\nminutes in place of about 30 seconds."
+        }
+      ]
+    },
+    {
+      "name": "BackgroundRun",
+      "docs": "One run of a task.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What `finish` takes."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The name the task was scheduled with."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "BackgroundPermission",
+      "docs": "Whether the app may run in the background.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "It may."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user, or a rule of the device, turned it off."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "BackgroundTasksError",
+      "docs": "Why a BackgroundTasks operation failed.",
+      "variants": [
+        {
+          "name": "InvalidInput",
+          "docs": "The name is empty, or `everyMinutes` is under `15`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and what it may be."
+            }
+          ]
+        },
+        {
+          "name": "NotScheduled",
+          "docs": "No task of this name is scheduled."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system refused the task.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

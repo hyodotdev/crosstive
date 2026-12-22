@@ -31,6 +31,16 @@
         private static let keptTapLimit = 8
         private var token: Result<Data, Error>?
 
+        // MARK: - JavaScript without a screen
+
+        /// Starts JavaScript unless it runs. The app template sets it.
+        public var javaScriptStarter: (() -> Void)?
+
+        /// Starts JavaScript for work iOS hands the app in the background, when
+        /// no screen did. It returns at once, so keep what JavaScript must get
+        /// until it listens.
+        public func startJavaScript() { javaScriptStarter?() }
+
         // MARK: - Interface orientations
 
         /// The orientations a module limits the app to, or `nil` for what

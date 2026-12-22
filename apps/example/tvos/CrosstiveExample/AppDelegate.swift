@@ -9,6 +9,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   ) -> Bool {
     #if os(iOS)
       AppEvents.shared.start()
+      AppEvents.shared.javaScriptStarter = { ReactNativeApp.shared.startWithoutScreen() }
     #endif
     cts_host_launch()
     CrosstiveAppHooks.shared.didFinishLaunching(application, options: launchOptions)

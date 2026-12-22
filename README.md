@@ -127,6 +127,7 @@ framework and when Expo fits better.
 | [`@crosstive/sensors`](https://crosstive.hyo.dev/modules/sensors)                             | Motion, rotation, air pressure, and steps                             |
 | [`@crosstive/contacts`](https://crosstive.hyo.dev/modules/contacts)                           | Choosing, reading, and changing the device's contacts                 |
 | [`@crosstive/calendar`](https://crosstive.hyo.dev/modules/calendar)                           | Reading and changing the device's calendars                           |
+| [`@crosstive/background-tasks`](https://crosstive.hyo.dev/modules/background-tasks)           | JavaScript that runs while the app is closed                          |
 
 | Views                                                                             |                                                              |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------ |

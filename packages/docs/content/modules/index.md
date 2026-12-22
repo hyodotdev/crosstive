@@ -57,6 +57,7 @@ generated: platforms
 | [Transfer](/modules/transfer)                          | `@crosstive/transfer`              | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel               |
 | [OnDeviceAi](/modules/on-device-ai)                    | `@crosstive/on-device-ai`          | Swift, Kotlin, and TypeScript | Text from the language model built into the device                    |
 | [VisualEffects](/modules/visual-effects)               | `@crosstive/visual-effects`        | Swift, Kotlin, and TypeScript | Blur and Liquid Glass behind a part of the screen                     |
+| [BackgroundTasks](/modules/background-tasks)           | `@crosstive/background-tasks`      | Swift and Kotlin              | JavaScript that runs while the app is closed                          |
 
 [Where each one works](#platforms) is the last table on this page.
 

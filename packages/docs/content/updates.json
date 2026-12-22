@@ -69,6 +69,7 @@
           "[Brightness](/modules/brightness) and [KeepAwake](/modules/keep-awake) set the screen's brightness and keep it on, and [StoreReview](/modules/store-review) asks for a rating in the app.",
           "Every official module now has a sample in the [playground](/playground), and each module's page links to its own.",
           "[Sqlite](/modules/sqlite) keeps SQL databases with transactions and migrations, also in the browser, and copies a database from and to a file.",
+          "[BackgroundTasks](/modules/background-tasks) runs JavaScript from time to time while the app is closed, such as to sync.",
           "[Transfer](/modules/transfer) downloads and uploads files with progress and cancel, without loading them into JavaScript, and goes on with a download that was interrupted.",
           "[BarcodeScanner](/modules/barcode-scanner) reads QR codes and barcodes from the camera, as a view, and from a picture.",
           "[Sensors](/modules/sensors) reports motion, rotation, how the device is held, air pressure, steps, and the light on Android, with the same axes and units on every platform.",
@@ -90,6 +91,7 @@
           "Naver's SDK 6 issues no refresh token and no client secret: a server that exchanged the refresh token verifies the ID token or calls Naver with the access token instead.",
           "The Firebase modules read their keys from `crosstive.json`; no `GoogleService-Info.plist` or `google-services.json` is added. Without the iOS keys, or with the Android values set to empty text, the app still starts and every call rejects with `not-configured`.",
           "On iOS, FirebaseAnalytics uses the product that reads no advertising ID. On Android the advertising ID is collected unless the app sets `google_analytics_adid_collection_enabled` to `false` under `android.metaData`.",
+          "Lists under `ios.infoPlist`, such as `UIBackgroundModes`, now add up with what modules put in them; one the app sets no longer stops the build.",
           "Build the native projects once after updating: the app template changed."
         ]
       }
@@ -114,6 +116,7 @@
       "@crosstive/screen-orientation",
       "@crosstive/screen-capture",
       "@crosstive/visual-effects",
+      "@crosstive/background-tasks",
       "@crosstive/image",
       "@crosstive/video",
       "@crosstive/date-picker",

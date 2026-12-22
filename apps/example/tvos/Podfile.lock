@@ -73,6 +73,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveBackgroundTasks (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveBarcodeScanner (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -3114,6 +3138,7 @@ DEPENDENCIES:
   - "CrosstiveAppleAuthentication (from `../node_modules/@crosstive/apple-authentication`)"
   - "CrosstiveApplication (from `../node_modules/@crosstive/application`)"
   - "CrosstiveAudio (from `../node_modules/@crosstive/audio`)"
+  - "CrosstiveBackgroundTasks (from `../node_modules/@crosstive/background-tasks`)"
   - "CrosstiveBarcodeScanner (from `../node_modules/@crosstive/barcode-scanner`)"
   - "CrosstiveBrightness (from `../node_modules/@crosstive/brightness`)"
   - "CrosstiveCalendar (from `../node_modules/@crosstive/calendar`)"
@@ -3263,6 +3288,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/application"
   CrosstiveAudio:
     :path: "../node_modules/@crosstive/audio"
+  CrosstiveBackgroundTasks:
+    :path: "../node_modules/@crosstive/background-tasks"
   CrosstiveBarcodeScanner:
     :path: "../node_modules/@crosstive/barcode-scanner"
   CrosstiveBrightness:
@@ -3546,6 +3573,7 @@ SPEC CHECKSUMS:
   CrosstiveAppleAuthentication: b89420727f67bff63a199e04a375be3572cfd59f
   CrosstiveApplication: b70bd27fca968e8e0a73dc696e05aefd531edb0d
   CrosstiveAudio: 1621ccb1ac5c7311af7bf77266e6ab0a55304379
+  CrosstiveBackgroundTasks: 9e86de8aa34111cd09deee66958bc400baaf8b18
   CrosstiveBarcodeScanner: 81331dd36a021eaccb4ea0240f190bbbd80cdfad
   CrosstiveBrightness: f7c04ee98f9b1d8a17819d1340e29ff1b591e759
   CrosstiveCalendar: fa3f3cf2703d831113a52e9adcd3e9c41dba28a2

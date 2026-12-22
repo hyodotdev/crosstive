@@ -1378,6 +1378,35 @@ fn build_checks_what_modules_add_to_info_plist() {
         "{message}"
     );
 
+    // Lists add up: the app's values first, then each module's, each once.
+    declare(
+        "host",
+        r#"{ "infoPlist": { "UIBackgroundModes": ["fetch", "processing"] } }"#,
+    );
+    declare(
+        "swatch",
+        r#"{ "infoPlist": { "UIBackgroundModes": ["fetch", "audio"] } }"#,
+    );
+    configure(r#", "UIBackgroundModes": ["location", "fetch"]"#);
+    assert_eq!(build(&app, "ios", &["--json"]).code, 0);
+    let plist = temp.read("my-app/ios/MyApp/Info.plist");
+    let modes = plist.split("<key>UIBackgroundModes</key>").nth(1).unwrap();
+    let modes: Vec<&str> = modes
+        .split("</array>")
+        .next()
+        .unwrap()
+        .split("<string>")
+        .skip(1)
+        .map(|item| item.split('<').next().unwrap())
+        .collect();
+    assert_eq!(modes, ["location", "fetch", "processing", "audio"]);
+    declare(
+        "swatch",
+        r#"{ "infoPlist": { "UIBackgroundModes": "audio" } }"#,
+    );
+    configure("");
+    assert_eq!(build_error(&app).0, "MODULE_INVALID");
+
     // Schemes a module looks for are never dropped.
     declare("host", r#"{ "queriedSchemes": ["sdk-app"] }"#);
     declare("swatch", "{}");

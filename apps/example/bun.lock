@@ -8,6 +8,7 @@
         "@crosstive/apple-authentication": "link:../../modules/apple-authentication",
         "@crosstive/application": "link:../../modules/application",
         "@crosstive/audio": "link:../../modules/audio",
+        "@crosstive/background-tasks": "link:../../modules/background-tasks",
         "@crosstive/barcode-scanner": "link:../../modules/barcode-scanner",
         "@crosstive/brightness": "link:../../modules/brightness",
         "@crosstive/calendar": "link:../../modules/calendar",
@@ -206,6 +207,8 @@
     "@crosstive/application": ["@crosstive/application@link:../../modules/application", {}],
 
     "@crosstive/audio": ["@crosstive/audio@link:../../modules/audio", {}],
+
+    "@crosstive/background-tasks": ["@crosstive/background-tasks@link:../../modules/background-tasks", {}],
 
     "@crosstive/barcode-scanner": ["@crosstive/barcode-scanner@link:../../modules/barcode-scanner", {}],
 

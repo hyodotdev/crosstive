@@ -118,6 +118,7 @@ const icons = {
   megaphone: require("../assets/icons/megaphone.png"),
   microphone: require("../assets/icons/microphone.png"),
   next: require("../assets/icons/next.png"),
+  moon: require("../assets/icons/moon.png"),
   note: require("../assets/icons/note.png"),
   pause: require("../assets/icons/pause.png"),
   people: require("../assets/icons/people.png"),

@@ -1220,6 +1220,18 @@ fn info_plist<'a>(
                     ),
                 ));
             }
+            // A list holds what the app and every module put in it, such as `UIBackgroundModes`.
+            if let (Some(Value::Array(set)), Value::Array(added)) =
+                (entries.get_mut(key.as_str()), value)
+            {
+                for item in added {
+                    if !set.contains(item) {
+                        set.push(item.clone());
+                    }
+                }
+                setters.insert(key, package);
+                continue;
+            }
             // A module's implementation relies on the value, so another one breaks it.
             let set = entries.insert(key, value.clone());
             let other = setters.insert(key, package);

@@ -2286,6 +2286,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Transfer](/modules/transfer)                          | `@crosstive/transfer`              | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel               |
 | [OnDeviceAi](/modules/on-device-ai)                    | `@crosstive/on-device-ai`          | Swift, Kotlin, and TypeScript | Text from the language model built into the device                    |
 | [VisualEffects](/modules/visual-effects)               | `@crosstive/visual-effects`        | Swift, Kotlin, and TypeScript | Blur and Liquid Glass behind a part of the screen                     |
+| [BackgroundTasks](/modules/background-tasks)           | `@crosstive/background-tasks`      | Swift and Kotlin              | JavaScript that runs while the app is closed                          |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2364,6 +2365,7 @@ has the reasons.
 | [Sensors](/modules/sensors#platforms) | ✓ | ✓ | – | In part |
 | [Contacts](/modules/contacts#platforms) | ✓ | ✓ | – | – |
 | [Calendar](/modules/calendar#platforms) | ✓ | ✓ | – | – |
+| [BackgroundTasks](/modules/background-tasks#platforms) | ✓ | ✓ | – | – |
 | [Audio](/modules/audio#platforms) | ✓ | ✓ | In part | ✓ |
 | [ImagePicker](/modules/image-picker#platforms) | ✓ | ✓ | – | In part |
 | [ImageManipulator](/modules/image-manipulator#platforms) | ✓ | ✓ | ✓ | ✓ |
@@ -8166,6 +8168,339 @@ Why a Calendar operation failed.
 | `invalid-event` | `message: string` | A title, a time, a day, a time zone, or a recurrence is missing or wrong, or does not go with the options. |
 | `invalid-calendar` | `message: string` | The title of a new calendar is empty, or its color is not `#RRGGBB`. |
 | `failed` | `message: string` | The operating system reported a failure. |
+
+---
+
+# BackgroundTasks
+
+Page: https://crosstive.hyo.dev/modules/background-tasks
+
+Runs JavaScript in the background from time to time, also after the app was closed, implemented in Swift with BackgroundTasks and in Kotlin with WorkManager.
+
+```bash
+npx crosstive add background-tasks
+```
+
+Say what to do when a run starts, in a file `index.js` imports:
+
+```ts title="background.ts"
+import { BackgroundTasks } from "@crosstive/background-tasks";
+
+BackgroundTasks.onStarted(async ({ id, name }) => {
+  try {
+    if (name === "sync-notes") await syncNotes();
+  } finally {
+    BackgroundTasks.finish(id); // always, so the device can sleep again
+  }
+});
+
+async function syncNotes() {
+  await fetch("https://example.com/notes/sync", { method: "POST" });
+}
+```
+
+```js title="index.js"
+import "./background";
+```
+
+Then schedule it, at every start of the app:
+
+```ts
+import { BackgroundTasks } from "@crosstive/background-tasks";
+
+await BackgroundTasks.schedule("sync-notes", { everyMinutes: 60 });
+```
+
+From then on the system starts the app without a screen about once an hour,
+runs `index.js`, and reports the run to `onStarted`.
+
+## Setup
+
+Build the app again after adding the module: `npm run ios` or
+`npm run android`. The build adds what iOS asks for to `Info.plist`, the
+`fetch` and `processing` background modes and two task identifiers, next to the
+background modes the app sets itself. Android needs no permission.
+
+An app whose native projects you maintain by hand copies `AppDelegate.swift`,
+`SceneDelegate.swift`, and the `Info.plist` entries from a new app: iOS starts
+JavaScript without a screen only when the app does.
+
+## When a task runs
+
+The system decides, to save battery. `everyMinutes` is the shortest time
+between two runs, never a promise:
+
+| Option          | iOS                                                                       | Android                                   |
+| --------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| `everyMinutes`  | Often much later: iOS learns when the user opens the app and runs before. | Close to it, and later in battery saving. |
+| `needsNetwork`  | Kept only together with `needsCharging`.                                  | Waits for a connection.                   |
+| `needsCharging` | Waits for the charger, and mostly for the night.                          | Waits for the charger.                    |
+| Time for a run  | About 30 seconds, or minutes with `needsCharging`.                        | 10 minutes.                               |
+
+- **The first run** is one interval after `schedule`.
+- **Calling `schedule` again** with the same options changes nothing, so call it
+  at every start. Other options replace the ones before.
+- **After a restart of the device** the tasks go on.
+- **The user can stop it.** Swiping the app away in the iOS app switcher ends
+  its background work until the next launch, and so does "Force stop" in
+  Android's settings.
+
+`permission()` tells whether the user turned background work off for the app, in
+Background App Refresh on iOS or in the battery settings on Android:
+
+```ts
+if ((await BackgroundTasks.permission()) === "denied") {
+  // Tell the user that notes sync only while the app is open.
+}
+```
+
+## Finishing in time
+
+End every run with `finish`. Without it the system waits until the time is
+over, and iOS starts the app less often.
+
+`onExpiring` reports that the time is over while a run is not finished. Stop
+there, and keep what is done:
+
+```ts
+import { BackgroundTasks } from "@crosstive/background-tasks";
+
+const uploads = new Map<string, AbortController>();
+
+BackgroundTasks.onStarted(async ({ id }) => {
+  const upload = new AbortController();
+  uploads.set(id, upload);
+  try {
+    await fetch("https://example.com/upload", { signal: upload.signal });
+  } catch {
+    // Stopped or offline: the next run tries again.
+  } finally {
+    uploads.delete(id);
+    BackgroundTasks.finish(id);
+  }
+});
+
+BackgroundTasks.onExpiring(({ id }) => uploads.get(id)?.abort());
+```
+
+## Trying it out
+
+`runNow` runs a scheduled task at once, while the app is open, on a simulator
+too:
+
+```ts
+await BackgroundTasks.runNow("sync-notes");
+```
+
+To see a run in a closed app:
+
+- **Android:** schedule the task with `everyMinutes: 15`, leave the app, and
+  look 15 minutes later. When the system still waits, find the number of the
+  job, such as `3` in `JOB #u0a123/3`, and force it. A job that is not due yet
+  does not run.
+
+  ```bash
+  adb shell dumpsys jobscheduler | grep com.example.app
+  adb shell cmd jobscheduler run -f com.example.app 3
+  ```
+
+- **iOS**, on a device, since a simulator runs no background tasks: open the app
+  from Xcode, pause it, and enter this in the debugger. Continue the app to see
+  the run.
+
+  ```text
+  e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"crosstive.background-refresh"]
+  ```
+
+  A task with `needsCharging` has the identifier
+  `crosstive.background-processing`. Only tasks that are due run.
+
+## What works without a screen
+
+`index.js` runs as always, but a component may never mount, so neither listen nor
+schedule only in one. Modules, `fetch`, and timers work. What needs a screen, such as a
+permission prompt or a picker, rejects.
+
+Keep `index.js` and the files it imports light, since each start in the
+background runs them.
+
+## Errors
+
+| Code            | When                                                                          |
+| --------------- | ----------------------------------------------------------------------------- |
+| `invalid-input` | The name is empty, or `everyMinutes` is under `15`. `message` says which one. |
+| `not-scheduled` | `runNow` with a name that is not scheduled.                                   |
+| `failed`        | The system refused the task. `message` says what it reported.                 |
+| `unavailable`   | Every member on Apple TV and the web.                                         |
+
+## Coming from Expo
+
+- `defineTask` and `registerTaskAsync` become `onStarted` and `schedule`. One
+  listener gets every task, by `name`.
+- A task ends with `finish(id)` in place of a returned
+  `BackgroundTaskResult`.
+- `minimumInterval` is `everyMinutes`.
+- `triggerTaskWorkerForTestingAsync` is `runNow`, which works in release builds
+  too.
+- The build sets the background modes, so there is no config plugin.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `BackgroundTasks` | ✓ | ✓ | – | – |
+
+Importing `BackgroundTasks` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `permission`
+
+```ts
+BackgroundTasks.permission(): Promise<BackgroundPermission>
+```
+
+Whether the system may run the app in the background. The user can
+turn it off: Background App Refresh on iOS, and the app's battery use
+on Android. Nobody can be asked for it.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `schedule`
+
+```ts
+BackgroundTasks.schedule(name: string, options?: TaskOptions | null): Promise<void>
+```
+
+Runs the task `name` again and again, also after the app was closed or
+the device restarted. Call it at every start of the app: a task that is
+scheduled keeps its time, and one with other options changes. The first
+run is one interval from now.
+
+Throws [`BackgroundTasksError`](#backgroundtaskserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `cancel`
+
+```ts
+BackgroundTasks.cancel(name: string): Promise<void>
+```
+
+Stops the task `name` from running again. Does nothing for a name that
+is not scheduled.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `scheduled`
+
+```ts
+BackgroundTasks.scheduled(): Promise<string[]>
+```
+
+The names of the scheduled tasks, in alphabetical order.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `runNow`
+
+```ts
+BackgroundTasks.runNow(name: string): Promise<void>
+```
+
+Runs a scheduled task now, once, for trying it out. Its next run stays
+where it is.
+
+Throws [`BackgroundTasksError`](#backgroundtaskserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `finish`
+
+```ts
+BackgroundTasks.finish(id: string): void
+```
+
+Ends a run, so the system can let the device sleep. Call it for every
+run, also after an error. An unknown id does nothing.
+
+Available on Android and iOS only. On other platforms it does nothing.
+
+### Events
+
+#### `onStarted`
+
+```ts
+BackgroundTasks.onStarted(listener: (event: BackgroundRun) => void): Subscription
+```
+
+A run began, and the app does its work now. Listen in a file that
+`index.js` imports, not in a component: no screen exists in the
+background. A run from before the listener is reported to it.
+
+Available on Android and iOS only. On other platforms the listener is
+never called.
+
+#### `onExpiring`
+
+```ts
+BackgroundTasks.onExpiring(listener: (event: BackgroundRun) => void): Subscription
+```
+
+The system is about to end a run that is not finished. Stop, and keep
+what is done: the app may be paused seconds later.
+
+Available on Android and iOS only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `TaskOptions`
+
+How often a task runs, and when.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `everyMinutes` | `number \| null` | The shortest time between two runs, in minutes: `15` or more, and `60` unless set. The system often waits longer. |
+| `needsNetwork` | `boolean \| null` | Whether to run only with a network connection. iOS keeps to it only together with `needs_charging`. |
+| `needsCharging` | `boolean \| null` | Whether to run only while the device charges. On iOS such a run gets minutes in place of about 30 seconds. |
+
+#### `BackgroundRun`
+
+One run of a task.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | What `finish` takes. |
+| `name` | `string` | The name the task was scheduled with. |
+
+#### `BackgroundPermission`
+
+Whether the app may run in the background.
+
+| Value | Description |
+| --- | --- |
+| `granted` | It may. |
+| `denied` | The user, or a rule of the device, turned it off. |
+
+### Errors
+
+#### `BackgroundTasksError`
+
+Why a BackgroundTasks operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `invalid-input` | `message: string` | The name is empty, or `everyMinutes` is under `15`. |
+| `not-scheduled` |  | No task of this name is scheduled. |
+| `failed` | `message: string` | The system refused the task. |
 
 ---
 
@@ -20936,6 +21271,9 @@ Some `Info.plist` keys hold the value of another setting, such as
 `UILaunchStoryboardName`; setting one in `ios.infoPlist` is an error. Set URL
 types with `scheme` and `ios.scheme`, not `ios.infoPlist.CFBundleURLTypes`.
 
+A list, such as `UIBackgroundModes`, also gets what the installed modules put in
+it; keep only the app's own values there.
+
 `ios.infoPlist` can also replace a default of the template, such as
 `UIViewControllerBasedStatusBarAppearance`.
 
@@ -23039,6 +23377,7 @@ if (token) await signInOnServer(token.idToken);
 - [Brightness](/modules/brightness) and [KeepAwake](/modules/keep-awake) set the screen's brightness and keep it on, and [StoreReview](/modules/store-review) asks for a rating in the app.
 - Every official module now has a sample in the [playground](/playground), and each module's page links to its own.
 - [Sqlite](/modules/sqlite) keeps SQL databases with transactions and migrations, also in the browser, and copies a database from and to a file.
+- [BackgroundTasks](/modules/background-tasks) runs JavaScript from time to time while the app is closed, such as to sync.
 - [Transfer](/modules/transfer) downloads and uploads files with progress and cancel, without loading them into JavaScript, and goes on with a download that was interrupted.
 - [BarcodeScanner](/modules/barcode-scanner) reads QR codes and barcodes from the camera, as a view, and from a picture.
 - [Sensors](/modules/sensors) reports motion, rotation, how the device is held, air pressure, steps, and the light on Android, with the same axes and units on every platform.
@@ -23058,6 +23397,7 @@ if (token) await signInOnServer(token.idToken);
 - Naver's SDK 6 issues no refresh token and no client secret: a server that exchanged the refresh token verifies the ID token or calls Naver with the access token instead.
 - The Firebase modules read their keys from `crosstive.json`; no `GoogleService-Info.plist` or `google-services.json` is added. Without the iOS keys, or with the Android values set to empty text, the app still starts and every call rejects with `not-configured`.
 - On iOS, FirebaseAnalytics uses the product that reads no advertising ID. On Android the advertising ID is collected unless the app sets `google_analytics_adid_collection_enabled` to `false` under `android.metaData`.
+- Lists under `ios.infoPlist`, such as `UIBackgroundModes`, now add up with what modules put in them; one the app sets no longer stops the build.
 - Build the native projects once after updating: the app template changed.
 
 ### [Package Releases 0.0.4](https://github.com/hyodotdev/crosstive/releases/tag/v0.0.4)
@@ -23080,6 +23420,7 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/screen-orientation`
 - `@crosstive/screen-capture`
 - `@crosstive/visual-effects`
+- `@crosstive/background-tasks`
 - `@crosstive/image`
 - `@crosstive/video`
 - `@crosstive/date-picker`

@@ -4,9 +4,8 @@ import React_RCTAppDelegate
 import ReactAppDependencyProvider
 import UIKit
 
-class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate {
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
-  var reactNativeFactory: RCTReactNativeFactory?
 
   func scene(
     _ scene: UIScene,
@@ -17,24 +16,8 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
       return
     }
 
-    dependencyProvider = RCTAppDependencyProvider()
-    reactNativeFactory = RCTReactNativeFactory(delegate: self)
     window = UIWindow(windowScene: windowScene)
-    
-    #if DEBUG
-    let devMenuConfiguration = RCTDevMenuConfiguration(
-      devMenuEnabled: true,
-      shakeGestureEnabled: true,
-      keyboardShortcutsEnabled: true
-    )
-    reactNativeFactory?.devMenuConfiguration = devMenuConfiguration
-    #endif
-    
-    reactNativeFactory?.startReactNative(
-      withModuleName: "__NAME__",
-      in: window,
-      connectionOptions: connectionOptions
-    )
+    ReactNativeApp.shared.start(in: window, connectionOptions: connectionOptions)
     showLaunchScreenUntilFirstRender()
     connectionOptions.urlContexts.forEach { _ = CrosstiveAppHooks.shared.open($0.url) }
   }
@@ -69,6 +52,47 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
   func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
     RCTLinkingManager.scene(scene, continue: userActivity)
   }
+}
+
+/// The app's one React Native, started by its first scene, or without one for
+/// work in the background.
+final class ReactNativeApp: RCTDefaultReactNativeFactoryDelegate {
+  static let shared = ReactNativeApp()
+
+  private lazy var factory = makeFactory()
+  private let launchLink = LaunchLink()
+
+  func start(in window: UIWindow?, connectionOptions: UIScene.ConnectionOptions) {
+    launchLink.read(connectionOptions)
+    startWithoutScreen()
+    factory.startReactNative(withModuleName: "__NAME__", in: window)
+  }
+
+  /// Runs `index.js`, which renders nothing until a scene connects. Does nothing when it ran.
+  func startWithoutScreen() {
+    // Called without Swift's bridging, which copies a dictionary and takes no `nil`.
+    let start = #selector(
+      RCTRootViewFactory.initializeReactHost(launchOptions:bundleConfiguration:devMenuConfiguration:))
+    typealias Start = @convention(c) (
+      RCTRootViewFactory, Selector, NSDictionary, RCTBundleConfiguration, RCTDevMenuConfiguration?
+    ) -> Void
+    unsafeBitCast(factory.rootViewFactory.method(for: start), to: Start.self)(
+      factory.rootViewFactory, start, launchLink, factory.bundleConfiguration,
+      factory.devMenuConfiguration)
+  }
+
+  private func makeFactory() -> RCTReactNativeFactory {
+    dependencyProvider = RCTAppDependencyProvider()
+    let factory = RCTReactNativeFactory(delegate: self)
+    #if DEBUG
+    factory.devMenuConfiguration = RCTDevMenuConfiguration(
+      devMenuEnabled: true,
+      shakeGestureEnabled: true,
+      keyboardShortcutsEnabled: true
+    )
+    #endif
+    return factory
+  }
 
   override func bundleURL() -> URL? {
     #if DEBUG
@@ -77,4 +101,30 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     CrosstiveAppHooks.shared.bundleURL()
     #endif
   }
+}
+
+/// The options React Native starts with. It looks into them whenever JavaScript asks for the link
+/// that opened the app, so a scene that connects after JavaScript started still adds its own.
+private final class LaunchLink: NSDictionary, @unchecked Sendable {
+  private var options: NSDictionary = [:]
+
+  func read(_ connection: UIScene.ConnectionOptions) {
+    if let link = connection.urlContexts.first {
+      options = [UIApplication.LaunchOptionsKey.url: link.url]
+    } else if let activity = connection.userActivities.first {
+      options = [
+        UIApplication.LaunchOptionsKey.userActivityDictionary: [
+          UIApplication.LaunchOptionsKey.userActivityType.rawValue: activity.activityType,
+          "UIApplicationLaunchOptionsUserActivityKey": activity,
+        ]
+      ]
+    } else {
+      options = [:]
+    }
+  }
+
+  override var count: Int { options.count }
+  override func object(forKey key: Any) -> Any? { options.object(forKey: key) }
+  override func keyEnumerator() -> NSEnumerator { options.keyEnumerator() }
+  override func copy(with zone: NSZone? = nil) -> Any { self }
 }

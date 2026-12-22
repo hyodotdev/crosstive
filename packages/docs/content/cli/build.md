@@ -347,6 +347,9 @@ Some `Info.plist` keys hold the value of another setting, such as
 `UILaunchStoryboardName`; setting one in `ios.infoPlist` is an error. Set URL
 types with `scheme` and `ios.scheme`, not `ios.infoPlist.CFBundleURLTypes`.
 
+A list, such as `UIBackgroundModes`, also gets what the installed modules put in
+it; keep only the app's own values there.
+
 `ios.infoPlist` can also replace a default of the template, such as
 `UIViewControllerBasedStatusBarAppearance`.
 

@@ -21,6 +21,7 @@ import { Invite } from "./Invite";
 import { Invoice } from "./Invoice";
 import { Languages } from "./Languages";
 import { Level } from "./Level";
+import { NightShift } from "./NightShift";
 import { Notes } from "./Notes";
 import { Passwords } from "./Passwords";
 import { PhotoResizer } from "./PhotoResizer";
@@ -79,6 +80,7 @@ const screens: Record<string, ComponentType> = {
   Invoice,
   Languages,
   Level,
+  NightShift,
   Notes,
   Passwords,
   PhotoResizer,

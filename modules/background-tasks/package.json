@@ -1,0 +1,54 @@
+{
+  "name": "@crosstive/background-tasks",
+  "version": "0.0.3",
+  "description": "Runs JavaScript in the background from time to time for React Native on iOS and Android, also after the app was closed.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/background-tasks",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/background-tasks"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "background-tasks",
+    "background-fetch",
+    "background-sync",
+    "task-manager",
+    "workmanager",
+    "bgtaskscheduler",
+    "ios",
+    "android"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveBackgroundTasksSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveBackgroundTasks": "CrosstiveBackgroundTasksProvider"
+      }
+    }
+  }
+}

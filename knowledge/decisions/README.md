@@ -34,6 +34,7 @@ change.
 | [0026](0026-modules-declare-sdk-needs.md)                    | Accepted | A module declares the Swift packages, URL schemes, and Android values its SDK needs                  |
 | [0027](0027-app-events-reach-modules-through-the-runtime.md) | Accepted | The runtime owns notification and push events of the app, and modules subscribe                      |
 | [0028](0028-a-view-is-declared-in-the-spec.md)               | Accepted | A spec declares views; one container hosts them and the module carries props, commands, and events   |
+| [0029](0029-javascript-runs-without-a-screen.md)             | Proposed | A module can start the app's JavaScript in the background; lists in `Info.plist` add up              |
 
 ## Format
 

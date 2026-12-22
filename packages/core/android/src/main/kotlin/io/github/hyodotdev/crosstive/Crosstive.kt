@@ -8,6 +8,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import com.facebook.react.ReactApplication
+import com.facebook.react.ReactInstanceEventListener
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.ReactContext
+import com.facebook.react.jstasks.HeadlessJsTaskConfig
+import com.facebook.react.jstasks.HeadlessJsTaskContext
 import com.facebook.react.modules.core.PermissionAwareActivity
 import java.io.File
 import java.lang.ref.WeakReference
@@ -104,6 +110,42 @@ object Crosstive {
             } catch (error: ReflectiveOperationException) {
                 Log.e("Crosstive", "Could not start $bridge with the app", error)
             }
+        }
+    }
+
+    /**
+     * Runs [work] while JavaScript runs, for work Android hands the app in the
+     * background. Starts JavaScript when no activity did, and keeps its timers
+     * going without one. Keep what JavaScript must get until it listens.
+     */
+    suspend fun <T> withJavaScript(work: suspend () -> T): T {
+        val tasks = HeadlessJsTaskContext.getInstance(reactContext())
+        val task = withContext(Dispatchers.Main) {
+            tasks.startTask(HeadlessJsTaskConfig(BACKGROUND_TASK, Arguments.createMap(), 0, true))
+        }
+        try {
+            return work()
+        } finally {
+            tasks.finishTask(task)
+        }
+    }
+
+    /** The task `crosstive` registers in JavaScript, which runs until [withJavaScript] ends it. */
+    private const val BACKGROUND_TASK = "CrosstiveBackground"
+
+    /** React Native's context, once JavaScript has run `index.js`. */
+    private suspend fun reactContext(): ReactContext = withContext(Dispatchers.Main) {
+        val host = checkNotNull((application as? ReactApplication)?.reactHost) { "The app has no React host" }
+        host.currentReactContext ?: suspendCancellableCoroutine { continuation ->
+            val listener = object : ReactInstanceEventListener {
+                override fun onReactContextInitialized(context: ReactContext) {
+                    host.removeReactInstanceEventListener(this)
+                    if (continuation.isActive) continuation.resume(context)
+                }
+            }
+            host.addReactInstanceEventListener(listener)
+            continuation.invokeOnCancellation { host.removeReactInstanceEventListener(listener) }
+            host.start()
         }
     }
 

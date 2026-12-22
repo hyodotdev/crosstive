@@ -291,14 +291,14 @@ A module that wraps a third-party SDK declares the rest in
 `crosstive-module.json`
 ([ADR 0026](../decisions/0026-modules-declare-sdk-needs.md)):
 
-| Field                | Holds                                                                         | Applied by                                                        |
-| -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `ios.packages`       | Swift packages the implementation imports: `url`, `version`, `products`       | `bun run generate`, into `Package.swift` and the podspec          |
-| `ios.urlSchemes`     | Schemes that return to the app; `${Key}` is the text of an `Info.plist` key   | Every build, into `CFBundleURLTypes`                              |
-| `ios.queriedSchemes` | Schemes of other apps the module opens                                        | Every build, into `LSApplicationQueriesSchemes`                   |
-| `ios.infoPlist`      | Fixed `Info.plist` entries the implementation relies on                       | Every build; an app that sets another value gets `CONFIG_INVALID` |
-| `android.values`     | Names the app sets in `android.values`; the module's manifest reads `${name}` | Every build; without one it fails with `ANDROID_VALUE_MISSING`    |
-| `android.buildIds`   | String resources that hold an ID of the build, such as a mapping file's       | Every Android build, with a new ID in each                        |
+| Field                | Holds                                                                                                  | Applied by                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `ios.packages`       | Swift packages the implementation imports: `url`, `version`, `products`                                | `bun run generate`, into `Package.swift` and the podspec          |
+| `ios.urlSchemes`     | Schemes that return to the app; `${Key}` is the text of an `Info.plist` key                            | Every build, into `CFBundleURLTypes`                              |
+| `ios.queriedSchemes` | Schemes of other apps the module opens                                                                 | Every build, into `LSApplicationQueriesSchemes`                   |
+| `ios.infoPlist`      | `Info.plist` entries the implementation relies on; a list joins the lists of the app and other modules | Every build; an app that sets another value gets `CONFIG_INVALID` |
+| `android.values`     | Names the app sets in `android.values`; the module's manifest reads `${name}`                          | Every build; without one it fails with `ANDROID_VALUE_MISSING`    |
+| `android.buildIds`   | String resources that hold an ID of the build, such as a mapping file's                                | Every Android build, with a new ID in each                        |
 
 `android.mavenRepositories` lists `https://` Maven repositories that hold the
 module's dependencies; every build adds them after the app's own. Rules a
@@ -392,6 +392,20 @@ A module never sets a system delegate such as the one of
 `UNUserNotificationCenter`, and never replaces a method of the app delegate.
 A module that needs another app-level event adds it to the runtime by
 decision.
+
+### JavaScript Without A Screen
+
+The system starts a closed app for work in the background, and then nothing has
+started JavaScript. A module that hands such work to JavaScript asks the runtime
+([ADR 0029](../decisions/0029-javascript-runs-without-a-screen.md)):
+
+- **iOS:** `AppEvents.shared.startJavaScript()`, on the main thread. It returns
+  at once.
+- **Android:** `Crosstive.withJavaScript { }`. JavaScript and its timers run
+  until the block returns.
+
+Keep what JavaScript must get until a listener is there, since the event is what
+started JavaScript.
 
 ### What A Module Publishes
 
