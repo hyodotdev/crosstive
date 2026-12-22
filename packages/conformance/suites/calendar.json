@@ -2815,6 +2815,391 @@
       ]
     },
     {
+      "name": "a split at a time changed alone gives the rest what the series has",
+      "platforms": ["ios", "android"],
+      "needs": ["calendar"],
+      "steps": [
+        {
+          "call": "calendars",
+          "saves": "calendars"
+        },
+        {
+          "call": "add",
+          "args": [
+            {
+              "title": "Zqcrosstive check",
+              "startsAt": 1930447020000,
+              "endsAt": 1930447080000,
+              "timeZone": "UTC",
+              "repeats": {
+                "every": "week",
+                "count": 5
+              }
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            {
+              "title": "Zqcrosstive check 3",
+              "startsAt": 1931660220000,
+              "endsAt": 1931660280000
+            },
+            {
+              "at": 1931656620000
+            }
+          ],
+          "returns": {
+            "$saved": "id"
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            {
+              "notes": "later"
+            },
+            {
+              "at": 1931660220000,
+              "following": true
+            }
+          ],
+          "saves": "later",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "events",
+          "args": [
+            {
+              "from": 1930447020000,
+              "to": 1934075820000,
+              "calendarIds": [
+                {
+                  "$saved": "calendars.0.id"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "$contains": {
+                "title": "Zqcrosstive check",
+                "startsAt": 1930447020000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "title": "Zqcrosstive check",
+                "startsAt": 1931051820000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "title": "Zqcrosstive check",
+                "startsAt": 1931656620000,
+                "id": {
+                  "$saved": "later"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "title": "Zqcrosstive check",
+                "startsAt": 1932261420000,
+                "id": {
+                  "$saved": "later"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "title": "Zqcrosstive check",
+                "startsAt": 1932866220000,
+                "id": {
+                  "$saved": "later"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            {
+              "$saved": "later"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a split without a change keeps the series",
+      "platforms": ["ios", "android"],
+      "needs": ["calendar"],
+      "steps": [
+        {
+          "call": "calendars",
+          "saves": "calendars"
+        },
+        {
+          "call": "add",
+          "args": [
+            {
+              "title": "Zqcrosstive check",
+              "startsAt": 1930447020000,
+              "endsAt": 1930447080000,
+              "timeZone": "UTC",
+              "repeats": {
+                "every": "week",
+                "count": 5
+              }
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            {},
+            {
+              "at": 1931656620000,
+              "following": true
+            }
+          ],
+          "returns": {
+            "$saved": "id"
+          }
+        },
+        {
+          "call": "events",
+          "args": [
+            {
+              "from": 1930447020000,
+              "to": 1934075820000,
+              "calendarIds": [
+                {
+                  "$saved": "calendars.0.id"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "$contains": {
+                "title": "Zqcrosstive check",
+                "startsAt": 1930447020000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "title": "Zqcrosstive check",
+                "startsAt": 1931051820000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "title": "Zqcrosstive check",
+                "startsAt": 1931656620000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "title": "Zqcrosstive check",
+                "startsAt": 1932261420000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "title": "Zqcrosstive check",
+                "startsAt": 1932866220000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a split at the first time, changed alone, changes every time",
+      "platforms": ["ios", "android"],
+      "needs": ["calendar"],
+      "steps": [
+        {
+          "call": "calendars",
+          "saves": "calendars"
+        },
+        {
+          "call": "add",
+          "args": [
+            {
+              "title": "Zqcrosstive check",
+              "startsAt": 1930447020000,
+              "endsAt": 1930447080000,
+              "timeZone": "UTC",
+              "repeats": {
+                "every": "week",
+                "count": 5
+              }
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            {
+              "title": "Zqcrosstive check 3"
+            },
+            {
+              "at": 1930447020000
+            }
+          ],
+          "returns": {
+            "$saved": "id"
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            {
+              "title": "Zqcrosstive check 2"
+            },
+            {
+              "at": 1930447020000,
+              "following": true
+            }
+          ],
+          "returns": {
+            "$saved": "id"
+          }
+        },
+        {
+          "call": "events",
+          "args": [
+            {
+              "from": 1931051820000,
+              "to": 1934075820000,
+              "calendarIds": [
+                {
+                  "$saved": "calendars.0.id"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "$contains": {
+                "title": "Zqcrosstive check 2",
+                "startsAt": 1931051820000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "title": "Zqcrosstive check 2",
+                "startsAt": 1931656620000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "title": "Zqcrosstive check 2",
+                "startsAt": 1932261420000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "title": "Zqcrosstive check 2",
+                "startsAt": 1932866220000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "a series that moves to another weekday takes its deleted and changed times along",
       "platforms": ["android"],
       "needs": ["calendar"],

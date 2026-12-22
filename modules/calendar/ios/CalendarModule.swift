@@ -225,14 +225,15 @@ private actor DeviceEvents {
         let series = try writable(id)
         let (event, span) = try occurrence(of: series, id, options)
         let end = span == .thisEvent ? nil : series.recurrenceRules?.first?.recurrenceEnd?.endDate
-        let kept = EventFields.times(of: event).map { EventPlan.Kept(times: $0, until: end) }
+        let rest =
+            options.following == true && event !== series
+            ? EventFields.copy(event, of: series, in: store, repeating: details.repeats) : nil
+        let kept = EventFields.times(of: rest ?? event).map {
+            EventPlan.Kept(times: $0, until: end)
+        }
         let plan = try EventPlan(details, device: .current, kept: kept)
-        if options.following == true, event.startDate != series.startDate,
-            let rest = EventFields.copy(event, of: series, in: store, repeating: details.repeats)
-        {
-            if let calendarId = details.calendarId {
-                rest.calendar = try writableCalendar(calendarId)
-            }
+        if let rest {
+            guard plan.changes(details) else { return id }
             EventFields.write(details, plan, link, to: rest)
             try commit {
                 try store.save(rest, span: .thisEvent, commit: false)
@@ -241,7 +242,9 @@ private actor DeviceEvents {
             return EventFields.id(of: rest)
         }
         if let calendarId = details.calendarId, calendarId != event.calendar?.calendarIdentifier {
-            event.calendar = try writableCalendar(calendarId)
+            let calendar = try calendar(calendarId)
+            guard calendar.allowsContentModifications else { throw .readOnly }
+            event.calendar = calendar
         }
         let day = EventFields.day(of: event)
         let rule = EventFields.namesDay(series) ? EventFields.rule(of: series, from: event) : nil
@@ -277,7 +280,8 @@ private actor DeviceEvents {
                 && EventFields.read($0, series: series)?.startsAt == at.timeIntervalSince1970 * 1000
         }
         guard let found else { throw .notFound }
-        return (found, options.following == true ? .futureEvents : .thisEvent)
+        guard options.following == true else { return (found, .thisEvent) }
+        return (found.occurrenceDate == series.startDate ? series : found, .futureEvents)
     }
 
     private func writable(_ id: String) throws(CalendarError) -> EKEvent {
@@ -285,12 +289,6 @@ private actor DeviceEvents {
         guard let event = store.event(withIdentifier: id) else { throw .notFound }
         guard event.calendar?.allowsContentModifications == true else { throw .readOnly }
         return event
-    }
-
-    private func writableCalendar(_ id: String) throws(CalendarError) -> EKCalendar {
-        let found = try calendar(id)
-        guard found.allowsContentModifications else { throw .readOnly }
-        return found
     }
 
     private func calendar(_ id: String) throws(CalendarError) -> EKCalendar {

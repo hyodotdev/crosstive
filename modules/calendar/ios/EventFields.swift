@@ -115,15 +115,15 @@ enum EventFields {
         event.startDate.map { Day(of: $0, in: event.timeZone ?? .current) }
     }
 
-    /// A new event like `event` that repeats as the rest of its series, or `nil` when a copy would
-    /// lose something. EventKit's own split keeps both parts tied: moving or deleting the first
-    /// one reaches the second, and a time changed alone is there twice.
+    /// A new series for the times from `event` on, or `nil` when a copy would lose something.
+    /// EventKit's own split keeps both parts tied: moving or deleting the first one reaches the
+    /// second, and a time changed alone is there twice.
     static func copy(
         _ event: EKEvent, of series: EKEvent, in store: EKEventStore,
         repeating repeats: RecurrenceDetails?
     ) -> EKEvent? {
         // Only a server can write guests.
-        guard !event.hasAttendees else { return nil }
+        guard !event.hasAttendees, !series.hasAttendees else { return nil }
         let copy = EKEvent(eventStore: store)
         if repeats == nil {
             if let rule = rule(of: series, from: event) {
@@ -136,18 +136,28 @@ enum EventFields {
                 return nil
             }
         }
-        copy.calendar = event.calendar
-        copy.title = event.title
-        copy.location = event.location
-        if let place = event.structuredLocation { copy.structuredLocation = place }
-        copy.notes = event.notes
-        copy.url = event.url
-        copy.availability = event.availability
-        copy.isAllDay = event.isAllDay
-        copy.timeZone = event.timeZone
-        copy.startDate = event.startDate
-        copy.endDate = event.endDate
-        copy.alarms = event.alarms?.compactMap { $0.copy() as? EKAlarm }
+        // A time changed alone has fields and a start that the later ones do not share.
+        let source = event.isDetached ? series : event
+        var calendar = Foundation.Calendar(identifier: .gregorian)
+        calendar.timeZone = source.timeZone ?? .current
+        // Moved by whole days, so the end keeps its hour when the clocks change.
+        guard let start = event.isDetached ? event.occurrenceDate : event.startDate,
+            let first = source.startDate, let last = source.endDate,
+            let days = calendar.dateComponents([.day], from: first, to: start).day,
+            let end = calendar.date(byAdding: .day, value: days, to: last)
+        else { return nil }
+        copy.calendar = source.calendar
+        copy.title = source.title
+        copy.location = source.location
+        if let place = source.structuredLocation { copy.structuredLocation = place }
+        copy.notes = source.notes
+        copy.url = source.url
+        copy.availability = source.availability
+        copy.isAllDay = source.isAllDay
+        copy.timeZone = source.timeZone
+        copy.startDate = start
+        copy.endDate = end
+        copy.alarms = source.alarms?.compactMap { $0.copy() as? EKAlarm }
         return copy
     }
 

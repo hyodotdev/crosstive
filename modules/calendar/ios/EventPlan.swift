@@ -51,6 +51,12 @@ struct EventPlan {
         }
     }
 
+    /// Whether an update with `event` writes anything.
+    func changes(_ event: EventDetails) -> Bool {
+        changesTimes || reminders != nil || event.repeats != nil || event.title != nil
+            || event.location != nil || event.notes != nil || event.url != nil
+    }
+
     /// The time `options` names, or `nil` for every time.
     static func at(_ options: OccurrenceOptions) throws(CalendarError) -> Date? {
         guard options.at != nil else {
