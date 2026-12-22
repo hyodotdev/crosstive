@@ -67,6 +67,11 @@ pub trait Sensors {
     #[crosstive::platforms(android, ios)]
     fn stepped(&self) -> Steps;
 
+    /// The brightness of the light on the screen. iOS does not tell it.
+    #[crosstive::event]
+    #[crosstive::platforms(android)]
+    fn light_changed_android(&self) -> Light;
+
     /// The steps between two moments of the last seven days, in
     /// milliseconds since 1970.
     #[crosstive::platforms(ios)]
@@ -90,6 +95,8 @@ pub enum Sensor {
     Barometer,
     /// Behind `stepped`. No browser has it.
     StepCounter,
+    /// Behind `light_changed_android`. Android only.
+    Light,
 }
 
 /// Whether the app may read a sensor.
@@ -139,6 +146,16 @@ pub struct Pressure {
     pub hectopascals: f64,
     /// Meters the device rose since the event got its first listener.
     pub relative_altitude: f64,
+    /// When it was read, in milliseconds since 1970.
+    pub at: f64,
+}
+
+/// The light on the screen at a moment.
+#[crosstive::record]
+pub struct Light {
+    /// In lux: about `1` under a full moon, `300` in an office, and more
+    /// than `10000` in daylight.
+    pub lux: f64,
     /// When it was read, in milliseconds since 1970.
     pub at: f64,
 }
