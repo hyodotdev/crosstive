@@ -71,7 +71,7 @@ of a picture bundled with the app:
 import { Image } from "react-native";
 
 export const assetUri = (asset: number): string =>
-  Image.resolveAssetSource(asset).uri;
+  Image.resolveAssetSource(asset)?.uri ?? "";
 ```
 
 React Native for Web has no such function. An app that also runs on the web adds a

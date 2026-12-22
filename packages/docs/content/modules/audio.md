@@ -15,6 +15,8 @@ import { Audio } from "@crosstive/audio";
 // Apple TV has no microphone.
 if (!Platform.isTV && (await Audio.requestRecordingPermission())) {
   await Audio.startRecording();
+  // Three seconds here; in an app, until the user taps Stop.
+  await new Promise<void>((done) => setTimeout(done, 3000));
   const recording = await Audio.stopRecording(); // {uri, duration}
   const sound = await Audio.load(recording.uri);
   Audio.play(sound.id);
@@ -74,10 +76,17 @@ recorded until that moment:
 
 ```ts
 if (Platform.isTV) return;
-Audio.onRecordingInterrupted(async ({ duration, message }) => {
-  console.log(`Stopped after ${duration} s: ${message}`);
-  const recording = await Audio.stopRecording();
-});
+const interrupted = Audio.onRecordingInterrupted(
+  async ({ duration, message }) => {
+    console.log(`Stopped after ${duration} s: ${message}`);
+    try {
+      const recording = await Audio.stopRecording();
+    } catch {
+      // It was cut off before it held any sound.
+    }
+  },
+);
+// When the screen closes: interrupted.remove();
 ```
 
 Until that `stopRecording`, a new `startRecording` fails with `busy`. A
@@ -113,10 +122,11 @@ from the beginning.
 when the connection is lost or the file is damaged:
 
 ```ts
-Audio.onPlaybackFailed(({ sound, message }) => {
+const failed = Audio.onPlaybackFailed(({ sound, message }) => {
   console.log(`Sound ${sound} failed: ${message}`);
   Audio.unload(sound);
 });
+// When the screen closes: failed.remove();
 ```
 
 The sound has stopped, and `play` and `seek` on it fail with `failed`. `load`

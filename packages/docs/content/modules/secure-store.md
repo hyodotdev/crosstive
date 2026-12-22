@@ -34,14 +34,20 @@ npx crosstive add device
 ```
 
 ```ts
-import { Device } from "@crosstive/device";
+import { Device, DeviceError } from "@crosstive/device";
 import { SecureStore } from "@crosstive/secure-store";
 import { Platform } from "react-native";
 
 export async function readSession(): Promise<string | null> {
   // Browsers and Apple TV have no such prompt.
   if (Platform.OS === "web" || Platform.isTV) return null;
-  if (!(await Device.authenticate("Confirm it is you"))) return null;
+  try {
+    if (!(await Device.authenticate("Confirm it is you"))) return null;
+  } catch (error) {
+    // No face or finger enrolled, or too many tries: let the user sign in.
+    if (error instanceof DeviceError) return null;
+    throw error;
+  }
   return SecureStore.get("session");
 }
 ```

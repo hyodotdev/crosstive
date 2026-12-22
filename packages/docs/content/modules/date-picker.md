@@ -41,6 +41,7 @@ rejects with `invalid-value`; so does a `minimum` after the `maximum`.
 Americas. Convert with the device's clock instead:
 
 ```ts
+// dateText.ts
 const pad = (value: number, size = 2): string =>
   String(value).padStart(size, "0");
 
@@ -75,7 +76,7 @@ summer time starts then becomes the next one that exists.
 ```tsx
 import { DatePicker, DatePickerError } from "@crosstive/date-picker";
 import { useState } from "react";
-import { Button, Text } from "react-native";
+import { Button, Platform, Text } from "react-native";
 
 import { toDateText } from "./dateText";
 
@@ -100,6 +101,7 @@ export function BirthdayField() {
     }
   };
 
+  if (Platform.isTV) return null; // Apple TV has no date picker
   return (
     <>
       <Text>{birthday ?? "Not set"}</Text>

@@ -102,7 +102,7 @@ no such form and opens the page.
 
 ```tsx
 import { StoreReview, StoreReviewError } from "@crosstive/store-review";
-import { Alert, Button } from "react-native";
+import { Alert, Button, Platform } from "react-native";
 
 // App Store Connect > your app > General > App Information > Apple ID.
 const APP_STORE_ID = "1234567890";
@@ -120,6 +120,8 @@ export function RateThisApp() {
       Alert.alert("Could not open the store");
     }
   };
+  // Neither has a page in a store to open.
+  if (Platform.OS === "web" || Platform.isTV) return null;
   return <Button title="Rate this app" onPress={rate} />;
 }
 ```

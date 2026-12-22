@@ -114,9 +114,11 @@ import {
   type OrientationLock,
 } from "@crosstive/screen-orientation";
 import { useEffect } from "react";
+import { Platform } from "react-native";
 
 export function useOrientationLock(lock: OrientationLock) {
   useEffect(() => {
+    if (Platform.isTV) return; // a television does not turn
     ScreenOrientation.lock(lock).catch((error) => {
       if (!(error instanceof ScreenOrientationError)) throw error;
       // `unsupported`: an iPad beside other apps, a browser outside full

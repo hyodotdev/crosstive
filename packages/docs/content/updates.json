@@ -65,7 +65,7 @@
           "[Transfer](/modules/transfer) downloads and uploads files with progress and cancel, without loading them into JavaScript, and goes on with a download that was interrupted.",
           "[BarcodeScanner](/modules/barcode-scanner) reads QR codes and barcodes from the camera, as a view, and from a picture.",
           "[Sensors](/modules/sensors) reports motion, rotation, how the device is held, air pressure, and steps, with the same axes and units on every platform.",
-          "[Contacts](/modules/contacts) and [Calendar](/modules/calendar) read and change what is on the device, and open the system's own screens, which need no permission.",
+          "[Contacts](/modules/contacts) and [Calendar](/modules/calendar) read and change what is on the device, and open the system's own screens, which need no permission, except the calendar's on iOS 15 and 16.",
           "[Composer](/modules/composer) opens an email or a text message for the user to send, and [Print](/modules/print) prints HTML, PDF files, and pictures, and makes a PDF from HTML.",
           "[ImagePicker](/modules/image-picker) takes a photo or a video with the system's camera through `capture`, and `pendingResultAndroid` returns what the user chose while Android ended the app.",
           "[MediaLibrary](/modules/media-library) adds a photo or a video to the library through `save`, also to an album, lists videos with `videos`, and deletes what the user confirms with `remove`.",

@@ -10,10 +10,12 @@ npx crosstive add google-mobile-ads
 
 ```tsx
 import { useState } from "react";
+import { Platform } from "react-native";
 import { BannerAd, GoogleMobileAds } from "@crosstive/google-mobile-ads";
 
 // Once, when the app starts: ask for consent where the law wants it, then start.
 export async function startAds() {
+  if (Platform.OS === "web" || Platform.isTV) return; // they have no ads
   try {
     await GoogleMobileAds.updateConsent();
     await GoogleMobileAds.showConsentForm();
@@ -93,9 +95,11 @@ npx crosstive add tracking-transparency
 ```ts
 import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { TrackingTransparency } from "@crosstive/tracking-transparency";
+import { Platform } from "react-native";
 
 /** Settles consent and starts the SDK. Resolves `false` when no ad may load. */
 export async function startAds(): Promise<boolean> {
+  if (Platform.OS === "web" || Platform.isTV) return false; // they have no ads
   try {
     await GoogleMobileAds.updateConsent();
     await GoogleMobileAds.showConsentForm(); // returns at once when not required
@@ -205,6 +209,12 @@ export const units = {
   native: unit("3986624511", "2247696110"),
 };
 
+const hasAds = Platform.OS !== "web" && !Platform.isTV;
+
+/** Whether `load` holds an ad for `unitId`; never on the web and Apple TV. */
+export const adReady = async (unitId: string) =>
+  hasAds && (await GoogleMobileAds.loaded(unitId));
+
 let showing = false;
 
 /** Whether a full-screen ad of the app shows now. */
@@ -289,7 +299,7 @@ import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect } from "react";
 import { Button } from "react-native";
 
-import { showAd, units } from "./ads";
+import { adReady, showAd, units } from "./ads";
 
 const preload = () =>
   GoogleMobileAds.load("interstitial", units.interstitial).catch(() => {});
@@ -300,7 +310,7 @@ export function NextLevelButton({ onNext }: { onNext: () => void }) {
   }, []);
 
   const next = async () => {
-    if (await GoogleMobileAds.loaded(units.interstitial)) {
+    if (await adReady(units.interstitial)) {
       await showAd(units.interstitial);
       preload();
     }
@@ -325,7 +335,7 @@ import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect, useState } from "react";
 import { Button } from "react-native";
 
-import { showAd, units } from "./ads";
+import { adReady, showAd, units } from "./ads";
 
 export function ExtraLifeButton({ userId }: { userId: string }) {
   const [ready, setReady] = useState(false);
@@ -336,7 +346,7 @@ export function ExtraLifeButton({ userId }: { userId: string }) {
     await GoogleMobileAds.load("rewarded", units.rewarded, {
       rewardUserId: userId,
     }).catch(() => {});
-    setReady(await GoogleMobileAds.loaded(units.rewarded));
+    setReady(await adReady(units.rewarded));
   };
 
   useEffect(() => {
@@ -371,7 +381,7 @@ import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
-import { showAd, showingAd, units } from "./ads";
+import { adReady, showAd, showingAd, units } from "./ads";
 
 const preload = () =>
   GoogleMobileAds.load("app-open", units.appOpen).catch(() => {});
@@ -386,7 +396,7 @@ export function useAppOpenAd() {
       if (state === "background" && !showingAd()) away = true;
       if (state !== "active" || !away) return;
       away = false;
-      if (await GoogleMobileAds.loaded(units.appOpen)) {
+      if (await adReady(units.appOpen)) {
         await showAd(units.appOpen);
         preload();
       }

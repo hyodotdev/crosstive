@@ -97,7 +97,7 @@ zooms far in, and links cannot be tapped. On iOS the PDF holds the text itself.
 
 ```tsx
 import { Print, PrintError } from "@crosstive/print";
-import { Alert, Button } from "react-native";
+import { Alert, Button, Platform } from "react-native";
 
 type Line = { name: string; price: string };
 
@@ -130,6 +130,7 @@ export function PrintReceipt({ lines }: { lines: Line[] }) {
       if (error.code !== "busy") Alert.alert("Could not print", error.message);
     }
   };
+  if (Platform.isTV) return null; // Apple TV has no printing
   return <Button title="Print" onPress={print} />;
 }
 ```

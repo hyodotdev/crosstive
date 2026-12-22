@@ -2799,14 +2799,20 @@ npx crosstive add device
 ```
 
 ```ts
-import { Device } from "@crosstive/device";
+import { Device, DeviceError } from "@crosstive/device";
 import { SecureStore } from "@crosstive/secure-store";
 import { Platform } from "react-native";
 
 export async function readSession(): Promise<string | null> {
   // Browsers and Apple TV have no such prompt.
   if (Platform.OS === "web" || Platform.isTV) return null;
-  if (!(await Device.authenticate("Confirm it is you"))) return null;
+  try {
+    if (!(await Device.authenticate("Confirm it is you"))) return null;
+  } catch (error) {
+    // No face or finger enrolled, or too many tries: let the user sign in.
+    if (error instanceof DeviceError) return null;
+    throw error;
+  }
   return SecureStore.get("session");
 }
 ```
@@ -5295,9 +5301,11 @@ import {
   type OrientationLock,
 } from "@crosstive/screen-orientation";
 import { useEffect } from "react";
+import { Platform } from "react-native";
 
 export function useOrientationLock(lock: OrientationLock) {
   useEffect(() => {
+    if (Platform.isTV) return; // a television does not turn
     ScreenOrientation.lock(lock).catch((error) => {
       if (!(error instanceof ScreenOrientationError)) throw error;
       // `unsupported`: an iPad beside other apps, a browser outside full
@@ -6106,7 +6114,11 @@ iOS keeps the steps of the last seven days, also from when the app was closed:
 import { Sensors } from "@crosstive/sensors";
 import { Platform } from "react-native";
 
-if (Platform.OS === "ios") {
+if (
+  Platform.OS === "ios" &&
+  !Platform.isTV &&
+  (await Sensors.requestPermission("step-counter"))
+) {
   const midnight = new Date().setHours(0, 0, 0, 0);
   const today = await Sensors.stepsBetweenIOS(midnight, Date.now());
 }
@@ -7747,6 +7759,8 @@ import { Audio } from "@crosstive/audio";
 // Apple TV has no microphone.
 if (!Platform.isTV && (await Audio.requestRecordingPermission())) {
   await Audio.startRecording();
+  // Three seconds here; in an app, until the user taps Stop.
+  await new Promise<void>((done) => setTimeout(done, 3000));
   const recording = await Audio.stopRecording(); // {uri, duration}
   const sound = await Audio.load(recording.uri);
   Audio.play(sound.id);
@@ -7806,10 +7820,17 @@ recorded until that moment:
 
 ```ts
 if (Platform.isTV) return;
-Audio.onRecordingInterrupted(async ({ duration, message }) => {
-  console.log(`Stopped after ${duration} s: ${message}`);
-  const recording = await Audio.stopRecording();
-});
+const interrupted = Audio.onRecordingInterrupted(
+  async ({ duration, message }) => {
+    console.log(`Stopped after ${duration} s: ${message}`);
+    try {
+      const recording = await Audio.stopRecording();
+    } catch {
+      // It was cut off before it held any sound.
+    }
+  },
+);
+// When the screen closes: interrupted.remove();
 ```
 
 Until that `stopRecording`, a new `startRecording` fails with `busy`. A
@@ -7845,10 +7866,11 @@ from the beginning.
 when the connection is lost or the file is damaged:
 
 ```ts
-Audio.onPlaybackFailed(({ sound, message }) => {
+const failed = Audio.onPlaybackFailed(({ sound, message }) => {
   console.log(`Sound ${sound} failed: ${message}`);
   Audio.unload(sound);
 });
+// When the screen closes: failed.remove();
 ```
 
 The sound has stopped, and `play` and `seek` on it fail with `failed`. `load`
@@ -8557,18 +8579,23 @@ npx crosstive add media-library
 ```tsx
 import { MediaLibrary } from "@crosstive/media-library";
 import { useState } from "react";
-import { Button, Image } from "react-native";
+import { Alert, Button, Image, Platform } from "react-native";
 
 export function NewestPhoto() {
   const [uri, setUri] = useState<string | null>(null);
 
   const show = async () => {
-    const access = await MediaLibrary.requestPermission();
-    if (access === "denied") return;
-    const [newest] = await MediaLibrary.photos(0, 1);
-    if (newest) setUri(await MediaLibrary.thumbnail(newest.id, 512));
+    try {
+      const access = await MediaLibrary.requestPermission();
+      if (access === "denied") return;
+      const [newest] = await MediaLibrary.photos(0, 1);
+      if (newest) setUri(await MediaLibrary.thumbnail(newest.id, 512));
+    } catch (error) {
+      Alert.alert("Could not show the photo", String(error));
+    }
   };
 
+  if (Platform.OS === "web") return null; // a browser has no photo library
   return uri === null ? (
     <Button title="Show my newest photo" onPress={show} />
   ) : (
@@ -8651,32 +8678,40 @@ entry `videos` fails with `failed`.
 ```tsx
 import { MediaLibrary, type LibraryVideo } from "@crosstive/media-library";
 import { useState } from "react";
-import { Button, Image, Text, View } from "react-native";
+import { Alert, Button, Image, Platform, Text, View } from "react-native";
 
-type Shown = { video: LibraryVideo; uri: string };
+type Shown = { video: LibraryVideo; uri: string | null };
 
 export function NewestVideos() {
   const [shown, setShown] = useState<Shown[]>([]);
 
   const load = async () => {
-    if ((await MediaLibrary.requestPermission()) === "denied") return;
-    const videos = await MediaLibrary.videos(0, 10);
-    setShown(
-      await Promise.all(
-        videos.map(async (video) => ({
-          video,
-          uri: await MediaLibrary.thumbnail(video.id, 256),
-        })),
-      ),
-    );
+    try {
+      if ((await MediaLibrary.requestPermission()) === "denied") return;
+      const videos = await MediaLibrary.videos(0, 10);
+      setShown(
+        await Promise.all(
+          videos.map(async (video) => ({
+            video,
+            // No picture: the video is only in iCloud, and the device is offline.
+            uri: await MediaLibrary.thumbnail(video.id, 256).catch(() => null),
+          })),
+        ),
+      );
+    } catch (error) {
+      Alert.alert("Could not list the videos", String(error));
+    }
   };
 
+  if (Platform.OS === "web") return null; // a browser has no photo library
   return (
     <View>
       <Button title="Show my newest videos" onPress={load} />
       {shown.map(({ video, uri }) => (
         <View key={video.id}>
-          <Image source={{ uri }} style={{ width: 128, height: 128 }} />
+          {uri && (
+            <Image source={{ uri }} style={{ width: 128, height: 128 }} />
+          )}
           <Text>{Math.round(video.durationMs / 1000)} seconds</Text>
         </View>
       ))}
@@ -9032,25 +9067,22 @@ Nothing for this module. ImagePicker, which chooses the file in these examples,
 
 ```tsx
 import { ImagePicker } from "@crosstive/image-picker";
-import {
-  VideoThumbnails,
-  VideoThumbnailsError,
-} from "@crosstive/video-thumbnails";
+import { VideoThumbnails } from "@crosstive/video-thumbnails";
 import { useState } from "react";
-import { Button, Image } from "react-native";
+import { Alert, Button, Image } from "react-native";
 
 export function Poster() {
   const [poster, setPoster] = useState<string | null>(null);
 
   const choose = async () => {
-    const [video] = await ImagePicker.pick("videos", 1);
-    if (!video) return; // the user closed the picker
     try {
+      const [video] = await ImagePicker.pick("videos", 1);
+      if (!video) return; // the user closed the picker
       const frame = await VideoThumbnails.generate(video.uri, { maxSize: 640 });
       setPoster(frame.uri);
     } catch (error) {
-      if (!(error instanceof VideoThumbnailsError)) throw error;
-      setPoster(null); // unreadable: not a video, or the file is gone
+      // Such as `unreadable`: not a video, or the file is gone.
+      Alert.alert("Could not make a poster", String(error));
     }
   };
 
@@ -9247,12 +9279,12 @@ export function VideoUpload() {
   const [percent, setPercent] = useState<number | null>(null);
 
   const send = async () => {
-    const [video] = await ImagePicker.pick("videos", 1);
-    if (!video) return; // the user closed the picker
     const progress = VideoCompressor.onProgress(({ fraction }) =>
       setPercent(Math.round(fraction * 100)),
     );
     try {
+      const [video] = await ImagePicker.pick("videos", 1);
+      if (!video) return; // the user closed the picker
       // Files under 5 MB go up as they are.
       const small = await VideoCompressor.compress(video.uri, {
         maxSize: 720,
@@ -10020,12 +10052,18 @@ import {
   AppleAuthentication,
   AppleButton,
 } from "@crosstive/apple-authentication";
+import { Alert } from "react-native";
 
 export function SignIn() {
   const signIn = async () => {
-    const credential = await AppleAuthentication.signIn();
-    // null: the user closed the sheet. Your server checks the token.
-    console.log(credential?.identityToken);
+    try {
+      const credential = await AppleAuthentication.signIn();
+      // null: the user closed the sheet. Your server checks the token.
+      console.log(credential?.identityToken);
+    } catch (error) {
+      // Such as a device without an Apple account.
+      Alert.alert("Could not sign in", String(error));
+    }
   };
   return <AppleButton style={{ height: 48 }} onPressed={signIn} />;
 }
@@ -10146,9 +10184,17 @@ The user can take the access away in the settings of their Apple account. Ask wh
 the app starts, with the `user` you kept from the credential:
 
 ```ts
-const state = await AppleAuthentication.credentialState(user);
-if (state !== "authorized") {
-  // "revoked", "not-found", or "transferred": sign the user out of your app.
+import { AppleAuthentication } from "@crosstive/apple-authentication";
+import { Platform } from "react-native";
+
+export async function stillSignedIn(user: string): Promise<boolean> {
+  if (Platform.OS !== "ios") return true; // Apple answers only on its devices
+  try {
+    // "revoked", "not-found", or "transferred": sign the user out of your app.
+    return (await AppleAuthentication.credentialState(user)) === "authorized";
+  } catch {
+    return true; // Apple did not answer; ask again at the next start.
+  }
 }
 ```
 
@@ -11513,7 +11559,7 @@ of a picture bundled with the app:
 import { Image } from "react-native";
 
 export const assetUri = (asset: number): string =>
-  Image.resolveAssetSource(asset).uri;
+  Image.resolveAssetSource(asset)?.uri ?? "";
 ```
 
 React Native for Web has no such function. An app that also runs on the web adds a
@@ -12699,6 +12745,7 @@ rejects with `invalid-value`; so does a `minimum` after the `maximum`.
 Americas. Convert with the device's clock instead:
 
 ```ts
+// dateText.ts
 const pad = (value: number, size = 2): string =>
   String(value).padStart(size, "0");
 
@@ -12733,7 +12780,7 @@ summer time starts then becomes the next one that exists.
 ```tsx
 import { DatePicker, DatePickerError } from "@crosstive/date-picker";
 import { useState } from "react";
-import { Button, Text } from "react-native";
+import { Button, Platform, Text } from "react-native";
 
 import { toDateText } from "./dateText";
 
@@ -12758,6 +12805,7 @@ export function BirthdayField() {
     }
   };
 
+  if (Platform.isTV) return null; // Apple TV has no date picker
   return (
     <>
       <Text>{birthday ?? "Not set"}</Text>
@@ -13681,7 +13729,8 @@ import { FileSystem } from "@crosstive/file-system";
 import { Platform } from "react-native";
 
 export async function exportCsv(rows: string[][]): Promise<boolean> {
-  if (Platform.OS === "web") return false; // `save` is iOS and Android only.
+  // Only iPhone, iPad, and Android have a place to save to.
+  if (Platform.OS === "web" || Platform.isTV) return false;
   const uri = `${FileSystem.cacheDirectory()}export.csv`;
   await FileSystem.writeText(uri, rows.map((row) => row.join(",")).join("\n"));
   return DocumentPicker.save(uri, {
@@ -13910,7 +13959,7 @@ the sheet's Copy and Edit actions return `completed: true` with
 
 ```tsx
 import { Sharing, SharingError } from "@crosstive/sharing";
-import { Alert, Button } from "react-native";
+import { Alert, Button, Platform } from "react-native";
 
 export function ShareArticle({ url, title }: { url: string; title: string }) {
   const share = async () => {
@@ -13923,6 +13972,7 @@ export function ShareArticle({ url, title }: { url: string; title: string }) {
       if (error.code !== "busy") Alert.alert("Could not share", error.message);
     }
   };
+  if (Platform.isTV) return null; // Apple TV has no share sheet
   return <Button title="Share" onPress={share} />;
 }
 ```
@@ -13999,17 +14049,31 @@ of the window with no arrow. Pass the button's frame in window points, which
 `measureInWindow` gives:
 
 ```tsx
-import { Sharing } from "@crosstive/sharing";
+import { Sharing, SharingError } from "@crosstive/sharing";
 import { useRef } from "react";
-import { Pressable, Text, type HostInstance } from "react-native";
+import {
+  Alert,
+  Platform,
+  Pressable,
+  Text,
+  type HostInstance,
+} from "react-native";
 
 export function ShareButton({ url }: { url: string }) {
   const button = useRef<HostInstance>(null);
   const share = () => {
     button.current?.measureInWindow(async (x, y, width, height) => {
-      await Sharing.share({ url, anchor: { x, y, width, height } });
+      try {
+        await Sharing.share({ url, anchor: { x, y, width, height } });
+      } catch (error) {
+        if (!(error instanceof SharingError)) throw error;
+        // busy: a sheet is already open, or the app is not in front.
+        if (error.code !== "busy")
+          Alert.alert("Could not share", error.message);
+      }
     });
   };
+  if (Platform.isTV) return null; // Apple TV has no share sheet
   return (
     <Pressable ref={button} onPress={share}>
       <Text>Share</Text>
@@ -14221,7 +14285,7 @@ the web blocks a new tab that no tap started.
 
 ```tsx
 import { WebBrowser, WebBrowserError } from "@crosstive/web-browser";
-import { Alert, Button } from "react-native";
+import { Alert, Button, Platform } from "react-native";
 
 export function TermsLink() {
   const showTerms = async () => {
@@ -14242,6 +14306,7 @@ export function TermsLink() {
       );
     }
   };
+  if (Platform.isTV) return null; // Apple TV has no browser
   return <Button title="Terms of service" onPress={showTerms} />;
 }
 ```
@@ -14748,7 +14813,7 @@ no such form and opens the page.
 
 ```tsx
 import { StoreReview, StoreReviewError } from "@crosstive/store-review";
-import { Alert, Button } from "react-native";
+import { Alert, Button, Platform } from "react-native";
 
 // App Store Connect > your app > General > App Information > Apple ID.
 const APP_STORE_ID = "1234567890";
@@ -14766,6 +14831,8 @@ export function RateThisApp() {
       Alert.alert("Could not open the store");
     }
   };
+  // Neither has a page in a store to open.
+  if (Platform.OS === "web" || Platform.isTV) return null;
   return <Button title="Rate this app" onPress={rate} />;
 }
 ```
@@ -15219,7 +15286,7 @@ zooms far in, and links cannot be tapped. On iOS the PDF holds the text itself.
 
 ```tsx
 import { Print, PrintError } from "@crosstive/print";
-import { Alert, Button } from "react-native";
+import { Alert, Button, Platform } from "react-native";
 
 type Line = { name: string; price: string };
 
@@ -15252,6 +15319,7 @@ export function PrintReceipt({ lines }: { lines: Line[] }) {
       if (error.code !== "busy") Alert.alert("Could not print", error.message);
     }
   };
+  if (Platform.isTV) return null; // Apple TV has no printing
   return <Button title="Print" onPress={print} />;
 }
 ```
@@ -17815,10 +17883,12 @@ npx crosstive add google-mobile-ads
 
 ```tsx
 import { useState } from "react";
+import { Platform } from "react-native";
 import { BannerAd, GoogleMobileAds } from "@crosstive/google-mobile-ads";
 
 // Once, when the app starts: ask for consent where the law wants it, then start.
 export async function startAds() {
+  if (Platform.OS === "web" || Platform.isTV) return; // they have no ads
   try {
     await GoogleMobileAds.updateConsent();
     await GoogleMobileAds.showConsentForm();
@@ -17898,9 +17968,11 @@ npx crosstive add tracking-transparency
 ```ts
 import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { TrackingTransparency } from "@crosstive/tracking-transparency";
+import { Platform } from "react-native";
 
 /** Settles consent and starts the SDK. Resolves `false` when no ad may load. */
 export async function startAds(): Promise<boolean> {
+  if (Platform.OS === "web" || Platform.isTV) return false; // they have no ads
   try {
     await GoogleMobileAds.updateConsent();
     await GoogleMobileAds.showConsentForm(); // returns at once when not required
@@ -18010,6 +18082,12 @@ export const units = {
   native: unit("3986624511", "2247696110"),
 };
 
+const hasAds = Platform.OS !== "web" && !Platform.isTV;
+
+/** Whether `load` holds an ad for `unitId`; never on the web and Apple TV. */
+export const adReady = async (unitId: string) =>
+  hasAds && (await GoogleMobileAds.loaded(unitId));
+
 let showing = false;
 
 /** Whether a full-screen ad of the app shows now. */
@@ -18094,7 +18172,7 @@ import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect } from "react";
 import { Button } from "react-native";
 
-import { showAd, units } from "./ads";
+import { adReady, showAd, units } from "./ads";
 
 const preload = () =>
   GoogleMobileAds.load("interstitial", units.interstitial).catch(() => {});
@@ -18105,7 +18183,7 @@ export function NextLevelButton({ onNext }: { onNext: () => void }) {
   }, []);
 
   const next = async () => {
-    if (await GoogleMobileAds.loaded(units.interstitial)) {
+    if (await adReady(units.interstitial)) {
       await showAd(units.interstitial);
       preload();
     }
@@ -18130,7 +18208,7 @@ import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect, useState } from "react";
 import { Button } from "react-native";
 
-import { showAd, units } from "./ads";
+import { adReady, showAd, units } from "./ads";
 
 export function ExtraLifeButton({ userId }: { userId: string }) {
   const [ready, setReady] = useState(false);
@@ -18141,7 +18219,7 @@ export function ExtraLifeButton({ userId }: { userId: string }) {
     await GoogleMobileAds.load("rewarded", units.rewarded, {
       rewardUserId: userId,
     }).catch(() => {});
-    setReady(await GoogleMobileAds.loaded(units.rewarded));
+    setReady(await adReady(units.rewarded));
   };
 
   useEffect(() => {
@@ -18176,7 +18254,7 @@ import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
-import { showAd, showingAd, units } from "./ads";
+import { adReady, showAd, showingAd, units } from "./ads";
 
 const preload = () =>
   GoogleMobileAds.load("app-open", units.appOpen).catch(() => {});
@@ -18191,7 +18269,7 @@ export function useAppOpenAd() {
       if (state === "background" && !showingAd()) away = true;
       if (state !== "active" || !away) return;
       away = false;
-      if (await GoogleMobileAds.loaded(units.appOpen)) {
+      if (await adReady(units.appOpen)) {
         await showAd(units.appOpen);
         preload();
       }
@@ -19090,7 +19168,10 @@ Git.
 
 ## What the modules add
 
-- **Android:** a `<uses-permission>` for each permission a module requires.
+- **Android:** a `<uses-permission>` for each permission a module requires, and
+  each value it needs, such as an SDK's app key, that you set under
+  `android.values`. When one is not set, the build fails with
+  `ANDROID_VALUE_MISSING` and names it.
 - **iOS:** each `Info.plist` key a module requires, with the text you set
   under `ios.infoPlist`. A build never invents that text. When a key has
   none, it fails with `IOS_INFO_PLIST_KEY_MISSING`, names the key and the
@@ -21459,7 +21540,7 @@ if (token) await signInOnServer(token.idToken);
 - [Transfer](/modules/transfer) downloads and uploads files with progress and cancel, without loading them into JavaScript, and goes on with a download that was interrupted.
 - [BarcodeScanner](/modules/barcode-scanner) reads QR codes and barcodes from the camera, as a view, and from a picture.
 - [Sensors](/modules/sensors) reports motion, rotation, how the device is held, air pressure, and steps, with the same axes and units on every platform.
-- [Contacts](/modules/contacts) and [Calendar](/modules/calendar) read and change what is on the device, and open the system's own screens, which need no permission.
+- [Contacts](/modules/contacts) and [Calendar](/modules/calendar) read and change what is on the device, and open the system's own screens, which need no permission, except the calendar's on iOS 15 and 16.
 - [Composer](/modules/composer) opens an email or a text message for the user to send, and [Print](/modules/print) prints HTML, PDF files, and pictures, and makes a PDF from HTML.
 - [ImagePicker](/modules/image-picker) takes a photo or a video with the system's camera through `capture`, and `pendingResultAndroid` returns what the user chose while Android ended the app.
 - [MediaLibrary](/modules/media-library) adds a photo or a video to the library through `save`, also to an album, lists videos with `videos`, and deletes what the user confirms with `remove`.

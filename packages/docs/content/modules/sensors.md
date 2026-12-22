@@ -280,7 +280,11 @@ iOS keeps the steps of the last seven days, also from when the app was closed:
 import { Sensors } from "@crosstive/sensors";
 import { Platform } from "react-native";
 
-if (Platform.OS === "ios") {
+if (
+  Platform.OS === "ios" &&
+  !Platform.isTV &&
+  (await Sensors.requestPermission("step-counter"))
+) {
   const midnight = new Date().setHours(0, 0, 0, 0);
   const today = await Sensors.stepsBetweenIOS(midnight, Date.now());
 }

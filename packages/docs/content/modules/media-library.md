@@ -11,18 +11,23 @@ npx crosstive add media-library
 ```tsx
 import { MediaLibrary } from "@crosstive/media-library";
 import { useState } from "react";
-import { Button, Image } from "react-native";
+import { Alert, Button, Image, Platform } from "react-native";
 
 export function NewestPhoto() {
   const [uri, setUri] = useState<string | null>(null);
 
   const show = async () => {
-    const access = await MediaLibrary.requestPermission();
-    if (access === "denied") return;
-    const [newest] = await MediaLibrary.photos(0, 1);
-    if (newest) setUri(await MediaLibrary.thumbnail(newest.id, 512));
+    try {
+      const access = await MediaLibrary.requestPermission();
+      if (access === "denied") return;
+      const [newest] = await MediaLibrary.photos(0, 1);
+      if (newest) setUri(await MediaLibrary.thumbnail(newest.id, 512));
+    } catch (error) {
+      Alert.alert("Could not show the photo", String(error));
+    }
   };
 
+  if (Platform.OS === "web") return null; // a browser has no photo library
   return uri === null ? (
     <Button title="Show my newest photo" onPress={show} />
   ) : (
@@ -105,32 +110,40 @@ entry `videos` fails with `failed`.
 ```tsx
 import { MediaLibrary, type LibraryVideo } from "@crosstive/media-library";
 import { useState } from "react";
-import { Button, Image, Text, View } from "react-native";
+import { Alert, Button, Image, Platform, Text, View } from "react-native";
 
-type Shown = { video: LibraryVideo; uri: string };
+type Shown = { video: LibraryVideo; uri: string | null };
 
 export function NewestVideos() {
   const [shown, setShown] = useState<Shown[]>([]);
 
   const load = async () => {
-    if ((await MediaLibrary.requestPermission()) === "denied") return;
-    const videos = await MediaLibrary.videos(0, 10);
-    setShown(
-      await Promise.all(
-        videos.map(async (video) => ({
-          video,
-          uri: await MediaLibrary.thumbnail(video.id, 256),
-        })),
-      ),
-    );
+    try {
+      if ((await MediaLibrary.requestPermission()) === "denied") return;
+      const videos = await MediaLibrary.videos(0, 10);
+      setShown(
+        await Promise.all(
+          videos.map(async (video) => ({
+            video,
+            // No picture: the video is only in iCloud, and the device is offline.
+            uri: await MediaLibrary.thumbnail(video.id, 256).catch(() => null),
+          })),
+        ),
+      );
+    } catch (error) {
+      Alert.alert("Could not list the videos", String(error));
+    }
   };
 
+  if (Platform.OS === "web") return null; // a browser has no photo library
   return (
     <View>
       <Button title="Show my newest videos" onPress={load} />
       {shown.map(({ video, uri }) => (
         <View key={video.id}>
-          <Image source={{ uri }} style={{ width: 128, height: 128 }} />
+          {uri && (
+            <Image source={{ uri }} style={{ width: 128, height: 128 }} />
+          )}
           <Text>{Math.round(video.durationMs / 1000)} seconds</Text>
         </View>
       ))}

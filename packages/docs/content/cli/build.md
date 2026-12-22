@@ -74,7 +74,10 @@ Git.
 
 ## What the modules add
 
-- **Android:** a `<uses-permission>` for each permission a module requires.
+- **Android:** a `<uses-permission>` for each permission a module requires, and
+  each value it needs, such as an SDK's app key, that you set under
+  `android.values`. When one is not set, the build fails with
+  `ANDROID_VALUE_MISSING` and names it.
 - **iOS:** each `Info.plist` key a module requires, with the text you set
   under `ios.infoPlist`. A build never invents that text. When a key has
   none, it fails with `IOS_INFO_PLIST_KEY_MISSING`, names the key and the

@@ -95,12 +95,12 @@ export function VideoUpload() {
   const [percent, setPercent] = useState<number | null>(null);
 
   const send = async () => {
-    const [video] = await ImagePicker.pick("videos", 1);
-    if (!video) return; // the user closed the picker
     const progress = VideoCompressor.onProgress(({ fraction }) =>
       setPercent(Math.round(fraction * 100)),
     );
     try {
+      const [video] = await ImagePicker.pick("videos", 1);
+      if (!video) return; // the user closed the picker
       // Files under 5 MB go up as they are.
       const small = await VideoCompressor.compress(video.uri, {
         maxSize: 720,

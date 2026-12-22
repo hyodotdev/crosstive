@@ -30,25 +30,22 @@ Nothing for this module. ImagePicker, which chooses the file in these examples,
 
 ```tsx
 import { ImagePicker } from "@crosstive/image-picker";
-import {
-  VideoThumbnails,
-  VideoThumbnailsError,
-} from "@crosstive/video-thumbnails";
+import { VideoThumbnails } from "@crosstive/video-thumbnails";
 import { useState } from "react";
-import { Button, Image } from "react-native";
+import { Alert, Button, Image } from "react-native";
 
 export function Poster() {
   const [poster, setPoster] = useState<string | null>(null);
 
   const choose = async () => {
-    const [video] = await ImagePicker.pick("videos", 1);
-    if (!video) return; // the user closed the picker
     try {
+      const [video] = await ImagePicker.pick("videos", 1);
+      if (!video) return; // the user closed the picker
       const frame = await VideoThumbnails.generate(video.uri, { maxSize: 640 });
       setPoster(frame.uri);
     } catch (error) {
-      if (!(error instanceof VideoThumbnailsError)) throw error;
-      setPoster(null); // unreadable: not a video, or the file is gone
+      // Such as `unreadable`: not a video, or the file is gone.
+      Alert.alert("Could not make a poster", String(error));
     }
   };
 

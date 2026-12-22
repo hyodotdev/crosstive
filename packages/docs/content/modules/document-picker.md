@@ -132,7 +132,8 @@ import { FileSystem } from "@crosstive/file-system";
 import { Platform } from "react-native";
 
 export async function exportCsv(rows: string[][]): Promise<boolean> {
-  if (Platform.OS === "web") return false; // `save` is iOS and Android only.
+  // Only iPhone, iPad, and Android have a place to save to.
+  if (Platform.OS === "web" || Platform.isTV) return false;
   const uri = `${FileSystem.cacheDirectory()}export.csv`;
   await FileSystem.writeText(uri, rows.map((row) => row.join(",")).join("\n"));
   return DocumentPicker.save(uri, {

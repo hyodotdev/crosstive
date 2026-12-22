@@ -13,12 +13,18 @@ import {
   AppleAuthentication,
   AppleButton,
 } from "@crosstive/apple-authentication";
+import { Alert } from "react-native";
 
 export function SignIn() {
   const signIn = async () => {
-    const credential = await AppleAuthentication.signIn();
-    // null: the user closed the sheet. Your server checks the token.
-    console.log(credential?.identityToken);
+    try {
+      const credential = await AppleAuthentication.signIn();
+      // null: the user closed the sheet. Your server checks the token.
+      console.log(credential?.identityToken);
+    } catch (error) {
+      // Such as a device without an Apple account.
+      Alert.alert("Could not sign in", String(error));
+    }
   };
   return <AppleButton style={{ height: 48 }} onPressed={signIn} />;
 }
@@ -139,9 +145,17 @@ The user can take the access away in the settings of their Apple account. Ask wh
 the app starts, with the `user` you kept from the credential:
 
 ```ts
-const state = await AppleAuthentication.credentialState(user);
-if (state !== "authorized") {
-  // "revoked", "not-found", or "transferred": sign the user out of your app.
+import { AppleAuthentication } from "@crosstive/apple-authentication";
+import { Platform } from "react-native";
+
+export async function stillSignedIn(user: string): Promise<boolean> {
+  if (Platform.OS !== "ios") return true; // Apple answers only on its devices
+  try {
+    // "revoked", "not-found", or "transferred": sign the user out of your app.
+    return (await AppleAuthentication.credentialState(user)) === "authorized";
+  } catch {
+    return true; // Apple did not answer; ask again at the next start.
+  }
 }
 ```
 

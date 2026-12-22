@@ -70,7 +70,7 @@ the sheet's Copy and Edit actions return `completed: true` with
 
 ```tsx
 import { Sharing, SharingError } from "@crosstive/sharing";
-import { Alert, Button } from "react-native";
+import { Alert, Button, Platform } from "react-native";
 
 export function ShareArticle({ url, title }: { url: string; title: string }) {
   const share = async () => {
@@ -83,6 +83,7 @@ export function ShareArticle({ url, title }: { url: string; title: string }) {
       if (error.code !== "busy") Alert.alert("Could not share", error.message);
     }
   };
+  if (Platform.isTV) return null; // Apple TV has no share sheet
   return <Button title="Share" onPress={share} />;
 }
 ```
@@ -159,17 +160,31 @@ of the window with no arrow. Pass the button's frame in window points, which
 `measureInWindow` gives:
 
 ```tsx
-import { Sharing } from "@crosstive/sharing";
+import { Sharing, SharingError } from "@crosstive/sharing";
 import { useRef } from "react";
-import { Pressable, Text, type HostInstance } from "react-native";
+import {
+  Alert,
+  Platform,
+  Pressable,
+  Text,
+  type HostInstance,
+} from "react-native";
 
 export function ShareButton({ url }: { url: string }) {
   const button = useRef<HostInstance>(null);
   const share = () => {
     button.current?.measureInWindow(async (x, y, width, height) => {
-      await Sharing.share({ url, anchor: { x, y, width, height } });
+      try {
+        await Sharing.share({ url, anchor: { x, y, width, height } });
+      } catch (error) {
+        if (!(error instanceof SharingError)) throw error;
+        // busy: a sheet is already open, or the app is not in front.
+        if (error.code !== "busy")
+          Alert.alert("Could not share", error.message);
+      }
     });
   };
+  if (Platform.isTV) return null; // Apple TV has no share sheet
   return (
     <Pressable ref={button} onPress={share}>
       <Text>Share</Text>

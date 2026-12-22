@@ -78,7 +78,7 @@ the web blocks a new tab that no tap started.
 
 ```tsx
 import { WebBrowser, WebBrowserError } from "@crosstive/web-browser";
-import { Alert, Button } from "react-native";
+import { Alert, Button, Platform } from "react-native";
 
 export function TermsLink() {
   const showTerms = async () => {
@@ -99,6 +99,7 @@ export function TermsLink() {
       );
     }
   };
+  if (Platform.isTV) return null; // Apple TV has no browser
   return <Button title="Terms of service" onPress={showTerms} />;
 }
 ```
