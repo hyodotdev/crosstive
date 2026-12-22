@@ -153,27 +153,27 @@
         {
           "call": "requestPermission",
           "args": ["accelerometer"],
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "requestPermission",
           "args": ["linear-acceleration"],
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "requestPermission",
           "args": ["gyroscope"],
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "requestPermission",
           "args": ["magnetometer"],
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "requestPermission",
           "args": ["attitude"],
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "permission",
@@ -390,7 +390,7 @@
         {
           "call": "requestPermission",
           "args": ["step-counter"],
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "permission",

@@ -60,7 +60,7 @@ Notifications.onOpened(({ notification }) => {
 
 ## Asking the user
 
-`permission` returns `not-determined` until the app asks. `requestPermission`
+`permission` returns `not-asked` until the app asks. `requestPermission`
 shows the system's prompt once and returns the answer; after that it returns
 the answer without asking, and only the system settings change it, which
 `openSettings` opens. `show` and `schedule` fail with `not-permitted` until the

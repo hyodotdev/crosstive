@@ -13,7 +13,10 @@ import { Platform } from "react-native";
 import { Audio } from "@crosstive/audio";
 
 // Apple TV has no microphone.
-if (!Platform.isTV && (await Audio.requestRecordingPermission())) {
+if (
+  !Platform.isTV &&
+  (await Audio.requestRecordingPermission()) === "granted"
+) {
   await Audio.startRecording();
   // Three seconds here; in an app, until the user taps Stop.
   await new Promise<void>((done) => setTimeout(done, 3000));
@@ -51,7 +54,8 @@ if (!Platform.isTV && (await Audio.requestRecordingPermission())) {
 ## Record from the microphone
 
 `startRecording` never asks for the microphone; call
-`requestRecordingPermission` first, or it fails with `permission-denied`. One
+`requestRecordingPermission` first, or it fails with `permission-denied`. That
+returns `granted` or `denied`, a text, so compare it: `if ("denied")` is true too. One
 recording runs at a time, and a second `startRecording` fails with `busy`.
 
 Apple TV has no microphone, so guard recording with `Platform.isTV`:

@@ -15,13 +15,13 @@ final class SensorsModule: SensorsSpec {
         Self.has(sensor, motion)
     }
 
-    func requestPermission(sensor: Sensor) async throws(SensorsError) -> Bool {
+    func requestPermission(sensor: Sensor) async throws(SensorsError) -> SensorAccess {
         guard Self.has(sensor, motion) else { throw .unavailable }
         switch sensor {
         case .barometer, .stepCounter:
             return try await motionPermission.request(sensor)
         case .accelerometer, .linearAcceleration, .gyroscope, .magnetometer, .attitude:
-            return true
+            return .granted
         }
     }
 

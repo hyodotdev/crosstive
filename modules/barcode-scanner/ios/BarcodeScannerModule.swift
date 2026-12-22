@@ -13,10 +13,10 @@ final class BarcodeScannerModule: BarcodeScannerSpec {
         CameraSide.allCases.contains { $0.device != nil }
     }
 
-    func requestPermission() async throws(BarcodeScannerError) -> Bool {
+    func requestPermission() async throws(BarcodeScannerError) -> CameraAccess {
         let access = await permission()
-        guard access == .notAsked else { return access == .granted }
-        return try await Self.ask()
+        guard access == .notAsked else { return access }
+        return try await Self.ask() ? .granted : .denied
     }
 
     func permission() async -> CameraAccess {

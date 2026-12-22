@@ -139,9 +139,9 @@ from a code only after the user has seen its address.
 
 ## The permission
 
-`requestPermission()` returns whether the app may use the camera, and asks when
-the user can still answer. A call made while the question is open waits for that
-answer. `permission()` never asks, so a screen can say first what the camera is
+`requestPermission()` returns the access, and asks when the user can still answer.
+The answer is a text, so compare it: `if ("denied")` is true too. A call made
+while the question is open waits for that answer. `permission()` never asks, so a screen can say first what the camera is
 for:
 
 ```ts

@@ -147,7 +147,7 @@ export function VoiceMemos() {
   );
 
   const start = async () => {
-    if (!(await Audio.requestRecordingPermission())) {
+    if ((await Audio.requestRecordingPermission()) === "denied") {
       setMessage("Allow the microphone in Settings to record.");
       return;
     }

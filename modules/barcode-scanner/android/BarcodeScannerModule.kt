@@ -22,10 +22,12 @@ class BarcodeScannerModule : BarcodeScannerSpec {
     override suspend fun available(): Boolean =
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
 
-    override suspend fun requestPermission(): Boolean {
-        if (context.mayUseCamera()) return true
-        if (!Crosstive.canAskPermissions) throw BarcodeScannerError.Busy()
-        return Crosstive.requestPermissions(Manifest.permission.CAMERA)
+    override suspend fun requestPermission(): CameraAccess {
+        if (!context.mayUseCamera()) {
+            if (!Crosstive.canAskPermissions) throw BarcodeScannerError.Busy()
+            Crosstive.requestPermissions(Manifest.permission.CAMERA)
+        }
+        return permission()
     }
 
     override suspend fun permission(): CameraAccess =

@@ -6035,9 +6035,9 @@ in between are dropped and the newest one arrives.
 | `barometer`                                                     | Motion & Fitness | No question                        | -                         | -              |
 | `step-counter`                                                  | Motion & Fitness | Physical activity, from Android 10 | -                         | -              |
 
-`requestPermission(sensor)` returns whether the app may read the sensor, and asks
-when the user can still answer. A call made while the question is open waits for
-that answer. `permission(sensor)` never asks:
+`requestPermission(sensor)` returns the access, and asks when the user can still
+answer. The answer is a text, so compare it: `if ("denied")` is true too. A call
+made while the question is open waits for that answer. `permission(sensor)` never asks:
 
 ```ts
 const allowed = (await Sensors.permission("step-counter")) === "granted";
@@ -6072,8 +6072,10 @@ export function StepCounter() {
 
   const allow = async () => {
     try {
-      const allowed = await Sensors.requestPermission("step-counter");
-      setProblem(allowed ? null : "Allow motion data in the settings.");
+      const access = await Sensors.requestPermission("step-counter");
+      setProblem(
+        access === "granted" ? null : "Allow motion data in the settings.",
+      );
     } catch (error) {
       if (!(error instanceof SensorsError)) throw error;
       setProblem(
@@ -6118,7 +6120,7 @@ if (
   Platform.OS === "ios" &&
   !Platform.isTV &&
   (await Sensors.available("step-counter")) &&
-  (await Sensors.requestPermission("step-counter"))
+  (await Sensors.requestPermission("step-counter")) === "granted"
 ) {
   const midnight = new Date().setHours(0, 0, 0, 0);
   const today = await Sensors.stepsBetweenIOS(midnight, Date.now());
@@ -7758,7 +7760,10 @@ import { Platform } from "react-native";
 import { Audio } from "@crosstive/audio";
 
 // Apple TV has no microphone.
-if (!Platform.isTV && (await Audio.requestRecordingPermission())) {
+if (
+  !Platform.isTV &&
+  (await Audio.requestRecordingPermission()) === "granted"
+) {
   await Audio.startRecording();
   // Three seconds here; in an app, until the user taps Stop.
   await new Promise<void>((done) => setTimeout(done, 3000));
@@ -7796,7 +7801,8 @@ if (!Platform.isTV && (await Audio.requestRecordingPermission())) {
 ## Record from the microphone
 
 `startRecording` never asks for the microphone; call
-`requestRecordingPermission` first, or it fails with `permission-denied`. One
+`requestRecordingPermission` first, or it fails with `permission-denied`. That
+returns `granted` or `denied`, a text, so compare it: `if ("denied")` is true too. One
 recording runs at a time, and a second `startRecording` fails with `busy`.
 
 Apple TV has no microphone, so guard recording with `Platform.isTV`:
@@ -9895,7 +9901,7 @@ import { Location, LocationError } from "@crosstive/location";
 
 /** Where the device is, or `null` when the user or the device does not tell. */
 export async function whereAmI() {
-  if (!(await Location.requestPermission())) return null;
+  if ((await Location.requestPermission()) === "denied") return null;
   try {
     return await Location.current(); // { latitude, longitude, ... }
   } catch (error) {
@@ -9904,6 +9910,9 @@ export async function whereAmI() {
   }
 }
 ```
+
+`requestPermission` returns `granted` or `denied`, and asks only the first time.
+The answer is a text, so compare it: `if ("denied")` is true too.
 
 `address(latitude, longitude)` looks up the address there, on iOS, Android, and
 Apple TV.
@@ -11247,7 +11256,7 @@ const personalized =
 - **iOS asks once.** Later calls of `request` return the answer. The user
   changes it in Settings.
 - **The app must be active** for the prompt to show. Asked too early, `request`
-  returns `undetermined`, and the app can ask again.
+  returns `not-asked`, and the app can ask again.
 - **On Android and the web** `status` returns `null`, and `request` rejects with
   `unavailable`.
 
@@ -13254,9 +13263,9 @@ from a code only after the user has seen its address.
 
 ## The permission
 
-`requestPermission()` returns whether the app may use the camera, and asks when
-the user can still answer. A call made while the question is open waits for that
-answer. `permission()` never asks, so a screen can say first what the camera is
+`requestPermission()` returns the access, and asks when the user can still answer.
+The answer is a text, so compare it: `if ("denied")` is true too. A call made
+while the question is open waits for that answer. `permission()` never asks, so a screen can say first what the camera is
 for:
 
 ```ts
@@ -16004,7 +16013,7 @@ Notifications.onOpened(({ notification }) => {
 
 ## Asking the user
 
-`permission` returns `not-determined` until the app asks. `requestPermission`
+`permission` returns `not-asked` until the app asks. `requestPermission`
 shows the system's prompt once and returns the answer; after that it returns
 the answer without asking, and only the system settings change it, which
 `openSettings` opens. `show` and `schedule` fail with `not-permitted` until the
@@ -17999,7 +18008,7 @@ export async function startAds(): Promise<boolean> {
     // Offline or a form error: the answer from an earlier start still counts.
   }
   // iOS only; `status()` is null on Android.
-  if (TrackingTransparency.status() === "undetermined") {
+  if (TrackingTransparency.status() === "not-asked") {
     await TrackingTransparency.request();
   }
   const { canRequestAds } = await GoogleMobileAds.consent();
@@ -18015,7 +18024,7 @@ load, so a screen can render them early. `load` starts the SDK itself.
 
 When the AdMob **Privacy & messaging** page has an IDFA explainer message,
 Google's form asks for Apple's permission itself, and `status()` is no longer
-`undetermined` after it.
+`not-asked` after it.
 
 ### A privacy settings button
 
@@ -21568,6 +21577,7 @@ if (token) await signInOnServer(token.idToken);
 
 ### Integration notes
 
+- A permission answer is now a text in every module, such as `granted` or `denied`, because `if ("denied")` is true. In [Audio](/modules/audio) and [Location](/modules/location), change `if (await Location.requestPermission())` to `if ((await Location.requestPermission()) === "granted")`; TypeScript does not report the old line. TrackingTransparency's `undetermined` is now `not-asked`.
 - Builds for iOS and Apple TV need Xcode 26 or newer, and [`crosstive doctor`](/cli/doctor) reports an older one.
 - An iOS app that uses ImagePicker now sets `NSCameraUsageDescription` and `NSMicrophoneUsageDescription`, and one that uses MediaLibrary sets `NSPhotoLibraryAddUsageDescription`, under `ios.infoPlist`; the build stops and names the key until it does.
 - The sign-in modules read their keys from `crosstive.json`; nothing is configured from JavaScript. Each module's page lists the keys and what to register in the provider's console.

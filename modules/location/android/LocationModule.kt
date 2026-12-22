@@ -23,8 +23,12 @@ class LocationModule : LocationSpec {
     private val context get() = Crosstive.applicationContext
     private val manager get() = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
-    override suspend fun requestPermission(): Boolean =
-        Crosstive.requestPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
+    override suspend fun requestPermission(): LocationAccess =
+        if (Crosstive.requestPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+            LocationAccess.GRANTED
+        } else {
+            LocationAccess.DENIED
+        }
 
     override suspend fun servicesEnabled(): Boolean = LocationManagerCompat.isLocationEnabled(manager)
 

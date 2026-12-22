@@ -47,7 +47,9 @@ function StepCounter() {
     try {
       if (!(await Sensors.available("step-counter"))) {
         setMessage("This device does not count steps.");
-      } else if (await Sensors.requestPermission("step-counter")) {
+      } else if (
+        (await Sensors.requestPermission("step-counter")) === "granted"
+      ) {
         setSteps(0);
       } else {
         setMessage("Allow it in Settings to count your steps.");
@@ -88,7 +90,8 @@ export function Level() {
       return;
     }
     // Only Safari on an iPhone asks, and only after a tap.
-    setState((await Sensors.requestPermission("attitude")) ? "on" : "denied");
+    const access = await Sensors.requestPermission("attitude");
+    setState(access === "granted" ? "on" : "denied");
   };
   useEffect(() => {
     if (platform !== "web") {

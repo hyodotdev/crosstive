@@ -18,7 +18,7 @@ export function Privacy() {
           title="Ask for permission"
           onPress={ask}
           // iOS shows the question once.
-          disabled={status !== "undetermined"}
+          disabled={status !== "not-asked"}
         />
         <Label kind="muted">
           Only the test ads in Ads look at your answer.

@@ -37,6 +37,6 @@ const personalized =
 - **iOS asks once.** Later calls of `request` return the answer. The user
   changes it in Settings.
 - **The app must be active** for the prompt to show. Asked too early, `request`
-  returns `undetermined`, and the app can ask again.
+  returns `not-asked`, and the app can ask again.
 - **On Android and the web** `status` returns `null`, and `request` rejects with
   `unavailable`.

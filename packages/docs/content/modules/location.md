@@ -13,7 +13,7 @@ import { Location, LocationError } from "@crosstive/location";
 
 /** Where the device is, or `null` when the user or the device does not tell. */
 export async function whereAmI() {
-  if (!(await Location.requestPermission())) return null;
+  if ((await Location.requestPermission()) === "denied") return null;
   try {
     return await Location.current(); // { latitude, longitude, ... }
   } catch (error) {
@@ -22,6 +22,9 @@ export async function whereAmI() {
   }
 }
 ```
+
+`requestPermission` returns `granted` or `denied`, and asks only the first time.
+The answer is a text, so compare it: `if ("denied")` is true too.
 
 `address(latitude, longitude)` looks up the address there, on iOS, Android, and
 Apple TV.

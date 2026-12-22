@@ -119,6 +119,11 @@ while the prompt is open returns the answer to that one.
 `Crosstive.permissionAccess` tells what the user said without asking, also after
 a second refusal, which Android reports like a permission nobody asked for.
 
+A member that asks for a permission, or tells it, returns an enumeration, never a
+`bool`. Every module uses the same words: `Granted`, `Denied`, `NotAsked`, and
+`Limited` for a part of the data. A word only one platform has, such as
+`Provisional`, comes on top. Declare only the words the member can return.
+
 Send the events of a thin module with the runtime's `Broadcast`, in Swift and in
 Kotlin. A member that reports progress awaits `delivered()` before it returns or
 throws; without it the last event can reach JavaScript after the result.

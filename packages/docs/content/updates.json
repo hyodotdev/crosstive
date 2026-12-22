@@ -76,6 +76,7 @@
       {
         "title": "Integration notes",
         "items": [
+          "A permission answer is now a text in every module, such as `granted` or `denied`, because `if (\"denied\")` is true. In [Audio](/modules/audio) and [Location](/modules/location), change `if (await Location.requestPermission())` to `if ((await Location.requestPermission()) === \"granted\")`; TypeScript does not report the old line. TrackingTransparency's `undetermined` is now `not-asked`.",
           "Builds for iOS and Apple TV need Xcode 26 or newer, and [`crosstive doctor`](/cli/doctor) reports an older one.",
           "An iOS app that uses ImagePicker now sets `NSCameraUsageDescription` and `NSMicrophoneUsageDescription`, and one that uses MediaLibrary sets `NSPhotoLibraryAddUsageDescription`, under `ios.infoPlist`; the build stops and names the key until it does.",
           "The sign-in modules read their keys from `crosstive.json`; nothing is configured from JavaScript. Each module's page lists the keys and what to register in the provider's console.",

@@ -21,7 +21,7 @@ export function Place() {
   );
 
   const find = async () => {
-    if (!(await Location.requestPermission())) {
+    if ((await Location.requestPermission()) === "denied") {
       setMessage("Allow the location in Settings to find this device.");
       return;
     }

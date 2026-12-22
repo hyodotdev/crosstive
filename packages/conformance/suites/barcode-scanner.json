@@ -32,11 +32,11 @@
       "steps": [
         {
           "call": "requestPermission",
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "requestPermission",
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "permission",

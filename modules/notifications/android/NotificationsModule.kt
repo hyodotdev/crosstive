@@ -38,13 +38,13 @@ class NotificationsModule : NotificationsSpec {
         // Android 13 and later cannot tell a user who was not asked from one who said no.
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !Notifier.preferences(context).getBoolean(Notifier.ASKED, false) ->
-            NotificationPermission.NOT_DETERMINED
+            NotificationPermission.NOT_ASKED
 
         else -> NotificationPermission.DENIED
     }
 
     override suspend fun requestPermission(options: PermissionOptions): NotificationPermission {
-        if (permission() != NotificationPermission.NOT_DETERMINED) return permission()
+        if (permission() != NotificationPermission.NOT_ASKED) return permission()
         // Without an activity on screen nothing is asked, so the user stays not asked.
         if (Crosstive.currentActivity != null) {
             Notifier.preferences(context).edit().putBoolean(Notifier.ASKED, true).apply()

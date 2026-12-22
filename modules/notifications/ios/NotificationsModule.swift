@@ -23,7 +23,7 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
 
     func permission() async -> NotificationPermission {
         switch await center.notificationSettings().authorizationStatus {
-        case .notDetermined: return .notDetermined
+        case .notDetermined: return .notAsked
         case .provisional: return .provisional
         case .authorized, .ephemeral: return .granted
         case .denied: return .denied
@@ -35,7 +35,7 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
         let current = await permission()
         let provisional = options.provisional ?? false
         // A provisional answer is not the user's, so a full request still asks.
-        guard current == .notDetermined || (current == .provisional && !provisional) else {
+        guard current == .notAsked || (current == .provisional && !provisional) else {
             return current
         }
         var asked: UNAuthorizationOptions = []

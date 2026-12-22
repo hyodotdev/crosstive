@@ -4,8 +4,8 @@ import CoreLocation
 final class LocationModule: LocationSpec {
     init() {}
 
-    func requestPermission() async -> Bool {
-        await LocationRequest().permission()
+    func requestPermission() async -> LocationAccess {
+        await LocationRequest().isPermitted() ? .granted : .denied
     }
 
     func servicesEnabled() async -> Bool {
@@ -66,7 +66,8 @@ private final class LocationRequest: NSObject, CLLocationManagerDelegate {
             || manager.authorizationStatus == .authorizedAlways
     }
 
-    func permission() async -> Bool {
+    /// Asks when the user has not answered yet.
+    func isPermitted() async -> Bool {
         if manager.authorizationStatus == .notDetermined {
             await withCheckedContinuation { continuation in
                 permission = continuation

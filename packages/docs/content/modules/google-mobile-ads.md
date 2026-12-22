@@ -107,7 +107,7 @@ export async function startAds(): Promise<boolean> {
     // Offline or a form error: the answer from an earlier start still counts.
   }
   // iOS only; `status()` is null on Android.
-  if (TrackingTransparency.status() === "undetermined") {
+  if (TrackingTransparency.status() === "not-asked") {
     await TrackingTransparency.request();
   }
   const { canRequestAds } = await GoogleMobileAds.consent();
@@ -123,7 +123,7 @@ load, so a screen can render them early. `load` starts the SDK itself.
 
 When the AdMob **Privacy & messaging** page has an IDFA explainer message,
 Google's form asks for Apple's permission itself, and `status()` is no longer
-`undetermined` after it.
+`not-asked` after it.
 
 ### A privacy settings button
 

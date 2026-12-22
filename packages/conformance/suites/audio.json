@@ -75,7 +75,7 @@
       "steps": [
         {
           "call": "requestRecordingPermission",
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "startRecording"
@@ -222,7 +222,7 @@
       "steps": [
         {
           "call": "requestRecordingPermission",
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "startRecording"

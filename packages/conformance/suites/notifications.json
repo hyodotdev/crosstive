@@ -8,7 +8,7 @@
         {
           "call": "permission",
           "returns": {
-            "$oneOf": ["not-determined", "denied", "granted", "provisional"]
+            "$oneOf": ["not-asked", "denied", "granted", "provisional"]
           }
         }
       ]

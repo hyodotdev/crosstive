@@ -54,15 +54,15 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
     }
 
     #if os(iOS)
-        func requestRecordingPermission() async throws(AudioError) -> Bool {
+        func requestRecordingPermission() async throws(AudioError) -> MicrophoneAccess {
             guard #available(iOS 17.0, *) else {
                 return await withCheckedContinuation { continuation in
                     AVAudioSession.sharedInstance().requestRecordPermission {
-                        continuation.resume(returning: $0)
+                        continuation.resume(returning: $0 ? .granted : .denied)
                     }
                 }
             }
-            return await AVAudioApplication.requestRecordPermission()
+            return await AVAudioApplication.requestRecordPermission() ? .granted : .denied
         }
 
         func startRecording() async throws(AudioError) {

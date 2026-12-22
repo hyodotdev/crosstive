@@ -74,8 +74,12 @@ class AudioModule : AudioSpec {
         @Volatile var failure: String? = null
     }
 
-    override suspend fun requestRecordingPermission(): Boolean =
-        Crosstive.requestPermissions(Manifest.permission.RECORD_AUDIO)
+    override suspend fun requestRecordingPermission(): MicrophoneAccess =
+        if (Crosstive.requestPermissions(Manifest.permission.RECORD_AUDIO)) {
+            MicrophoneAccess.GRANTED
+        } else {
+            MicrophoneAccess.DENIED
+        }
 
     override suspend fun startRecording() {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=

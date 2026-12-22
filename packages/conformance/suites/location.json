@@ -19,7 +19,7 @@
       "steps": [
         {
           "call": "requestPermission",
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "current",
@@ -56,7 +56,7 @@
       "steps": [
         {
           "call": "requestPermission",
-          "returns": true
+          "returns": "granted"
         },
         {
           "call": "current",

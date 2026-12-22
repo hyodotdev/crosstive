@@ -2,7 +2,7 @@
 
 import {moduleError} from 'crosstive/src/web';
 
-import type {Position} from '../src';
+import type {LocationAccess, Position} from '../src';
 
 /** As long as Android may take indoors. */
 const TIMEOUT_MS = 30_000;
@@ -19,18 +19,18 @@ function locate(): Promise<GeolocationPosition> {
 const refused = (thrown: unknown) =>
   (thrown as GeolocationPositionError).code === GeolocationPositionError.PERMISSION_DENIED;
 
-export async function requestPermission(): Promise<boolean> {
+export async function requestPermission(): Promise<LocationAccess> {
   if (!(await servicesEnabled())) {
-    return false;
+    return 'denied';
   }
   const {state} = await navigator.permissions.query({name: 'geolocation'});
   if (state !== 'prompt') {
-    return state === 'granted';
+    return state;
   }
   // The browser asks only when the page wants the position.
   return locate().then(
-    () => true,
-    (thrown) => !refused(thrown),
+    () => 'granted',
+    (thrown) => (refused(thrown) ? 'denied' : 'granted'),
   );
 }
 

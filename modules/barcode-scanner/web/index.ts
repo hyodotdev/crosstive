@@ -8,7 +8,7 @@ import {finder, supported} from './detector';
 export {BarcodeScannerView} from './view';
 
 /** The question on the screen. A call made meanwhile waits for its answer. */
-let question: Promise<boolean> | null = null;
+let question: Promise<CameraAccess> | null = null;
 
 const fail = (code: 'image-unreadable' | 'unavailable' | 'busy' | 'failed', fields?: {message: string}): Error =>
   moduleError('BarcodeScanner', 'BarcodeScannerError', code, fields);
@@ -22,7 +22,7 @@ export async function available(): Promise<boolean> {
   return devices.some((device) => device.kind === 'videoinput');
 }
 
-export async function requestPermission(): Promise<boolean> {
+export async function requestPermission(): Promise<CameraAccess> {
   if (!(await available())) {
     throw fail('unavailable');
   }
@@ -43,19 +43,19 @@ export async function permission(): Promise<CameraAccess> {
   }
 }
 
-async function ask(): Promise<boolean> {
+async function ask(): Promise<CameraAccess> {
   try {
     // The browser asks only when a page opens the camera.
     const stream = await navigator.mediaDevices.getUserMedia({video: true});
     stream.getTracks().forEach((track) => track.stop());
-    return true;
+    return 'granted';
   } catch (error) {
     if (error instanceof DOMException && error.name === 'NotAllowedError') {
-      return false;
+      return 'denied';
     }
     if (error instanceof DOMException && error.name === 'NotReadableError') {
       // The page may use the camera, and another app has it now.
-      return true;
+      return 'granted';
     }
     throw fail('failed', {message: String(error)});
   }

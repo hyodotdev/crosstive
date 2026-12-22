@@ -10,7 +10,10 @@ import { Platform } from "react-native";
 import { Audio } from "@crosstive/audio";
 
 // Apple TV has no microphone.
-if (!Platform.isTV && (await Audio.requestRecordingPermission())) {
+if (
+  !Platform.isTV &&
+  (await Audio.requestRecordingPermission()) === "granted"
+) {
   await Audio.startRecording();
   // ...
   const recording = await Audio.stopRecording(); // {uri, duration}

@@ -15,7 +15,7 @@ final class TrackingTransparencyModule: TrackingTransparencySpec {
     private static func status(from status: ATTrackingManager.AuthorizationStatus) -> TrackingStatus
     {
         switch status {
-        case .notDetermined: .undetermined
+        case .notDetermined: .notAsked
         case .authorized: .granted
         default: .denied
         }

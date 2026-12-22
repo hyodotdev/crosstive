@@ -10,18 +10,18 @@ final class MotionPermission: @unchecked Sendable {
     private var waiting: [UUID: () -> Void] = [:]
 
     /// Asks when the user has not answered yet, by reading the sensor once.
-    func request(_ sensor: Sensor) async throws(SensorsError) -> Bool {
+    func request(_ sensor: Sensor) async throws(SensorsError) -> SensorAccess {
         let access = Self.access(sensor)
         guard access == .notAsked else {
             startWaiting()
-            return access == .granted
+            return access
         }
         guard await UIApplication.shared.applicationState != .background else { throw .busy }
         let failure = await ask(sensor).value
         startWaiting()
         switch failure.map(SensorsError.init) {
-        case nil: return true
-        case .permissionDenied: return false
+        case nil: return .granted
+        case .permissionDenied: return .denied
         case .some(let error): throw error
         }
     }

@@ -8,7 +8,7 @@ Where the device is and the address there, implemented in Swift and Kotlin, and 
 import { Platform } from "react-native";
 import { Location } from "@crosstive/location";
 
-if (await Location.requestPermission()) {
+if ((await Location.requestPermission()) === "granted") {
   const { latitude, longitude } = await Location.current();
   if (Platform.OS !== "web") {
     const address = await Location.address(latitude, longitude);

@@ -5,5 +5,5 @@ Rules for every module are in
 This file holds what is specific to TrackingTransparency.
 
 - **iOS shows the prompt only while the app is active.** Asked at another
-  moment, it answers `undetermined` without a prompt. The module does not
+  moment, it answers `not-asked` without a prompt. The module does not
   wait, so the app decides when to ask.

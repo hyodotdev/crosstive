@@ -201,9 +201,9 @@ in between are dropped and the newest one arrives.
 | `barometer`                                                     | Motion & Fitness | No question                        | -                         | -              |
 | `step-counter`                                                  | Motion & Fitness | Physical activity, from Android 10 | -                         | -              |
 
-`requestPermission(sensor)` returns whether the app may read the sensor, and asks
-when the user can still answer. A call made while the question is open waits for
-that answer. `permission(sensor)` never asks:
+`requestPermission(sensor)` returns the access, and asks when the user can still
+answer. The answer is a text, so compare it: `if ("denied")` is true too. A call
+made while the question is open waits for that answer. `permission(sensor)` never asks:
 
 ```ts
 const allowed = (await Sensors.permission("step-counter")) === "granted";
@@ -238,8 +238,10 @@ export function StepCounter() {
 
   const allow = async () => {
     try {
-      const allowed = await Sensors.requestPermission("step-counter");
-      setProblem(allowed ? null : "Allow motion data in the settings.");
+      const access = await Sensors.requestPermission("step-counter");
+      setProblem(
+        access === "granted" ? null : "Allow motion data in the settings.",
+      );
     } catch (error) {
       if (!(error instanceof SensorsError)) throw error;
       setProblem(
@@ -284,7 +286,7 @@ if (
   Platform.OS === "ios" &&
   !Platform.isTV &&
   (await Sensors.available("step-counter")) &&
-  (await Sensors.requestPermission("step-counter"))
+  (await Sensors.requestPermission("step-counter")) === "granted"
 ) {
   const midnight = new Date().setHours(0, 0, 0, 0);
   const today = await Sensors.stepsBetweenIOS(midnight, Date.now());

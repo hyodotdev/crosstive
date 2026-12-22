@@ -3,6 +3,7 @@
 import {moduleError} from 'crosstive/src/web';
 
 import type {
+  MicrophoneAccess,
   PlaybackFailure,
   PlaybackStatus,
   Recording,
@@ -59,10 +60,10 @@ async function microphone(): Promise<MediaStream | null> {
   }
 }
 
-export async function requestRecordingPermission(): Promise<boolean> {
+export async function requestRecordingPermission(): Promise<MicrophoneAccess> {
   const stream = await microphone();
   stream?.getTracks().forEach((track) => track.stop());
-  return stream !== null;
+  return stream === null ? 'denied' : 'granted';
 }
 
 export async function startRecording(): Promise<void> {

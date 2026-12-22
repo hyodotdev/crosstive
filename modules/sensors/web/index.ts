@@ -42,7 +42,7 @@ export async function available(sensor: Sensor): Promise<boolean> {
   return eventOf(sensor) !== undefined;
 }
 
-export async function requestPermission(sensor: Sensor): Promise<boolean> {
+export async function requestPermission(sensor: Sensor): Promise<SensorAccess> {
   const event = eventOf(sensor);
   if (event?.requestPermission !== undefined) {
     try {
@@ -52,7 +52,7 @@ export async function requestPermission(sensor: Sensor): Promise<boolean> {
       throw fail('failed', {message: String(error)});
     }
   }
-  return (await permission(sensor)) === 'granted';
+  return permission(sensor);
 }
 
 export async function permission(sensor: Sensor): Promise<SensorAccess> {

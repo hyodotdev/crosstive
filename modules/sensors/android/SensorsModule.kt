@@ -57,16 +57,16 @@ class SensorsModule : SensorsSpec {
         else -> find(sensor) != null
     }
 
-    override suspend fun requestPermission(sensor: Sensor): Boolean {
+    override suspend fun requestPermission(sensor: Sensor): SensorAccess {
         if (!available(sensor)) throw SensorsError.Unavailable()
-        if (sensor != Sensor.STEP_COUNTER) return true
+        if (sensor != Sensor.STEP_COUNTER) return SensorAccess.GRANTED
         if (!mayCountSteps()) {
             if (!Crosstive.canAskPermissions) throw SensorsError.Busy()
             Crosstive.requestPermissions(STEPS)
         }
         // Starts the listeners that came before the user allowed it.
         countsSteps.value = mayCountSteps()
-        return countsSteps.value
+        return permission(sensor)
     }
 
     override suspend fun permission(sensor: Sensor): SensorAccess {
