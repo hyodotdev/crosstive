@@ -87,6 +87,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-app-icon-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-app-integrity-spec"
 version = "0.0.0"
 dependencies = [
@@ -109,6 +116,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-audio-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-background-location-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
@@ -463,6 +477,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-quick-actions-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-runtime"
 version = "0.0.3"
 
@@ -524,6 +545,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-store-review-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-symbols-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
