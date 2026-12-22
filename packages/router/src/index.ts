@@ -11,7 +11,12 @@ export {
 } from "./hooks";
 export { Stack, Tabs } from "./navigators";
 export { RouteError } from "./tree";
-export { useFocusEffect, type Theme } from "@react-navigation/native";
+export {
+  DarkTheme,
+  DefaultTheme,
+  useFocusEffect,
+  type Theme,
+} from "@react-navigation/native";
 
 /** The app's routes. `withRouter` lists them in `crosstive-routes.d.ts`. */
 export interface RouteTable {}

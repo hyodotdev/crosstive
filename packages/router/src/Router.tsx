@@ -6,6 +6,7 @@ import {
 import { useContext, useMemo, type ReactElement } from "react";
 import { Linking } from "react-native";
 
+import { appLinks } from "./appLinks";
 import { browser } from "./browser";
 import {
   RoutesContext,
@@ -18,7 +19,6 @@ import {
   indexRoutes,
   LINK_PREFIX,
   pathFromState,
-  routeUrl,
   stateFromPath,
   urlConfig,
 } from "./routes";
@@ -33,19 +33,7 @@ type RouterProps = {
 
 // Every URL the system opens the app with is one of the app's own, so the
 // router accepts any scheme and host; `crosstive.json` decides which arrive.
-const links = {
-  prefixes: [LINK_PREFIX],
-  async getInitialURL() {
-    const url = await Linking.getInitialURL();
-    return url ? routeUrl(url) : url;
-  },
-  subscribe(listener: (url: string) => void) {
-    const subscription = Linking.addEventListener("url", ({ url }) =>
-      listener(routeUrl(url)),
-    );
-    return () => subscription.remove();
-  },
-};
+const links = appLinks(Linking);
 
 /** On the web, a screen without a `title` is titled after the app. */
 const documentTitle = {
@@ -67,7 +55,9 @@ export function Router({ routes: files, theme }: RouterProps): ReactElement {
   const linking = useMemo(
     () =>
       ({
-        ...links,
+        prefixes: [LINK_PREFIX],
+        getInitialURL: links.getInitialURL,
+        subscribe: links.subscribe,
         config: routes.config.read,
         getStateFromPath: (path) => stateFromPath(path, routes.config),
         getPathFromState: (state) => pathFromState(state, routes.config),
@@ -82,6 +72,7 @@ export function Router({ routes: files, theme }: RouterProps): ReactElement {
         linking={linking}
         theme={theme}
         documentTitle={documentTitle}
+        onReady={links.ready}
       >
         <RootLayout />
       </NavigationContainer>
