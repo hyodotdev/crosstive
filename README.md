@@ -109,6 +109,7 @@ framework and when Expo fits better.
 | [`@crosstive/camera`](https://crosstive.hyo.dev/modules/camera)                           | Shows the camera inside the app, takes photos, and records videos |
 | [`@crosstive/speech-recognition`](https://crosstive.hyo.dev/modules/speech-recognition)   | Speech to text, from the microphone or a recording                |
 | [`@crosstive/background-location`](https://crosstive.hyo.dev/modules/background-location) | Positions and areas while the app is closed                       |
+| [`@crosstive/maps`](https://crosstive.hyo.dev/modules/maps)                               | Maps with markers, routes, and areas, without an API key          |
 
 | Device and app                                                                                |                                                                       |
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |

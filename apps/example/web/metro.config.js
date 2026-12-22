@@ -1,5 +1,5 @@
 // Metro for the web: the app's own config, with `react-native` resolved to
-// React Native for Web and `.wasm` files bundled as assets.
+// React Native for Web and `.wasm` and `.txt` files bundled as assets.
 
 const path = require("path");
 
@@ -14,7 +14,7 @@ module.exports = {
   },
   resolver: {
     ...base.resolver,
-    assetExts: [...base.resolver.assetExts, "wasm"],
+    assetExts: [...base.resolver.assetExts, "wasm", "txt"],
     platforms: [...base.resolver.platforms, "web"],
     // A `.native` file is for iOS and Android, so the web never prefers it.
     resolveRequest(context, name, platform) {

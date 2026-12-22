@@ -101,7 +101,7 @@
   {
     "tab": "Modules",
     "title": "Location",
-    "pages": ["modules/location", "modules/background-location"]
+    "pages": ["modules/location", "modules/background-location", "modules/maps"]
   },
   {
     "tab": "Modules",

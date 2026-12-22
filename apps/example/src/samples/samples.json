@@ -297,6 +297,17 @@
     "platforms": ["android", "ios", "tvos", "web"]
   },
   {
+    "id": "day-trip",
+    "screen": "DayTrip",
+    "title": "Day Trip",
+    "summary": "Stops, the way between them, and a place to meet on a map.",
+    "group": "Device",
+    "modules": ["maps"],
+    "icon": "pin",
+    "tint": "green",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
     "id": "run-tracker",
     "screen": "RunTracker",
     "title": "Run Tracker",

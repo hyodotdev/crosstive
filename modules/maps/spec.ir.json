@@ -1,0 +1,883 @@
+{
+  "irVersion": 1,
+  "name": "Maps",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Shows maps: Apple Maps on iOS, and OpenStreetMap on Android and the web,\nwhere MapLibre draws it. None of them needs a key.",
+  "members": [
+    {
+      "name": "open_directions",
+      "kind": "async",
+      "docs": "Opens the way to a place in the system's maps app, or in Google Maps in\na browser.",
+      "params": [
+        {
+          "name": "to",
+          "type": {
+            "kind": "record",
+            "name": "MapDestination"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "MapsError"
+    }
+  ],
+  "views": [
+    {
+      "name": "MapView",
+      "docs": "A map the user can move. Give it a size with `style`.",
+      "props": "MapViewProps",
+      "members": [
+        {
+          "name": "move_to",
+          "kind": "sync",
+          "docs": "Moves the map to `camera` in `seconds`: `0.5` unless set, and `0` to\njump.",
+          "params": [
+            {
+              "name": "camera",
+              "type": {
+                "kind": "record",
+                "name": "MapCamera"
+              }
+            },
+            {
+              "name": "seconds",
+              "type": {
+                "kind": "option",
+                "of": {
+                  "kind": "f64"
+                }
+              }
+            }
+          ],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "show_points",
+          "kind": "sync",
+          "docs": "Moves the map so that it shows all `points`, with `padding` points of\nthe screen around them: `48` unless set. Takes `seconds`: `0.5` unless\nset.",
+          "params": [
+            {
+              "name": "points",
+              "type": {
+                "kind": "list",
+                "of": {
+                  "kind": "record",
+                  "name": "MapPoint"
+                }
+              }
+            },
+            {
+              "name": "padding",
+              "type": {
+                "kind": "option",
+                "of": {
+                  "kind": "f64"
+                }
+              }
+            },
+            {
+              "name": "seconds",
+              "type": {
+                "kind": "option",
+                "of": {
+                  "kind": "f64"
+                }
+              }
+            }
+          ],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "loaded",
+          "kind": "event",
+          "docs": "The map is on screen and can be moved.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "moved",
+          "kind": "event",
+          "docs": "The map came to rest somewhere else.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "MapRegion"
+          }
+        },
+        {
+          "name": "pressed",
+          "kind": "event",
+          "docs": "The user tapped the map itself, not a marker or a shape.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "MapPoint"
+          }
+        },
+        {
+          "name": "long_pressed",
+          "kind": "event",
+          "docs": "The user held a finger on the map, or clicked with the other mouse\nbutton.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "MapPoint"
+          }
+        },
+        {
+          "name": "marker_pressed",
+          "kind": "event",
+          "docs": "The user tapped a marker.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "MapItem"
+          }
+        },
+        {
+          "name": "marker_moved",
+          "kind": "event",
+          "docs": "The user dropped a marker with `draggable` somewhere else. The marker\nstays there until the app passes new `markers`.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "MapMarkerMove"
+          }
+        },
+        {
+          "name": "shape_pressed",
+          "kind": "event",
+          "docs": "The user tapped a line, an area, or a circle: the one on top.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "MapItem"
+          }
+        },
+        {
+          "name": "failed",
+          "kind": "event",
+          "docs": "The map could not be drawn, such as without a network. Not sent on iOS,\nwhere the system tries again by itself.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "MapFailure"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "MapViewProps",
+      "docs": "What a map shows. A marker or a point that is not on the globe is left out.",
+      "fields": [
+        {
+          "name": "initial_camera",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "MapCamera"
+            }
+          },
+          "docs": "What the map shows first. Later values do nothing: use `move_to`. The\nwhole world unless set."
+        },
+        {
+          "name": "markers",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "record",
+                "name": "MapMarker"
+              }
+            }
+          },
+          "docs": "The markers, each with an `id` of its own."
+        },
+        {
+          "name": "groups_markers",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether markers that would overlap become one with their number.\nTapping it moves closer. `false` unless set."
+        },
+        {
+          "name": "lines",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "record",
+                "name": "MapLine"
+              }
+            }
+          },
+          "docs": "The lines, such as a route, drawn in this order."
+        },
+        {
+          "name": "areas",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "record",
+                "name": "MapArea"
+              }
+            }
+          },
+          "docs": "The areas, drawn under the lines."
+        },
+        {
+          "name": "circles",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "record",
+                "name": "MapCircle"
+              }
+            }
+          },
+          "docs": "The circles, drawn under the lines."
+        },
+        {
+          "name": "shows_user",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the map shows where the user is, once the app may know. Ask\nwith `@crosstive/location` first. `false` unless set."
+        },
+        {
+          "name": "dark",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the map is dark. Follows the system unless set."
+        },
+        {
+          "name": "kind_ios",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "MapKindIOS"
+            }
+          },
+          "docs": "The kind of map. `Standard` unless set."
+        },
+        {
+          "name": "style_url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Address of a MapLibre style, for your own tiles or look on Android and\nthe web. OpenFreeMap's unless set."
+        },
+        {
+          "name": "scrolls",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can move the map. `true` unless set."
+        },
+        {
+          "name": "zooms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can zoom. `true` unless set."
+        },
+        {
+          "name": "rotates",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can turn the map. `true` unless set."
+        },
+        {
+          "name": "tilts",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can tilt the map. `true` unless set."
+        }
+      ]
+    },
+    {
+      "name": "MapPoint",
+      "docs": "A place on the map, in degrees.",
+      "fields": [
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "North of the equator, from `-90` to `90`."
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "East of Greenwich, from `-180` to `180`."
+        }
+      ]
+    },
+    {
+      "name": "MapCamera",
+      "docs": "Which part of the world a map shows, and from where.",
+      "fields": [
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Latitude of the middle."
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Longitude of the middle."
+        },
+        {
+          "name": "zoom",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "How close: `1` shows the world, `5` a country, `10` a city, `15`\nstreets, and `20` a building. One more shows half as much."
+        },
+        {
+          "name": "heading",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The direction at the top of the map, in degrees from north. `0` unless\nset."
+        },
+        {
+          "name": "tilt",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How far the map is tilted, in degrees from looking straight down. `0`\nunless set."
+        }
+      ]
+    },
+    {
+      "name": "MapRegion",
+      "docs": "What a map shows after it moved.",
+      "fields": [
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Latitude of the middle."
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Longitude of the middle."
+        },
+        {
+          "name": "zoom",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "How close, as in `MapCamera`."
+        },
+        {
+          "name": "heading",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The direction at the top, in degrees from north."
+        },
+        {
+          "name": "tilt",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "How far the map is tilted, in degrees."
+        },
+        {
+          "name": "north",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The northernmost latitude on screen."
+        },
+        {
+          "name": "south",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The southernmost latitude on screen."
+        },
+        {
+          "name": "east",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The longitude of the right edge. Under `west` when the map shows the\ndate line."
+        },
+        {
+          "name": "west",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The longitude of the left edge."
+        },
+        {
+          "name": "by_user",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the user moved it, not the app."
+        }
+      ]
+    },
+    {
+      "name": "MapMarker",
+      "docs": "A pin, or a picture, at a place.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Which marker this is, in events."
+        },
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Latitude of the place."
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Longitude of the place."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The name of the place, shown under the marker."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the pin, as `#rrggbb` or `#rrggbbaa`. Red unless set."
+        },
+        {
+          "name": "image_uri",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A picture in place of the pin, as an `https://` or `file://` URI, or\nthe `uri` React Native gives for a picture of the app. Its middle is on\nthe place."
+        },
+        {
+          "name": "image_width",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How wide the picture is on screen; its height follows. `40` unless set."
+        },
+        {
+          "name": "draggable",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can drag the marker, after a long press on a touch\nscreen. `false` unless set."
+        }
+      ]
+    },
+    {
+      "name": "MapLine",
+      "docs": "A line through points.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Which shape this is, in events."
+        },
+        {
+          "name": "points",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "MapPoint"
+            }
+          },
+          "docs": "The points, from one end to the other."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color, as `#rrggbb` or `#rrggbbaa`. Blue unless set."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Width on screen. `4` unless set."
+        }
+      ]
+    },
+    {
+      "name": "MapArea",
+      "docs": "An area with corners.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Which shape this is, in events."
+        },
+        {
+          "name": "points",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "MapPoint"
+            }
+          },
+          "docs": "The corners, in order around the area."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the inside, as `#rrggbb` or `#rrggbbaa`. A light blue unless\nset."
+        },
+        {
+          "name": "edge_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the edge. Blue unless set."
+        },
+        {
+          "name": "edge_width",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Width of the edge on screen. `2` unless set; `0` draws none."
+        }
+      ]
+    },
+    {
+      "name": "MapCircle",
+      "docs": "A circle around a place.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Which shape this is, in events."
+        },
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Latitude of the middle."
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Longitude of the middle."
+        },
+        {
+          "name": "radius",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Radius in meters."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the inside, as `#rrggbb` or `#rrggbbaa`. A light blue unless\nset."
+        },
+        {
+          "name": "edge_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the edge. Blue unless set."
+        },
+        {
+          "name": "edge_width",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Width of the edge on screen. `2` unless set; `0` draws none."
+        }
+      ]
+    },
+    {
+      "name": "MapItem",
+      "docs": "A marker or a shape of the app.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `id` the app gave it."
+        }
+      ]
+    },
+    {
+      "name": "MapMarkerMove",
+      "docs": "Where the user dropped a marker.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `id` of the marker."
+        },
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Latitude of its new place."
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Longitude of its new place."
+        }
+      ]
+    },
+    {
+      "name": "MapFailure",
+      "docs": "Why a map could not be drawn.",
+      "fields": [
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the map library reported."
+        }
+      ]
+    },
+    {
+      "name": "MapDestination",
+      "docs": "Where a way ends.",
+      "fields": [
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Latitude of the place."
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Longitude of the place."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The name of the place, which Apple Maps shows."
+        },
+        {
+          "name": "by",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "TravelMode"
+            }
+          },
+          "docs": "How the user goes. The maps app chooses unless set."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "MapKindIOS",
+      "docs": "The kind of an Apple map.",
+      "variants": [
+        {
+          "name": "Standard",
+          "docs": "Streets, places, and names."
+        },
+        {
+          "name": "Satellite",
+          "docs": "Pictures taken from above."
+        },
+        {
+          "name": "Hybrid",
+          "docs": "Pictures taken from above, with streets and names."
+        },
+        {
+          "name": "Muted",
+          "docs": "Streets in quiet colors, so that what the app draws stands out."
+        }
+      ]
+    },
+    {
+      "name": "TravelMode",
+      "docs": "A way to go somewhere.",
+      "variants": [
+        {
+          "name": "Driving",
+          "docs": "By car."
+        },
+        {
+          "name": "Walking",
+          "docs": "On foot."
+        },
+        {
+          "name": "Transit",
+          "docs": "By bus or train."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "MapsError",
+      "docs": "Why a Maps operation failed.",
+      "variants": [
+        {
+          "name": "InvalidPlace",
+          "docs": "The latitude is not between `-90` and `90`, or the longitude not\nbetween `-180` and `180`."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The app has no screen, or the device has no maps app and no browser."
+        }
+      ]
+    }
+  ]
+}

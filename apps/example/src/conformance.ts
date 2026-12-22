@@ -35,6 +35,7 @@ import { KeepAwake } from "@crosstive/keep-awake";
 import { Kv } from "@crosstive/kv";
 import { Localization } from "@crosstive/localization";
 import { Location } from "@crosstive/location";
+import { Maps } from "@crosstive/maps";
 import { MediaLibrary } from "@crosstive/media-library";
 import { NaverLogin } from "@crosstive/naver-login";
 import { Network } from "@crosstive/network";
@@ -264,6 +265,7 @@ export async function runConformance(
     ...(await runSuite(suites.BackgroundLocation, BackgroundLocation, host)),
     ...(await runSuite(suites.AppIcon, AppIcon, host)),
     ...(await runSuite(suites.Passkeys, Passkeys, host)),
+    ...(await runSuite(suites.Maps, Maps, host)),
   ];
 }
 

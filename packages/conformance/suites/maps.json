@@ -1,0 +1,20 @@
+{
+  "module": "Maps",
+  "cases": [
+    {
+      "name": "openDirections rejects a place that is not on the globe",
+      "steps": [
+        {
+          "call": "openDirections",
+          "args": [{ "latitude": 91, "longitude": 0 }],
+          "throws": { "code": "invalid-place" }
+        },
+        {
+          "call": "openDirections",
+          "args": [{ "latitude": 0, "longitude": -180.5, "by": "walking" }],
+          "throws": { "code": "invalid-place" }
+        }
+      ]
+    }
+  ]
+}

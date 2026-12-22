@@ -46,6 +46,7 @@
         "@crosstive/kv": "link:../../modules/kv",
         "@crosstive/localization": "link:../../modules/localization",
         "@crosstive/location": "link:../../modules/location",
+        "@crosstive/maps": "link:../../modules/maps",
         "@crosstive/media-library": "link:../../modules/media-library",
         "@crosstive/naver-login": "link:../../modules/naver-login",
         "@crosstive/network": "link:../../modules/network",
@@ -294,6 +295,8 @@
     "@crosstive/localization": ["@crosstive/localization@link:../../modules/localization", {}],
 
     "@crosstive/location": ["@crosstive/location@link:../../modules/location", {}],
+
+    "@crosstive/maps": ["@crosstive/maps@link:../../modules/maps", {}],
 
     "@crosstive/media-library": ["@crosstive/media-library@link:../../modules/media-library", {}],
 

@@ -10,6 +10,7 @@ import { Camera } from "./Camera";
 import { ClipboardSample } from "./ClipboardSample";
 import { Connection } from "./Connection";
 import { DateAndTime } from "./DateAndTime";
+import { DayTrip } from "./DayTrip";
 import { DeskClock } from "./DeskClock";
 import { DeviceInfo } from "./DeviceInfo";
 import { Dictation } from "./Dictation";
@@ -80,6 +81,7 @@ const screens: Record<string, ComponentType> = {
   ClipboardSample,
   Connection,
   DateAndTime,
+  DayTrip,
   DeskClock,
   DeviceInfo,
   Dictation,

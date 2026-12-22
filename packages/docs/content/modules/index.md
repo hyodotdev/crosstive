@@ -66,6 +66,7 @@ generated: platforms
 | [QuickActions](/modules/quick-actions)                 | `@crosstive/quick-actions`         | Swift, Kotlin                 | Actions on the app's icon                                                 |
 | [Symbols](/modules/symbols)                            | `@crosstive/symbols`               | Swift                         | Apple's SF Symbols as a view, with their colors and movements             |
 | [BackgroundLocation](/modules/background-location)     | `@crosstive/background-location`   | Swift, Kotlin                 | Positions and areas while the app is closed                               |
+| [Maps](/modules/maps)                                  | `@crosstive/maps`                  | Swift, Kotlin, TypeScript     | Maps with markers, routes, and areas, without an API key                  |
 | [AppIcon](/modules/app-icon)                           | `@crosstive/app-icon`              | Swift, Kotlin                 | Another icon for the app on the home screen                               |
 | [Controls](/modules/controls)                          | `@crosstive/controls`              | Swift, Kotlin, and TypeScript | The system's slider, segmented control, picker, and menu                  |
 | [Passkeys](/modules/passkeys)                          | `@crosstive/passkeys`              | Swift, Kotlin, and TypeScript | Sign in with a passkey instead of a password                              |

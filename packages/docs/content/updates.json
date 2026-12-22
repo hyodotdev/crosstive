@@ -75,6 +75,7 @@
           "[QuickActions](/modules/quick-actions) puts actions on the app's icon, and [AppIcon](/modules/app-icon) changes the icon to another one you name under `alternateIcons` in `crosstive.json`.",
           "[Location](/modules/location) follows the device with `watch`, reports the compass, finds the position of an address, and asks for the precise position.",
           "[BackgroundLocation](/modules/background-location) records a way while the phone is locked, and starts the app when the device enters or leaves an area.",
+          "[Maps](/modules/maps) shows markers, routes, and areas on a map without an API key: Apple Maps on iOS, and OpenStreetMap on Android and the web.",
           "[Symbols](/modules/symbols) draws Apple's SF Symbols with their weights, colors, levels, and movements on iOS and Apple TV.",
           "[Intents](/modules/intents) opens screens of the system and of other apps on Android, and returns what they answer.",
           "[BackgroundTasks](/modules/background-tasks) runs JavaScript from time to time while the app is closed, such as to sync.",
@@ -174,7 +175,8 @@
       "@crosstive/quick-actions",
       "@crosstive/symbols",
       "@crosstive/controls",
-      "@crosstive/passkeys"
+      "@crosstive/passkeys",
+      "@crosstive/maps"
     ],
     "example": "```ts\nimport { KakaoLogin } from \"@crosstive/kakao-login\";\n\n// The app key comes from crosstive.json\nconst token = await KakaoLogin.signIn();\nif (token) await signInOnServer(token.idToken);\n```"
   },

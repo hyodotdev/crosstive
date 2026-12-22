@@ -931,6 +931,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveMaps (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveMediaLibrary (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -3437,6 +3461,7 @@ DEPENDENCIES:
   - "CrosstiveKv (from `../node_modules/@crosstive/kv`)"
   - "CrosstiveLocalization (from `../node_modules/@crosstive/localization`)"
   - "CrosstiveLocation (from `../node_modules/@crosstive/location`)"
+  - "CrosstiveMaps (from `../node_modules/@crosstive/maps`)"
   - "CrosstiveMediaLibrary (from `../node_modules/@crosstive/media-library`)"
   - "CrosstiveNaverLogin (from `../node_modules/@crosstive/naver-login`)"
   - "CrosstiveNetwork (from `../node_modules/@crosstive/network`)"
@@ -3634,6 +3659,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/localization"
   CrosstiveLocation:
     :path: "../node_modules/@crosstive/location"
+  CrosstiveMaps:
+    :path: "../node_modules/@crosstive/maps"
   CrosstiveMediaLibrary:
     :path: "../node_modules/@crosstive/media-library"
   CrosstiveNaverLogin:
@@ -3905,6 +3932,7 @@ SPEC CHECKSUMS:
   CrosstiveKv: dac1b5ac1546bfdaf289236d59cd5f2511320694
   CrosstiveLocalization: 32ab17df1067b06e3820f931e962186bfe52f363
   CrosstiveLocation: 680b5cc6a224458081f965a92070fe6df19cd086
+  CrosstiveMaps: 427241ef6779e88a2c1e0b41c88a3fcfcd5fd649
   CrosstiveMediaLibrary: 3788c99d76aa237f77e6e181a24cb2294101ccc0
   CrosstiveNaverLogin: 7dbb0e490901680484567bf6b6c65ceef9e3cdac
   CrosstiveNetwork: 76411e39104eab1f02d003017b2762638ad7d77f

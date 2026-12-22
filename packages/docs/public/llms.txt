@@ -87,6 +87,7 @@ Versions: crosstive 0.0.3.
 
 - [Location](https://crosstive.hyo.dev/modules/location): Where the device is, how it moves, and the address there. Implemented in Swift and Kotlin, and in TypeScript on the web.
 - [BackgroundLocation](https://crosstive.hyo.dev/modules/background-location): Follows the device while the app is in the background, and tells when it enters or leaves an area. Implemented in Swift and Kotlin.
+- [Maps](https://crosstive.hyo.dev/modules/maps): Maps with markers, routes, and areas, without an API key. Apple Maps on iOS, and OpenStreetMap on Android and the web.
 
 ## Sign-in and privacy
 
