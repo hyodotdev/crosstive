@@ -190,7 +190,7 @@
     "id": "passwords",
     "screen": "Passwords",
     "title": "Passwords",
-    "summary": "Generate passwords from secure random bytes, and hash text.",
+    "summary": "Generate passwords, hash text, and encrypt a note.",
     "group": "Files and storage",
     "modules": ["crypto"],
     "icon": "hash",

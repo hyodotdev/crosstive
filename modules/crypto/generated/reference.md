@@ -12,6 +12,57 @@ Crypto.digest(algorithm: DigestAlgorithm, data: ArrayBuffer | ArrayBufferView | 
 
 Returns the digest of `data`.
 
+#### `hmac`
+
+```ts
+Crypto.hmac(algorithm: DigestAlgorithm, key: ArrayBuffer | ArrayBufferView | string, data: ArrayBuffer | ArrayBufferView | string): ArrayBuffer
+```
+
+Returns the HMAC of `data` with `key`, which a server that has the key
+checks.
+
+#### `encrypt`
+
+```ts
+Crypto.encrypt(key: ArrayBuffer | ArrayBufferView | string, data: ArrayBuffer | ArrayBufferView | string): ArrayBuffer
+```
+
+Encrypts `data` with AES-GCM. `key` has 16 or 32 bytes. Returns a new
+random nonce of 12 bytes, the encrypted data, and the tag of 16 bytes,
+one after the other.
+
+Throws [`CryptoError`](#cryptoerror).
+
+#### `decrypt`
+
+```ts
+Crypto.decrypt(key: ArrayBuffer | ArrayBufferView | string, encrypted: ArrayBuffer | ArrayBufferView | string): ArrayBuffer
+```
+
+Decrypts what `encrypt` returned with the same key.
+
+Throws [`CryptoError`](#cryptoerror).
+
+#### `decryptText`
+
+```ts
+Crypto.decryptText(key: ArrayBuffer | ArrayBufferView | string, encrypted: ArrayBuffer | ArrayBufferView | string): string
+```
+
+Decrypts what `encrypt` returned for text.
+
+Throws [`CryptoError`](#cryptoerror).
+
+#### `randomUuid`
+
+```ts
+Crypto.randomUuid(): string
+```
+
+Returns a random UUID, version 4, in lowercase.
+
+Throws [`CryptoError`](#cryptoerror).
+
 #### `randomBytes`
 
 ```ts
@@ -34,6 +85,8 @@ A hash function.
 | `sha256` | SHA-256: 32-byte digest. |
 | `sha384` | SHA-384: 48-byte digest. |
 | `sha512` | SHA-512: 64-byte digest. |
+| `sha1` | SHA-1: 20-byte digest. Broken: only for a service that asks for it. |
+| `md5` | MD5: 16-byte digest. Broken: only for a service that asks for it. |
 
 ### Errors
 
@@ -44,4 +97,6 @@ Why a Crypto operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `length-too-large` | `max: number` | The requested length is above the limit for one call. |
+| `invalid-key` |  | The key of `encrypt` or `decrypt` does not have 16 or 32 bytes. |
+| `decryption-failed` |  | The data is not what `encrypt` returned with this key, or it was changed. |
 | `random-unavailable` | `message: string` | The operating system could not provide random bytes. |

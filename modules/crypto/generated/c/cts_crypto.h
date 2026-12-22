@@ -27,6 +27,16 @@ void cts_crypto_free(uint8_t *data, size_t size);
 
 int32_t cts_crypto_digest(const uint8_t *algorithm, size_t algorithm_len, const uint8_t *data, size_t data_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
 
+int32_t cts_crypto_hmac(const uint8_t *algorithm, size_t algorithm_len, const uint8_t *key, size_t key_len, const uint8_t *data, size_t data_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_crypto_encrypt(const uint8_t *key, size_t key_len, const uint8_t *data, size_t data_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_crypto_decrypt(const uint8_t *key, size_t key_len, const uint8_t *encrypted, size_t encrypted_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_crypto_decrypt_text(const uint8_t *key, size_t key_len, const uint8_t *encrypted, size_t encrypted_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_crypto_random_uuid(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
 int32_t cts_crypto_random_bytes(uint32_t length, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
 
 #ifdef __cplusplus

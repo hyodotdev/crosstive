@@ -89,7 +89,9 @@
           "[`AppleButton`](/modules/apple-authentication#the-button) in `@crosstive/apple-authentication` is Apple's own sign-in button, so it follows Apple's rules as it is.",
           "[AppleAuthentication](/modules/apple-authentication) takes a `nonce`, which Firebase and Supabase ask for, and `credentialState` tells whether the user still lets the app sign them in.",
           "[Controls](/modules/controls) draws the system's own slider, segmented control, and picker, and opens the system's menu over your content.",
-          "[Passkeys](/modules/passkeys) creates a passkey and signs in with it, in the JSON your WebAuthn server library reads."
+          "[Passkeys](/modules/passkeys) creates a passkey and signs in with it, in the JSON your WebAuthn server library reads.",
+          "[Crypto](/modules/crypto) encrypts with AES-GCM, signs with HMAC, makes UUIDs, and knows SHA-1 and MD5 for a service that asks for them.",
+          "[`FirebaseMessaging.onMessage`](/modules/firebase-messaging#in-the-background) also reports a data message that arrives while the app is closed."
         ]
       },
       {

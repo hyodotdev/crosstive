@@ -91,7 +91,7 @@ framework and when Expo fits better.
 | [`@crosstive/kv`](https://crosstive.hyo.dev/modules/kv)                       | Persistent key-value storage with synchronous reads                       |
 | [`@crosstive/file-system`](https://crosstive.hyo.dev/modules/file-system)     | Reading and writing the app's files                                       |
 | [`@crosstive/secure-store`](https://crosstive.hyo.dev/modules/secure-store)   | Small secrets, encrypted by the system or the browser                     |
-| [`@crosstive/crypto`](https://crosstive.hyo.dev/modules/crypto)               | SHA-2 digests and secure random bytes                                     |
+| [`@crosstive/crypto`](https://crosstive.hyo.dev/modules/crypto)               | Digests, encryption, UUIDs, and secure random bytes                       |
 | [`@crosstive/sqlite`](https://crosstive.hyo.dev/modules/sqlite)               | SQL databases with transactions and migrations                            |
 | [`@crosstive/app-integrity`](https://crosstive.hyo.dev/modules/app-integrity) | Proves to your server that a request comes from your app on a real device |
 

@@ -2238,7 +2238,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Kv](/modules/kv)                                      | `@crosstive/kv`                    | Rust                          | Persistent key-value storage with synchronous reads                       |
 | [FileSystem](/modules/file-system)                     | `@crosstive/file-system`           | Rust                          | Reading and writing the app's files                                       |
 | [SecureStore](/modules/secure-store)                   | `@crosstive/secure-store`          | Swift, Kotlin, and TypeScript | Small secrets, encrypted by the system or the browser                     |
-| [Crypto](/modules/crypto)                              | `@crosstive/crypto`                | Rust                          | SHA-2 digests and secure random bytes                                     |
+| [Crypto](/modules/crypto)                              | `@crosstive/crypto`                | Rust                          | Digests, encryption, UUIDs, and secure random bytes                       |
 | [Device](/modules/device)                              | `@crosstive/device`                | Swift, Kotlin, and TypeScript | Device model, system version, battery, biometric confirmation             |
 | [Application](/modules/application)                    | `@crosstive/application`           | Swift, Kotlin, and TypeScript | Identifier, version, and build of the installed app                       |
 | [Localization](/modules/localization)                  | `@crosstive/localization`          | Swift, Kotlin, and TypeScript | The user's preferred languages                                            |
@@ -3046,7 +3046,7 @@ Why a SecureStore operation failed.
 
 Page: https://crosstive.hyo.dev/modules/crypto
 
-SHA-2 digests and secure random bytes, implemented once in Rust.
+Digests, HMAC, AES-GCM encryption, UUIDs, and secure random bytes, implemented once in Rust.
 
 ```bash
 npx crosstive add crypto
@@ -3055,14 +3055,15 @@ npx crosstive add crypto
 ```ts
 import { Crypto } from "@crosstive/crypto";
 
+const id = Crypto.randomUuid(); // "3f0c…"
 const token = Crypto.randomBytes(32);
 const digest = Crypto.digest("sha256", token);
 const textDigest = Crypto.digest("sha256", "hello");
 ```
 
-`Crypto.digest` takes an `ArrayBuffer`, a `Uint8Array`, any other typed array,
-or a `DataView`, of which it hashes the bytes the view shows, and a string,
-which it hashes as UTF-8. Both members return an `ArrayBuffer`. To show a
+Every member that takes data takes an `ArrayBuffer`, a `Uint8Array`, any other typed array,
+or a `DataView`, of which it reads the bytes the view shows, and a string,
+which it reads as UTF-8. Results are an `ArrayBuffer`. To show a
 digest, convert it:
 
 ```ts
@@ -3071,11 +3072,44 @@ const hex = [...new Uint8Array(digest)]
   .join("");
 ```
 
+## Encrypt data
+
+`Crypto.encrypt` locks data with a key. `Crypto.decryptText` opens it with the
+same one, and `Crypto.decrypt` returns the bytes of what was not text. Keep the key in [SecureStore](/modules/secure-store), and the
+encrypted data anywhere:
+
+```ts
+import { Crypto } from "@crosstive/crypto";
+
+const key = Crypto.randomBytes(32);
+const encrypted = Crypto.encrypt(key, "Meet at noon");
+
+const text = Crypto.decryptText(key, encrypted);
+```
+
+The cipher is AES-GCM, with a key of 16 or 32 bytes. The result holds a fresh
+nonce of 12 bytes, the encrypted data, and a tag of 16 bytes, in this order, so
+CryptoKit reads it as `AES.GCM.SealedBox(combined:)`. `decrypt` throws
+`decryption-failed` for another key and for data that was changed. A password
+is not a key: it is far easier to guess than 32 random bytes.
+
+## Sign a request
+
+A server that shares a secret with your app checks the HMAC of what you send:
+
+```ts
+import { Crypto } from "@crosstive/crypto";
+
+const body = JSON.stringify({ amount: 5 });
+const signature = Crypto.hmac("sha256", "the shared secret", body);
+```
+
 ## Behavior
 
-- **`Crypto.digest` runs on the JavaScript thread** and blocks it for as long
-  as the hash takes. Hash large inputs in pieces if the pause matters to your
-  screen.
+- **Every call runs on the JavaScript thread** and blocks it for as long as the
+  work takes: about a millisecond for each megabyte or less.
+- **`"md5"` and `"sha1"` are broken.** They are here for a service that asks for
+  them, such as a checksum of an upload.
 - **Random bytes come from the operating system's secure generator** on iOS
   and Android, and from `crypto.getRandomValues` on the web.
 - **`Crypto.randomBytes` has an upper limit per call** and throws
@@ -3121,6 +3155,57 @@ Crypto.digest(algorithm: DigestAlgorithm, data: ArrayBuffer | ArrayBufferView | 
 
 Returns the digest of `data`.
 
+#### `hmac`
+
+```ts
+Crypto.hmac(algorithm: DigestAlgorithm, key: ArrayBuffer | ArrayBufferView | string, data: ArrayBuffer | ArrayBufferView | string): ArrayBuffer
+```
+
+Returns the HMAC of `data` with `key`, which a server that has the key
+checks.
+
+#### `encrypt`
+
+```ts
+Crypto.encrypt(key: ArrayBuffer | ArrayBufferView | string, data: ArrayBuffer | ArrayBufferView | string): ArrayBuffer
+```
+
+Encrypts `data` with AES-GCM. `key` has 16 or 32 bytes. Returns a new
+random nonce of 12 bytes, the encrypted data, and the tag of 16 bytes,
+one after the other.
+
+Throws [`CryptoError`](#cryptoerror).
+
+#### `decrypt`
+
+```ts
+Crypto.decrypt(key: ArrayBuffer | ArrayBufferView | string, encrypted: ArrayBuffer | ArrayBufferView | string): ArrayBuffer
+```
+
+Decrypts what `encrypt` returned with the same key.
+
+Throws [`CryptoError`](#cryptoerror).
+
+#### `decryptText`
+
+```ts
+Crypto.decryptText(key: ArrayBuffer | ArrayBufferView | string, encrypted: ArrayBuffer | ArrayBufferView | string): string
+```
+
+Decrypts what `encrypt` returned for text.
+
+Throws [`CryptoError`](#cryptoerror).
+
+#### `randomUuid`
+
+```ts
+Crypto.randomUuid(): string
+```
+
+Returns a random UUID, version 4, in lowercase.
+
+Throws [`CryptoError`](#cryptoerror).
+
 #### `randomBytes`
 
 ```ts
@@ -3143,6 +3228,8 @@ A hash function.
 | `sha256` | SHA-256: 32-byte digest. |
 | `sha384` | SHA-384: 48-byte digest. |
 | `sha512` | SHA-512: 64-byte digest. |
+| `sha1` | SHA-1: 20-byte digest. Broken: only for a service that asks for it. |
+| `md5` | MD5: 16-byte digest. Broken: only for a service that asks for it. |
 
 ### Errors
 
@@ -3153,6 +3240,8 @@ Why a Crypto operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `length-too-large` | `max: number` | The requested length is above the limit for one call. |
+| `invalid-key` |  | The key of `encrypt` or `decrypt` does not have 16 or 32 bytes. |
+| `decryption-failed` |  | The data is not what `encrypt` returned with this key, or it was changed. |
 | `random-unavailable` | `message: string` | The operating system could not provide random bytes. |
 
 ---
@@ -21456,8 +21545,7 @@ team ID. One key serves development and production builds.
       "FirebaseAppID": "1:<project number>:ios:<app hash>",
       "FirebaseAPIKey": "<ios api key>",
       "FirebaseProjectID": "<project id>",
-      "FirebaseSenderID": "<project number>",
-      "UIBackgroundModes": ["remote-notification"]
+      "FirebaseSenderID": "<project number>"
     },
     "entitlements": {
       "aps-environment": "development"
@@ -21477,11 +21565,9 @@ Then build the app again.
 
 - **`aps-environment`** turns on the Push Notifications capability. Xcode signs
   TestFlight and App Store builds for the production environment.
-- **`UIBackgroundModes`** lets a data message with `content-available` reach
-  the app in the background. Leave it out when you send only notification
-  messages.
 - **The module sets the rest itself:** registration by installation ID on both
-  platforms, and `FirebaseAppDelegateProxyEnabled` set to `false` on iOS, so
+  platforms, the background mode `remote-notification`, and
+  `FirebaseAppDelegateProxyEnabled` set to `false` on iOS, so
   Firebase replaces no method of the app delegate. Setting either key to
   another value in `crosstive.json` fails the build with `CONFIG_INVALID`.
 - **A build without the three `android.values`** fails with
@@ -21490,9 +21576,38 @@ Then build the app again.
 
 ## In the app
 
-Register at every start, send the ID to your server, and send it again when
-Firebase reports a new one. Show a message that arrives while the app is in
-front on Android, and open the right screen when the user taps a
+Say what to do with a message in a file `index.js` imports, so that it also
+runs when a data message starts the closed app without a screen:
+
+```ts title="messages.ts"
+import { FirebaseMessaging } from "@crosstive/firebase-messaging";
+import { Notifications } from "@crosstive/notifications";
+import { Platform } from "react-native";
+
+if (Platform.OS !== "web" && !Platform.isTV) {
+  FirebaseMessaging.onMessage(async (message) => {
+    if (message.data.kind === "sync") {
+      await fetch("https://api.example.com/inbox");
+    }
+    // Android leaves a notification to the app while it is in front.
+    if (Platform.OS === "android" && message.title) {
+      await Notifications.show({
+        title: message.title,
+        body: message.body,
+        data: message.data,
+        imageUri: message.imageUri,
+      });
+    }
+  });
+}
+```
+
+```js title="index.js"
+import "./messages";
+```
+
+Then register at every start, send the ID to your server, and send it again
+when Firebase reports a new one. Open the right screen when the user taps a
 notification.
 
 ```tsx
@@ -21521,17 +21636,6 @@ export function usePush(
       FirebaseMessaging.onRegistered(({ installationId }) =>
         save(installationId).catch(report),
       ),
-      // A message while the app runs. iOS already shows a notification message.
-      FirebaseMessaging.onMessage((message) => {
-        if (Platform.OS === "android" && (message.title || message.body)) {
-          Notifications.show({
-            title: message.title,
-            body: message.body,
-            data: message.data,
-            imageUri: message.imageUri,
-          }).catch(report);
-        }
-      }),
       // A tap, also the one that started the app.
       Notifications.onOpened(({ notification }) => open(notification.data)),
     ];
@@ -21571,6 +21675,23 @@ await getMessaging().send({
 ```
 
 The FCM HTTP v1 API takes the same message with `fid` in place of `token`.
+To wake the app without showing anything, send a data message: only `data`,
+with the settings each system asks for.
+
+```ts
+import { getMessaging } from "firebase-admin/messaging";
+
+await getMessaging().send({
+  fid: device.fid,
+  data: { kind: "sync" },
+  android: { priority: "high" },
+  apns: {
+    headers: { "apns-priority": "5", "apns-push-type": "background" },
+    payload: { aps: { "content-available": 1 } },
+  },
+});
+```
+
 `data` values are strings; they arrive in `message.data` and
 `notification.data`. A send to an ID that is no longer registered fails with
 `messaging/registration-token-not-registered`; delete the ID then.
@@ -21590,10 +21711,23 @@ ID from `register`.
 - **`subscribe`** and **`unsubscribe`** take a topic name of letters, digits,
   and `-_.~%`; they register the app first when needed. Send to a topic with
   `{ topic: "news", ... }` on the server.
-- **`onMessage`** receives a data message while the app runs, and a
-  notification message that arrives while the app is in front. `title`,
+- **`onMessage`** receives a data message, also while the app is
+  [closed or in the background](#in-the-background), and a notification
+  message that arrives while the app is in front. `title`,
   `body`, and `imageUri` are those of the `notification` part; `data` holds the
   `data` part.
+
+## In the background
+
+A data message starts the app without a screen and runs `index.js`. Your
+listener then has about ten seconds, enough for a request or two.
+
+- **iOS** delivers it when it suits the battery, a few times an hour at most,
+  and not after the user swiped the app away.
+- **Android** delivers one with `priority: "high"` at once and others when the
+  device wakes up. Firebase lowers the priority of an app whose high-priority
+  messages show no notification. A force-stopped app gets none.
+- **A message is not a promise.** Fetch what is new when the app opens too.
 
 ## Errors
 
@@ -21605,9 +21739,9 @@ ID from `register`.
 
 ## Platform notes
 
-- **A message that arrives while JavaScript is not running is not reported.**
-  The system shows a notification message, and `Notifications.onOpened`
-  reports its tap with `remote: true`.
+- **A notification message that arrives in the background is not reported.**
+  The system shows it, and `Notifications.onOpened` reports its tap with
+  `remote: true`. With `content-available`, iOS reports it as well.
 - **Android shows a background notification message** in Firebase's own
   channel, "Miscellaneous", unless the message names a channel the app created
   with `Notifications.setChannelAndroid`.
@@ -21704,10 +21838,13 @@ never called.
 FirebaseMessaging.onMessage(listener: (event: RemoteMessage) => void): Subscription
 ```
 
-A message arrived while the app runs. Android does not show a
-notification message that arrives while the app is in front; show it
-with `@crosstive/notifications`. iOS shows it and also reports it
-there.
+A message arrived. Android does not show a notification message that
+arrives while the app is in front; show it with
+`@crosstive/notifications`. iOS shows it and also reports it there. A
+data message also starts an app that is closed, without a screen, so
+listen in a file that `index.js` imports, not in a component. A message
+from before the listener is reported to it. The app has about ten
+seconds for it in the background.
 
 Available on Android and iOS only. On other platforms the listener is
 never called.
@@ -27163,6 +27300,8 @@ if (token) await signInOnServer(token.idToken);
 - [AppleAuthentication](/modules/apple-authentication) takes a `nonce`, which Firebase and Supabase ask for, and `credentialState` tells whether the user still lets the app sign them in.
 - [Controls](/modules/controls) draws the system's own slider, segmented control, and picker, and opens the system's menu over your content.
 - [Passkeys](/modules/passkeys) creates a passkey and signs in with it, in the JSON your WebAuthn server library reads.
+- [Crypto](/modules/crypto) encrypts with AES-GCM, signs with HMAC, makes UUIDs, and knows SHA-1 and MD5 for a service that asks for them.
+- [`FirebaseMessaging.onMessage`](/modules/firebase-messaging#in-the-background) also reports a data message that arrives while the app is closed.
 
 ### Integration notes
 

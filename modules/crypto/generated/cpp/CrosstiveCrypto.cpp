@@ -30,8 +30,8 @@ void init() {
 }
 
 struct DigestAlgorithmNames {
-  static constexpr const char *names[] = {"sha256", "sha384", "sha512"};
-  static constexpr const char *expected = "'sha256', 'sha384', or 'sha512'";
+  static constexpr const char *names[] = {"sha256", "sha384", "sha512", "sha1", "md5"};
+  static constexpr const char *expected = "'sha256', 'sha384', 'sha512', 'sha1', or 'md5'";
 };
 using DigestAlgorithmCodec = crosstive::PlainEnum<DigestAlgorithmNames>;
 
@@ -43,6 +43,10 @@ struct CryptoErrorCodec {
         fields.setProperty(rt, "max", crosstive::U32::read(rt, r));
         crosstive::throwError(rt, module, "CryptoError", "length-too-large", std::move(fields));
       case 1:
+        crosstive::throwError(rt, module, "CryptoError", "invalid-key", std::move(fields));
+      case 2:
+        crosstive::throwError(rt, module, "CryptoError", "decryption-failed", std::move(fields));
+      case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "CryptoError", "random-unavailable", std::move(fields));
       default:
@@ -70,6 +74,76 @@ jsi::Value digest_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi:
   return crosstive::Bytes::toJs(rt, std::move(out));
 }
 
+jsi::Value hmac_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 3, "Crypto.hmac");
+  init();
+  crosstive::Writer a0;
+  DigestAlgorithmCodec::write(rt, args[0], a0, "algorithm");
+  crosstive::BytesArgument a1(rt, args[1], "key");
+  crosstive::BytesArgument a2(rt, args[2], "data");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_crypto_hmac(a0.data(), a0.size(), a1.view.data, a1.view.size, a2.view.data, a2.view.size, out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return crosstive::Bytes::toJs(rt, std::move(out));
+}
+
+jsi::Value encrypt_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 2, "Crypto.encrypt");
+  init();
+  crosstive::BytesArgument a0(rt, args[0], "key");
+  crosstive::BytesArgument a1(rt, args[1], "data");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_crypto_encrypt(a0.view.data, a0.view.size, a1.view.data, a1.view.size, out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, CryptoErrorCodec>(rt, status, error);
+  }
+  return crosstive::Bytes::toJs(rt, std::move(out));
+}
+
+jsi::Value decrypt_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 2, "Crypto.decrypt");
+  init();
+  crosstive::BytesArgument a0(rt, args[0], "key");
+  crosstive::BytesArgument a1(rt, args[1], "encrypted");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_crypto_decrypt(a0.view.data, a0.view.size, a1.view.data, a1.view.size, out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, CryptoErrorCodec>(rt, status, error);
+  }
+  return crosstive::Bytes::toJs(rt, std::move(out));
+}
+
+jsi::Value decryptText_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 2, "Crypto.decryptText");
+  init();
+  crosstive::BytesArgument a0(rt, args[0], "key");
+  crosstive::BytesArgument a1(rt, args[1], "encrypted");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_crypto_decrypt_text(a0.view.data, a0.view.size, a1.view.data, a1.view.size, out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, CryptoErrorCodec>(rt, status, error);
+  }
+  return crosstive::Str::toJs(rt, out);
+}
+
+jsi::Value randomUuid_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "Crypto.randomUuid");
+  init();
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_crypto_random_uuid(out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, CryptoErrorCodec>(rt, status, error);
+  }
+  return crosstive::Str::toJs(rt, out);
+}
+
 jsi::Value randomBytes_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
   crosstive::requireArgs(rt, count, 1, "Crypto.randomBytes");
   init();
@@ -88,5 +162,10 @@ jsi::Value randomBytes_(jsi::Runtime &rt, react::TurboModule &turboModule, const
 CrosstiveCrypto::CrosstiveCrypto(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
     : crosstive::Module(kModuleName, std::move(jsInvoker)) {
   methodMap_["digest"] = MethodMetadata{2, crosstive::generated::crypto::digest_};
+  methodMap_["hmac"] = MethodMetadata{3, crosstive::generated::crypto::hmac_};
+  methodMap_["encrypt"] = MethodMetadata{2, crosstive::generated::crypto::encrypt_};
+  methodMap_["decrypt"] = MethodMetadata{2, crosstive::generated::crypto::decrypt_};
+  methodMap_["decryptText"] = MethodMetadata{2, crosstive::generated::crypto::decryptText_};
+  methodMap_["randomUuid"] = MethodMetadata{0, crosstive::generated::crypto::randomUuid_};
   methodMap_["randomBytes"] = MethodMetadata{1, crosstive::generated::crypto::randomBytes_};
 }

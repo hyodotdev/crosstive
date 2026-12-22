@@ -9,7 +9,7 @@ generated: platforms
 | [Kv](/modules/kv)                                      | `@crosstive/kv`                    | Rust                          | Persistent key-value storage with synchronous reads                       |
 | [FileSystem](/modules/file-system)                     | `@crosstive/file-system`           | Rust                          | Reading and writing the app's files                                       |
 | [SecureStore](/modules/secure-store)                   | `@crosstive/secure-store`          | Swift, Kotlin, and TypeScript | Small secrets, encrypted by the system or the browser                     |
-| [Crypto](/modules/crypto)                              | `@crosstive/crypto`                | Rust                          | SHA-2 digests and secure random bytes                                     |
+| [Crypto](/modules/crypto)                              | `@crosstive/crypto`                | Rust                          | Digests, encryption, UUIDs, and secure random bytes                       |
 | [Device](/modules/device)                              | `@crosstive/device`                | Swift, Kotlin, and TypeScript | Device model, system version, battery, biometric confirmation             |
 | [Application](/modules/application)                    | `@crosstive/application`           | Swift, Kotlin, and TypeScript | Identifier, version, and build of the installed app                       |
 | [Localization](/modules/localization)                  | `@crosstive/localization`          | Swift, Kotlin, and TypeScript | The user's preferred languages                                            |

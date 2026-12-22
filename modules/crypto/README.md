@@ -1,7 +1,8 @@
 # @crosstive/crypto
 
-SHA-2 digests and secure random bytes for React Native. Calls are synchronous
-and run one Rust implementation on iOS, Android, Apple TV, and the web.
+Digests, HMAC, AES-GCM encryption, UUIDs, and secure random bytes for React
+Native. Calls are synchronous and run one Rust implementation on iOS, Android,
+Apple TV, and the web.
 
 **Works on:** iOS, Android, Apple TV, Web.
 

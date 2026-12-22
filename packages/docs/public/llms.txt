@@ -46,7 +46,7 @@ Versions: crosstive 0.0.3.
 - [Kv](https://crosstive.hyo.dev/modules/kv): Persistent key-value storage with synchronous reads, implemented once in Rust.
 - [FileSystem](https://crosstive.hyo.dev/modules/file-system): Reads and writes the app's files, implemented once in Rust.
 - [SecureStore](https://crosstive.hyo.dev/modules/secure-store): Small secrets encrypted by the Keychain on Apple platforms, a Keystore key on Android, and a key the browser keeps on the web.
-- [Crypto](https://crosstive.hyo.dev/modules/crypto): SHA-2 digests and secure random bytes, implemented once in Rust.
+- [Crypto](https://crosstive.hyo.dev/modules/crypto): Digests, HMAC, AES-GCM encryption, UUIDs, and secure random bytes, implemented once in Rust.
 - [Sqlite](https://crosstive.hyo.dev/modules/sqlite): SQLite databases with migrations and transactions on iOS, Android, Apple TV, and the web.
 - [AppIntegrity](https://crosstive.hyo.dev/modules/app-integrity): Proves to your server that a request comes from your app on a real device, with App Attest on iOS, and Play Integrity and attested keys on Android. Implemented in Swift and Kotlin.
 

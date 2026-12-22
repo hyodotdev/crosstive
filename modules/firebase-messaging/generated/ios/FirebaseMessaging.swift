@@ -145,10 +145,13 @@ public protocol FirebaseMessagingSpec: AnyObject {
     /// last one leaves; stop the source in the stream's `onTermination`.
     func registered() -> AsyncStream<FirebaseRegistration>
 
-    /// A message arrived while the app runs. Android does not show a
-    /// notification message that arrives while the app is in front; show it
-    /// with `@crosstive/notifications`. iOS shows it and also reports it
-    /// there.
+    /// A message arrived. Android does not show a notification message that
+    /// arrives while the app is in front; show it with
+    /// `@crosstive/notifications`. iOS shows it and also reports it there. A
+    /// data message also starts an app that is closed, without a screen, so
+    /// listen in a file that `index.js` imports, not in a component. A message
+    /// from before the listener is reported to it. The app has about ten
+    /// seconds for it in the background.
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.

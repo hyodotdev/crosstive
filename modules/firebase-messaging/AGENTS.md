@@ -49,6 +49,13 @@ This file holds what is specific to FirebaseMessaging.
   `content-available` reaches both `onNotification` and
   `onRemoteNotification`; the module keeps the last 16 message ids. Only
   payloads with `gcm.message_id` count.
+- **A data message starts JavaScript.** The module starts with the app, so
+  `AppEvents` has a subscriber when iOS hands over the message that started it;
+  Firebase itself is configured only when a message or a call needs it. The
+  first listener gets the messages from before it. JavaScript then has ten
+  seconds: iOS waits for the answer to the message, and Android holds a wake
+  lock, because Firebase hands over the next message only after
+  `onMessageReceived` returns.
 - **Android dependencies:** `firebase-messaging` 26.0.3 is built with Kotlin
   2.1.21, which React Native's Kotlin 2.2 reads. `play-services-base` is
   declared at the version `firebase-messaging` uses, because its POM puts it

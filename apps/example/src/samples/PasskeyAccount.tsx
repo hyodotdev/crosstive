@@ -7,10 +7,7 @@ import { Platform } from "react-native";
 import { Button, Card, Label, Row, Screen } from "../ui";
 
 // A server sends these options, and checks the answers. Here it is made up.
-const challenge = () =>
-  Array.from(new Uint8Array(Crypto.randomBytes(16)), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+const challenge = () => Crypto.randomUuid().replaceAll("-", "");
 /** The website the passkey belongs to: the page itself in a browser. */
 const website = Platform.OS === "web" ? undefined : "crosstive.hyo.dev";
 

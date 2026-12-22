@@ -59,7 +59,7 @@ class FirebaseMessagingModule : FirebaseMessagingSpec {
 
     override fun registered(): Flow<FirebaseRegistration> = Received.registrations
 
-    override fun message(): Flow<RemoteMessage> = Received.messages
+    override fun message(): Flow<RemoteMessage> = Received.messages.flow
 
     /** Firebase reads its app from the `android.values` the app sets, before any module runs. */
     private fun messaging(): FirebaseMessaging {

@@ -62,8 +62,7 @@ team ID. One key serves development and production builds.
       "FirebaseAppID": "1:<project number>:ios:<app hash>",
       "FirebaseAPIKey": "<ios api key>",
       "FirebaseProjectID": "<project id>",
-      "FirebaseSenderID": "<project number>",
-      "UIBackgroundModes": ["remote-notification"]
+      "FirebaseSenderID": "<project number>"
     },
     "entitlements": {
       "aps-environment": "development"
@@ -83,11 +82,9 @@ Then build the app again.
 
 - **`aps-environment`** turns on the Push Notifications capability. Xcode signs
   TestFlight and App Store builds for the production environment.
-- **`UIBackgroundModes`** lets a data message with `content-available` reach
-  the app in the background. Leave it out when you send only notification
-  messages.
 - **The module sets the rest itself:** registration by installation ID on both
-  platforms, and `FirebaseAppDelegateProxyEnabled` set to `false` on iOS, so
+  platforms, the background mode `remote-notification`, and
+  `FirebaseAppDelegateProxyEnabled` set to `false` on iOS, so
   Firebase replaces no method of the app delegate. Setting either key to
   another value in `crosstive.json` fails the build with `CONFIG_INVALID`.
 - **A build without the three `android.values`** fails with
@@ -96,9 +93,38 @@ Then build the app again.
 
 ## In the app
 
-Register at every start, send the ID to your server, and send it again when
-Firebase reports a new one. Show a message that arrives while the app is in
-front on Android, and open the right screen when the user taps a
+Say what to do with a message in a file `index.js` imports, so that it also
+runs when a data message starts the closed app without a screen:
+
+```ts title="messages.ts"
+import { FirebaseMessaging } from "@crosstive/firebase-messaging";
+import { Notifications } from "@crosstive/notifications";
+import { Platform } from "react-native";
+
+if (Platform.OS !== "web" && !Platform.isTV) {
+  FirebaseMessaging.onMessage(async (message) => {
+    if (message.data.kind === "sync") {
+      await fetch("https://api.example.com/inbox");
+    }
+    // Android leaves a notification to the app while it is in front.
+    if (Platform.OS === "android" && message.title) {
+      await Notifications.show({
+        title: message.title,
+        body: message.body,
+        data: message.data,
+        imageUri: message.imageUri,
+      });
+    }
+  });
+}
+```
+
+```js title="index.js"
+import "./messages";
+```
+
+Then register at every start, send the ID to your server, and send it again
+when Firebase reports a new one. Open the right screen when the user taps a
 notification.
 
 ```tsx
@@ -127,17 +153,6 @@ export function usePush(
       FirebaseMessaging.onRegistered(({ installationId }) =>
         save(installationId).catch(report),
       ),
-      // A message while the app runs. iOS already shows a notification message.
-      FirebaseMessaging.onMessage((message) => {
-        if (Platform.OS === "android" && (message.title || message.body)) {
-          Notifications.show({
-            title: message.title,
-            body: message.body,
-            data: message.data,
-            imageUri: message.imageUri,
-          }).catch(report);
-        }
-      }),
       // A tap, also the one that started the app.
       Notifications.onOpened(({ notification }) => open(notification.data)),
     ];
@@ -177,6 +192,23 @@ await getMessaging().send({
 ```
 
 The FCM HTTP v1 API takes the same message with `fid` in place of `token`.
+To wake the app without showing anything, send a data message: only `data`,
+with the settings each system asks for.
+
+```ts
+import { getMessaging } from "firebase-admin/messaging";
+
+await getMessaging().send({
+  fid: device.fid,
+  data: { kind: "sync" },
+  android: { priority: "high" },
+  apns: {
+    headers: { "apns-priority": "5", "apns-push-type": "background" },
+    payload: { aps: { "content-available": 1 } },
+  },
+});
+```
+
 `data` values are strings; they arrive in `message.data` and
 `notification.data`. A send to an ID that is no longer registered fails with
 `messaging/registration-token-not-registered`; delete the ID then.
@@ -196,10 +228,23 @@ ID from `register`.
 - **`subscribe`** and **`unsubscribe`** take a topic name of letters, digits,
   and `-_.~%`; they register the app first when needed. Send to a topic with
   `{ topic: "news", ... }` on the server.
-- **`onMessage`** receives a data message while the app runs, and a
-  notification message that arrives while the app is in front. `title`,
+- **`onMessage`** receives a data message, also while the app is
+  [closed or in the background](#in-the-background), and a notification
+  message that arrives while the app is in front. `title`,
   `body`, and `imageUri` are those of the `notification` part; `data` holds the
   `data` part.
+
+## In the background
+
+A data message starts the app without a screen and runs `index.js`. Your
+listener then has about ten seconds, enough for a request or two.
+
+- **iOS** delivers it when it suits the battery, a few times an hour at most,
+  and not after the user swiped the app away.
+- **Android** delivers one with `priority: "high"` at once and others when the
+  device wakes up. Firebase lowers the priority of an app whose high-priority
+  messages show no notification. A force-stopped app gets none.
+- **A message is not a promise.** Fetch what is new when the app opens too.
 
 ## Errors
 
@@ -211,9 +256,9 @@ ID from `register`.
 
 ## Platform notes
 
-- **A message that arrives while JavaScript is not running is not reported.**
-  The system shows a notification message, and `Notifications.onOpened`
-  reports its tap with `remote: true`.
+- **A notification message that arrives in the background is not reported.**
+  The system shows it, and `Notifications.onOpened` reports its tap with
+  `remote: true`. With `content-available`, iOS reports it as well.
 - **Android shows a background notification message** in Firebase's own
   channel, "Miscellaneous", unless the message names a channel the app created
   with `Notifications.setChannelAndroid`.

@@ -8,7 +8,10 @@ import UserNotifications
 final class FirebaseMessagingModule: FirebaseMessagingSpec {
     private let push = Push()
 
-    init() {}
+    /// Runs while the app launches, so that the message iOS started it for arrives.
+    init() {
+        MainActor.assumeIsolated { [push] in push.listen() }
+    }
 
     func register() async throws(FirebaseMessagingError) -> String {
         try await push.register()
@@ -37,9 +40,7 @@ final class FirebaseMessagingModule: FirebaseMessagingSpec {
     }
 
     func message() -> AsyncStream<RemoteMessage> {
-        let stream = push.messages.stream()
-        Task { @MainActor [push] in try? push.start() }
-        return stream
+        push.messages.stream()
     }
 }
 
@@ -48,8 +49,10 @@ final class FirebaseMessagingModule: FirebaseMessagingSpec {
 @MainActor
 private final class Push: NSObject, MessagingDelegate {
     nonisolated let registrations = Broadcast<FirebaseRegistration>()
-    nonisolated let messages = Broadcast<RemoteMessage>()
+    /// The message that started JavaScript waits for its listener.
+    nonisolated let messages = Broadcast<RemoteMessage>(waits: true)
     private var subscriptions: [AppEvents.Subscription] = []
+    private var started = false
     /// Calls that wait for iOS's answer to the push token request, each
     /// resumed with the failure or `nil`.
     private var deviceTokenWaiters: [UUID: CheckedContinuation<String?, Never>] = [:]
@@ -63,20 +66,14 @@ private final class Push: NSObject, MessagingDelegate {
         super.init()
     }
 
-    /// Configures Firebase from `Info.plist` unless another module did, and
-    /// subscribes to what iOS hands the app.
-    func start() throws(FirebaseMessagingError) {
-        guard subscriptions.isEmpty else { return }
-        if FirebaseApp.app() == nil {
-            guard let options = Self.options() else { throw .notConfigured }
-            FirebaseApp.configure(options: options)
-        }
-        Messaging.messaging().delegate = self
+    /// Subscribes to the messages iOS hands the app. Firebase starts with the first one.
+    func listen() {
         let events = AppEvents.shared
         subscriptions = [
-            events.onDeviceToken { [weak self] in self?.answer($0) },
             events.onRemoteNotification { [weak self] userInfo in
-                self?.report(userInfo, title: nil, body: nil) == true ? .newData : .noData
+                guard let self, report(userInfo, title: nil, body: nil) else { return .noData }
+                if UIApplication.shared.applicationState == .background { await handled() }
+                return .newData
             },
             events.onNotification { [weak self] notification in
                 let content = notification.request.content
@@ -85,6 +82,35 @@ private final class Push: NSObject, MessagingDelegate {
                 return nil
             },
         ]
+    }
+
+    /// Starts JavaScript and gives its listener ten seconds. iOS pauses the
+    /// app when this returns, and ends it after 30 seconds without an answer.
+    private func handled() async {
+        AppEvents.shared.startJavaScript()
+        let (ends, end) = AsyncStream<Void>.makeStream()
+        Task { [messages] in
+            await messages.delivered()
+            try? await Task.sleep(nanoseconds: 10 * NSEC_PER_SEC)
+            end.finish()
+        }
+        Task {
+            try? await Task.sleep(nanoseconds: 25 * NSEC_PER_SEC)
+            end.finish()
+        }
+        for await _ in ends {}
+    }
+
+    /// Configures Firebase from `Info.plist` unless another module did.
+    func start() throws(FirebaseMessagingError) {
+        guard !started else { return }
+        if FirebaseApp.app() == nil {
+            guard let options = Self.options() else { throw .notConfigured }
+            FirebaseApp.configure(options: options)
+        }
+        started = true
+        Messaging.messaging().delegate = self
+        subscriptions.append(AppEvents.shared.onDeviceToken { [weak self] in self?.answer($0) })
     }
 
     func register() async throws(FirebaseMessagingError) -> String {
@@ -198,7 +224,7 @@ private final class Push: NSObject, MessagingDelegate {
         guard let id = userInfo["gcm.message_id"] as? String else { return false }
         guard !reportedMessages.contains(id) else { return true }
         reportedMessages = Array((reportedMessages + [id]).suffix(16))
-        Messaging.messaging().appDidReceiveMessage(userInfo)
+        if (try? start()) != nil { Messaging.messaging().appDidReceiveMessage(userInfo) }
         let aps = userInfo["aps"] as? [String: Any]
         let alert = aps?["alert"] as? [String: Any]
         var data: [String: String] = [:]
