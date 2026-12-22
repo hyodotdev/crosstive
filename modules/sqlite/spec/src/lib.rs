@@ -59,6 +59,21 @@ pub trait Sqlite {
 
     /// The names of the databases there are, in alphabetical order.
     async fn databases(&self) -> Result<Vec<String>, SqliteError>;
+
+    /// Makes a database from a SQLite file, which stays as it is. `from`
+    /// is a `file://` URI. With a database of this name there, it rejects
+    /// with `exists`, unless `replace` is set.
+    async fn import_file(
+        &self,
+        database: String,
+        from: String,
+        options: ImportOptions,
+    ) -> Result<(), SqliteError>;
+
+    /// Writes a database to one SQLite file, replacing it. `to` is a
+    /// `file://` URI in a directory that exists. Fails while a transaction
+    /// that `BEGIN` started is open.
+    async fn export_file(&self, database: String, to: String) -> Result<(), SqliteError>;
 }
 
 /// One statement of a transaction.
@@ -68,6 +83,14 @@ pub struct Statement {
     pub sql: String,
     /// The value of each `?`, in order. None unless set.
     pub parameters: Option<Vec<crosstive::Json>>,
+}
+
+/// How `import_file` treats a database that is there.
+#[crosstive::record]
+pub struct ImportOptions {
+    /// Replaces the database of this name at once, after the file turned
+    /// out to be one. A failure leaves it as it is. Off unless set.
+    pub replace: Option<bool>,
 }
 
 /// What a statement did.
@@ -100,6 +123,14 @@ pub enum SqliteError {
     /// A newer version of the app made the database: it has run more steps
     /// than `migrate` was given.
     NewerDatabase,
+    /// A database with this name is there already.
+    Exists,
+    /// The file to import is missing, cut short, or no SQLite database,
+    /// or the file to export to has no directory.
+    InvalidFile {
+        /// What is wrong with it.
+        message: String,
+    },
     /// SQLite reported another failure, such as a mistake in the SQL.
     Failed {
         /// What it reported.

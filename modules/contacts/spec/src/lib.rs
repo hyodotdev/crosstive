@@ -13,7 +13,8 @@ pub trait Contacts {
     async fn pick(&self) -> Result<Option<Contact>, ContactsError>;
 
     /// Asks to read and change the contacts the first time, and returns the
-    /// access the user gave. Later calls return it without asking.
+    /// access the user gave. Later calls return it without asking, except on
+    /// Android, which asks once more after a refusal.
     #[crosstive::requires(
         ios = "NSContactsUsageDescription",
         android = "android.permission.READ_CONTACTS",
@@ -23,6 +24,13 @@ pub trait Contacts {
 
     /// The access the user gave so far, without asking.
     async fn permission(&self) -> ContactAccess;
+
+    /// Shows the system's screen in which the user chooses the contacts the
+    /// app may read, while the access is `Limited`. Returns the IDs of those
+    /// they added, which are none when they closed it. With `Granted`, the
+    /// only access to read before iOS 18, it returns none at once.
+    #[crosstive::platforms(ios)]
+    async fn show_access_picker_ios(&self) -> Result<Vec<String>, ContactsError>;
 
     /// The contacts the app may read, by name in the order of the device's
     /// language.
@@ -46,7 +54,8 @@ pub trait Contacts {
     async fn remove(&self, id: String) -> Result<(), ContactsError>;
 
     /// Opens the system's screen for a new contact, filled in with `contact`
-    /// when it is given, for the user to save. Needs no permission. Returns whether they saved it.
+    /// when it is given, for the user to save. Needs no permission. Returns
+    /// whether they saved it.
     async fn show_new(&self, contact: Option<ContactDetails>) -> Result<bool, ContactsError>;
 
     /// The contacts changed, in this app or another, while the app runs.
@@ -118,20 +127,46 @@ pub struct ContactDetails {
     /// Role in the company.
     pub job_title: Option<String>,
     /// Phone numbers.
-    pub phones: Option<Vec<LabeledValue>>,
+    pub phones: Option<Vec<LabeledValueDetails>>,
     /// Email addresses.
-    pub emails: Option<Vec<LabeledValue>>,
+    pub emails: Option<Vec<LabeledValueDetails>>,
     /// Postal addresses.
-    pub addresses: Option<Vec<PostalAddress>>,
+    pub addresses: Option<Vec<PostalAddressDetails>>,
     /// Birthday as `1990-04-01`, or `--04-01` without a year.
     pub birthday: Option<String>,
+}
+
+/// A phone number or an email address to write.
+#[crosstive::record]
+pub struct LabeledValueDetails {
+    /// `home`, `work`, `mobile`, or a word of the user's own. None unless
+    /// set.
+    pub label: Option<String>,
+    /// The number or the address.
+    pub value: String,
+}
+
+/// A postal address to write.
+#[crosstive::record]
+pub struct PostalAddressDetails {
+    /// `home`, `work`, or a word of the user's own. None unless set.
+    pub label: Option<String>,
+    /// Street and number.
+    pub street: Option<String>,
+    /// City.
+    pub city: Option<String>,
+    /// State or province.
+    pub region: Option<String>,
+    /// Postal code.
+    pub postal_code: Option<String>,
+    /// Country.
+    pub country: Option<String>,
 }
 
 /// A phone number or an address with what it is for.
 #[crosstive::record]
 pub struct LabeledValue {
-    /// `home`, `work`, `mobile`, or a word of the user's own. None unless
-    /// set.
+    /// `home`, `work`, `mobile`, or a word of the user's own.
     pub label: Option<String>,
     /// The number or the address.
     pub value: String,
@@ -140,7 +175,7 @@ pub struct LabeledValue {
 /// A postal address.
 #[crosstive::record]
 pub struct PostalAddress {
-    /// `home`, `work`, or a word of the user's own. None unless set.
+    /// `home`, `work`, or a word of the user's own.
     pub label: Option<String>,
     /// Street and number.
     pub street: Option<String>,

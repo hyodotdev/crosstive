@@ -6,7 +6,39 @@
 pub trait AppleAuthentication {
     /// Shows Apple's sign-in sheet, asking for the user's name and email, and
     /// returns what they shared, or nothing when they closed the sheet.
-    async fn sign_in(&self) -> Result<Option<AppleCredential>, AppleAuthenticationError>;
+    async fn sign_in(
+        &self,
+        options: AppleSignInOptions,
+    ) -> Result<Option<AppleCredential>, AppleAuthenticationError>;
+
+    /// Whether a user who signed in still lets the app sign them in. `user` is
+    /// the one of their credential. Ask when the app starts, and sign the
+    /// user out unless the answer is `Authorized`.
+    async fn credential_state(
+        &self,
+        user: String,
+    ) -> Result<AppleCredentialState, AppleAuthenticationError>;
+}
+
+/// Options of `sign_in`.
+#[crosstive::record]
+pub struct AppleSignInOptions {
+    /// Text that comes back inside the identity token, which proves the token
+    /// was issued for this sign-in.
+    pub nonce: Option<String>,
+}
+
+/// What a user's Apple account says about the app.
+#[crosstive::enumeration]
+pub enum AppleCredentialState {
+    /// The user signed in and has not changed their mind.
+    Authorized,
+    /// The user took the access away in the settings of their account.
+    Revoked,
+    /// This device's Apple account never signed in to the app.
+    NotFound,
+    /// The app moved to another team, and the user has a new `user` there.
+    Transferred,
 }
 
 /// Apple's own button for signing in, drawn by the system in the user's

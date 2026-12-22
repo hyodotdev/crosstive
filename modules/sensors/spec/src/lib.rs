@@ -13,14 +13,20 @@ pub trait Sensors {
     /// API.
     async fn available(&self, sensor: Sensor) -> bool;
 
-    /// Asks for the motion data where the platform wants permission: the
-    /// step counter on iOS and Android, the barometer on iOS, and every
-    /// sensor in Safari, only from the user's tap. Returns whether the app may read the sensor.
+    /// Asks the user where the platform wants permission, and returns whether
+    /// the app may read the sensor. That is the step counter on iOS and
+    /// Android, the barometer on iOS, and every sensor in Safari, only from
+    /// the user's tap. Once the answer is final it returns without asking.
+    /// Android asks a second time after a refusal.
     #[crosstive::requires(
         ios = "NSMotionUsageDescription",
         android = "android.permission.ACTIVITY_RECOGNITION"
     )]
     async fn request_permission(&self, sensor: Sensor) -> Result<bool, SensorsError>;
+
+    /// Whether the app may read the sensor, without asking. `Granted` where
+    /// the platform wants no permission.
+    async fn permission(&self, sensor: Sensor) -> Result<SensorAccess, SensorsError>;
 
     /// Sets how many milliseconds pass between two readings of a sensor,
     /// from `10`. `100` unless set. The system may send them more slowly,
@@ -32,6 +38,11 @@ pub trait Sensors {
     /// device flat on a table reads `z` = `-1`.
     #[crosstive::event]
     fn acceleration_changed(&self) -> Reading;
+
+    /// Acceleration of the device without gravity, with the axes, signs, and
+    /// units of `acceleration_changed`. A device at rest reads about `0`.
+    #[crosstive::event]
+    fn linear_acceleration_changed(&self) -> Reading;
 
     /// Speed of rotation around each axis, in radians per second.
     #[crosstive::event]
@@ -67,6 +78,8 @@ pub trait Sensors {
 pub enum Sensor {
     /// Behind `acceleration_changed`.
     Accelerometer,
+    /// Behind `linear_acceleration_changed`.
+    LinearAcceleration,
     /// Behind `rotation_changed`.
     Gyroscope,
     /// Behind `magnetic_field_changed`. No browser has it.
@@ -77,6 +90,17 @@ pub enum Sensor {
     Barometer,
     /// Behind `stepped`. No browser has it.
     StepCounter,
+}
+
+/// Whether the app may read a sensor.
+#[crosstive::enumeration]
+pub enum SensorAccess {
+    /// It may.
+    Granted,
+    /// The user said no.
+    Denied,
+    /// The app has not asked.
+    NotAsked,
 }
 
 /// A value for each axis.
@@ -122,7 +146,8 @@ pub struct Pressure {
 /// Steps the user took.
 #[crosstive::record]
 pub struct Steps {
-    /// How many, since the event got its first listener.
+    /// How many, since the event got its first listener, or since the user
+    /// allowed counting if that was later.
     pub count: u32,
 }
 
@@ -133,7 +158,7 @@ pub enum SensorsError {
     Unavailable,
     /// The app may not read motion data. Allow it in the settings.
     PermissionDenied,
-    /// Answer the open question, or return to the app, and try again.
+    /// The app is not on screen. Return to it, and try again.
     Busy,
     /// Use an interval of 10 milliseconds or more, and a start before the end.
     InvalidInput,

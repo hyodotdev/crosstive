@@ -22,6 +22,13 @@ pub trait ImagePicker {
     #[crosstive::requires(ios = "NSCameraUsageDescription", ios = "NSMicrophoneUsageDescription")]
     #[crosstive::platforms(android, ios)]
     async fn capture(&self, options: CaptureOptions) -> Result<Option<Asset>, ImagePickerError>;
+
+    /// Returns what the user chose or took when Android ended the app while a
+    /// picker or the camera was open, so the call that opened it never
+    /// answered. Returns it once, and an empty list when nothing is waiting.
+    /// Call it when the app starts.
+    #[crosstive::platforms(android)]
+    async fn pending_result_android(&self) -> Result<Vec<Asset>, ImagePickerError>;
 }
 
 /// What the camera takes.
@@ -89,7 +96,7 @@ pub enum ImagePickerError {
     PermissionDenied,
     /// The device has no camera or no app for it.
     Unavailable,
-    /// The chosen file could not be read.
+    /// The chosen file could not be read, or Android lost it on the way.
     Failed {
         /// What the operating system or the browser reported.
         message: String,

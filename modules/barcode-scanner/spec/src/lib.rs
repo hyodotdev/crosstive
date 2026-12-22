@@ -13,13 +13,17 @@ pub trait BarcodeScanner {
     /// barcodes.
     async fn available(&self) -> bool;
 
-    /// Asks for the camera the first time, and returns whether the app may
-    /// use it. Later calls return the answer without asking.
+    /// Asks the user for the camera, and returns whether the app may use it.
+    /// Once the answer is final it returns without asking. Android asks a
+    /// second time after a refusal.
     #[crosstive::requires(
         ios = "NSCameraUsageDescription",
         android = "android.permission.CAMERA"
     )]
     async fn request_permission(&self) -> Result<bool, BarcodeScannerError>;
+
+    /// Whether the app may use the camera, without asking.
+    async fn permission(&self) -> CameraAccess;
 
     /// The codes in a picture: a `file://` or `content://` URI, or on the
     /// web a `blob:` or `https://` URL. The list is empty when it has none.
@@ -29,6 +33,17 @@ pub trait BarcodeScanner {
         uri: String,
         formats: Option<Vec<BarcodeFormat>>,
     ) -> Result<Vec<Barcode>, BarcodeScannerError>;
+}
+
+/// Whether the app may use the camera.
+#[crosstive::enumeration]
+pub enum CameraAccess {
+    /// It may.
+    Granted,
+    /// The user said no.
+    Denied,
+    /// The app has not asked, or the browser does not tell.
+    NotAsked,
 }
 
 /// The picture of the camera, which reads the codes in it. It runs while it
@@ -167,7 +182,7 @@ pub enum BarcodeScannerError {
     ImageUnreadable,
     /// This device or browser cannot read these codes. Use another one.
     Unavailable,
-    /// Answer the open question, or return to the app, and try again.
+    /// The app is not on screen. Return to it, and try again.
     Busy,
     /// Scanning failed. Try again.
     Failed {

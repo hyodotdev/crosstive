@@ -4,9 +4,9 @@ use std::collections::HashMap;
 
 /// Downloads to a file and uploads a file, without loading it into
 /// JavaScript, with progress and cancel. The app names each transfer with
-/// an ID of its own. A transfer ends with the app, and iOS may pause one
-/// while the app is in the background. Implemented in Swift and Kotlin, and
-/// in TypeScript on the web.
+/// an ID of its own. A transfer ends with the app, and the system may pause
+/// one while the app is in the background. Implemented in Swift and Kotlin,
+/// and in TypeScript on the web.
 #[crosstive::module(
     name = "Transfer",
     kind = "platform",
@@ -56,6 +56,11 @@ pub struct DownloadOptions {
     /// Milliseconds without any data after which it fails. `60000` unless
     /// set; `0` turns it off.
     pub timeout_ms: Option<u32>,
+    /// Whether to keep what arrived when the download fails, is cancelled,
+    /// or ends with the app. The next download of this URL to this file
+    /// that sets it goes on from there, if the server allows it. In a
+    /// browser it starts again.
+    pub resume: Option<bool>,
 }
 
 /// How to upload.
@@ -96,7 +101,7 @@ pub struct Downloaded {
     pub uri: String,
     /// Size in bytes.
     pub size: f64,
-    /// Status of the answer.
+    /// Status of the answer: `206` when the server sent only the rest.
     pub status: u32,
     /// Headers of the answer, with names in lowercase. A browser shows only
     /// those the server exposes.
@@ -120,7 +125,7 @@ pub struct UploadAnswer {
 pub struct TransferProgress {
     /// The transfer.
     pub id: String,
-    /// Bytes that are done.
+    /// Bytes that are done, with those an earlier download kept.
     pub bytes: f64,
     /// Bytes in total, or nothing when the server did not tell.
     pub total: Option<f64>,
@@ -131,10 +136,11 @@ pub struct TransferProgress {
 pub enum TransferError {
     /// The transfer was cancelled.
     Cancelled,
-    /// A transfer with this ID is running.
+    /// A transfer with this ID is running, or one with `resume` that
+    /// downloads the same URL to the same file.
     Busy,
-    /// A URL is not `http://` or `https://`, a header is malformed, or
-    /// `fields` is set without `field`.
+    /// A URL is not `http://` or `https://`, a header is malformed,
+    /// `fields` is set without `field`, or `resume` with a `Range` header.
     InvalidInput {
         /// Which value, and why.
         message: String,
