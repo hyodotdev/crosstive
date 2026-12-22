@@ -80,6 +80,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-age-range-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-app-integrity-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-apple-authentication-spec"
 version = "0.0.0"
 dependencies = [
