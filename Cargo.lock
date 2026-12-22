@@ -214,6 +214,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-controls-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-crypto"
 version = "0.0.0"
 dependencies = [
@@ -464,6 +471,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-on-device-ai-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-passkeys-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
