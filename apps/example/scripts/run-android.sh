@@ -12,7 +12,9 @@ adb() { "$ADB" -s "$SERIAL" "$@"; }
 PACKAGE="$(node -p "require('./crosstive.json').android.package")"
 # The app builds for every ABI by default; one device needs only its own.
 ABI="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
-(cd android && ./gradlew :app:assembleRelease --console=plain -q "-PreactNativeArchitectures=$ABI")
+# Gradle does not see that a suite or a module outside this app changed, so it always bundles.
+(cd android && ./gradlew :app:createBundleReleaseJsAndAssets --rerun :app:assembleRelease \
+  --console=plain -q "-PreactNativeArchitectures=$ABI")
 adb install -r android/app/build/outputs/apk/release/app-release.apk >/dev/null
 
 # What this script arranges for the conformance cases that need it.

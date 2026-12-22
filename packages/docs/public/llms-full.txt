@@ -21506,7 +21506,7 @@ if (token) await signInOnServer(token.idToken);
 - A module member can take or return any JSON value with the `Json` type, exported from `crosstive`.
 - `android.values` in `crosstive.json` accepts an empty value, so an app builds before it has a key and the module reports that the key is not set.
 - An iOS app with two modules on one Swift package, such as two Firebase modules, links the package once.
-- A change to `crosstive.json` now rebuilds the JavaScript bundle of an Android release build.
+- A change to `crosstive.json` or to the lockfile now rebuilds the JavaScript bundle of an Android release build.
 - An Android app whose modules are links, as pnpm installs them, builds after a module's code changed; Kotlin failed with `Cannot access` errors until a clean build.
 - The router opens a link that arrives before the first screen, such as one your app opens for the notification that started it; it was dropped.
 - `@crosstive/router` exports `DarkTheme` and `DefaultTheme`, so an app needs no import from React Navigation for its `theme`.

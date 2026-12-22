@@ -113,10 +113,11 @@ def checkNativeProject = tasks.register("checkNativeProject", Exec) {
 }
 preBuild.dependsOn(checkNativeProject)
 
-// React Native bundles again only when JavaScript changes; the app also imports JSON.
+// React Native bundles again only when JavaScript outside node_modules changes. The app also
+// imports JSON, and a lockfile changes with the packages.
 tasks.matching { it.name.startsWith("createBundle") && it.name.endsWith("JsAndAssets") }.configureEach {
     inputs.files(fileTree(rootProject.projectDir.parentFile) {
-        include "**/*.json"
+        include "**/*.json", "*.lock", "*.lockb", "pnpm-lock.yaml"
         exclude "android/**", "ios/**", "tvos/**", "web/**", "**/build/**", "**/node_modules/**"
     })
 }
