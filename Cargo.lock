@@ -129,6 +129,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-camera-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-cli"
 version = "0.0.3"
 dependencies = [
