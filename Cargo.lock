@@ -504,6 +504,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-maps-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-media-library-spec"
 version = "0.0.0"
 dependencies = [
