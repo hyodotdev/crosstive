@@ -1,4 +1,5 @@
 import { BackgroundTasks } from "@crosstive/background-tasks";
+import { Camera } from "@crosstive/camera";
 import { type Result, runSuite, suites } from "@crosstive/conformance";
 import { AppleAuthentication } from "@crosstive/apple-authentication";
 import { Application } from "@crosstive/application";
@@ -244,6 +245,7 @@ export async function runConformance(
     ...(await runSuite(suites.OnDeviceAi, OnDeviceAi, host)),
     ...(await runSuite(suites.VisualEffects, VisualEffects, host)),
     ...(await runSuite(suites.BackgroundTasks, BackgroundTasks, host)),
+    ...(await runSuite(suites.Camera, Camera, host)),
   ];
 }
 

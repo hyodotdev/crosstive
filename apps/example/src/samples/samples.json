@@ -88,6 +88,17 @@
     "platforms": ["android", "ios"]
   },
   {
+    "id": "viewfinder",
+    "screen": "Viewfinder",
+    "title": "Viewfinder",
+    "summary": "Look through a camera of the app's own, with zoom, flash, and focus.",
+    "group": "Media",
+    "modules": ["camera", "video"],
+    "icon": "expand",
+    "tint": "teal",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
     "id": "frosted",
     "screen": "Frosted",
     "title": "Blur and glass",

@@ -105,6 +105,7 @@ framework and when Expo fits better.
 | [`@crosstive/location`](https://crosstive.hyo.dev/modules/location)                   | The device's position and its address                             |
 | [`@crosstive/haptics`](https://crosstive.hyo.dev/modules/haptics)                     | Short taps and vibration patterns                                 |
 | [`@crosstive/speech`](https://crosstive.hyo.dev/modules/speech)                       | Reading text aloud with the system's voices                       |
+| [`@crosstive/camera`](https://crosstive.hyo.dev/modules/camera)                       | Shows the camera inside the app, takes photos, and records videos |
 
 | Device and app                                                                                |                                                                       |
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |

@@ -39,6 +39,7 @@ import { SmallerVideo } from "./SmallerVideo";
 import { Ticket } from "./Ticket";
 import { Touch } from "./Touch";
 import { Vault } from "./Vault";
+import { Viewfinder } from "./Viewfinder";
 import { VoiceMemos } from "./VoiceMemos";
 import { WebPage } from "./WebPage";
 import { Writer } from "./Writer";
@@ -97,6 +98,7 @@ const screens: Record<string, ComponentType> = {
   Ticket,
   Touch,
   Vault,
+  Viewfinder,
   VoiceMemos,
   WebPage,
   Writer,

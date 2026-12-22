@@ -2287,6 +2287,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [OnDeviceAi](/modules/on-device-ai)                    | `@crosstive/on-device-ai`          | Swift, Kotlin, and TypeScript | Text from the language model built into the device                    |
 | [VisualEffects](/modules/visual-effects)               | `@crosstive/visual-effects`        | Swift, Kotlin, and TypeScript | Blur and Liquid Glass behind a part of the screen                     |
 | [BackgroundTasks](/modules/background-tasks)           | `@crosstive/background-tasks`      | Swift and Kotlin              | JavaScript that runs while the app is closed                          |
+| [Camera](/modules/camera)                              | `@crosstive/camera`                | Swift, Kotlin, TypeScript     | Shows the camera inside the app, takes photos, and records videos     |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2373,6 +2374,7 @@ has the reasons.
 | [VideoThumbnails](/modules/video-thumbnails#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [VideoCompressor](/modules/video-compressor#platforms) | ✓ | ✓ | – | – |
 | [Speech](/modules/speech#platforms) | ✓ | ✓ | ✓ | ✓ |
+| [Camera](/modules/camera#platforms) | ✓ | ✓ | – | ✓ |
 | [Location](/modules/location#platforms) | ✓ | ✓ | ✓ | In part |
 | [AppleAuthentication](/modules/apple-authentication#platforms) | ✓ | – | ✓ | – |
 | [GoogleSignIn](/modules/google-sign-in#platforms) | ✓ | ✓ | – | – |
@@ -10766,6 +10768,670 @@ Why a Speech operation failed.
 | `unavailable` |  | The device has no speech engine, or the browser none. |
 | `invalid-input` | `message: string` | The text is empty or too long for the engine, or an option is out of range. |
 | `voice-not-found` |  | The voice or the language is not on the device. |
+
+---
+
+# Camera
+
+Page: https://crosstive.hyo.dev/modules/camera
+
+Shows the camera inside the app, takes photos, and records videos, with zoom, flash, and focus. Implemented in Swift and Kotlin, and in TypeScript on the web.
+
+```bash
+npx crosstive add camera
+```
+
+```tsx
+import { Camera, CameraView } from "@crosstive/camera";
+import { useEffect } from "react";
+import { Button, View } from "react-native";
+
+export function Snapshot() {
+  // The view shows the camera once the user allows it.
+  useEffect(() => {
+    Camera.requestPermission().catch(console.warn);
+  }, []);
+
+  const take = async () => {
+    const photo = await Camera.takePhoto();
+    console.log(photo.uri, photo.width, photo.height);
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      <CameraView style={{ flex: 1 }} />
+      <Button title="Take a photo" onPress={take} />
+    </View>
+  );
+}
+```
+
+`CameraView` shows the picture, and the members of `Camera` act on it.
+
+**Which module to use.** For one photo or video without a screen of your own,
+the system's camera is less work: `capture` of
+[ImagePicker](/modules/image-picker). To read codes, use
+[BarcodeScanner](/modules/barcode-scanner).
+
+## Setup
+
+- **iOS** requires the texts it shows with its two questions. Add them in
+  `crosstive.json` and build the app again:
+
+  ```json
+  {
+    "ios": {
+      "infoPlist": {
+        "NSCameraUsageDescription": "Take photos for your notes.",
+        "NSMicrophoneUsageDescription": "Record the sound of your videos."
+      }
+    }
+  }
+  ```
+
+- **Android** needs nothing from you: the build adds the `CAMERA` and
+  `android.permission.RECORD_AUDIO` permissions. In an app you maintain by hand,
+  `npx crosstive doctor` names them.
+- **The web** needs an `https://` page or `localhost`.
+
+## A camera screen
+
+Photos and videos, both cameras, and focus at a tap:
+
+```tsx
+import {
+  Camera,
+  CameraError,
+  CameraView,
+  type CameraFailure,
+  type CameraSide,
+} from "@crosstive/camera";
+import { useEffect, useState } from "react";
+import {
+  Button,
+  Linking,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+export function CameraScreen({ onTaken }: { onTaken: (uri: string) => void }) {
+  const [asked, setAsked] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [side, setSide] = useState<CameraSide>("back");
+  const [recording, setRecording] = useState(false);
+  const [failure, setFailure] = useState<CameraFailure | null>(null);
+
+  useEffect(() => {
+    Camera.requestPermission()
+      .catch(console.warn) // the view says what is wrong
+      .finally(() => setAsked(true));
+  }, []);
+
+  const report = (error: unknown) => {
+    if (!(error instanceof CameraError)) throw error;
+    console.warn(error.code, error.message);
+  };
+
+  const takePhoto = () =>
+    Camera.takePhoto()
+      .then(({ uri }) => onTaken(uri))
+      .catch(report);
+
+  const record = async () => {
+    const sound = await Camera.requestMicrophonePermission();
+    setRecording(true);
+    await Camera.record({ muted: sound !== "granted", maxSeconds: 60 })
+      .then(({ uri }) => onTaken(uri))
+      .catch(report);
+    setRecording(false);
+  };
+
+  if (!asked) return null;
+  return (
+    <View style={styles.screen}>
+      <Pressable
+        style={styles.screen}
+        onPress={({ nativeEvent }) =>
+          Camera.focus(nativeEvent.locationX, nativeEvent.locationY)
+        }
+      >
+        <CameraView
+          pointerEvents="none"
+          style={styles.screen}
+          mode="video"
+          side={side}
+          onStarted={() => {
+            setReady(true);
+            setFailure(null);
+          }}
+          onFailed={setFailure}
+        />
+      </Pressable>
+      {failure !== null && <Text>{failure.message}</Text>}
+      {failure?.reason === "permission-denied" && Platform.OS !== "web" && (
+        <Button title="Settings" onPress={() => Linking.openSettings()} />
+      )}
+      <Button title="Photo" disabled={!ready} onPress={takePhoto} />
+      <Button
+        title={recording ? "Stop" : "Record"}
+        disabled={!ready}
+        onPress={recording ? Camera.stopRecording : record}
+      />
+      <Button
+        title="Flip"
+        onPress={() => setSide(side === "back" ? "front" : "back")}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({ screen: { flex: 1 } });
+```
+
+Keep the view on the screen after a refusal: it starts by itself when the user
+allows the camera in the settings and comes back.
+
+## The permissions
+
+`requestPermission()` asks for the camera, and `requestMicrophonePermission()`
+for the microphone, which only a video with sound needs. Ask for the microphone
+when the user first records. Each returns the answer, and asks when the user can
+still give one. The answer is a text, so compare it: `if ("denied")` is true
+too. `permission()` and `microphonePermission()` never ask.
+
+| Access      | Meaning                                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `granted`   | The app may use it                                                                                                                    |
+| `denied`    | The user refused. Android asks once more when you request it again; after that only the settings (`Linking.openSettings()`) change it |
+| `not-asked` | The app has not asked, the user closed Android's question without an answer, or the browser does not tell                             |
+
+## The view
+
+| Prop           | Does                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `side`         | `"back"` unless set, `"front"`, or `"external"`, such as a camera on an iPad's cable                                      |
+| `cameraId`     | One camera of `Camera.cameras()`, in place of `side`                                                                      |
+| `mode`         | `"photo"` unless set, for the best photos, or `"video"`, which `record` needs                                             |
+| `flash`        | For photos: `"off"` unless set, `"on"`, or `"auto"`                                                                       |
+| `torch`        | Keeps the light on, where the camera has one                                                                              |
+| `zoom`         | `1` is the normal lens. From `minZoom`, under `1` with an ultra wide lens, to `maxZoom` of `onStarted`                    |
+| `exposure`     | Brighter or darker than measured, in steps of exposure: `1` lets in twice the light                                       |
+| `fit`          | `"cover"` unless set, which fills the view and cuts off the edges, or `"contain"`, which shows all that a photo will have |
+| `mirrored`     | Mirrors the photos and videos of the front camera, as the view shows them                                                 |
+| `photoQuality` | JPEG quality from `0` to `1`; `0.9` unless set                                                                            |
+| `videoQuality` | `"sd"`, `"hd"`, `"fhd"` unless set, or `"uhd"`. A camera without that size uses the next smaller one                      |
+| `paused`       | Turns the camera off and keeps the view                                                                                   |
+
+The view has no button or frame of its own: lay your own views over it. It takes
+its size from `style`.
+
+The camera runs only while the view is on screen, the app is in front, and
+`paused` is not set. Show one `CameraView` at a time: most devices run one
+camera only.
+
+`side`, `cameraId`, `mode`, `photoQuality`, and `videoQuality` start the camera
+anew, so the picture stops for a moment, and `onStarted` comes again. During a
+recording that waits until it ends. The other props change at once.
+
+### Events
+
+- **`onStarted`** reports that the picture shows, and what the camera can do:
+  `hasTorch`, `minZoom`, and `maxZoom`. Photos can be taken from here on.
+- **`onFailed`** reports why there is no picture:
+
+| `reason`            | When                                                     | Then                                                                               |
+| ------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `permission-denied` | The user refused the camera, or the app has not asked    | The view starts by itself when the app comes to the front with the permission      |
+| `unavailable`       | The device has no such camera                            | Offer another way, such as choosing a picture                                      |
+| `in-use`            | Another app has the camera, or shares the screen on iPad | iOS and Android start again when it is free; on the web, pause and resume the view |
+| `other`             | Another failure; `message` says which                    | Pause and resume the view to try again                                             |
+
+## Photos
+
+```ts
+import { Camera } from "@crosstive/camera";
+
+const { uri, width, height } = await Camera.takePhoto({ sound: false });
+```
+
+A photo is a JPEG file in the app's cache, upright however the device is held.
+`width` and `height` are the size as it is seen. Move a file you keep out of the
+cache with [FileSystem](/modules/file-system), or into the user's photos with
+[MediaLibrary](/modules/media-library).
+
+`sound: false` leaves out the shutter sound, except before iOS 18 and in
+countries that require it.
+
+## Videos
+
+```ts
+import { Camera } from "@crosstive/camera";
+
+const { uri, seconds } = await Camera.record({
+  maxSeconds: 30,
+  maxBytes: 50_000_000,
+});
+```
+
+`record` returns when the recording ends: after `Camera.stopRecording()`, at a
+limit, or when the view or the app leaves the screen, with what was recorded so
+far. `muted: true` records no sound and needs no microphone.
+
+`pauseRecording()` and `resumeRecording()` leave a gap out of the video. iOS has
+them from version 18; before it they do nothing.
+
+The file is an MP4 on Android and a QuickTime movie on iOS. Make it smaller with
+[VideoCompressor](/modules/video-compressor), and play it with
+[Video](/modules/video).
+
+## Choose a camera
+
+```ts
+import { Camera } from "@crosstive/camera";
+
+const cameras = await Camera.cameras();
+const front = cameras.filter(({ side }) => side === "front");
+console.log(front.map(({ id, name }) => `${id}: ${name}`));
+```
+
+The first camera of a side is the one the view uses for `side`. On an iPhone
+with several lenses that is the one that changes between them while the user
+zooms, so an app rarely needs `cameraId`.
+
+## Errors
+
+| Code                | When                                                                           |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `not-running`       | No `CameraView` shows its picture. Wait for `onStarted`                        |
+| `permission-denied` | `record` with sound, and the app may not use the microphone                    |
+| `busy`              | A photo or a recording is in progress, or a permission is asked for off screen |
+| `wrong-mode`        | `record` while the view's `mode` is not `"video"`                              |
+| `failed`            | The camera reported a failure; `message` holds it                              |
+
+## Platform notes
+
+- **Apple TV** has no camera for this: every call rejects with `unavailable`, and
+  the view draws nothing.
+- **The web** takes a photo from the picture, so it is as large as the picture.
+  A recording is an MP4 or a WebM file, whichever the browser writes, and `uri`
+  is a `blob:` URL. There is no flash and no `focus`; `torch`, `zoom`, and
+  `exposure` work where the browser offers them, mostly Chrome on Android.
+  `cameras()` is empty until the user allowed the camera.
+- **`focus`** holds until the picture changes on iOS, and for 5 seconds on
+  Android.
+- **When the screen turns**, the picture stays upright.
+- **The front camera** shows a mirrored picture. Its photos and videos are not
+  mirrored unless `mirrored` is set.
+- **Simulators** have no camera: the view reports `unavailable` on iOS. The
+  Android emulator shows a virtual room.
+
+## Coming from `expo-camera`
+
+- `requestPermission()` and `requestMicrophonePermission()` replace the
+  `useCameraPermissions` and `useMicrophonePermissions` hooks.
+- `takePhoto` and `record` are members of `Camera`, so you need no ref.
+- `side` replaces `facing`, and `mode` takes `"photo"` in place of `"picture"`.
+- `torch` replaces `enableTorch`, and `zoom` counts from `1`, the normal lens, in
+  place of `0` to `1`.
+- `photoQuality` is a prop, and `maxSeconds` and `maxBytes` replace
+  `maxDuration` and `maxFileSize`.
+- Barcodes are read by [BarcodeScanner](/modules/barcode-scanner).
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Camera` | ✓ | ✓ | – | ✓ |
+
+Importing `Camera` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Views
+
+#### `CameraView`
+
+The picture of the camera. It runs while it is in the screen, the app is
+in front, and `paused` is not set. The app asks for the camera first, with
+`request_permission`.
+
+Available on Android, iOS, and Web only. On other platforms it draws nothing.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `side?` | `CameraSide \| null` | The side to look at. `Back` unless set. |
+| `cameraId?` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
+| `mode?` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `Video` records. |
+| `flash?` | `FlashMode \| null` | The flash for photos. `Off` unless set. |
+| `torch?` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
+| `zoom?` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
+| `exposure?` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
+| `fit?` | `PreviewFit \| null` | How the picture fills the view. `Cover` unless set. |
+| `mirrored?` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. Off unless set. |
+| `photoQuality?` | `number \| null` | The JPEG quality of photos, from `0` to `1`. `0.9` unless set. |
+| `videoQuality?` | `VideoQuality \| null` | The most pixels of a video's height. `Fhd` unless set. |
+| `paused?` | `boolean \| null` | Whether the camera is off, for example while the app shows a photo. |
+| `onStarted?` | `(event: CameraInfo) => void` | The camera shows its picture, and photos can be taken. |
+| `onFailed?` | `(event: CameraFailure) => void` | The camera could not start or stopped. |
+
+### Methods
+
+#### `cameras`
+
+```ts
+Camera.cameras(): Promise<CameraDevice[]>
+```
+
+The cameras of this device, the one a `CameraView` uses first at the
+front of each side. The list is empty without a camera, and in a
+browser until the user allowed the camera.
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `requestPermission`
+
+```ts
+Camera.requestPermission(): Promise<CameraAccess>
+```
+
+Asks the user for the camera, and returns the answer. Once the answer
+is final it returns without asking. Android asks a second time after a
+refusal.
+
+Throws [`CameraError`](#cameraerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.CAMERA` on Android and `NSCameraUsageDescription` on iOS.
+
+#### `permission`
+
+```ts
+Camera.permission(): Promise<CameraAccess>
+```
+
+Whether the app may use the camera, without asking.
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `requestMicrophonePermission`
+
+```ts
+Camera.requestMicrophonePermission(): Promise<CameraAccess>
+```
+
+Asks the user for the microphone, which a video with sound needs, and
+returns the answer.
+
+Throws [`CameraError`](#cameraerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.RECORD_AUDIO` on Android and `NSMicrophoneUsageDescription` on iOS.
+
+#### `microphonePermission`
+
+```ts
+Camera.microphonePermission(): Promise<CameraAccess>
+```
+
+Whether the app may use the microphone, without asking.
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `takePhoto`
+
+```ts
+Camera.takePhoto(options?: PhotoOptions | null): Promise<Photo>
+```
+
+Takes a photo and returns the JPEG file, upright, in the app's cache.
+
+Throws [`CameraError`](#cameraerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `record`
+
+```ts
+Camera.record(options?: RecordOptions | null): Promise<Recording>
+```
+
+Records until `stop_recording`, or a limit of `options`, and returns
+the file. A recording that ends because the app or the view goes away
+returns what it has. The view needs the mode `Video`.
+
+Throws [`CameraError`](#cameraerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `stopRecording`
+
+```ts
+Camera.stopRecording(): void
+```
+
+Ends the recording, whose `record` then returns. Does nothing without
+one.
+
+Available on Android, iOS, and Web only. On other platforms it does nothing.
+
+#### `pauseRecording`
+
+```ts
+Camera.pauseRecording(): void
+```
+
+Holds the recording, which goes on with `resume_recording`. Does
+nothing without one, and before iOS 18.
+
+Available on Android, iOS, and Web only. On other platforms it does nothing.
+
+#### `resumeRecording`
+
+```ts
+Camera.resumeRecording(): void
+```
+
+Goes on with a recording that is held.
+
+Available on Android, iOS, and Web only. On other platforms it does nothing.
+
+#### `focus`
+
+```ts
+Camera.focus(x: number, y: number): void
+```
+
+Focuses and measures the light at a point of the view, in points from
+its top left corner, until the picture changes, or for 5 seconds on
+Android. Does nothing where the camera cannot.
+
+Available on Android, iOS, and Web only. On other platforms it does nothing.
+
+### Types
+
+#### `CameraViewProps`
+
+What a `CameraView` shows.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `side` | `CameraSide \| null` | The side to look at. `Back` unless set. |
+| `cameraId` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
+| `mode` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `Video` records. |
+| `flash` | `FlashMode \| null` | The flash for photos. `Off` unless set. |
+| `torch` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
+| `zoom` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
+| `exposure` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
+| `fit` | `PreviewFit \| null` | How the picture fills the view. `Cover` unless set. |
+| `mirrored` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. Off unless set. |
+| `photoQuality` | `number \| null` | The JPEG quality of photos, from `0` to `1`. `0.9` unless set. |
+| `videoQuality` | `VideoQuality \| null` | The most pixels of a video's height. `Fhd` unless set. |
+| `paused` | `boolean \| null` | Whether the camera is off, for example while the app shows a photo. |
+
+#### `CameraDevice`
+
+A camera of the device.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | What `cameraId` of a `CameraView` takes. |
+| `name` | `string` | Its name, for the user. Android has none, and tells its side. |
+| `side` | `CameraSide` | The side it looks at. |
+
+#### `CameraInfo`
+
+What the running camera can do.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `hasTorch` | `boolean` | Whether it has a light. |
+| `minZoom` | `number` | The least `zoom` can be. Under `1` with a wide lens. |
+| `maxZoom` | `number` | The most `zoom` can be. |
+
+#### `PhotoOptions`
+
+How to take a photo.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `sound` | `boolean \| null` | Whether the system plays its shutter sound. On unless set. It always does before iOS 18 and in some countries. |
+
+#### `Photo`
+
+A photo.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | The file. On the web a `blob:` URL. |
+| `width` | `number` | Width in pixels. |
+| `height` | `number` | Height in pixels. |
+
+#### `RecordOptions`
+
+How to record a video.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `muted` | `boolean \| null` | Whether to record no sound, which needs no microphone. Off unless set. |
+| `maxSeconds` | `number \| null` | The longest it may be, in seconds. No limit unless set. |
+| `maxBytes` | `number \| null` | The most bytes the file may have. No limit unless set. |
+
+#### `Recording`
+
+A recorded video.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | The file: an MP4 on Android, a QuickTime movie on iOS, and on the web a `blob:` URL in the browser's format. |
+| `seconds` | `number` | Its length in seconds. |
+
+#### `CameraFailure`
+
+Why the camera does not run.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `reason` | `CameraFailureReason` | What kind of failure it is. |
+| `message` | `string` | What the operating system or the browser reported. |
+
+#### `CameraAccess`
+
+Whether the app may use the camera or the microphone.
+
+| Value | Description |
+| --- | --- |
+| `granted` | It may. |
+| `denied` | The user said no. |
+| `not-asked` | The app has not asked, or the browser does not tell. |
+
+#### `CameraSide`
+
+A side of the device.
+
+| Value | Description |
+| --- | --- |
+| `back` | Away from the user. |
+| `front` | Toward the user. |
+| `external` | Connected by a cable, or continuing from an iPhone. |
+
+#### `CameraMode`
+
+What a `CameraView` is for.
+
+| Value | Description |
+| --- | --- |
+| `photo` | Photos, in the best quality of the camera. |
+| `video` | Videos, and photos in the size of the video on iOS. |
+
+#### `FlashMode`
+
+When the flash fires.
+
+| Value | Description |
+| --- | --- |
+| `off` | Never. |
+| `on` | For every photo. |
+| `auto` | In the dark. |
+
+#### `PreviewFit`
+
+How a picture fills the view.
+
+| Value | Description |
+| --- | --- |
+| `cover` | It fills the view, and its edges may be cut off. |
+| `contain` | All of it is seen, with bars beside it. |
+
+#### `VideoQuality`
+
+The size of a video.
+
+| Value | Description |
+| --- | --- |
+| `sd` | 480 lines. |
+| `hd` | 720 lines. |
+| `fhd` | 1080 lines. |
+| `uhd` | 2160 lines. A camera without it uses the next smaller one. |
+
+#### `CameraFailureReason`
+
+A kind of camera failure.
+
+| Value | Description |
+| --- | --- |
+| `permission-denied` | The user did not allow the camera, or the app did not ask. |
+| `unavailable` | The device has no such camera. |
+| `in-use` | Another app has the camera. It starts again by itself where the system tells when it is free. |
+| `other` | Another failure. |
+
+### Errors
+
+#### `CameraError`
+
+Why a Camera operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `not-running` |  | No `CameraView` runs. Wait for its `started`. |
+| `permission-denied` |  | The app may not use the microphone. Ask with `request_microphone_permission`, or record with `muted`. |
+| `busy` |  | A photo or a recording is in progress, or the app is not on screen. |
+| `wrong-mode` |  | `record` needs the mode `Video`. |
+| `failed` | `message: string` | The camera reported a failure. Try again. |
 
 ---
 
@@ -23379,6 +24045,7 @@ if (token) await signInOnServer(token.idToken);
 - [Sqlite](/modules/sqlite) keeps SQL databases with transactions and migrations, also in the browser, and copies a database from and to a file.
 - [BackgroundTasks](/modules/background-tasks) runs JavaScript from time to time while the app is closed, such as to sync.
 - [Transfer](/modules/transfer) downloads and uploads files with progress and cancel, without loading them into JavaScript, and goes on with a download that was interrupted.
+- [Camera](/modules/camera) shows the camera inside the app, takes photos, and records videos, with zoom, flash, exposure, and focus.
 - [BarcodeScanner](/modules/barcode-scanner) reads QR codes and barcodes from the camera, as a view, and from a picture.
 - [Sensors](/modules/sensors) reports motion, rotation, how the device is held, air pressure, steps, and the light on Android, with the same axes and units on every platform.
 - [Contacts](/modules/contacts) and [Calendar](/modules/calendar) read and change what is on the device, and open the system's own screens, which need no permission, except the calendar's on iOS 15 and 16.
@@ -23421,6 +24088,7 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/screen-capture`
 - `@crosstive/visual-effects`
 - `@crosstive/background-tasks`
+- `@crosstive/camera`
 - `@crosstive/image`
 - `@crosstive/video`
 - `@crosstive/date-picker`

@@ -1,0 +1,78 @@
+{
+  "module": "Camera",
+  "cases": [
+    {
+      "name": "permission and microphonePermission are one of the three answers",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "permission",
+          "returns": { "$oneOf": ["granted", "denied", "not-asked"] }
+        },
+        {
+          "call": "microphonePermission",
+          "returns": { "$oneOf": ["granted", "denied", "not-asked"] }
+        }
+      ]
+    },
+    {
+      "name": "cameras answers without a permission",
+      "platforms": ["ios", "android", "web"],
+      "steps": [{ "call": "cameras" }]
+    },
+    {
+      "name": "the user allows the camera, and is asked once",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["camera-allowed"],
+      "steps": [
+        { "call": "requestPermission", "returns": "granted" },
+        { "call": "requestPermission", "returns": "granted" },
+        { "call": "permission", "returns": "granted" }
+      ]
+    },
+    {
+      "name": "the user allows the microphone, and is asked once",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["microphone-allowed"],
+      "steps": [
+        { "call": "requestMicrophonePermission", "returns": "granted" },
+        { "call": "requestMicrophonePermission", "returns": "granted" },
+        { "call": "microphonePermission", "returns": "granted" }
+      ]
+    },
+    {
+      "name": "takePhoto and record need a running view",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        { "call": "takePhoto", "throws": { "code": "not-running" } },
+        { "call": "record", "throws": { "code": "not-running" } }
+      ]
+    },
+    {
+      "name": "the other members do nothing without a view",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        { "call": "stopRecording" },
+        { "call": "pauseRecording" },
+        { "call": "resumeRecording" },
+        { "call": "focus", "args": [10, 10] }
+      ]
+    },
+    {
+      "name": "every call is unavailable elsewhere",
+      "platforms": ["tvos"],
+      "steps": [
+        { "call": "cameras", "throws": { "code": "unavailable" } },
+        { "call": "requestPermission", "throws": { "code": "unavailable" } },
+        { "call": "permission", "throws": { "code": "unavailable" } },
+        {
+          "call": "requestMicrophonePermission",
+          "throws": { "code": "unavailable" }
+        },
+        { "call": "microphonePermission", "throws": { "code": "unavailable" } },
+        { "call": "takePhoto", "throws": { "code": "unavailable" } },
+        { "call": "record", "throws": { "code": "unavailable" } }
+      ]
+    }
+  ]
+}

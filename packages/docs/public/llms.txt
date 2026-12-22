@@ -76,6 +76,7 @@ Versions: crosstive 0.0.3.
 - [VideoThumbnails](https://crosstive.hyo.dev/modules/video-thumbnails): A JPEG of one frame of a video, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [VideoCompressor](https://crosstive.hyo.dev/modules/video-compressor): Smaller H.264 copies of videos for upload, implemented in Swift and Kotlin with the encoders of the device.
 - [Speech](https://crosstive.hyo.dev/modules/speech): Text read aloud with the device's voices, implemented in Swift and Kotlin, and in TypeScript on the web with the Web Speech API.
+- [Camera](https://crosstive.hyo.dev/modules/camera): Shows the camera inside the app, takes photos, and records videos, with zoom, flash, and focus. Implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ## Location
 

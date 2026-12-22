@@ -52,6 +52,7 @@ import transfer from "../suites/transfer.json";
 import onDeviceAi from "../suites/on-device-ai.json";
 import visualEffects from "../suites/visual-effects.json";
 import backgroundTasks from "../suites/background-tasks.json";
+import camera from "../suites/camera.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -107,4 +108,5 @@ export const suites = {
   OnDeviceAi: onDeviceAi as Suite,
   VisualEffects: visualEffects as Suite,
   BackgroundTasks: backgroundTasks as Suite,
+  Camera: camera as Suite,
 };

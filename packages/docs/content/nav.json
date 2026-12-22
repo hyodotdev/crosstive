@@ -89,7 +89,8 @@
       "modules/media-library",
       "modules/video-thumbnails",
       "modules/video-compressor",
-      "modules/speech"
+      "modules/speech",
+      "modules/camera"
     ]
   },
   {

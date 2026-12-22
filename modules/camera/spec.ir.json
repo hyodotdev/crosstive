@@ -1,0 +1,683 @@
+{
+  "irVersion": 1,
+  "name": "Camera",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Shows the camera inside the app, takes photos, and records videos.\nImplemented in Swift with AVFoundation, in Kotlin with CameraX, and in\nTypeScript on the web. One camera runs at a time, so the members act on\nthe `CameraView` in the screen.",
+  "members": [
+    {
+      "name": "cameras",
+      "kind": "async",
+      "docs": "The cameras of this device, the one a `CameraView` uses first at the\nfront of each side. The list is empty without a camera, and in a\nbrowser until the user allowed the camera.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "CameraDevice"
+        }
+      }
+    },
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks the user for the camera, and returns the answer. Once the answer\nis final it returns without asking. Android asks a second time after a\nrefusal.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "CameraAccess"
+      },
+      "error": "CameraError",
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.CAMERA"
+        },
+        {
+          "platform": "ios",
+          "value": "NSCameraUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "Whether the app may use the camera, without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "CameraAccess"
+      }
+    },
+    {
+      "name": "request_microphone_permission",
+      "kind": "async",
+      "docs": "Asks the user for the microphone, which a video with sound needs, and\nreturns the answer.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "CameraAccess"
+      },
+      "error": "CameraError",
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.RECORD_AUDIO"
+        },
+        {
+          "platform": "ios",
+          "value": "NSMicrophoneUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "microphone_permission",
+      "kind": "async",
+      "docs": "Whether the app may use the microphone, without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "CameraAccess"
+      }
+    },
+    {
+      "name": "take_photo",
+      "kind": "async",
+      "docs": "Takes a photo and returns the JPEG file, upright, in the app's cache.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "PhotoOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Photo"
+      },
+      "error": "CameraError"
+    },
+    {
+      "name": "record",
+      "kind": "async",
+      "docs": "Records until `stop_recording`, or a limit of `options`, and returns\nthe file. A recording that ends because the app or the view goes away\nreturns what it has. The view needs the mode `Video`.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "RecordOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Recording"
+      },
+      "error": "CameraError"
+    },
+    {
+      "name": "stop_recording",
+      "kind": "sync",
+      "docs": "Ends the recording, whose `record` then returns. Does nothing without\none.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "pause_recording",
+      "kind": "sync",
+      "docs": "Holds the recording, which goes on with `resume_recording`. Does\nnothing without one, and before iOS 18.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "resume_recording",
+      "kind": "sync",
+      "docs": "Goes on with a recording that is held.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "focus",
+      "kind": "sync",
+      "docs": "Focuses and measures the light at a point of the view, in points from\nits top left corner, until the picture changes, or for 5 seconds on\nAndroid. Does nothing where the camera cannot.",
+      "params": [
+        {
+          "name": "x",
+          "type": {
+            "kind": "f64"
+          }
+        },
+        {
+          "name": "y",
+          "type": {
+            "kind": "f64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "CameraView",
+      "docs": "The picture of the camera. It runs while it is in the screen, the app is\nin front, and `paused` is not set. The app asks for the camera first, with\n`request_permission`.",
+      "props": "CameraViewProps",
+      "members": [
+        {
+          "name": "started",
+          "kind": "event",
+          "docs": "The camera shows its picture, and photos can be taken.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "CameraInfo"
+          }
+        },
+        {
+          "name": "failed",
+          "kind": "event",
+          "docs": "The camera could not start or stopped.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "CameraFailure"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "CameraViewProps",
+      "docs": "What a `CameraView` shows.",
+      "fields": [
+        {
+          "name": "side",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "CameraSide"
+            }
+          },
+          "docs": "The side to look at. `Back` unless set."
+        },
+        {
+          "name": "camera_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The `id` of one camera of `cameras`, in place of `side`."
+        },
+        {
+          "name": "mode",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "CameraMode"
+            }
+          },
+          "docs": "Whether the app takes photos or videos. `Photo` unless set. Both have\nphotos; only `Video` records."
+        },
+        {
+          "name": "flash",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "FlashMode"
+            }
+          },
+          "docs": "The flash for photos. `Off` unless set."
+        },
+        {
+          "name": "torch",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the light stays on. Off unless set. Ignored without one."
+        },
+        {
+          "name": "zoom",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How far the camera zooms in, within what its `CameraInfo` tells. `1`\nunless set."
+        },
+        {
+          "name": "exposure",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How much brighter or darker than measured, in steps of exposure, such\nas `-1`. Limited to what the camera can."
+        },
+        {
+          "name": "fit",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "PreviewFit"
+            }
+          },
+          "docs": "How the picture fills the view. `Cover` unless set."
+        },
+        {
+          "name": "mirrored",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether photos and videos of the front camera are mirrored, as the\nview shows them. Off unless set."
+        },
+        {
+          "name": "photo_quality",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The JPEG quality of photos, from `0` to `1`. `0.9` unless set."
+        },
+        {
+          "name": "video_quality",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "VideoQuality"
+            }
+          },
+          "docs": "The most pixels of a video's height. `Fhd` unless set."
+        },
+        {
+          "name": "paused",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the camera is off, for example while the app shows a photo."
+        }
+      ]
+    },
+    {
+      "name": "CameraDevice",
+      "docs": "A camera of the device.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What `cameraId` of a `CameraView` takes."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its name, for the user. Android has none, and tells its side."
+        },
+        {
+          "name": "side",
+          "type": {
+            "kind": "enum",
+            "name": "CameraSide"
+          },
+          "docs": "The side it looks at."
+        }
+      ]
+    },
+    {
+      "name": "CameraInfo",
+      "docs": "What the running camera can do.",
+      "fields": [
+        {
+          "name": "has_torch",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it has a light."
+        },
+        {
+          "name": "min_zoom",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The least `zoom` can be. Under `1` with a wide lens."
+        },
+        {
+          "name": "max_zoom",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The most `zoom` can be."
+        }
+      ]
+    },
+    {
+      "name": "PhotoOptions",
+      "docs": "How to take a photo.",
+      "fields": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the system plays its shutter sound. On unless set. It always\ndoes before iOS 18 and in some countries."
+        }
+      ]
+    },
+    {
+      "name": "Photo",
+      "docs": "A photo.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The file. On the web a `blob:` URL."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width in pixels."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height in pixels."
+        }
+      ]
+    },
+    {
+      "name": "RecordOptions",
+      "docs": "How to record a video.",
+      "fields": [
+        {
+          "name": "muted",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether to record no sound, which needs no microphone. Off unless set."
+        },
+        {
+          "name": "max_seconds",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The longest it may be, in seconds. No limit unless set."
+        },
+        {
+          "name": "max_bytes",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The most bytes the file may have. No limit unless set."
+        }
+      ]
+    },
+    {
+      "name": "Recording",
+      "docs": "A recorded video.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The file: an MP4 on Android, a QuickTime movie on iOS, and on the web a\n`blob:` URL in the browser's format."
+        },
+        {
+          "name": "seconds",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Its length in seconds."
+        }
+      ]
+    },
+    {
+      "name": "CameraFailure",
+      "docs": "Why the camera does not run.",
+      "fields": [
+        {
+          "name": "reason",
+          "type": {
+            "kind": "enum",
+            "name": "CameraFailureReason"
+          },
+          "docs": "What kind of failure it is."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the operating system or the browser reported."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "CameraAccess",
+      "docs": "Whether the app may use the camera or the microphone.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "It may."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user said no."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The app has not asked, or the browser does not tell."
+        }
+      ]
+    },
+    {
+      "name": "CameraSide",
+      "docs": "A side of the device.",
+      "variants": [
+        {
+          "name": "Back",
+          "docs": "Away from the user."
+        },
+        {
+          "name": "Front",
+          "docs": "Toward the user."
+        },
+        {
+          "name": "External",
+          "docs": "Connected by a cable, or continuing from an iPhone."
+        }
+      ]
+    },
+    {
+      "name": "CameraMode",
+      "docs": "What a `CameraView` is for.",
+      "variants": [
+        {
+          "name": "Photo",
+          "docs": "Photos, in the best quality of the camera."
+        },
+        {
+          "name": "Video",
+          "docs": "Videos, and photos in the size of the video on iOS."
+        }
+      ]
+    },
+    {
+      "name": "FlashMode",
+      "docs": "When the flash fires.",
+      "variants": [
+        {
+          "name": "Off",
+          "docs": "Never."
+        },
+        {
+          "name": "On",
+          "docs": "For every photo."
+        },
+        {
+          "name": "Auto",
+          "docs": "In the dark."
+        }
+      ]
+    },
+    {
+      "name": "PreviewFit",
+      "docs": "How a picture fills the view.",
+      "variants": [
+        {
+          "name": "Cover",
+          "docs": "It fills the view, and its edges may be cut off."
+        },
+        {
+          "name": "Contain",
+          "docs": "All of it is seen, with bars beside it."
+        }
+      ]
+    },
+    {
+      "name": "VideoQuality",
+      "docs": "The size of a video.",
+      "variants": [
+        {
+          "name": "Sd",
+          "docs": "480 lines."
+        },
+        {
+          "name": "Hd",
+          "docs": "720 lines."
+        },
+        {
+          "name": "Fhd",
+          "docs": "1080 lines."
+        },
+        {
+          "name": "Uhd",
+          "docs": "2160 lines. A camera without it uses the next smaller one."
+        }
+      ]
+    },
+    {
+      "name": "CameraFailureReason",
+      "docs": "A kind of camera failure.",
+      "variants": [
+        {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow the camera, or the app did not ask."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device has no such camera."
+        },
+        {
+          "name": "InUse",
+          "docs": "Another app has the camera. It starts again by itself where the\nsystem tells when it is free."
+        },
+        {
+          "name": "Other",
+          "docs": "Another failure."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "CameraError",
+      "docs": "Why a Camera operation failed.",
+      "variants": [
+        {
+          "name": "NotRunning",
+          "docs": "No `CameraView` runs. Wait for its `started`."
+        },
+        {
+          "name": "PermissionDenied",
+          "docs": "The app may not use the microphone. Ask with\n`request_microphone_permission`, or record with `muted`."
+        },
+        {
+          "name": "Busy",
+          "docs": "A photo or a recording is in progress, or the app is not on screen."
+        },
+        {
+          "name": "WrongMode",
+          "docs": "`record` needs the mode `Video`."
+        },
+        {
+          "name": "Failed",
+          "docs": "The camera reported a failure. Try again.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

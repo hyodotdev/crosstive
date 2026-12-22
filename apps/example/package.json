@@ -19,6 +19,7 @@
     "@crosstive/barcode-scanner": "link:../../modules/barcode-scanner",
     "@crosstive/brightness": "link:../../modules/brightness",
     "@crosstive/calendar": "link:../../modules/calendar",
+    "@crosstive/camera": "link:../../modules/camera",
     "@crosstive/clipboard": "link:../../modules/clipboard",
     "@crosstive/composer": "link:../../modules/composer",
     "@crosstive/conformance": "link:../../packages/conformance",

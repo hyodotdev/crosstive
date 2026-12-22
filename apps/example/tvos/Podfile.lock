@@ -169,6 +169,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveCamera (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveClipboard (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -3142,6 +3166,7 @@ DEPENDENCIES:
   - "CrosstiveBarcodeScanner (from `../node_modules/@crosstive/barcode-scanner`)"
   - "CrosstiveBrightness (from `../node_modules/@crosstive/brightness`)"
   - "CrosstiveCalendar (from `../node_modules/@crosstive/calendar`)"
+  - "CrosstiveCamera (from `../node_modules/@crosstive/camera`)"
   - "CrosstiveClipboard (from `../node_modules/@crosstive/clipboard`)"
   - "CrosstiveComposer (from `../node_modules/@crosstive/composer`)"
   - "CrosstiveContacts (from `../node_modules/@crosstive/contacts`)"
@@ -3296,6 +3321,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/brightness"
   CrosstiveCalendar:
     :path: "../node_modules/@crosstive/calendar"
+  CrosstiveCamera:
+    :path: "../node_modules/@crosstive/camera"
   CrosstiveClipboard:
     :path: "../node_modules/@crosstive/clipboard"
   CrosstiveComposer:
@@ -3577,6 +3604,7 @@ SPEC CHECKSUMS:
   CrosstiveBarcodeScanner: 81331dd36a021eaccb4ea0240f190bbbd80cdfad
   CrosstiveBrightness: f7c04ee98f9b1d8a17819d1340e29ff1b591e759
   CrosstiveCalendar: fa3f3cf2703d831113a52e9adcd3e9c41dba28a2
+  CrosstiveCamera: d303aa39a1aa0274a8743f6aa6eedcc7946a3cb8
   CrosstiveClipboard: 604b99294bea24c7c297232db36c88f3ef0dab18
   CrosstiveComposer: b40933eb89003707a220b98d454d109b9cd9fa9d
   CrosstiveContacts: 813e3679f58cc0ef38fd6f1e8b9050ac49f3fef0
