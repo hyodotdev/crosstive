@@ -34,3 +34,17 @@ public func cts_system_ui_set_background_color(_ a0: UnsafePointer<UInt8>?, _ a0
         return Abi.fail(error, errorOut, errorLen)
     }
 }
+
+@_cdecl("cts_system_ui_keep_launch_screen")
+public func cts_system_ui_keep_launch_screen(_ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    module.keepLaunchScreen()
+    return Abi.ok
+}
+
+@_cdecl("cts_system_ui_hide_launch_screen")
+public func cts_system_ui_hide_launch_screen(_ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    module.hideLaunchScreen()
+    return Abi.ok
+}

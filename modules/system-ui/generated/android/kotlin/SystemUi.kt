@@ -6,6 +6,14 @@ import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
 
+/** What the navigation bar is drawn over. */
+enum class BarStyle {
+    /** Dark buttons, for a light app. */
+    LIGHT,
+    /** Light buttons, for a dark app. */
+    DARK,
+}
+
 /** Why a SystemUi operation failed. */
 sealed class SystemUiError : Exception() {
     /** The color is not `#RRGGBB`. */
@@ -30,12 +38,43 @@ interface SystemUiSpec {
     fun setBackgroundColor(color: String)
 
     /**
+     * Keeps the launch screen up after the first render, until
+     * `hide_launch_screen`. Call it outside of any component, so it runs
+     * before the first render. A page on the web has no launch screen, and
+     * nothing happens there.
+     */
+    fun keepLaunchScreen()
+
+    /**
+     * Shows the app after `keep_launch_screen`. Does nothing when the launch
+     * screen is gone.
+     */
+    fun hideLaunchScreen()
+
+    /**
+     * Hides Android's navigation bar, or shows it again. While it is hidden,
+     * a swipe from the edge shows it for a moment.
+     */
+    fun setNavigationBarHiddenAndroid(hidden: Boolean)
+
+    /**
+     * Sets whether the buttons or the handle of Android's navigation bar are
+     * drawn for a light or a dark app behind them. Android 8 and later.
+     */
+    fun setNavigationBarStyleAndroid(style: BarStyle)
+
+    /**
      * Runs when the JavaScript that used the module is gone, such as on a
      * reload. Stop what it started; the next JavaScript gets the same instance.
      * Does nothing unless the module implements it.
      */
     fun javaScriptStopped() = Unit
 }
+
+internal fun WireWriter.barStyle(value: BarStyle) = i32(value.ordinal)
+
+internal fun WireReader.barStyle(): BarStyle =
+    BarStyle.entries.getOrNull(i32()) ?: throw WireException("unknown `BarStyle` variant")
 
 internal fun WireWriter.systemUiError(value: SystemUiError) {
     when (value) {

@@ -3,6 +3,33 @@
 import CrosstiveRuntime
 import Foundation
 
+/// What the navigation bar is drawn over.
+public enum BarStyle: Equatable, Sendable {
+    /// Dark buttons, for a light app.
+    case light
+    /// Light buttons, for a dark app.
+    case dark
+}
+
+extension BarStyle: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .light
+        case 1: self = .dark
+        default: throw WireError("unknown `BarStyle` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .light:
+            UInt32(0).write(to: &writer)
+        case .dark:
+            UInt32(1).write(to: &writer)
+        }
+    }
+}
+
 /// Why a SystemUi operation failed.
 public enum SystemUiError: Error, Equatable, Sendable {
     /// The color is not `#RRGGBB`.
@@ -39,6 +66,16 @@ public protocol SystemUiSpec: AnyObject {
     /// keyboard moves or the device rotates, and on the web where the page
     /// scrolls past its end. `color` is `#RRGGBB`.
     func setBackgroundColor(color: String) throws(SystemUiError)
+
+    /// Keeps the launch screen up after the first render, until
+    /// `hide_launch_screen`. Call it outside of any component, so it runs
+    /// before the first render. A page on the web has no launch screen, and
+    /// nothing happens there.
+    func keepLaunchScreen()
+
+    /// Shows the app after `keep_launch_screen`. Does nothing when the launch
+    /// screen is gone.
+    func hideLaunchScreen()
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

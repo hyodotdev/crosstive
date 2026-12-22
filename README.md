@@ -106,27 +106,27 @@ framework and when Expo fits better.
 | [`@crosstive/haptics`](https://crosstive.hyo.dev/modules/haptics)                     | Short taps and vibration patterns                                 |
 | [`@crosstive/speech`](https://crosstive.hyo.dev/modules/speech)                       | Reading text aloud with the system's voices                       |
 
-| Device and app                                                                                |                                                               |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [`@crosstive/device`](https://crosstive.hyo.dev/modules/device)                               | Device model, system version, battery, biometric confirmation |
-| [`@crosstive/application`](https://crosstive.hyo.dev/modules/application)                     | Identifier, version, and build of the installed app           |
-| [`@crosstive/localization`](https://crosstive.hyo.dev/modules/localization)                   | The user's preferred languages                                |
-| [`@crosstive/system-ui`](https://crosstive.hyo.dev/modules/system-ui)                         | The color the system draws behind the app                     |
-| [`@crosstive/apple-authentication`](https://crosstive.hyo.dev/modules/apple-authentication)   | Sign in with Apple, with Apple's own button                   |
-| [`@crosstive/google-sign-in`](https://crosstive.hyo.dev/modules/google-sign-in)               | Sign in with Google on iOS and Android                        |
-| [`@crosstive/kakao-login`](https://crosstive.hyo.dev/modules/kakao-login)                     | Sign in with Kakao on iOS and Android                         |
-| [`@crosstive/naver-login`](https://crosstive.hyo.dev/modules/naver-login)                     | Sign in with Naver on iOS and Android                         |
-| [`@crosstive/tracking-transparency`](https://crosstive.hyo.dev/modules/tracking-transparency) | Apple's tracking permission on iOS and Apple TV               |
-| [`@crosstive/in-app-updates`](https://crosstive.hyo.dev/modules/in-app-updates)               | Updates from Google Play on Android                           |
-| [`@crosstive/clipboard`](https://crosstive.hyo.dev/modules/clipboard)                         | Text, HTML, and pictures on the clipboard                     |
-| [`@crosstive/keep-awake`](https://crosstive.hyo.dev/modules/keep-awake)                       | Keeping the screen on                                         |
-| [`@crosstive/network`](https://crosstive.hyo.dev/modules/network)                             | Whether the device is online, and how                         |
-| [`@crosstive/brightness`](https://crosstive.hyo.dev/modules/brightness)                       | The screen's brightness on iOS and Android                    |
-| [`@crosstive/screen-orientation`](https://crosstive.hyo.dev/modules/screen-orientation)       | Which way the screen is turned, and locking it                |
-| [`@crosstive/screen-capture`](https://crosstive.hyo.dev/modules/screen-capture)               | Hiding the screen from captures, and hearing of screenshots   |
-| [`@crosstive/sensors`](https://crosstive.hyo.dev/modules/sensors)                             | Motion, rotation, air pressure, and steps                     |
-| [`@crosstive/contacts`](https://crosstive.hyo.dev/modules/contacts)                           | Choosing, reading, and changing the device's contacts         |
-| [`@crosstive/calendar`](https://crosstive.hyo.dev/modules/calendar)                           | Reading and changing the device's calendars                   |
+| Device and app                                                                                |                                                                       |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [`@crosstive/device`](https://crosstive.hyo.dev/modules/device)                               | Device model, system version, battery, biometric confirmation         |
+| [`@crosstive/application`](https://crosstive.hyo.dev/modules/application)                     | Identifier, version, and build of the installed app                   |
+| [`@crosstive/localization`](https://crosstive.hyo.dev/modules/localization)                   | The user's preferred languages                                        |
+| [`@crosstive/system-ui`](https://crosstive.hyo.dev/modules/system-ui)                         | The launch screen, the color behind the app, Android's navigation bar |
+| [`@crosstive/apple-authentication`](https://crosstive.hyo.dev/modules/apple-authentication)   | Sign in with Apple, with Apple's own button                           |
+| [`@crosstive/google-sign-in`](https://crosstive.hyo.dev/modules/google-sign-in)               | Sign in with Google on iOS and Android                                |
+| [`@crosstive/kakao-login`](https://crosstive.hyo.dev/modules/kakao-login)                     | Sign in with Kakao on iOS and Android                                 |
+| [`@crosstive/naver-login`](https://crosstive.hyo.dev/modules/naver-login)                     | Sign in with Naver on iOS and Android                                 |
+| [`@crosstive/tracking-transparency`](https://crosstive.hyo.dev/modules/tracking-transparency) | Apple's tracking permission on iOS and Apple TV                       |
+| [`@crosstive/in-app-updates`](https://crosstive.hyo.dev/modules/in-app-updates)               | Updates from Google Play on Android                                   |
+| [`@crosstive/clipboard`](https://crosstive.hyo.dev/modules/clipboard)                         | Text, HTML, and pictures on the clipboard                             |
+| [`@crosstive/keep-awake`](https://crosstive.hyo.dev/modules/keep-awake)                       | Keeping the screen on                                                 |
+| [`@crosstive/network`](https://crosstive.hyo.dev/modules/network)                             | Whether the device is online, and how                                 |
+| [`@crosstive/brightness`](https://crosstive.hyo.dev/modules/brightness)                       | The screen's brightness on iOS and Android                            |
+| [`@crosstive/screen-orientation`](https://crosstive.hyo.dev/modules/screen-orientation)       | Which way the screen is turned, and locking it                        |
+| [`@crosstive/screen-capture`](https://crosstive.hyo.dev/modules/screen-capture)               | Hiding the screen from captures, and hearing of screenshots           |
+| [`@crosstive/sensors`](https://crosstive.hyo.dev/modules/sensors)                             | Motion, rotation, air pressure, and steps                             |
+| [`@crosstive/contacts`](https://crosstive.hyo.dev/modules/contacts)                           | Choosing, reading, and changing the device's contacts                 |
+| [`@crosstive/calendar`](https://crosstive.hyo.dev/modules/calendar)                           | Reading and changing the device's calendars                           |
 
 | Views                                                                             |                                                              |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------ |

@@ -71,8 +71,10 @@ struct GoogleSignInErrorCodec {
       case 2:
         crosstive::throwError(rt, module, "GoogleSignInError", "unavailable", std::move(fields));
       case 3:
-        crosstive::throwError(rt, module, "GoogleSignInError", "network", std::move(fields));
+        crosstive::throwError(rt, module, "GoogleSignInError", "signed-out", std::move(fields));
       case 4:
+        crosstive::throwError(rt, module, "GoogleSignInError", "network", std::move(fields));
+      case 5:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "GoogleSignInError", "failed", std::move(fields));
       default:
@@ -111,6 +113,18 @@ jsi::Value signOut_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi
 #endif
 }
 
+jsi::Value revoke_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
+  crosstive::requireArgs(rt, count, 0, "GoogleSignIn.revoke");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_google_sign_in_revoke(context, &crosstive::complete<Abi, crosstive::Unit, GoogleSignInErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "revoke");
+#endif
+}
+
 } // namespace crosstive::generated::google_sign_in
 
 CrosstiveGoogleSignIn::CrosstiveGoogleSignIn(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
@@ -120,4 +134,5 @@ CrosstiveGoogleSignIn::CrosstiveGoogleSignIn(std::shared_ptr<facebook::react::Ca
 #endif
   methodMap_["signIn"] = MethodMetadata{1, crosstive::generated::google_sign_in::signIn_};
   methodMap_["signOut"] = MethodMetadata{0, crosstive::generated::google_sign_in::signOut_};
+  methodMap_["revoke"] = MethodMetadata{0, crosstive::generated::google_sign_in::revoke_};
 }

@@ -52,3 +52,17 @@ public func cts_google_sign_in_sign_out(_ context: UnsafeMutableRawPointer?, _ d
         }
     }
 }
+
+@_cdecl("cts_google_sign_in_revoke")
+public func cts_google_sign_in_revoke(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(GoogleSignInError) {
+            try await module.revoke()
+            completion.resolve()
+        } catch {
+            completion.reject(error)
+        }
+    }
+}

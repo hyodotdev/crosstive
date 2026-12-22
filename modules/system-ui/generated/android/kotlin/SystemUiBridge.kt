@@ -37,4 +37,24 @@ internal object SystemUiBridge {
     fun setBackgroundColor(a0: ByteArray) {
         systemUiErrorOr { module.setBackgroundColor(a0.decodeToString()) }
     }
+
+    @JvmStatic
+    fun keepLaunchScreen() {
+        module.keepLaunchScreen()
+    }
+
+    @JvmStatic
+    fun hideLaunchScreen() {
+        module.hideLaunchScreen()
+    }
+
+    @JvmStatic
+    fun setNavigationBarHiddenAndroid(a0: Boolean) {
+        module.setNavigationBarHiddenAndroid(a0)
+    }
+
+    @JvmStatic
+    fun setNavigationBarStyleAndroid(a0: ByteArray) {
+        module.setNavigationBarStyleAndroid(decode(a0) { barStyle() })
+    }
 }

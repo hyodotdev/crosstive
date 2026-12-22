@@ -16,6 +16,12 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_system_ui_free;
 };
 
+struct BarStyleNames {
+  static constexpr const char *names[] = {"light", "dark"};
+  static constexpr const char *expected = "'light' or 'dark'";
+};
+using BarStyleCodec = crosstive::PlainEnum<BarStyleNames>;
+
 struct SystemUiErrorCodec {
   [[noreturn]] static void raise(jsi::Runtime &rt, const char *module, crosstive::Reader &r) {
     jsi::Object fields(rt);
@@ -43,10 +49,65 @@ jsi::Value setBackgroundColor_(jsi::Runtime &rt, react::TurboModule &turboModule
   return jsi::Value::undefined();
 }
 
+jsi::Value keepLaunchScreen_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "SystemUi.keepLaunchScreen");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_system_ui_keep_launch_screen(error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+}
+
+jsi::Value hideLaunchScreen_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "SystemUi.hideLaunchScreen");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_system_ui_hide_launch_screen(error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+}
+
+jsi::Value setNavigationBarHiddenAndroid_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID
+  crosstive::requireArgs(rt, count, 1, "SystemUi.setNavigationBarHiddenAndroid");
+  auto a0 = crosstive::Bool::fromJs(rt, args[0], "hidden");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_system_ui_set_navigation_bar_hidden_android(a0, error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+#else
+  return jsi::Value::null();
+#endif
+}
+
+jsi::Value setNavigationBarStyleAndroid_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID
+  crosstive::requireArgs(rt, count, 1, "SystemUi.setNavigationBarStyleAndroid");
+  crosstive::Writer a0;
+  BarStyleCodec::write(rt, args[0], a0, "style");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_system_ui_set_navigation_bar_style_android(a0.data(), a0.size(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+#else
+  return jsi::Value::null();
+#endif
+}
+
 } // namespace crosstive::generated::system_ui
 
 CrosstiveSystemUi::CrosstiveSystemUi(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
     : crosstive::Module(kModuleName, std::move(jsInvoker)) {
   session = std::make_shared<crosstive::Session<&cts_system_ui_javascript_stopped>>();
   methodMap_["setBackgroundColor"] = MethodMetadata{1, crosstive::generated::system_ui::setBackgroundColor_};
+  methodMap_["keepLaunchScreen"] = MethodMetadata{0, crosstive::generated::system_ui::keepLaunchScreen_};
+  methodMap_["hideLaunchScreen"] = MethodMetadata{0, crosstive::generated::system_ui::hideLaunchScreen_};
+  methodMap_["setNavigationBarHiddenAndroid"] = MethodMetadata{1, crosstive::generated::system_ui::setNavigationBarHiddenAndroid_};
+  methodMap_["setNavigationBarStyleAndroid"] = MethodMetadata{1, crosstive::generated::system_ui::setNavigationBarStyleAndroid_};
 }

@@ -54,7 +54,7 @@ Versions: crosstive 0.0.3.
 - [Device](https://crosstive.hyo.dev/modules/device): Device model, system version, battery state, and biometric confirmation, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Application](https://crosstive.hyo.dev/modules/application): The identifier, version, and build of the installed app, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Localization](https://crosstive.hyo.dev/modules/localization): The user's preferred languages, implemented in Swift and Kotlin, and in TypeScript on the web.
-- [SystemUi](https://crosstive.hyo.dev/modules/system-ui): The color the system draws behind the app, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [SystemUi](https://crosstive.hyo.dev/modules/system-ui): The launch screen, the color behind the app, and Android's navigation bar, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Haptics](https://crosstive.hyo.dev/modules/haptics): Short taps and vibration patterns, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Clipboard](https://crosstive.hyo.dev/modules/clipboard): Copy and paste text, HTML, and pictures through the system clipboard, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [KeepAwake](https://crosstive.hyo.dev/modules/keep-awake): Keeps the screen from dimming and locking while the app needs it, implemented in Swift and Kotlin, and in TypeScript on the web with the Screen Wake Lock API.

@@ -2152,58 +2152,58 @@ Page: https://crosstive.hyo.dev/modules
 
 The modules maintained in the Crosstive repository, released together at one version, where each works, and how to install one.
 
-| Module                                                 | Package                            | Written in                    | What it does                                                      |
-| ------------------------------------------------------ | ---------------------------------- | ----------------------------- | ----------------------------------------------------------------- |
-| [Kv](/modules/kv)                                      | `@crosstive/kv`                    | Rust                          | Persistent key-value storage with synchronous reads               |
-| [FileSystem](/modules/file-system)                     | `@crosstive/file-system`           | Rust                          | Reading and writing the app's files                               |
-| [SecureStore](/modules/secure-store)                   | `@crosstive/secure-store`          | Swift, Kotlin, and TypeScript | Small secrets, encrypted by the system or the browser             |
-| [Crypto](/modules/crypto)                              | `@crosstive/crypto`                | Rust                          | SHA-2 digests and secure random bytes                             |
-| [Device](/modules/device)                              | `@crosstive/device`                | Swift, Kotlin, and TypeScript | Device model, system version, battery, biometric confirmation     |
-| [Application](/modules/application)                    | `@crosstive/application`           | Swift, Kotlin, and TypeScript | Identifier, version, and build of the installed app               |
-| [Localization](/modules/localization)                  | `@crosstive/localization`          | Swift, Kotlin, and TypeScript | The user's preferred languages                                    |
-| [SystemUi](/modules/system-ui)                         | `@crosstive/system-ui`             | Swift, Kotlin, and TypeScript | The color the system draws behind the app                         |
-| [Haptics](/modules/haptics)                            | `@crosstive/haptics`               | Swift, Kotlin, and TypeScript | Short taps and vibration patterns                                 |
-| [Audio](/modules/audio)                                | `@crosstive/audio`                 | Swift, Kotlin, and TypeScript | Microphone recording and sound playback                           |
-| [ImagePicker](/modules/image-picker)                   | `@crosstive/image-picker`          | Swift, Kotlin, and TypeScript | The system's photo and video picker                               |
-| [ImageManipulator](/modules/image-manipulator)         | `@crosstive/image-manipulator`     | Swift, Kotlin, and TypeScript | Smaller JPEG copies of pictures                                   |
-| [MediaLibrary](/modules/media-library)                 | `@crosstive/media-library`         | Swift and Kotlin              | Photo library access and thumbnails on iOS, Apple TV, and Android |
-| [VideoThumbnails](/modules/video-thumbnails)           | `@crosstive/video-thumbnails`      | Swift, Kotlin, and TypeScript | A picture from one frame of a video                               |
-| [VideoCompressor](/modules/video-compressor)           | `@crosstive/video-compressor`      | Swift and Kotlin              | Smaller video files before an upload on iOS and Android           |
-| [Location](/modules/location)                          | `@crosstive/location`              | Swift, Kotlin, and TypeScript | The device's position and its address                             |
-| [AppleAuthentication](/modules/apple-authentication)   | `@crosstive/apple-authentication`  | Swift                         | Sign in with Apple, with Apple's own button                       |
-| [GoogleSignIn](/modules/google-sign-in)                | `@crosstive/google-sign-in`        | Swift and Kotlin              | Sign in with Google on iOS and Android                            |
-| [KakaoLogin](/modules/kakao-login)                     | `@crosstive/kakao-login`           | Swift and Kotlin              | Sign in with Kakao on iOS and Android                             |
-| [NaverLogin](/modules/naver-login)                     | `@crosstive/naver-login`           | Swift and Kotlin              | Sign in with Naver on iOS and Android                             |
-| [TrackingTransparency](/modules/tracking-transparency) | `@crosstive/tracking-transparency` | Swift                         | Apple's tracking permission on iOS and Apple TV                   |
-| [InAppUpdates](/modules/in-app-updates)                | `@crosstive/in-app-updates`        | Kotlin                        | Updates from Google Play on Android                               |
-| [Clipboard](/modules/clipboard)                        | `@crosstive/clipboard`             | Swift, Kotlin, and TypeScript | Text, HTML, and pictures on the clipboard                         |
-| [KeepAwake](/modules/keep-awake)                       | `@crosstive/keep-awake`            | Swift, Kotlin, and TypeScript | Keeping the screen on                                             |
-| [Network](/modules/network)                            | `@crosstive/network`               | Swift, Kotlin, and TypeScript | Whether the device is online, and how                             |
-| [Brightness](/modules/brightness)                      | `@crosstive/brightness`            | Swift and Kotlin              | The screen's brightness on iOS and Android                        |
-| [ScreenOrientation](/modules/screen-orientation)       | `@crosstive/screen-orientation`    | Swift, Kotlin, and TypeScript | Which way the screen is turned, and locking it                    |
-| [ScreenCapture](/modules/screen-capture)               | `@crosstive/screen-capture`        | Swift and Kotlin              | Hiding the screen from captures, and hearing of screenshots       |
-| [Images](/modules/image)                               | `@crosstive/image`                 | Swift, Kotlin, and TypeScript | A cached picture view with placeholders and animated formats      |
-| [VideoPlayer](/modules/video)                          | `@crosstive/video`                 | Swift, Kotlin, and TypeScript | A video player view for files and streams                         |
-| [DatePicker](/modules/date-picker)                     | `@crosstive/date-picker`           | Swift, Kotlin, and TypeScript | The system's date and time pickers                                |
-| [Speech](/modules/speech)                              | `@crosstive/speech`                | Swift, Kotlin, and TypeScript | Reading text aloud with the system's voices                       |
-| [DocumentPicker](/modules/document-picker)             | `@crosstive/document-picker`       | Swift, Kotlin, and TypeScript | Choosing files from the device and its cloud drives               |
-| [Sharing](/modules/sharing)                            | `@crosstive/sharing`               | Swift, Kotlin, and TypeScript | The system's share sheet for text, links, and files               |
-| [WebBrowser](/modules/web-browser)                     | `@crosstive/web-browser`           | Swift, Kotlin, and TypeScript | An in-app browser, and sign-in that returns to the app            |
-| [StoreReview](/modules/store-review)                   | `@crosstive/store-review`          | Swift and Kotlin              | The store's review prompt and the app's store page                |
-| [Notifications](/modules/notifications)                | `@crosstive/notifications`         | Swift and Kotlin              | Local notifications, permission, and push tokens                  |
-| [FirebaseMessaging](/modules/firebase-messaging)       | `@crosstive/firebase-messaging`    | Swift and Kotlin              | Push messages from Firebase Cloud Messaging                       |
-| [FirebaseCrashlytics](/modules/firebase-crashlytics)   | `@crosstive/firebase-crashlytics`  | Swift and Kotlin              | Crash and error reports in Firebase Crashlytics                   |
-| [GoogleMobileAds](/modules/google-mobile-ads)          | `@crosstive/google-mobile-ads`     | Swift and Kotlin              | Ads from Google AdMob, with the consent they need                 |
-| [FirebaseAnalytics](/modules/firebase-analytics)       | `@crosstive/firebase-analytics`    | Swift and Kotlin              | Events and user properties in Google Analytics for Firebase       |
-| [Sqlite](/modules/sqlite)                              | `@crosstive/sqlite`                | Swift, Kotlin, and TypeScript | SQL databases with transactions and migrations                    |
-| [Sensors](/modules/sensors)                            | `@crosstive/sensors`               | Swift, Kotlin, and TypeScript | Motion, rotation, air pressure, and steps                         |
-| [Contacts](/modules/contacts)                          | `@crosstive/contacts`              | Swift and Kotlin              | Choosing, reading, and changing the device's contacts             |
-| [Calendar](/modules/calendar)                          | `@crosstive/calendar`              | Swift and Kotlin              | Reading and changing the device's calendars                       |
-| [BarcodeScanner](/modules/barcode-scanner)             | `@crosstive/barcode-scanner`       | Swift, Kotlin, and TypeScript | QR codes and barcodes from the camera or a picture                |
-| [Composer](/modules/composer)                          | `@crosstive/composer`              | Swift and Kotlin              | The system's screens for an email or a text message               |
-| [Print](/modules/print)                                | `@crosstive/print`                 | Swift, Kotlin, and TypeScript | Printing, and PDF files from HTML                                 |
-| [Transfer](/modules/transfer)                          | `@crosstive/transfer`              | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel           |
-| [OnDeviceAi](/modules/on-device-ai)                    | `@crosstive/on-device-ai`          | Swift, Kotlin, and TypeScript | Text from the language model built into the device                |
+| Module                                                 | Package                            | Written in                    | What it does                                                          |
+| ------------------------------------------------------ | ---------------------------------- | ----------------------------- | --------------------------------------------------------------------- |
+| [Kv](/modules/kv)                                      | `@crosstive/kv`                    | Rust                          | Persistent key-value storage with synchronous reads                   |
+| [FileSystem](/modules/file-system)                     | `@crosstive/file-system`           | Rust                          | Reading and writing the app's files                                   |
+| [SecureStore](/modules/secure-store)                   | `@crosstive/secure-store`          | Swift, Kotlin, and TypeScript | Small secrets, encrypted by the system or the browser                 |
+| [Crypto](/modules/crypto)                              | `@crosstive/crypto`                | Rust                          | SHA-2 digests and secure random bytes                                 |
+| [Device](/modules/device)                              | `@crosstive/device`                | Swift, Kotlin, and TypeScript | Device model, system version, battery, biometric confirmation         |
+| [Application](/modules/application)                    | `@crosstive/application`           | Swift, Kotlin, and TypeScript | Identifier, version, and build of the installed app                   |
+| [Localization](/modules/localization)                  | `@crosstive/localization`          | Swift, Kotlin, and TypeScript | The user's preferred languages                                        |
+| [SystemUi](/modules/system-ui)                         | `@crosstive/system-ui`             | Swift, Kotlin, and TypeScript | The launch screen, the color behind the app, Android's navigation bar |
+| [Haptics](/modules/haptics)                            | `@crosstive/haptics`               | Swift, Kotlin, and TypeScript | Short taps and vibration patterns                                     |
+| [Audio](/modules/audio)                                | `@crosstive/audio`                 | Swift, Kotlin, and TypeScript | Microphone recording and sound playback                               |
+| [ImagePicker](/modules/image-picker)                   | `@crosstive/image-picker`          | Swift, Kotlin, and TypeScript | The system's photo and video picker                                   |
+| [ImageManipulator](/modules/image-manipulator)         | `@crosstive/image-manipulator`     | Swift, Kotlin, and TypeScript | Smaller JPEG copies of pictures                                       |
+| [MediaLibrary](/modules/media-library)                 | `@crosstive/media-library`         | Swift and Kotlin              | Photo library access and thumbnails on iOS, Apple TV, and Android     |
+| [VideoThumbnails](/modules/video-thumbnails)           | `@crosstive/video-thumbnails`      | Swift, Kotlin, and TypeScript | A picture from one frame of a video                                   |
+| [VideoCompressor](/modules/video-compressor)           | `@crosstive/video-compressor`      | Swift and Kotlin              | Smaller video files before an upload on iOS and Android               |
+| [Location](/modules/location)                          | `@crosstive/location`              | Swift, Kotlin, and TypeScript | The device's position and its address                                 |
+| [AppleAuthentication](/modules/apple-authentication)   | `@crosstive/apple-authentication`  | Swift                         | Sign in with Apple, with Apple's own button                           |
+| [GoogleSignIn](/modules/google-sign-in)                | `@crosstive/google-sign-in`        | Swift and Kotlin              | Sign in with Google on iOS and Android                                |
+| [KakaoLogin](/modules/kakao-login)                     | `@crosstive/kakao-login`           | Swift and Kotlin              | Sign in with Kakao on iOS and Android                                 |
+| [NaverLogin](/modules/naver-login)                     | `@crosstive/naver-login`           | Swift and Kotlin              | Sign in with Naver on iOS and Android                                 |
+| [TrackingTransparency](/modules/tracking-transparency) | `@crosstive/tracking-transparency` | Swift                         | Apple's tracking permission on iOS and Apple TV                       |
+| [InAppUpdates](/modules/in-app-updates)                | `@crosstive/in-app-updates`        | Kotlin                        | Updates from Google Play on Android                                   |
+| [Clipboard](/modules/clipboard)                        | `@crosstive/clipboard`             | Swift, Kotlin, and TypeScript | Text, HTML, and pictures on the clipboard                             |
+| [KeepAwake](/modules/keep-awake)                       | `@crosstive/keep-awake`            | Swift, Kotlin, and TypeScript | Keeping the screen on                                                 |
+| [Network](/modules/network)                            | `@crosstive/network`               | Swift, Kotlin, and TypeScript | Whether the device is online, and how                                 |
+| [Brightness](/modules/brightness)                      | `@crosstive/brightness`            | Swift and Kotlin              | The screen's brightness on iOS and Android                            |
+| [ScreenOrientation](/modules/screen-orientation)       | `@crosstive/screen-orientation`    | Swift, Kotlin, and TypeScript | Which way the screen is turned, and locking it                        |
+| [ScreenCapture](/modules/screen-capture)               | `@crosstive/screen-capture`        | Swift and Kotlin              | Hiding the screen from captures, and hearing of screenshots           |
+| [Images](/modules/image)                               | `@crosstive/image`                 | Swift, Kotlin, and TypeScript | A cached picture view with placeholders and animated formats          |
+| [VideoPlayer](/modules/video)                          | `@crosstive/video`                 | Swift, Kotlin, and TypeScript | A video player view for files and streams                             |
+| [DatePicker](/modules/date-picker)                     | `@crosstive/date-picker`           | Swift, Kotlin, and TypeScript | The system's date and time pickers                                    |
+| [Speech](/modules/speech)                              | `@crosstive/speech`                | Swift, Kotlin, and TypeScript | Reading text aloud with the system's voices                           |
+| [DocumentPicker](/modules/document-picker)             | `@crosstive/document-picker`       | Swift, Kotlin, and TypeScript | Choosing files from the device and its cloud drives                   |
+| [Sharing](/modules/sharing)                            | `@crosstive/sharing`               | Swift, Kotlin, and TypeScript | The system's share sheet for text, links, and files                   |
+| [WebBrowser](/modules/web-browser)                     | `@crosstive/web-browser`           | Swift, Kotlin, and TypeScript | An in-app browser, and sign-in that returns to the app                |
+| [StoreReview](/modules/store-review)                   | `@crosstive/store-review`          | Swift and Kotlin              | The store's review prompt and the app's store page                    |
+| [Notifications](/modules/notifications)                | `@crosstive/notifications`         | Swift and Kotlin              | Local notifications, permission, and push tokens                      |
+| [FirebaseMessaging](/modules/firebase-messaging)       | `@crosstive/firebase-messaging`    | Swift and Kotlin              | Push messages from Firebase Cloud Messaging                           |
+| [FirebaseCrashlytics](/modules/firebase-crashlytics)   | `@crosstive/firebase-crashlytics`  | Swift and Kotlin              | Crash and error reports in Firebase Crashlytics                       |
+| [GoogleMobileAds](/modules/google-mobile-ads)          | `@crosstive/google-mobile-ads`     | Swift and Kotlin              | Ads from Google AdMob, with the consent they need                     |
+| [FirebaseAnalytics](/modules/firebase-analytics)       | `@crosstive/firebase-analytics`    | Swift and Kotlin              | Events and user properties in Google Analytics for Firebase           |
+| [Sqlite](/modules/sqlite)                              | `@crosstive/sqlite`                | Swift, Kotlin, and TypeScript | SQL databases with transactions and migrations                        |
+| [Sensors](/modules/sensors)                            | `@crosstive/sensors`               | Swift, Kotlin, and TypeScript | Motion, rotation, air pressure, and steps                             |
+| [Contacts](/modules/contacts)                          | `@crosstive/contacts`              | Swift and Kotlin              | Choosing, reading, and changing the device's contacts                 |
+| [Calendar](/modules/calendar)                          | `@crosstive/calendar`              | Swift and Kotlin              | Reading and changing the device's calendars                           |
+| [BarcodeScanner](/modules/barcode-scanner)             | `@crosstive/barcode-scanner`       | Swift, Kotlin, and TypeScript | QR codes and barcodes from the camera or a picture                    |
+| [Composer](/modules/composer)                          | `@crosstive/composer`              | Swift and Kotlin              | The system's screens for an email or a text message                   |
+| [Print](/modules/print)                                | `@crosstive/print`                 | Swift, Kotlin, and TypeScript | Printing, and PDF files from HTML                                     |
+| [Transfer](/modules/transfer)                          | `@crosstive/transfer`              | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel               |
+| [OnDeviceAi](/modules/on-device-ai)                    | `@crosstive/on-device-ai`          | Swift, Kotlin, and TypeScript | Text from the language model built into the device                    |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -3998,7 +3998,7 @@ A language the user prefers.
 
 Page: https://crosstive.hyo.dev/modules/system-ui
 
-The color the system draws behind the app, implemented in Swift and Kotlin, and in TypeScript on the web.
+The launch screen, the color behind the app, and Android's navigation bar, implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ```bash
 npx crosstive add system-ui
@@ -4008,13 +4008,62 @@ npx crosstive add system-ui
 import { SystemUi } from "@crosstive/system-ui";
 
 SystemUi.setBackgroundColor("#212121");
+SystemUi.keepLaunchScreen(); // until SystemUi.hideLaunchScreen()
 ```
 
 ## Setup
 
 Nothing.
 
-## When it shows
+## Keep the launch screen until the app is ready
+
+The launch screen leaves by itself at the first render. An app that first has
+to read a session or load a font keeps it longer, so nobody sees a half-empty
+screen. Call `keepLaunchScreen` outside of any component, and
+`hideLaunchScreen` once there is something to show:
+
+```tsx
+import { SystemUi } from "@crosstive/system-ui";
+import { useEffect, useState } from "react";
+import { Text } from "react-native";
+
+SystemUi.keepLaunchScreen();
+
+const loadName = async () => "Ada"; // your session, fonts, or settings
+
+export default function App() {
+  const [name, setName] = useState<string>();
+  useEffect(() => {
+    loadName()
+      .then(setName, () => setName("guest")) // hide it after a failure too
+      .finally(() => SystemUi.hideLaunchScreen());
+  }, []);
+  return name ? <Text>Hello, {name}</Text> : null;
+}
+```
+
+**Nothing hides it for you.** An app that never calls `hideLaunchScreen` stays
+on its launch screen, so call it after a failure too. A page on the web has no
+launch screen, and both members do nothing there.
+
+## Android's navigation bar
+
+```ts
+import { SystemUi } from "@crosstive/system-ui";
+import { Platform } from "react-native";
+
+if (Platform.OS === "android") {
+  SystemUi.setNavigationBarStyleAndroid("dark"); // light buttons on a dark app
+  SystemUi.setNavigationBarHiddenAndroid(true); // a game or a full-screen photo
+}
+```
+
+The app draws behind the bar, so the bar takes the color of your screen, and
+the style only says how its buttons or handle are drawn. While it is hidden, a
+swipe from the edge shows it for a moment. The status bar at the top is React
+Native's own `StatusBar`.
+
+## The color behind the app
 
 The color is behind the app's first view. It shows while the keyboard moves,
 the device rotates, or one screen slides over another. Set it again when the
@@ -4027,6 +4076,8 @@ where the user scrolls past its end. It takes `#RRGGBB`; anything else fails wit
 |  | iOS | Android | Apple TV | Web |
 | --- | --- | --- | --- | --- |
 | `SystemUi` | ✓ | ✓ | ✓ | ✓ |
+| `SystemUi.setNavigationBarHiddenAndroid` | – | ✓ | – | – |
+| `SystemUi.setNavigationBarStyleAndroid` | – | ✓ | – | – |
 
 Importing `SystemUi` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
 
@@ -4045,6 +4096,59 @@ keyboard moves or the device rotates, and on the web where the page
 scrolls past its end. `color` is `#RRGGBB`.
 
 Throws [`SystemUiError`](#systemuierror).
+
+#### `keepLaunchScreen`
+
+```ts
+SystemUi.keepLaunchScreen(): void
+```
+
+Keeps the launch screen up after the first render, until
+`hide_launch_screen`. Call it outside of any component, so it runs
+before the first render. A page on the web has no launch screen, and
+nothing happens there.
+
+#### `hideLaunchScreen`
+
+```ts
+SystemUi.hideLaunchScreen(): void
+```
+
+Shows the app after `keep_launch_screen`. Does nothing when the launch
+screen is gone.
+
+#### `setNavigationBarHiddenAndroid`
+
+```ts
+SystemUi.setNavigationBarHiddenAndroid(hidden: boolean): void
+```
+
+Hides Android's navigation bar, or shows it again. While it is hidden,
+a swipe from the edge shows it for a moment.
+
+Available on Android only. On other platforms it does nothing.
+
+#### `setNavigationBarStyleAndroid`
+
+```ts
+SystemUi.setNavigationBarStyleAndroid(style: BarStyle): void
+```
+
+Sets whether the buttons or the handle of Android's navigation bar are
+drawn for a light or a dark app behind them. Android 8 and later.
+
+Available on Android only. On other platforms it does nothing.
+
+### Types
+
+#### `BarStyle`
+
+What the navigation bar is drawn over.
+
+| Value | Description |
+| --- | --- |
+| `light` | Dark buttons, for a light app. |
+| `dark` | Light buttons, for a dark app. |
 
 ### Errors
 
@@ -10506,6 +10610,32 @@ To sign out, end the session on your server and call
 `await GoogleSignIn.signOut()`, so the next `signIn` on Android asks which
 account to use.
 
+## When the user deletes their account
+
+`revoke` takes back what the user allowed your app, and signs out. Google then
+asks for permission again at the next sign-in. Both stores ask an app with
+accounts to let people delete theirs, and this is Google's part of it.
+
+```ts
+import { GoogleSignIn, GoogleSignInError } from "@crosstive/google-sign-in";
+
+async function forgetGoogle() {
+  try {
+    await GoogleSignIn.revoke();
+  } catch (error) {
+    // Nobody signed in with Google on this device, so there is nothing to undo.
+    if (error instanceof GoogleSignInError && error.code === "signed-out")
+      return;
+    throw error;
+  }
+}
+```
+
+It is about the account that signed in last **on this device**, since the
+version of the app that has `revoke`. For a user who signed in elsewhere it
+fails with `signed-out`, and they can remove the app under
+[their Google Account's connections](https://myaccount.google.com/connections).
+
 ## Platform notes
 
 - **iOS opens Google's web page in the system's sign-in sheet**, after an alert
@@ -10514,21 +10644,25 @@ account to use.
 - **Android shows the Credential Manager sheet**, where the user picks an
   account on the device or adds one.
 - **`signOut` on Android** clears what Credential Manager remembers for the
-  app. **On iOS** it does nothing, because nothing is stored on the device and
-  every `signIn` already asks Google for the account chooser. Neither signs the
-  user out of Google or revokes the app's access.
+  app. **On iOS** every `signIn` already asks Google for the account chooser, so
+  there is only the token for `revoke` to forget. Neither signs the user out of
+  Google or takes back the app's access; `revoke` does the latter.
+- **What `revoke` needs is kept on the device**: Google's refresh token in the
+  Keychain on iOS, and the account's email address in the app's own storage on
+  Android.
 - **A wrong package name or SHA-1 on Android** often looks like a closed
   sheet: `signIn` resolves `null` right after the user picks an account, or
   rejects with `failed` and a message that the developer console is not set up
   correctly.
-- **`network` is reported on iOS only**, when the token request fails. With no
-  connection before that, Google's page shows its own error and the user closes
-  it. Android reports a connection failure as `failed`.
+- **`signIn` reports `network` on iOS only**, when the token request fails. With
+  no connection before that, Google's page shows its own error and the user
+  closes it. Android reports a connection failure as `failed`. `revoke` reports
+  `network` on both.
 - **`unavailable` on Android** means the device has no Google Play services,
   or no Google account can be used.
 - **A second `signIn`** while one is open, or one while the app is in the
   background, fails with `busy`.
-- **On Apple TV and the web** both members reject with `unavailable`.
+- **On Apple TV and the web** every member rejects with `unavailable`.
 
 ## Platforms
 
@@ -10572,6 +10706,22 @@ Throws [`GoogleSignInError`](#googlesigninerror).
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
+#### `revoke`
+
+```ts
+GoogleSignIn.revoke(): Promise<void>
+```
+
+Takes back what the user allowed the app, and signs out. Google asks
+again at the next sign-in. Call it when the user deletes their account.
+It is about the account that signed in last on this device, and fails
+with `signed-out` when there is none.
+
+Throws [`GoogleSignInError`](#googlesigninerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
 ### Types
 
 #### `GoogleSignInOptions`
@@ -10607,6 +10757,7 @@ Why a GoogleSignIn operation failed.
 | `not-configured` |  | The client ID in `crosstive.json` is empty text. Only an Android app can be built that way; a build stops without the client ID. |
 | `busy` |  | The app is not on screen, or a sign-in is already open. |
 | `unavailable` |  | The device cannot sign in: it has no Google Play services, or no Google account can be added. |
+| `signed-out` |  | No account is signed in on this device. Sign in first. |
 | `network` |  | The network could not be reached. |
 | `failed` | `message: string` | Google reported a failure. |
 
@@ -22127,6 +22278,8 @@ if (token) await signInOnServer(token.idToken);
 
 - [OnDeviceAi](/modules/on-device-ai) writes, summarizes, and corrects text with the language model built into iOS 26, recent Android phones, and Chrome, and answers in the shape of a JSON Schema. Nothing leaves the device.
 - [GoogleSignIn](/modules/google-sign-in) signs in on iOS without Google's SDK and on Android with Credential Manager, and returns an ID token for your server.
+- [`GoogleSignIn.revoke`](/modules/google-sign-in#when-the-user-deletes-their-account) takes back what the user allowed your app, for an app that lets people delete their account.
+- [SystemUi](/modules/system-ui) keeps the launch screen until your app has loaded, and hides or restyles Android's navigation bar.
 - [KakaoLogin](/modules/kakao-login) signs in through KakaoTalk or Kakao's web page, asks for more scopes later, and reads the profile, the service terms, and the default shipping address.
 - [NaverLogin](/modules/naver-login) uses Naver's SDK 6, which needs no client secret.
 - [Notifications](/modules/notifications) asks for permission, shows and schedules local notifications, and reports a notification that arrived or was tapped, including the tap that started the app.

@@ -40,6 +40,8 @@
         "items": [
           "[OnDeviceAi](/modules/on-device-ai) writes, summarizes, and corrects text with the language model built into iOS 26, recent Android phones, and Chrome, and answers in the shape of a JSON Schema. Nothing leaves the device.",
           "[GoogleSignIn](/modules/google-sign-in) signs in on iOS without Google's SDK and on Android with Credential Manager, and returns an ID token for your server.",
+          "[`GoogleSignIn.revoke`](/modules/google-sign-in#when-the-user-deletes-their-account) takes back what the user allowed your app, for an app that lets people delete their account.",
+          "[SystemUi](/modules/system-ui) keeps the launch screen until your app has loaded, and hides or restyles Android's navigation bar.",
           "[KakaoLogin](/modules/kakao-login) signs in through KakaoTalk or Kakao's web page, asks for more scopes later, and reads the profile, the service terms, and the default shipping address.",
           "[NaverLogin](/modules/naver-login) uses Naver's SDK 6, which needs no client secret.",
           "[Notifications](/modules/notifications) asks for permission, shows and schedules local notifications, and reports a notification that arrived or was tapped, including the tap that started the app.",

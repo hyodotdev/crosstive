@@ -17,6 +17,7 @@ struct Bridge {
   jmethodID javaScriptStopped;
   jmethodID signIn_;
   jmethodID signOut_;
+  jmethodID revoke_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -30,6 +31,7 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
         env->GetStaticMethodID(cls, "signIn", "([BJJ)V"),
         env->GetStaticMethodID(cls, "signOut", "(JJ)V"),
+        env->GetStaticMethodID(cls, "revoke", "(JJ)V"),
     };
     jni::throwPending(env);
     return found;
@@ -70,6 +72,19 @@ void cts_google_sign_in_sign_out(void *cts_context, void (*cts_done)(void *, int
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   env->CallStaticVoidMethod(b.cls, b.signOut_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_google_sign_in_revoke(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.revoke_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

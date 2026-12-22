@@ -77,6 +77,21 @@
       ]
     },
     {
+      "name": "revoke needs a user who signed in",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "signOut"
+        },
+        {
+          "call": "revoke",
+          "throws": {
+            "code": "signed-out"
+          }
+        }
+      ]
+    },
+    {
       "name": "signIn needs the client ID",
       "platforms": ["android"],
       "needs": ["google-client-id-missing"],
@@ -90,7 +105,7 @@
       ]
     },
     {
-      "name": "signIn and signOut are unavailable elsewhere",
+      "name": "signIn, signOut, and revoke are unavailable elsewhere",
       "platforms": ["web", "tvos"],
       "steps": [
         {
@@ -102,6 +117,12 @@
         },
         {
           "call": "signOut",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "revoke",
           "throws": {
             "code": "unavailable"
           }

@@ -85,6 +85,8 @@ public enum GoogleSignInError: Error, Equatable, Sendable {
     /// The device cannot sign in: it has no Google Play services, or no
     /// Google account can be added.
     case unavailable
+    /// No account is signed in on this device. Sign in first.
+    case signedOut
     /// The network could not be reached.
     case network
     /// Google reported a failure.
@@ -99,8 +101,9 @@ extension GoogleSignInError: Wire {
         case 0: self = .notConfigured
         case 1: self = .busy
         case 2: self = .unavailable
-        case 3: self = .network
-        case 4:
+        case 3: self = .signedOut
+        case 4: self = .network
+        case 5:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -116,10 +119,12 @@ extension GoogleSignInError: Wire {
             UInt32(1).write(to: &writer)
         case .unavailable:
             UInt32(2).write(to: &writer)
-        case .network:
+        case .signedOut:
             UInt32(3).write(to: &writer)
-        case let .failed(message):
+        case .network:
             UInt32(4).write(to: &writer)
+        case let .failed(message):
+            UInt32(5).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -143,6 +148,12 @@ public protocol GoogleSignInSpec: AnyObject {
     /// Forgets the account on this device, so the next sign-in shows the
     /// chooser again. The user stays signed in to Google itself.
     func signOut() async throws(GoogleSignInError)
+
+    /// Takes back what the user allowed the app, and signs out. Google asks
+    /// again at the next sign-in. Call it when the user deletes their account.
+    /// It is about the account that signed in last on this device, and fails
+    /// with `signed-out` when there is none.
+    func revoke() async throws(GoogleSignInError)
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

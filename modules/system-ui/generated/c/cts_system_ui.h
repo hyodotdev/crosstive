@@ -27,6 +27,16 @@ void cts_system_ui_javascript_stopped(void);
 
 int32_t cts_system_ui_set_background_color(const uint8_t *color, size_t color_len, uint8_t **cts_error, size_t *cts_error_len);
 
+int32_t cts_system_ui_keep_launch_screen(uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_system_ui_hide_launch_screen(uint8_t **cts_error, size_t *cts_error_len);
+
+// Defined on android only.
+int32_t cts_system_ui_set_navigation_bar_hidden_android(bool hidden, uint8_t **cts_error, size_t *cts_error_len);
+
+// Defined on android only.
+int32_t cts_system_ui_set_navigation_bar_style_android(const uint8_t *style, size_t style_len, uint8_t **cts_error, size_t *cts_error_len);
+
 #ifdef __cplusplus
 }
 #endif

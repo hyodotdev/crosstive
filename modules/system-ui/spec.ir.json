@@ -26,10 +26,82 @@
         "kind": "unit"
       },
       "error": "SystemUiError"
+    },
+    {
+      "name": "keep_launch_screen",
+      "kind": "sync",
+      "docs": "Keeps the launch screen up after the first render, until\n`hide_launch_screen`. Call it outside of any component, so it runs\nbefore the first render. A page on the web has no launch screen, and\nnothing happens there.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "hide_launch_screen",
+      "kind": "sync",
+      "docs": "Shows the app after `keep_launch_screen`. Does nothing when the launch\nscreen is gone.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "set_navigation_bar_hidden_android",
+      "kind": "sync",
+      "docs": "Hides Android's navigation bar, or shows it again. While it is hidden,\na swipe from the edge shows it for a moment.",
+      "params": [
+        {
+          "name": "hidden",
+          "type": {
+            "kind": "bool"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "set_navigation_bar_style_android",
+      "kind": "sync",
+      "docs": "Sets whether the buttons or the handle of Android's navigation bar are\ndrawn for a light or a dark app behind them. Android 8 and later.",
+      "params": [
+        {
+          "name": "style",
+          "type": {
+            "kind": "enum",
+            "name": "BarStyle"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "platforms": [
+        "android"
+      ]
     }
   ],
   "records": [],
-  "enums": [],
+  "enums": [
+    {
+      "name": "BarStyle",
+      "docs": "What the navigation bar is drawn over.",
+      "variants": [
+        {
+          "name": "Light",
+          "docs": "Dark buttons, for a light app."
+        },
+        {
+          "name": "Dark",
+          "docs": "Light buttons, for a dark app."
+        }
+      ]
+    }
+  ],
   "errors": [
     {
       "name": "SystemUiError",

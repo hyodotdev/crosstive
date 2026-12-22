@@ -44,4 +44,9 @@ internal object GoogleSignInBridge {
     fun signOut(context: Long, done: Long) = calls.launch(context, done) {
         googleSignInErrorOr { module.signOut(); ByteArray(0) }
     }
+
+    @JvmStatic
+    fun revoke(context: Long, done: Long) = calls.launch(context, done) {
+        googleSignInErrorOr { module.revoke(); ByteArray(0) }
+    }
 }

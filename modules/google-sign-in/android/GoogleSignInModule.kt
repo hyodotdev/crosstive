@@ -1,6 +1,9 @@
 package io.github.hyodotdev.crosstive.googlesignin
 
+import android.accounts.Account
+import android.content.Context
 import android.util.Base64
+import androidx.core.content.edit
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.Credential
 import androidx.credentials.CredentialManager
@@ -13,11 +16,20 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
 import androidx.credentials.exceptions.GetCredentialUnsupportedException
 import androidx.credentials.exceptions.NoCredentialException
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.auth.api.identity.RevokeAccessRequest
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
+import com.google.android.gms.common.api.Scope
+import com.google.android.gms.tasks.Task
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import io.github.hyodotdev.crosstive.Crosstive
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import org.json.JSONException
@@ -26,6 +38,10 @@ import org.json.JSONObject
 /** The Kotlin implementation of the GoogleSignIn module. */
 class GoogleSignInModule : GoogleSignInSpec {
     private val context get() = Crosstive.applicationContext
+
+    /** Keeps the email address `revoke` names the account by. */
+    private val kept get() =
+        context.getSharedPreferences("crosstive-google-sign-in", Context.MODE_PRIVATE)
 
     /** Held while Google's sheet is open. */
     private val open = Mutex()
@@ -38,7 +54,7 @@ class GoogleSignInModule : GoogleSignInSpec {
             withContext(Dispatchers.Main) {
                 val activity = Crosstive.currentActivity ?: throw GoogleSignInError.Busy()
                 user(CredentialManager.create(activity).getCredential(activity, request).credential)
-            }
+            }.also { kept.edit { putString(ACCOUNT, it.email) } }
         } catch (_: GetCredentialCancellationException) {
             null
         } catch (_: GetCredentialProviderConfigurationException) {
@@ -55,6 +71,7 @@ class GoogleSignInModule : GoogleSignInSpec {
     }
 
     override suspend fun signOut() {
+        kept.edit { remove(ACCOUNT) }
         try {
             CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
         } catch (_: ClearCredentialProviderConfigurationException) {
@@ -64,6 +81,33 @@ class GoogleSignInModule : GoogleSignInSpec {
         } catch (error: ClearCredentialException) {
             throw GoogleSignInError.Failed(error.message ?: error.type)
         }
+    }
+
+    override suspend fun revoke() {
+        val email = kept.getString(ACCOUNT, null) ?: throw GoogleSignInError.SignedOut()
+        val request = RevokeAccessRequest.builder()
+            .setAccount(Account(email, "com.google"))
+            .setScopes(listOf("openid", "email", "profile").map(::Scope))
+            .build()
+        try {
+            Identity.getAuthorizationClient(context).revokeAccess(request).finish()
+        } catch (error: ApiException) {
+            throw when (error.statusCode) {
+                CommonStatusCodes.NETWORK_ERROR -> GoogleSignInError.Network()
+
+                CommonStatusCodes.API_NOT_CONNECTED -> GoogleSignInError.Unavailable()
+
+                else -> GoogleSignInError.Failed(
+                    error.message ?: CommonStatusCodes.getStatusCodeString(error.statusCode)
+                )
+            }
+        }
+        signOut()
+    }
+
+    private suspend fun Task<Void>.finish() = suspendCancellableCoroutine { continuation ->
+        addOnSuccessListener { continuation.resume(Unit) }
+        addOnFailureListener { continuation.resumeWithException(it) }
     }
 
     /** The app sets it as `google_web_client_id` in `android.values`. */
@@ -107,5 +151,9 @@ class GoogleSignInModule : GoogleSignInSpec {
         throw GoogleSignInError.Failed("Google's ID token could not be read.")
     } catch (_: JSONException) {
         throw GoogleSignInError.Failed("Google's ID token could not be read.")
+    }
+
+    private companion object {
+        const val ACCOUNT = "account"
     }
 }

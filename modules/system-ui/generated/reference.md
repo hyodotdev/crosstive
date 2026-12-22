@@ -16,6 +16,59 @@ scrolls past its end. `color` is `#RRGGBB`.
 
 Throws [`SystemUiError`](#systemuierror).
 
+#### `keepLaunchScreen`
+
+```ts
+SystemUi.keepLaunchScreen(): void
+```
+
+Keeps the launch screen up after the first render, until
+`hide_launch_screen`. Call it outside of any component, so it runs
+before the first render. A page on the web has no launch screen, and
+nothing happens there.
+
+#### `hideLaunchScreen`
+
+```ts
+SystemUi.hideLaunchScreen(): void
+```
+
+Shows the app after `keep_launch_screen`. Does nothing when the launch
+screen is gone.
+
+#### `setNavigationBarHiddenAndroid`
+
+```ts
+SystemUi.setNavigationBarHiddenAndroid(hidden: boolean): void
+```
+
+Hides Android's navigation bar, or shows it again. While it is hidden,
+a swipe from the edge shows it for a moment.
+
+Available on Android only. On other platforms it does nothing.
+
+#### `setNavigationBarStyleAndroid`
+
+```ts
+SystemUi.setNavigationBarStyleAndroid(style: BarStyle): void
+```
+
+Sets whether the buttons or the handle of Android's navigation bar are
+drawn for a light or a dark app behind them. Android 8 and later.
+
+Available on Android only. On other platforms it does nothing.
+
+### Types
+
+#### `BarStyle`
+
+What the navigation bar is drawn over.
+
+| Value | Description |
+| --- | --- |
+| `light` | Dark buttons, for a light app. |
+| `dark` | Light buttons, for a dark app. |
+
 ### Errors
 
 #### `SystemUiError`

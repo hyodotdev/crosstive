@@ -50,6 +50,8 @@ sealed class GoogleSignInError : Exception() {
      * Google account can be added.
      */
     class Unavailable : GoogleSignInError()
+    /** No account is signed in on this device. Sign in first. */
+    class SignedOut : GoogleSignInError()
     /** The network could not be reached. */
     class Network : GoogleSignInError()
     /** Google reported a failure. */
@@ -82,6 +84,15 @@ interface GoogleSignInSpec {
      */
     @Throws(GoogleSignInError::class)
     suspend fun signOut()
+
+    /**
+     * Takes back what the user allowed the app, and signs out. Google asks
+     * again at the next sign-in. Call it when the user deletes their account.
+     * It is about the account that signed in last on this device, and fails
+     * with `signed-out` when there is none.
+     */
+    @Throws(GoogleSignInError::class)
+    suspend fun revoke()
 
     /**
      * Runs when the JavaScript that used the module is gone, such as on a
@@ -130,11 +141,14 @@ internal fun WireWriter.googleSignInError(value: GoogleSignInError) {
         is GoogleSignInError.Unavailable -> {
             i32(2)
         }
-        is GoogleSignInError.Network -> {
+        is GoogleSignInError.SignedOut -> {
             i32(3)
         }
-        is GoogleSignInError.Failed -> {
+        is GoogleSignInError.Network -> {
             i32(4)
+        }
+        is GoogleSignInError.Failed -> {
+            i32(5)
             string(value.message)
         }
     }
@@ -144,8 +158,9 @@ internal fun WireReader.googleSignInError(): GoogleSignInError = when (i32()) {
     0 -> GoogleSignInError.NotConfigured()
     1 -> GoogleSignInError.Busy()
     2 -> GoogleSignInError.Unavailable()
-    3 -> GoogleSignInError.Network()
-    4 -> GoogleSignInError.Failed(
+    3 -> GoogleSignInError.SignedOut()
+    4 -> GoogleSignInError.Network()
+    5 -> GoogleSignInError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `GoogleSignInError` variant")

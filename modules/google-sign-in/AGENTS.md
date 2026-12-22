@@ -15,6 +15,10 @@ This file holds what is specific to GoogleSignIn.
 - **`prompt=select_account` is always sent on iOS.** Without it Google returns
   at once when Safari holds one account, and `signOut` would have nothing to
   undo.
+- **`revoke` keeps one thing per platform.** iOS posts the refresh token of the
+  last sign-in to Google's revoke endpoint, so it is kept in the Keychain.
+  Android's `revokeAccess` names an account, so its email address is kept; a
+  revoked ID token gives no other handle.
 - **`id` is the token's `sub` on both platforms.** Android's credential names
   the account by its email address, which can change.
 - **Android reports a misconfigured console as a cancel**, which reaches

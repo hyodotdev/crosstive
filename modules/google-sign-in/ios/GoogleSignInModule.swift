@@ -1,5 +1,6 @@
 import AuthenticationServices
 import CryptoKit
+import Security
 
 /// The Swift implementation of the GoogleSignIn module.
 final class GoogleSignInModule: GoogleSignInSpec {
@@ -13,7 +14,9 @@ final class GoogleSignInModule: GoogleSignInSpec {
             let returned = try await WebSignIn(window: window).open(
                 exchange.authorizationURL(nonce: options.nonce), returningTo: exchange.scheme)
             guard let code = try exchange.code(in: returned) else { return nil }
-            return try await exchange.user(for: code)
+            let (user, refreshToken) = try await exchange.user(for: code)
+            KeptToken.save(refreshToken)
+            return user
         } catch ASWebAuthenticationSessionError.canceledLogin {
             return nil
         } catch let error as GoogleSignInError {
@@ -25,8 +28,22 @@ final class GoogleSignInModule: GoogleSignInSpec {
         }
     }
 
-    // Nothing is kept on the device, and every sign-in asks for the chooser.
-    func signOut() async throws(GoogleSignInError) {}
+    // Every sign-in asks for the chooser, so only the token for `revoke` is left to forget.
+    func signOut() async throws(GoogleSignInError) { KeptToken.save(nil) }
+
+    func revoke() async throws(GoogleSignInError) {
+        guard let token = KeptToken.read() else { throw .signedOut }
+        do {
+            try await CodeExchange.revoke(token)
+        } catch let error as GoogleSignInError {
+            throw error
+        } catch is URLError {
+            throw .network
+        } catch {
+            throw .failed(message: error.localizedDescription)
+        }
+        KeptToken.save(nil)
+    }
 
     private static func setting(_ key: String) -> String? {
         let text = Bundle.main.object(forInfoDictionaryKey: key) as? String
@@ -82,7 +99,8 @@ private struct CodeExchange {
         return code
     }
 
-    func user(for code: String) async throws -> GoogleUser {
+    /// Who signed in, and the token that `revoke` gives back to Google.
+    func user(for code: String) async throws -> (GoogleUser, refreshToken: String?) {
         var fields = [
             ("client_id", client),
             ("redirect_uri", redirect),
@@ -91,17 +109,7 @@ private struct CodeExchange {
             ("code_verifier", verifier),
         ]
         if let audience { fields.append(("audience", audience)) }
-        var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
-        request.httpMethod = "POST"
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.httpBody = Data(Self.form(fields).utf8)
-        let (body, _) = try await URLSession.shared.data(for: request)
-
-        struct Reply: Decodable {
-            let idToken: String?
-            let error: String?
-            let errorDescription: String?
-        }
+        let (reply, _) = try await Self.post(fields, to: "token")
         struct Claims: Decodable {
             let sub: String
             let email: String?
@@ -110,9 +118,6 @@ private struct CodeExchange {
             let familyName: String?
             let picture: String?
         }
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        let reply = try? decoder.decode(Reply.self, from: body)
         guard let idToken = reply?.idToken else {
             throw GoogleSignInError.failed(
                 message: reply?.errorDescription ?? reply?.error ?? "Google returned no ID token.")
@@ -120,9 +125,9 @@ private struct CodeExchange {
         // The server verifies the token; the app only reads who it names.
         let parts = idToken.split(separator: ".")
         guard parts.count == 3, let payload = Data(base64URL: String(parts[1])),
-            let claims = try? decoder.decode(Claims.self, from: payload)
+            let claims = try? Self.decoder.decode(Claims.self, from: payload)
         else { throw GoogleSignInError.failed(message: "Google's ID token could not be read.") }
-        return GoogleUser(
+        let user = GoogleUser(
             id: claims.sub,
             idToken: idToken,
             email: claims.email,
@@ -131,6 +136,41 @@ private struct CodeExchange {
             familyName: claims.familyName,
             photoUrl: claims.picture
         )
+        return (user, reply?.refreshToken)
+    }
+
+    /// Takes back what the user allowed the app. A token Google does not know any more is as good.
+    static func revoke(_ token: String) async throws {
+        let (reply, status) = try await post([("token", token)], to: "revoke")
+        guard status == 200 || reply?.error == "invalid_token" else {
+            throw GoogleSignInError.failed(
+                message: reply?.errorDescription ?? reply?.error ?? "Google answered \(status).")
+        }
+    }
+
+    private struct Reply: Decodable {
+        let idToken: String?
+        let refreshToken: String?
+        let error: String?
+        let errorDescription: String?
+    }
+
+    private static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return decoder
+    }()
+
+    private static func post(_ fields: [(String, String)], to endpoint: String) async throws
+        -> (reply: Reply?, status: Int)
+    {
+        var request = URLRequest(url: URL(string: "https://oauth2.googleapis.com/\(endpoint)")!)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data(form(fields).utf8)
+        let (body, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        return (try? decoder.decode(Reply.self, from: body), status)
     }
 
     /// `URLComponents` leaves `+` as it is, which a server reads as a space.
@@ -141,6 +181,38 @@ private struct CodeExchange {
             text.addingPercentEncoding(withAllowedCharacters: allowed) ?? text
         }
         return fields.map { "\(encoded($0.0))=\(encoded($0.1))" }.joined(separator: "&")
+    }
+}
+
+/// Google's refresh token of the last sign-in, in the keychain of this device.
+private enum KeptToken {
+    private static var item: [CFString: Any] {
+        [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: "io.github.hyodotdev.crosstive.google-sign-in",
+            kSecAttrAccount: "refresh-token",
+            kSecUseDataProtectionKeychain: true,
+        ]
+    }
+
+    static func read() -> String? {
+        var found: CFTypeRef?
+        let query = item.merging([kSecReturnData: true]) { $1 }
+        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess else {
+            return nil
+        }
+        return (found as? Data).map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    /// Without the keychain only `revoke` is lost, so a failure does not stop a sign-in.
+    static func save(_ token: String?) {
+        SecItemDelete(item as CFDictionary)
+        guard let token else { return }
+        let new = item.merging([
+            kSecValueData: Data(token.utf8),
+            kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]) { $1 }
+        SecItemAdd(new as CFDictionary, nil)
     }
 }
 

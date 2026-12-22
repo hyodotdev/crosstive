@@ -11,6 +11,7 @@ const module: PlatformModule = {
   members: [
     {kind: 'unavailable', name: 'signIn', call: 'async'},
     {kind: 'unavailable', name: 'signOut', call: 'async'},
+    {kind: 'unavailable', name: 'revoke', call: 'async'},
   ],
 };
 
