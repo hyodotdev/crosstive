@@ -281,7 +281,9 @@ private actor DeviceEvents {
         }
         guard let found else { throw .notFound }
         guard options.following == true else { return (found, .thisEvent) }
-        return (found.occurrenceDate == series.startDate ? series : found, .futureEvents)
+        let isFirst =
+            !EventFields.isRecurring(found) || found.occurrenceDate == series.startDate
+        return (isFirst ? series : found, .futureEvents)
     }
 
     private func writable(_ id: String) throws(CalendarError) -> EKEvent {

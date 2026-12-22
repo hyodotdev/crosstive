@@ -3075,7 +3075,7 @@
       ]
     },
     {
-      "name": "a split at the first time, changed alone, changes every time",
+      "name": "a split at the first time, changed alone, keeps the ID",
       "platforms": ["ios", "android"],
       "needs": ["calendar"],
       "steps": [
@@ -3182,6 +3182,93 @@
               "$contains": {
                 "title": "Zqcrosstive check 2",
                 "startsAt": 1932866220000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an event that happens once keeps its ID when it starts to repeat with following",
+      "platforms": ["ios", "android"],
+      "needs": ["calendar"],
+      "steps": [
+        {
+          "call": "calendars",
+          "saves": "calendars"
+        },
+        {
+          "call": "add",
+          "args": [
+            {
+              "title": "Zqcrosstive check",
+              "startsAt": 1930447020000,
+              "endsAt": 1930447080000,
+              "timeZone": "UTC"
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            {
+              "repeats": {
+                "every": "week",
+                "count": 2
+              }
+            },
+            {
+              "at": 1930447020000,
+              "following": true
+            }
+          ],
+          "returns": {
+            "$saved": "id"
+          }
+        },
+        {
+          "call": "events",
+          "args": [
+            {
+              "from": 1930447020000,
+              "to": 1932261420000,
+              "calendarIds": [
+                {
+                  "$saved": "calendars.0.id"
+                }
+              ]
+            }
+          ],
+          "returns": [
+            {
+              "$contains": {
+                "startsAt": 1930447020000,
+                "id": {
+                  "$saved": "id"
+                }
+              }
+            },
+            {
+              "$contains": {
+                "startsAt": 1931051820000,
                 "id": {
                   "$saved": "id"
                 }

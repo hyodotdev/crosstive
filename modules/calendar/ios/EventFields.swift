@@ -143,8 +143,9 @@ enum EventFields {
         // Moved by whole days, so the end keeps its hour when the clocks change.
         guard let start = event.isDetached ? event.occurrenceDate : event.startDate,
             let first = source.startDate, let last = source.endDate,
-            let days = calendar.dateComponents([.day], from: first, to: start).day,
-            let end = calendar.date(byAdding: .day, value: days, to: last)
+            let firstDay = calendar.ordinality(of: .day, in: .era, for: first),
+            let day = calendar.ordinality(of: .day, in: .era, for: start),
+            let end = calendar.date(byAdding: .day, value: day - firstDay, to: last)
         else { return nil }
         copy.calendar = source.calendar
         copy.title = source.title

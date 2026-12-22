@@ -7374,7 +7374,7 @@ export function moveToRoom(event: CalendarEvent, location: string) {
   the `id` of a new series for the rest. In it, times that were changed alone
   are like the others again, and on iOS the deleted ones are back. From then on
   the two series do not change together, except on iOS for an event with
-  guests.
+  guests, or one that ends after a count and whose `repeats` is `null`.
 - **`repeats`** needs `following`, or no `at`. **`calendarId`** takes no `at`.
 
 ### Every time
