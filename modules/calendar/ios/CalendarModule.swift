@@ -230,7 +230,9 @@ private actor DeviceEvents {
         if options.following == true, event.startDate != series.startDate,
             let rest = EventFields.copy(event, of: series, in: store, repeating: details.repeats)
         {
-            if let calendarId = details.calendarId { rest.calendar = try writableCalendar(calendarId) }
+            if let calendarId = details.calendarId {
+                rest.calendar = try writableCalendar(calendarId)
+            }
             EventFields.write(details, plan, link, to: rest)
             try commit {
                 try store.save(rest, span: .thisEvent, commit: false)
