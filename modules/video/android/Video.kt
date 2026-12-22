@@ -84,7 +84,8 @@ class Video(context: Context) :
         override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
 
         override fun surfaceDestroyed(holder: SurfaceHolder) {
-            if (lastFrame.drawable != null) lastFrame.visibility = VISIBLE
+            // The copy may still be on its way.
+            if (state == VideoState.ENDED) lastFrame.visibility = VISIBLE
         }
     }
     private val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)

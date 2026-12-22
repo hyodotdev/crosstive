@@ -45,7 +45,8 @@ This file holds what is specific to Video, a module whose only surface is the
   again, as after any other stop. An ended ExoPlayer ignores
   `playWhenReady`, so `paused` turning `false` there seeks to the start; it
   also draws nothing on a new surface, so `lastFrame`, a copy taken when the
-  video ends, covers it after a move or a return to the app. A `null` source
+  video ends, covers it after a move or a return to the app. One that ends in the
+  background has no surface to copy and stays black. A `null` source
   stops the player before clearing it, so no `ended` follows. The manifest
   marks `${applicationId}.MainActivity` with `supportsPictureInPicture`,
   which is the template's activity. There is no
