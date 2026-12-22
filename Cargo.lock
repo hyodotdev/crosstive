@@ -101,6 +101,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-background-tasks-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-barcode-scanner-spec"
 version = "0.0.0"
 dependencies = [
