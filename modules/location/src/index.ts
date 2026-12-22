@@ -34,7 +34,7 @@ export interface Address {
 export type LocationAccess =
   /** It may. */
   | 'granted'
-  /** The user said no. */
+  /** It may not. The user said no, or closed the question. */
   | 'denied';
 
 /** Code of a {@link LocationError}. */

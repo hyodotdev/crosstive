@@ -73,7 +73,7 @@ pub trait Audio {
 pub enum MicrophoneAccess {
     /// It may.
     Granted,
-    /// The user said no.
+    /// It may not. The user said no, or closed the question.
     Denied,
 }
 

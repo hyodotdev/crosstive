@@ -36,7 +36,7 @@ pub trait Location {
 pub enum LocationAccess {
     /// It may.
     Granted,
-    /// The user said no.
+    /// It may not. The user said no, or closed the question.
     Denied,
 }
 

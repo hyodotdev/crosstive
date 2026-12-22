@@ -218,7 +218,7 @@ Whether the app may record.
 | Value | Description |
 | --- | --- |
 | `granted` | It may. |
-| `denied` | The user said no. |
+| `denied` | It may not. The user said no, or closed the question. |
 
 ### Errors
 

@@ -83,7 +83,7 @@ Whether the app may read the location.
 | Value | Description |
 | --- | --- |
 | `granted` | It may. |
-| `denied` | The user said no. |
+| `denied` | It may not. The user said no, or closed the question. |
 
 ### Errors
 

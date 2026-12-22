@@ -173,7 +173,7 @@ extension PlaybackFailure: Wire {
 public enum MicrophoneAccess: Equatable, Sendable {
     /// It may.
     case granted
-    /// The user said no.
+    /// It may not. The user said no, or closed the question.
     case denied
 }
 
