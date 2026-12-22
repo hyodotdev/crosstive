@@ -132,10 +132,17 @@ function choose(
 
   return new Promise((resolve, reject) => {
     let changed: string | null = null;
-    const finish = (value: string | null): void => {
+    let settled = false;
+    /** Removing the focused field fires `blur`, so only the first answer counts. */
+    const settle = (answer: () => void): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      answer();
       input.remove();
-      resolve(value);
     };
+    const finish = (value: string | null): void => settle(() => resolve(value));
     input.addEventListener('change', () => {
       changed = fieldValue(input, setup.mode);
       // A date and time field reports each part as the user sets it, so it waits for the field to close.
@@ -157,9 +164,8 @@ function choose(
     try {
       input.showPicker();
     } catch (thrown) {
-      input.remove();
       const refused = thrown instanceof DOMException && thrown.name === 'NotAllowedError';
-      reject(refused ? notAllowed() : thrown);
+      settle(() => reject(refused ? notAllowed() : thrown));
     }
   });
 }

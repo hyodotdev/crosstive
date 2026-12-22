@@ -241,11 +241,18 @@ class DocumentPickerModule : DocumentPickerSpec {
         fun typeOf(name: String): String? =
             MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
 
+        /** The start of [text] in at most [bytes] bytes; a file name has at most 255. */
+        fun cut(text: String, bytes: Int): String {
+            var end = text.length
+            while (text.take(end).toByteArray().size > bytes) end = text.offsetByCodePoints(end, -1)
+            return text.take(end)
+        }
+
         /** A name that stays inside its folder: no separators, no leading dots, not too long. */
         fun safeName(name: String): String {
             val cleaned = name.replace(UNSAFE, "_").trim().trimStart('.')
-            val stem = cleaned.substringBeforeLast('.', cleaned).take(100)
-            val extension = cleaned.substringAfterLast('.', "").take(20)
+            val stem = cut(cleaned.substringBeforeLast('.', cleaned), 200)
+            val extension = cut(cleaned.substringAfterLast('.', ""), 20)
             return when {
                 stem.isEmpty() -> "document"
                 extension.isEmpty() -> stem

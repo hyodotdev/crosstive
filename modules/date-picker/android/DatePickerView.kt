@@ -91,6 +91,12 @@ class DatePickerView(context: Context) :
         return super.dispatchTouchEvent(event)
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // Leaving the window dropped the wait for the app's answer.
+        answer.run()
+    }
+
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         removeCallbacks(answer)

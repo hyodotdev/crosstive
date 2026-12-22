@@ -8,9 +8,7 @@ final class SharingModule: SharingSpec {
     init() {}
 
     func share(content: ShareContent) async throws(SharingError) -> ShareResult {
-        var shared = try Shared(content)
-        try shared.nameFiles()
-        return try await ShareSheet.show(shared, anchor: content.anchor)
+        try await ShareSheet.show(Shared(content), anchor: content.anchor)
     }
 
     func canShare(content: ShareContent) async -> Bool {
@@ -65,12 +63,14 @@ private struct Shared: Sendable {
         "^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*$"
 
     /// Links each file whose name gives no type under a name with the extension of `mimeType`,
-    /// since apps tell a shared file's type by its name. The next share removes the links.
-    mutating func nameFiles() throws(SharingError) {
+    /// since apps tell a shared file's type by its name. Removes the links of the share before,
+    /// so no sheet may be open. Runs off the main thread, since a link can become a copy.
+    func named() async throws(SharingError) -> Shared {
         guard let mimeType,
             let suffix = UTType(mimeType: mimeType)?.preferredFilenameExtension,
             files.contains(where: { !Self.isNamed($0) })
-        else { return }
+        else { return self }
+        var renamed = self
         let manager = FileManager.default
         let root = manager.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("crosstive-sharing")
@@ -87,11 +87,12 @@ private struct Shared: Sendable {
                 } catch {
                     try manager.copyItem(at: file, to: named)
                 }
-                files[index] = named
+                renamed.files[index] = named
             }
         } catch {
             throw .failed(message: error.localizedDescription)
         }
+        return renamed
     }
 
     private static func isNamed(_ file: URL) -> Bool {
@@ -192,12 +193,11 @@ private enum ShareSheet {
     static func show(_ shared: Shared, anchor: ShareAnchor?) async throws(SharingError)
         -> ShareResult
     {
-        guard !isOpen, let host = AppScreen.top, let window = host.view.window else {
-            throw .busy
-        }
+        guard !isOpen else { throw .busy }
         isOpen = true
         defer { isOpen = false }
-        let items = shared.items
+        let items = try await shared.named().items
+        guard let host = AppScreen.top, let window = host.view.window else { throw .busy }
         let closed: Closed = await withCheckedContinuation { continuation in
             // Made here, so only UIKit keeps the sheet, and its handler owns the answer: a sheet
             // released without calling the handler still settles.

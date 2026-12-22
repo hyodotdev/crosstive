@@ -230,6 +230,9 @@ class WebBrowserModule : WebBrowserSpec {
                 launch(shown)
             } catch (_: ActivityNotFoundException) {
                 shown.fail(WebBrowserError.Unavailable())
+            } catch (error: RuntimeException) {
+                // Such as a browser whose screen this app may not open.
+                shown.fail(WebBrowserError.Failed(error.toString()))
             }
         }
 
