@@ -120,6 +120,7 @@ const PACKAGE_ENTRIES = Object.freeze({
   crosstive: "packages/core/src/index.ts",
   "@crosstive/router": "packages/router/src/index.ts",
   "@crosstive/router/drawer": "packages/router/src/drawer.tsx",
+  "@crosstive/router/native-tabs": "packages/router/src/native-tabs.tsx",
 });
 
 /** Names an entry file exports: its declarations and its `export {}` lists. */

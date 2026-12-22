@@ -32,6 +32,8 @@
           "An Android app whose modules are links, as pnpm installs them, builds after a module's code changed; Kotlin failed with `Cannot access` errors until a clean build.",
           "The router opens a link that arrives before the first screen, such as one your app opens for the notification that started it; it was dropped.",
           "`@crosstive/router` exports `DarkTheme` and `DefaultTheme`, so an app needs no import from React Navigation for its `theme`.",
+          "The router has the [system's own tab bar](/guides/navigation#native-tabs), with Liquid Glass on iOS 26, as `NativeTabs` from `@crosstive/router/native-tabs`.",
+          "The router exports [`useSegments`, `useIsFocused`, and `useHeaderHeight`](/guides/navigation#read-params).",
           "On Android, a permission request no longer waits forever when another library asks for a permission at the same time."
         ]
       },

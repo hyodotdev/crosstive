@@ -117,6 +117,24 @@ export const pathFromState = (
   { write }: UrlConfig,
 ): string => unpackRest(getPathFromState(state, write as never));
 
+type NamedState = {
+  index?: number;
+  routes: readonly { name: string; state?: unknown }[];
+};
+
+/** The file that shows the screen in front of `state`, by its folders: `(tabs)/items/[id]`. */
+export function fileInFront(state: NamedState | undefined): string {
+  const names: string[] = [];
+  let level = state;
+  while (level) {
+    const route = level.routes[level.index ?? level.routes.length - 1];
+    if (!route) break;
+    names.push(route.name);
+    level = route.state as NamedState | undefined;
+  }
+  return names.join("/").replace(/(^|\/)index$/, "");
+}
+
 /** Every node of the tree by its `id`. */
 export function indexRoutes(
   node: RouteNode,

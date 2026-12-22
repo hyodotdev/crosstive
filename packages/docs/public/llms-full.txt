@@ -1005,6 +1005,58 @@ name. Hide the stack's header over the tabs as above, or the screen shows two
 headers. The options are React Navigation's
 [bottom tab options](https://reactnavigation.org/docs/bottom-tab-navigator#options).
 
+## Native tabs
+
+`Tabs` are drawn in JavaScript, so they look the same everywhere and every part
+can be replaced. `NativeTabs` is the tab bar of the system instead: Liquid
+Glass on iOS 26, Material on Android, a second tap that scrolls to the top, and
+the sidebar on iPad. Only the import and the icons differ:
+
+```tsx
+// app/(tabs)/_layout.tsx
+import { NativeTabs } from "@crosstive/router/native-tabs";
+import { Platform } from "react-native";
+
+export default function TabsLayout() {
+  return (
+    <NativeTabs>
+      <NativeTabs.Screen
+        name="index"
+        options={{
+          title: "Home",
+          tabBarIcon: Platform.select({
+            ios: { type: "sfSymbol", name: "house" },
+            default: {
+              type: "image",
+              source: require("../../assets/home.png"),
+            },
+          }),
+        }}
+      />
+      <NativeTabs.Screen
+        name="settings"
+        options={{ title: "Settings", tabBarBadge: 3 }}
+      />
+    </NativeTabs>
+  );
+}
+```
+
+- **An icon is a picture or, on iOS, an
+  [SF Symbol](https://developer.apple.com/sf-symbols/)**, not a component. A
+  picture takes the color of the bar; `tinted: false` keeps its own. iOS draws
+  it at its own size, so save it at 24 × 24 with `@2x` and `@3x` files beside it.
+- **A tab has no header of its own.** Put a `Stack` layout in the tab's folder
+  for one, as `app/(tabs)/items/_layout.tsx`, or set `headerShown: true`.
+- **Content runs under the bar.** A list or scroll view at the top of a screen
+  gets the space below it by itself on iOS; elsewhere use the safe area.
+- **A browser has no tab bar of its own**, so there `NativeTabs` draws the one
+  of `Tabs`. Title, label, badge, colors, and picture icons carry over.
+
+The options are React Navigation's
+[native bottom tab options](https://reactnavigation.org/docs/native-bottom-tab-navigator#options).
+It calls this navigator unstable, so an update of the router may rename one.
+
 ## A drawer
 
 A drawer needs the gesture and animation libraries, which only an app that
@@ -1126,8 +1178,37 @@ const { id, tab } = useLocalSearchParams<"/items/[id]", { tab?: string }>();
 
 The second type is the query string, and optional. A value is a string. A
 `[...name]` part and a name the query repeats are arrays of strings.
-`usePathname()` returns the path of
-the screen in front, such as `/items/42`.
+
+Four more hooks say where the user is:
+
+| Hook                | What it returns                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `usePathname()`     | The path of the screen in front: `/items/42`                                                                              |
+| `useSegments()`     | The folders and file of the screen in front, as the files write them: `["(tabs)", "items", "[id]"]`; `index` adds nothing |
+| `useIsFocused()`    | Whether the screen that calls it is in front                                                                              |
+| `useHeaderHeight()` | The height of the header above the screen that calls it, to offset a keyboard or a transparent header                     |
+
+`useSegments` answers which part of the app is open. A root layout uses it to
+keep a signed-out user in the `(auth)` folder:
+
+```tsx
+// app/_layout.tsx
+import { Stack, useRouter, useSegments } from "@crosstive/router";
+import { useEffect } from "react";
+
+export default function Layout() {
+  const router = useRouter();
+  const [group] = useSegments();
+  const signedIn = false; // your session
+
+  useEffect(() => {
+    if (!signedIn && group !== "(auth)") router.replace("/sign-in");
+    if (signedIn && group === "(auth)") router.replace("/");
+  }, [router, signedIn, group]);
+
+  return <Stack />;
+}
+```
 
 ## Open a screen from a link
 
@@ -22396,6 +22477,8 @@ if (token) await signInOnServer(token.idToken);
 - An Android app whose modules are links, as pnpm installs them, builds after a module's code changed; Kotlin failed with `Cannot access` errors until a clean build.
 - The router opens a link that arrives before the first screen, such as one your app opens for the notification that started it; it was dropped.
 - `@crosstive/router` exports `DarkTheme` and `DefaultTheme`, so an app needs no import from React Navigation for its `theme`.
+- The router has the [system's own tab bar](/guides/navigation#native-tabs), with Liquid Glass on iOS 26, as `NativeTabs` from `@crosstive/router/native-tabs`.
+- The router exports [`useSegments`, `useIsFocused`, and `useHeaderHeight`](/guides/navigation#read-params).
 - On Android, a permission request no longer waits forever when another library asks for a permission at the same time.
 
 ### Modules

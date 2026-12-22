@@ -7,6 +7,7 @@ export {
   useNavigation,
   usePathname,
   useRouter,
+  useSegments,
   type RouterActions,
 } from "./hooks";
 export { Stack, Tabs } from "./navigators";
@@ -15,8 +16,11 @@ export {
   DarkTheme,
   DefaultTheme,
   useFocusEffect,
+  useIsFocused,
   type Theme,
 } from "@react-navigation/native";
+
+export { useHeaderHeight } from "@react-navigation/elements";
 
 /** The app's routes. `withRouter` lists them in `crosstive-routes.d.ts`. */
 export interface RouteTable {}

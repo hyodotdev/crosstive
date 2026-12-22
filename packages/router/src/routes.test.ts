@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { routeAction, type CurrentState, type TargetState } from "./actions";
 import {
+  fileInFront,
   hrefPath,
   pathFromState,
   routeUrl,
@@ -28,6 +29,17 @@ const APP = [
 const names = (node: RouteNode) => node.children?.map((child) => child.name);
 const state = (path: string, keys = APP) =>
   stateFromPath(path, urlConfig(buildRoutes(keys)));
+
+test.each([
+  ["/", "(tabs)"],
+  ["/settings", "(tabs)/settings"],
+  ["/items", "items"],
+  ["/items/42?tab=a", "items/[id]"],
+  ["/docs/a/b", "docs/[...path]"],
+  ["/nowhere", "+not-found"],
+])("the file in front at %s is %s", (path, file) => {
+  expect(fileInFront(state(path))).toBe(file);
+});
 
 describe("buildRoutes", () => {
   test("a folder with a layout is a navigator; one without adds to its parent", () => {
