@@ -1,5 +1,7 @@
 import { AgeRange } from "@crosstive/age-range";
+import { AppIcon } from "@crosstive/app-icon";
 import { AppIntegrity } from "@crosstive/app-integrity";
+import { BackgroundLocation } from "@crosstive/background-location";
 import { BackgroundTasks } from "@crosstive/background-tasks";
 import { Camera } from "@crosstive/camera";
 import { type Result, runSuite, suites } from "@crosstive/conformance";
@@ -39,6 +41,7 @@ import { Network } from "@crosstive/network";
 import { Notifications } from "@crosstive/notifications";
 import { OnDeviceAi } from "@crosstive/on-device-ai";
 import { Print } from "@crosstive/print";
+import { QuickActions } from "@crosstive/quick-actions";
 import { ScreenCapture } from "@crosstive/screen-capture";
 import { ScreenOrientation } from "@crosstive/screen-orientation";
 import { SecureStore } from "@crosstive/secure-store";
@@ -48,6 +51,7 @@ import { Speech } from "@crosstive/speech";
 import { SpeechRecognition } from "@crosstive/speech-recognition";
 import { Sqlite } from "@crosstive/sqlite";
 import { StoreReview } from "@crosstive/store-review";
+import { Symbols } from "@crosstive/symbols";
 import { SystemUi } from "@crosstive/system-ui";
 import { TrackingTransparency } from "@crosstive/tracking-transparency";
 import { Transfer } from "@crosstive/transfer";
@@ -254,6 +258,10 @@ export async function runConformance(
     ...(await runSuite(suites.AgeRange, AgeRange, host)),
     ...(await runSuite(suites.SpeechRecognition, SpeechRecognition, host)),
     ...(await runSuite(suites.Intents, Intents, host)),
+    ...(await runSuite(suites.QuickActions, QuickActions, host)),
+    ...(await runSuite(suites.Symbols, Symbols, host)),
+    ...(await runSuite(suites.BackgroundLocation, BackgroundLocation, host)),
+    ...(await runSuite(suites.AppIcon, AppIcon, host)),
   ];
 }
 

@@ -20,6 +20,10 @@ import { Firebase } from "./Firebase";
 import { Frosted } from "./Frosted";
 import { Genuine } from "./Genuine";
 import { Gallery } from "./Gallery";
+import { IconChooser } from "./IconChooser";
+import { QuickStart } from "./QuickStart";
+import { RunTracker } from "./RunTracker";
+import { SymbolBoard } from "./SymbolBoard";
 import { Invite } from "./Invite";
 import { Invoice } from "./Invoice";
 import { Languages } from "./Languages";
@@ -84,6 +88,10 @@ const screens: Record<string, ComponentType> = {
   Frosted,
   Genuine,
   Gallery,
+  IconChooser,
+  QuickStart,
+  RunTracker,
+  SymbolBoard,
   Invite,
   Invoice,
   Languages,

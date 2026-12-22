@@ -1,0 +1,52 @@
+{
+  "name": "@crosstive/quick-actions",
+  "version": "0.0.3",
+  "description": "Actions on the app's icon for React Native, on iOS and Android.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/quick-actions",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/quick-actions"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "quick-actions",
+    "app-shortcuts",
+    "home-screen-actions",
+    "shortcuts",
+    "ios",
+    "android"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveQuickActionsSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveQuickActions": "CrosstiveQuickActionsProvider"
+      }
+    }
+  }
+}

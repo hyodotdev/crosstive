@@ -1,0 +1,402 @@
+{
+  "module": "BackgroundLocation",
+  "cases": [
+    {
+      "name": "permission, tracking, and areas answer without asking",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "permission",
+          "returns": {
+            "$oneOf": ["always", "while-in-use", "denied", "not-asked"]
+          }
+        },
+        {
+          "call": "stop"
+        },
+        {
+          "call": "tracking",
+          "returns": false
+        },
+        {
+          "call": "setAreas",
+          "args": [[]]
+        },
+        {
+          "call": "areas",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "start and setAreas refuse without permission",
+      "platforms": ["android", "ios"],
+      "needs": ["location-denied"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [
+            {
+              "notificationTitle": "Conformance"
+            }
+          ],
+          "throws": {
+            "code": "permission-denied"
+          }
+        },
+        {
+          "call": "setAreas",
+          "args": [
+            [
+              {
+                "id": "a",
+                "latitude": 37.5663,
+                "longitude": 126.9779,
+                "radius": 150
+              }
+            ]
+          ],
+          "throws": {
+            "code": "permission-denied"
+          }
+        }
+      ]
+    },
+    {
+      "name": "moved reports the device until stop",
+      "platforms": ["android", "ios"],
+      "needs": ["location"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [
+            {
+              "notificationTitle": "Conformance",
+              "accuracy": "high",
+              "distance": 0
+            }
+          ]
+        },
+        {
+          "call": "tracking",
+          "returns": true
+        },
+        {
+          "event": "moved",
+          "within": 30000,
+          "emits": {
+            "$contains": [
+              {
+                "latitude": {
+                  "$type": "number"
+                },
+                "longitude": {
+                  "$type": "number"
+                },
+                "accuracy": {
+                  "$type": "number"
+                },
+                "altitude": {
+                  "$oneOf": [
+                    {
+                      "$type": "number"
+                    },
+                    null
+                  ]
+                },
+                "speed": {
+                  "$oneOf": [
+                    {
+                      "$type": "number"
+                    },
+                    null
+                  ]
+                },
+                "course": {
+                  "$oneOf": [
+                    {
+                      "$type": "number"
+                    },
+                    null
+                  ]
+                },
+                "time": {
+                  "$type": "number"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "call": "stop"
+        },
+        {
+          "call": "tracking",
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "setAreas replaces the areas",
+      "platforms": ["android", "ios"],
+      "needs": ["location-always"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": "always"
+        },
+        {
+          "call": "setAreas",
+          "args": [
+            [
+              {
+                "id": "b",
+                "latitude": -10.5,
+                "longitude": 126.9779,
+                "radius": 150
+              },
+              {
+                "id": "a",
+                "latitude": -10.5,
+                "longitude": 126.9779,
+                "radius": 150
+              }
+            ]
+          ]
+        },
+        {
+          "call": "areas",
+          "returns": [
+            {
+              "id": "a",
+              "latitude": -10.5,
+              "longitude": 126.9779,
+              "radius": 150
+            },
+            {
+              "id": "b",
+              "latitude": -10.5,
+              "longitude": 126.9779,
+              "radius": 150
+            }
+          ]
+        },
+        {
+          "call": "setAreas",
+          "args": [
+            [
+              {
+                "id": "c",
+                "latitude": -10.5,
+                "longitude": 126.9779,
+                "radius": 300
+              }
+            ]
+          ]
+        },
+        {
+          "call": "areas",
+          "returns": [
+            {
+              "id": "c",
+              "latitude": -10.5,
+              "longitude": 126.9779,
+              "radius": 300
+            }
+          ]
+        },
+        {
+          "call": "setAreas",
+          "args": [
+            [
+              {
+                "id": "a",
+                "latitude": -10.5,
+                "longitude": 126.9779,
+                "radius": 150
+              },
+              {
+                "id": "a",
+                "latitude": -10.5,
+                "longitude": 126.9779,
+                "radius": 150
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-area"
+          }
+        },
+        {
+          "call": "setAreas",
+          "args": [
+            [
+              {
+                "id": "a",
+                "latitude": 91,
+                "longitude": 126.9779,
+                "radius": 150
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-area"
+          }
+        },
+        {
+          "call": "setAreas",
+          "args": [
+            [
+              {
+                "id": "a",
+                "latitude": -10.5,
+                "longitude": 126.9779,
+                "radius": 0
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-area"
+          }
+        },
+        {
+          "call": "areas",
+          "returns": [
+            {
+              "id": "c",
+              "latitude": -10.5,
+              "longitude": 126.9779,
+              "radius": 300
+            }
+          ]
+        },
+        {
+          "call": "setAreas",
+          "args": [[]]
+        },
+        {
+          "call": "areas",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "crossed reports the area the device enters",
+      "platforms": ["android", "ios"],
+      "needs": ["location-always", "area-crossed"],
+      "steps": [
+        {
+          "call": "setAreas",
+          "args": [
+            [
+              {
+                "id": "conformance",
+                "latitude": 37.5663,
+                "longitude": 126.9779,
+                "radius": 150
+              }
+            ]
+          ]
+        },
+        {
+          "event": "crossed",
+          "within": 120000,
+          "emits": {
+            "id": "conformance",
+            "entered": true,
+            "time": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "setAreas",
+          "args": [[]]
+        }
+      ]
+    },
+    {
+      "name": "setAreas refuses a wrong area",
+      "needs": ["location-always"],
+      "steps": [
+        {
+          "call": "setAreas",
+          "args": [
+            [
+              {
+                "id": "",
+                "latitude": 0,
+                "longitude": 0,
+                "radius": 100
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-area"
+          }
+        },
+        {
+          "call": "setAreas",
+          "args": [
+            [
+              {
+                "id": "a",
+                "latitude": 91,
+                "longitude": 0,
+                "radius": 100
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-area"
+          }
+        },
+        {
+          "call": "setAreas",
+          "args": [
+            [
+              {
+                "id": "a",
+                "latitude": 0,
+                "longitude": 0,
+                "radius": 100
+              },
+              {
+                "id": "a",
+                "latitude": 1,
+                "longitude": 0,
+                "radius": 100
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-area"
+          }
+        }
+      ]
+    },
+    {
+      "name": "everything is unavailable elsewhere",
+      "platforms": ["web", "tvos"],
+      "steps": [
+        {
+          "call": "permission",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "start",
+          "args": [
+            {
+              "notificationTitle": "Conformance"
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

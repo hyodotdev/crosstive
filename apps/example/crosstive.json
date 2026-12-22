@@ -3,6 +3,15 @@
   "displayName": "Crosstive Example",
   "scheme": ["crosstive-example"],
   "icon": "assets/icon.png",
+  "alternateIcons": {
+    "dark": {
+      "icon": "assets/icon-dark.png",
+      "adaptiveIcon": {
+        "foregroundImage": "assets/adaptive-icon-dark.png",
+        "backgroundColor": "#15171F"
+      }
+    }
+  },
   "splash": {
     "backgroundColor": "#FFFFFF",
     "image": "assets/splash.png",
@@ -23,7 +32,8 @@
       "NSCameraUsageDescription": "Camera takes photos and videos, and Scanner reads codes.",
       "NSContactsUsageDescription": "Module checks add, change, and remove a contact of their own.",
       "NSFaceIDUsageDescription": "Vault opens after Face ID confirms it is you.",
-      "NSLocationWhenInUseUsageDescription": "Where Am I finds this device.",
+      "NSLocationAlwaysAndWhenInUseUsageDescription": "Run Tracker records your run while the phone is locked, and tells when you come back to a place.",
+      "NSLocationWhenInUseUsageDescription": "Where Am I finds this device, and Run Tracker records your run.",
       "NSMicrophoneUsageDescription": "Voice Memos records from the microphone, Camera records the sound of a video, and Dictation listens to you.",
       "NSSpeechRecognitionUsageDescription": "Dictation turns what you say into text.",
       "NSMotionUsageDescription": "Level counts your steps.",

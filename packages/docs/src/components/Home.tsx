@@ -71,6 +71,10 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/age-range": "person",
   "modules/speech-recognition": "microphone",
   "modules/intents": "phone",
+  "modules/quick-actions": "ticket",
+  "modules/symbols": "star",
+  "modules/background-location": "pin",
+  "modules/app-icon": "sparkle",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */

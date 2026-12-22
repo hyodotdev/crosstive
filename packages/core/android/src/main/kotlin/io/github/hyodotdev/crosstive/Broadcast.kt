@@ -9,9 +9,11 @@ import kotlinx.coroutines.flow.flow
 
 /**
  * Sends the values of one event to everyone who collects [flow]. Each collector
- * gets every value sent after it started.
+ * gets every value sent after it started. One that [waits] keeps the newest
+ * values while nobody collects, such as the tap that started the app, for the
+ * first collector.
  */
-class Broadcast<T> {
+class Broadcast<T>(private val waits: Boolean = false) {
     private sealed interface Item<out T>
 
     private class Value<T>(val value: T) : Item<T>
@@ -20,26 +22,43 @@ class Broadcast<T> {
 
     private val listeners = CopyOnWriteArraySet<Channel<Item<T>>>()
 
-    fun send(value: T) {
+    /** What came while nobody collected, for the first collector. */
+    private val waiting = ArrayDeque<Item<T>>()
+
+    fun send(value: T) = synchronized(waiting) {
+        if (waits && listeners.isEmpty()) {
+            waiting.addLast(Value(value))
+            if (waiting.size > WAITING_LIMIT) (waiting.removeFirst() as? Mark)?.reached?.complete(Unit)
+        }
         for (listener in listeners) listener.trySend(Value(value))
     }
 
     /**
      * Returns once JavaScript has every value sent before. Call it at the end
-     * of a member whose caller must not get an event after the result.
+     * of a member whose caller must not get an event after the result. One
+     * that waits returns after the first collector took what it kept.
      */
     suspend fun delivered() {
-        listeners.map { listener ->
-            CompletableDeferred<Unit>().also { reached ->
-                if (listener.trySend(Mark(reached)).isFailure) reached.complete(Unit)
+        val marks = synchronized(waiting) {
+            val kept = if (waiting.isEmpty()) emptyList() else listOf(Mark(CompletableDeferred()))
+            waiting += kept
+            kept.map { it.reached } + listeners.map { listener ->
+                CompletableDeferred<Unit>().also { reached ->
+                    if (listener.trySend(Mark(reached)).isFailure) reached.complete(Unit)
+                }
             }
-        }.awaitAll()
+        }
+        marks.awaitAll()
     }
 
     val flow: Flow<T> = flow {
         // A collector that leaves lets go of whoever waits for it.
         val items = Channel<Item<T>>(Channel.UNLIMITED) { (it as? Mark)?.reached?.complete(Unit) }
-        listeners += items
+        synchronized(waiting) {
+            waiting.forEach(items::trySend)
+            waiting.clear()
+            listeners += items
+        }
         try {
             for (item in items) {
                 when (item) {
@@ -51,5 +70,9 @@ class Broadcast<T> {
             listeners -= items
             items.cancel()
         }
+    }
+
+    private companion object {
+        const val WAITING_LIMIT = 64
     }
 }

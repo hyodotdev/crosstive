@@ -2292,6 +2292,10 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [AgeRange](/modules/age-range)                         | `@crosstive/age-range`             | Swift, Kotlin                 | The user's age range from Apple or Google Play                            |
 | [SpeechRecognition](/modules/speech-recognition)       | `@crosstive/speech-recognition`    | Swift, Kotlin, TypeScript     | Speech to text, from the microphone or a recording                        |
 | [Intents](/modules/intents)                            | `@crosstive/intents`               | Kotlin                        | Screens of the system and of other apps on Android, and their results     |
+| [QuickActions](/modules/quick-actions)                 | `@crosstive/quick-actions`         | Swift, Kotlin                 | Actions on the app's icon                                                 |
+| [Symbols](/modules/symbols)                            | `@crosstive/symbols`               | Swift                         | Apple's SF Symbols as a view, with their colors and movements             |
+| [BackgroundLocation](/modules/background-location)     | `@crosstive/background-location`   | Swift, Kotlin                 | Positions and areas while the app is closed                               |
+| [AppIcon](/modules/app-icon)                           | `@crosstive/app-icon`              | Swift, Kotlin                 | Another icon for the app on the home screen                               |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2373,6 +2377,8 @@ has the reasons.
 | [Calendar](/modules/calendar#platforms) | ✓ | ✓ | – | – |
 | [BackgroundTasks](/modules/background-tasks#platforms) | ✓ | ✓ | – | – |
 | [Intents](/modules/intents#platforms) | – | ✓ | – | – |
+| [QuickActions](/modules/quick-actions#platforms) | ✓ | ✓ | – | – |
+| [AppIcon](/modules/app-icon#platforms) | ✓ | ✓ | – | – |
 | [Audio](/modules/audio#platforms) | ✓ | ✓ | In part | ✓ |
 | [ImagePicker](/modules/image-picker#platforms) | ✓ | ✓ | – | In part |
 | [ImageManipulator](/modules/image-manipulator#platforms) | ✓ | ✓ | ✓ | ✓ |
@@ -2382,7 +2388,8 @@ has the reasons.
 | [Speech](/modules/speech#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [Camera](/modules/camera#platforms) | ✓ | ✓ | – | ✓ |
 | [SpeechRecognition](/modules/speech-recognition#platforms) | ✓ | ✓ | – | ✓ |
-| [Location](/modules/location#platforms) | ✓ | ✓ | ✓ | In part |
+| [Location](/modules/location#platforms) | ✓ | ✓ | In part | In part |
+| [BackgroundLocation](/modules/background-location#platforms) | ✓ | ✓ | – | – |
 | [AppleAuthentication](/modules/apple-authentication#platforms) | ✓ | – | ✓ | – |
 | [GoogleSignIn](/modules/google-sign-in#platforms) | ✓ | ✓ | – | – |
 | [KakaoLogin](/modules/kakao-login#platforms) | ✓ | ✓ | – | – |
@@ -2395,6 +2402,7 @@ has the reasons.
 | [DatePicker](/modules/date-picker#platforms) | ✓ | ✓ | – | ✓ |
 | [BarcodeScanner](/modules/barcode-scanner#platforms) | ✓ | ✓ | – | ✓ |
 | [VisualEffects](/modules/visual-effects#platforms) | ✓ | ✓ | ✓ | ✓ |
+| [Symbols](/modules/symbols#platforms) | ✓ | – | ✓ | – |
 | [DocumentPicker](/modules/document-picker#platforms) | ✓ | ✓ | – | In part |
 | [Sharing](/modules/sharing#platforms) | ✓ | ✓ | – | ✓ |
 | [WebBrowser](/modules/web-browser#platforms) | ✓ | ✓ | – | In part |
@@ -9100,6 +9108,338 @@ Why an Intents operation failed.
 
 ---
 
+# QuickActions
+
+Page: https://crosstive.hyo.dev/modules/quick-actions
+
+The actions that a long press on the app's icon shows, and which one the user chose. Implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add quick-actions
+```
+
+```ts
+import { QuickActions } from "@crosstive/quick-actions";
+import { Image } from "react-native";
+
+export async function setQuickActions(): Promise<void> {
+  await QuickActions.set([
+    {
+      id: "new-note",
+      title: "New note",
+      iconIOS: "square.and.pencil",
+      iconAndroid: Image.resolveAssetSource(require("./new-note.png"))?.uri,
+    },
+    { id: "search", title: "Search", iconIOS: "magnifyingglass" },
+  ]);
+}
+```
+
+The actions stay until the next `set`, also while the app is closed. Set them
+again when they should change, for example after the user signs in, and pass an
+empty list to remove them. The build needs nothing from you. An app whose native
+projects you maintain by hand copies `SceneDelegate.swift` from a new app.
+
+## Open the right screen
+
+`onChosen` reports the action, including the one that started the app. With the
+[router](/guides/navigation), listen in the root layout:
+
+```tsx
+import { QuickActions } from "@crosstive/quick-actions";
+import { Stack, useRouter } from "@crosstive/router";
+import { useEffect } from "react";
+
+export default function RootLayout() {
+  const router = useRouter();
+
+  useEffect(() => {
+    const chosen = QuickActions.onChosen(({ id }) => {
+      if (id === "new-note") router.push("/notes/new");
+      if (id === "search") router.push("/search");
+    });
+    return () => chosen.remove();
+  }, [router]);
+
+  return <Stack />;
+}
+```
+
+`data` carries values of your own, such as which conversation to open:
+
+```ts
+import { QuickActions } from "@crosstive/quick-actions";
+
+type Chat = { id: string; name: string };
+
+export const showRecentChats = (chats: Chat[]) =>
+  QuickActions.set(
+    chats.slice(0, 3).map((chat) => ({
+      id: `chat-${chat.id}`,
+      title: chat.name,
+      subtitle: "Write a message",
+      iconIOS: "bubble.left",
+      data: { chat: chat.id },
+    })),
+  );
+```
+
+`onChosen` gives the same `data` back.
+
+## Limits
+
+- Home screens show about four actions, the first ones first. iOS lists its
+  own, such as removing the app, below yours.
+- **iOS** draws `iconIOS`, the name of an
+  [SF Symbol](https://developer.apple.com/sf-symbols/).
+- **Android** draws `iconAndroid`, any picture of your app or a `file://` URI. A
+  square of 192 × 192 pixels fits every screen. Users can also drag an action
+  onto the home screen, where it stays until they remove it.
+
+## Errors
+
+| Code              | When                                                  | Then                                |
+| ----------------- | ----------------------------------------------------- | ----------------------------------- |
+| `too-many`        | Android takes no more than `limit` actions, mostly 15 | Set fewer                           |
+| `icon-unreadable` | `iconAndroid` is not a picture the app can read       | Check the URI                       |
+| `refused`         | Android refuses frequent changes in the background    | Set them while the app is on screen |
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `QuickActions` | ✓ | ✓ | – | – |
+
+Importing `QuickActions` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `set`
+
+```ts
+QuickActions.set(actions: QuickAction[]): Promise<void>
+```
+
+Replaces the actions. They stay until the next call, also while the
+app is closed. Home screens show about four, the first ones first.
+
+Throws [`QuickActionsError`](#quickactionserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onChosen`
+
+```ts
+QuickActions.onChosen(listener: (event: ChosenAction) => void): Subscription
+```
+
+The user chose an action. The first listener also receives the one
+that started the app.
+
+Available on Android and iOS only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `QuickAction`
+
+An action on the app's icon.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Names the action in `chosen`. |
+| `title` | `string` | What the user reads. |
+| `subtitle` | `string \| null` | A second line. Android shows it after the title where there is room. |
+| `iconIOS` | `string \| null` | The name of an SF Symbol, such as `"square.and.pencil"`. |
+| `iconAndroid` | `string \| null` | The URI of a picture, such as `Image.resolveAssetSource(require("./new.png")).uri`. |
+| `data` | `Record<string, string> \| null` | Values of your own that `chosen` gives back. |
+
+#### `ChosenAction`
+
+An action the user chose.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | The `id` it was set with. |
+| `data` | `Record<string, string>` | The `data` it was set with. |
+
+### Errors
+
+#### `QuickActionsError`
+
+Why the actions could not be set.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `too-many` | `limit: number` | The system takes no more than `limit` actions. |
+| `icon-unreadable` |  | `iconAndroid` is not a picture the app can read. |
+| `refused` |  | The system refused, such as when the app sets them too often in the background. |
+
+---
+
+# AppIcon
+
+Page: https://crosstive.hyo.dev/modules/app-icon
+
+Changes the app's icon to another one that came with the app. Implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add app-icon
+```
+
+```ts
+import { AppIcon } from "@crosstive/app-icon";
+
+await AppIcon.set("dark");
+await AppIcon.set(null); // the usual icon
+```
+
+## Setup
+
+Name the other icons in `crosstive.json`, and build the app again:
+
+```json
+{
+  "icon": "assets/icon.png",
+  "alternateIcons": {
+    "dark": { "icon": "assets/icon-dark.png" },
+    "gold": {
+      "icon": "assets/icon-gold.png",
+      "adaptiveIcon": {
+        "foregroundImage": "assets/icon-gold-adaptive.png",
+        "backgroundColor": "#F5C542"
+      }
+    }
+  }
+}
+```
+
+Each `icon` is a square PNG, at least 1024 pixels wide, as the app's own. Android
+8 and later draw `adaptiveIcon` in the launcher's shape; set it for each icon
+when the app's own has one. A name has only lowercase
+letters and digits.
+
+## Let the user choose
+
+```tsx
+import { AppIcon, AppIconError } from "@crosstive/app-icon";
+import { useEffect, useState } from "react";
+import { Button, Text, View } from "react-native";
+
+export function IconPicker() {
+  const [icon, setIcon] = useState<string | null>(null);
+
+  useEffect(() => {
+    AppIcon.current().then(setIcon);
+  }, []);
+
+  const choose = async (name: string | null) => {
+    try {
+      await AppIcon.set(name);
+      setIcon(name);
+    } catch (error) {
+      if (!(error instanceof AppIconError)) throw error;
+      console.warn(error.message);
+    }
+  };
+
+  return (
+    <View>
+      <Text>{icon ?? "usual"}</Text>
+      {[null, ...(AppIcon.names() ?? [])].map((name) => (
+        <Button
+          key={name}
+          title={name ?? "Usual"}
+          onPress={() => choose(name)}
+        />
+      ))}
+    </View>
+  );
+}
+```
+
+- **iOS** changes the icon at once and tells the user in an alert. Apple allows a
+  change only when the user asked for it.
+- **Android** changes the icon when the user leaves the app, and some launchers
+  take a few seconds. An icon the user put on the home screen can disappear with
+  the change; it stays in the list of all apps. The change also removes the
+  [quick actions](/modules/quick-actions) of the old icon, so set them each time
+  the app starts.
+
+## Errors
+
+| Code          | When                                   | Then                         |
+| ------------- | -------------------------------------- | ---------------------------- |
+| `not-found`   | `alternateIcons` has no such name      | Offer one of `names()`       |
+| `not-visible` | The app is not on screen               | Change it when the user asks |
+| `failed`      | Anything else; `message` holds details | Show it                      |
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `AppIcon` | ✓ | ✓ | – | – |
+
+Importing `AppIcon` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `names`
+
+```ts
+AppIcon.names(): string[] | null
+```
+
+The names under `alternateIcons` in `crosstive.json`.
+
+Available on Android and iOS only. On other platforms it returns `null`.
+
+#### `current`
+
+```ts
+AppIcon.current(): Promise<string | null>
+```
+
+The name of the icon in use, or `null` for the app's usual one.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `set`
+
+```ts
+AppIcon.set(name?: string | null): Promise<void>
+```
+
+Changes the icon, or brings the usual one back with `null`. iOS tells
+the user. Android changes it when the user leaves the app.
+
+Throws [`AppIconError`](#appiconerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Errors
+
+#### `AppIconError`
+
+Why the icon could not be changed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `not-found` |  | The app came with no icon of this name. |
+| `not-visible` |  | The app is not on screen. |
+| `failed` | `message: string` | The system reported a failure. |
+
+---
+
 # Audio
 
 Page: https://crosstive.hyo.dev/modules/audio
@@ -12382,7 +12722,7 @@ Why a SpeechRecognition operation failed.
 
 Page: https://crosstive.hyo.dev/modules/location
 
-Where the device is and the address there, implemented in Swift and Kotlin, and in TypeScript on the web.
+Where the device is, how it moves, and the address there. Implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ```bash
 npx crosstive add location
@@ -12393,9 +12733,9 @@ import { Location, LocationError } from "@crosstive/location";
 
 /** Where the device is, or `null` when the user or the device does not tell. */
 export async function whereAmI() {
-  if ((await Location.requestPermission()) === "denied") return null;
+  if ((await Location.requestPermission()) !== "granted") return null;
   try {
-    return await Location.current(); // { latitude, longitude, ... }
+    return await Location.current(); // { latitude, longitude, accuracy, … }
   } catch (error) {
     if (!(error instanceof LocationError)) throw error;
     return null; // location is off, or no position was found
@@ -12403,11 +12743,7 @@ export async function whereAmI() {
 }
 ```
 
-`requestPermission` returns `granted` or `denied`, and asks only the first time.
-The answer is a text, so compare it: `if ("denied")` is true too.
-
-`address(latitude, longitude)` looks up the address there, on iOS, Android, and
-Apple TV.
+The app reads the location while it is on screen.
 
 ## Setup
 
@@ -12424,36 +12760,162 @@ Apple TV.
   }
   ```
 
-- **Android** needs nothing from you: the module declares the permission for the
-  approximate location.
+- **Android** needs nothing from you: the module declares the permissions.
 - **The web** asks in the browser, which allows it only on `https://` pages and
   `localhost`.
 
-## When there is no position
+## Ask the user
 
-`current` fails with `permission-denied` when the user did not allow it, and
-with `unavailable` when location is off or the device finds no position. Check
-`servicesEnabled` first to tell the user which one it is. `address` fails with
-`network` when the lookup could not reach it, and returns `null` when the
-system knows no address.
+`requestPermission` returns `granted` or `denied`, and asks only the first time.
+`permission` tells without asking, and can also be `not-asked`.
+
+An app that needs the exact position, such as a map with directions, says so on
+Android:
+
+```ts
+import { Location } from "@crosstive/location";
+
+export async function mayNavigate(): Promise<boolean> {
+  const access = await Location.requestPermission({ precise: true });
+  return access === "granted" && (await Location.precise());
+}
+```
+
+The user can still choose the approximate position, which is right within a few
+kilometers. `precise` tells which one the app gets. Browsers do not say, so
+there it is `true` with every permission.
+
+## Follow the device
+
+`watch` starts it, `onMoved` reports each position, and `unwatch` ends it:
+
+```tsx
+import { useEffect, useState } from "react";
+import { Platform, Text } from "react-native";
+import { Location, LocationError } from "@crosstive/location";
+
+export function Speed() {
+  const [text, setText] = useState("Finding you…");
+
+  useEffect(() => {
+    if (Platform.isTV) return; // A TV stays where it is.
+    const moved = Location.onMoved(({ speed }) =>
+      setText(
+        speed === null ? "Not moving" : `${Math.round(speed * 3.6)} km/h`,
+      ),
+    );
+    const lost = Location.onLost(({ message }) => setText(message));
+    const start = async () => {
+      await Location.requestPermission({ precise: true });
+      await Location.watch({ accuracy: "high", distance: 5 });
+    };
+    start().catch((error) => {
+      if (!(error instanceof LocationError)) throw error;
+      setText(error.message);
+    });
+    return () => {
+      moved.remove();
+      lost.remove();
+      Location.unwatch();
+    };
+  }, []);
+
+  return <Text>{text}</Text>;
+}
+```
+
+`onLost` reports that `watch` ended by itself, because the user turned location
+off or took the permission back. Call `watch` again once it is allowed.
+
+Reports pause while the app is in the background. An app has one `watch`: a
+second call replaces the options of the first.
+
+## How exact
+
+`current` and `watch` take an `accuracy`. A more exact position takes longer and
+more battery:
+
+| Accuracy   | About              | For                           |
+| ---------- | ------------------ | ----------------------------- |
+| `low`      | A kilometer        | Weather, news                 |
+| `balanced` | A hundred meters   | Shops nearby. Used unless set |
+| `high`     | As good as it gets | Directions, tracking a run    |
+
+`lastKnown` returns at once with the last position the system found, or `null`.
+Its `time` tells how old it is. Show it while `current` looks for a new one.
+
+## Compass
+
+`onTurned` reports where the top of the device points, on iOS and Android, while
+someone listens:
+
+```ts
+import { Platform } from "react-native";
+import { Location } from "@crosstive/location";
+
+/** Calls `show` with degrees clockwise from north. */
+export function compass(show: (degrees: number) => void) {
+  if (Platform.OS === "web") return { remove() {} };
+  return Location.onTurned(({ geographic, magnetic }) =>
+    show(geographic ?? magnetic),
+  );
+}
+```
+
+`geographic` counts from the North Pole, as maps do. It is `null` until the
+system knows where the device is, since the magnetic pole is elsewhere.
+
+## Addresses
+
+On iOS, Android, and Apple TV, `address` looks up what is at a position, and
+`find` the positions of an address or a place name:
+
+```ts
+import { Platform } from "react-native";
+import { Location } from "@crosstive/location";
+
+export async function cityOf(place: string): Promise<string | null> {
+  if (Platform.OS === "web") return null;
+  const [best] = await Location.find(place);
+  if (!best) return null;
+  const address = await Location.address(best.latitude, best.longitude);
+  return address?.city ?? null;
+}
+```
+
+Look up what the user asks for, one at a time: Apple and Google refuse apps that
+ask too often.
+
+## Errors
+
+| Code                | When                                                | Then                                      |
+| ------------------- | --------------------------------------------------- | ----------------------------------------- |
+| `permission-denied` | The user did not allow the location                 | Explain why, and link to the settings     |
+| `unavailable`       | Location is off, or the device found no position    | Check `servicesEnabled` to tell which     |
+| `network`           | `address` or `find` could not reach the network     | Try again later                           |
+| `failed`            | Anything else; `message` holds what the system said | Show it, and let the user type an address |
 
 ## Platform notes
 
-- **Android asks for the approximate location** only, so the position is within
-  about two kilometers.
-- **The address lookup on Android** comes with Google Play services; a device
-  without them fails with `failed`.
-- **Browsers have no address lookup**, so on the web `address` rejects with
-  `unavailable`. `requestPermission` finds the position once there, because a
-  browser asks only for that.
+- **Android without Google Play services** often has no address lookup, which
+  then fails with `failed`.
+- **Browsers** ask only together with a position, so there `requestPermission`
+  finds one. They have no address lookup and no compass.
+- **Apple TV** finds its position once, with `current`; it does not move.
 - **Parts of an address differ** by country and platform. Show what is there.
 
 ## Platforms
 
 |  | iOS | Android | Apple TV | Web |
 | --- | --- | --- | --- | --- |
-| `Location` | ✓ | ✓ | ✓ | In part |
+| `Location` | ✓ | ✓ | In part | In part |
+| `Location.watch` | ✓ | ✓ | – | ✓ |
+| `Location.unwatch` | ✓ | ✓ | – | ✓ |
+| `Location.onMoved` | ✓ | ✓ | – | ✓ |
+| `Location.onLost` | ✓ | ✓ | – | ✓ |
+| `Location.onTurned` | ✓ | ✓ | – | – |
 | `Location.address` | ✓ | ✓ | ✓ | – |
+| `Location.find` | ✓ | ✓ | ✓ | – |
 
 Importing `Location` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
 
@@ -12464,13 +12926,31 @@ Importing `Location` is safe on every platform. Where the table shows –, a cal
 #### `requestPermission`
 
 ```ts
-Location.requestPermission(): Promise<LocationAccess>
+Location.requestPermission(options?: LocationPermissionOptions | null): Promise<LocationAccess>
 ```
 
-Asks for the approximate location the first time and returns the
-user's answer. Later calls return it without asking.
+Asks the user for the location while the app is in use, once, and
+returns the answer. With `precise`, Android offers the exact position
+beside the approximate one; iOS and browsers always do.
 
-Requires `android.permission.ACCESS_COARSE_LOCATION` on Android and `NSLocationWhenInUseUsageDescription` on iOS.
+Requires `android.permission.ACCESS_COARSE_LOCATION` on Android and `android.permission.ACCESS_FINE_LOCATION` on Android and `NSLocationWhenInUseUsageDescription` on iOS.
+
+#### `permission`
+
+```ts
+Location.permission(): Promise<LocationAccess>
+```
+
+Returns the access without asking.
+
+#### `precise`
+
+```ts
+Location.precise(): Promise<boolean>
+```
+
+Whether the app gets the exact position rather than an area of a few
+kilometers. The user chooses, also later in the settings.
 
 #### `servicesEnabled`
 
@@ -12478,19 +12958,53 @@ Requires `android.permission.ACCESS_COARSE_LOCATION` on Android and `NSLocationW
 Location.servicesEnabled(): Promise<boolean>
 ```
 
-Whether location is on in the device's settings. On the web, whether
-the page may ask for it.
+Whether location is turned on for the device. Browsers answer whether
+the page may use it at all.
 
 #### `current`
 
 ```ts
-Location.current(): Promise<Position>
+Location.current(options?: CurrentOptions | null): Promise<Position>
 ```
 
-Finds where the device is, to about a hundred meters when the device
-and the user allow it.
+Finds the device once, which can take half a minute indoors.
 
 Throws [`LocationError`](#locationerror).
+
+#### `lastKnown`
+
+```ts
+Location.lastKnown(): Promise<Position | null>
+```
+
+Returns the last position the system found, at once, or `null`.
+
+Throws [`LocationError`](#locationerror).
+
+#### `watch`
+
+```ts
+Location.watch(options?: WatchOptions | null): Promise<void>
+```
+
+Follows the device until `unwatch`, and reports it with `moved`.
+Calling it again changes the options. It pauses while the app is in
+the background.
+
+Throws [`LocationError`](#locationerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `unwatch`
+
+```ts
+Location.unwatch(): void
+```
+
+Ends `watch`.
+
+Available on Android, iOS, and Web only. On other platforms it does nothing.
 
 #### `address`
 
@@ -12507,6 +13021,56 @@ Throws [`LocationError`](#locationerror).
 Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
+#### `find`
+
+```ts
+Location.find(address: string): Promise<Coordinates[]>
+```
+
+Finds the positions of an address or a place name, the best match
+first. The list is empty when nothing matches.
+
+Throws [`LocationError`](#locationerror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onMoved`
+
+```ts
+Location.onMoved(listener: (event: Position) => void): Subscription
+```
+
+The device moved, while `watch` follows it.
+
+Available on Android, iOS, and Web only. On other platforms the listener is
+never called.
+
+#### `onLost`
+
+```ts
+Location.onLost(listener: (event: LocationLoss) => void): Subscription
+```
+
+`watch` cannot go on, for example because the user turned location off.
+
+Available on Android, iOS, and Web only. On other platforms the listener is
+never called.
+
+#### `onTurned`
+
+```ts
+Location.onTurned(listener: (event: Heading) => void): Subscription
+```
+
+The device turned to another direction. Reported while someone
+listens.
+
+Available on Android and iOS only. On other platforms the listener is
+never called.
+
 ### Types
 
 #### `Position`
@@ -12518,6 +13082,10 @@ A position on Earth.
 | `latitude` | `number` | Degrees north of the equator. |
 | `longitude` | `number` | Degrees east of Greenwich. |
 | `accuracy` | `number` | Radius in meters the device is probably within. |
+| `altitude` | `number \| null` | Meters above sea level, when known. |
+| `speed` | `number \| null` | Meters per second, when the device moves and the system knows it. |
+| `course` | `number \| null` | The direction of the movement, in degrees clockwise from north, when known. |
+| `time` | `number` | When the device was there, in milliseconds since 1970. |
 
 #### `Address`
 
@@ -12533,6 +13101,59 @@ The parts of an address the system knows.
 | `street` | `string \| null` | Street name. |
 | `postalCode` | `string \| null` | Postal code. |
 
+#### `LocationPermissionOptions`
+
+What to ask the user for.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `precise` | `boolean \| null` | Asks for the exact position. `false` unless set. |
+
+#### `CurrentOptions`
+
+How to find the device once.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `accuracy` | `LocationAccuracy \| null` | `Balanced` unless set. |
+
+#### `WatchOptions`
+
+How to follow the device.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `accuracy` | `LocationAccuracy \| null` | `Balanced` unless set. |
+| `distance` | `number \| null` | Meters the device moves before `moved` reports it again. `0` unless set, which reports every change. |
+
+#### `Coordinates`
+
+A point on the earth.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `latitude` | `number` | Degrees north of the equator. |
+| `longitude` | `number` | Degrees east of Greenwich. |
+
+#### `Heading`
+
+Where the top of the device points.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `magnetic` | `number` | Degrees clockwise from magnetic north. |
+| `geographic` | `number \| null` | Degrees clockwise from the North Pole, or `null` while the position is not known. |
+| `accuracy` | `number \| null` | How far off it can be, in degrees, or `null` when the system does not tell. |
+
+#### `LocationLoss`
+
+Why `watch` ended.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `reason` | `LocationLossReason` | What to do about it: ask for the permission, or for location to be turned on. |
+| `message` | `string` | What the system reported. |
+
 #### `LocationAccess`
 
 Whether the app may read the location.
@@ -12541,6 +13162,26 @@ Whether the app may read the location.
 | --- | --- |
 | `granted` | It may. |
 | `denied` | It may not. The user said no, or closed the question. |
+| `not-asked` | The user has not answered. Only `permission` returns it. |
+
+#### `LocationAccuracy`
+
+How exact a position must be. More exact takes longer and more battery.
+
+| Value | Description |
+| --- | --- |
+| `low` | About a kilometer. |
+| `balanced` | About a hundred meters. |
+| `high` | As exact as the device can. |
+
+#### `LocationLossReason`
+
+What stopped `watch`.
+
+| Value | Description |
+| --- | --- |
+| `permission-denied` | The user took the permission back. |
+| `unavailable` | The user turned location off, or the device has no source for it. |
 
 ### Errors
 
@@ -12554,6 +13195,379 @@ Why a Location operation failed.
 | `unavailable` |  | The device could not find its position, or location is off. |
 | `network` |  | The address lookup could not reach the network. |
 | `failed` | `message: string` | The operating system reported a failure. |
+
+---
+
+# BackgroundLocation
+
+Page: https://crosstive.hyo.dev/modules/background-location
+
+Follows the device while the app is in the background, and tells when it enters or leaves an area. Implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add background-location
+```
+
+Say what to do with the positions, in a file `index.js` imports:
+
+```ts title="background.ts"
+import { BackgroundLocation } from "@crosstive/background-location";
+
+BackgroundLocation.onMoved((positions) => {
+  fetch("https://example.com/run", {
+    method: "POST",
+    body: JSON.stringify(positions),
+  }).catch(() => {}); // offline: keep them, and send them later
+});
+```
+
+```js title="index.js"
+import "./background";
+```
+
+Then start it from a button:
+
+```ts
+import { BackgroundLocation } from "@crosstive/background-location";
+
+export async function startRun(): Promise<boolean> {
+  const access = await BackgroundLocation.requestPermission();
+  if (access === "denied") return false;
+  await BackgroundLocation.start({
+    notificationTitle: "Your run is being recorded",
+    accuracy: "high",
+  });
+  return true;
+}
+
+export const endRun = () => BackgroundLocation.stop();
+```
+
+It goes on while the user locks the phone or opens another app, until `stop`.
+An app that needs the location only on its screen uses
+[Location](/modules/location), which asks the user for less.
+
+## Setup
+
+- **iOS** requires two texts that tell the user why. Set them in
+  `crosstive.json` and build the app again; the build adds the `location`
+  background mode:
+
+  ```json
+  {
+    "ios": {
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Record your run.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Remind you when you reach a place on your list."
+      }
+    }
+  }
+  ```
+
+- **Android** needs nothing from you: the module declares the permissions and
+  its service.
+
+Both stores look closely at such an app. Apple asks what the background location
+is for in the review, and Google Play has a form for the background permission
+and one for the service, each with a short video. Explain the reason to the user
+on a screen of your own before `requestPermission`.
+
+An app whose native projects you maintain by hand copies `AppDelegate.swift` and
+`SceneDelegate.swift` from a new app: iOS starts JavaScript without a screen only
+when the app does.
+
+## The two permissions
+
+| Access         | What works                                                                |
+| -------------- | ------------------------------------------------------------------------- |
+| `while-in-use` | `start` on a screen of the app. It goes on in the background until `stop` |
+| `always`       | That, and `setAreas`                                                      |
+| `denied`       | Nothing. Only the user can change it, in the settings                     |
+| `not-asked`    | Nothing yet                                                               |
+
+`requestPermission` asks for the first and then for the second. Android 11 and
+later opens the settings for the second one. iOS asks for it once, and the user
+can also decide on it days later, when iOS shows where your app was.
+
+## Watch areas
+
+`setAreas` tells the system which circles matter. It watches them without your
+app, also after the app was closed or the device restarted, and starts the app
+when the device crosses an edge:
+
+```ts title="background.ts"
+import { BackgroundLocation } from "@crosstive/background-location";
+
+BackgroundLocation.onCrossed(({ id, entered }) => {
+  if (id === "office" && entered) console.log("At work");
+});
+```
+
+```ts
+import { BackgroundLocation } from "@crosstive/background-location";
+
+export async function watchOffice(): Promise<void> {
+  if ((await BackgroundLocation.requestPermission()) !== "always") return;
+  await BackgroundLocation.setAreas([
+    { id: "office", latitude: 37.5663, longitude: 126.9779, radius: 150 },
+  ]);
+}
+```
+
+- Each call replaces the areas before it. `setAreas([])` ends it, and `areas()`
+  returns what is watched.
+- When the device is inside an area at the start, `onCrossed` reports it as
+  entered. Android does so again after the device restarted.
+- iOS watches up to 20 areas and Android up to 100. Watch the nearest ones when
+  you have more.
+- Expect some minutes and about a hundred meters of delay. A radius under `100`
+  is often missed. An Android device without Google Play services, or with
+  Google's location accuracy turned off, takes up to half an hour while the app is
+  closed.
+
+To show a notification for it, call
+[`Notifications.show`](/modules/notifications) in `onCrossed`.
+
+## In the background
+
+- **Android** shows your `notificationTitle` while `start` goes on. From Android
+  13 on, the notification appears in the list only when the user allowed
+  notifications; the tracking works either way.
+- **iOS** shows its own mark in the status bar.
+- **A closed app:** after iOS ended the app to free memory, it starts it again
+  when the device has moved some hundred meters, and `start` goes on. When the
+  user closes the app in the app switcher, iOS does not start it again for
+  `start`. Android goes on until `stop`.
+- `tracking()` tells whether `start` goes on, for example to show the right
+  button after the app was opened again.
+
+## Save battery
+
+Take the lowest `accuracy` that works: `low` is about a kilometer, `balanced` a
+hundred meters and used unless set, and `high` as exact as the device can.
+`distance` is how many meters the device moves before the next report, `10`
+unless set. Areas cost the least, since the system watches them for every app
+together.
+
+## Errors
+
+| Code                | When                                                | Then                                  |
+| ------------------- | --------------------------------------------------- | ------------------------------------- |
+| `permission-denied` | The user did not allow what the call needs          | Explain why, and link to the settings |
+| `not-visible`       | `start` was called while the app is not on screen   | Start it from a button                |
+| `unavailable`       | Location is off                                     | Ask the user to turn it on            |
+| `invalid-area`      | An area is wrong, or there are too many             | Read `message`, which names it        |
+| `failed`            | Anything else; `message` holds what the system said | Show it                               |
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `BackgroundLocation` | ✓ | ✓ | – | – |
+
+Importing `BackgroundLocation` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `requestPermission`
+
+```ts
+BackgroundLocation.requestPermission(): Promise<BackgroundLocationAccess>
+```
+
+Asks for the location all the time, and returns the answer. The user
+must have allowed the location while the app is in use before, or is
+asked for that first. Android 11 and later opens the settings.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.ACCESS_BACKGROUND_LOCATION` on Android and `android.permission.ACCESS_COARSE_LOCATION` on Android and `android.permission.ACCESS_FINE_LOCATION` on Android and `NSLocationAlwaysAndWhenInUseUsageDescription` on iOS and `NSLocationWhenInUseUsageDescription` on iOS.
+
+#### `permission`
+
+```ts
+BackgroundLocation.permission(): Promise<BackgroundLocationAccess>
+```
+
+Returns the access without asking.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `start`
+
+```ts
+BackgroundLocation.start(options: TrackingOptions): Promise<void>
+```
+
+Follows the device until `stop`, also in the background, and reports it
+with `moved`. Call it while the app is on screen: `WhileInUse` is enough
+then. Calling it again changes the options.
+
+Throws [`BackgroundLocationError`](#backgroundlocationerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `stop`
+
+```ts
+BackgroundLocation.stop(): Promise<void>
+```
+
+Ends `start`.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `tracking`
+
+```ts
+BackgroundLocation.tracking(): Promise<boolean>
+```
+
+Whether `start` still follows the device.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `setAreas`
+
+```ts
+BackgroundLocation.setAreas(areas: Area[]): Promise<void>
+```
+
+Watches these areas in place of the ones before, also after the app was
+closed or the device restarted. An empty list ends it. Needs `Always`.
+
+Throws [`BackgroundLocationError`](#backgroundlocationerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `areas`
+
+```ts
+BackgroundLocation.areas(): Promise<Area[]>
+```
+
+Returns the areas that are watched.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onMoved`
+
+```ts
+BackgroundLocation.onMoved(listener: (event: TrackedPosition[]) => void): Subscription
+```
+
+The device moved. Listen in a file that `index.js` imports, not in a
+component: no screen exists in the background. Positions from before
+the listener are reported to it together.
+
+Available on Android and iOS only. On other platforms the listener is
+never called.
+
+#### `onCrossed`
+
+```ts
+BackgroundLocation.onCrossed(listener: (event: AreaCrossing) => void): Subscription
+```
+
+The device entered or left an area. Listen in a file that `index.js`
+imports.
+
+Available on Android and iOS only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `TrackingOptions`
+
+How to follow the device.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `notificationTitle` | `string` | The title of the notification that Android shows while it goes on. |
+| `notificationText` | `string \| null` | Its text. |
+| `accuracy` | `TrackingAccuracy \| null` | How exact the positions are. `Balanced` unless set. |
+| `distance` | `number \| null` | Meters the device moves before `moved` reports it again. `10` unless set. |
+
+#### `TrackedPosition`
+
+Where the device was.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `latitude` | `number` | Degrees north of the equator. |
+| `longitude` | `number` | Degrees east of Greenwich. |
+| `accuracy` | `number` | Radius in meters the device was probably within. |
+| `altitude` | `number \| null` | Meters above sea level, when known. |
+| `speed` | `number \| null` | Meters per second, when known. |
+| `course` | `number \| null` | The direction of the movement, in degrees clockwise from north, when known. |
+| `time` | `number` | When the device was there, in milliseconds since 1970. |
+
+#### `Area`
+
+A circle on the map.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Your name for it, which `crossed` returns: up to 100 characters. Each area has its own. |
+| `latitude` | `number` | Degrees north of the equator. |
+| `longitude` | `number` | Degrees east of Greenwich. |
+| `radius` | `number` | Its radius in meters. Under `100` the system often misses it. |
+
+#### `AreaCrossing`
+
+The device crossed the edge of an area.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | The id of the area. |
+| `entered` | `boolean` | `true` when it entered, `false` when it left. |
+| `time` | `number` | When, in milliseconds since 1970. |
+
+#### `BackgroundLocationAccess`
+
+When the app may read the location.
+
+| Value | Description |
+| --- | --- |
+| `always` | Always, also when the app is closed. |
+| `while-in-use` | While the app is on screen, and while `start` goes on. |
+| `denied` | Never. |
+| `not-asked` | The user has not answered. |
+
+#### `TrackingAccuracy`
+
+How exact a position must be. More exact takes more battery.
+
+| Value | Description |
+| --- | --- |
+| `low` | About a kilometer. |
+| `balanced` | About a hundred meters. |
+| `high` | As exact as the device can. |
+
+### Errors
+
+#### `BackgroundLocationError`
+
+Why a BackgroundLocation operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `permission-denied` |  | The user did not allow what the call needs. |
+| `not-visible` |  | `start` was called while the app is not on screen. |
+| `unavailable` |  | Location is turned off, or the device has no source for it. |
+| `invalid-area` | `message: string` | An area is not valid, or there are more than the system takes: 20 on iOS, 100 on Android. |
+| `failed` | `message: string` | The system reported a failure. |
 
 ---
 
@@ -16704,6 +17718,248 @@ A kind of glass.
 | --- | --- |
 | `regular` | Adapts to what lies behind it, so text on it stays readable. |
 | `clear` | More transparent, for controls over photos and video. |
+
+---
+
+# Symbols
+
+Page: https://crosstive.hyo.dev/modules/symbols
+
+Draws Apple's SF Symbols, with their weights, colors, and animations. Implemented in Swift.
+
+```bash
+npx crosstive add symbols
+```
+
+```tsx
+import { SymbolView } from "@crosstive/symbols";
+
+export function Favorite() {
+  return (
+    <SymbolView
+      style={{ width: 32, height: 32 }}
+      name="heart.fill"
+      colors={["#E0245E"]}
+    />
+  );
+}
+```
+
+The names are in Apple's free [SF Symbols app](https://developer.apple.com/sf-symbols/).
+The view needs a size, and draws the symbol in its middle. `size` is the size of
+the text it fits beside, `24` unless set.
+
+## Setup
+
+None. The symbols are part of iOS and tvOS, so they add nothing to your app's
+size.
+
+## An icon for every platform
+
+Apple allows SF Symbols on its own systems only. On Android and the web a
+`SymbolView` is empty, so draw an icon of your own there:
+
+```tsx
+import { SymbolView } from "@crosstive/symbols";
+import { Image, Platform } from "react-native";
+
+export function TrashIcon() {
+  const style = { width: 24, height: 24 };
+  return Platform.OS === "ios" ? (
+    <SymbolView style={style} name="trash" />
+  ) : (
+    <Image style={style} source={require("./trash.png")} />
+  );
+}
+```
+
+`Platform.OS` is `"ios"` on Apple TV too.
+
+## Colors
+
+`colors` takes `#RRGGBB` or `#RRGGBBAA`. Without it, the symbol is black on a
+light screen and white on a dark one. `rendering` sets how the colors are used:
+
+| Rendering      | Colors                                                      |
+| -------------- | ----------------------------------------------------------- |
+| `monochrome`   | The first one everywhere. Used unless set                   |
+| `hierarchical` | The first one, fainter for layers further back              |
+| `palette`      | One for each layer, up to three                             |
+| `multicolor`   | The symbol's own, such as a yellow sun behind a white cloud |
+
+```tsx
+import { SymbolView } from "@crosstive/symbols";
+
+export function AddPerson() {
+  return (
+    <SymbolView
+      style={{ width: 44, height: 44 }}
+      name="person.crop.circle.badge.plus"
+      size={36}
+      rendering="palette"
+      colors={["#34C759", "#8E8E93"]}
+    />
+  );
+}
+```
+
+## Levels and movement
+
+Some symbols show a level from `0` to `1`, such as `wifi` and
+`speaker.wave.3`. `animation` moves the symbol until you unset it:
+
+```tsx
+import { SymbolView } from "@crosstive/symbols";
+import { View } from "react-native";
+
+export function Signal({
+  strength,
+  searching,
+}: {
+  strength: number;
+  searching: boolean;
+}) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Signal ${Math.round(strength * 100)}%`}
+    >
+      <SymbolView
+        style={{ width: 32, height: 32 }}
+        name="wifi"
+        level={searching ? undefined : strength}
+        animation={searching ? "variable-color" : undefined}
+      />
+    </View>
+  );
+}
+```
+
+| Animation                               | From   |
+| --------------------------------------- | ------ |
+| `pulse`, `variable-color`               | iOS 17 |
+| `breathe`, `rotate`, `wiggle`, `bounce` | iOS 18 |
+
+An older iOS draws the symbol without the movement, and before iOS 16 without
+the level. Apple TV has the same version numbers.
+
+## Newer symbols
+
+Each iOS version adds symbols, and a `SymbolView` with a name the system does not
+know is empty. Ask first when your app also runs on older versions:
+
+```ts
+import { Symbols } from "@crosstive/symbols";
+
+export const sparkles = Symbols.exists("sparkles.2")
+  ? "sparkles.2"
+  : "sparkles";
+```
+
+## Accessibility
+
+A screen reader skips a `SymbolView`. Give the button or the `View` around it an
+`accessibilityLabel`, as in the example above.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Symbols` | ✓ | – | ✓ | – |
+
+Importing `Symbols` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Views
+
+#### `SymbolView`
+
+Draws one symbol in the middle of the view, which needs a size.
+
+Available on iOS and tvOS only. On other platforms it draws nothing.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | The name from Apple's SF Symbols app, such as `"heart.fill"`. |
+| `size?` | `number \| null` | The height of the text it fits beside, in points. `24` unless set. |
+| `weight?` | `SymbolWeight \| null` | How thick its lines are. `Regular` unless set. |
+| `colors?` | `string[] \| null` | Its colors, as `#RRGGBB` or `#RRGGBBAA`: one, or one for each of up to three layers. The system's label color unless set. |
+| `rendering?` | `SymbolRendering \| null` | How the colors are used. `Monochrome` unless set. |
+| `level?` | `number \| null` | How much of a symbol with levels is filled, such as `"wifi"`, from `0.0` to `1.0`. From iOS 16 on. |
+| `animation?` | `SymbolAnimation \| null` | A movement that goes on until it is unset. From iOS 17 on, and some from iOS 18 on. |
+
+### Methods
+
+#### `exists`
+
+```ts
+Symbols.exists(name: string): boolean | null
+```
+
+Whether this device has a symbol. Newer systems have more, and
+systems of other makers none.
+
+Available on iOS and tvOS only. On other platforms it returns `null`.
+
+### Types
+
+#### `SymbolViewProps`
+
+What a `SymbolView` draws.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | The name from Apple's SF Symbols app, such as `"heart.fill"`. |
+| `size` | `number \| null` | The height of the text it fits beside, in points. `24` unless set. |
+| `weight` | `SymbolWeight \| null` | How thick its lines are. `Regular` unless set. |
+| `colors` | `string[] \| null` | Its colors, as `#RRGGBB` or `#RRGGBBAA`: one, or one for each of up to three layers. The system's label color unless set. |
+| `rendering` | `SymbolRendering \| null` | How the colors are used. `Monochrome` unless set. |
+| `level` | `number \| null` | How much of a symbol with levels is filled, such as `"wifi"`, from `0.0` to `1.0`. From iOS 16 on. |
+| `animation` | `SymbolAnimation \| null` | A movement that goes on until it is unset. From iOS 17 on, and some from iOS 18 on. |
+
+#### `SymbolWeight`
+
+How thick the lines of a symbol are.
+
+| Value | Description |
+| --- | --- |
+| `ultra-light` | The thinnest. |
+| `thin` | Thinner than `Light`. |
+| `light` | Thinner than `Regular`. |
+| `regular` | As normal text. |
+| `medium` | A little thicker than `Regular`. |
+| `semibold` | Between `Medium` and `Bold`. |
+| `bold` | As bold text. |
+| `heavy` | Thicker than `Bold`. |
+| `black` | The thickest. |
+
+#### `SymbolRendering`
+
+How the colors of a symbol are used.
+
+| Value | Description |
+| --- | --- |
+| `monochrome` | The first color for all layers. |
+| `hierarchical` | The first color, fainter for layers further back. |
+| `palette` | One color for each layer. |
+| `multicolor` | The symbol's own colors, such as a yellow sun. |
+
+#### `SymbolAnimation`
+
+A movement of a symbol.
+
+| Value | Description |
+| --- | --- |
+| `pulse` | Fades in and out. |
+| `variable-color` | Its layers light up one after another. |
+| `breathe` | Grows and shrinks. From iOS 18 on. |
+| `rotate` | Turns the part that can turn. From iOS 18 on. |
+| `wiggle` | Shakes. From iOS 18 on. |
+| `bounce` | Jumps. From iOS 18 on. |
 
 ---
 
@@ -22993,6 +24249,7 @@ returns the same list without writing.
   "scheme": ["myapp"],
   "orientation": "portrait",
   "icon": "assets/icon.png",
+  "alternateIcons": { "dark": { "icon": "assets/icon-dark.png" } },
   "splash": {
     "backgroundColor": "#FFFFFF",
     "image": "assets/splash.png",
@@ -23104,6 +24361,7 @@ npx crosstive build ios --no-compile --clean --yes
 | `scheme`                    | `CFBundleURLTypes` in `Info.plist`                                                           | An intent filter on the main activity for each scheme                                                |
 | `orientation`               | iPhone orientations in `Info.plist`; iPad keeps all four                                     | `android:screenOrientation` on the main activity                                                     |
 | `icon`                      | A 1024-pixel `AppIcon`, drawn on white because the App Store refuses transparency            | `ic_launcher` and a round `ic_launcher_round` at every density                                       |
+| `alternateIcons`            | An icon beside `AppIcon` for each name                                                       | `app_icon_<name>`, and an entry for the launcher that the module turns on                         |
 | `splash`                    | `LaunchScreen.storyboard`: the color, and the image centered at `imageWidth` points          | A start theme: the color and image before Android 12, the system splash screen from Android 12 on    |
 | `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                   | -                                                                                                    |
 | `ios.entitlements`          | `<name>.entitlements`, and the target's Code Signing Entitlements build setting points at it | -                                                                                                    |
@@ -23130,7 +24388,8 @@ npx crosstive build ios --no-compile --clean --yes
 
 Paths are relative to the app. A build resizes the images itself: give it
 a square PNG of at least 1024 pixels for `icon`, and one of at least 432
-pixels for `android.adaptiveIcon.foregroundImage`. A missing file, a file that
+pixels for `android.adaptiveIcon.foregroundImage`. `alternateIcons` are the
+icons an app changes to with [AppIcon](/modules/app-icon). A missing file, a file that
 is not a PNG, or an icon that is too small fails with `CONFIG_INVALID` before
 anything is written.
 
@@ -23191,6 +24450,7 @@ crosstive build <platform> [arguments] [flags]
 
 | Key | Type | Meaning |
 | --- | --- | --- |
+| `alternateIcons` | object | Icons the app can change to with `@crosstive/app-icon`, by name. |
 | `android.adaptiveIcon.backgroundColor` |  | `#RRGGBB`. |
 | `android.adaptiveIcon.foregroundImage` |  | Square PNG, at least 432 pixels wide; the middle two thirds stay visible. |
 | `android.files` | array | Files copied into `android/app/`, such as `google-services.json`. |
@@ -25263,6 +26523,10 @@ if (token) await signInOnServer(token.idToken);
 - [AppIntegrity](/modules/app-integrity) proves to your server that a request comes from your app on a real device, with App Attest, Play Integrity, and attested keys.
 - [AgeRange](/modules/age-range) asks for the user's age range from Apple or Google Play, and tells what the law asks of the app.
 - [SpeechRecognition](/modules/speech-recognition) turns speech into text while the user speaks, on the device from iOS 26 on, and reads recordings on iOS.
+- [QuickActions](/modules/quick-actions) puts actions on the app's icon, and [AppIcon](/modules/app-icon) changes the icon to another one you name under `alternateIcons` in `crosstive.json`.
+- [Location](/modules/location) follows the device with `watch`, reports the compass, finds the position of an address, and asks for the precise position.
+- [BackgroundLocation](/modules/background-location) records a way while the phone is locked, and starts the app when the device enters or leaves an area.
+- [Symbols](/modules/symbols) draws Apple's SF Symbols with their weights, colors, levels, and movements on iOS and Apple TV.
 - [Intents](/modules/intents) opens screens of the system and of other apps on Android, and returns what they answer.
 - [BackgroundTasks](/modules/background-tasks) runs JavaScript from time to time while the app is closed, such as to sync.
 - [Transfer](/modules/transfer) downloads and uploads files with progress and cancel, without loading them into JavaScript, and goes on with a download that was interrupted.
@@ -25348,6 +26612,10 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/speech-recognition`
 - `@crosstive/system-ui`
 - `@crosstive/tracking-transparency`
+- `@crosstive/app-icon`
+- `@crosstive/background-location`
+- `@crosstive/quick-actions`
+- `@crosstive/symbols`
 
 ## Modules on more platforms, and no crash where one is missing (2026-12-20)
 

@@ -121,6 +121,17 @@
     "platforms": ["android", "ios", "tvos", "web"]
   },
   {
+    "id": "symbols",
+    "screen": "SymbolBoard",
+    "title": "Symbols",
+    "summary": "Apple's SF Symbols in four ways to color them, and in motion.",
+    "group": "Media",
+    "modules": ["symbols"],
+    "icon": "star",
+    "tint": "violet",
+    "platforms": ["ios", "tvos"]
+  },
+  {
     "id": "writer",
     "screen": "Writer",
     "title": "Writer",
@@ -275,6 +286,17 @@
     "platforms": ["android", "ios", "tvos", "web"]
   },
   {
+    "id": "run-tracker",
+    "screen": "RunTracker",
+    "title": "Run Tracker",
+    "summary": "Record a run while the phone is locked, and know when you come back.",
+    "group": "Device",
+    "modules": ["background-location", "kv"],
+    "icon": "pin",
+    "tint": "green",
+    "platforms": ["android", "ios"]
+  },
+  {
     "id": "languages",
     "screen": "Languages",
     "title": "Languages",
@@ -361,6 +383,28 @@
     "icon": "phone",
     "tint": "green",
     "platforms": ["android"]
+  },
+  {
+    "id": "quick-start",
+    "screen": "QuickStart",
+    "title": "Quick Start",
+    "summary": "Put actions on the app's icon, and open the one that is chosen.",
+    "group": "Device",
+    "modules": ["quick-actions"],
+    "icon": "ticket",
+    "tint": "blue",
+    "platforms": ["android", "ios"]
+  },
+  {
+    "id": "icon-chooser",
+    "screen": "IconChooser",
+    "title": "App Icon",
+    "summary": "Change this app's icon on the home screen.",
+    "group": "Device",
+    "modules": ["app-icon"],
+    "icon": "sparkle",
+    "tint": "amber",
+    "platforms": ["android", "ios"]
   },
   {
     "id": "date-and-time",

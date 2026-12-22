@@ -8,13 +8,24 @@
     "tvos",
     "web"
   ],
-  "docs": "Where the device is, while the app is in use. Implemented in Swift and\nKotlin, and in TypeScript on the web.",
+  "docs": "Reads where the device is while the app is in use, and turns positions\ninto addresses and back. Implemented in Swift and Kotlin, and in\nTypeScript on the web with the Geolocation API.",
   "members": [
     {
       "name": "request_permission",
       "kind": "async",
-      "docs": "Asks for the approximate location the first time and returns the\nuser's answer. Later calls return it without asking.",
-      "params": [],
+      "docs": "Asks the user for the location while the app is in use, once, and\nreturns the answer. With `precise`, Android offers the exact position\nbeside the approximate one; iOS and browsers always do.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "LocationPermissionOptions"
+            }
+          }
+        }
+      ],
       "returns": {
         "kind": "enum",
         "name": "LocationAccess"
@@ -25,15 +36,38 @@
           "value": "android.permission.ACCESS_COARSE_LOCATION"
         },
         {
+          "platform": "android",
+          "value": "android.permission.ACCESS_FINE_LOCATION"
+        },
+        {
           "platform": "ios",
           "value": "NSLocationWhenInUseUsageDescription"
         }
       ]
     },
     {
+      "name": "permission",
+      "kind": "async",
+      "docs": "Returns the access without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "LocationAccess"
+      }
+    },
+    {
+      "name": "precise",
+      "kind": "async",
+      "docs": "Whether the app gets the exact position rather than an area of a few\nkilometers. The user chooses, also later in the settings.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
       "name": "services_enabled",
       "kind": "async",
-      "docs": "Whether location is on in the device's settings. On the web, whether\nthe page may ask for it.",
+      "docs": "Whether location is turned on for the device. Browsers answer whether\nthe page may use it at all.",
       "params": [],
       "returns": {
         "kind": "bool"
@@ -42,13 +76,122 @@
     {
       "name": "current",
       "kind": "async",
-      "docs": "Finds where the device is, to about a hundred meters when the device\nand the user allow it.",
-      "params": [],
+      "docs": "Finds the device once, which can take half a minute indoors.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "CurrentOptions"
+            }
+          }
+        }
+      ],
       "returns": {
         "kind": "record",
         "name": "Position"
       },
       "error": "LocationError"
+    },
+    {
+      "name": "last_known",
+      "kind": "async",
+      "docs": "Returns the last position the system found, at once, or `null`.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Position"
+        }
+      },
+      "error": "LocationError"
+    },
+    {
+      "name": "watch",
+      "kind": "async",
+      "docs": "Follows the device until `unwatch`, and reports it with `moved`.\nCalling it again changes the options. It pauses while the app is in\nthe background.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "WatchOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "LocationError",
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "unwatch",
+      "kind": "sync",
+      "docs": "Ends `watch`.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "moved",
+      "kind": "event",
+      "docs": "The device moved, while `watch` follows it.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Position"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "lost",
+      "kind": "event",
+      "docs": "`watch` cannot go on, for example because the user turned location off.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "LocationLoss"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "turned",
+      "kind": "event",
+      "docs": "The device turned to another direction. Reported while someone\nlistens.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Heading"
+      },
+      "platforms": [
+        "android",
+        "ios"
+      ]
     },
     {
       "name": "address",
@@ -73,6 +216,32 @@
         "of": {
           "kind": "record",
           "name": "Address"
+        }
+      },
+      "error": "LocationError",
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "name": "find",
+      "kind": "async",
+      "docs": "Finds the positions of an address or a place name, the best match\nfirst. The list is empty when nothing matches.",
+      "params": [
+        {
+          "name": "address",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Coordinates"
         }
       },
       "error": "LocationError",
@@ -108,6 +277,43 @@
             "kind": "f64"
           },
           "docs": "Radius in meters the device is probably within."
+        },
+        {
+          "name": "altitude",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Meters above sea level, when known."
+        },
+        {
+          "name": "speed",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Meters per second, when the device moves and the system knows it."
+        },
+        {
+          "name": "course",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The direction of the movement, in degrees clockwise from north, when\nknown."
+        },
+        {
+          "name": "time",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When the device was there, in milliseconds since 1970."
         }
       ]
     },
@@ -186,6 +392,140 @@
           "docs": "Postal code."
         }
       ]
+    },
+    {
+      "name": "LocationPermissionOptions",
+      "docs": "What to ask the user for.",
+      "fields": [
+        {
+          "name": "precise",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Asks for the exact position. `false` unless set."
+        }
+      ]
+    },
+    {
+      "name": "CurrentOptions",
+      "docs": "How to find the device once.",
+      "fields": [
+        {
+          "name": "accuracy",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "LocationAccuracy"
+            }
+          },
+          "docs": "`Balanced` unless set."
+        }
+      ]
+    },
+    {
+      "name": "WatchOptions",
+      "docs": "How to follow the device.",
+      "fields": [
+        {
+          "name": "accuracy",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "LocationAccuracy"
+            }
+          },
+          "docs": "`Balanced` unless set."
+        },
+        {
+          "name": "distance",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Meters the device moves before `moved` reports it again. `0` unless\nset, which reports every change."
+        }
+      ]
+    },
+    {
+      "name": "Coordinates",
+      "docs": "A point on the earth.",
+      "fields": [
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Degrees north of the equator."
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Degrees east of Greenwich."
+        }
+      ]
+    },
+    {
+      "name": "Heading",
+      "docs": "Where the top of the device points.",
+      "fields": [
+        {
+          "name": "magnetic",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Degrees clockwise from magnetic north."
+        },
+        {
+          "name": "geographic",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Degrees clockwise from the North Pole, or `null` while the position\nis not known."
+        },
+        {
+          "name": "accuracy",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How far off it can be, in degrees, or `null` when the system does not\ntell."
+        }
+      ]
+    },
+    {
+      "name": "LocationLoss",
+      "docs": "Why `watch` ended.",
+      "fields": [
+        {
+          "name": "reason",
+          "type": {
+            "kind": "enum",
+            "name": "LocationLossReason"
+          },
+          "docs": "What to do about it: ask for the permission, or for location to be\nturned on."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the system reported."
+        }
+      ]
     }
   ],
   "enums": [
@@ -200,6 +540,42 @@
         {
           "name": "Denied",
           "docs": "It may not. The user said no, or closed the question."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The user has not answered. Only `permission` returns it."
+        }
+      ]
+    },
+    {
+      "name": "LocationAccuracy",
+      "docs": "How exact a position must be. More exact takes longer and more battery.",
+      "variants": [
+        {
+          "name": "Low",
+          "docs": "About a kilometer."
+        },
+        {
+          "name": "Balanced",
+          "docs": "About a hundred meters."
+        },
+        {
+          "name": "High",
+          "docs": "As exact as the device can."
+        }
+      ]
+    },
+    {
+      "name": "LocationLossReason",
+      "docs": "What stopped `watch`.",
+      "variants": [
+        {
+          "name": "PermissionDenied",
+          "docs": "The user took the permission back."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The user turned location off, or the device has no source for it."
         }
       ]
     }

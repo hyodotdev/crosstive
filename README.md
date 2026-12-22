@@ -95,19 +95,20 @@ framework and when Expo fits better.
 | [`@crosstive/sqlite`](https://crosstive.hyo.dev/modules/sqlite)               | SQL databases with transactions and migrations                            |
 | [`@crosstive/app-integrity`](https://crosstive.hyo.dev/modules/app-integrity) | Proves to your server that a request comes from your app on a real device |
 
-| Media and sensors                                                                       |                                                                   |
-| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [`@crosstive/audio`](https://crosstive.hyo.dev/modules/audio)                           | Microphone recording and sound playback                           |
-| [`@crosstive/media-library`](https://crosstive.hyo.dev/modules/media-library)           | Photo library access and thumbnails on iOS, Apple TV, and Android |
-| [`@crosstive/image-picker`](https://crosstive.hyo.dev/modules/image-picker)             | The system's photo and video picker                               |
-| [`@crosstive/image-manipulator`](https://crosstive.hyo.dev/modules/image-manipulator)   | Smaller, cropped, turned, or mirrored copies of pictures          |
-| [`@crosstive/video-thumbnails`](https://crosstive.hyo.dev/modules/video-thumbnails)     | A picture from one frame of a video                               |
-| [`@crosstive/video-compressor`](https://crosstive.hyo.dev/modules/video-compressor)     | Smaller video files before an upload on iOS and Android           |
-| [`@crosstive/location`](https://crosstive.hyo.dev/modules/location)                     | The device's position and its address                             |
-| [`@crosstive/haptics`](https://crosstive.hyo.dev/modules/haptics)                       | Short taps and vibration patterns                                 |
-| [`@crosstive/speech`](https://crosstive.hyo.dev/modules/speech)                         | Reading text aloud with the system's voices                       |
-| [`@crosstive/camera`](https://crosstive.hyo.dev/modules/camera)                         | Shows the camera inside the app, takes photos, and records videos |
-| [`@crosstive/speech-recognition`](https://crosstive.hyo.dev/modules/speech-recognition) | Speech to text, from the microphone or a recording                |
+| Media and sensors                                                                         |                                                                   |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [`@crosstive/audio`](https://crosstive.hyo.dev/modules/audio)                             | Microphone recording and sound playback                           |
+| [`@crosstive/media-library`](https://crosstive.hyo.dev/modules/media-library)             | Photo library access and thumbnails on iOS, Apple TV, and Android |
+| [`@crosstive/image-picker`](https://crosstive.hyo.dev/modules/image-picker)               | The system's photo and video picker                               |
+| [`@crosstive/image-manipulator`](https://crosstive.hyo.dev/modules/image-manipulator)     | Smaller, cropped, turned, or mirrored copies of pictures          |
+| [`@crosstive/video-thumbnails`](https://crosstive.hyo.dev/modules/video-thumbnails)       | A picture from one frame of a video                               |
+| [`@crosstive/video-compressor`](https://crosstive.hyo.dev/modules/video-compressor)       | Smaller video files before an upload on iOS and Android           |
+| [`@crosstive/location`](https://crosstive.hyo.dev/modules/location)                       | The device's position and its address                             |
+| [`@crosstive/haptics`](https://crosstive.hyo.dev/modules/haptics)                         | Short taps and vibration patterns                                 |
+| [`@crosstive/speech`](https://crosstive.hyo.dev/modules/speech)                           | Reading text aloud with the system's voices                       |
+| [`@crosstive/camera`](https://crosstive.hyo.dev/modules/camera)                           | Shows the camera inside the app, takes photos, and records videos |
+| [`@crosstive/speech-recognition`](https://crosstive.hyo.dev/modules/speech-recognition)   | Speech to text, from the microphone or a recording                |
+| [`@crosstive/background-location`](https://crosstive.hyo.dev/modules/background-location) | Positions and areas while the app is closed                       |
 
 | Device and app                                                                                |                                                                       |
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -133,14 +134,17 @@ framework and when Expo fits better.
 | [`@crosstive/background-tasks`](https://crosstive.hyo.dev/modules/background-tasks)           | JavaScript that runs while the app is closed                          |
 | [`@crosstive/age-range`](https://crosstive.hyo.dev/modules/age-range)                         | The user's age range from Apple or Google Play                        |
 | [`@crosstive/intents`](https://crosstive.hyo.dev/modules/intents)                             | Screens of the system and of other apps on Android, and their results |
+| [`@crosstive/quick-actions`](https://crosstive.hyo.dev/modules/quick-actions)                 | Actions on the app's icon                                             |
+| [`@crosstive/app-icon`](https://crosstive.hyo.dev/modules/app-icon)                           | Another icon for the app on the home screen                           |
 
-| Views                                                                             |                                                              |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| [`@crosstive/image`](https://crosstive.hyo.dev/modules/image)                     | A cached picture view with placeholders and animated formats |
-| [`@crosstive/video`](https://crosstive.hyo.dev/modules/video)                     | A video player view for files and streams                    |
-| [`@crosstive/date-picker`](https://crosstive.hyo.dev/modules/date-picker)         | The system's date and time pickers                           |
-| [`@crosstive/barcode-scanner`](https://crosstive.hyo.dev/modules/barcode-scanner) | QR codes and barcodes from the camera or a picture           |
-| [`@crosstive/visual-effects`](https://crosstive.hyo.dev/modules/visual-effects)   | Blur and Liquid Glass behind a part of the screen            |
+| Views                                                                             |                                                               |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [`@crosstive/image`](https://crosstive.hyo.dev/modules/image)                     | A cached picture view with placeholders and animated formats  |
+| [`@crosstive/video`](https://crosstive.hyo.dev/modules/video)                     | A video player view for files and streams                     |
+| [`@crosstive/date-picker`](https://crosstive.hyo.dev/modules/date-picker)         | The system's date and time pickers                            |
+| [`@crosstive/barcode-scanner`](https://crosstive.hyo.dev/modules/barcode-scanner) | QR codes and barcodes from the camera or a picture            |
+| [`@crosstive/visual-effects`](https://crosstive.hyo.dev/modules/visual-effects)   | Blur and Liquid Glass behind a part of the screen             |
+| [`@crosstive/symbols`](https://crosstive.hyo.dev/modules/symbols)                 | Apple's SF Symbols as a view, with their colors and movements |
 
 | Sharing and files                                                                 |                                                         |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------- |

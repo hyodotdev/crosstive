@@ -522,6 +522,12 @@ const NATIVE_CONFIG: &str = r##"{
   "scheme": ["myapp"],
   "orientation": "landscape",
   "icon": "assets/icon.png",
+  "alternateIcons": {
+    "dark": {
+      "icon": "assets/dark.png",
+      "adaptiveIcon": { "foregroundImage": "assets/adaptive.png", "backgroundColor": "#000000" }
+    }
+  },
   "splash": { "backgroundColor": "#1E90FF", "image": "assets/splash.png", "imageWidth": 100 },
   "ios": {
     "infoPlist": {
@@ -551,6 +557,7 @@ fn build_writes_the_native_settings_of_crosstive_json() {
     let app = create_app(&temp);
     install_dependencies(&app);
     write_png(&app, "assets/icon.png", 1024, 1024);
+    write_png(&app, "assets/dark.png", 1024, 1024);
     write_png(&app, "assets/adaptive.png", 432, 432);
     write_png(&app, "assets/splash.png", 400, 200);
     temp.write("my-app/firebase/GoogleService-Info.plist", "<plist/>\n");
@@ -600,6 +607,16 @@ fn build_writes_the_native_settings_of_crosstive_json() {
         (1024, 1024)
     );
     assert_eq!(
+        png_size(&app, &format!("{catalog}/dark.appiconset/dark.png")),
+        (1024, 1024)
+    );
+    assert_eq!(
+        project
+            .matches("ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;")
+            .count(),
+        2
+    );
+    assert_eq!(
         png_size(
             &app,
             &format!("{catalog}/SplashImage.imageset/SplashImage@3x.png")
@@ -621,6 +638,14 @@ fn build_writes_the_native_settings_of_crosstive_json() {
             &format!("{res}/mipmap-xxhdpi/ic_launcher_foreground.png")
         ),
         (324, 324)
+    );
+    assert_eq!(
+        png_size(&app, &format!("{res}/mipmap-mdpi/app_icon_dark_round.png")),
+        (48, 48)
+    );
+    assert!(
+        temp.read(&format!("my-app/{res}/mipmap-anydpi-v26/app_icon_dark.xml"))
+            .contains("@color/app_icon_dark_background")
     );
     assert_eq!(
         png_size(&app, &format!("{res}/drawable-xxxhdpi/splash_image.png")),
@@ -1654,7 +1679,7 @@ fn add_pins_official_modules_to_the_runtime_version() {
         "package.json already has these modules at 0.0.0.\n"
     );
 
-    let run = crosstive(&app, &["add", "camera", "--json"]);
+    let run = crosstive(&app, &["add", "no-such-module", "--json"]);
     assert_eq!((run.code, run.error_code().as_str()), (1, "MODULE_UNKNOWN"));
     let run = crosstive(&app, &["add", "--json"]);
     assert_eq!((run.code, run.error_code().as_str()), (2, "INVALID_USAGE"));

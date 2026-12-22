@@ -11,11 +11,24 @@ public struct Position: Equatable, Sendable {
     public var longitude: Double
     /// Radius in meters the device is probably within.
     public var accuracy: Double
+    /// Meters above sea level, when known.
+    public var altitude: Double?
+    /// Meters per second, when the device moves and the system knows it.
+    public var speed: Double?
+    /// The direction of the movement, in degrees clockwise from north, when
+    /// known.
+    public var course: Double?
+    /// When the device was there, in milliseconds since 1970.
+    public var time: Double
 
-    public init(latitude: Double, longitude: Double, accuracy: Double) {
+    public init(latitude: Double, longitude: Double, accuracy: Double, altitude: Double?, speed: Double?, course: Double?, time: Double) {
         self.latitude = latitude
         self.longitude = longitude
         self.accuracy = accuracy
+        self.altitude = altitude
+        self.speed = speed
+        self.course = course
+        self.time = time
     }
 }
 
@@ -24,12 +37,20 @@ extension Position: Wire {
         latitude = try Double(from: &reader)
         longitude = try Double(from: &reader)
         accuracy = try Double(from: &reader)
+        altitude = try Optional<Double>(from: &reader)
+        speed = try Optional<Double>(from: &reader)
+        course = try Optional<Double>(from: &reader)
+        time = try Double(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         latitude.write(to: &writer)
         longitude.write(to: &writer)
         accuracy.write(to: &writer)
+        altitude.write(to: &writer)
+        speed.write(to: &writer)
+        course.write(to: &writer)
+        time.write(to: &writer)
     }
 }
 
@@ -83,12 +104,163 @@ extension Address: Wire {
     }
 }
 
+/// What to ask the user for.
+public struct LocationPermissionOptions: Equatable, Sendable {
+    /// Asks for the exact position. `false` unless set.
+    public var precise: Bool?
+
+    public init(precise: Bool?) {
+        self.precise = precise
+    }
+}
+
+extension LocationPermissionOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        precise = try Optional<Bool>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        precise.write(to: &writer)
+    }
+}
+
+/// How to find the device once.
+public struct CurrentOptions: Equatable, Sendable {
+    /// `Balanced` unless set.
+    public var accuracy: LocationAccuracy?
+
+    public init(accuracy: LocationAccuracy?) {
+        self.accuracy = accuracy
+    }
+}
+
+extension CurrentOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        accuracy = try Optional<LocationAccuracy>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        accuracy.write(to: &writer)
+    }
+}
+
+/// How to follow the device.
+public struct WatchOptions: Equatable, Sendable {
+    /// `Balanced` unless set.
+    public var accuracy: LocationAccuracy?
+    /// Meters the device moves before `moved` reports it again. `0` unless
+    /// set, which reports every change.
+    public var distance: Double?
+
+    public init(accuracy: LocationAccuracy?, distance: Double?) {
+        self.accuracy = accuracy
+        self.distance = distance
+    }
+}
+
+extension WatchOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        accuracy = try Optional<LocationAccuracy>(from: &reader)
+        distance = try Optional<Double>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        accuracy.write(to: &writer)
+        distance.write(to: &writer)
+    }
+}
+
+/// A point on the earth.
+public struct Coordinates: Equatable, Sendable {
+    /// Degrees north of the equator.
+    public var latitude: Double
+    /// Degrees east of Greenwich.
+    public var longitude: Double
+
+    public init(latitude: Double, longitude: Double) {
+        self.latitude = latitude
+        self.longitude = longitude
+    }
+}
+
+extension Coordinates: Wire {
+    public init(from reader: inout WireReader) throws {
+        latitude = try Double(from: &reader)
+        longitude = try Double(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        latitude.write(to: &writer)
+        longitude.write(to: &writer)
+    }
+}
+
+/// Where the top of the device points.
+public struct Heading: Equatable, Sendable {
+    /// Degrees clockwise from magnetic north.
+    public var magnetic: Double
+    /// Degrees clockwise from the North Pole, or `null` while the position
+    /// is not known.
+    public var geographic: Double?
+    /// How far off it can be, in degrees, or `null` when the system does not
+    /// tell.
+    public var accuracy: Double?
+
+    public init(magnetic: Double, geographic: Double?, accuracy: Double?) {
+        self.magnetic = magnetic
+        self.geographic = geographic
+        self.accuracy = accuracy
+    }
+}
+
+extension Heading: Wire {
+    public init(from reader: inout WireReader) throws {
+        magnetic = try Double(from: &reader)
+        geographic = try Optional<Double>(from: &reader)
+        accuracy = try Optional<Double>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        magnetic.write(to: &writer)
+        geographic.write(to: &writer)
+        accuracy.write(to: &writer)
+    }
+}
+
+/// Why `watch` ended.
+public struct LocationLoss: Equatable, Sendable {
+    /// What to do about it: ask for the permission, or for location to be
+    /// turned on.
+    public var reason: LocationLossReason
+    /// What the system reported.
+    public var message: String
+
+    public init(reason: LocationLossReason, message: String) {
+        self.reason = reason
+        self.message = message
+    }
+}
+
+extension LocationLoss: Wire {
+    public init(from reader: inout WireReader) throws {
+        reason = try LocationLossReason(from: &reader)
+        message = try String(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        reason.write(to: &writer)
+        message.write(to: &writer)
+    }
+}
+
 /// Whether the app may read the location.
 public enum LocationAccess: Equatable, Sendable {
     /// It may.
     case granted
     /// It may not. The user said no, or closed the question.
     case denied
+    /// The user has not answered. Only `permission` returns it.
+    case notAsked
 }
 
 extension LocationAccess: Wire {
@@ -96,6 +268,7 @@ extension LocationAccess: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .granted
         case 1: self = .denied
+        case 2: self = .notAsked
         default: throw WireError("unknown `LocationAccess` variant")
         }
     }
@@ -105,6 +278,67 @@ extension LocationAccess: Wire {
         case .granted:
             UInt32(0).write(to: &writer)
         case .denied:
+            UInt32(1).write(to: &writer)
+        case .notAsked:
+            UInt32(2).write(to: &writer)
+        }
+    }
+}
+
+/// How exact a position must be. More exact takes longer and more battery.
+public enum LocationAccuracy: Equatable, Sendable {
+    /// About a kilometer.
+    case low
+    /// About a hundred meters.
+    case balanced
+    /// As exact as the device can.
+    case high
+}
+
+extension LocationAccuracy: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .low
+        case 1: self = .balanced
+        case 2: self = .high
+        default: throw WireError("unknown `LocationAccuracy` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .low:
+            UInt32(0).write(to: &writer)
+        case .balanced:
+            UInt32(1).write(to: &writer)
+        case .high:
+            UInt32(2).write(to: &writer)
+        }
+    }
+}
+
+/// What stopped `watch`.
+public enum LocationLossReason: Equatable, Sendable {
+    /// The user took the permission back.
+    case permissionDenied
+    /// The user turned location off, or the device has no source for it.
+    case unavailable
+}
+
+extension LocationLossReason: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .permissionDenied
+        case 1: self = .unavailable
+        default: throw WireError("unknown `LocationLossReason` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .permissionDenied:
+            UInt32(0).write(to: &writer)
+        case .unavailable:
             UInt32(1).write(to: &writer)
         }
     }
@@ -153,8 +387,9 @@ extension LocationError: Wire {
     }
 }
 
-/// Where the device is, while the app is in use. Implemented in Swift and
-/// Kotlin, and in TypeScript on the web.
+/// Reads where the device is while the app is in use, and turns positions
+/// into addresses and back. Implemented in Swift and Kotlin, and in
+/// TypeScript on the web with the Geolocation API.
 ///
 /// Implement this protocol in a class named `LocationModule`.
 public protocol LocationSpec: AnyObject {
@@ -163,22 +398,73 @@ public protocol LocationSpec: AnyObject {
     /// JavaScript from every member.
     init() throws
 
-    /// Asks for the approximate location the first time and returns the
-    /// user's answer. Later calls return it without asking.
-    func requestPermission() async -> LocationAccess
+    /// Asks the user for the location while the app is in use, once, and
+    /// returns the answer. With `precise`, Android offers the exact position
+    /// beside the approximate one; iOS and browsers always do.
+    func requestPermission(options: LocationPermissionOptions?) async -> LocationAccess
 
-    /// Whether location is on in the device's settings. On the web, whether
-    /// the page may ask for it.
+    /// Returns the access without asking.
+    func permission() async -> LocationAccess
+
+    /// Whether the app gets the exact position rather than an area of a few
+    /// kilometers. The user chooses, also later in the settings.
+    func precise() async -> Bool
+
+    /// Whether location is turned on for the device. Browsers answer whether
+    /// the page may use it at all.
     func servicesEnabled() async -> Bool
 
-    /// Finds where the device is, to about a hundred meters when the device
-    /// and the user allow it.
-    func current() async throws(LocationError) -> Position
+    /// Finds the device once, which can take half a minute indoors.
+    func current(options: CurrentOptions?) async throws(LocationError) -> Position
+
+    /// Returns the last position the system found, at once, or `null`.
+    func lastKnown() async throws(LocationError) -> Position?
+
+#if os(iOS)
+    /// Follows the device until `unwatch`, and reports it with `moved`.
+    /// Calling it again changes the options. It pauses while the app is in
+    /// the background.
+    func watch(options: WatchOptions?) async throws(LocationError)
+#endif
+
+#if os(iOS)
+    /// Ends `watch`.
+    func unwatch()
+#endif
+
+#if os(iOS)
+    /// The device moved, while `watch` follows it.
+    ///
+    /// Called when the first listener subscribes. The stream ends when the
+    /// last one leaves; stop the source in the stream's `onTermination`.
+    func moved() -> AsyncStream<Position>
+#endif
+
+#if os(iOS)
+    /// `watch` cannot go on, for example because the user turned location off.
+    ///
+    /// Called when the first listener subscribes. The stream ends when the
+    /// last one leaves; stop the source in the stream's `onTermination`.
+    func lost() -> AsyncStream<LocationLoss>
+#endif
+
+#if os(iOS)
+    /// The device turned to another direction. Reported while someone
+    /// listens.
+    ///
+    /// Called when the first listener subscribes. The stream ends when the
+    /// last one leaves; stop the source in the stream's `onTermination`.
+    func turned() -> AsyncStream<Heading>
+#endif
 
     /// Looks up the address at a position, in the user's language, or returns
     /// nothing when the system knows none. Needs a network connection.
     /// Browsers have no address lookup.
     func address(latitude: Double, longitude: Double) async throws(LocationError) -> Address?
+
+    /// Finds the positions of an address or a place name, the best match
+    /// first. The list is empty when nothing matches.
+    func find(address: String) async throws(LocationError) -> [Coordinates]
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

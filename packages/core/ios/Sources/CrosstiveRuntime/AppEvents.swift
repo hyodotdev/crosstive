@@ -123,6 +123,28 @@
             subscription({ pushes[$0] = handler }, { [weak self] in self?.pushes[$0] = nil })
         }
 
+        // MARK: - Quick actions
+
+        private var quickActions: [Int: (UIApplicationShortcutItem) -> Void] = [:]
+        private var keptQuickAction: UIApplicationShortcutItem?
+
+        /// The user chose an action on the app's icon. The first subscriber
+        /// also receives the one that started the app.
+        public func onQuickAction(_ handler: @escaping (UIApplicationShortcutItem) -> Void)
+            -> Subscription
+        {
+            if let keptQuickAction { handler(keptQuickAction) }
+            keptQuickAction = nil
+            return subscription(
+                { quickActions[$0] = handler }, { [weak self] in self?.quickActions[$0] = nil })
+        }
+
+        /// Call from the scene delegate, when it connects and for each later action.
+        public func didChooseQuickAction(_ item: UIApplicationShortcutItem) {
+            if quickActions.isEmpty { keptQuickAction = item }
+            for handler in quickActions.values { handler(item) }
+        }
+
         // MARK: - What the app template calls
 
         /// Call from `application(_:didFinishLaunchingWithOptions:)`.

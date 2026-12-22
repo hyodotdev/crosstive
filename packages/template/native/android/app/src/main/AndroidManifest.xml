@@ -18,10 +18,6 @@ __ANDROID_APPLICATION_ENTRIES__      <activity
         android:launchMode="singleTask"
         android:windowSoftInputMode="adjustResize"
         android:exported="true"__ANDROID_ACTIVITY_ATTRIBUTES__>
-        <intent-filter>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent-filter>
-__ANDROID_INTENT_FILTERS__      </activity>
-    </application>
+__ANDROID_LAUNCHER_FILTER____ANDROID_INTENT_FILTERS__      </activity>
+__ANDROID_LAUNCHER_ALIASES__    </application>
 </manifest>

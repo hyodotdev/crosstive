@@ -20,7 +20,20 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     ReactNativeApp.shared.start(in: window, connectionOptions: connectionOptions)
     showLaunchScreenUntilFirstRender()
     connectionOptions.urlContexts.forEach { _ = CrosstiveAppHooks.shared.open($0.url) }
+    #if os(iOS)
+    if let action = connectionOptions.shortcutItem { AppEvents.shared.didChooseQuickAction(action) }
+    #endif
   }
+
+  #if os(iOS)
+  func windowScene(
+    _ windowScene: UIWindowScene,
+    performActionFor shortcutItem: UIApplicationShortcutItem
+  ) async -> Bool {
+    AppEvents.shared.didChooseQuickAction(shortcutItem)
+    return true
+  }
+  #endif
 
   /// Keeps the launch screen up until JavaScript draws, with no blank screen between them.
   private func showLaunchScreenUntilFirstRender() {

@@ -1,0 +1,214 @@
+{
+  "irVersion": 1,
+  "name": "Symbols",
+  "kind": "platform",
+  "platforms": [
+    "ios",
+    "tvos"
+  ],
+  "docs": "Draws Apple's SF Symbols. Implemented in Swift.",
+  "members": [
+    {
+      "name": "exists",
+      "kind": "sync",
+      "docs": "Whether this device has a symbol. Newer systems have more, and\nsystems of other makers none.",
+      "params": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "SymbolView",
+      "docs": "Draws one symbol in the middle of the view, which needs a size.",
+      "props": "SymbolViewProps",
+      "members": []
+    }
+  ],
+  "records": [
+    {
+      "name": "SymbolViewProps",
+      "docs": "What a `SymbolView` draws.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The name from Apple's SF Symbols app, such as `\"heart.fill\"`."
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f32"
+            }
+          },
+          "docs": "The height of the text it fits beside, in points. `24` unless set."
+        },
+        {
+          "name": "weight",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "SymbolWeight"
+            }
+          },
+          "docs": "How thick its lines are. `Regular` unless set."
+        },
+        {
+          "name": "colors",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Its colors, as `#RRGGBB` or `#RRGGBBAA`: one, or one for each of up to\nthree layers. The system's label color unless set."
+        },
+        {
+          "name": "rendering",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "SymbolRendering"
+            }
+          },
+          "docs": "How the colors are used. `Monochrome` unless set."
+        },
+        {
+          "name": "level",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f32"
+            }
+          },
+          "docs": "How much of a symbol with levels is filled, such as `\"wifi\"`, from\n`0.0` to `1.0`. From iOS 16 on."
+        },
+        {
+          "name": "animation",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "SymbolAnimation"
+            }
+          },
+          "docs": "A movement that goes on until it is unset. From iOS 17 on, and some\nfrom iOS 18 on."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "SymbolWeight",
+      "docs": "How thick the lines of a symbol are.",
+      "variants": [
+        {
+          "name": "UltraLight",
+          "docs": "The thinnest."
+        },
+        {
+          "name": "Thin",
+          "docs": "Thinner than `Light`."
+        },
+        {
+          "name": "Light",
+          "docs": "Thinner than `Regular`."
+        },
+        {
+          "name": "Regular",
+          "docs": "As normal text."
+        },
+        {
+          "name": "Medium",
+          "docs": "A little thicker than `Regular`."
+        },
+        {
+          "name": "Semibold",
+          "docs": "Between `Medium` and `Bold`."
+        },
+        {
+          "name": "Bold",
+          "docs": "As bold text."
+        },
+        {
+          "name": "Heavy",
+          "docs": "Thicker than `Bold`."
+        },
+        {
+          "name": "Black",
+          "docs": "The thickest."
+        }
+      ]
+    },
+    {
+      "name": "SymbolRendering",
+      "docs": "How the colors of a symbol are used.",
+      "variants": [
+        {
+          "name": "Monochrome",
+          "docs": "The first color for all layers."
+        },
+        {
+          "name": "Hierarchical",
+          "docs": "The first color, fainter for layers further back."
+        },
+        {
+          "name": "Palette",
+          "docs": "One color for each layer."
+        },
+        {
+          "name": "Multicolor",
+          "docs": "The symbol's own colors, such as a yellow sun."
+        }
+      ]
+    },
+    {
+      "name": "SymbolAnimation",
+      "docs": "A movement of a symbol.",
+      "variants": [
+        {
+          "name": "Pulse",
+          "docs": "Fades in and out."
+        },
+        {
+          "name": "VariableColor",
+          "docs": "Its layers light up one after another."
+        },
+        {
+          "name": "Breathe",
+          "docs": "Grows and shrinks. From iOS 18 on."
+        },
+        {
+          "name": "Rotate",
+          "docs": "Turns the part that can turn. From iOS 18 on."
+        },
+        {
+          "name": "Wiggle",
+          "docs": "Shakes. From iOS 18 on."
+        },
+        {
+          "name": "Bounce",
+          "docs": "Jumps. From iOS 18 on."
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

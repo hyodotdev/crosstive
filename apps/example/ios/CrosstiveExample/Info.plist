@@ -81,8 +81,10 @@
 	<string>Module checks add, change, and remove a contact of their own.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Vault opens after Face ID confirms it is you.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Run Tracker records your run while the phone is locked, and tells when you come back to a place.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Where Am I finds this device.</string>
+	<string>Where Am I finds this device, and Run Tracker records your run.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Voice Memos records from the microphone, Camera records the sound of a video, and Dictation listens to you.</string>
 	<key>NSMotionUsageDescription</key>
@@ -106,6 +108,7 @@
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>location</string>
 		<string>fetch</string>
 		<string>processing</string>
 	</array>

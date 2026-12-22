@@ -11,6 +11,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       AppEvents.shared.start()
       AppEvents.shared.javaScriptStarter = { ReactNativeApp.shared.startWithoutScreen() }
     #endif
+    cts_background_location_launch()
     cts_background_tasks_launch()
     cts_firebase_analytics_launch()
     cts_firebase_crashlytics_launch()

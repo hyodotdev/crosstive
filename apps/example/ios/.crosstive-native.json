@@ -14,6 +14,8 @@
     "CrosstiveExample/Images.xcassets/SplashImage.imageset/SplashImage.png",
     "CrosstiveExample/Images.xcassets/SplashImage.imageset/SplashImage@2x.png",
     "CrosstiveExample/Images.xcassets/SplashImage.imageset/SplashImage@3x.png",
+    "CrosstiveExample/Images.xcassets/dark.appiconset/Contents.json",
+    "CrosstiveExample/Images.xcassets/dark.appiconset/dark.png",
     "CrosstiveExample/Info.plist",
     "CrosstiveExample/LaunchScreen.storyboard",
     "CrosstiveExample/PrivacyInfo.xcprivacy",
@@ -21,7 +23,7 @@
     "Podfile"
   ],
   "hashes": {
-    "CrosstiveExample.xcodeproj/project.pbxproj": "E96C8F229DBAA979F3B8EE38",
+    "CrosstiveExample.xcodeproj/project.pbxproj": "0E7E32BEE71A1C819EB848B8",
     "CrosstiveExample/PrivacyInfo.xcprivacy": "1B1AB7A15D50ED5D974C0190"
   }
 }

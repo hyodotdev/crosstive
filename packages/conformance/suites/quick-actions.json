@@ -1,0 +1,180 @@
+{
+  "module": "QuickActions",
+  "cases": [
+    {
+      "name": "set replaces the actions",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "set",
+          "args": [
+            [
+              {
+                "id": "a",
+                "title": "A",
+                "subtitle": "First",
+                "iconIOS": "star",
+                "data": { "key": "value" }
+              },
+              { "id": "b", "title": "B" }
+            ]
+          ]
+        },
+        { "call": "set", "args": [[]] }
+      ]
+    },
+    {
+      "name": "set refuses more actions than Android takes",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "set",
+          "args": [
+            [
+              { "id": "a0", "title": "0" },
+              { "id": "a1", "title": "1" },
+              { "id": "a2", "title": "2" },
+              { "id": "a3", "title": "3" },
+              { "id": "a4", "title": "4" },
+              { "id": "a5", "title": "5" },
+              { "id": "a6", "title": "6" },
+              { "id": "a7", "title": "7" },
+              { "id": "a8", "title": "8" },
+              { "id": "a9", "title": "9" },
+              { "id": "a10", "title": "10" },
+              { "id": "a11", "title": "11" },
+              { "id": "a12", "title": "12" },
+              { "id": "a13", "title": "13" },
+              { "id": "a14", "title": "14" },
+              { "id": "a15", "title": "15" },
+              { "id": "a16", "title": "16" },
+              { "id": "a17", "title": "17" },
+              { "id": "a18", "title": "18" },
+              { "id": "a19", "title": "19" },
+              { "id": "a20", "title": "20" },
+              { "id": "a21", "title": "21" },
+              { "id": "a22", "title": "22" },
+              { "id": "a23", "title": "23" },
+              { "id": "a24", "title": "24" },
+              { "id": "a25", "title": "25" },
+              { "id": "a26", "title": "26" },
+              { "id": "a27", "title": "27" },
+              { "id": "a28", "title": "28" },
+              { "id": "a29", "title": "29" },
+              { "id": "a30", "title": "30" },
+              { "id": "a31", "title": "31" },
+              { "id": "a32", "title": "32" },
+              { "id": "a33", "title": "33" },
+              { "id": "a34", "title": "34" },
+              { "id": "a35", "title": "35" },
+              { "id": "a36", "title": "36" },
+              { "id": "a37", "title": "37" },
+              { "id": "a38", "title": "38" },
+              { "id": "a39", "title": "39" },
+              { "id": "a40", "title": "40" },
+              { "id": "a41", "title": "41" },
+              { "id": "a42", "title": "42" },
+              { "id": "a43", "title": "43" },
+              { "id": "a44", "title": "44" },
+              { "id": "a45", "title": "45" },
+              { "id": "a46", "title": "46" },
+              { "id": "a47", "title": "47" },
+              { "id": "a48", "title": "48" },
+              { "id": "a49", "title": "49" },
+              { "id": "a50", "title": "50" },
+              { "id": "a51", "title": "51" },
+              { "id": "a52", "title": "52" },
+              { "id": "a53", "title": "53" },
+              { "id": "a54", "title": "54" },
+              { "id": "a55", "title": "55" },
+              { "id": "a56", "title": "56" },
+              { "id": "a57", "title": "57" },
+              { "id": "a58", "title": "58" },
+              { "id": "a59", "title": "59" },
+              { "id": "a60", "title": "60" },
+              { "id": "a61", "title": "61" },
+              { "id": "a62", "title": "62" },
+              { "id": "a63", "title": "63" },
+              { "id": "a64", "title": "64" },
+              { "id": "a65", "title": "65" },
+              { "id": "a66", "title": "66" },
+              { "id": "a67", "title": "67" },
+              { "id": "a68", "title": "68" },
+              { "id": "a69", "title": "69" },
+              { "id": "a70", "title": "70" },
+              { "id": "a71", "title": "71" },
+              { "id": "a72", "title": "72" },
+              { "id": "a73", "title": "73" },
+              { "id": "a74", "title": "74" },
+              { "id": "a75", "title": "75" },
+              { "id": "a76", "title": "76" },
+              { "id": "a77", "title": "77" },
+              { "id": "a78", "title": "78" },
+              { "id": "a79", "title": "79" },
+              { "id": "a80", "title": "80" },
+              { "id": "a81", "title": "81" },
+              { "id": "a82", "title": "82" },
+              { "id": "a83", "title": "83" },
+              { "id": "a84", "title": "84" },
+              { "id": "a85", "title": "85" },
+              { "id": "a86", "title": "86" },
+              { "id": "a87", "title": "87" },
+              { "id": "a88", "title": "88" },
+              { "id": "a89", "title": "89" },
+              { "id": "a90", "title": "90" },
+              { "id": "a91", "title": "91" },
+              { "id": "a92", "title": "92" },
+              { "id": "a93", "title": "93" },
+              { "id": "a94", "title": "94" },
+              { "id": "a95", "title": "95" },
+              { "id": "a96", "title": "96" },
+              { "id": "a97", "title": "97" },
+              { "id": "a98", "title": "98" },
+              { "id": "a99", "title": "99" },
+              { "id": "a100", "title": "100" }
+            ]
+          ],
+          "throws": { "code": "too-many", "limit": { "$type": "number" } }
+        }
+      ]
+    },
+    {
+      "name": "set refuses an icon it cannot read",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "set",
+          "args": [
+            [
+              {
+                "id": "a",
+                "title": "A",
+                "iconAndroid": "file:///crosstive/missing.png"
+              }
+            ]
+          ],
+          "throws": { "code": "icon-unreadable" }
+        }
+      ]
+    },
+    {
+      "name": "chosen reports the action with its data",
+      "platforms": ["ios", "android"],
+      "needs": ["quick-action-chosen"],
+      "steps": [
+        {
+          "event": "chosen",
+          "within": 10000,
+          "emits": { "id": "conformance", "data": { "key": "value" } }
+        }
+      ]
+    },
+    {
+      "name": "set is unavailable elsewhere",
+      "platforms": ["web", "tvos"],
+      "steps": [
+        { "call": "set", "args": [[]], "throws": { "code": "unavailable" } }
+      ]
+    }
+  ]
+}

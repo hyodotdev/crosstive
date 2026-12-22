@@ -1,3 +1,4 @@
+import CrosstiveRuntime
 import UIKit
 import os
 
@@ -34,7 +35,7 @@ final class DatePickerView: UIView, DatePickerViewSpec {
 
     func update(_ props: DatePickerViewProps) {
         picker.isEnabled = props.enabled ?? true
-        picker.tintColor = props.accentColor.flatMap(Self.color)
+        picker.tintColor = props.accentColor.flatMap(UIColor.init(hex:))
         switch props.appearance {
         case .light: overrideUserInterfaceStyle = .light
         case .dark: overrideUserInterfaceStyle = .dark
@@ -139,17 +140,4 @@ final class DatePickerView: UIView, DatePickerViewSpec {
 
     private static let log = Logger(
         subsystem: "io.github.hyodotdev.crosstive", category: "DatePicker")
-
-    /// `#RRGGBB` as a color, or `nil` for anything else.
-    private static func color(_ hex: String) -> UIColor? {
-        let digits = hex.dropFirst()
-        guard hex.first == "#", digits.count == 6, digits.allSatisfy(\.isHexDigit),
-            let rgb = UInt32(digits, radix: 16)
-        else {
-            return nil
-        }
-        return UIColor(
-            red: CGFloat(rgb >> 16 & 0xFF) / 255, green: CGFloat(rgb >> 8 & 0xFF) / 255,
-            blue: CGFloat(rgb & 0xFF) / 255, alpha: 1)
-    }
 }

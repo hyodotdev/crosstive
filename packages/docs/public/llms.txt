@@ -68,6 +68,8 @@ Versions: crosstive 0.0.3.
 - [Calendar](https://crosstive.hyo.dev/modules/calendar): Add an event in the system's form, and read, add, and change the events in the device's calendars, in Swift and Kotlin.
 - [BackgroundTasks](https://crosstive.hyo.dev/modules/background-tasks): Runs JavaScript in the background from time to time, also after the app was closed, implemented in Swift with BackgroundTasks and in Kotlin with WorkManager.
 - [Intents](https://crosstive.hyo.dev/modules/intents): Opens screens of the system and of other apps on Android, and returns what they answer. Implemented in Kotlin.
+- [QuickActions](https://crosstive.hyo.dev/modules/quick-actions): The actions that a long press on the app's icon shows, and which one the user chose. Implemented in Swift and Kotlin.
+- [AppIcon](https://crosstive.hyo.dev/modules/app-icon): Changes the app's icon to another one that came with the app. Implemented in Swift and Kotlin.
 
 ## Media
 
@@ -83,7 +85,8 @@ Versions: crosstive 0.0.3.
 
 ## Location
 
-- [Location](https://crosstive.hyo.dev/modules/location): Where the device is and the address there, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [Location](https://crosstive.hyo.dev/modules/location): Where the device is, how it moves, and the address there. Implemented in Swift and Kotlin, and in TypeScript on the web.
+- [BackgroundLocation](https://crosstive.hyo.dev/modules/background-location): Follows the device while the app is in the background, and tells when it enters or leaves an area. Implemented in Swift and Kotlin.
 
 ## Sign-in and privacy
 
@@ -105,6 +108,7 @@ Versions: crosstive 0.0.3.
 - [DatePicker](https://crosstive.hyo.dev/modules/date-picker): The system's date and time pickers, as a modal picker and as a view in the screen, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [BarcodeScanner](https://crosstive.hyo.dev/modules/barcode-scanner): Reads QR codes and barcodes on the device, from the camera in a view and from a picture. Implemented in Swift and Kotlin, and in TypeScript on the web, in browsers that can detect barcodes.
 - [VisualEffects](https://crosstive.hyo.dev/modules/visual-effects): Blurs what lies behind a part of the screen, and draws it as Liquid Glass on iOS 26 and Apple TV, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [Symbols](https://crosstive.hyo.dev/modules/symbols): Draws Apple's SF Symbols, with their weights, colors, and animations. Implemented in Swift.
 
 ## Sharing and files
 

@@ -186,6 +186,7 @@ returns the same list without writing.
   "scheme": ["myapp"],
   "orientation": "portrait",
   "icon": "assets/icon.png",
+  "alternateIcons": { "dark": { "icon": "assets/icon-dark.png" } },
   "splash": {
     "backgroundColor": "#FFFFFF",
     "image": "assets/splash.png",
@@ -297,6 +298,7 @@ npx crosstive build ios --no-compile --clean --yes
 | `scheme`                    | `CFBundleURLTypes` in `Info.plist`                                                           | An intent filter on the main activity for each scheme                                                |
 | `orientation`               | iPhone orientations in `Info.plist`; iPad keeps all four                                     | `android:screenOrientation` on the main activity                                                     |
 | `icon`                      | A 1024-pixel `AppIcon`, drawn on white because the App Store refuses transparency            | `ic_launcher` and a round `ic_launcher_round` at every density                                       |
+| `alternateIcons`            | An icon beside `AppIcon` for each name                                                       | `app_icon_<name>`, and an entry for the launcher that the module turns on                         |
 | `splash`                    | `LaunchScreen.storyboard`: the color, and the image centered at `imageWidth` points          | A start theme: the color and image before Android 12, the system splash screen from Android 12 on    |
 | `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                   | -                                                                                                    |
 | `ios.entitlements`          | `<name>.entitlements`, and the target's Code Signing Entitlements build setting points at it | -                                                                                                    |
@@ -323,7 +325,8 @@ npx crosstive build ios --no-compile --clean --yes
 
 Paths are relative to the app. A build resizes the images itself: give it
 a square PNG of at least 1024 pixels for `icon`, and one of at least 432
-pixels for `android.adaptiveIcon.foregroundImage`. A missing file, a file that
+pixels for `android.adaptiveIcon.foregroundImage`. `alternateIcons` are the
+icons an app changes to with [AppIcon](/modules/app-icon). A missing file, a file that
 is not a PNG, or an icon that is too small fails with `CONFIG_INVALID` before
 anything is written.
 

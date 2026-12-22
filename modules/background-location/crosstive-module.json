@@ -1,0 +1,9 @@
+{
+  "status": "implemented",
+  "startsAtLaunch": true,
+  "ios": {
+    "infoPlist": {
+      "UIBackgroundModes": ["location"]
+    }
+  }
+}

@@ -78,7 +78,9 @@
       "modules/contacts",
       "modules/calendar",
       "modules/background-tasks",
-      "modules/intents"
+      "modules/intents",
+      "modules/quick-actions",
+      "modules/app-icon"
     ]
   },
   {
@@ -99,7 +101,7 @@
   {
     "tab": "Modules",
     "title": "Location",
-    "pages": ["modules/location"]
+    "pages": ["modules/location", "modules/background-location"]
   },
   {
     "tab": "Modules",
@@ -126,7 +128,8 @@
       "modules/video",
       "modules/date-picker",
       "modules/barcode-scanner",
-      "modules/visual-effects"
+      "modules/visual-effects",
+      "modules/symbols"
     ]
   },
   {

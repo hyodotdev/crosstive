@@ -112,7 +112,7 @@ internal object Notifier {
             if (!shown.banner) return
         }
         val builder = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(smallIcon(context))
+            .setSmallIcon(Crosstive.notificationIcon)
             .setContentTitle(content.title)
             .setContentText(content.body)
             .setSubText(content.subtitle)
@@ -259,11 +259,6 @@ internal object Notifier {
             channelId = text("channelId")
         )
     }
-
-    /** The app's `ic_notification` drawable, or its launcher icon. */
-    private fun smallIcon(context: Context): Int =
-        context.resources.getIdentifier("ic_notification", "drawable", context.packageName)
-            .takeIf { it != 0 } ?: context.applicationInfo.icon
 
     /** Opens the app's launcher activity, which hands the intent to `Crosstive.onIntent`. */
     private fun tap(context: Context, id: String, content: NotificationContent): PendingIntent? {

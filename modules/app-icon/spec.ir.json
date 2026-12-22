@@ -1,0 +1,87 @@
+{
+  "irVersion": 1,
+  "name": "AppIcon",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Changes the app's icon to another one that came with the app. Implemented\nin Swift and Kotlin.",
+  "members": [
+    {
+      "name": "names",
+      "kind": "sync",
+      "docs": "The names under `alternateIcons` in `crosstive.json`.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      }
+    },
+    {
+      "name": "current",
+      "kind": "async",
+      "docs": "The name of the icon in use, or `null` for the app's usual one.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      }
+    },
+    {
+      "name": "set",
+      "kind": "async",
+      "docs": "Changes the icon, or brings the usual one back with `null`. iOS tells\nthe user. Android changes it when the user leaves the app.",
+      "params": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AppIconError"
+    }
+  ],
+  "records": [],
+  "enums": [],
+  "errors": [
+    {
+      "name": "AppIconError",
+      "docs": "Why the icon could not be changed.",
+      "variants": [
+        {
+          "name": "NotFound",
+          "docs": "The app came with no icon of this name."
+        },
+        {
+          "name": "NotVisible",
+          "docs": "The app is not on screen."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -63,6 +63,10 @@ generated: platforms
 | [AgeRange](/modules/age-range)                         | `@crosstive/age-range`             | Swift, Kotlin                 | The user's age range from Apple or Google Play                            |
 | [SpeechRecognition](/modules/speech-recognition)       | `@crosstive/speech-recognition`    | Swift, Kotlin, TypeScript     | Speech to text, from the microphone or a recording                        |
 | [Intents](/modules/intents)                            | `@crosstive/intents`               | Kotlin                        | Screens of the system and of other apps on Android, and their results     |
+| [QuickActions](/modules/quick-actions)                 | `@crosstive/quick-actions`         | Swift, Kotlin                 | Actions on the app's icon                                                 |
+| [Symbols](/modules/symbols)                            | `@crosstive/symbols`               | Swift                         | Apple's SF Symbols as a view, with their colors and movements             |
+| [BackgroundLocation](/modules/background-location)     | `@crosstive/background-location`   | Swift, Kotlin                 | Positions and areas while the app is closed                               |
+| [AppIcon](/modules/app-icon)                           | `@crosstive/app-icon`              | Swift, Kotlin                 | Another icon for the app on the home screen                               |
 
 [Where each one works](#platforms) is the last table on this page.
 

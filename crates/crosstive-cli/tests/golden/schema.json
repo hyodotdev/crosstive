@@ -388,6 +388,60 @@
     "additionalProperties": false,
     "description": "What `crosstive build` and `crosstive run` need to know about an app. Any text may hold `${env.NAME}`, the environment variable `NAME`.",
     "properties": {
+      "alternateIcons": {
+        "additionalProperties": {
+          "additionalProperties": false,
+          "properties": {
+            "adaptiveIcon": {
+              "additionalProperties": false,
+              "description": "The icon Android 8 and later draw in the launcher's shape.",
+              "properties": {
+                "backgroundColor": {
+                  "allOf": [
+                    {
+                      "pattern": "^#[0-9A-Fa-f]{6}$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "`#RRGGBB`."
+                },
+                "foregroundImage": {
+                  "allOf": [
+                    {
+                      "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "Square PNG, at least 432 pixels wide; the middle two thirds stay visible."
+                }
+              },
+              "required": [
+                "foregroundImage",
+                "backgroundColor"
+              ],
+              "type": "object"
+            },
+            "icon": {
+              "allOf": [
+                {
+                  "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                  "type": "string"
+                }
+              ],
+              "description": "Square PNG, at least 1024 pixels wide, relative to the app."
+            }
+          },
+          "required": [
+            "icon"
+          ],
+          "type": "object"
+        },
+        "description": "Icons the app can change to with `@crosstive/app-icon`, by name.",
+        "propertyNames": {
+          "pattern": "^(?!appicon$)[a-z][a-z0-9]*$"
+        },
+        "type": "object"
+      },
       "android": {
         "additionalProperties": false,
         "properties": {

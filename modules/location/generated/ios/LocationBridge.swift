@@ -26,11 +26,30 @@ public func cts_location_javascript_stopped() {
 }
 
 @_cdecl("cts_location_request_permission")
-public func cts_location_request_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+public func cts_location_request_permission(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    guard let v0: LocationPermissionOptions? = completion.decode(a0, a0Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        completion.resolve(await module.requestPermission(options: v0))
+    }
+}
+
+@_cdecl("cts_location_permission")
+public func cts_location_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     calls.start {
         guard let module = completion.module(instance) else { return }
-        completion.resolve(await module.requestPermission())
+        completion.resolve(await module.permission())
+    }
+}
+
+@_cdecl("cts_location_precise")
+public func cts_location_precise(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        completion.resolve(await module.precise())
     }
 }
 
@@ -44,17 +63,108 @@ public func cts_location_services_enabled(_ context: UnsafeMutableRawPointer?, _
 }
 
 @_cdecl("cts_location_current")
-public func cts_location_current(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+public func cts_location_current(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
+    guard let v0: CurrentOptions? = completion.decode(a0, a0Len) else { return }
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(LocationError) {
-            completion.resolve(try await module.current())
+            completion.resolve(try await module.current(options: v0))
         } catch {
             completion.reject(error)
         }
     }
 }
+
+@_cdecl("cts_location_last_known")
+public func cts_location_last_known(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(LocationError) {
+            completion.resolve(try await module.lastKnown())
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+
+#if os(iOS)
+@_cdecl("cts_location_watch")
+public func cts_location_watch(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    guard let v0: WatchOptions? = completion.decode(a0, a0Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(LocationError) {
+            try await module.watch(options: v0)
+            completion.resolve()
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+@_cdecl("cts_location_unwatch")
+public func cts_location_unwatch(_ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    module.unwatch()
+    return Abi.ok
+}
+#endif
+
+#if os(iOS)
+private let movedSources = EventSources()
+
+@_cdecl("cts_location_moved_subscribe")
+public func cts_location_moved_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    movedSources.subscribe(context, emit, module.moved())
+    return Abi.ok
+}
+
+@_cdecl("cts_location_moved_unsubscribe")
+public func cts_location_moved_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    movedSources.unsubscribe(context)
+}
+
+#endif
+
+#if os(iOS)
+private let lostSources = EventSources()
+
+@_cdecl("cts_location_lost_subscribe")
+public func cts_location_lost_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    lostSources.subscribe(context, emit, module.lost())
+    return Abi.ok
+}
+
+@_cdecl("cts_location_lost_unsubscribe")
+public func cts_location_lost_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    lostSources.unsubscribe(context)
+}
+
+#endif
+
+#if os(iOS)
+private let turnedSources = EventSources()
+
+@_cdecl("cts_location_turned_subscribe")
+public func cts_location_turned_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    turnedSources.subscribe(context, emit, module.turned())
+    return Abi.ok
+}
+
+@_cdecl("cts_location_turned_unsubscribe")
+public func cts_location_turned_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    turnedSources.unsubscribe(context)
+}
+
+#endif
 
 @_cdecl("cts_location_address")
 public func cts_location_address(_ a0: Double, _ a1: Double, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
@@ -63,6 +173,20 @@ public func cts_location_address(_ a0: Double, _ a1: Double, _ context: UnsafeMu
         guard let module = completion.module(instance) else { return }
         do throws(LocationError) {
             completion.resolve(try await module.address(latitude: a0, longitude: a1))
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+
+@_cdecl("cts_location_find")
+public func cts_location_find(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    let v0 = Abi.string(a0, a0Len)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(LocationError) {
+            completion.resolve(try await module.find(address: v0))
         } catch {
             completion.reject(error)
         }

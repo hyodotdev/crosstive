@@ -5,10 +5,12 @@ import { AppRegistry } from "react-native";
 import { getAssetByID } from "react-native-web/dist/modules/AssetRegistry";
 import { start } from "crosstive/src/web";
 import AgeRange from "@crosstive/age-range/generated/web/AgeRange";
+import AppIcon from "@crosstive/app-icon/generated/web/AppIcon";
 import AppIntegrity from "@crosstive/app-integrity/generated/web/AppIntegrity";
 import AppleAuthentication from "@crosstive/apple-authentication/generated/web/AppleAuthentication";
 import Application from "@crosstive/application/generated/web/Application";
 import Audio from "@crosstive/audio/generated/web/Audio";
+import BackgroundLocation from "@crosstive/background-location/generated/web/BackgroundLocation";
 import BackgroundTasks from "@crosstive/background-tasks/generated/web/BackgroundTasks";
 import BarcodeScanner from "@crosstive/barcode-scanner/generated/web/BarcodeScanner";
 import Brightness from "@crosstive/brightness/generated/web/Brightness";
@@ -47,6 +49,7 @@ import Network from "@crosstive/network/generated/web/Network";
 import Notifications from "@crosstive/notifications/generated/web/Notifications";
 import OnDeviceAi from "@crosstive/on-device-ai/generated/web/OnDeviceAi";
 import Print from "@crosstive/print/generated/web/Print";
+import QuickActions from "@crosstive/quick-actions/generated/web/QuickActions";
 import ScreenCapture from "@crosstive/screen-capture/generated/web/ScreenCapture";
 import ScreenOrientation from "@crosstive/screen-orientation/generated/web/ScreenOrientation";
 import SecureStore from "@crosstive/secure-store/generated/web/SecureStore";
@@ -56,6 +59,7 @@ import Speech from "@crosstive/speech/generated/web/Speech";
 import SpeechRecognition from "@crosstive/speech-recognition/generated/web/SpeechRecognition";
 import Sqlite from "@crosstive/sqlite/generated/web/Sqlite";
 import StoreReview from "@crosstive/store-review/generated/web/StoreReview";
+import Symbols from "@crosstive/symbols/generated/web/Symbols";
 import SystemUi from "@crosstive/system-ui/generated/web/SystemUi";
 import TrackingTransparency from "@crosstive/tracking-transparency/generated/web/TrackingTransparency";
 import Transfer from "@crosstive/transfer/generated/web/Transfer";
@@ -68,7 +72,7 @@ import WebBrowser from "@crosstive/web-browser/generated/web/WebBrowser";
 start({
   storage: "CrosstiveExample",
   application: { id: "io.github.hyodotdev.crosstive.example", version: "1.0.0", build: "1" },
-  modules: [AgeRange, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundTasks, BarcodeScanner, Brightness, Calendar, Camera, Clipboard, Composer, Contacts, Crypto, DatePicker, Device, DocumentPicker, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, Localization, Location, MediaLibrary, NaverLogin, Network, Notifications, OnDeviceAi, Print, ScreenCapture, ScreenOrientation, SecureStore, Sensors, Sharing, Speech, SpeechRecognition, Sqlite, StoreReview, SystemUi, TrackingTransparency, Transfer, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser],
+  modules: [AgeRange, AppIcon, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundLocation, BackgroundTasks, BarcodeScanner, Brightness, Calendar, Camera, Clipboard, Composer, Contacts, Crypto, DatePicker, Device, DocumentPicker, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, Localization, Location, MediaLibrary, NaverLogin, Network, Notifications, OnDeviceAi, Print, QuickActions, ScreenCapture, ScreenOrientation, SecureStore, Sensors, Sharing, Speech, SpeechRecognition, Sqlite, StoreReview, Symbols, SystemUi, TrackingTransparency, Transfer, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser],
   wasmUrl(asset) {
     const { httpServerLocation, name, type } = getAssetByID(asset);
     return `${httpServerLocation}/${name}.${type}`;

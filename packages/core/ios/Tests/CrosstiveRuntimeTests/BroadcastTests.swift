@@ -29,6 +29,20 @@ final class BroadcastTests: XCTestCase {
         }
     }
 
+    func testOneThatWaitsKeepsTheNewestForTheFirstListener() async {
+        let events = Broadcast<Int>(waits: true)
+        for value in 0..<70 { events.send(value) }
+        async let kept: Void = events.delivered()
+        let logs = [Log(), Log()]
+        let tasks = logs.map { listen(events, $0) }
+        events.send(70)
+        await kept
+        await events.delivered()
+        XCTAssertEqual(logs[0].values, Array(6...70))
+        XCTAssertEqual(logs[1].values, [70])
+        for task in tasks { task.cancel() }
+    }
+
     func testDeliveredReturnsWithoutAListener() async {
         await Broadcast<Int>().delivered()
     }

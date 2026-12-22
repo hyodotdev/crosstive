@@ -11,7 +11,9 @@ use crosstive_codegen::{abi, manifest};
 use serde_json::{Value, json};
 
 use crate::cli::PLATFORMS;
-use crate::config::{self, Config, Linkage, Orientation, PackageManager, PodfileValue};
+use crate::config::{
+    self, AdaptiveIcon, Config, Linkage, Orientation, PackageManager, PodfileValue,
+};
 use crate::native::{self, Phase};
 use crate::output::Failure;
 use crate::project::{self, InstalledModule};
@@ -154,7 +156,22 @@ pub fn render(
             "__ANDROID_ACTIVITY_ATTRIBUTES__",
             android_activity_attributes(config),
         ),
+        (
+            "__ANDROID_LAUNCHER_FILTER__",
+            match config.alternate_icons.is_empty() {
+                true => LAUNCHER_FILTER.into(),
+                false => String::new(),
+            },
+        ),
         ("__ANDROID_INTENT_FILTERS__", android_intent_filters(config)),
+        ("__ANDROID_LAUNCHER_ALIASES__", launcher_aliases(config)),
+        (
+            "__IOS_ALTERNATE_ICONS__",
+            match config.alternate_icons.is_empty() {
+                true => String::new(),
+                false => "\t\t\t\tASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;\n".into(),
+            },
+        ),
         (
             "__ANDROID_GRADLE_CLASSPATHS__",
             config
@@ -736,17 +753,22 @@ fn ios_files(
 ) -> Result<Vec<Rendered>, Failure> {
     let app = format!("ios/{}", config.name);
     let mut extra = Vec::new();
-    if let Some(path) = &config.icon {
-        let icon = native::load_png(root, "icon", path)?;
-        native::require_square(&icon, "icon", 1024)?;
-        let catalog = format!("{app}/Images.xcassets/AppIcon.appiconset");
+    let usual = config.icon.iter().map(|path| ("icon", "AppIcon", path));
+    let alternates = config
+        .alternate_icons
+        .iter()
+        .map(|(name, alternate)| ("alternateIcons", name.as_str(), &alternate.icon));
+    for (field, name, path) in usual.chain(alternates) {
+        let icon = native::load_png(root, field, path)?;
+        native::require_square(&icon, field, 1024)?;
+        let catalog = format!("{app}/Images.xcassets/{name}.appiconset");
         extra.push(file(
-            format!("{catalog}/AppIcon.png"),
+            format!("{catalog}/{name}.png"),
             native::png(&native::opaque(&icon, [255, 255, 255]), 1024, 1024),
         ));
         extra.push(file(
             format!("{catalog}/Contents.json"),
-            "{\n  \"images\" : [\n    {\n      \"filename\" : \"AppIcon.png\",\n      \"idiom\" : \"universal\",\n      \"platform\" : \"ios\",\n      \"size\" : \"1024x1024\"\n    }\n  ],\n  \"info\" : {\n    \"author\" : \"xcode\",\n    \"version\" : 1\n  }\n}\n",
+            format!("{{\n  \"images\" : [\n    {{\n      \"filename\" : \"{name}.png\",\n      \"idiom\" : \"universal\",\n      \"platform\" : \"ios\",\n      \"size\" : \"1024x1024\"\n    }}\n  ],\n  \"info\" : {{\n    \"author\" : \"xcode\",\n    \"version\" : 1\n  }}\n}}\n"),
         ));
     }
     if let Some(splash) = &config.splash {
@@ -895,66 +917,104 @@ fn ios_files(
     Ok(extra)
 }
 
+/// Each density's scale in halves: hdpi is 1.5×.
+const DENSITIES: [(&str, u32); 5] = [
+    ("mdpi", 2),
+    ("hdpi", 3),
+    ("xhdpi", 4),
+    ("xxhdpi", 6),
+    ("xxxhdpi", 8),
+];
+
+/// The size of `dp` in pixels, at a scale of [`DENSITIES`].
+fn pixels(dp: u32, halves: u32) -> u32 {
+    dp * halves / 2
+}
+
+/// The launcher icon `name` at every density, and its round form.
+fn launcher_icon(
+    root: &Path,
+    name: &str,
+    field: &str,
+    path: &str,
+) -> Result<Vec<Rendered>, Failure> {
+    let icon = native::load_png(root, field, path)?;
+    native::require_square(&icon, field, 1024)?;
+    let round = native::circle(&icon);
+    let mut files = Vec::new();
+    for (density, scale) in DENSITIES {
+        let size = pixels(48, scale);
+        for (name, image) in [(name, &icon), (&format!("{name}_round"), &round)] {
+            files.push(file(
+                format!("android/app/src/main/res/mipmap-{density}/{name}.png"),
+                native::png(image, size, size),
+            ));
+        }
+    }
+    Ok(files)
+}
+
+/// The launcher icon `name` as Android 8 and later draw it.
+fn adaptive_launcher_icon(
+    root: &Path,
+    name: &str,
+    field: &str,
+    adaptive: &AdaptiveIcon,
+) -> Result<Vec<Rendered>, Failure> {
+    let res = "android/app/src/main/res";
+    let foreground = native::load_png(root, field, &adaptive.foreground_image)?;
+    native::require_square(&foreground, field, 432)?;
+    let mut files = Vec::new();
+    for (density, scale) in DENSITIES {
+        let size = pixels(108, scale);
+        files.push(file(
+            format!("{res}/mipmap-{density}/{name}_foreground.png"),
+            native::png(&foreground, size, size),
+        ));
+    }
+    let xml = template::source("parts/android/ic_launcher.xml").replace("ic_launcher", name);
+    for name in [name, &format!("{name}_round")] {
+        files.push(file(
+            format!("{res}/mipmap-anydpi-v26/{name}.xml"),
+            xml.clone(),
+        ));
+    }
+    files.push(file(
+        format!("{res}/values/{name}_background.xml"),
+        format!(
+            "<resources>\n    <color name=\"{name}_background\">{}</color>\n</resources>\n",
+            adaptive.background_color
+        ),
+    ));
+    Ok(files)
+}
+
 /// Android files a setting adds or replaces.
 fn android_files(
     root: &Path,
     config: &Config,
     files: &mut [Rendered],
 ) -> Result<Vec<Rendered>, Failure> {
-    // Each density's scale in halves: hdpi is 1.5×.
-    const DENSITIES: [(&str, u32); 5] = [
-        ("mdpi", 2),
-        ("hdpi", 3),
-        ("xhdpi", 4),
-        ("xxhdpi", 6),
-        ("xxxhdpi", 8),
-    ];
-    let pixels = |dp: u32, halves: u32| dp * halves / 2;
     let res = "android/app/src/main/res";
     let mut extra = Vec::new();
     if let Some(path) = &config.icon {
-        let icon = native::load_png(root, "icon", path)?;
-        native::require_square(&icon, "icon", 1024)?;
-        let round = native::circle(&icon);
-        for (density, scale) in DENSITIES {
-            let size = pixels(48, scale);
-            extra.push(file(
-                format!("{res}/mipmap-{density}/ic_launcher.png"),
-                native::png(&icon, size, size),
-            ));
-            extra.push(file(
-                format!("{res}/mipmap-{density}/ic_launcher_round.png"),
-                native::png(&round, size, size),
-            ));
-        }
+        extra.extend(launcher_icon(root, "ic_launcher", "icon", path)?);
     }
     if let Some(adaptive) = &config.android.adaptive_icon {
         let field = "android.adaptiveIcon.foregroundImage";
-        let foreground = native::load_png(root, field, &adaptive.foreground_image)?;
-        native::require_square(&foreground, field, 432)?;
-        for (density, scale) in DENSITIES {
-            let size = pixels(108, scale);
-            extra.push(file(
-                format!("{res}/mipmap-{density}/ic_launcher_foreground.png"),
-                native::png(&foreground, size, size),
-            ));
+        extra.extend(adaptive_launcher_icon(
+            root,
+            "ic_launcher",
+            field,
+            adaptive,
+        )?);
+    }
+    for (name, alternate) in &config.alternate_icons {
+        let (field, name) = ("alternateIcons", format!("app_icon_{name}"));
+        extra.extend(launcher_icon(root, &name, field, &alternate.icon)?);
+        if let Some(adaptive) = &alternate.adaptive_icon {
+            extra.extend(adaptive_launcher_icon(root, &name, field, adaptive)?);
         }
-        let xml = template::source("parts/android/ic_launcher.xml");
-        extra.push(file(
-            format!("{res}/mipmap-anydpi-v26/ic_launcher.xml"),
-            xml,
-        ));
-        extra.push(file(
-            format!("{res}/mipmap-anydpi-v26/ic_launcher_round.xml"),
-            xml,
-        ));
-        extra.push(file(
-            format!("{res}/values/ic_launcher_background.xml"),
-            format!(
-                "<resources>\n    <color name=\"ic_launcher_background\">{}</color>\n</resources>\n",
-                adaptive.background_color
-            ),
-        ));
     }
     if let Some(splash) = &config.splash {
         extra.push(file(
@@ -1090,6 +1150,29 @@ fn android_activity_attributes(config: &Config) -> String {
 }
 
 /// An intent filter that opens the app for each URL scheme.
+const LAUNCHER_FILTER: &str = "        <intent-filter>\n            <action android:name=\"android.intent.action.MAIN\" />\n            <category android:name=\"android.intent.category.LAUNCHER\" />\n        </intent-filter>\n";
+
+/// The launcher's entries of an app with `alternateIcons`: the usual icon, which is on, and one
+/// for each other icon. The AppIcon module finds them by their names and turns them on and off.
+fn launcher_aliases(config: &Config) -> String {
+    if config.alternate_icons.is_empty() {
+        return String::new();
+    }
+    let alternates = config
+        .alternate_icons
+        .keys()
+        .map(|name| (name.as_str(), format!("app_icon_{name}")));
+    std::iter::once(("", "ic_launcher".to_owned()))
+        .chain(alternates)
+        .map(|(name, icon)| {
+            format!(
+                "      <activity-alias\n        android:name=\".AppIcon_{name}\"\n        android:targetActivity=\".MainActivity\"\n        android:label=\"@string/app_name\"\n        android:icon=\"@mipmap/{icon}\"\n        android:roundIcon=\"@mipmap/{icon}_round\"\n        android:enabled=\"{}\"\n        android:exported=\"true\">\n{LAUNCHER_FILTER}      </activity-alias>\n",
+                name.is_empty()
+            )
+        })
+        .collect()
+}
+
 fn android_intent_filters(config: &Config) -> String {
     config
         .scheme

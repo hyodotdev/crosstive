@@ -1,0 +1,161 @@
+{
+  "irVersion": 1,
+  "name": "QuickActions",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "The actions that a long press on the app's icon shows. Implemented in\nSwift and Kotlin.",
+  "members": [
+    {
+      "name": "set",
+      "kind": "async",
+      "docs": "Replaces the actions. They stay until the next call, also while the\napp is closed. Home screens show about four, the first ones first.",
+      "params": [
+        {
+          "name": "actions",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "QuickAction"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "QuickActionsError"
+    },
+    {
+      "name": "chosen",
+      "kind": "event",
+      "docs": "The user chose an action. The first listener also receives the one\nthat started the app.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "ChosenAction"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "QuickAction",
+      "docs": "An action on the app's icon.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Names the action in `chosen`."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the user reads."
+        },
+        {
+          "name": "subtitle",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A second line. Android shows it after the title where there is room."
+        },
+        {
+          "name": "icon_ios",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The name of an SF Symbol, such as `\"square.and.pencil\"`."
+        },
+        {
+          "name": "icon_android",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The URI of a picture, such as\n`Image.resolveAssetSource(require(\"./new.png\")).uri`."
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "map",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Values of your own that `chosen` gives back."
+        }
+      ]
+    },
+    {
+      "name": "ChosenAction",
+      "docs": "An action the user chose.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `id` it was set with."
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The `data` it was set with."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "QuickActionsError",
+      "docs": "Why the actions could not be set.",
+      "variants": [
+        {
+          "name": "TooMany",
+          "docs": "The system takes no more than `limit` actions.",
+          "fields": [
+            {
+              "name": "limit",
+              "type": {
+                "kind": "u32"
+              },
+              "docs": "How many it takes."
+            }
+          ]
+        },
+        {
+          "name": "IconUnreadable",
+          "docs": "`iconAndroid` is not a picture the app can read."
+        },
+        {
+          "name": "Refused",
+          "docs": "The system refused, such as when the app sets them too often in the\nbackground."
+        }
+      ]
+    }
+  ]
+}

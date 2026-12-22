@@ -57,6 +57,10 @@ import appIntegrity from "../suites/app-integrity.json";
 import ageRange from "../suites/age-range.json";
 import speechRecognition from "../suites/speech-recognition.json";
 import intents from "../suites/intents.json";
+import quickActions from "../suites/quick-actions.json";
+import symbols from "../suites/symbols.json";
+import backgroundLocation from "../suites/background-location.json";
+import appIcon from "../suites/app-icon.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -117,4 +121,8 @@ export const suites = {
   AgeRange: ageRange as Suite,
   SpeechRecognition: speechRecognition as Suite,
   Intents: intents as Suite,
+  QuickActions: quickActions as Suite,
+  Symbols: symbols as Suite,
+  BackgroundLocation: backgroundLocation as Suite,
+  AppIcon: appIcon as Suite,
 };

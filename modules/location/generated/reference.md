@@ -7,13 +7,31 @@
 #### `requestPermission`
 
 ```ts
-Location.requestPermission(): Promise<LocationAccess>
+Location.requestPermission(options?: LocationPermissionOptions | null): Promise<LocationAccess>
 ```
 
-Asks for the approximate location the first time and returns the
-user's answer. Later calls return it without asking.
+Asks the user for the location while the app is in use, once, and
+returns the answer. With `precise`, Android offers the exact position
+beside the approximate one; iOS and browsers always do.
 
-Requires `android.permission.ACCESS_COARSE_LOCATION` on Android and `NSLocationWhenInUseUsageDescription` on iOS.
+Requires `android.permission.ACCESS_COARSE_LOCATION` on Android and `android.permission.ACCESS_FINE_LOCATION` on Android and `NSLocationWhenInUseUsageDescription` on iOS.
+
+#### `permission`
+
+```ts
+Location.permission(): Promise<LocationAccess>
+```
+
+Returns the access without asking.
+
+#### `precise`
+
+```ts
+Location.precise(): Promise<boolean>
+```
+
+Whether the app gets the exact position rather than an area of a few
+kilometers. The user chooses, also later in the settings.
 
 #### `servicesEnabled`
 
@@ -21,19 +39,53 @@ Requires `android.permission.ACCESS_COARSE_LOCATION` on Android and `NSLocationW
 Location.servicesEnabled(): Promise<boolean>
 ```
 
-Whether location is on in the device's settings. On the web, whether
-the page may ask for it.
+Whether location is turned on for the device. Browsers answer whether
+the page may use it at all.
 
 #### `current`
 
 ```ts
-Location.current(): Promise<Position>
+Location.current(options?: CurrentOptions | null): Promise<Position>
 ```
 
-Finds where the device is, to about a hundred meters when the device
-and the user allow it.
+Finds the device once, which can take half a minute indoors.
 
 Throws [`LocationError`](#locationerror).
+
+#### `lastKnown`
+
+```ts
+Location.lastKnown(): Promise<Position | null>
+```
+
+Returns the last position the system found, at once, or `null`.
+
+Throws [`LocationError`](#locationerror).
+
+#### `watch`
+
+```ts
+Location.watch(options?: WatchOptions | null): Promise<void>
+```
+
+Follows the device until `unwatch`, and reports it with `moved`.
+Calling it again changes the options. It pauses while the app is in
+the background.
+
+Throws [`LocationError`](#locationerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `unwatch`
+
+```ts
+Location.unwatch(): void
+```
+
+Ends `watch`.
+
+Available on Android, iOS, and Web only. On other platforms it does nothing.
 
 #### `address`
 
@@ -50,6 +102,56 @@ Throws [`LocationError`](#locationerror).
 Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
+#### `find`
+
+```ts
+Location.find(address: string): Promise<Coordinates[]>
+```
+
+Finds the positions of an address or a place name, the best match
+first. The list is empty when nothing matches.
+
+Throws [`LocationError`](#locationerror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onMoved`
+
+```ts
+Location.onMoved(listener: (event: Position) => void): Subscription
+```
+
+The device moved, while `watch` follows it.
+
+Available on Android, iOS, and Web only. On other platforms the listener is
+never called.
+
+#### `onLost`
+
+```ts
+Location.onLost(listener: (event: LocationLoss) => void): Subscription
+```
+
+`watch` cannot go on, for example because the user turned location off.
+
+Available on Android, iOS, and Web only. On other platforms the listener is
+never called.
+
+#### `onTurned`
+
+```ts
+Location.onTurned(listener: (event: Heading) => void): Subscription
+```
+
+The device turned to another direction. Reported while someone
+listens.
+
+Available on Android and iOS only. On other platforms the listener is
+never called.
+
 ### Types
 
 #### `Position`
@@ -61,6 +163,10 @@ A position on Earth.
 | `latitude` | `number` | Degrees north of the equator. |
 | `longitude` | `number` | Degrees east of Greenwich. |
 | `accuracy` | `number` | Radius in meters the device is probably within. |
+| `altitude` | `number \| null` | Meters above sea level, when known. |
+| `speed` | `number \| null` | Meters per second, when the device moves and the system knows it. |
+| `course` | `number \| null` | The direction of the movement, in degrees clockwise from north, when known. |
+| `time` | `number` | When the device was there, in milliseconds since 1970. |
 
 #### `Address`
 
@@ -76,6 +182,59 @@ The parts of an address the system knows.
 | `street` | `string \| null` | Street name. |
 | `postalCode` | `string \| null` | Postal code. |
 
+#### `LocationPermissionOptions`
+
+What to ask the user for.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `precise` | `boolean \| null` | Asks for the exact position. `false` unless set. |
+
+#### `CurrentOptions`
+
+How to find the device once.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `accuracy` | `LocationAccuracy \| null` | `Balanced` unless set. |
+
+#### `WatchOptions`
+
+How to follow the device.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `accuracy` | `LocationAccuracy \| null` | `Balanced` unless set. |
+| `distance` | `number \| null` | Meters the device moves before `moved` reports it again. `0` unless set, which reports every change. |
+
+#### `Coordinates`
+
+A point on the earth.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `latitude` | `number` | Degrees north of the equator. |
+| `longitude` | `number` | Degrees east of Greenwich. |
+
+#### `Heading`
+
+Where the top of the device points.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `magnetic` | `number` | Degrees clockwise from magnetic north. |
+| `geographic` | `number \| null` | Degrees clockwise from the North Pole, or `null` while the position is not known. |
+| `accuracy` | `number \| null` | How far off it can be, in degrees, or `null` when the system does not tell. |
+
+#### `LocationLoss`
+
+Why `watch` ended.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `reason` | `LocationLossReason` | What to do about it: ask for the permission, or for location to be turned on. |
+| `message` | `string` | What the system reported. |
+
 #### `LocationAccess`
 
 Whether the app may read the location.
@@ -84,6 +243,26 @@ Whether the app may read the location.
 | --- | --- |
 | `granted` | It may. |
 | `denied` | It may not. The user said no, or closed the question. |
+| `not-asked` | The user has not answered. Only `permission` returns it. |
+
+#### `LocationAccuracy`
+
+How exact a position must be. More exact takes longer and more battery.
+
+| Value | Description |
+| --- | --- |
+| `low` | About a kilometer. |
+| `balanced` | About a hundred meters. |
+| `high` | As exact as the device can. |
+
+#### `LocationLossReason`
+
+What stopped `watch`.
+
+| Value | Description |
+| --- | --- |
+| `permission-denied` | The user took the permission back. |
+| `unavailable` | The user turned location off, or the device has no source for it. |
 
 ### Errors
 

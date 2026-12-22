@@ -6,10 +6,12 @@
       "name": "crosstive-example",
       "dependencies": {
         "@crosstive/age-range": "link:../../modules/age-range",
+        "@crosstive/app-icon": "link:../../modules/app-icon",
         "@crosstive/app-integrity": "link:../../modules/app-integrity",
         "@crosstive/apple-authentication": "link:../../modules/apple-authentication",
         "@crosstive/application": "link:../../modules/application",
         "@crosstive/audio": "link:../../modules/audio",
+        "@crosstive/background-location": "link:../../modules/background-location",
         "@crosstive/background-tasks": "link:../../modules/background-tasks",
         "@crosstive/barcode-scanner": "link:../../modules/barcode-scanner",
         "@crosstive/brightness": "link:../../modules/brightness",
@@ -49,6 +51,7 @@
         "@crosstive/notifications": "link:../../modules/notifications",
         "@crosstive/on-device-ai": "link:../../modules/on-device-ai",
         "@crosstive/print": "link:../../modules/print",
+        "@crosstive/quick-actions": "link:../../modules/quick-actions",
         "@crosstive/screen-capture": "link:../../modules/screen-capture",
         "@crosstive/screen-orientation": "link:../../modules/screen-orientation",
         "@crosstive/secure-store": "link:../../modules/secure-store",
@@ -58,6 +61,7 @@
         "@crosstive/speech-recognition": "link:../../modules/speech-recognition",
         "@crosstive/sqlite": "link:../../modules/sqlite",
         "@crosstive/store-review": "link:../../modules/store-review",
+        "@crosstive/symbols": "link:../../modules/symbols",
         "@crosstive/system-ui": "link:../../modules/system-ui",
         "@crosstive/tracking-transparency": "link:../../modules/tracking-transparency",
         "@crosstive/transfer": "link:../../modules/transfer",
@@ -209,6 +213,8 @@
 
     "@crosstive/age-range": ["@crosstive/age-range@link:../../modules/age-range", {}],
 
+    "@crosstive/app-icon": ["@crosstive/app-icon@link:../../modules/app-icon", {}],
+
     "@crosstive/app-integrity": ["@crosstive/app-integrity@link:../../modules/app-integrity", {}],
 
     "@crosstive/apple-authentication": ["@crosstive/apple-authentication@link:../../modules/apple-authentication", {}],
@@ -216,6 +222,8 @@
     "@crosstive/application": ["@crosstive/application@link:../../modules/application", {}],
 
     "@crosstive/audio": ["@crosstive/audio@link:../../modules/audio", {}],
+
+    "@crosstive/background-location": ["@crosstive/background-location@link:../../modules/background-location", {}],
 
     "@crosstive/background-tasks": ["@crosstive/background-tasks@link:../../modules/background-tasks", {}],
 
@@ -295,6 +303,8 @@
 
     "@crosstive/print": ["@crosstive/print@link:../../modules/print", {}],
 
+    "@crosstive/quick-actions": ["@crosstive/quick-actions@link:../../modules/quick-actions", {}],
+
     "@crosstive/screen-capture": ["@crosstive/screen-capture@link:../../modules/screen-capture", {}],
 
     "@crosstive/screen-orientation": ["@crosstive/screen-orientation@link:../../modules/screen-orientation", {}],
@@ -312,6 +322,8 @@
     "@crosstive/sqlite": ["@crosstive/sqlite@link:../../modules/sqlite", {}],
 
     "@crosstive/store-review": ["@crosstive/store-review@link:../../modules/store-review", {}],
+
+    "@crosstive/symbols": ["@crosstive/symbols@link:../../modules/symbols", {}],
 
     "@crosstive/system-ui": ["@crosstive/system-ui@link:../../modules/system-ui", {}],
 

@@ -1,22 +1,37 @@
 import Foundation
 
 /// Sends the values of one event to everyone who listens. Each stream gets
-/// every value sent after it was made.
+/// every value sent after it was made. One that waits keeps the newest values
+/// while nobody listens, such as the tap that started the app, for the first
+/// stream.
 public final class Broadcast<Value: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var listeners: [UUID: Listener] = [:]
+    private let waits: Bool
+    private var waiting: [Item] = []
+    private static var waitingLimit: Int { 64 }
 
-    public init() {}
+    public init(waits: Bool = false) { self.waits = waits }
 
     public func send(_ value: Value) {
-        for listener in all { listener.add(.value(value)) }
+        for listener in all(orKeep: { .value(value) }) { listener.add(.value(value)) }
     }
 
     /// Returns once JavaScript has every value sent before. Await it at the
     /// end of a member whose caller must not get an event after the result.
+    /// One that waits returns after the first stream took what it kept.
     public func delivered() async {
-        for listener in all {
+        for listener in all() {
             await withCheckedContinuation { listener.add(.mark($0)) }
+        }
+        guard waits else { return }
+        await withCheckedContinuation { mark in
+            let isKept = lock.withLock {
+                guard !waiting.isEmpty else { return false }
+                waiting.append(.mark(mark))
+                return true
+            }
+            if !isKept { mark.resume() }
         }
     }
 
@@ -24,7 +39,11 @@ public final class Broadcast<Value: Sendable>: @unchecked Sendable {
     public func stream() -> AsyncStream<Value> {
         let id = UUID()
         let listener = Listener()
-        lock.withLock { listeners[id] = listener }
+        lock.withLock {
+            for item in waiting { listener.add(item) }
+            waiting = []
+            listeners[id] = listener
+        }
         // Pulled, so asking for a value tells that the one before was handled.
         return AsyncStream {
             await listener.next()
@@ -34,7 +53,17 @@ public final class Broadcast<Value: Sendable>: @unchecked Sendable {
         }
     }
 
-    private var all: [Listener] { lock.withLock { Array(listeners.values) } }
+    private func all(orKeep item: () -> Item? = { nil }) -> [Listener] {
+        lock.withLock {
+            if waits, listeners.isEmpty, let item = item() {
+                waiting.append(item)
+                if waiting.count > Self.waitingLimit, case .mark(let mark) = waiting.removeFirst() {
+                    mark.resume()
+                }
+            }
+            return Array(listeners.values)
+        }
+    }
 
     private enum Item {
         case value(Value)

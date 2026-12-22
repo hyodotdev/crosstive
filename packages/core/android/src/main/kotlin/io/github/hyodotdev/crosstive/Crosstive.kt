@@ -44,6 +44,11 @@ object Crosstive {
     val currentActivity: Activity?
         get() = activity.get()
 
+    /** The small icon of a notification: the app's `ic_notification` drawable, or its launcher icon. */
+    val notificationIcon: Int
+        get() = application.resources.getIdentifier("ic_notification", "drawable", application.packageName)
+            .takeIf { it != 0 } ?: application.applicationInfo.icon
+
     /** Runs async members and event sources. A failure in one does not stop the others. */
     val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.Default +

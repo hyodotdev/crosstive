@@ -30,6 +30,9 @@ pub struct Config {
     /// Square PNG, at least 1024 pixels wide, relative to the app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
+    /// Icons the app can change to with the AppIcon module, by name.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub alternate_icons: BTreeMap<String, AlternateIcon>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub splash: Option<Splash>,
     /// Font files, each named after the font's PostScript name.
@@ -210,6 +213,16 @@ pub struct Signing {
     pub key_password: String,
 }
 
+/// One icon of `alternateIcons`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AlternateIcon {
+    /// Square PNG, at least 1024 pixels wide, relative to the app.
+    pub icon: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adaptive_icon: Option<AdaptiveIcon>,
+}
+
 /// The icon Android 8 and later draw in the launcher's shape.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -265,6 +278,7 @@ impl Config {
             scheme: Vec::new(),
             orientation: None,
             icon: None,
+            alternate_icons: BTreeMap::new(),
             splash: None,
             fonts: Vec::new(),
             locales: BTreeMap::new(),
@@ -619,6 +633,29 @@ impl Config {
                 ),
             );
         }
+        for (name, alternate) in &self.alternate_icons {
+            // Android takes no other letters for its resources, and `AppIcon` is the usual icon on iOS.
+            let valid = name.starts_with(|c: char| c.is_ascii_lowercase())
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+                && name != "appicon";
+            check(
+                valid,
+                format!(
+                    "`alternateIcons` names must be lowercase letters and digits, start with a letter, and not be `appicon`. Got `{name}`."
+                ),
+            );
+            if let Some(adaptive) = &alternate.adaptive_icon {
+                check(
+                    is_color(&adaptive.background_color),
+                    format!(
+                        "`alternateIcons.{name}.adaptiveIcon.backgroundColor` must be a color like `#1E90FF`. Got `{}`.",
+                        adaptive.background_color
+                    ),
+                );
+            }
+        }
         for permission in &self.android.permissions {
             check(
                 is_java_name(permission, false),
@@ -736,6 +773,12 @@ impl Config {
         let mut files = Vec::new();
         if let Some(icon) = &self.icon {
             files.push(("icon", icon.as_str()));
+        }
+        for alternate in self.alternate_icons.values() {
+            files.push(("alternateIcons", alternate.icon.as_str()));
+            if let Some(adaptive) = &alternate.adaptive_icon {
+                files.push(("alternateIcons", adaptive.foreground_image.as_str()));
+            }
         }
         if let Some(image) = self
             .splash
@@ -994,6 +1037,19 @@ fn default_identifier(name: &str) -> String {
 pub fn schema() -> Value {
     let color = json!({ "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" });
     let path = json!({ "type": "string", "pattern": "^[^/\\\\][^\\\\]*$" });
+    let adaptive_icon = json!({
+        "type": "object",
+        "properties": {
+            "foregroundImage": {
+                "allOf": [path],
+                "description": "Square PNG, at least 432 pixels wide; the middle two thirds stay visible."
+            },
+            "backgroundColor": { "allOf": [color], "description": "`#RRGGBB`." }
+        },
+        "required": ["foregroundImage", "backgroundColor"],
+        "additionalProperties": false,
+        "description": "The icon Android 8 and later draw in the launcher's shape."
+    });
     let plist = json!({
         "type": "object",
         "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
@@ -1036,6 +1092,23 @@ pub fn schema() -> Value {
             "icon": {
                 "allOf": [path],
                 "description": "Square PNG, at least 1024 pixels wide, relative to the app. iOS gets it without transparency, on white."
+            },
+            "alternateIcons": {
+                "type": "object",
+                "propertyNames": { "pattern": "^(?!appicon$)[a-z][a-z0-9]*$" },
+                "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                        "icon": {
+                            "allOf": [path],
+                            "description": "Square PNG, at least 1024 pixels wide, relative to the app."
+                        },
+                        "adaptiveIcon": adaptive_icon
+                    },
+                    "required": ["icon"],
+                    "additionalProperties": false
+                },
+                "description": "Icons the app can change to with `@crosstive/app-icon`, by name."
             },
             "splash": {
                 "type": "object",
@@ -1144,19 +1217,7 @@ pub fn schema() -> Value {
                         "minimum": 1,
                         "default": 1
                     },
-                    "adaptiveIcon": {
-                        "type": "object",
-                        "properties": {
-                            "foregroundImage": {
-                                "allOf": [path],
-                                "description": "Square PNG, at least 432 pixels wide; the middle two thirds stay visible."
-                            },
-                            "backgroundColor": { "allOf": [color], "description": "`#RRGGBB`." }
-                        },
-                        "required": ["foregroundImage", "backgroundColor"],
-                        "additionalProperties": false,
-                        "description": "The icon Android 8 and later draw in the launcher's shape."
-                    },
+                    "adaptiveIcon": adaptive_icon,
                     "permissions": {
                         "type": "array",
                         "items": { "type": "string" },
@@ -1276,6 +1337,15 @@ mod tests {
   ],
   "orientation": "portrait",
   "icon": "assets/icon.png",
+  "alternateIcons": {
+    "dark": {
+      "icon": "assets/icon-dark.png",
+      "adaptiveIcon": {
+        "foregroundImage": "assets/adaptive-icon.png",
+        "backgroundColor": "#000000"
+      }
+    }
+  },
   "splash": {
     "backgroundColor": "#1E90FF",
     "image": "assets/splash.png",
@@ -1438,6 +1508,9 @@ mod tests {
             r#"{ "name": "A", "android": { "permissions": ["CAMERA"] } }"#,
             r#"{ "name": "A", "android": { "metaData": { "a key": "x" } } }"#,
             r##"{ "name": "A", "android": { "adaptiveIcon": { "foregroundImage": "a.png", "backgroundColor": "#fff" } } }"##,
+            r#"{ "name": "A", "alternateIcons": { "Dark": { "icon": "a.png" } } }"#,
+            r#"{ "name": "A", "alternateIcons": { "appicon": { "icon": "a.png" } } }"#,
+            r##"{ "name": "A", "alternateIcons": { "dark": { "icon": "a.png", "adaptiveIcon": { "foregroundImage": "a.png", "backgroundColor": "#fff" } } } }"##,
             r#"{ "name": "A", "android": { "gradlePlugins": [{ "id": "com.x", "classpath": "com.x:y" }] } }"#,
             r#"{ "name": "A", "ios": { "teamId": "abc" } }"#,
             r#"{ "name": "A", "fonts": ["assets/Inter.woff"] }"#,
