@@ -14,7 +14,9 @@ import android.view.Display
 import io.github.hyodotdev.crosstive.Crosstive
 import java.util.WeakHashMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -86,9 +88,17 @@ class ScreenOrientationModule : ScreenOrientationSpec {
 
     /** The display listener also reports a turn by 180 degrees, which changes no configuration. */
     override fun changed(): Flow<OrientationChange> = callbackFlow {
+        var reading: Job? = null
         val listener = object : DisplayManager.DisplayListener {
             override fun onDisplayChanged(displayId: Int) {
-                trySend(Unit)
+                // `rotation` still has the old value here, and no callback tells when it has the new one.
+                reading?.cancel()
+                reading = launch {
+                    repeat(READS_AFTER_CHANGE) {
+                        trySend(read(display()))
+                        delay(READ_INTERVAL_MS)
+                    }
+                }
             }
 
             override fun onDisplayAdded(displayId: Int) = Unit
@@ -99,8 +109,7 @@ class ScreenOrientationModule : ScreenOrientationSpec {
         awaitClose { displays.unregisterDisplayListener(listener) }
     }
         // The orientation when the listener subscribed is where changes start from, not a change.
-        .onStart { emit(Unit) }
-        .map { read(display()) }
+        .onStart { emit(read(display())) }
         .flowOn(Dispatchers.Main)
         .distinctUntilChanged()
         .drop(1)
@@ -180,6 +189,11 @@ class ScreenOrientationModule : ScreenOrientationSpec {
 
     private companion object {
         const val LARGE_SCREEN_DP = 600
+
+        /** Two seconds in all; the new rotation arrives about 0.1 seconds after the change. */
+        const val READS_AFTER_CHANGE = 40
+        const val READ_INTERVAL_MS = 50L
+
         const val ALLOW_RESTRICTED_RESIZABILITY =
             "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
 

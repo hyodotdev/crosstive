@@ -181,15 +181,13 @@
           "event": "changed",
           "within": 20000,
           "emits": {
-            "orientation": {
-              "$oneOf": [
-                "portrait",
-                "portrait-down",
-                "landscape-left",
-                "landscape-right"
-              ]
-            }
+            "orientation": { "$oneOf": ["landscape-left", "landscape-right"] }
           }
+        },
+        {
+          "event": "changed",
+          "within": 20000,
+          "emits": { "orientation": "portrait" }
         }
       ]
     }

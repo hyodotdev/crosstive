@@ -22,9 +22,11 @@ PROVIDES="run,battery-changes"
 # `microphone`: recording is allowed.
 adb shell pm grant "$PACKAGE" android.permission.RECORD_AUDIO
 PROVIDES="$PROVIDES,microphone"
-# `recording-interruption`: only an emulator can receive a call from a script.
+# `recording-interruption`, `rotation`: only an emulator can receive a call or be turned from a script.
 if [[ "$SERIAL" == emulator-* ]]; then
-  PROVIDES="$PROVIDES,recording-interruption"
+  PROVIDES="$PROVIDES,recording-interruption,rotation"
+  AUTO_ROTATE="$(adb shell settings get system accelerometer_rotation | tr -d '\r')"
+  adb shell settings put system accelerometer_rotation 1
 fi
 # `photos`: reading is allowed, and the library already holds a photo.
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
@@ -33,7 +35,7 @@ if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
 else
   adb shell pm grant "$PACKAGE" android.permission.READ_EXTERNAL_STORAGE
 fi
-if adb shell content query --uri content://media/external/images/media --projection _id | grep -q '^Row'; then
+if adb shell content query --uri content://media/external/images/media --projection _id | grep '^Row' >/dev/null; then
   PROVIDES="$PROVIDES,photos"
 fi
 # `contacts`, `calendar`, `photo-saving`: only on an emulator, because the
@@ -78,7 +80,7 @@ if adb shell ping -c 1 -W 3 crosstive.hyo.dev >/dev/null 2>&1; then
   PROVIDES="$PROVIDES,online"
 fi
 # `speech-engine`: an installed engine answers the text-to-speech intent.
-if adb shell cmd package query-services --brief -a android.intent.action.TTS_SERVICE | grep -q /; then
+if adb shell cmd package query-services --brief -a android.intent.action.TTS_SERVICE | grep / >/dev/null; then
   PROVIDES="$PROVIDES,speech-engine"
 fi
 # `notifications`: posting is allowed; before Android 13 no one is asked.
@@ -111,10 +113,14 @@ fi
 ) &
 STIMULUS_PID=$!
 CALL_PID=
-restore_calendar() {
-  [[ "$SERIAL" != emulator-* ]] || adb shell "content delete --uri '$CALENDAR_ROWS'"
+TURN_PID=
+restore_emulator() {
+  [[ "$SERIAL" == emulator-* ]] || return 0
+  adb shell "content delete --uri '$CALENDAR_ROWS'"
+  adb emu sensor set acceleration 0:9.8:0.8 >/dev/null
+  adb shell settings put system accelerometer_rotation "$AUTO_ROTATE"
 }
-trap 'kill "$STIMULUS_PID" $CALL_PID 2>/dev/null; adb shell dumpsys battery reset; restore_calendar' EXIT
+trap 'kill "$STIMULUS_PID" $CALL_PID $TURN_PID 2>/dev/null; adb shell dumpsys battery reset; restore_emulator' EXIT
 
 report() {
   adb logcat -d -s ReactNativeJS:V | sed -n 's/.*ReactNativeJS: \(CrosstiveExample .*\)/\1/p'
@@ -137,6 +143,17 @@ interrupt_recording() {
   adb shell am start -n "$PACKAGE/$PACKAGE.MainActivity"
 }
 
+# Gravity moves to the side of the phone, and three seconds later back to its bottom.
+turn() {
+  until reports 'RUN .*reports a turn of the device'; do
+    sleep 1
+  done
+  sleep 1
+  adb emu sensor set acceleration 9.8:0:0
+  sleep 3
+  adb emu sensor set acceleration 0:9.8:0.8
+}
+
 adb logcat -c
 # The URL tells the app to run the checks and what this script arranges.
 adb shell am start -S -n "$PACKAGE/$PACKAGE.MainActivity" \
@@ -145,6 +162,10 @@ adb shell am start -S -n "$PACKAGE/$PACKAGE.MainActivity" \
 if [[ "$PROVIDES" == *recording-interruption* ]]; then
   interrupt_recording >/dev/null &
   CALL_PID=$!
+fi
+if [[ "$PROVIDES" == *rotation* ]]; then
+  turn >/dev/null &
+  TURN_PID=$!
 fi
 
 for _ in $(seq 1 180); do

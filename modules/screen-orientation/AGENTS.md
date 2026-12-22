@@ -45,10 +45,13 @@ This file holds what is specific to ScreenOrientation.
   `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`.
 - **Android reads** `Display.rotation` with the panel's upright shape from
   `Display.mode` and maps it as `DisplayRotation` does. `changed` uses a
-  `DisplayListener`, which also sees a 180° turn.
+  `DisplayListener`, which also sees a 180° turn. The listener runs before the
+  app's configuration has the new rotation, and `Display.rotation` answers
+  from the configuration, so the module reads it again for two seconds.
 - **Web:** `screen.orientation` with calls queued in order; `all-but-down` has
   no lock type. The lock is dropped on leaving full screen.
 - **Verify:** the conformance suite locks on a phone (iOS on an iPhone, whose
-  app allows portrait only) and needs `rotation` for `changed`. That the
+  app allows portrait only) and needs `rotation` for `changed`, which
+  `run-android.sh` gives an emulator. That the
   screen turns at once on iOS 16+, waits on iOS 15, and that a `Modal` with
   its own orientations does not stop the app are checked by hand on a device.

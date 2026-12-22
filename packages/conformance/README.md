@@ -162,7 +162,7 @@ A case can be limited with two fields:
 | `print-saved`               | The user saves the page as a PDF                                             |
 | `recording-interruption`    | A call or similar ends the recording while the case runs                     |
 | `redirect-page`             | `values["redirect-page"]` is a page that redirects to the app at once        |
-| `rotation`                  | The host turns the device while the case waits                               |
+| `rotation`                  | The host turns an upright phone on its side and back, 3 seconds apart        |
 | `screen-brightness`         | A real screen, so a set brightness reads back exactly                        |
 | `screen-recording`          | A screen recording or mirroring starts within 30 seconds                     |
 | `screen-wake-lock`          | The browser grants a screen wake lock                                        |
