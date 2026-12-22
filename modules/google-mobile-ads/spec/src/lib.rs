@@ -327,6 +327,18 @@ pub struct NativeAdProps {
     pub button_color: Option<String>,
     /// Color of the button's text.
     pub button_text_color: Option<String>,
+    /// The word that marks the ad as one, in the user's language. `Ad`
+    /// unless set.
+    pub badge_text: Option<String>,
+    /// Color of the badge. Yellow in `Small` and `Medium`, and the color of
+    /// the text in `Row` and `Card`, unless set.
+    pub badge_color: Option<String>,
+    /// The font of every text, by the name `fontFamily` has in a React Native
+    /// style. The system's unless set.
+    pub font_family: Option<String>,
+    /// The font of the headline and the button. `font_family` in bold unless
+    /// set.
+    pub headline_font_family: Option<String>,
     /// Radius of the button's and the picture's corners, in points.
     pub corner_radius: Option<f64>,
     /// Whether a video starts without sound. `true` unless set.
@@ -342,6 +354,14 @@ pub enum NativeAdLayout {
     /// The picture or video on top, then icon, headline, text, and the
     /// button.
     Medium,
+    /// One row like a chat or a contact in a list: icon, headline, one line
+    /// of text, and the badge at the end. It has no button. About 72 points
+    /// high.
+    Row,
+    /// A card like a post in a feed: icon, headline, and advertiser with the
+    /// badge at the end, then text, the picture or video cropped to a fixed
+    /// height, and a button as wide as the card.
+    Card,
 }
 
 /// What a loaded native ad holds.
