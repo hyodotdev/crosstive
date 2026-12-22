@@ -62,4 +62,8 @@ export interface SecureStoreModule {
  * Swift and Kotlin, and in TypeScript on the web, where the browser keeps a
  * key no script can read, but any script on the page can use.
  */
-export const SecureStore: SecureStoreModule = requireModule<SecureStoreModule>('SecureStore', {SecureStoreError});
+export const SecureStore: SecureStoreModule = requireModule<SecureStoreModule>('SecureStore', {SecureStoreError}, {
+  SecureStoreError: {
+    "locked": "The device is locked, and secrets open only when it is not.",
+  },
+});

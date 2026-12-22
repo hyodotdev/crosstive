@@ -9,10 +9,12 @@ with the system's notification APIs.
 ```ts
 import { Notifications } from "@crosstive/notifications";
 
-if ((await Notifications.requestPermission({})) === "granted") {
+if ((await Notifications.requestPermission()) !== "denied") {
   await Notifications.show({ title: "Saved", body: "Your draft is safe." });
 }
-Notifications.onOpened(({ notification }) => openScreen(notification.data));
+Notifications.onOpened(({ notification }) => {
+  console.log("The user tapped", notification.title);
+});
 ```
 
 ## Install

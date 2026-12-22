@@ -182,11 +182,16 @@ export interface DatePickerModule {
    *
    * @throws {DatePickerError}
    */
-  pick(options: PickOptions): Promise<string | null>;
+  pick(options?: PickOptions): Promise<string | null>;
 }
 
 /**
  * Lets the user choose a date, a time, or both, with the system's
  * pickers. Implemented in Swift and Kotlin, and in TypeScript on the web.
  */
-export const DatePicker: DatePickerModule = requireModule<DatePickerModule>('DatePicker', {DatePickerError});
+export const DatePicker: DatePickerModule = requireModule<DatePickerModule>('DatePicker', {DatePickerError}, {
+  DatePickerError: {
+    "busy": "The app is not on screen, or a picker is already open.",
+    "not-allowed": "The browser opens a picker only from the user's tap or key press, and `pick` was called outside one.",
+  },
+});

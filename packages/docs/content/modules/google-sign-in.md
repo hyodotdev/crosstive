@@ -11,10 +11,8 @@ npx crosstive add google-sign-in
 ```ts
 import { GoogleSignIn } from "@crosstive/google-sign-in";
 
-const user = await GoogleSignIn.signIn({ nonce });
-if (user) {
-  await signInOnServer(user.idToken);
-} // null: the user closed Google's screen
+const user = await GoogleSignIn.signIn(); // null: the user closed Google's screen
+console.log(user?.email, user?.idToken); // your server checks the token
 ```
 
 ## Setup
@@ -72,10 +70,16 @@ it, so do not trust them on the server.
 The whole flow: make a nonce, sign in, send the token to your server, and tell
 a closed screen from a failure.
 
+This example also uses [Crypto](/modules/crypto).
+
+```bash
+npx crosstive add crypto
+```
+
 ```tsx
 import { Crypto } from "@crosstive/crypto";
 import { GoogleSignIn, GoogleSignInError } from "@crosstive/google-sign-in";
-import { Alert, Button } from "react-native";
+import { Alert, Button, Platform } from "react-native";
 
 const hex = (bytes: ArrayBuffer) =>
   [...new Uint8Array(bytes)]
@@ -89,24 +93,28 @@ export function GoogleButton() {
     try {
       const user = await GoogleSignIn.signIn({ nonce });
       if (!user) return; // the user closed Google's screen
-      await fetch("https://example.com/auth/google", {
+      const response = await fetch("https://example.com/auth/google", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idToken: user.idToken, nonce }),
       });
+      if (!response.ok) Alert.alert("Could not sign in", "Try again later.");
     } catch (error) {
-      if (!(error instanceof GoogleSignInError)) throw error;
-      if (error.code === "busy") return; // a sign-in is already open
-      Alert.alert(
-        error.code === "network"
-          ? "Check your connection"
-          : "Could not sign in",
-      );
+      if (error instanceof GoogleSignInError && error.code === "busy") return; // a sign-in is already open
+      console.warn(error);
+      Alert.alert("Could not sign in", "Check your connection and try again.");
     }
   };
+  if (Platform.OS === "web" || Platform.isTV) return null;
   return <Button title="Continue with Google" onPress={signIn} />;
 }
 ```
+
+The plain button is a stand-in. Google's
+[branding guidelines](https://developers.google.com/identity/branding-guidelines)
+say how yours has to look: "Sign in", "Sign up", or "Continue with Google", beside
+the G in its own four colors, on white (`#FFFFFF`, outline `#747775`, text
+`#1F1F1F`) or black (`#131314`, outline `#8E918F`, text `#E3E3E3`).
 
 To sign out, end the session on your server and call
 `await GoogleSignIn.signOut()`, so the next `signIn` on Android asks which

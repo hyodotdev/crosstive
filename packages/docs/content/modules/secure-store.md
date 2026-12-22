@@ -11,7 +11,7 @@ npx crosstive add secure-store
 ```ts
 import { SecureStore } from "@crosstive/secure-store";
 
-await SecureStore.set("session", token);
+await SecureStore.set("session", "a secret");
 const session = await SecureStore.get("session"); // null when missing
 await SecureStore.remove("session");
 ```
@@ -24,19 +24,30 @@ Nothing. For larger data that is not secret, use [Kv](/modules/kv).
 
 The store has no option that makes the system ask. Call
 [`Device.authenticate`](/modules/device#confirming-the-user) and read the
-value after it returns `true`:
+value after it returns `true`.
+
+This example also uses [Device](/modules/device), which
+[needs a text](/modules/device#setup) in `crosstive.json`.
+
+```bash
+npx crosstive add device
+```
 
 ```ts
-// Browsers and Apple TV have neither.
-if (Platform.OS === "web" || Platform.isTV) return;
-if (await Device.authenticate("Confirm it is you")) {
-  const session = await SecureStore.get("session");
+import { Device } from "@crosstive/device";
+import { SecureStore } from "@crosstive/secure-store";
+import { Platform } from "react-native";
+
+export async function readSession(): Promise<string | null> {
+  // Browsers and Apple TV have no such prompt.
+  if (Platform.OS === "web" || Platform.isTV) return null;
+  if (!(await Device.authenticate("Confirm it is you"))) return null;
+  return SecureStore.get("session");
 }
 ```
 
 That check runs in your JavaScript: the Keychain and the Keystore give the
-value to the app whenever the device is unlocked. Apple TV and browsers have no
-such prompt.
+value to the app whenever the device is unlocked.
 
 ## Replacing expo-secure-store
 
@@ -54,6 +65,15 @@ The old copy is deleted only after the value is stored here. Values saved with
 the user signs out, call `importFromExpo` before `remove`, so that no old copy
 is left to import later.
 
+## Errors
+
+A failed call rejects with a `SecureStoreError`.
+
+| `code`   | When                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------- |
+| `locked` | The device is locked; secrets open only while it is not                                        |
+| `failed` | The system or the browser reported a failure, such as full storage; `message` says what it was |
+
 ## On the web
 
 The browser encrypts each value with a key that it never shows to a script, and
@@ -64,8 +84,6 @@ protects less than the Keychain: where you can, keep a web session in an
 
 ## Platform notes
 
-- **A locked device** fails with `locked`: secrets open only while it is
-  unlocked.
 - **iOS keeps the Keychain** when the app is deleted, so a value can still be
   there after a new install. Android deletes it with the app.
 - **On Android a value restored from a backup** reads as `null`, because the

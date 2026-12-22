@@ -213,7 +213,7 @@ export interface ImagesModule {
    * Downloads pictures into the cache before they are shown. Returns
    * whether every one arrived.
    */
-  prefetch(sources: string[], options: PrefetchOptions): Promise<boolean>;
+  prefetch(sources: string[], options?: PrefetchOptions): Promise<boolean>;
 
   /**
    * The `file://` URI of a picture in the disk cache. `None` when it is

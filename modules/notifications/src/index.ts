@@ -164,7 +164,7 @@ export interface NotificationsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  requestPermission(options: PermissionOptions): Promise<NotificationPermission>;
+  requestPermission(options?: PermissionOptions): Promise<NotificationPermission>;
 
   /**
    * Opens the page of the system settings where the user allows or blocks
@@ -303,4 +303,9 @@ export interface NotificationsModule {
  * notifications, and a browser asks for a service worker the app would have
  * to host.
  */
-export const Notifications: NotificationsModule = requireModule<NotificationsModule>('Notifications', {NotificationsError});
+export const Notifications: NotificationsModule = requireModule<NotificationsModule>('Notifications', {NotificationsError}, {
+  NotificationsError: {
+    "not-permitted": "The user has not allowed notifications.",
+    "image-unreadable": "The picture at `image_uri` could not be read.",
+  },
+});

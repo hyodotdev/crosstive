@@ -1,0 +1,58 @@
+{
+  "name": "@crosstive/sqlite",
+  "version": "0.0.3",
+  "description": "SQLite databases with migrations and transactions for React Native on iOS, Android, Apple TV, and the web.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/sqlite",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/sqlite"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "sqlite",
+    "database",
+    "sql",
+    "migrations",
+    "offline",
+    "storage",
+    "opfs",
+    "ios",
+    "android",
+    "tvos",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveSqliteSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveSqlite": "CrosstiveSqliteProvider"
+      }
+    }
+  }
+}

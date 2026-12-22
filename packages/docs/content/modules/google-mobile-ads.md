@@ -9,13 +9,31 @@ npx crosstive add google-mobile-ads
 ```
 
 ```tsx
+import { useState } from "react";
 import { BannerAd, GoogleMobileAds } from "@crosstive/google-mobile-ads";
 
-await GoogleMobileAds.updateConsent({});
-const { canRequestAds } = await GoogleMobileAds.showConsentForm();
-if (canRequestAds) await GoogleMobileAds.start();
+// Once, when the app starts: ask for consent where the law wants it, then start.
+export async function startAds() {
+  try {
+    await GoogleMobileAds.updateConsent();
+    await GoogleMobileAds.showConsentForm();
+  } catch {
+    // Offline: the answer from an earlier start still counts.
+  }
+  const { canRequestAds } = await GoogleMobileAds.consent();
+  if (canRequestAds) await GoogleMobileAds.start();
+}
 
-<BannerAd unitId={unitId} style={{ height: 60 }} />;
+export function Banner() {
+  const [height, setHeight] = useState(60);
+  return (
+    <BannerAd
+      unitId="ca-app-pub-3940256099942544/9214589741" // Google's test banner
+      style={{ height }}
+      onLoaded={(size) => setHeight(size.height)}
+    />
+  );
+}
 ```
 
 ## Setup
@@ -66,6 +84,12 @@ form covers the GDPR in Europe and the privacy laws of some US states; it
 shows only to the users it applies to. On iOS, Apple's tracking prompt comes
 after it.
 
+This example also uses [TrackingTransparency](/modules/tracking-transparency).
+
+```bash
+npx crosstive add tracking-transparency
+```
+
 ```ts
 import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { TrackingTransparency } from "@crosstive/tracking-transparency";
@@ -73,7 +97,7 @@ import { TrackingTransparency } from "@crosstive/tracking-transparency";
 /** Settles consent and starts the SDK. Resolves `false` when no ad may load. */
 export async function startAds(): Promise<boolean> {
   try {
-    await GoogleMobileAds.updateConsent({});
+    await GoogleMobileAds.updateConsent();
     await GoogleMobileAds.showConsentForm(); // returns at once when not required
   } catch {
     // Offline or a form error: the answer from an earlier start still counts.
@@ -110,15 +134,16 @@ import { Button } from "react-native";
 export function PrivacySettingsButton() {
   const [required, setRequired] = useState(false);
   useEffect(() => {
-    GoogleMobileAds.consent().then((state) =>
-      setRequired(state.privacyOptionsRequired),
+    GoogleMobileAds.consent().then(
+      (state) => setRequired(state.privacyOptionsRequired),
+      console.warn,
     );
   }, []);
   if (!required) return null;
   return (
     <Button
       title="Privacy settings"
-      onPress={() => GoogleMobileAds.showPrivacyOptions()}
+      onPress={() => GoogleMobileAds.showPrivacyOptions().catch(console.warn)}
     />
   );
 }
@@ -267,7 +292,7 @@ import { Button } from "react-native";
 import { showAd, units } from "./ads";
 
 const preload = () =>
-  GoogleMobileAds.load("interstitial", units.interstitial, {}).catch(() => {});
+  GoogleMobileAds.load("interstitial", units.interstitial).catch(() => {});
 
 export function NextLevelButton({ onNext }: { onNext: () => void }) {
   useEffect(() => {
@@ -349,7 +374,7 @@ import { AppState } from "react-native";
 import { showAd, showingAd, units } from "./ads";
 
 const preload = () =>
-  GoogleMobileAds.load("app-open", units.appOpen, {}).catch(() => {});
+  GoogleMobileAds.load("app-open", units.appOpen).catch(() => {});
 
 /** Shows an app open ad each time the app returns from the background. */
 export function useAppOpenAd() {

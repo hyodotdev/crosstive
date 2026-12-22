@@ -611,9 +611,9 @@ jsi::Value configure_(jsi::Runtime &rt, react::TurboModule &turboModule, const j
 
 jsi::Value updateConsent_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "GoogleMobileAds.updateConsent");
+  crosstive::requireArgs(rt, count, 0, "GoogleMobileAds.updateConsent");
   crosstive::Writer a0;
-  ConsentOptionsCodec::write(rt, args[0], a0, "options");
+  ConsentOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_google_mobile_ads_update_consent(a0.data(), a0.size(), context, &crosstive::complete<Abi, ConsentStateCodec, AdsErrorCodec>);
@@ -673,12 +673,12 @@ jsi::Value resetConsent_(jsi::Runtime &rt, react::TurboModule &turboModule, cons
 
 jsi::Value load_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 3, "GoogleMobileAds.load");
+  crosstive::requireArgs(rt, count, 2, "GoogleMobileAds.load");
   crosstive::Writer a0;
   FullScreenFormatCodec::write(rt, args[0], a0, "format");
   std::string a1 = crosstive::Str::fromJs(rt, args[1], "unitId");
   crosstive::Writer a2;
-  AdRequestCodec::write(rt, args[2], a2, "request");
+  AdRequestCodec::write(rt, crosstive::optionsArg(rt, args, count, 2), a2, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_google_mobile_ads_load(a0.data(), a0.size(), crosstive::utf8(a1), a1.size(), a2.data(), a2.size(), context, &crosstive::complete<Abi, crosstive::Unit, AdsErrorCodec>);

@@ -23,9 +23,20 @@ if (!Platform.isTV && (await Audio.requestRecordingPermission())) {
 
 ## Setup
 
-- **iOS** requires `NSMicrophoneUsageDescription` for recording. Add its text
-  under `ios.infoPlist` in `crosstive.json` and build the app again.
-  Without it iOS stops the app when it asks for the microphone.
+- **iOS** requires a text that tells the user why the app records, also in an app
+  that only plays. Set it in `crosstive.json` and build the app again; the build
+  stops until it is there:
+
+  ```json
+  {
+    "ios": {
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Record voice notes."
+      }
+    }
+  }
+  ```
+
 - **Android** needs nothing from you: the build adds the microphone
   permission, and `requestRecordingPermission` shows the system prompt. In an
   app you maintain by hand, `npx crosstive doctor` names the permission to add.

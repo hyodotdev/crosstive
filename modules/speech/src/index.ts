@@ -106,7 +106,7 @@ export interface SpeechModule {
    *
    * @throws {SpeechError}
    */
-  speak(text: string, options: SpeechOptions): Promise<string>;
+  speak(text: string, options?: SpeechOptions): Promise<string>;
 
   /**
    * Stops reading and drops everything waiting. `stopped` follows for
@@ -149,4 +149,9 @@ export interface SpeechModule {
  * Reads text aloud with the system's voices. Implemented in Swift and
  * Kotlin, and in TypeScript on the web with the Web Speech API.
  */
-export const Speech: SpeechModule = requireModule<SpeechModule>('Speech', {SpeechError});
+export const Speech: SpeechModule = requireModule<SpeechModule>('Speech', {SpeechError}, {
+  SpeechError: {
+    "unavailable": "The device has no speech engine, or the browser none.",
+    "voice-not-found": "The voice or the language is not on the device.",
+  },
+});

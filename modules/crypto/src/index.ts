@@ -45,4 +45,8 @@ export interface CryptoModule {
 }
 
 /** Hashing and secure random bytes, implemented in Rust. */
-export const Crypto: CryptoModule = requireModule<CryptoModule>('Crypto', {CryptoError});
+export const Crypto: CryptoModule = requireModule<CryptoModule>('Crypto', {CryptoError}, {
+  CryptoError: {
+    "length-too-large": "The requested length is above the limit for one call.",
+  },
+});

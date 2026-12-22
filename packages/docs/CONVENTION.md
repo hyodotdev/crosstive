@@ -124,10 +124,13 @@ carries them as Markdown.
   icon in `MODULE_ICONS`.
 - `/playground` shows the web build of `apps/example` and the source of the
   sample that is open. Both come from the app:
-  `apps/example/src/samples/samples.json` lists the samples, and
+  `apps/example/src/samples/samples.json` lists the samples under their
+  groups, and
   `bun run docs:example` builds the app into `public/example/`, which Git
   ignores. The Docs workflow runs it before the site's own build. To work on
-  the page, run it once:
+  the page, run it once. `TryIt.tsx` links each module's page to its sample
+  from the same list, and `bun run audit:parity` fails for an implemented
+  module without one.
 
 ```bash
 bun run build:rust --platform web

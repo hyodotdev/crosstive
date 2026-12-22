@@ -22,10 +22,31 @@ struct PhotoAccessNames {
 };
 using PhotoAccessCodec = crosstive::PlainEnum<PhotoAccessNames>;
 
+struct SaveOptionsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
 struct PhotoCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
+
+struct LibraryVideoCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+void SaveOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "album"), w, "album");
+}
+
+jsi::Value SaveOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "album", crosstive::Opt<crosstive::Str>::read(rt, r));
+  return object;
+}
 
 void PhotoCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
@@ -44,6 +65,25 @@ jsi::Value PhotoCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   return object;
 }
 
+void LibraryVideoCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
+  crosstive::U32::write(rt, object.getProperty(rt, "width"), w, "width");
+  crosstive::U32::write(rt, object.getProperty(rt, "height"), w, "height");
+  crosstive::F64::write(rt, object.getProperty(rt, "created"), w, "created");
+  crosstive::F64::write(rt, object.getProperty(rt, "durationMs"), w, "durationMs");
+}
+
+jsi::Value LibraryVideoCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "id", crosstive::Str::read(rt, r));
+  object.setProperty(rt, "width", crosstive::U32::read(rt, r));
+  object.setProperty(rt, "height", crosstive::U32::read(rt, r));
+  object.setProperty(rt, "created", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "durationMs", crosstive::F64::read(rt, r));
+  return object;
+}
+
 struct MediaLibraryErrorCodec {
   [[noreturn]] static void raise(jsi::Runtime &rt, const char *module, crosstive::Reader &r) {
     jsi::Object fields(rt);
@@ -53,6 +93,8 @@ struct MediaLibraryErrorCodec {
       case 1:
         crosstive::throwError(rt, module, "MediaLibraryError", "not-found", std::move(fields));
       case 2:
+        crosstive::throwError(rt, module, "MediaLibraryError", "unreadable", std::move(fields));
+      case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "MediaLibraryError", "failed", std::move(fields));
       default:
@@ -91,6 +133,20 @@ jsi::Value photos_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi:
 #endif
 }
 
+jsi::Value videos_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
+  crosstive::requireArgs(rt, count, 2, "MediaLibrary.videos");
+  auto a0 = crosstive::U32::fromJs(rt, args[0], "offset");
+  auto a1 = crosstive::U32::fromJs(rt, args[1], "limit");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_media_library_videos(a0, a1, context, &crosstive::complete<Abi, crosstive::List<LibraryVideoCodec>, MediaLibraryErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "videos");
+#endif
+}
+
 jsi::Value thumbnail_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
   crosstive::requireArgs(rt, count, 2, "MediaLibrary.thumbnail");
@@ -105,6 +161,35 @@ jsi::Value thumbnail_(jsi::Runtime &rt, react::TurboModule &turboModule, const j
 #endif
 }
 
+jsi::Value save_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
+  crosstive::requireArgs(rt, count, 1, "MediaLibrary.save");
+  std::string a0 = crosstive::Str::fromJs(rt, args[0], "uri");
+  crosstive::Writer a1;
+  SaveOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 1), a1, "options");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_media_library_save(crosstive::utf8(a0), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, crosstive::Str, MediaLibraryErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "save");
+#endif
+}
+
+jsi::Value remove_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
+  crosstive::requireArgs(rt, count, 1, "MediaLibrary.remove");
+  crosstive::Writer a0;
+  crosstive::List<crosstive::Str>::write(rt, args[0], a0, "ids");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_media_library_remove(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Bool, MediaLibraryErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "remove");
+#endif
+}
+
 } // namespace crosstive::generated::media_library
 
 CrosstiveMediaLibrary::CrosstiveMediaLibrary(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
@@ -114,5 +199,8 @@ CrosstiveMediaLibrary::CrosstiveMediaLibrary(std::shared_ptr<facebook::react::Ca
 #endif
   methodMap_["requestPermission"] = MethodMetadata{0, crosstive::generated::media_library::requestPermission_};
   methodMap_["photos"] = MethodMetadata{2, crosstive::generated::media_library::photos_};
+  methodMap_["videos"] = MethodMetadata{2, crosstive::generated::media_library::videos_};
   methodMap_["thumbnail"] = MethodMetadata{2, crosstive::generated::media_library::thumbnail_};
+  methodMap_["save"] = MethodMetadata{2, crosstive::generated::media_library::save_};
+  methodMap_["remove"] = MethodMetadata{1, crosstive::generated::media_library::remove_};
 }

@@ -8,26 +8,46 @@ generated: api notifications
 npx crosstive add notifications
 ```
 
-```ts
-import { Notifications } from "@crosstive/notifications";
+```tsx
+import { Notifications, NotificationsError } from "@crosstive/notifications";
+import { Alert, Button, Platform } from "react-native";
 
-// Register before the first render: the tap that started the app arrives here too.
-Notifications.onOpened(({ notification }) => {
-  openScreen(notification.data.screen);
-});
-
-if ((await Notifications.requestPermission({})) === "granted") {
-  await Notifications.show({
-    title: "Saved",
-    body: "Your draft is safe.",
-    data: { screen: "drafts" },
-  });
-  await Notifications.schedule(
-    { title: "Reminder" },
-    Date.now() + 60 * 60 * 1000,
-  );
+export function RemindMe() {
+  if (Platform.OS === "web" || Platform.isTV) return null;
+  const remind = async () => {
+    if ((await Notifications.requestPermission()) === "denied") {
+      Alert.alert("Notifications are off", "Allow them in Settings.");
+      return;
+    }
+    try {
+      await Notifications.schedule(
+        { title: "Water the plants", data: { screen: "plants" } },
+        Date.now() + 60_000,
+      );
+    } catch (error) {
+      if (!(error instanceof NotificationsError)) throw error;
+      Alert.alert("Not scheduled", error.message);
+    }
+  };
+  return <Button title="Remind me in a minute" onPress={remind} />;
 }
 ```
+
+`onOpened` tells which notification the user tapped. Register it in the file
+your app starts with, such as `App.tsx`, outside any component: the tap that
+started the app arrives here too.
+
+```ts
+import { Notifications } from "@crosstive/notifications";
+import { Linking } from "react-native";
+
+Notifications.onOpened(({ notification }) => {
+  const { screen } = notification.data;
+  if (screen) Linking.openURL(`my-app://${screen}`);
+});
+```
+
+`my-app` is the `scheme` in your `crosstive.json`.
 
 ## Setup
 
@@ -44,7 +64,8 @@ if ((await Notifications.requestPermission({})) === "granted") {
 shows the system's prompt once and returns the answer; after that it returns
 the answer without asking, and only the system settings change it, which
 `openSettings` opens. `show` and `schedule` fail with `not-permitted` until the
-user allows notifications.
+user allows notifications. The answer is
+a text, so compare it: `if ("denied")` is true too.
 
 - **`provisional: true`** on iOS delivers quietly to the notification list
   without a prompt, and returns `provisional`. A later call without it asks.
@@ -88,7 +109,7 @@ message's custom keys in `data`; values that are not strings arrive as JSON.
 On iOS a push that arrives while the app is in front also reaches
 `onReceived` and follows `setForegroundPresentation`.
 
-- **Firebase Cloud Messaging**: get the token from
+- **Firebase Cloud Messaging**: get the installation ID from
   [`@crosstive/firebase-messaging`](/modules/firebase-messaging). This module
   reports the taps on the notifications Firebase shows.
 - **APNs directly**: `pushTokenIOS` registers with Apple's push service and

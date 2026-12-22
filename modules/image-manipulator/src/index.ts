@@ -46,4 +46,8 @@ export interface ImageManipulatorModule {
  * Re-encodes pictures, so an app uploads a small file instead of the
  * original. Implemented in Swift and Kotlin, and in TypeScript on the web.
  */
-export const ImageManipulator: ImageManipulatorModule = requireModule<ImageManipulatorModule>('ImageManipulator', {ImageManipulatorError});
+export const ImageManipulator: ImageManipulatorModule = requireModule<ImageManipulatorModule>('ImageManipulator', {ImageManipulatorError}, {
+  ImageManipulatorError: {
+    "unreadable": "The file is missing or is not a picture.",
+  },
+});

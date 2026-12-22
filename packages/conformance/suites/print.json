@@ -1,0 +1,547 @@
+{
+  "module": "Print",
+  "cases": [
+    {
+      "name": "pdf counts the pages of the HTML",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "pdf",
+          "args": ["<h1>Receipt</h1>"],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "pdf",
+          "args": ["", {}],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<p>1</p><p style=\"break-before: page\">2</p><p style=\"page-break-before: always\">3</p>",
+            {}
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 3
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<div style=\"height: 700px\">Tall</div>",
+            {
+              "width": 612,
+              "height": 792,
+              "margin": 36
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<div style=\"height: 700px\">Tall</div>",
+            {
+              "width": 612,
+              "height": 396,
+              "margin": 36
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "pdf names the file",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "pdf",
+          "args": [
+            "<h1>Receipt</h1>",
+            {
+              "name": "receipt-1042"
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$contains": "/receipt-1042.pdf"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<h1>Receipt</h1>",
+            {
+              "name": "a/b"
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$contains": "/a-b.pdf"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<h1>Receipt</h1>",
+            {
+              "name": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$contains": ".pdf"
+            },
+            "pages": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "pdf waits for a picture that is not there and still writes the page",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "pdf",
+          "args": [
+            "<img src=\"file:///crosstive-missing/picture.png\"><p>Text</p>",
+            {}
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "pdf rejects a page with no room inside its margins",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "pdf",
+          "args": [
+            "<p>Text</p>",
+            {
+              "width": 100,
+              "height": 100,
+              "margin": 50
+            }
+          ],
+          "throws": {
+            "code": "invalid-size"
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<p>Text</p>",
+            {
+              "width": 0
+            }
+          ],
+          "throws": {
+            "code": "invalid-size"
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<p>Text</p>",
+            {
+              "height": -842
+            }
+          ],
+          "throws": {
+            "code": "invalid-size"
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<p>Text</p>",
+            {
+              "margin": -1
+            }
+          ],
+          "throws": {
+            "code": "invalid-size"
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<p>Text</p>",
+            {
+              "width": 20000
+            }
+          ],
+          "throws": {
+            "code": "invalid-size"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file rejects what is not a PDF or a picture",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "file",
+          "args": ["file:///crosstive-missing/picture.png"],
+          "throws": {
+            "code": "unreadable"
+          }
+        },
+        {
+          "call": "file",
+          "args": ["https://example.com/a.pdf", {}],
+          "throws": {
+            "code": "unreadable"
+          }
+        },
+        {
+          "call": "file",
+          "args": ["", {}],
+          "throws": {
+            "code": "unreadable"
+          }
+        },
+        {
+          "call": "file",
+          "args": ["file:///", {}],
+          "throws": {
+            "code": "unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file rejects a sound",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "file",
+          "args": [
+            {
+              "$saved": "broken-sound"
+            },
+            {}
+          ],
+          "throws": {
+            "code": "unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "file rejects a JPEG that ends early",
+      "platforms": ["ios", "android"],
+      "needs": ["broken-picture"],
+      "steps": [
+        {
+          "call": "file",
+          "args": [
+            {
+              "$saved": "broken-picture"
+            }
+          ],
+          "throws": {
+            "code": "unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pdf runs no scripts of the HTML",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "pdf",
+          "args": [
+            "<!DOCTYPE html><p>1</p><script>document.body.innerHTML += '<p style=\"break-before: page\">2</p>'</script>"
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<!--> <script>document.write('<p style=\"break-before: page\">2</p>')</script><p>1</p><!-- -->"
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<!-- a --!><script>document.write('<p style=\"break-before: page\">2</p>')</script><p>1</p>"
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            " <script>document.write('<p style=\"break-before: page\">2</p>')</script><p>1</p>"
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "﻿﻿<script>document.write('<p style=\"break-before: page\">2</p>')</script><p>1</p>"
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<!-- a --> <!DOCTYPE html><!--> <script>document.write('<p style=\"break-before: page\">2</p>')</script><p>1</p><!-- -->"
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "pdf stays with the HTML it was given",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "pdf",
+          "args": [
+            "<meta http-equiv=\"refresh\" content=\"0; url=https://crosstive.hyo.dev/\"><p>1</p>"
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "pdf",
+          "args": [
+            "<p>1</p><iframe src=\"https://crosstive.hyo.dev/\"></iframe>"
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "file rejects a URL the page cannot read",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "file",
+          "args": ["file:///crosstive-missing/picture.png", {}],
+          "throws": {
+            "code": "unreadable"
+          }
+        },
+        {
+          "call": "file",
+          "args": ["data:text/plain,Hello", {}],
+          "throws": {
+            "code": "unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the print screen returns false when the user closes it",
+      "platforms": ["ios", "android"],
+      "needs": ["print-closed", "picture"],
+      "steps": [
+        {
+          "call": "html",
+          "args": [
+            "<h1>Receipt</h1><p>Saturday</p>",
+            {
+              "name": "Receipt",
+              "landscape": true
+            }
+          ],
+          "returns": false
+        },
+        {
+          "call": "pdf",
+          "args": ["<h1>Receipt</h1>", {}],
+          "saves": "receipt",
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "pages": 1
+          }
+        },
+        {
+          "call": "file",
+          "args": [
+            {
+              "$saved": "receipt.uri"
+            },
+            {}
+          ],
+          "returns": false
+        },
+        {
+          "call": "file",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            {}
+          ],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "the print screen returns true when the user saves the PDF",
+      "platforms": ["android"],
+      "needs": ["print-saved"],
+      "steps": [
+        {
+          "call": "html",
+          "args": [
+            "<h1>Receipt</h1>",
+            {
+              "name": "Receipt"
+            }
+          ],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "a browser does not tell whether the user printed",
+      "platforms": ["web"],
+      "needs": ["print-closed", "picture"],
+      "steps": [
+        {
+          "call": "html",
+          "args": [
+            "<h1>Receipt</h1>",
+            {
+              "name": "Receipt"
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "file",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            {}
+          ],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "pdf is unavailable on the web",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "pdf",
+          "args": ["<p>Text</p>", {}],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "printing is unavailable on Apple TV",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "html",
+          "args": ["<p>Text</p>"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "file",
+          "args": ["file:///crosstive-missing/picture.png", {}],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "pdf",
+          "args": ["<p>Text</p>", {}],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

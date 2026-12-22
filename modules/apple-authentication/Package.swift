@@ -25,7 +25,7 @@ let package = Package(
                 .target(name: "CrosstiveAppleAuthenticationSwift"),
             ],
             path: "generated",
-            sources: ["cpp/CrosstiveAppleAuthentication.cpp", "ios/CrosstiveAppleAuthenticationProvider.mm"],
+            sources: ["cpp/CrosstiveAppleAuthentication.cpp", "ios/CrosstiveAppleAuthenticationProvider.mm", "ios/CrosstiveAppleAuthenticationViewComponentView.mm"],
             publicHeadersPath: "cpp",
             cxxSettings: [
                 .headerSearchPath("c"),

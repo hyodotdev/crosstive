@@ -7,7 +7,7 @@
 #### `speak`
 
 ```ts
-Speech.speak(text: string, options: SpeechOptions): Promise<string>
+Speech.speak(text: string, options?: SpeechOptions): Promise<string>
 ```
 
 Reads `text` aloud after what is already waiting, and returns its

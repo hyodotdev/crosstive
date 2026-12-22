@@ -1,7 +1,7 @@
 {
   "name": "@crosstive/media-library",
   "version": "0.0.3",
-  "description": "Photo library access and thumbnails for React Native on iOS, Apple TV, and Android.",
+  "description": "Photo library access, thumbnails, and saving photos and videos for React Native on iOS, Apple TV, and Android.",
   "license": "MIT",
   "author": "hyodotdev",
   "homepage": "https://crosstive.hyo.dev/modules/media-library",

@@ -34,7 +34,7 @@ It also takes the props of React Native's `View`, and its size comes from
 #### `pick`
 
 ```ts
-DatePicker.pick(options: PickOptions): Promise<string | null>
+DatePicker.pick(options?: PickOptions): Promise<string | null>
 ```
 
 Shows a picker over the app and waits for the user. Returns the

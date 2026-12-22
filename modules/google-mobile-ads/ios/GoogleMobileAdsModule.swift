@@ -32,8 +32,8 @@ final class GoogleMobileAdsModule: GoogleMobileAdsSpec {
         await Ads.shared.resetConsent()
     }
 
-    func load(format: FullScreenFormat, unitId: String, request: AdRequest) async throws(AdsError) {
-        try await Ads.shared.load(format, unitId: unitId, request: request)
+    func load(format: FullScreenFormat, unitId: String, options: AdRequest) async throws(AdsError) {
+        try await Ads.shared.load(format, unitId: unitId, request: options)
     }
 
     func loaded(unitId: String) async -> Bool {

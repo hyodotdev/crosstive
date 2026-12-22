@@ -2,7 +2,7 @@
 
 package io.github.hyodotdev.crosstive.googlemobileads
 
-import io.github.hyodotdev.crosstive.ViewEvents
+import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
@@ -348,11 +348,11 @@ class BannerAdEvents internal constructor(private val viewId: Int?) {
 
 /** Where every `BannerAd` sends an event, and the bridge reads it. */
 internal object BannerAdChannels {
-    val loaded = ViewEvents<BannerAdLoadedEvent>()
-    val failed = ViewEvents<BannerAdFailedEvent>()
-    val impression = ViewEvents<BannerAdImpressionEvent>()
-    val clicked = ViewEvents<BannerAdClickedEvent>()
-    val paid = ViewEvents<BannerAdPaidEvent>()
+    val loaded = Broadcast<BannerAdLoadedEvent>()
+    val failed = Broadcast<BannerAdFailedEvent>()
+    val impression = Broadcast<BannerAdImpressionEvent>()
+    val clicked = Broadcast<BannerAdClickedEvent>()
+    val paid = Broadcast<BannerAdPaidEvent>()
 }
 
 internal data class BannerAdLoadedEvent(
@@ -434,11 +434,11 @@ class NativeAdEvents internal constructor(private val viewId: Int?) {
 
 /** Where every `NativeAd` sends an event, and the bridge reads it. */
 internal object NativeAdChannels {
-    val loaded = ViewEvents<NativeAdLoadedEvent>()
-    val failed = ViewEvents<NativeAdFailedEvent>()
-    val impression = ViewEvents<NativeAdImpressionEvent>()
-    val clicked = ViewEvents<NativeAdClickedEvent>()
-    val paid = ViewEvents<NativeAdPaidEvent>()
+    val loaded = Broadcast<NativeAdLoadedEvent>()
+    val failed = Broadcast<NativeAdFailedEvent>()
+    val impression = Broadcast<NativeAdImpressionEvent>()
+    val clicked = Broadcast<NativeAdClickedEvent>()
+    val paid = Broadcast<NativeAdPaidEvent>()
 }
 
 internal data class NativeAdLoadedEvent(
@@ -519,7 +519,7 @@ interface GoogleMobileAdsSpec {
      * unit again replaces what is kept.
      */
     @Throws(AdsError::class)
-    suspend fun load(format: FullScreenFormat, unitId: String, request: AdRequest)
+    suspend fun load(format: FullScreenFormat, unitId: String, options: AdRequest)
 
     /** Whether `load` holds an ad for this unit that can still be shown. */
     suspend fun loaded(unitId: String): Boolean

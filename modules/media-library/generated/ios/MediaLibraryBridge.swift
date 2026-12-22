@@ -51,6 +51,19 @@ public func cts_media_library_photos(_ a0: UInt32, _ a1: UInt32, _ context: Unsa
     }
 }
 
+@_cdecl("cts_media_library_videos")
+public func cts_media_library_videos(_ a0: UInt32, _ a1: UInt32, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(MediaLibraryError) {
+            completion.resolve(try await module.videos(offset: a0, limit: a1))
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+
 @_cdecl("cts_media_library_thumbnail")
 public func cts_media_library_thumbnail(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1: UInt32, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
@@ -64,3 +77,36 @@ public func cts_media_library_thumbnail(_ a0: UnsafePointer<UInt8>?, _ a0Len: In
         }
     }
 }
+
+#if os(iOS)
+@_cdecl("cts_media_library_save")
+public func cts_media_library_save(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1: UnsafePointer<UInt8>?, _ a1Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    let v0 = Abi.string(a0, a0Len)
+    guard let v1: SaveOptions = completion.decode(a1, a1Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(MediaLibraryError) {
+            completion.resolve(try await module.save(uri: v0, options: v1))
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+@_cdecl("cts_media_library_remove")
+public func cts_media_library_remove(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    guard let v0: [String] = completion.decode(a0, a0Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(MediaLibraryError) {
+            completion.resolve(try await module.remove(ids: v0))
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+#endif

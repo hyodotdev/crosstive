@@ -101,7 +101,9 @@ them. A call there never crashes the app:
 import { Device } from "@crosstive/device";
 
 const apiLevel = Device.sdkIntAndroid(); // number | null
-if (apiLevel !== null && apiLevel < 31) showLegacyNotice();
+if (apiLevel !== null && apiLevel < 31) {
+  console.log("This phone runs Android 11 or older");
+}
 ```
 
 ## On the web

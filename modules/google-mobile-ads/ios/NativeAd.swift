@@ -83,7 +83,7 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         if props.unitId != old.unitId || props.request != old.request {
             reload()
         } else if props.layout != old.layout || props.cornerRadius != old.cornerRadius {
-            if props.layout != old.layout, let ad { register(ad) }
+            if props.layout != old.layout, adView.nativeAd != nil, let ad { register(ad) }
             reportedWidth = 0
             setNeedsLayout()
         }
@@ -138,10 +138,16 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
 
     // MARK: Layout
 
+    /// Google serves no native ad in a view smaller than this, in points.
+    private static let smallestSide: CGFloat = 32
+
     override func layoutSubviews() {
         super.layoutSubviews()
         adView.frame = bounds
         let height = arrange(width: bounds.width)
+        if let ad, adView.nativeAd == nil, min(bounds.width, bounds.height) >= Self.smallestSide {
+            register(ad)
+        }
         guard let ad, abs(bounds.width - reportedWidth) >= 1, bounds.width >= 1 else { return }
         reportedWidth = bounds.width
         report(ad, height: height)
@@ -290,14 +296,14 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         icon.isHidden = icon.image == nil
         media.mediaContent = nativeAd.mediaContent
         ad = nativeAd
-        register(nativeAd)
         adView.isHidden = false
         reportedWidth = bounds.width
         report(nativeAd, height: arrange(width: bounds.width))
         setNeedsLayout()
     }
 
-    /// Hands the ad to Google's view, which registers the asset views set before.
+    /// Hands the ad to Google's view, which registers the asset views set before. Google checks
+    /// their places at once, so `layoutSubviews` waits for the app to give the view its height.
     private func register(_ nativeAd: GoogleMobileAds.NativeAd) {
         // Small has no media view: Google's small template has none either.
         adView.mediaView = small ? nil : media

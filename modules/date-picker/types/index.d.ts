@@ -174,7 +174,7 @@ export interface DatePickerModule {
    *
    * @throws {DatePickerError}
    */
-  pick(options: PickOptions): Promise<string | null>;
+  pick(options?: PickOptions): Promise<string | null>;
 }
 
 /**

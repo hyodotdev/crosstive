@@ -150,7 +150,7 @@ private final class Push: NSObject, MessagingDelegate {
         let waiters = registrationWaiters.values
         registrationWaiters = [:]
         for waiter in waiters { waiter.resume(returning: id) }
-        registrations.yield(FirebaseRegistration(installationId: id))
+        registrations.send(FirebaseRegistration(installationId: id))
     }
 
     /// The next ID Firebase reports, or `nil` after 30 seconds.
@@ -205,7 +205,7 @@ private final class Push: NSObject, MessagingDelegate {
         for case (let key as String, let value) in userInfo where !Self.isFirebaseKey(key) {
             data[key] = Self.text(value)
         }
-        messages.yield(
+        messages.send(
             RemoteMessage(
                 messageId: id,
                 data: data,
@@ -247,27 +247,5 @@ private final class Push: NSObject, MessagingDelegate {
 
     private static func nonEmpty(_ text: String?) -> String? {
         text.flatMap { $0.isEmpty ? nil : $0 }
-    }
-}
-
-/// Sends each value to every stream that is open.
-private final class Broadcast<Value: Sendable>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuations: [UUID: AsyncStream<Value>.Continuation] = [:]
-
-    func stream() -> AsyncStream<Value> {
-        AsyncStream { continuation in
-            let id = UUID()
-            lock.withLock { continuations[id] = continuation }
-            continuation.onTermination = { [weak self] _ in
-                self?.lock.withLock { _ = self?.continuations.removeValue(forKey: id) }
-            }
-        }
-    }
-
-    func yield(_ value: Value) {
-        for continuation in lock.withLock({ Array(continuations.values) }) {
-            continuation.yield(value)
-        }
     }
 }

@@ -16,8 +16,9 @@ description: A framework for React Native apps. Native modules are specified onc
 - **Nothing extra to install.** Modules ship
   [prebuilt](/concepts/prebuilt-binaries), so an app needs no Rust, and a new
   iOS app needs no CocoaPods.
-- **No crash on a platform a module lacks.** The call returns `null` or does
-  nothing, and [the types say so](/concepts/js-boundary-and-threads#platform-only-members).
+- **No crash on a platform a module lacks.** A call returns `null` or does
+  nothing, a promise rejects with the code `unavailable`, and
+  [the types say so](/concepts/js-boundary-and-threads#platform-only-members).
 - **Plain React Native.** Crosstive has no bundler, dev client, or cloud
   service of its own, and [other libraries](/guides/libraries) install beside
   it.

@@ -89,4 +89,10 @@ export interface LocationModule {
  * Where the device is, while the app is in use. Implemented in Swift and
  * Kotlin, and in TypeScript on the web.
  */
-export const Location: LocationModule = requireModule<LocationModule>('Location', {LocationError});
+export const Location: LocationModule = requireModule<LocationModule>('Location', {LocationError}, {
+  LocationError: {
+    "permission-denied": "The user did not allow the location.",
+    "unavailable": "The device could not find its position, or location is off.",
+    "network": "The address lookup could not reach the network.",
+  },
+});

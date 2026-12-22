@@ -7,8 +7,7 @@
       "needs": ["kakao-account"],
       "steps": [
         {
-          "call": "signIn",
-          "args": [{}]
+          "call": "signIn"
         },
         {
           "call": "profile",
@@ -205,8 +204,19 @@
       "name": "signIn and signOut are unavailable elsewhere",
       "platforms": ["tvos", "web"],
       "steps": [
-        { "call": "signIn", "args": [{}], "throws": { "code": "unavailable" } },
-        { "call": "signOut", "throws": { "code": "unavailable" } }
+        {
+          "call": "signIn",
+          "args": [{}],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "signOut",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
       ]
     }
   ]

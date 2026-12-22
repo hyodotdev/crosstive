@@ -1,3 +1,4 @@
+import CrosstiveRuntime
 import UIKit
 import UniformTypeIdentifiers
 
@@ -217,7 +218,7 @@ private final class Browser: NSObject, UIDocumentPickerDelegate,
         _ make: () -> UIDocumentPickerViewController, cancelled: T,
         accept: @escaping ([URL]) -> Result<T, DocumentPickerError>
     ) async throws(DocumentPickerError) -> T {
-        guard current == nil, let host = presenter() else { throw .busy }
+        guard current == nil, let host = AppScreen.top else { throw .busy }
         let result: Result<T, DocumentPickerError> = await withCheckedContinuation { continuation in
             let answer = Answer { urls in
                 guard let urls else { return continuation.resume(returning: .failure(.busy)) }
@@ -229,12 +230,9 @@ private final class Browser: NSObject, UIDocumentPickerDelegate,
             picker.presentationController?.delegate = browser
             objc_setAssociatedObject(picker, &owned, browser, .OBJC_ASSOCIATION_RETAIN)
             current = browser
-            host.present(picker, animated: true)
-            // UIKit refuses to present over a controller that is presenting, and calls nothing.
-            if host.presentedViewController !== picker {
-                current = nil
-                answer.give(nil)
-            }
+            // `host.presentedViewController` tells nothing here: iOS presents the picker only
+            // after its content loads.
+            host.present(picker, animated: true) { [weak answer] in answer?.isShown = true }
         }
         switch result {
         case .success(let value): return value
@@ -255,22 +253,14 @@ private final class Browser: NSObject, UIDocumentPickerDelegate,
         if Self.current === self { Self.current = nil }
         answer.give(urls)
     }
-
-    /// The controller on top of what the foreground scene shows.
-    private static func presenter() -> UIViewController? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let window = scenes.first { $0.activationState == .foregroundActive }?.keyWindow
-        var controller = window?.rootViewController
-        while let presented = controller?.presentedViewController { controller = presented }
-        guard let controller, !controller.isBeingDismissed else { return nil }
-        return controller
-    }
 }
 
 /// The user's answer, given once: the URLs (none for a cancel), or `nil` when UIKit refused to
-/// present. Dismissing a controller under the picker takes the picker away with no delegate call,
-/// so a picker released without an answer counts as a cancel.
+/// present. UIKit releases the picker with no delegate call in two cases: it refused, or it
+/// dismissed a controller under the picker. A picker that was shown then counts as cancelled.
 private final class Answer {
+    /// Set when the picker is on screen.
+    var isShown = false
     private var reply: (([URL]?) -> Void)?
 
     init(_ reply: @escaping ([URL]?) -> Void) {
@@ -282,7 +272,7 @@ private final class Answer {
         reply = nil
     }
 
-    deinit { reply?([]) }
+    deinit { reply?(isShown ? [] : nil) }
 }
 
 /// A picker holds its delegate weakly, so it also owns it under this key.

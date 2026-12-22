@@ -73,7 +73,7 @@ of the codes on the module's page, so handle it by code, not by message:
 import { SecureStore, SecureStoreError } from "@crosstive/secure-store";
 
 try {
-  await SecureStore.set("session", token);
+  await SecureStore.set("session", "a secret");
 } catch (error) {
   if (error instanceof SecureStoreError && error.code === "locked") {
     // The device is locked; try again when the app is in front.

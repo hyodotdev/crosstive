@@ -5,14 +5,30 @@
       "name": "text returns the text the app copied",
       "platforms": ["ios", "android"],
       "steps": [
-        { "call": "setText", "args": ["crosstive 1", {}] },
-        { "call": "text", "returns": "crosstive 1" },
+        {
+          "call": "setText",
+          "args": ["crosstive 1"]
+        },
+        {
+          "call": "text",
+          "returns": "crosstive 1"
+        },
         {
           "call": "contents",
-          "returns": { "text": true, "html": false, "image": false }
+          "returns": {
+            "text": true,
+            "html": false,
+            "image": false
+          }
         },
-        { "call": "html", "returns": null },
-        { "call": "image", "returns": null }
+        {
+          "call": "html",
+          "returns": null
+        },
+        {
+          "call": "image",
+          "returns": null
+        }
       ]
     },
     {
@@ -21,9 +37,18 @@
       "steps": [
         {
           "call": "setText",
-          "args": ["secret", { "sensitive": true, "expiresAfterMs": 60000 }]
+          "args": [
+            "secret",
+            {
+              "sensitive": true,
+              "expiresAfterMs": 60000
+            }
+          ]
         },
-        { "call": "text", "returns": "secret" }
+        {
+          "call": "text",
+          "returns": "secret"
+        }
       ]
     },
     {
@@ -34,11 +59,21 @@
           "call": "setHtml",
           "args": ["<b>bold</b> text", "bold text", {}]
         },
-        { "call": "html", "returns": "<b>bold</b> text" },
-        { "call": "text", "returns": "bold text" },
+        {
+          "call": "html",
+          "returns": "<b>bold</b> text"
+        },
+        {
+          "call": "text",
+          "returns": "bold text"
+        },
         {
           "call": "contents",
-          "returns": { "text": true, "html": true, "image": false }
+          "returns": {
+            "text": true,
+            "html": true,
+            "image": false
+          }
         }
       ]
     },
@@ -46,12 +81,24 @@
       "name": "clear empties the clipboard",
       "platforms": ["ios", "android"],
       "steps": [
-        { "call": "setText", "args": ["crosstive 2", {}] },
-        { "call": "clear" },
-        { "call": "text", "returns": null },
+        {
+          "call": "setText",
+          "args": ["crosstive 2", {}]
+        },
+        {
+          "call": "clear"
+        },
+        {
+          "call": "text",
+          "returns": null
+        },
         {
           "call": "contents",
-          "returns": { "text": false, "html": false, "image": false }
+          "returns": {
+            "text": false,
+            "html": false,
+            "image": false
+          }
         }
       ]
     },
@@ -62,7 +109,9 @@
         {
           "call": "setImage",
           "args": ["file:///crosstive-missing/picture.png", {}],
-          "throws": { "code": "image-unreadable" }
+          "throws": {
+            "code": "image-unreadable"
+          }
         }
       ]
     },
@@ -71,20 +120,41 @@
       "platforms": ["ios", "android"],
       "needs": ["picture"],
       "steps": [
-        { "call": "setImage", "args": [{ "$saved": "picture" }, {}] },
+        {
+          "call": "setImage",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            {}
+          ]
+        },
         {
           "call": "contents",
-          "returns": { "text": false, "html": false, "image": true }
+          "returns": {
+            "text": false,
+            "html": false,
+            "image": true
+          }
         },
         {
           "call": "image",
           "returns": {
-            "uri": { "$type": "string" },
-            "width": { "$type": "number" },
-            "height": { "$type": "number" }
+            "uri": {
+              "$type": "string"
+            },
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            }
           }
         },
-        { "call": "text", "returns": null }
+        {
+          "call": "text",
+          "returns": null
+        }
       ]
     },
     {
@@ -96,9 +166,15 @@
           "event": "changed",
           "within": 5000,
           "emits": {
-            "text": { "$type": "boolean" },
-            "html": { "$type": "boolean" },
-            "image": { "$type": "boolean" }
+            "text": {
+              "$type": "boolean"
+            },
+            "html": {
+              "$type": "boolean"
+            },
+            "image": {
+              "$type": "boolean"
+            }
           }
         }
       ]
@@ -108,28 +184,61 @@
       "platforms": ["web"],
       "needs": ["clipboard-read"],
       "steps": [
-        { "call": "setText", "args": ["crosstive 3", {}] },
-        { "call": "text", "returns": "crosstive 3" },
+        {
+          "call": "setText",
+          "args": ["crosstive 3", {}]
+        },
+        {
+          "call": "text",
+          "returns": "crosstive 3"
+        },
         {
           "call": "contents",
-          "returns": { "text": true, "html": false, "image": false }
+          "returns": {
+            "text": true,
+            "html": false,
+            "image": false
+          }
         },
         {
           "call": "setHtml",
           "args": ["<b>bold</b> text", "bold text", {}]
         },
-        { "call": "html", "returns": { "$type": "string" } },
-        { "call": "text", "returns": "bold text" },
-        { "call": "clear" },
-        { "call": "text", "returns": null }
+        {
+          "call": "html",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "text",
+          "returns": "bold text"
+        },
+        {
+          "call": "clear"
+        },
+        {
+          "call": "text",
+          "returns": null
+        }
       ]
     },
     {
       "name": "the clipboard is unavailable on tvOS",
       "platforms": ["tvos"],
       "steps": [
-        { "call": "text", "throws": { "code": "unavailable" } },
-        { "call": "contents", "throws": { "code": "unavailable" } }
+        {
+          "call": "text",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "contents",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
       ]
     }
   ]

@@ -63,20 +63,39 @@ on every platform, because it hides what overflows unless its style sets
 
 ## A picture of the app
 
-A picture bundled with the app goes through React Native's
-`Image.resolveAssetSource`, which gives the URI Metro serves in development
-and the file or resource the release build holds.
+`source` takes a URI, and React Native's `Image.resolveAssetSource` gives the one
+of a picture bundled with the app:
+
+```ts
+// assetUri.ts
+import { Image } from "react-native";
+
+export const assetUri = (asset: number): string =>
+  Image.resolveAssetSource(asset).uri;
+```
+
+React Native for Web has no such function. An app that also runs on the web adds a
+second file, which only the web build takes:
+
+```js
+// assetUri.web.js
+import { getAssetByID } from "react-native-web/dist/modules/AssetRegistry";
+
+export function assetUri(asset) {
+  const { httpServerLocation, name, type } = getAssetByID(asset);
+  return `${httpServerLocation}/${name}.${type}`;
+}
+```
 
 ```tsx
-import { Image as NativeImage } from "react-native";
 import { Image } from "@crosstive/image";
 
-const logo = NativeImage.resolveAssetSource(require("./logo.png"))?.uri;
+import { assetUri } from "./assetUri";
 
 export function Logo() {
   return (
     <Image
-      source={logo}
+      source={assetUri(require("./logo.png"))}
       contentFit="contain"
       style={{ width: 120, height: 40 }}
     />
@@ -175,7 +194,7 @@ export function OpenGallery({
     <Button
       title="Gallery"
       onPress={async () => {
-        await Images.prefetch(urls.slice(0, 6), {});
+        await Images.prefetch(urls.slice(0, 6));
         open();
       }}
     />
@@ -314,17 +333,17 @@ view reads: pass the `file://` URI that `MediaLibrary.thumbnail` gives from
 
 ## Differences from React Native's Image
 
-| React Native `Image`                      | `@crosstive/image`                                                     |
-| ----------------------------------------- | ---------------------------------------------------------------------- |
-| `source={{ uri, headers }}`               | `source` is a string; `headers` is its own prop.                       |
-| `source={require("./a.png")}`             | `Image.resolveAssetSource(require("./a.png")).uri`.                    |
-| `resizeMode`                              | `contentFit`, with `scale-down`, and `contentPosition` for the anchor. |
-| `defaultSource`, `loadingIndicatorSource` | `placeholder` or `blurhash`, with a fade.                              |
-| `onLoad`, `onError`, `onProgress`         | `onLoaded`, `onFailed`, `onProgressed`, each with the `source`.        |
-| `Image.prefetch(url)`                     | `Images.prefetch(urls, options)`, with headers and a cache policy.     |
-| `Image.getSize`                           | `onLoaded`'s `width` and `height`.                                     |
-| A cache only on iOS                       | The same memory and disk cache on iOS and Android.                     |
-| `children` with `ImageBackground`         | Put the `Image` behind other views with `position: "absolute"`.        |
+| React Native `Image`                      | `@crosstive/image`                                                          |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| `source={{ uri, headers }}`               | `source` is a string; `headers` is its own prop.                            |
+| `source={require("./a.png")}`             | `source={assetUri(require("./a.png"))}`, [as above](#a-picture-of-the-app). |
+| `resizeMode`                              | `contentFit`, with `scale-down`, and `contentPosition` for the anchor.      |
+| `defaultSource`, `loadingIndicatorSource` | `placeholder` or `blurhash`, with a fade.                                   |
+| `onLoad`, `onError`, `onProgress`         | `onLoaded`, `onFailed`, `onProgressed`, each with the `source`.             |
+| `Image.prefetch(url)`                     | `Images.prefetch(urls, options)`, with headers and a cache policy.          |
+| `Image.getSize`                           | `onLoaded`'s `width` and `height`.                                          |
+| A cache only on iOS                       | The same memory and disk cache on iOS and Android.                          |
+| `children` with `ImageBackground`         | Put the `Image` behind other views with `position: "absolute"`.             |
 
 ## Platform notes
 

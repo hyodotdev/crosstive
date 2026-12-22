@@ -80,7 +80,7 @@ export interface WebBrowserModule {
    *
    * @throws {WebBrowserError}
    */
-  open(url: string, options: BrowserOptions): Promise<void>;
+  open(url: string, options?: BrowserOptions): Promise<void>;
 
   /**
    * Closes the page `open` shows, and ends a running `authenticate`,
@@ -105,7 +105,7 @@ export interface WebBrowserModule {
    *
    * @throws {WebBrowserError}
    */
-  authenticate(url: string, redirectUrl: string, options: AuthOptions): Promise<string | null>;
+  authenticate(url: string, redirectUrl: string, options?: AuthOptions): Promise<string | null>;
 
   /**
    * Tells the browser a page will be opened soon, so it loads faster.
@@ -116,7 +116,7 @@ export interface WebBrowserModule {
    *
    * @throws {WebBrowserError}
    */
-  warmUpAndroid(url: string | null): Promise<void>;
+  warmUpAndroid(url?: string | null): Promise<void>;
 }
 
 /**

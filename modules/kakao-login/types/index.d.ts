@@ -139,7 +139,7 @@ export interface KakaoLoginModule {
    *
    * @throws {KakaoLoginError}
    */
-  signIn(options: KakaoSignInOptions): Promise<KakaoToken | null>;
+  signIn(options?: KakaoSignInOptions): Promise<KakaoToken | null>;
 
   /**
    * Asks the signed-in user to agree to more scopes, such as

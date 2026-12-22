@@ -55,7 +55,7 @@ interface FirebaseAnalyticsSpec {
      * a list of records for the store events.
      */
     @Throws(FirebaseAnalyticsError::class)
-    suspend fun logEvent(name: String, params: Map<String, Json>)
+    suspend fun logEvent(name: String, params: Map<String, Json>?)
 
     /**
      * Records that the user sees a screen. Call it when the route

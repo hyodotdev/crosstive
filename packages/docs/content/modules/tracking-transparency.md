@@ -19,9 +19,18 @@ const personalized =
 
 ## Setup
 
-**iOS and Apple TV** require `NSUserTrackingUsageDescription`. Add its text under
-`ios.infoPlist` in `crosstive.json` and build the app again. Without it
-iOS stops the app when it asks.
+**iOS and Apple TV** require a text that tells the user why. Set it in
+`crosstive.json` and build the app again; the build stops until it is there:
+
+```json
+{
+  "ios": {
+    "infoPlist": {
+      "NSUserTrackingUsageDescription": "Show ads that fit your interests."
+    }
+  }
+}
+```
 
 ## Platform notes
 

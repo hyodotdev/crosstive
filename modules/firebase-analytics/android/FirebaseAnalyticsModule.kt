@@ -17,9 +17,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * app's process, from the `android.values` the app sets.
  */
 class FirebaseAnalyticsModule : FirebaseAnalyticsSpec {
-    override suspend fun logEvent(name: String, params: Map<String, Json>) {
+    override suspend fun logEvent(name: String, params: Map<String, Json>?) {
         val analytics = analytics()
-        analytics.logEvent(name, AnalyticsRules.event(name, params))
+        analytics.logEvent(name, AnalyticsRules.event(name, params.orEmpty()))
     }
 
     override suspend fun logScreenView(screenName: String, screenClass: String?) {

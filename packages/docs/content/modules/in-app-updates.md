@@ -9,11 +9,21 @@ npx crosstive add in-app-updates
 ```
 
 ```ts
-import { InAppUpdates } from "@crosstive/in-app-updates";
+import { InAppUpdates, InAppUpdatesError } from "@crosstive/in-app-updates";
+import { Platform } from "react-native";
 
-const update = await InAppUpdates.check(); // null when up to date
-if (update?.immediateAllowed && update.priority >= 4) {
-  await InAppUpdates.start("immediate");
+export async function updateIfUrgent(): Promise<void> {
+  if (Platform.OS !== "android") return;
+  try {
+    const update = await InAppUpdates.check(); // null when up to date
+    if (update?.immediateAllowed && update.priority >= 4) {
+      await InAppUpdates.start("immediate");
+    }
+  } catch (error) {
+    // Always so in a development build, which Google Play did not install.
+    if (!(error instanceof InAppUpdatesError)) throw error;
+    console.warn("No update check:", error.message);
+  }
 }
 ```
 
@@ -27,11 +37,36 @@ Developer API; otherwise it is `0`.
 A flexible update downloads while the app stays in use. Installing it restarts
 the app, so choose the moment:
 
-```ts
-const subscription = InAppUpdates.onProgress((progress) => {
-  if (progress === "downloaded") offerRestart(() => InAppUpdates.install());
-});
-await InAppUpdates.start("flexible");
+```tsx
+import { InAppUpdates } from "@crosstive/in-app-updates";
+import { useEffect, useState } from "react";
+import { Button, Platform } from "react-native";
+
+export function UpdateButton() {
+  const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const subscription = InAppUpdates.onProgress((progress) =>
+      setIsReady(progress === "downloaded"),
+    );
+    const start = async () => {
+      const update = await InAppUpdates.check();
+      if (update?.state === "downloaded") setIsReady(true);
+      else if (update?.flexibleAllowed) await InAppUpdates.start("flexible");
+    };
+    start().catch((error) => console.warn("No update", error));
+    return () => subscription.remove();
+  }, []);
+
+  if (!isReady) return null;
+  return (
+    <Button
+      title="Restart to update"
+      onPress={() => InAppUpdates.install().catch(console.warn)}
+    />
+  );
+}
 ```
 
 An update can finish downloading after the app was closed. `check` then

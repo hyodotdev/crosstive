@@ -72,7 +72,7 @@ export interface GoogleSignInModule {
    *
    * @throws {GoogleSignInError}
    */
-  signIn(options: GoogleSignInOptions): Promise<GoogleUser | null>;
+  signIn(options?: GoogleSignInOptions): Promise<GoogleUser | null>;
 
   /**
    * Forgets the account on this device, so the next sign-in shows the

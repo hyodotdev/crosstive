@@ -114,6 +114,15 @@ members also start in order, and their code that no actor owns runs one piece
 at a time. Before 18, Swift cannot order tasks and members start as they
 come. A Rust module runs its async members on a thread pool, in no order.
 
+Ask for an Android permission with `Crosstive.requestPermissions`: a call made
+while the prompt is open returns the answer to that one.
+`Crosstive.permissionAccess` tells what the user said without asking, also after
+a second refusal, which Android reports like a permission nobody asked for.
+
+Send the events of a thin module with the runtime's `Broadcast`, in Swift and in
+Kotlin. A member that reports progress awaits `delivered()` before it returns or
+throws; without it the last event can reach JavaScript after the result.
+
 `specs/module-spec/fixtures/echo` (thick) and `fixtures/host` (thin) are
 complete examples of each kind.
 
@@ -343,6 +352,11 @@ and `<Name>Bridge.launch()` in Kotlin. A build lists the installed modules
 that set the field in the app: `ios/<App>/CrosstiveModules.h`, which
 `AppDelegate` calls, and a `<meta-data>` in the Android manifest, which
 `Crosstive` reads.
+
+### A Screen Over The App
+
+On iOS a module presents its screen on `AppScreen.top` from `CrosstiveRuntime`,
+and rejects with `busy` when that is `nil`.
 
 ### App Events
 

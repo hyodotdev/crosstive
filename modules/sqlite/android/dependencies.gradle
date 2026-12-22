@@ -1,0 +1,4 @@
+dependencies {
+    // SQLite of its own, so every phone runs the same version with the same features.
+    implementation 'androidx.sqlite:sqlite-bundled:2.7.1'
+}

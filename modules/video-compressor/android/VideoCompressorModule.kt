@@ -18,6 +18,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
+import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.Crosstive
 import java.io.File
 import java.util.UUID
@@ -28,11 +29,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -42,7 +43,7 @@ import kotlinx.coroutines.withContext
 /** The Kotlin implementation of the VideoCompressor module. */
 class VideoCompressorModule : VideoCompressorSpec {
     private val context get() = Crosstive.applicationContext
-    private val progress = MutableSharedFlow<CompressProgress>(extraBufferCapacity = 16)
+    private val progress = Broadcast<CompressProgress>()
 
     /** The compression that runs. */
     private var running: Deferred<VideoMetadata>? = null
@@ -83,6 +84,7 @@ class VideoCompressorModule : VideoCompressorSpec {
             throw VideoCompressorError.Cancelled()
         } finally {
             synchronized(this@VideoCompressorModule) { running = null }
+            withContext(NonCancellable) { progress.delivered() }
         }
     }
 
@@ -90,7 +92,7 @@ class VideoCompressorModule : VideoCompressorSpec {
         synchronized(this) { running }?.cancel()
     }
 
-    override fun progress(): Flow<CompressProgress> = progress
+    override fun progress(): Flow<CompressProgress> = progress.flow
 
     // Only the JavaScript that is gone waited for the file.
     override fun javaScriptStopped() = cancel()
@@ -104,7 +106,7 @@ class VideoCompressorModule : VideoCompressorSpec {
         try {
             directory.mkdirs()
             export(source, file, target)
-            progress.tryEmit(CompressProgress(1.0))
+            progress.send(CompressProgress(1.0))
             return withContext(Dispatchers.IO) { open(Uri.fromFile(file).toString()).metadata }
         } catch (error: Throwable) {
             file.delete()
@@ -194,7 +196,7 @@ class VideoCompressorModule : VideoCompressorSpec {
             while (isActive) {
                 delay(250)
                 if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
-                    progress.tryEmit(CompressProgress(holder.progress / 100.0))
+                    progress.send(CompressProgress(holder.progress / 100.0))
                 }
             }
         }

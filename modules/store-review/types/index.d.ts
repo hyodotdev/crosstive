@@ -61,7 +61,7 @@ export interface StoreReviewModule {
    *
    * @throws {StoreReviewError}
    */
-  openStorePage(options: StorePageOptions): Promise<void>;
+  openStorePage(options?: StorePageOptions): Promise<void>;
 }
 
 /**

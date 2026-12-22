@@ -122,4 +122,8 @@ export interface FirebaseMessagingModule {
  * nothing itself: the system shows a notification message while the app is
  * in the background, and `@crosstive/notifications` reports its tap.
  */
-export const FirebaseMessaging: FirebaseMessagingModule = requireModule<FirebaseMessagingModule>('FirebaseMessaging', {FirebaseMessagingError});
+export const FirebaseMessaging: FirebaseMessagingModule = requireModule<FirebaseMessagingModule>('FirebaseMessaging', {FirebaseMessagingError}, {
+  FirebaseMessagingError: {
+    "not-configured": "`crosstive.json` lacks the Firebase keys of the app.",
+  },
+});

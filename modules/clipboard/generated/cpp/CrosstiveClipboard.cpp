@@ -117,10 +117,10 @@ jsi::Value text_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
 
 jsi::Value setText_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 2, "Clipboard.setText");
+  crosstive::requireArgs(rt, count, 1, "Clipboard.setText");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "text");
   crosstive::Writer a1;
-  CopyOptionsCodec::write(rt, args[1], a1, "options");
+  CopyOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 1), a1, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_clipboard_set_text(crosstive::utf8(a0), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, crosstive::Unit, ClipboardErrorCodec>);
@@ -144,11 +144,11 @@ jsi::Value html_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
 
 jsi::Value setHtml_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 3, "Clipboard.setHtml");
+  crosstive::requireArgs(rt, count, 2, "Clipboard.setHtml");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "html");
   std::string a1 = crosstive::Str::fromJs(rt, args[1], "text");
   crosstive::Writer a2;
-  CopyOptionsCodec::write(rt, args[2], a2, "options");
+  CopyOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 2), a2, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_clipboard_set_html(crosstive::utf8(a0), a0.size(), crosstive::utf8(a1), a1.size(), a2.data(), a2.size(), context, &crosstive::complete<Abi, crosstive::Unit, ClipboardErrorCodec>);
@@ -172,10 +172,10 @@ jsi::Value image_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::
 
 jsi::Value setImage_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 2, "Clipboard.setImage");
+  crosstive::requireArgs(rt, count, 1, "Clipboard.setImage");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "uri");
   crosstive::Writer a1;
-  CopyOptionsCodec::write(rt, args[1], a1, "options");
+  CopyOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 1), a1, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_clipboard_set_image(crosstive::utf8(a0), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, crosstive::Unit, ClipboardErrorCodec>);

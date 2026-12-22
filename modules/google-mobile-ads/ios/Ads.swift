@@ -309,28 +309,6 @@ final class Ads {
     }
 }
 
-/// Hands each value to every open stream.
-final class Broadcast<Value: Sendable>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuations: [UUID: AsyncStream<Value>.Continuation] = [:]
-
-    func stream() -> AsyncStream<Value> {
-        AsyncStream { continuation in
-            let id = UUID()
-            lock.withLock { continuations[id] = continuation }
-            continuation.onTermination = { [weak self] _ in
-                self?.lock.withLock { _ = self?.continuations.removeValue(forKey: id) }
-            }
-        }
-    }
-
-    func yield(_ value: Value) {
-        for continuation in lock.withLock({ Array(continuations.values) }) {
-            continuation.yield(value)
-        }
-    }
-}
-
 /// `#RRGGBB` or `#RRGGBBAA` as a color, or `nil` for anything else.
 func color(_ text: String?) -> UIColor? {
     guard let text, text.first == "#" else { return nil }

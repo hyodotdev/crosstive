@@ -1,3 +1,4 @@
+import CrosstiveRuntime
 import LinkPresentation
 import UIKit
 import UniformTypeIdentifiers
@@ -165,9 +166,12 @@ private enum ShareSheet {
         case refused
     }
 
-    /// How the sheet closed, given once. Dismissing a controller under the sheet takes it away
-    /// without calling its handler, so a sheet released unanswered counts as dismissed.
+    /// How the sheet closed, given once. UIKit releases the sheet without calling its handler
+    /// in two cases: it refused to present the sheet, or it dismissed a controller under it. A
+    /// sheet that was shown then counts as dismissed, any other as refused.
     private final class Answer {
+        /// Set when the sheet is on screen.
+        var isShown = false
         private var continuation: CheckedContinuation<Closed, Never>?
 
         init(_ continuation: CheckedContinuation<Closed, Never>) {
@@ -179,13 +183,16 @@ private enum ShareSheet {
             continuation = nil
         }
 
-        deinit { continuation?.resume(returning: .finished(target: nil, completed: false)) }
+        deinit {
+            continuation?.resume(
+                returning: isShown ? .finished(target: nil, completed: false) : .refused)
+        }
     }
 
     static func show(_ shared: Shared, anchor: ShareAnchor?) async throws(SharingError)
         -> ShareResult
     {
-        guard !isOpen, let host = presenter(), let window = host.view.window else {
+        guard !isOpen, let host = AppScreen.top, let window = host.view.window else {
             throw .busy
         }
         isOpen = true
@@ -213,12 +220,9 @@ private enum ShareSheet {
                 }
                 sheet?.completionWithItemsHandler = nil
             }
-            host.present(sheet, animated: true)
-            // UIKit refuses to present over a controller that is presenting, and calls nothing.
-            if host.presentedViewController !== sheet {
-                answer.give(.refused)
-                sheet.completionWithItemsHandler = nil
-            }
+            // `host.presentedViewController` tells nothing here: iOS presents this sheet only
+            // after its content loads.
+            host.present(sheet, animated: true) { [weak answer] in answer?.isShown = true }
         }
         switch closed {
         case .finished(let target, let completed):
@@ -226,15 +230,5 @@ private enum ShareSheet {
         case .failed(let message): throw .failed(message: message)
         case .refused: throw .busy
         }
-    }
-
-    /// The controller on top of what the foreground scene shows.
-    private static func presenter() -> UIViewController? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let window = scenes.first { $0.activationState == .foregroundActive }?.keyWindow
-        var controller = window?.rootViewController
-        while let presented = controller?.presentedViewController { controller = presented }
-        guard let controller, !controller.isBeingDismissed else { return nil }
-        return controller
     }
 }

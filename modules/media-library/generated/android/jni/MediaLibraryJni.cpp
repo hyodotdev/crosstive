@@ -17,7 +17,10 @@ struct Bridge {
   jmethodID javaScriptStopped;
   jmethodID requestPermission_;
   jmethodID photos_;
+  jmethodID videos_;
   jmethodID thumbnail_;
+  jmethodID save_;
+  jmethodID remove_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -31,7 +34,10 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
         env->GetStaticMethodID(cls, "requestPermission", "(JJ)V"),
         env->GetStaticMethodID(cls, "photos", "(IIJJ)V"),
+        env->GetStaticMethodID(cls, "videos", "(IIJJ)V"),
         env->GetStaticMethodID(cls, "thumbnail", "([BIJJ)V"),
+        env->GetStaticMethodID(cls, "save", "([B[BJJ)V"),
+        env->GetStaticMethodID(cls, "remove", "([BJJ)V"),
     };
     jni::throwPending(env);
     return found;
@@ -79,12 +85,54 @@ void cts_media_library_photos(uint32_t a0, uint32_t a1, void *cts_context, void 
   }
 }
 
+void cts_media_library_videos(uint32_t a0, uint32_t a1, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.videos_, static_cast<jint>(a0), static_cast<jint>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
 void cts_media_library_thumbnail(const uint8_t *a0, size_t a0_len, uint32_t a1, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
   env->CallStaticVoidMethod(b.cls, b.thumbnail_, v0, static_cast<jint>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_media_library_save(const uint8_t *a0, size_t a0_len, const uint8_t *a1, size_t a1_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  jbyteArray v1 = jni::toBytes(env, a1, a1_len);
+  env->CallStaticVoidMethod(b.cls, b.save_, v0, v1, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_media_library_remove(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  env->CallStaticVoidMethod(b.cls, b.remove_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

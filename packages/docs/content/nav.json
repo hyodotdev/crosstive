@@ -54,7 +54,8 @@
       "modules/kv",
       "modules/file-system",
       "modules/secure-store",
-      "modules/crypto"
+      "modules/crypto",
+      "modules/sqlite"
     ]
   },
   {
@@ -71,7 +72,10 @@
       "modules/network",
       "modules/brightness",
       "modules/screen-orientation",
-      "modules/screen-capture"
+      "modules/screen-capture",
+      "modules/sensors",
+      "modules/contacts",
+      "modules/calendar"
     ]
   },
   {
@@ -111,7 +115,12 @@
   {
     "tab": "Modules",
     "title": "Views",
-    "pages": ["modules/image", "modules/video", "modules/date-picker"]
+    "pages": [
+      "modules/image",
+      "modules/video",
+      "modules/date-picker",
+      "modules/barcode-scanner"
+    ]
   },
   {
     "tab": "Modules",
@@ -120,7 +129,10 @@
       "modules/document-picker",
       "modules/sharing",
       "modules/web-browser",
-      "modules/store-review"
+      "modules/store-review",
+      "modules/composer",
+      "modules/print",
+      "modules/transfer"
     ]
   },
   {

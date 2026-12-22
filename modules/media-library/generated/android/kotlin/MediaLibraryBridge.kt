@@ -46,7 +46,22 @@ internal object MediaLibraryBridge {
     }
 
     @JvmStatic
+    fun videos(a0: Int, a1: Int, context: Long, done: Long) = calls.launch(context, done) {
+        mediaLibraryErrorOr { val value = module.videos(a0.toUInt(), a1.toUInt()); encode { list(value) { libraryVideo(it) } } }
+    }
+
+    @JvmStatic
     fun thumbnail(a0: ByteArray, a1: Int, context: Long, done: Long) = calls.launch(context, done) {
         mediaLibraryErrorOr { val value = module.thumbnail(a0.decodeToString(), a1.toUInt()); encode { string(value) } }
+    }
+
+    @JvmStatic
+    fun save(a0: ByteArray, a1: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        mediaLibraryErrorOr { val value = module.save(a0.decodeToString(), decode(a1) { saveOptions() }); encode { string(value) } }
+    }
+
+    @JvmStatic
+    fun remove(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        mediaLibraryErrorOr { val value = module.remove(decode(a0) { list { string() } }); encode { bool(value) } }
     }
 }

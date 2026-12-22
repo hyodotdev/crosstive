@@ -6,7 +6,7 @@
       "steps": [
         {
           "call": "speak",
-          "args": ["", {}],
+          "args": [""],
           "throws": {
             "code": "invalid-input",
             "message": {
@@ -31,7 +31,12 @@
       "steps": [
         {
           "call": "speak",
-          "args": ["Hello", { "rate": 0 }],
+          "args": [
+            "Hello",
+            {
+              "rate": 0
+            }
+          ],
           "throws": {
             "code": "invalid-input",
             "message": {
@@ -41,7 +46,12 @@
         },
         {
           "call": "speak",
-          "args": ["Hello", { "rate": 4.5 }],
+          "args": [
+            "Hello",
+            {
+              "rate": 4.5
+            }
+          ],
           "throws": {
             "code": "invalid-input",
             "message": {
@@ -51,7 +61,12 @@
         },
         {
           "call": "speak",
-          "args": ["Hello", { "pitch": 3 }],
+          "args": [
+            "Hello",
+            {
+              "pitch": 3
+            }
+          ],
           "throws": {
             "code": "invalid-input",
             "message": {
@@ -61,7 +76,12 @@
         },
         {
           "call": "speak",
-          "args": ["Hello", { "volume": 1.5 }],
+          "args": [
+            "Hello",
+            {
+              "volume": 1.5
+            }
+          ],
           "throws": {
             "code": "invalid-input",
             "message": {
@@ -74,15 +94,30 @@
     {
       "name": "nothing is read, paused, or resumed after stop",
       "steps": [
-        { "call": "stop" },
-        { "call": "speaking", "returns": false },
-        { "call": "pause", "returns": false },
-        { "call": "resume", "returns": false }
+        {
+          "call": "stop"
+        },
+        {
+          "call": "speaking",
+          "returns": false
+        },
+        {
+          "call": "pause",
+          "returns": false
+        },
+        {
+          "call": "resume",
+          "returns": false
+        }
       ]
     },
     {
       "name": "voices returns the device's voices",
-      "steps": [{ "call": "voices" }]
+      "steps": [
+        {
+          "call": "voices"
+        }
+      ]
     },
     {
       "name": "speak rejects a voice or a language the device does not have",
@@ -90,26 +125,41 @@
       "steps": [
         {
           "call": "speak",
-          "args": ["Hello", { "voice": "crosstive-missing-voice" }],
+          "args": [
+            "Hello",
+            {
+              "voice": "crosstive-missing-voice"
+            }
+          ],
           "throws": {
             "code": "voice-not-found"
           }
         },
         {
           "call": "speak",
-          "args": ["Hello", { "language": "zz-ZZ" }],
+          "args": [
+            "Hello",
+            {
+              "language": "zz-ZZ"
+            }
+          ],
           "throws": {
             "code": "voice-not-found"
           }
         },
-        { "call": "speaking", "returns": false }
+        {
+          "call": "speaking",
+          "returns": false
+        }
       ]
     },
     {
       "name": "a text starts and finishes",
       "needs": ["speech-engine"],
       "steps": [
-        { "call": "stop" },
+        {
+          "call": "stop"
+        },
         {
           "call": "speak",
           "args": [
@@ -129,7 +179,10 @@
             }
           }
         },
-        { "call": "speaking", "returns": true },
+        {
+          "call": "speaking",
+          "returns": true
+        },
         {
           "event": "finished",
           "within": 30000,
@@ -139,14 +192,19 @@
             }
           }
         },
-        { "call": "speaking", "returns": false }
+        {
+          "call": "speaking",
+          "returns": false
+        }
       ]
     },
     {
       "name": "wordReached reports a word of the text being read",
       "needs": ["speech-engine", "speech-words"],
       "steps": [
-        { "call": "stop" },
+        {
+          "call": "stop"
+        },
         {
           "call": "speak",
           "args": [
@@ -169,14 +227,18 @@
             }
           }
         },
-        { "call": "stop" }
+        {
+          "call": "stop"
+        }
       ]
     },
     {
       "name": "interrupt drops the text being read and reads the new one",
       "needs": ["speech-engine"],
       "steps": [
-        { "call": "stop" },
+        {
+          "call": "stop"
+        },
         {
           "call": "speak",
           "args": [
@@ -186,7 +248,13 @@
         },
         {
           "call": "speak",
-          "args": ["Second.", { "interrupt": true, "rate": 1.5 }],
+          "args": [
+            "Second.",
+            {
+              "interrupt": true,
+              "rate": 1.5
+            }
+          ],
           "returns": {
             "$type": "string"
           }
@@ -200,7 +268,10 @@
             }
           }
         },
-        { "call": "speaking", "returns": false }
+        {
+          "call": "speaking",
+          "returns": false
+        }
       ]
     },
     {
@@ -214,7 +285,10 @@
             {}
           ]
         },
-        { "call": "speak", "args": ["Never read.", {}] },
+        {
+          "call": "speak",
+          "args": ["Never read.", {}]
+        },
         {
           "event": "stopped",
           "within": 10000,
@@ -224,7 +298,10 @@
             }
           }
         },
-        { "call": "speaking", "returns": false }
+        {
+          "call": "speaking",
+          "returns": false
+        }
       ]
     },
     {
@@ -232,7 +309,9 @@
       "platforms": ["ios", "tvos", "web"],
       "needs": ["speech-engine"],
       "steps": [
-        { "call": "stop" },
+        {
+          "call": "stop"
+        },
         {
           "call": "speak",
           "args": [
@@ -240,12 +319,28 @@
             {}
           ]
         },
-        { "wait": 1500 },
-        { "call": "pause", "returns": true },
-        { "call": "speaking", "returns": true },
-        { "call": "resume", "returns": true },
-        { "call": "resume", "returns": false },
-        { "call": "stop" }
+        {
+          "wait": 1500
+        },
+        {
+          "call": "pause",
+          "returns": true
+        },
+        {
+          "call": "speaking",
+          "returns": true
+        },
+        {
+          "call": "resume",
+          "returns": true
+        },
+        {
+          "call": "resume",
+          "returns": false
+        },
+        {
+          "call": "stop"
+        }
       ]
     },
     {
@@ -253,7 +348,9 @@
       "platforms": ["android"],
       "needs": ["speech-engine"],
       "steps": [
-        { "call": "stop" },
+        {
+          "call": "stop"
+        },
         {
           "call": "speak",
           "args": [
@@ -261,10 +358,21 @@
             {}
           ]
         },
-        { "wait": 1500 },
-        { "call": "pause", "returns": false },
-        { "call": "speaking", "returns": false },
-        { "call": "resume", "returns": false }
+        {
+          "wait": 1500
+        },
+        {
+          "call": "pause",
+          "returns": false
+        },
+        {
+          "call": "speaking",
+          "returns": false
+        },
+        {
+          "call": "resume",
+          "returns": false
+        }
       ]
     },
     {

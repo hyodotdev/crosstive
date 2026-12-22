@@ -47,6 +47,17 @@
       ]
     },
     {
+      "name": "credentialState does not know a user who never signed in",
+      "platforms": ["ios", "tvos"],
+      "steps": [
+        {
+          "call": "credentialState",
+          "args": ["000000.00000000000000000000000000000000.0000"],
+          "returns": "not-found"
+        }
+      ]
+    },
+    {
       "name": "signIn is unavailable elsewhere",
       "platforms": ["android", "web"],
       "steps": [

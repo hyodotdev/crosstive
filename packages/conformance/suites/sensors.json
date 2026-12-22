@@ -1,0 +1,433 @@
+{
+  "module": "Sensors",
+  "cases": [
+    {
+      "name": "available answers for every sensor",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "available",
+          "args": ["accelerometer"],
+          "returns": {
+            "$type": "boolean"
+          }
+        },
+        {
+          "call": "available",
+          "args": ["linear-acceleration"],
+          "returns": {
+            "$type": "boolean"
+          }
+        },
+        {
+          "call": "available",
+          "args": ["gyroscope"],
+          "returns": {
+            "$type": "boolean"
+          }
+        },
+        {
+          "call": "available",
+          "args": ["magnetometer"],
+          "returns": {
+            "$type": "boolean"
+          }
+        },
+        {
+          "call": "available",
+          "args": ["attitude"],
+          "returns": {
+            "$type": "boolean"
+          }
+        },
+        {
+          "call": "available",
+          "args": ["barometer"],
+          "returns": {
+            "$type": "boolean"
+          }
+        },
+        {
+          "call": "available",
+          "args": ["step-counter"],
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a browser has no compass, barometer, or step counter",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "available",
+          "args": ["magnetometer"],
+          "returns": false
+        },
+        {
+          "call": "available",
+          "args": ["barometer"],
+          "returns": false
+        },
+        {
+          "call": "available",
+          "args": ["step-counter"],
+          "returns": false
+        },
+        {
+          "call": "requestPermission",
+          "args": ["barometer"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "permission",
+          "args": ["barometer"],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a browser tells whether the page may read motion",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "permission",
+          "args": ["accelerometer"],
+          "returns": {
+            "$oneOf": ["granted", "denied", "not-asked"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "setInterval takes 10 milliseconds and refuses less",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "setInterval",
+          "args": ["accelerometer", 10]
+        },
+        {
+          "call": "setInterval",
+          "args": ["accelerometer", 9],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setInterval",
+          "args": ["accelerometer", 0],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setInterval",
+          "args": ["accelerometer", 100]
+        }
+      ]
+    },
+    {
+      "name": "stepsBetweenIOS refuses an end before the start",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "stepsBetweenIOS",
+          "args": [2000, 1000],
+          "throws": {
+            "code": "invalid-input"
+          }
+        }
+      ]
+    },
+    {
+      "name": "motion needs no permission in an app",
+      "platforms": ["ios", "android"],
+      "needs": ["motion-sensors"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "args": ["accelerometer"],
+          "returns": true
+        },
+        {
+          "call": "requestPermission",
+          "args": ["linear-acceleration"],
+          "returns": true
+        },
+        {
+          "call": "requestPermission",
+          "args": ["gyroscope"],
+          "returns": true
+        },
+        {
+          "call": "requestPermission",
+          "args": ["magnetometer"],
+          "returns": true
+        },
+        {
+          "call": "requestPermission",
+          "args": ["attitude"],
+          "returns": true
+        },
+        {
+          "call": "permission",
+          "args": ["accelerometer"],
+          "returns": "granted"
+        },
+        {
+          "call": "permission",
+          "args": ["linear-acceleration"],
+          "returns": "granted"
+        },
+        {
+          "call": "permission",
+          "args": ["gyroscope"],
+          "returns": "granted"
+        },
+        {
+          "call": "permission",
+          "args": ["magnetometer"],
+          "returns": "granted"
+        },
+        {
+          "call": "permission",
+          "args": ["attitude"],
+          "returns": "granted"
+        }
+      ]
+    },
+    {
+      "name": "onAccelerationChanged reports readings",
+      "platforms": ["ios", "android"],
+      "needs": ["motion-sensors"],
+      "steps": [
+        {
+          "event": "accelerationChanged",
+          "within": 3000,
+          "emits": {
+            "x": {
+              "$type": "number"
+            },
+            "y": {
+              "$type": "number"
+            },
+            "z": {
+              "$type": "number"
+            },
+            "at": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "onLinearAccelerationChanged reports readings",
+      "platforms": ["ios", "android"],
+      "needs": ["motion-sensors"],
+      "steps": [
+        {
+          "event": "linearAccelerationChanged",
+          "within": 3000,
+          "emits": {
+            "x": {
+              "$type": "number"
+            },
+            "y": {
+              "$type": "number"
+            },
+            "z": {
+              "$type": "number"
+            },
+            "at": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "onRotationChanged reports readings",
+      "platforms": ["ios", "android"],
+      "needs": ["motion-sensors"],
+      "steps": [
+        {
+          "event": "rotationChanged",
+          "within": 3000,
+          "emits": {
+            "x": {
+              "$type": "number"
+            },
+            "y": {
+              "$type": "number"
+            },
+            "z": {
+              "$type": "number"
+            },
+            "at": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "onAttitudeChanged reports readings",
+      "platforms": ["ios", "android"],
+      "needs": ["motion-sensors"],
+      "steps": [
+        {
+          "event": "attitudeChanged",
+          "within": 3000,
+          "emits": {
+            "pitch": {
+              "$type": "number"
+            },
+            "roll": {
+              "$type": "number"
+            },
+            "yaw": {
+              "$type": "number"
+            },
+            "at": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "onMagneticFieldChanged reports readings",
+      "platforms": ["ios", "android"],
+      "needs": ["motion-sensors"],
+      "steps": [
+        {
+          "event": "magneticFieldChanged",
+          "within": 15000,
+          "emits": {
+            "x": {
+              "$type": "number"
+            },
+            "y": {
+              "$type": "number"
+            },
+            "z": {
+              "$type": "number"
+            },
+            "at": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "onAccelerationChanged reports readings at the shortest interval",
+      "platforms": ["ios", "android"],
+      "needs": ["motion-sensors"],
+      "steps": [
+        {
+          "call": "setInterval",
+          "args": ["accelerometer", 10]
+        },
+        {
+          "event": "accelerationChanged",
+          "within": 3000,
+          "emits": {
+            "x": {
+              "$type": "number"
+            },
+            "y": {
+              "$type": "number"
+            },
+            "z": {
+              "$type": "number"
+            },
+            "at": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "setInterval",
+          "args": ["accelerometer", 100]
+        }
+      ]
+    },
+    {
+      "name": "onPressureChanged reports readings",
+      "platforms": ["ios", "android"],
+      "needs": ["barometer"],
+      "steps": [
+        {
+          "event": "pressureChanged",
+          "within": 5000,
+          "emits": {
+            "hectopascals": {
+              "$type": "number"
+            },
+            "relativeAltitude": {
+              "$type": "number"
+            },
+            "at": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the user allows counting steps, and walks",
+      "platforms": ["ios", "android"],
+      "needs": ["walking"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "args": ["step-counter"],
+          "returns": true
+        },
+        {
+          "call": "permission",
+          "args": ["step-counter"],
+          "returns": "granted"
+        },
+        {
+          "event": "stepped",
+          "within": 60000,
+          "emits": {
+            "count": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "stepsBetweenIOS counts the steps of the last day",
+      "platforms": ["ios"],
+      "needs": ["walking"],
+      "steps": [
+        {
+          "call": "stepsBetweenIOS",
+          "args": [
+            {
+              "$saved": "day-ago"
+            },
+            {
+              "$saved": "now"
+            }
+          ],
+          "returns": {
+            "$type": "number"
+          }
+        }
+      ]
+    }
+  ]
+}

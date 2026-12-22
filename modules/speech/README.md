@@ -8,7 +8,7 @@ Text read aloud with the device's voices, implemented in Swift and Kotlin, and i
 import { Speech } from "@crosstive/speech";
 
 const finished = Speech.onFinished(({ id }) => console.log("read", id));
-const id = await Speech.speak("안녕하세요", { language: "ko-KR", rate: 1.2 });
+const id = await Speech.speak("Good morning", { language: "en-GB", rate: 1.2 });
 ```
 
 ## Install

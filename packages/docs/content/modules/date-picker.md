@@ -89,7 +89,7 @@ export function BirthdayField() {
         value: birthday ?? "1990-01-01",
         minimum: "1900-01-01",
         maximum: toDateText(new Date()), // no birthdays in the future
-        locale: "ko-KR", // Korean month names and field order
+        locale: "en-GB", // the day before the month
         title: "Birthday",
       });
       if (picked !== null) setBirthday(picked);

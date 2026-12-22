@@ -10,8 +10,8 @@
 MediaLibrary.requestPermission(): Promise<PhotoAccess>
 ```
 
-Asks for the photos the first time and returns the access the user
-gave. Later calls return it without asking.
+Asks for the photos and videos the first time and returns the access the
+user gave. Later calls return it without asking.
 
 Throws [`MediaLibraryError`](#medialibraryerror).
 
@@ -34,22 +34,81 @@ Throws [`MediaLibraryError`](#medialibraryerror).
 Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
-#### `thumbnail`
+#### `videos`
 
 ```ts
-MediaLibrary.thumbnail(id: string, size: number): Promise<string>
+MediaLibrary.videos(offset: number, limit: number): Promise<LibraryVideo[]>
 ```
 
-A JPEG of the photo scaled to fit `size` pixels on its longer side, as
-a `file://` URI an `Image` shows. The copy lives in the cache
-directory.
+Up to `limit` videos the app may read, newest first, after skipping
+the first `offset`. An Android app declares
+`android.permission.READ_MEDIA_VIDEO` itself; without it this fails on
+Android 13 and later.
 
 Throws [`MediaLibraryError`](#medialibraryerror).
 
 Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
+#### `thumbnail`
+
+```ts
+MediaLibrary.thumbnail(id: string, size: number): Promise<string>
+```
+
+A JPEG of the photo, or of a picture in the video, scaled to fit `size`
+pixels on its longer side, as a `file://` URI an `Image` shows. The
+copy lives in the cache directory.
+
+Throws [`MediaLibraryError`](#medialibraryerror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `save`
+
+```ts
+MediaLibrary.save(uri: string, options?: SaveOptions): Promise<string>
+```
+
+Adds a copy of a photo or a video, given by its `file://` URI, and
+returns its ID. Asks to add to the library the first time, which is
+a smaller permission than reading it. With an album, iOS asks to read
+the library instead and needs access to all of it.
+
+Throws [`MediaLibraryError`](#medialibraryerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.WRITE_EXTERNAL_STORAGE` on Android and `NSPhotoLibraryAddUsageDescription` on iOS and `NSPhotoLibraryUsageDescription` on iOS.
+
+#### `remove`
+
+```ts
+MediaLibrary.remove(ids: string[]): Promise<boolean>
+```
+
+Deletes the photos and videos with these IDs after the system asked the
+user. Returns whether all of them are gone; `false` means the user
+declined. Android 9 and older delete without asking.
+
+Throws [`MediaLibraryError`](#medialibraryerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.WRITE_EXTERNAL_STORAGE` on Android.
+
 ### Types
+
+#### `SaveOptions`
+
+Where `save` puts a photo or a video.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `album` | `string \| null` | Name of the album to add it to. The album is created when it is missing. |
 
 #### `Photo`
 
@@ -60,11 +119,23 @@ A photo in the library.
 | `id` | `string` | Identifies the photo on this device. |
 | `width` | `number` | Width in pixels. |
 | `height` | `number` | Height in pixels. |
-| `created` | `number` | When it was taken or added, in seconds since 1970. |
+| `created` | `number` | When it was taken or added, in seconds since 1970, not milliseconds: `new Date(photo.created * 1000)`. |
+
+#### `LibraryVideo`
+
+A video in the library.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Identifies the video on this device. |
+| `width` | `number` | Width in pixels. |
+| `height` | `number` | Height in pixels. |
+| `created` | `number` | When it was taken or added, in seconds since 1970, as for a photo. |
+| `durationMs` | `number` | Length in milliseconds. |
 
 #### `PhotoAccess`
 
-The access the user gave to the photos.
+The access the user gave to the photos and videos.
 
 | Value | Description |
 | --- | --- |
@@ -80,6 +151,7 @@ Why a MediaLibrary operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `permission-denied` |  | The user did not allow the photos. |
-| `not-found` |  | No photo the app may read has this id. |
+| `permission-denied` |  | The user did not allow the photos and videos. |
+| `not-found` |  | No photo or video the app may read has this ID. |
+| `unreadable` |  | The file to save is not a photo or a video that can be read. |
 | `failed` | `message: string` | The operating system reported a failure. |

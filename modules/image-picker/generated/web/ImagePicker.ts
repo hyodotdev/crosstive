@@ -17,6 +17,8 @@ const AssetKind: c.Codec = c.plainEnum(['image', 'video']);
 
 const ImagePickerError = c.error('ImagePickerError', [
   ['busy', []],
+  ['permission-denied', []],
+  ['unavailable', []],
   ['failed', [['message', () => c.string]]],
 ]);
 
@@ -41,6 +43,8 @@ const module: PlatformModule = {
       returns: c.option(Asset),
       error: ImagePickerError,
     },
+    {kind: 'unavailable', name: 'capture', call: 'async'},
+    {kind: 'unavailable', name: 'pendingResultAndroid', call: 'async'},
   ],
 };
 

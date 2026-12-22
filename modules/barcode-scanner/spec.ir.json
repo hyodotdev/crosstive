@@ -1,0 +1,435 @@
+{
+  "irVersion": 1,
+  "name": "BarcodeScanner",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Reads QR codes and barcodes, from the camera in a view and from a\npicture. Reading happens on the device. Implemented in Swift and Kotlin,\nand in TypeScript on the web, in browsers that can detect barcodes.",
+  "members": [
+    {
+      "name": "available",
+      "kind": "async",
+      "docs": "Whether this device has a camera, and this browser can read\nbarcodes.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks the user for the camera, and returns whether the app may use it.\nOnce the answer is final it returns without asking. Android asks a\nsecond time after a refusal.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "BarcodeScannerError",
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.CAMERA"
+        },
+        {
+          "platform": "ios",
+          "value": "NSCameraUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "Whether the app may use the camera, without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "CameraAccess"
+      }
+    },
+    {
+      "name": "read",
+      "kind": "async",
+      "docs": "The codes in a picture: a `file://` or `content://` URI, or on the\nweb a `blob:` or `https://` URL. The list is empty when it has none.\nLooks for every format unless `formats` names some.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "formats",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "enum",
+                "name": "BarcodeFormat"
+              }
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Barcode"
+        }
+      },
+      "error": "BarcodeScannerError"
+    }
+  ],
+  "views": [
+    {
+      "name": "BarcodeScannerView",
+      "docs": "The picture of the camera, which reads the codes in it. It runs while it\nis in the screen, the app is in front, and `paused` is not set. The app\nasks for the camera first, with `request_permission`.",
+      "props": "BarcodeScannerViewProps",
+      "members": [
+        {
+          "name": "scanned",
+          "kind": "event",
+          "docs": "A code came into the picture. One that stays there is reported once;\nit is reported again after it was gone for a second.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "Barcode"
+          }
+        },
+        {
+          "name": "started",
+          "kind": "event",
+          "docs": "The camera shows its picture.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "CameraInfo"
+          }
+        },
+        {
+          "name": "failed",
+          "kind": "event",
+          "docs": "The camera could not start or stopped.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "CameraFailure"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "BarcodeScannerViewProps",
+      "docs": "What a `BarcodeScannerView` looks for, and how.",
+      "fields": [
+        {
+          "name": "formats",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "enum",
+                "name": "BarcodeFormat"
+              }
+            }
+          },
+          "docs": "The formats to look for. Every one unless set; a short list is\nfaster."
+        },
+        {
+          "name": "camera",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "CameraSide"
+            }
+          },
+          "docs": "The camera to use. `Back` unless set."
+        },
+        {
+          "name": "torch",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the light is on. Off unless set. Ignored without one."
+        },
+        {
+          "name": "zoom",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How far the camera zooms in, from `1`. Limited to what it can."
+        },
+        {
+          "name": "paused",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the camera is off, for example while the app shows a result."
+        }
+      ]
+    },
+    {
+      "name": "Barcode",
+      "docs": "A code that was read.",
+      "fields": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its text."
+        },
+        {
+          "name": "format",
+          "type": {
+            "kind": "enum",
+            "name": "BarcodeFormat"
+          },
+          "docs": "Its kind."
+        },
+        {
+          "name": "bounds",
+          "type": {
+            "kind": "record",
+            "name": "BarcodeBounds"
+          },
+          "docs": "Where it is: in points of the view, or in pixels of the picture."
+        }
+      ]
+    },
+    {
+      "name": "BarcodeBounds",
+      "docs": "A rectangle, from its top left corner.",
+      "fields": [
+        {
+          "name": "x",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Distance from the left."
+        },
+        {
+          "name": "y",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Distance from the top."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Width."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Height."
+        }
+      ]
+    },
+    {
+      "name": "CameraInfo",
+      "docs": "What the running camera can do.",
+      "fields": [
+        {
+          "name": "has_torch",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it has a light."
+        },
+        {
+          "name": "max_zoom",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The most `zoom` can be."
+        }
+      ]
+    },
+    {
+      "name": "CameraFailure",
+      "docs": "Why the camera does not run.",
+      "fields": [
+        {
+          "name": "reason",
+          "type": {
+            "kind": "enum",
+            "name": "CameraFailureReason"
+          },
+          "docs": "What kind of failure it is."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the operating system or the browser reported."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "CameraAccess",
+      "docs": "Whether the app may use the camera.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "It may."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user said no."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The app has not asked, or the browser does not tell."
+        }
+      ]
+    },
+    {
+      "name": "CameraSide",
+      "docs": "A side of the device.",
+      "variants": [
+        {
+          "name": "Back",
+          "docs": "Away from the user."
+        },
+        {
+          "name": "Front",
+          "docs": "Toward the user."
+        }
+      ]
+    },
+    {
+      "name": "BarcodeFormat",
+      "docs": "A kind of code.",
+      "variants": [
+        {
+          "name": "Qr",
+          "docs": "QR code."
+        },
+        {
+          "name": "Aztec",
+          "docs": "Aztec, on tickets."
+        },
+        {
+          "name": "DataMatrix",
+          "docs": "Data Matrix, on small parts."
+        },
+        {
+          "name": "Pdf417",
+          "docs": "PDF417, on boarding passes and licenses."
+        },
+        {
+          "name": "Ean13",
+          "docs": "EAN-13, on products. A UPC-A code is one that starts with `0`."
+        },
+        {
+          "name": "Ean8",
+          "docs": "EAN-8, on small products."
+        },
+        {
+          "name": "UpcE",
+          "docs": "UPC-E, on small products in North America."
+        },
+        {
+          "name": "Code128",
+          "docs": "Code 128, in logistics."
+        },
+        {
+          "name": "Code39",
+          "docs": "Code 39, in industry."
+        },
+        {
+          "name": "Code93",
+          "docs": "Code 93, in logistics."
+        },
+        {
+          "name": "Itf",
+          "docs": "Interleaved 2 of 5, on cartons."
+        },
+        {
+          "name": "Codabar",
+          "docs": "Codabar, in libraries. iOS 15.4 or later in the camera's picture."
+        }
+      ]
+    },
+    {
+      "name": "CameraFailureReason",
+      "docs": "A kind of camera failure.",
+      "variants": [
+        {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow the camera, or the app did not ask."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device has no such camera, or the browser reads no barcodes."
+        },
+        {
+          "name": "InUse",
+          "docs": "Another app has the camera. It starts again by itself where the\nsystem tells when it is free."
+        },
+        {
+          "name": "Other",
+          "docs": "Another failure."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "BarcodeScannerError",
+      "docs": "Why a BarcodeScanner operation failed.",
+      "variants": [
+        {
+          "name": "ImageUnreadable",
+          "docs": "The picture could not be read. Choose another one."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "This device or browser cannot read these codes. Use another one."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen. Return to it, and try again."
+        },
+        {
+          "name": "Failed",
+          "docs": "Scanning failed. Try again.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

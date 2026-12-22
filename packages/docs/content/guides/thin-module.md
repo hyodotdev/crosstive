@@ -92,6 +92,9 @@ The Rust you need:
 - `async fn` makes the member return a `Promise`.
 - `Result<T, MyError>` makes it able to fail with an error you declare with
   `#[crosstive::error]`.
+- Parameters at the end that are an `Option`, or a record named `options` with
+  only `Option` fields, may be left out in TypeScript. Put what is required
+  first.
 - `#[crosstive::event]` makes it an event whose return type is the payload.
 - The types you can use are in
   [How names and types map](/concepts/rust-as-source#how-names-and-types-map).
@@ -310,8 +313,13 @@ async fn authenticate(&self, reason: String) -> Result<bool, DeviceError>;
 
 The iOS value is an `Info.plist` key whose text the app supplies; the Android
 value is a permission. Every `crosstive build` applies both in the app, and
-`crosstive doctor` reports one that is missing. A module cannot yet declare
-other native settings, such as a Gradle or CocoaPods dependency.
+`crosstive doctor` reports one that is missing.
+
+What an SDK needs goes in `crosstive-module.json`: its Swift packages, URL
+schemes, and Maven repositories, and the names of the keys the app sets. Its
+Gradle dependencies go in `android/dependencies.gradle`. The
+[module rules](https://github.com/hyodotdev/crosstive/blob/main/knowledge/internal/04-modules.md)
+list every field.
 
 ## Platform-only members
 

@@ -1,4 +1,5 @@
 import AVFoundation
+import CrosstiveRuntime
 import Foundation
 
 /// The Swift implementation of the Speech module, on iOS and tvOS.
@@ -182,7 +183,7 @@ private final class Reader: NSObject, AVSpeechSynthesizerDelegate {
     func stop() {
         let gone = drop()
         synthesizer.stopSpeaking(at: .immediate)
-        for entry in gone { Events.stopped.yield(Utterance(id: entry.id)) }
+        for entry in gone { Events.stopped.send(Utterance(id: entry.id)) }
     }
 
     func pause() -> Bool {
@@ -212,7 +213,7 @@ private final class Reader: NSObject, AVSpeechSynthesizerDelegate {
         prepare(synthesizer)
         dropped = []
         for entry in gone {
-            Events.failed.yield(
+            Events.failed.send(
                 SpeechFailure(id: entry.id, message: "The system's audio services restarted."))
         }
     }
@@ -225,7 +226,7 @@ private final class Reader: NSObject, AVSpeechSynthesizerDelegate {
         guard let index = index(of: utterance) else { return }
         // Callbacks arrive in order, so none can name a dropped text any more.
         dropped = []
-        Events.started.yield(Utterance(id: queue[index].id))
+        Events.started.send(Utterance(id: queue[index].id))
     }
 
     private func didEnd(_ utterance: ObjectIdentifier, finished: Bool) {
@@ -233,9 +234,9 @@ private final class Reader: NSObject, AVSpeechSynthesizerDelegate {
         let id = queue.remove(at: index).id
         if queue.isEmpty { paused = false }
         if finished {
-            Events.finished.yield(Utterance(id: id))
+            Events.finished.send(Utterance(id: id))
         } else {
-            Events.stopped.yield(Utterance(id: id))
+            Events.stopped.send(Utterance(id: id))
         }
     }
 
@@ -247,7 +248,7 @@ private final class Reader: NSObject, AVSpeechSynthesizerDelegate {
 
     private func willSpeak(_ utterance: ObjectIdentifier, start: Int, length: Int) {
         guard let index = index(of: utterance), start >= 0, length > 0 else { return }
-        Events.wordReached.yield(
+        Events.wordReached.send(
             SpokenWord(id: queue[index].id, start: UInt32(start), length: UInt32(length)))
     }
 
@@ -302,27 +303,5 @@ private final class Reader: NSObject, AVSpeechSynthesizerDelegate {
         let (start, length) = (characterRange.location, characterRange.length)
         guard start != NSNotFound else { return }
         onMain { $0.willSpeak(key, start: start, length: length) }
-    }
-}
-
-/// Sends each value to every stream that is open.
-private final class Broadcast<Value: Sendable>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuations: [UUID: AsyncStream<Value>.Continuation] = [:]
-
-    func stream() -> AsyncStream<Value> {
-        AsyncStream { continuation in
-            let id = UUID()
-            lock.withLock { continuations[id] = continuation }
-            continuation.onTermination = { [weak self] _ in
-                self?.lock.withLock { _ = self?.continuations.removeValue(forKey: id) }
-            }
-        }
-    }
-
-    func yield(_ value: Value) {
-        for continuation in lock.withLock({ Array(continuations.values) }) {
-            continuation.yield(value)
-        }
     }
 }

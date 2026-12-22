@@ -151,4 +151,8 @@ export interface FirebaseCrashlyticsModule {
  * and Kotlin with Firebase's SDK, which starts with the app and catches
  * native crashes by itself. Reports are sent at the next start.
  */
-export const FirebaseCrashlytics: FirebaseCrashlyticsModule = requireModule<FirebaseCrashlyticsModule>('FirebaseCrashlytics', {FirebaseCrashlyticsError});
+export const FirebaseCrashlytics: FirebaseCrashlyticsModule = requireModule<FirebaseCrashlyticsModule>('FirebaseCrashlytics', {FirebaseCrashlyticsError}, {
+  FirebaseCrashlyticsError: {
+    "not-configured": "`crosstive.json` lacks the Firebase keys of the app.",
+  },
+});

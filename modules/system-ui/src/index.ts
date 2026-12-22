@@ -32,4 +32,8 @@ export interface SystemUiModule {
  * What the system draws behind and around the app. Implemented in Swift and
  * Kotlin, and in TypeScript on the web.
  */
-export const SystemUi: SystemUiModule = requireModule<SystemUiModule>('SystemUi', {SystemUiError});
+export const SystemUi: SystemUiModule = requireModule<SystemUiModule>('SystemUi', {SystemUiError}, {
+  SystemUiError: {
+    "invalid-color": "The color is not `#RRGGBB`.",
+  },
+});

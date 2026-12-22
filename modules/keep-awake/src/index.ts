@@ -48,4 +48,8 @@ export interface KeepAwakeModule {
  * Implemented in Swift and Kotlin, and in TypeScript on the web with the
  * Screen Wake Lock API.
  */
-export const KeepAwake: KeepAwakeModule = requireModule<KeepAwakeModule>('KeepAwake', {KeepAwakeError});
+export const KeepAwake: KeepAwakeModule = requireModule<KeepAwakeModule>('KeepAwake', {KeepAwakeError}, {
+  KeepAwakeError: {
+    "unavailable": "The browser has no Screen Wake Lock API, or refused: the page is hidden, or the device saves power Only on the web.",
+  },
+});

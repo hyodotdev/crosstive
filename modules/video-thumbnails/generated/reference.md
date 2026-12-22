@@ -7,7 +7,7 @@
 #### `generate`
 
 ```ts
-VideoThumbnails.generate(uri: string, options: ThumbnailOptions): Promise<Thumbnail>
+VideoThumbnails.generate(uri: string, options?: ThumbnailOptions): Promise<Thumbnail>
 ```
 
 Saves a key frame near a time as a JPEG in the cache directory.

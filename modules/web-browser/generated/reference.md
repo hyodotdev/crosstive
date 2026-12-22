@@ -7,7 +7,7 @@
 #### `open`
 
 ```ts
-WebBrowser.open(url: string, options: BrowserOptions): Promise<void>
+WebBrowser.open(url: string, options?: BrowserOptions): Promise<void>
 ```
 
 Opens an `https://` page over the app and waits until the user
@@ -38,7 +38,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `authenticate`
 
 ```ts
-WebBrowser.authenticate(url: string, redirectUrl: string, options: AuthOptions): Promise<string | null>
+WebBrowser.authenticate(url: string, redirectUrl: string, options?: AuthOptions): Promise<string | null>
 ```
 
 Opens a sign-in page and waits until it goes to `redirect_url`,
@@ -54,7 +54,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `warmUpAndroid`
 
 ```ts
-WebBrowser.warmUpAndroid(url: string | null): Promise<void>
+WebBrowser.warmUpAndroid(url?: string | null): Promise<void>
 ```
 
 Tells the browser a page will be opened soon, so it loads faster.

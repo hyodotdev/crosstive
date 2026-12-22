@@ -12,8 +12,11 @@ npx crosstive add notifications
 ```ts
 import { FirebaseMessaging } from "@crosstive/firebase-messaging";
 
-const id = await FirebaseMessaging.register(); // the Firebase installation ID
-await saveDeviceOnServer(id); // your server sends to it as `fid`
+FirebaseMessaging.onMessage((message) => console.log(message.data));
+
+// The Firebase installation ID. It rejects offline and without keys.
+const id = await FirebaseMessaging.register();
+console.log(id); // save it on your server, which sends to it as `fid`
 ```
 
 The module registers the app with Firebase Cloud Messaging, changes topics,
@@ -109,6 +112,9 @@ export function usePush(
   open: (data: Record<string, string>) => void,
 ) {
   useEffect(() => {
+    if (Platform.OS === "web" || Platform.isTV) return;
+    // Offline, or the user allows no notifications: the next start tries again.
+    const report = (error: unknown) => console.warn("Push", error);
     const save = (id: string) =>
       fetch("https://api.example.com/devices", {
         method: "POST",
@@ -119,7 +125,7 @@ export function usePush(
     const subscriptions = [
       // A new ID after Firebase rotated it, or the registration at a start.
       FirebaseMessaging.onRegistered(({ installationId }) =>
-        save(installationId),
+        save(installationId).catch(report),
       ),
       // A message while the app runs. iOS already shows a notification message.
       FirebaseMessaging.onMessage((message) => {
@@ -129,17 +135,19 @@ export function usePush(
             body: message.body,
             data: message.data,
             imageUri: message.imageUri,
-          });
+          }).catch(report);
         }
       }),
       // A tap, also the one that started the app.
       Notifications.onOpened(({ notification }) => open(notification.data)),
     ];
 
-    Notifications.requestPermission({}).then(async () => {
+    const register = async () => {
+      await Notifications.requestPermission();
       await save(await FirebaseMessaging.register());
       await FirebaseMessaging.subscribe("news");
-    });
+    };
+    register().catch(report);
 
     return () => subscriptions.forEach((subscription) => subscription.remove());
   }, [userId]);

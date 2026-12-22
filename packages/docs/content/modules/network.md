@@ -151,13 +151,13 @@ if (Platform.OS !== "web") {
 back on in airplane mode, so it is not the same as `connected: false`.
 
 ```ts
-import { Platform } from "react-native";
+import { Alert, Platform } from "react-native";
 import { Network } from "@crosstive/network";
 
 const { connected } = await Network.state();
 if (!connected && Platform.OS === "android") {
   const airplane = await Network.airplaneModeAndroid();
-  showOffline(airplane ? "Turn off airplane mode" : "You are offline");
+  Alert.alert(airplane ? "Turn off airplane mode" : "You are offline");
 }
 ```
 

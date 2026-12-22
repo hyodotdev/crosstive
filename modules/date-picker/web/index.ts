@@ -214,7 +214,9 @@ export const DatePickerView: WebView<
       width: '100%',
       height: '100%',
       boxSizing: 'border-box',
-      font: 'inherit',
+      padding: '0 12px',
+      // React Native for Web sets no font a field could inherit.
+      font: '16px system-ui, sans-serif',
       accentColor: accentColor ?? undefined,
       colorScheme: appearance ?? undefined,
     },

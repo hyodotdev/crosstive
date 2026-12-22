@@ -83,7 +83,7 @@ export interface DocumentPickerModule {
    *
    * @throws {DocumentPickerError}
    */
-  pick(options: PickOptions): Promise<PickedDocument[]>;
+  pick(options?: PickOptions): Promise<PickedDocument[]>;
 
   /**
    * Shows the system's file browser for a place to save a copy of the
@@ -95,7 +95,7 @@ export interface DocumentPickerModule {
    *
    * @throws {DocumentPickerError}
    */
-  save(uri: string, options: SaveOptions): Promise<boolean>;
+  save(uri: string, options?: SaveOptions): Promise<boolean>;
 }
 
 /**
@@ -103,4 +103,9 @@ export interface DocumentPickerModule {
  * place to save one. Implemented in Swift and Kotlin, and in TypeScript
  * on the web.
  */
-export const DocumentPicker: DocumentPickerModule = requireModule<DocumentPickerModule>('DocumentPicker', {DocumentPickerError});
+export const DocumentPicker: DocumentPickerModule = requireModule<DocumentPickerModule>('DocumentPicker', {DocumentPickerError}, {
+  DocumentPickerError: {
+    "busy": "The app is not on screen, or a file browser is already open.",
+    "unavailable": "The device has no file browser, or the browser opens one only from the user's tap.",
+  },
+});

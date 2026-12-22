@@ -507,10 +507,10 @@ public struct ImageEvents {
 
 /// Where every `Image` sends an event, and the bridge reads it.
 enum ImageChannels {
-    static let loadStarted = ViewEvents<ImageLoadStartedEvent>()
-    static let progressed = ViewEvents<ImageProgressedEvent>()
-    static let loaded = ViewEvents<ImageLoadedEvent>()
-    static let failed = ViewEvents<ImageFailedEvent>()
+    static let loadStarted = Broadcast<ImageLoadStartedEvent>()
+    static let progressed = Broadcast<ImageProgressedEvent>()
+    static let loaded = Broadcast<ImageLoadedEvent>()
+    static let failed = Broadcast<ImageFailedEvent>()
 }
 
 struct ImageLoadStartedEvent: Equatable, Sendable {

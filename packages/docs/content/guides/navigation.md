@@ -315,13 +315,14 @@ import { Head } from "@crosstive/router";
 `App.tsx` renders the router, so providers go around it there:
 
 ```tsx
-import { Router } from "@crosstive/router";
+import { DarkTheme, Router } from "@crosstive/router";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <Router routes={require.context("./app")} theme={navigationTheme} />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <Router routes={require.context("./app")} theme={DarkTheme} />
+    </SafeAreaProvider>
   );
 }
 ```

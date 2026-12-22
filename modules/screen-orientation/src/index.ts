@@ -121,4 +121,9 @@ export interface ScreenOrientationModule {
  * Reads which way the screen is turned and limits the ways it may turn.
  * Implemented in Swift and Kotlin, and in TypeScript on the web.
  */
-export const ScreenOrientation: ScreenOrientationModule = requireModule<ScreenOrientationModule>('ScreenOrientation', {ScreenOrientationError});
+export const ScreenOrientation: ScreenOrientationModule = requireModule<ScreenOrientationModule>('ScreenOrientation', {ScreenOrientationError}, {
+  ScreenOrientationError: {
+    "busy": "The app is not on screen.",
+    "unsupported": "The device or the app's configuration does not allow this lock, as on an iPad that shows apps side by side, or the browser has no lock.",
+  },
+});

@@ -69,7 +69,7 @@
       "steps": [
         {
           "call": "save",
-          "args": ["https://example.com/report.pdf", {}],
+          "args": ["https://example.com/report.pdf"],
           "throws": {
             "code": "invalid-input",
             "message": {
@@ -109,7 +109,6 @@
       "steps": [
         {
           "call": "pick",
-          "args": [{}],
           "throws": {
             "code": "unavailable"
           }

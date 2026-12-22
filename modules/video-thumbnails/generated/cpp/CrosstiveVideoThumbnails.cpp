@@ -76,10 +76,10 @@ struct VideoThumbnailsErrorCodec {
 namespace crosstive::generated::video_thumbnails {
 
 jsi::Value generate_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 2, "VideoThumbnails.generate");
+  crosstive::requireArgs(rt, count, 1, "VideoThumbnails.generate");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "uri");
   crosstive::Writer a1;
-  ThumbnailOptionsCodec::write(rt, args[1], a1, "options");
+  ThumbnailOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 1), a1, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_video_thumbnails_generate(crosstive::utf8(a0), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, ThumbnailCodec, VideoThumbnailsErrorCodec>);

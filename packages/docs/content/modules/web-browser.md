@@ -11,13 +11,12 @@ npx crosstive add web-browser
 ```ts
 import { WebBrowser } from "@crosstive/web-browser";
 
-await WebBrowser.open("https://example.com/terms", {});
+await WebBrowser.open("https://example.com/terms");
 // The user closed the page.
 
 const returned = await WebBrowser.authenticate(
   "https://auth.example.com/authorize?client_id=...",
   "myapp://auth",
-  {},
 );
 // "myapp://auth?code=...&state=...", or null when the user closed the page
 ```
@@ -171,6 +170,12 @@ redirected to, query included. Run the authorization-code flow with PKCE:
 the app makes a secret verifier, sends only its hash, and the server exchanges
 the returned code with the verifier and the client secret, which never ships in
 the app.
+
+This example also uses [Crypto](/modules/crypto).
+
+```bash
+npx crosstive add crypto
+```
 
 ```ts
 import { Crypto } from "@crosstive/crypto";

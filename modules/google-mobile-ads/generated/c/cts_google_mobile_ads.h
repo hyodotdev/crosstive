@@ -39,7 +39,7 @@ void cts_google_mobile_ads_consent(void *cts_context, void (*cts_done)(void *con
 
 void cts_google_mobile_ads_reset_consent(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_google_mobile_ads_load(const uint8_t *format, size_t format_len, const uint8_t *unit_id, size_t unit_id_len, const uint8_t *request, size_t request_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_google_mobile_ads_load(const uint8_t *format, size_t format_len, const uint8_t *unit_id, size_t unit_id_len, const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_google_mobile_ads_loaded(const uint8_t *unit_id, size_t unit_id_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

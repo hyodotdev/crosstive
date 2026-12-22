@@ -5,17 +5,23 @@ The system's date and time pickers, as a modal picker and as a view in the scree
 **Works on:** iOS, Android, Web.
 
 ```tsx
+import { useState } from "react";
 import { DatePicker, DatePickerView } from "@crosstive/date-picker";
 
-// On the web, call it from a tap or a key press.
-const day = await DatePicker.pick({ mode: "date", maximum: "2026-12-31" }); // null when cancelled
+// The system's own dialog. On the web, call it from a tap or a key press.
+const day = await DatePicker.pick({ mode: "date" }); // "2026-12-24", or null when cancelled
 
-const [shown, setShown] = useState("2026-12-22");
-<DatePickerView
-  value={shown}
-  onChanged={({ value }) => setShown(value)}
-  style={{ height: 216 }}
-/>;
+// The picker as a part of your screen.
+export function DayField() {
+  const [day, setDay] = useState("2026-12-22");
+  return (
+    <DatePickerView
+      value={day}
+      onChanged={({ value }) => setDay(value)}
+      style={{ height: 216 }}
+    />
+  );
+}
 ```
 
 Values are text without a time zone: `2026-12-22`, `14:30`, `2026-12-22T14:30`.

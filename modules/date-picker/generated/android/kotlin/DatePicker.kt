@@ -2,7 +2,7 @@
 
 package io.github.hyodotdev.crosstive.datepicker
 
-import io.github.hyodotdev.crosstive.ViewEvents
+import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
@@ -174,7 +174,7 @@ class DatePickerViewEvents internal constructor(private val viewId: Int?) {
 
 /** Where every `DatePickerView` sends an event, and the bridge reads it. */
 internal object DatePickerViewChannels {
-    val changed = ViewEvents<DatePickerViewChangedEvent>()
+    val changed = Broadcast<DatePickerViewChangedEvent>()
 }
 
 internal data class DatePickerViewChangedEvent(

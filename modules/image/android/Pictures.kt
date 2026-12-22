@@ -28,6 +28,8 @@ import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
 import com.bumptech.glide.request.FutureTarget
 import com.bumptech.glide.request.target.Target
 import com.bumptech.glide.signature.ObjectKey
+import com.facebook.react.modules.network.CookieJarContainer
+import com.facebook.react.modules.network.ForwardingCookieHandler
 import com.facebook.react.modules.network.OkHttpClientProvider
 import io.github.hyodotdev.crosstive.Crosstive
 import java.io.File
@@ -38,6 +40,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 import okhttp3.Call
 import okhttp3.Headers.Companion.toHeaders
+import okhttp3.JavaNetCookieJar
 import okhttp3.Request
 
 /** A picture fetched over HTTP. Two are the same picture when their URLs match. */
@@ -233,7 +236,14 @@ internal object Pictures {
     }
 }
 
-/** Fetches a `Remote` picture with React Native's HTTP client, so cookies and interceptors apply. */
+/** Made like the client of `fetch`, so its cookies and the app's interceptors apply. */
+private val client by lazy {
+    OkHttpClientProvider.createClient().apply {
+        (cookieJar as? CookieJarContainer)?.setCookieJar(JavaNetCookieJar(ForwardingCookieHandler()))
+    }
+}
+
+/** Fetches a `Remote` picture. */
 private class RemoteLoader : ModelLoader<Remote, InputStream> {
     override fun buildLoadData(model: Remote, width: Int, height: Int, options: Options) =
         ModelLoader.LoadData(ObjectKey(model.url), Fetcher(model))
@@ -258,7 +268,7 @@ private class RemoteLoader : ModelLoader<Remote, InputStream> {
                     .url(model.url)
                     .headers(model.headers.toHeaders())
                     .build()
-            val call = OkHttpClientProvider.getOkHttpClient().newCall(request)
+            val call = client.newCall(request)
             this.call = call
             try {
                 val response = call.execute()

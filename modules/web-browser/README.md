@@ -9,13 +9,11 @@ Custom Tabs and Auth Tab on Android, and a tab or popup on the web.
 ```ts
 import { WebBrowser } from "@crosstive/web-browser";
 
-await WebBrowser.open("https://example.com/terms", {});
-// The user closed the page.
+await WebBrowser.open("https://example.com/terms"); // until the user closes the page
 
 const returned = await WebBrowser.authenticate(
-  authorizeUrl,
+  "https://auth.example.com/authorize?client_id=...",
   "myapp://auth",
-  {},
 );
 // "myapp://auth?code=...&state=...", or null when the user closed the page
 ```

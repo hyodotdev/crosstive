@@ -12,8 +12,12 @@ import { ReleaseCards } from "./components/ReleaseCards";
 import { Search } from "./components/Search";
 import { Sidebar } from "./components/Sidebar";
 import { ThemeButton } from "./components/ThemeButton";
+import { TryIt } from "./components/TryIt";
 import { ordered, routeOf, type Heading, type LoadedPage } from "./pages";
 import { cards, sectionOf, sections, site, tabs, unreleased } from "./site";
+
+/** Where the pages of the modules are, as their ids name it. */
+const MODULES = "modules/";
 
 /** The page a tab opens; the first tab opens the home page. */
 const homeOf = (tab: string) =>
@@ -191,6 +195,12 @@ export function App({ page }: { page: LoadedPage }) {
                 <h1>{meta.title}</h1>
                 <p className="lead">{meta.description}</p>
                 {meta.platforms && <Platforms support={meta.platforms} />}
+                {meta.platforms && (
+                  <TryIt
+                    module={meta.id.slice(MODULES.length)}
+                    support={meta.platforms}
+                  />
+                )}
                 {playground ? (
                   <Playground />
                 ) : (

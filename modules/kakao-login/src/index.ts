@@ -139,7 +139,7 @@ export interface KakaoLoginModule {
    *
    * @throws {KakaoLoginError}
    */
-  signIn(options: KakaoSignInOptions): Promise<KakaoToken | null>;
+  signIn(options?: KakaoSignInOptions): Promise<KakaoToken | null>;
 
   /**
    * Asks the signed-in user to agree to more scopes, such as
@@ -211,4 +211,10 @@ export interface KakaoLoginModule {
  * Sign in with Kakao. Implemented in Swift and Kotlin on Kakao's SDK. The
  * app key comes from `crosstive.json`, so JavaScript configures nothing.
  */
-export const KakaoLogin: KakaoLoginModule = requireModule<KakaoLoginModule>('KakaoLogin', {KakaoLoginError});
+export const KakaoLogin: KakaoLoginModule = requireModule<KakaoLoginModule>('KakaoLogin', {KakaoLoginError}, {
+  KakaoLoginError: {
+    "not-configured": "The app key in `crosstive.json` is empty text. Only an Android app can be built that way; a build stops without the key.",
+    "busy": "The app is not on screen, or a sign-in is already open.",
+    "not-signed-in": "Nobody is signed in, or the tokens expired.",
+  },
+});

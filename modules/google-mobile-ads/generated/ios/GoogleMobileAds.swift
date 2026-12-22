@@ -813,11 +813,11 @@ public struct BannerAdEvents {
 
 /// Where every `BannerAd` sends an event, and the bridge reads it.
 enum BannerAdChannels {
-    static let loaded = ViewEvents<BannerAdLoadedEvent>()
-    static let failed = ViewEvents<BannerAdFailedEvent>()
-    static let impression = ViewEvents<BannerAdImpressionEvent>()
-    static let clicked = ViewEvents<BannerAdClickedEvent>()
-    static let paid = ViewEvents<BannerAdPaidEvent>()
+    static let loaded = Broadcast<BannerAdLoadedEvent>()
+    static let failed = Broadcast<BannerAdFailedEvent>()
+    static let impression = Broadcast<BannerAdImpressionEvent>()
+    static let clicked = Broadcast<BannerAdClickedEvent>()
+    static let paid = Broadcast<BannerAdPaidEvent>()
 }
 
 struct BannerAdLoadedEvent: Equatable, Sendable {
@@ -995,11 +995,11 @@ public struct NativeAdEvents {
 
 /// Where every `NativeAd` sends an event, and the bridge reads it.
 enum NativeAdChannels {
-    static let loaded = ViewEvents<NativeAdLoadedEvent>()
-    static let failed = ViewEvents<NativeAdFailedEvent>()
-    static let impression = ViewEvents<NativeAdImpressionEvent>()
-    static let clicked = ViewEvents<NativeAdClickedEvent>()
-    static let paid = ViewEvents<NativeAdPaidEvent>()
+    static let loaded = Broadcast<NativeAdLoadedEvent>()
+    static let failed = Broadcast<NativeAdFailedEvent>()
+    static let impression = Broadcast<NativeAdImpressionEvent>()
+    static let clicked = Broadcast<NativeAdClickedEvent>()
+    static let paid = Broadcast<NativeAdPaidEvent>()
 }
 
 struct NativeAdLoadedEvent: Equatable, Sendable {
@@ -1150,7 +1150,7 @@ public protocol GoogleMobileAdsSpec: AnyObject {
 
     /// Loads a full-screen ad and keeps it until `show`. Loading the same
     /// unit again replaces what is kept.
-    func load(format: FullScreenFormat, unitId: String, request: AdRequest) async throws(AdsError)
+    func load(format: FullScreenFormat, unitId: String, options: AdRequest) async throws(AdsError)
 
     /// Whether `load` holds an ad for this unit that can still be shown.
     func loaded(unitId: String) async -> Bool

@@ -244,8 +244,11 @@ export const Image: WebView<ImageProps, ImageEvents, ImageHandle> = (props) => {
   const shown = entries.findLast((it) => it.loaded);
   const placeholder = props.placeholder ?? null;
   const hash = placeholder === null ? (props.blurhash ?? null) : null;
+  // Nothing shows without a source, as on iOS and Android.
   const placeholderSrc =
-    placeholder ?? (hash === null ? null : blurhashPicture(hash));
+    source === null
+      ? null
+      : (placeholder ?? (hash === null ? null : blurhashPicture(hash)));
   const transition = top?.fades ? `opacity ${fade}ms` : "none";
   const filter = blur > 0 ? `blur(${blur}px)` : undefined;
   const area = box.current;

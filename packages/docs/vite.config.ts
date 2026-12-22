@@ -14,7 +14,7 @@ import {
   readSpec,
   readUpdates,
 } from "./lib/content-files.mjs";
-import { parsePage, slug, UPDATES_PAGE, type Page } from "./lib/content.mjs";
+import { parsePage, slugger, UPDATES_PAGE, type Page } from "./lib/content.mjs";
 import { pageMarkdown } from "./lib/generated.mjs";
 import { supportOf } from "./lib/platforms.mjs";
 import type { Entry } from "./lib/search.mjs";
@@ -55,14 +55,15 @@ function codeBlock(text: string, lang?: string, label?: string) {
   return `<figure class="code"><figcaption><span${label ? ' class="file"' : ""}>${name}</span><button type="button" data-copy>Copy</button>${expand}</figcaption><pre><code>${html}</code></pre></figure>\n`;
 }
 
-/** Markdown to HTML, with an id on every heading so sections can be linked. */
+type Heading = Tokens.Heading & { id?: string };
+
+/** Markdown to HTML. `tokensOf` gives each heading the id that links to it. */
 const marked = new Marked({
   gfm: true,
   renderer: {
     code: ({ text, lang }) => codeBlock(text, lang),
-    heading({ tokens, depth }) {
+    heading({ tokens, depth, id }: Heading) {
       const html = this.parser.parseInline(tokens);
-      const id = slug(html);
       return `<h${depth} id="${id}"><a class="anchor" href="#${id}">${html}</a></h${depth}>\n`;
     },
     table(token) {
@@ -81,8 +82,18 @@ const marked = new Marked({
   },
 });
 
-const headingId = (token: Tokens.Heading) =>
-  slug(marked.Parser.parseInline(token.tokens));
+/** The parts of a page's Markdown, each heading with an id of its own. */
+function tokensOf(markdown: string) {
+  const slug = slugger();
+  const tokens = marked.lexer(markdown);
+  for (const token of tokens) {
+    if (token.type === "heading") {
+      const heading = token as Heading;
+      heading.id = slug(marked.Parser.parseInline(heading.tokens));
+    }
+  }
+  return tokens;
+}
 
 /** The words of a token, without its Markdown. */
 function textOf(token: Token): string {
@@ -104,12 +115,11 @@ function textOf(token: Token): string {
 
 /** Headings of a page for its "On this page" list. */
 function headingsOf(markdown: string) {
-  return marked
-    .lexer(markdown)
-    .filter((token): token is Tokens.Heading => token.type === "heading")
+  return tokensOf(markdown)
+    .filter((token): token is Heading => token.type === "heading")
     .filter((token) => token.depth <= 3)
     .map((token) => ({
-      id: headingId(token),
+      id: token.id!,
       text: textOf(token),
       depth: token.depth,
     }));
@@ -161,10 +171,9 @@ function searchEntries(): Entry[] {
       text,
     });
     const entries = [entry("", "", page.description)];
-    for (const token of marked.lexer(pageMarkdown(page, sources))) {
+    for (const token of tokensOf(pageMarkdown(page, sources))) {
       if (token.type === "heading") {
-        const heading = token as Tokens.Heading;
-        entries.push(entry(textOf(heading), headingId(heading), ""));
+        entries.push(entry(textOf(token), (token as Heading).id!, ""));
       } else {
         entries.at(-1)!.text += ` ${textOf(token)}`;
       }
@@ -257,7 +266,10 @@ function markdown(): Plugin {
         const value =
           query === "markdown"
             ? `# ${page.title}\n\n${page.description}\n\n${text}\n`
-            : { html: marked.parse(text), headings: headingsOf(text) };
+            : {
+                html: marked.parser(tokensOf(text)),
+                headings: headingsOf(text),
+              };
         return `export default ${JSON.stringify(value)};`;
       }
       const { body: _body, ...meta } = page;

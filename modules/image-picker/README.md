@@ -1,14 +1,19 @@
 # @crosstive/image-picker
 
-Photos and videos chosen in the system's own picker, implemented in Swift and Kotlin, and in TypeScript on the web.
+Photos and videos chosen in the system's own picker or taken with its camera,
+implemented in Swift and Kotlin, and in TypeScript on the web.
 
-**Works on:** iOS, Android, Web.
+**Works on:** iOS, Android, Web (part of it).
 
 ```ts
+import { Platform } from "react-native";
 import { ImagePicker } from "@crosstive/image-picker";
 
 const photos = await ImagePicker.pick("images", 5); // [] when closed
 const avatar = await ImagePicker.pickCropped({ width: 1, height: 1 });
+if (Platform.OS !== "web" && !Platform.isTV) {
+  const taken = await ImagePicker.capture(); // null when closed
+}
 ```
 
 ## Install
@@ -17,6 +22,9 @@ const avatar = await ImagePicker.pickCropped({ width: 1, height: 1 });
 npx crosstive add image-picker
 npm install
 ```
+
+Set `NSCameraUsageDescription` and `NSMicrophoneUsageDescription` under
+`ios.infoPlist` in `crosstive.json`.
 
 Then build the app again: `npm run ios` or `npm run android`. An app whose
 native projects you maintain by hand runs `pod install` and

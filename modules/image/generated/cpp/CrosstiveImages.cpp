@@ -275,11 +275,11 @@ struct CrosstiveImages::Events {
 namespace crosstive::generated::images {
 
 jsi::Value prefetch_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 2, "Images.prefetch");
+  crosstive::requireArgs(rt, count, 1, "Images.prefetch");
   crosstive::Writer a0;
   crosstive::List<crosstive::Str>::write(rt, args[0], a0, "sources");
   crosstive::Writer a1;
-  PrefetchOptionsCodec::write(rt, args[1], a1, "options");
+  PrefetchOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 1), a1, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_images_prefetch(a0.data(), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);

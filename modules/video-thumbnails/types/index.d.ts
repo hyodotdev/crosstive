@@ -53,7 +53,7 @@ export interface VideoThumbnailsModule {
    *
    * @throws {VideoThumbnailsError}
    */
-  generate(uri: string, options: ThumbnailOptions): Promise<Thumbnail>;
+  generate(uri: string, options?: ThumbnailOptions): Promise<Thumbnail>;
 }
 
 /**

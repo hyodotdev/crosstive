@@ -47,15 +47,43 @@ function toHex(buffer: ArrayBuffer): string {
   ).join("");
 }
 
+/** Results that earlier steps of a case saved, by name. */
+export type Saved = ReadonlyMap<string, unknown>;
+
+/** Reads `name.field` of what a step saved. */
+function read(text: string, saved: Saved): unknown {
+  const [name, ...path] = text.split(".");
+  if (!saved.has(name)) {
+    throw new Error(`no step saved ${name}`);
+  }
+  return path.reduce<unknown>(
+    (result, field) => (result as Record<string, unknown>)[field],
+    saved.get(name),
+  );
+}
+
+/** Puts what earlier steps saved into a pattern, for each `{"$saved": "name.field"}`. */
+export function fill(pattern: Json, saved: Saved): Json {
+  if (Array.isArray(pattern)) {
+    return pattern.map((element) => fill(element, saved));
+  }
+  if (!isObject(pattern)) {
+    return pattern;
+  }
+  if (typeof pattern.$saved === "string") {
+    return read(pattern.$saved, saved) as Json;
+  }
+  return Object.fromEntries(
+    Object.entries(pattern).map(([key, field]) => [key, fill(field, saved)]),
+  );
+}
+
 /**
  * Turns an argument from a suite file into the value the module takes.
  * `{"$saved": "name.field"}` reads a result an earlier step saved, and
  * `{"$bytes": "ab01", "as": "Uint8Array"}` passes the bytes as that view.
  */
-export function decode(
-  value: Json,
-  saved: ReadonlyMap<string, unknown> = new Map(),
-): unknown {
+export function decode(value: Json, saved: Saved = new Map()): unknown {
   if (Array.isArray(value)) {
     return value.map((element) => decode(element, saved));
   }
@@ -63,14 +91,7 @@ export function decode(
     return value;
   }
   if (typeof value.$saved === "string") {
-    const [name, ...path] = value.$saved.split(".");
-    if (!saved.has(name)) {
-      throw new Error(`no step saved ${name}`);
-    }
-    return path.reduce<unknown>(
-      (result, field) => (result as Record<string, unknown>)[field],
-      saved.get(name),
-    );
+    return read(value.$saved, saved);
   }
   if (typeof value.$bytes === "string") {
     const bytes = fromHex(value.$bytes);
@@ -138,14 +159,34 @@ function matchesUnordered(patterns: Json[], actual: unknown): boolean {
   });
 }
 
+/** Whether an array has an element for every pattern, an object every field, or a string the text. */
+function matchesContains(pattern: Json, actual: unknown): boolean {
+  if (Array.isArray(pattern)) {
+    return (
+      Array.isArray(actual) &&
+      pattern.every((element) =>
+        actual.some((value) => matches(element, value)),
+      )
+    );
+  }
+  if (typeof pattern === "string") {
+    return typeof actual === "string" && actual.includes(pattern);
+  }
+  return (
+    isObject(pattern) &&
+    isObject(actual) &&
+    Object.keys(pattern).every((key) => matches(pattern[key], actual[key]))
+  );
+}
+
 /**
  * Whether `actual`, a value a module returned, is what `pattern` describes.
  *
  * A pattern is a JSON value that must be equal, or an object with one of
  * these keys: `$bytes` (an `ArrayBuffer` with these bytes in hex), `$bigint`
  * (a `bigint` in decimal), `$type` (any value of that type; `length` narrows
- * `bytes`), `$unordered` (an array in any order), `$oneOf` (any of several
- * patterns).
+ * `bytes`), `$unordered` (an array in any order), `$contains` (an array, an
+ * object, or a string that may hold more), `$oneOf` (any of several patterns).
  */
 export function matches(pattern: Json, actual: unknown): boolean {
   if (Array.isArray(pattern)) {
@@ -169,6 +210,9 @@ export function matches(pattern: Json, actual: unknown): boolean {
   }
   if (Array.isArray(pattern.$unordered)) {
     return matchesUnordered(pattern.$unordered, actual);
+  }
+  if (pattern.$contains !== undefined) {
+    return matchesContains(pattern.$contains, actual);
   }
   if (Array.isArray(pattern.$oneOf)) {
     return pattern.$oneOf.some((option) => matches(option, actual));

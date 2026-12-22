@@ -2,4 +2,8 @@
     <!-- Android 14 lets the user share only some photos. Without this the
          system hides that from the app and takes the photos back later. -->
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- Android 10 and later let an app add to the library without a permission. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 </manifest>

@@ -111,4 +111,9 @@ export interface SharingModule {
  * Opens the system's share sheet with text, a link, or files. Implemented
  * in Swift and Kotlin, and in TypeScript on the web with the Web Share API.
  */
-export const Sharing: SharingModule = requireModule<SharingModule>('Sharing', {SharingError});
+export const Sharing: SharingModule = requireModule<SharingModule>('Sharing', {SharingError}, {
+  SharingError: {
+    "busy": "The app is not on screen, or a share sheet is already open.",
+    "unavailable": "The browser cannot share this content.",
+  },
+});

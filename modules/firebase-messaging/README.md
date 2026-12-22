@@ -10,11 +10,9 @@ Firebase's SDK, configured from `crosstive.json` without
 ```ts
 import { FirebaseMessaging } from "@crosstive/firebase-messaging";
 
-const id = await FirebaseMessaging.register();
-await saveDeviceOnServer(id); // the server sends to it as `fid`
-FirebaseMessaging.onRegistered(({ installationId }) =>
-  saveDeviceOnServer(installationId),
-);
+const id = await FirebaseMessaging.register(); // the Firebase installation ID
+console.log(id); // save it on your server, which sends to it as `fid`
+
 FirebaseMessaging.onMessage((message) => console.log(message.data));
 ```
 

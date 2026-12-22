@@ -92,6 +92,7 @@ framework and when Expo fits better.
 | [`@crosstive/file-system`](https://crosstive.hyo.dev/modules/file-system)   | Reading and writing the app's files                   |
 | [`@crosstive/secure-store`](https://crosstive.hyo.dev/modules/secure-store) | Small secrets, encrypted by the system or the browser |
 | [`@crosstive/crypto`](https://crosstive.hyo.dev/modules/crypto)             | SHA-2 digests and secure random bytes                 |
+| [`@crosstive/sqlite`](https://crosstive.hyo.dev/modules/sqlite)             | SQL databases with transactions and migrations        |
 
 | Media and sensors                                                                     |                                                                   |
 | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -111,7 +112,7 @@ framework and when Expo fits better.
 | [`@crosstive/application`](https://crosstive.hyo.dev/modules/application)                     | Identifier, version, and build of the installed app           |
 | [`@crosstive/localization`](https://crosstive.hyo.dev/modules/localization)                   | The user's preferred languages                                |
 | [`@crosstive/system-ui`](https://crosstive.hyo.dev/modules/system-ui)                         | The color the system draws behind the app                     |
-| [`@crosstive/apple-authentication`](https://crosstive.hyo.dev/modules/apple-authentication)   | Sign in with Apple on iOS and Apple TV                        |
+| [`@crosstive/apple-authentication`](https://crosstive.hyo.dev/modules/apple-authentication)   | Sign in with Apple, with Apple's own button                   |
 | [`@crosstive/google-sign-in`](https://crosstive.hyo.dev/modules/google-sign-in)               | Sign in with Google on iOS and Android                        |
 | [`@crosstive/kakao-login`](https://crosstive.hyo.dev/modules/kakao-login)                     | Sign in with Kakao on iOS and Android                         |
 | [`@crosstive/naver-login`](https://crosstive.hyo.dev/modules/naver-login)                     | Sign in with Naver on iOS and Android                         |
@@ -123,19 +124,26 @@ framework and when Expo fits better.
 | [`@crosstive/brightness`](https://crosstive.hyo.dev/modules/brightness)                       | The screen's brightness on iOS and Android                    |
 | [`@crosstive/screen-orientation`](https://crosstive.hyo.dev/modules/screen-orientation)       | Which way the screen is turned, and locking it                |
 | [`@crosstive/screen-capture`](https://crosstive.hyo.dev/modules/screen-capture)               | Hiding the screen from captures, and hearing of screenshots   |
+| [`@crosstive/sensors`](https://crosstive.hyo.dev/modules/sensors)                             | Motion, rotation, air pressure, and steps                     |
+| [`@crosstive/contacts`](https://crosstive.hyo.dev/modules/contacts)                           | Choosing, reading, and changing the device's contacts         |
+| [`@crosstive/calendar`](https://crosstive.hyo.dev/modules/calendar)                           | Reading and changing the device's calendars                   |
 
-| Views                                                                     |                                                              |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| [`@crosstive/image`](https://crosstive.hyo.dev/modules/image)             | A cached picture view with placeholders and animated formats |
-| [`@crosstive/video`](https://crosstive.hyo.dev/modules/video)             | A video player view for files and streams                    |
-| [`@crosstive/date-picker`](https://crosstive.hyo.dev/modules/date-picker) | The system's date and time pickers                           |
+| Views                                                                             |                                                              |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| [`@crosstive/image`](https://crosstive.hyo.dev/modules/image)                     | A cached picture view with placeholders and animated formats |
+| [`@crosstive/video`](https://crosstive.hyo.dev/modules/video)                     | A video player view for files and streams                    |
+| [`@crosstive/date-picker`](https://crosstive.hyo.dev/modules/date-picker)         | The system's date and time pickers                           |
+| [`@crosstive/barcode-scanner`](https://crosstive.hyo.dev/modules/barcode-scanner) | QR codes and barcodes from the camera or a picture           |
 
-| Sharing and files                                                                 |                                                        |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| [`@crosstive/document-picker`](https://crosstive.hyo.dev/modules/document-picker) | Choosing files from the device and its cloud drives    |
-| [`@crosstive/sharing`](https://crosstive.hyo.dev/modules/sharing)                 | The system's share sheet for text, links, and files    |
-| [`@crosstive/web-browser`](https://crosstive.hyo.dev/modules/web-browser)         | An in-app browser, and sign-in that returns to the app |
-| [`@crosstive/store-review`](https://crosstive.hyo.dev/modules/store-review)       | The store's review prompt and the app's store page     |
+| Sharing and files                                                                 |                                                         |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| [`@crosstive/document-picker`](https://crosstive.hyo.dev/modules/document-picker) | Choosing files from the device and its cloud drives     |
+| [`@crosstive/sharing`](https://crosstive.hyo.dev/modules/sharing)                 | The system's share sheet for text, links, and files     |
+| [`@crosstive/web-browser`](https://crosstive.hyo.dev/modules/web-browser)         | An in-app browser, and sign-in that returns to the app  |
+| [`@crosstive/store-review`](https://crosstive.hyo.dev/modules/store-review)       | The store's review prompt and the app's store page      |
+| [`@crosstive/composer`](https://crosstive.hyo.dev/modules/composer)               | The system's screens for an email or a text message     |
+| [`@crosstive/print`](https://crosstive.hyo.dev/modules/print)                     | Printing, and PDF files from HTML                       |
+| [`@crosstive/transfer`](https://crosstive.hyo.dev/modules/transfer)               | Downloads and uploads of files with progress and cancel |
 
 | Notifications and Firebase                                                                  |                                                             |
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |

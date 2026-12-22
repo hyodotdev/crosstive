@@ -5,12 +5,16 @@ A JPEG of one frame of a video, implemented in Swift and Kotlin, and in TypeScri
 **Works on:** iOS, Android, Apple TV, Web.
 
 ```ts
+import { ImagePicker } from "@crosstive/image-picker";
 import { VideoThumbnails } from "@crosstive/video-thumbnails";
 
-const { uri, width, height } = await VideoThumbnails.generate(video.uri, {
-  timeMs: 1000,
-  maxSize: 480,
-});
+const [video] = await ImagePicker.pick("videos", 1); // undefined when closed
+if (video) {
+  const { uri, width, height } = await VideoThumbnails.generate(video.uri, {
+    timeMs: 1000,
+    maxSize: 480,
+  });
+}
 ```
 
 ## Install
@@ -19,6 +23,8 @@ const { uri, width, height } = await VideoThumbnails.generate(video.uri, {
 npx crosstive add video-thumbnails
 npm install
 ```
+
+The example also uses `image-picker`, whose README says what it needs.
 
 Then build the app again: `npm run ios` or `npm run android`. An app whose
 native projects you maintain by hand runs `pod install` and

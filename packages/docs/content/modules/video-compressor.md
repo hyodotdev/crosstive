@@ -5,27 +5,28 @@ generated: api video-compressor
 ---
 
 ```bash
-npx crosstive add video-compressor
+npx crosstive add video-compressor image-picker
 ```
 
 ```ts
-import { Platform } from "react-native";
+import { ImagePicker } from "@crosstive/image-picker";
 import { VideoCompressor } from "@crosstive/video-compressor";
 
-// A browser and Apple TV upload the video as it is.
-if (Platform.OS !== "web" && !Platform.isTV) {
-  const progress = VideoCompressor.onProgress(({ fraction }) => {
-    // A few times a second, from 0 to 1.
-  });
+const progress = VideoCompressor.onProgress(({ fraction }) => {
+  console.log(`${Math.round(fraction * 100)}%`); // a few times a second
+});
+const [video] = await ImagePicker.pick("videos", 1); // undefined when closed
+if (video) {
   const small = await VideoCompressor.compress(video.uri, { maxSize: 1280 });
-  progress.remove();
-  await upload(small.uri); // {uri, width, height, durationMs, size}
+  console.log(small.uri, small.size); // also width, height, and durationMs
 }
+progress.remove();
 ```
 
 ## Setup
 
-Nothing. On Android the module brings AndroidX Media3 into the app.
+Nothing for this module. ImagePicker, which chooses the file in these examples,
+[needs two texts](/modules/image-picker#setup) in `crosstive.json`. On Android the module brings AndroidX Media3 into the app.
 
 ## What the copy is
 
@@ -61,7 +62,7 @@ removed. A reload of the JavaScript stops it the same way.
 ```ts
 if (Platform.OS !== "web" && !Platform.isTV) {
   try {
-    await VideoCompressor.compress(video.uri, {});
+    await VideoCompressor.compress(video.uri);
   } catch (error) {
     if (!(error instanceof VideoCompressorError && error.code === "cancelled"))
       throw error;
@@ -74,14 +75,21 @@ size of any video file without compressing it.
 
 ## Compress, then upload
 
+This example also uses [Transfer](/modules/transfer).
+
+```bash
+npx crosstive add transfer
+```
+
 ```tsx
 import { ImagePicker } from "@crosstive/image-picker";
+import { Transfer, TransferError } from "@crosstive/transfer";
 import {
   VideoCompressor,
   VideoCompressorError,
 } from "@crosstive/video-compressor";
 import { useState } from "react";
-import { Button, Text } from "react-native";
+import { Alert, Button, Text } from "react-native";
 
 export function VideoUpload() {
   const [percent, setPercent] = useState<number | null>(null);
@@ -98,15 +106,27 @@ export function VideoUpload() {
         maxSize: 720,
         skipBelowBytes: 5 * 1024 * 1024,
       });
-      const body = await (await fetch(small.uri)).blob();
-      await fetch("https://example.com/upload", { method: "PUT", body });
+      await Transfer.upload("video", small.uri, "https://example.com/upload", {
+        method: "put",
+        // Without it the type comes from the file name.
+        mimeType: small.uri === video.uri ? undefined : "video/mp4",
+      });
     } catch (error) {
-      if (!(error instanceof VideoCompressorError)) throw error;
-      if (error.code !== "cancelled") throw error;
+      const isCancelled =
+        (error instanceof VideoCompressorError ||
+          error instanceof TransferError) &&
+        error.code === "cancelled";
+      if (!isCancelled) Alert.alert("The video was not sent", String(error));
     } finally {
       progress.remove();
       setPercent(null);
     }
+  };
+
+  // Only one of them has something to stop.
+  const cancel = () => {
+    VideoCompressor.cancel();
+    Transfer.cancel("video");
   };
 
   return percent === null ? (
@@ -114,14 +134,14 @@ export function VideoUpload() {
   ) : (
     <>
       <Text>{percent}%</Text>
-      <Button title="Cancel" onPress={() => VideoCompressor.cancel()} />
+      <Button title="Cancel" onPress={cancel} />
     </>
   );
 }
 ```
 
-On the web and Apple TV, skip `compress` as the first example does and upload
-`video.uri`.
+On the web and Apple TV, where `Platform.OS === "web" || Platform.isTV`, upload
+`video.uri` as it is.
 
 ## Platform notes
 

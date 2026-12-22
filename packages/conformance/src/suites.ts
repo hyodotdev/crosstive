@@ -41,6 +41,14 @@ import firebaseMessaging from "../suites/firebase-messaging.json";
 import firebaseCrashlytics from "../suites/firebase-crashlytics.json";
 import googleMobileAds from "../suites/google-mobile-ads.json";
 import firebaseAnalytics from "../suites/firebase-analytics.json";
+import sqlite from "../suites/sqlite.json";
+import sensors from "../suites/sensors.json";
+import contacts from "../suites/contacts.json";
+import calendar from "../suites/calendar.json";
+import barcodeScanner from "../suites/barcode-scanner.json";
+import composer from "../suites/composer.json";
+import print from "../suites/print.json";
+import transfer from "../suites/transfer.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -85,4 +93,12 @@ export const suites = {
   FirebaseCrashlytics: firebaseCrashlytics as Suite,
   GoogleMobileAds: googleMobileAds as Suite,
   FirebaseAnalytics: firebaseAnalytics as Suite,
+  Sqlite: sqlite as Suite,
+  Sensors: sensors as Suite,
+  Contacts: contacts as Suite,
+  Calendar: calendar as Suite,
+  BarcodeScanner: barcodeScanner as Suite,
+  Composer: composer as Suite,
+  Print: print as Suite,
+  Transfer: transfer as Suite,
 };

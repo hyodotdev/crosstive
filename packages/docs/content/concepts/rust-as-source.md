@@ -76,6 +76,12 @@ takes a `Uint8Array`, any other typed array, or a `DataView`, of which only the
 bytes it shows cross, and a string, which arrives in Rust, Swift, or Kotlin as
 its UTF-8 bytes. Results and fields are always an `ArrayBuffer`.
 
+**An argument an app can leave out.** The last parameters of a member may be
+left out when each is an `Option<T>`, or a record named `options` whose
+fields all are. So
+`fn share(&self, content: Content, options: Options)` is called as
+`share(content)` when nothing in `Options` is required.
+
 `Json` is any JSON value: `null`, a boolean, a number, a string, an array, or
 an object of them. A module uses it where the shape of a value is the app's,
 such as the parameters of an analytics event. A property that holds
@@ -91,6 +97,14 @@ passed as `date.toISOString()`.
 | `async fn`                         | A method that returns a `Promise`                       |
 | `#[crosstive::event] fn changed()` | `onChanged(listener)`, which returns a `Subscription`   |
 | `Result<T, E>`                     | Returns `T` or throws the error class generated for `E` |
+
+A result `Vec<HashMap<String, Json>>` is a list of rows whose type the app
+names, such as `Sqlite.query<Note>(…)`. Crosstive does not check the rows
+against that type.
+
+A native view declares events the same way, and each becomes a prop that takes
+the handler: `fn scanned(&self) -> Barcode` is `onScanned`. An event of a view
+may return nothing, and its handler then takes no argument.
 
 A module targets `android`, `ios`, `tvos`, and `web`. A member that only some of them
 have carries `#[crosstive::platforms(...)]`, and one that a single platform has

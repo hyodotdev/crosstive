@@ -29,7 +29,7 @@ public func cts_firebase_analytics_javascript_stopped() {
 public func cts_firebase_analytics_log_event(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1: UnsafePointer<UInt8>?, _ a1Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
     let v0 = Abi.string(a0, a0Len)
-    guard let v1: [String: Json] = completion.decode(a1, a1Len) else { return }
+    guard let v1: [String: Json]? = completion.decode(a1, a1Len) else { return }
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(FirebaseAnalyticsError) {

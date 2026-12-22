@@ -23,7 +23,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `openStorePage`
 
 ```ts
-StoreReview.openStorePage(options: StorePageOptions): Promise<void>
+StoreReview.openStorePage(options?: StorePageOptions): Promise<void>
 ```
 
 Opens the app's page in the store app, where a button can send the

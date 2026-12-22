@@ -46,8 +46,10 @@ const drafts = FileSystem.documentDirectory() + "drafts/";
 // Make a directory, with the directories above it.
 await FileSystem.makeDirectory(drafts);
 
-// Keep a file another module handed out before the system clears the cache.
-await FileSystem.copy(photo.uri, drafts + "cover.jpg");
+// Keep a file from the cache, which the system may clear.
+const cached = FileSystem.cacheDirectory() + "note.txt";
+await FileSystem.writeText(cached, "Buy milk");
+await FileSystem.copy(cached, drafts + "note.txt");
 
 // List the names in a directory, and look at each entry.
 for (const name of await FileSystem.list(drafts)) {
@@ -96,8 +98,8 @@ try {
   nothing is there.
 - **`readText` reads UTF-8.** Another encoding fails with `not-text`; read it
   with `readBytes`.
-- **A whole file is in memory** while it is read or written. Upload a large
-  file with `fetch(uri)` instead of reading it here.
+- **A whole file is in memory** while it is read or written. Download or upload a
+  large file with [Transfer](/modules/transfer) instead.
 
 ## Platform notes
 

@@ -8,18 +8,26 @@ Next-Gen SDK, configured from `crosstive.json`.
 **Works on:** iOS, Android.
 
 ```tsx
+import { useState } from "react";
 import { BannerAd, GoogleMobileAds } from "@crosstive/google-mobile-ads";
 
-await GoogleMobileAds.updateConsent({});
-const { canRequestAds } = await GoogleMobileAds.showConsentForm();
-if (canRequestAds) await GoogleMobileAds.start();
+// Once, when the app starts: ask for consent where the law wants it, then start.
+export async function startAds() {
+  await GoogleMobileAds.updateConsent();
+  const { canRequestAds } = await GoogleMobileAds.showConsentForm();
+  if (canRequestAds) await GoogleMobileAds.start();
+}
 
-const reward = await GoogleMobileAds.show(rewardedUnitId); // after `load`
-<BannerAd
-  unitId={bannerUnitId}
-  style={{ height }}
-  onLoaded={(size) => setHeight(size.height)}
-/>;
+export function Banner() {
+  const [height, setHeight] = useState(60);
+  return (
+    <BannerAd
+      unitId="ca-app-pub-3940256099942544/9214589741" // Google's test banner
+      style={{ height }}
+      onLoaded={(size) => setHeight(size.height)}
+    />
+  );
+}
 ```
 
 ## Install

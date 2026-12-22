@@ -21,8 +21,8 @@ class GoogleMobileAdsModule : GoogleMobileAdsSpec {
 
     override suspend fun resetConsent() = Ads.resetConsent()
 
-    override suspend fun load(format: FullScreenFormat, unitId: String, request: AdRequest) =
-        Ads.load(format, unitId, request)
+    override suspend fun load(format: FullScreenFormat, unitId: String, options: AdRequest) =
+        Ads.load(format, unitId, options)
 
     override suspend fun loaded(unitId: String) = Ads.loaded(unitId)
 

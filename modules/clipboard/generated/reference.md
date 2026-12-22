@@ -22,7 +22,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `setText`
 
 ```ts
-Clipboard.setText(text: string, options: CopyOptions): Promise<void>
+Clipboard.setText(text: string, options?: CopyOptions): Promise<void>
 ```
 
 Puts text on the clipboard, replacing what it holds.
@@ -48,7 +48,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `setHtml`
 
 ```ts
-Clipboard.setHtml(html: string, text: string, options: CopyOptions): Promise<void>
+Clipboard.setHtml(html: string, text: string, options?: CopyOptions): Promise<void>
 ```
 
 Puts HTML on the clipboard with the text an app that reads no HTML
@@ -76,7 +76,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `setImage`
 
 ```ts
-Clipboard.setImage(uri: string, options: CopyOptions): Promise<void>
+Clipboard.setImage(uri: string, options?: CopyOptions): Promise<void>
 ```
 
 Puts the picture of a `file://` URI on the clipboard.

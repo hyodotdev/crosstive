@@ -6,27 +6,16 @@ React Native, implemented in Swift and Kotlin, and in TypeScript on the web.
 **Works on:** iOS, Android, Apple TV (part of it), Web (part of it).
 
 ```ts
-import { Platform } from "react-native";
-import { Device, DeviceError } from "@crosstive/device";
+import { Device } from "@crosstive/device";
 
-Device.model(); // 'iPhone18,1' or 'Pixel 8'
-Device.system(); // {name: 'Android', version: '14'}
+Device.model(); // "iPhone18,1" or "Pixel 8"
+Device.system(); // {name: "Android", version: "14"}
 Device.battery(); // {level: 0.82, charging: true}
 
 const subscription = Device.onBatteryChanged((battery) => {
   console.log(battery.level);
 });
 subscription.remove();
-
-// Browsers and Apple TV have no biometric prompt.
-if (Platform.OS === "web" || Platform.isTV) return;
-try {
-  const confirmed = await Device.authenticate("Confirm the payment");
-} catch (error) {
-  if (error instanceof DeviceError) {
-    console.log(error.code); // 'biometrics-not-enrolled', ...
-  }
-}
 ```
 
 ## Install

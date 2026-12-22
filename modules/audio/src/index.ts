@@ -191,4 +191,11 @@ export interface AudioModule {
  * Records from the microphone and plays sound files. Implemented in Swift
  * and Kotlin, and in TypeScript on the web. Apple TV plays but does not record.
  */
-export const Audio: AudioModule = requireModule<AudioModule>('Audio', {AudioError});
+export const Audio: AudioModule = requireModule<AudioModule>('Audio', {AudioError}, {
+  AudioError: {
+    "permission-denied": "The user did not allow the microphone.",
+    "busy": "A recording is already in progress.",
+    "not-recording": "No recording is in progress.",
+    "not-loaded": "No loaded sound has this id.",
+  },
+});

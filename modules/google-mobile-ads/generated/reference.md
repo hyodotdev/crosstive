@@ -101,7 +101,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `updateConsent`
 
 ```ts
-GoogleMobileAds.updateConsent(options: ConsentOptions): Promise<ConsentState>
+GoogleMobileAds.updateConsent(options?: ConsentOptions): Promise<ConsentState>
 ```
 
 Asks Google whether this user must be asked for consent. Call it at
@@ -166,7 +166,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `load`
 
 ```ts
-GoogleMobileAds.load(format: FullScreenFormat, unitId: string, request: AdRequest): Promise<void>
+GoogleMobileAds.load(format: FullScreenFormat, unitId: string, options?: AdRequest): Promise<void>
 ```
 
 Loads a full-screen ad and keeps it until `show`. Loading the same

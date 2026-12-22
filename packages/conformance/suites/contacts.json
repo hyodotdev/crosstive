@@ -1,0 +1,996 @@
+{
+  "module": "Contacts",
+  "cases": [
+    {
+      "name": "a birthday that is no day is refused before anything else",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "add",
+          "args": [
+            {
+              "givenName": "Zqcrosstive",
+              "birthday": "1990-4-1"
+            }
+          ],
+          "throws": {
+            "code": "invalid-contact",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "add",
+          "args": [
+            {
+              "givenName": "Zqcrosstive",
+              "birthday": "1991-02-29"
+            }
+          ],
+          "throws": {
+            "code": "invalid-contact",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "add",
+          "args": [
+            {
+              "givenName": "Zqcrosstive",
+              "birthday": "--13-01"
+            }
+          ],
+          "throws": {
+            "code": "invalid-contact",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "add",
+          "args": [
+            {
+              "givenName": "Zqcrosstive",
+              "birthday": "April 1"
+            }
+          ],
+          "throws": {
+            "code": "invalid-contact",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            "crosstive-missing",
+            {
+              "birthday": "1990-04-31"
+            }
+          ],
+          "throws": {
+            "code": "invalid-contact",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "showNew",
+          "args": [
+            {
+              "birthday": "0000-01-01"
+            }
+          ],
+          "throws": {
+            "code": "invalid-contact",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a contact without a field is not added",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "add",
+          "args": [{}],
+          "throws": {
+            "code": "invalid-contact",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "add",
+          "args": [
+            {
+              "givenName": " ",
+              "phones": [
+                {
+                  "value": ""
+                }
+              ],
+              "emails": [],
+              "birthday": ""
+            }
+          ],
+          "throws": {
+            "code": "invalid-contact",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "the permission is there without asking again",
+      "platforms": ["ios", "android"],
+      "needs": ["contacts"],
+      "steps": [
+        {
+          "call": "permission",
+          "returns": {
+            "$oneOf": ["granted", "limited"]
+          }
+        },
+        {
+          "call": "requestPermission",
+          "returns": {
+            "$oneOf": ["granted", "limited"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a contact is added, found, listed, changed, and removed",
+      "platforms": ["ios", "android"],
+      "needs": ["contacts"],
+      "steps": [
+        {
+          "call": "add",
+          "args": [
+            {
+              "givenName": "Zqcrosstive",
+              "familyName": "Checkperson",
+              "company": "Zq Test Works",
+              "jobTitle": "Tester",
+              "phones": [
+                {
+                  "label": "mobile",
+                  "value": "+1 555 010 0199"
+                },
+                {
+                  "label": "home fax",
+                  "value": "+1 555 010 0198"
+                },
+                {
+                  "label": "boat",
+                  "value": "+1 555 010 0197"
+                },
+                {
+                  "label": null,
+                  "value": "+1 555 010 0196"
+                }
+              ],
+              "emails": [
+                {
+                  "label": "work",
+                  "value": "zqcrosstive@example.com"
+                }
+              ],
+              "addresses": [
+                {
+                  "label": "home",
+                  "street": "1 Test Street",
+                  "city": "Testville",
+                  "region": "CA",
+                  "postalCode": "00000",
+                  "country": "Testland"
+                }
+              ],
+              "birthday": "1992-02-29"
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "find",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ],
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "name": {
+              "$type": "string"
+            },
+            "givenName": "Zqcrosstive",
+            "familyName": "Checkperson",
+            "company": "Zq Test Works",
+            "jobTitle": "Tester",
+            "phones": [
+              {
+                "label": "mobile",
+                "value": "+1 555 010 0199"
+              },
+              {
+                "label": "home fax",
+                "value": "+1 555 010 0198"
+              },
+              {
+                "label": "boat",
+                "value": "+1 555 010 0197"
+              },
+              {
+                "label": null,
+                "value": "+1 555 010 0196"
+              }
+            ],
+            "emails": [
+              {
+                "label": "work",
+                "value": "zqcrosstive@example.com"
+              }
+            ],
+            "addresses": [
+              {
+                "label": "home",
+                "street": "1 Test Street",
+                "city": "Testville",
+                "region": "CA",
+                "postalCode": "00000",
+                "country": "Testland"
+              }
+            ],
+            "birthday": "1992-02-29",
+            "hasPicture": false
+          }
+        },
+        {
+          "call": "list",
+          "args": [
+            {
+              "name": "ZQCROSSTIVE CHECK"
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "name": {
+                "$type": "string"
+              },
+              "givenName": "Zqcrosstive",
+              "familyName": "Checkperson",
+              "company": "Zq Test Works",
+              "jobTitle": "Tester",
+              "phones": [
+                {
+                  "label": "mobile",
+                  "value": "+1 555 010 0199"
+                },
+                {
+                  "label": "home fax",
+                  "value": "+1 555 010 0198"
+                },
+                {
+                  "label": "boat",
+                  "value": "+1 555 010 0197"
+                },
+                {
+                  "label": null,
+                  "value": "+1 555 010 0196"
+                }
+              ],
+              "emails": [
+                {
+                  "label": "work",
+                  "value": "zqcrosstive@example.com"
+                }
+              ],
+              "addresses": [
+                {
+                  "label": "home",
+                  "street": "1 Test Street",
+                  "city": "Testville",
+                  "region": "CA",
+                  "postalCode": "00000",
+                  "country": "Testland"
+                }
+              ],
+              "birthday": "1992-02-29",
+              "hasPicture": false
+            }
+          ]
+        },
+        {
+          "call": "list",
+          "args": [
+            {
+              "name": "zqcrosstive check",
+              "offset": 1
+            }
+          ],
+          "returns": []
+        },
+        {
+          "call": "list",
+          "args": [
+            {
+              "name": "zqcrosstive check",
+              "limit": 0
+            }
+          ],
+          "returns": []
+        },
+        {
+          "call": "picture",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "update",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            {
+              "jobTitle": "Lead tester"
+            }
+          ]
+        },
+        {
+          "call": "find",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ],
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "name": {
+              "$type": "string"
+            },
+            "givenName": "Zqcrosstive",
+            "familyName": "Checkperson",
+            "company": "Zq Test Works",
+            "jobTitle": "Lead tester",
+            "phones": [
+              {
+                "label": "mobile",
+                "value": "+1 555 010 0199"
+              },
+              {
+                "label": "home fax",
+                "value": "+1 555 010 0198"
+              },
+              {
+                "label": "boat",
+                "value": "+1 555 010 0197"
+              },
+              {
+                "label": null,
+                "value": "+1 555 010 0196"
+              }
+            ],
+            "emails": [
+              {
+                "label": "work",
+                "value": "zqcrosstive@example.com"
+              }
+            ],
+            "addresses": [
+              {
+                "label": "home",
+                "street": "1 Test Street",
+                "city": "Testville",
+                "region": "CA",
+                "postalCode": "00000",
+                "country": "Testland"
+              }
+            ],
+            "birthday": "1992-02-29",
+            "hasPicture": false
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            {
+              "company": "",
+              "jobTitle": "",
+              "emails": [],
+              "birthday": "--04-01",
+              "phones": [
+                {
+                  "label": "home fax",
+                  "value": "+1 555 010 0198"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "call": "find",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ],
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "name": {
+              "$type": "string"
+            },
+            "givenName": "Zqcrosstive",
+            "familyName": "Checkperson",
+            "company": null,
+            "jobTitle": null,
+            "phones": [
+              {
+                "label": "home fax",
+                "value": "+1 555 010 0198"
+              }
+            ],
+            "emails": [],
+            "addresses": [
+              {
+                "label": "home",
+                "street": "1 Test Street",
+                "city": "Testville",
+                "region": "CA",
+                "postalCode": "00000",
+                "country": "Testland"
+              }
+            ],
+            "birthday": "--04-01",
+            "hasPicture": false
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            {
+              "addresses": [],
+              "birthday": "",
+              "familyName": "Renamedperson"
+            }
+          ]
+        },
+        {
+          "call": "find",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ],
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "name": {
+              "$type": "string"
+            },
+            "givenName": "Zqcrosstive",
+            "familyName": "Renamedperson",
+            "company": null,
+            "jobTitle": null,
+            "phones": [
+              {
+                "label": "home fax",
+                "value": "+1 555 010 0198"
+              }
+            ],
+            "emails": [],
+            "addresses": [],
+            "birthday": null,
+            "hasPicture": false
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            {}
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ]
+        },
+        {
+          "call": "find",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "remove",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ],
+          "throws": {
+            "code": "not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a company has its own name as the name",
+      "platforms": ["ios", "android"],
+      "needs": ["contacts"],
+      "steps": [
+        {
+          "call": "add",
+          "args": [
+            {
+              "company": "Zqcrosstive Bakery"
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "find",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ],
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "name": "Zqcrosstive Bakery",
+            "givenName": null,
+            "familyName": null,
+            "company": "Zqcrosstive Bakery",
+            "jobTitle": null,
+            "phones": [],
+            "emails": [],
+            "addresses": [],
+            "birthday": null,
+            "hasPicture": false
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a list takes a new entry beside one that stays",
+      "platforms": ["ios", "android"],
+      "needs": ["contacts"],
+      "steps": [
+        {
+          "call": "add",
+          "args": [
+            {
+              "givenName": "Zqcrosstive",
+              "phones": [
+                {
+                  "label": "mobile",
+                  "value": "+1 555 010 0199"
+                },
+                {
+                  "label": "home",
+                  "value": "+1 555 010 0198"
+                }
+              ]
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            {
+              "phones": [
+                {
+                  "label": "mobile",
+                  "value": "+1 555 010 0199"
+                },
+                {
+                  "label": "work",
+                  "value": "+1 555 010 0197"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "call": "find",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ],
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "name": {
+              "$type": "string"
+            },
+            "givenName": "Zqcrosstive",
+            "familyName": null,
+            "company": null,
+            "jobTitle": null,
+            "phones": [
+              {
+                "label": "mobile",
+                "value": "+1 555 010 0199"
+              },
+              {
+                "label": "work",
+                "value": "+1 555 010 0197"
+              }
+            ],
+            "emails": [],
+            "addresses": [],
+            "birthday": null,
+            "hasPicture": false
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            {
+              "$saved": "id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an ID no contact has",
+      "platforms": ["ios", "android"],
+      "needs": ["contacts"],
+      "steps": [
+        {
+          "call": "find",
+          "args": ["crosstive-missing"],
+          "returns": null
+        },
+        {
+          "call": "picture",
+          "args": ["crosstive-missing"],
+          "throws": {
+            "code": "not-found"
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            "crosstive-missing",
+            {
+              "givenName": "Zqcrosstive"
+            }
+          ],
+          "throws": {
+            "code": "not-found"
+          }
+        },
+        {
+          "call": "remove",
+          "args": ["crosstive-missing"],
+          "throws": {
+            "code": "not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the contacts stay closed after a refusal",
+      "platforms": ["ios", "android"],
+      "needs": ["contacts-denied"],
+      "steps": [
+        {
+          "call": "permission",
+          "returns": "denied"
+        },
+        {
+          "call": "requestPermission",
+          "returns": "denied"
+        },
+        {
+          "call": "list",
+          "args": [{}],
+          "throws": {
+            "code": "permission-denied"
+          }
+        },
+        {
+          "call": "find",
+          "args": ["crosstive-missing"],
+          "throws": {
+            "code": "permission-denied"
+          }
+        },
+        {
+          "call": "add",
+          "args": [
+            {
+              "givenName": "Zqcrosstive"
+            }
+          ],
+          "throws": {
+            "code": "permission-denied"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the screen for shared contacts stays closed while every contact is shared",
+      "platforms": ["ios"],
+      "needs": ["contacts"],
+      "steps": [
+        {
+          "call": "showAccessPickerIOS",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "the screen for shared contacts needs an access to extend",
+      "platforms": ["ios"],
+      "needs": ["contacts-denied"],
+      "steps": [
+        {
+          "call": "showAccessPickerIOS",
+          "throws": {
+            "code": "permission-denied"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a change in another app arrives",
+      "platforms": ["ios", "android"],
+      "needs": ["contacts", "contacts-change"],
+      "steps": [
+        {
+          "event": "changed",
+          "within": 20000,
+          "emits": {
+            "at": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pick returns the chosen contact, which holds one phone and no more than a name and a company",
+      "platforms": ["ios", "android"],
+      "needs": ["contact-picked"],
+      "steps": [
+        {
+          "call": "pick",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "name": {
+              "$type": "string"
+            },
+            "givenName": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "familyName": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "company": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "jobTitle": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "phones": [
+              {
+                "label": {
+                  "$oneOf": [
+                    {
+                      "$type": "string"
+                    },
+                    null
+                  ]
+                },
+                "value": {
+                  "$type": "string"
+                }
+              }
+            ],
+            "emails": [],
+            "addresses": [],
+            "birthday": null,
+            "hasPicture": {
+              "$type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pick returns nothing when the list is closed",
+      "platforms": ["ios", "android"],
+      "needs": ["contact-cancelled"],
+      "steps": [
+        {
+          "call": "pick",
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "showNew tells that nothing was saved",
+      "platforms": ["ios", "android"],
+      "needs": ["contact-cancelled"],
+      "steps": [
+        {
+          "call": "showNew",
+          "args": [
+            {
+              "givenName": "Zqcrosstive",
+              "phones": [
+                {
+                  "label": "mobile",
+                  "value": "+1 555 010 0199"
+                }
+              ]
+            }
+          ],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "showNew tells that the contact was saved",
+      "platforms": ["ios", "android"],
+      "needs": ["contact-saved", "contacts"],
+      "steps": [
+        {
+          "call": "showNew",
+          "args": [
+            {
+              "givenName": "Zqcrosstive",
+              "familyName": "Savedperson",
+              "phones": [
+                {
+                  "label": "mobile",
+                  "value": "+1 555 010 0199"
+                }
+              ]
+            }
+          ],
+          "returns": true
+        },
+        {
+          "call": "list",
+          "args": [
+            {
+              "name": "savedperson"
+            }
+          ],
+          "saves": "found"
+        },
+        {
+          "call": "remove",
+          "args": [
+            {
+              "$saved": "found.0.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the contacts are unavailable on Apple TV and the web",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "list",
+          "args": [{}],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "pick",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the screen for shared contacts is unavailable outside iOS",
+      "platforms": ["android", "tvos", "web"],
+      "steps": [
+        {
+          "call": "showAccessPickerIOS",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

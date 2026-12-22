@@ -381,7 +381,7 @@ export interface GoogleMobileAdsModule {
    *
    * @throws {AdsError}
    */
-  updateConsent(options: ConsentOptions): Promise<ConsentState>;
+  updateConsent(options?: ConsentOptions): Promise<ConsentState>;
 
   /**
    * Shows the consent form when `update_consent` found one is required,
@@ -431,7 +431,7 @@ export interface GoogleMobileAdsModule {
    *
    * @throws {AdsError}
    */
-  load(format: FullScreenFormat, unitId: string, request: AdRequest): Promise<void>;
+  load(format: FullScreenFormat, unitId: string, options?: AdRequest): Promise<void>;
 
   /**
    * Whether `load` holds an ad for this unit that can still be shown.

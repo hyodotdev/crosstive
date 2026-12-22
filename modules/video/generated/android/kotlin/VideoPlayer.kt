@@ -2,7 +2,7 @@
 
 package io.github.hyodotdev.crosstive.videoplayer
 
-import io.github.hyodotdev.crosstive.ViewEvents
+import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
@@ -262,14 +262,14 @@ class VideoEvents internal constructor(private val viewId: Int?) {
 
 /** Where every `Video` sends an event, and the bridge reads it. */
 internal object VideoChannels {
-    val loaded = ViewEvents<VideoLoadedEvent>()
-    val progressed = ViewEvents<VideoProgressedEvent>()
-    val stateChanged = ViewEvents<VideoStateChangedEvent>()
-    val seeked = ViewEvents<VideoSeekedEvent>()
-    val ended = ViewEvents<VideoEndedEvent>()
-    val fullscreenChanged = ViewEvents<VideoFullscreenChangedEvent>()
-    val pictureInPictureChanged = ViewEvents<VideoPictureInPictureChangedEvent>()
-    val failed = ViewEvents<VideoFailedEvent>()
+    val loaded = Broadcast<VideoLoadedEvent>()
+    val progressed = Broadcast<VideoProgressedEvent>()
+    val stateChanged = Broadcast<VideoStateChangedEvent>()
+    val seeked = Broadcast<VideoSeekedEvent>()
+    val ended = Broadcast<VideoEndedEvent>()
+    val fullscreenChanged = Broadcast<VideoFullscreenChangedEvent>()
+    val pictureInPictureChanged = Broadcast<VideoPictureInPictureChangedEvent>()
+    val failed = Broadcast<VideoFailedEvent>()
 }
 
 internal data class VideoLoadedEvent(

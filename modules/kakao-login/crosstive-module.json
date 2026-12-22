@@ -8,8 +8,7 @@
         "products": ["KakaoSDKCommon", "KakaoSDKAuth", "KakaoSDKUser"]
       }
     ],
-    "urlSchemes": ["kakao${KAKAO_APP_KEY}"],
-    "queriedSchemes": ["kakaokompassauth"]
+    "urlSchemes": ["kakao${KAKAO_APP_KEY}"]
   },
   "android": {
     "values": ["kakao_app_key"],

@@ -80,7 +80,7 @@ export interface WebBrowserModule {
    *
    * @throws {WebBrowserError}
    */
-  open(url: string, options: BrowserOptions): Promise<void>;
+  open(url: string, options?: BrowserOptions): Promise<void>;
 
   /**
    * Closes the page `open` shows, and ends a running `authenticate`,
@@ -105,7 +105,7 @@ export interface WebBrowserModule {
    *
    * @throws {WebBrowserError}
    */
-  authenticate(url: string, redirectUrl: string, options: AuthOptions): Promise<string | null>;
+  authenticate(url: string, redirectUrl: string, options?: AuthOptions): Promise<string | null>;
 
   /**
    * Tells the browser a page will be opened soon, so it loads faster.
@@ -116,7 +116,7 @@ export interface WebBrowserModule {
    *
    * @throws {WebBrowserError}
    */
-  warmUpAndroid(url: string | null): Promise<void>;
+  warmUpAndroid(url?: string | null): Promise<void>;
 }
 
 /**
@@ -125,4 +125,10 @@ export interface WebBrowserModule {
  * `SFSafariViewController` and `ASWebAuthenticationSession` on iOS, Custom
  * Tabs and Auth Tab on Android; and in TypeScript on the web.
  */
-export const WebBrowser: WebBrowserModule = requireModule<WebBrowserModule>('WebBrowser', {WebBrowserError});
+export const WebBrowser: WebBrowserModule = requireModule<WebBrowserModule>('WebBrowser', {WebBrowserError}, {
+  WebBrowserError: {
+    "busy": "The app is not on screen, or a page is already open.",
+    "invalid-url": "The URL is not one the browser opens: `open` takes `https://` and `http://`.",
+    "unavailable": "The device has no browser that can show the page, or the browser blocked the new window.",
+  },
+});

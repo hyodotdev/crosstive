@@ -44,4 +44,14 @@ internal object ImagePickerBridge {
     fun pickCropped(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         imagePickerErrorOr { val value = module.pickCropped(decode(a0) { aspect() }); encode { option(value) { asset(it) } } }
     }
+
+    @JvmStatic
+    fun capture(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        imagePickerErrorOr { val value = module.capture(decode(a0) { captureOptions() }); encode { option(value) { asset(it) } } }
+    }
+
+    @JvmStatic
+    fun pendingResultAndroid(context: Long, done: Long) = calls.launch(context, done) {
+        imagePickerErrorOr { val value = module.pendingResultAndroid(); encode { list(value) { asset(it) } } }
+    }
 }

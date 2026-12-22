@@ -35,8 +35,10 @@ class VideoThumbnailsModule : VideoThumbnailsSpec {
         val source = Uri.parse(uri)
         val retriever = MediaMetadataRetriever()
         try {
+            // `android.resource` is how a release build names a video bundled with the app.
             when (source.scheme) {
                 "file" -> retriever.setDataSource(source.path)
+                "android.resource" -> retriever.setDataSource(Crosstive.applicationContext, source)
                 "https" -> retriever.setDataSource(uri, emptyMap())
                 else -> throw VideoThumbnailsError.Unreadable()
             }

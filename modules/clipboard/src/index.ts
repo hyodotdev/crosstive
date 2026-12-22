@@ -78,7 +78,7 @@ export interface ClipboardModule {
    *
    * @throws {ClipboardError}
    */
-  setText(text: string, options: CopyOptions): Promise<void>;
+  setText(text: string, options?: CopyOptions): Promise<void>;
 
   /**
    * The HTML on the clipboard, or `None` when it holds none.
@@ -99,7 +99,7 @@ export interface ClipboardModule {
    *
    * @throws {ClipboardError}
    */
-  setHtml(html: string, text: string, options: CopyOptions): Promise<void>;
+  setHtml(html: string, text: string, options?: CopyOptions): Promise<void>;
 
   /**
    * The picture on the clipboard as a PNG file in the cache directory, or
@@ -120,7 +120,7 @@ export interface ClipboardModule {
    *
    * @throws {ClipboardError}
    */
-  setImage(uri: string, options: CopyOptions): Promise<void>;
+  setImage(uri: string, options?: CopyOptions): Promise<void>;
 
   /**
    * What the clipboard holds, without reading it: the user is not asked
@@ -158,4 +158,9 @@ export interface ClipboardModule {
  * Implemented in Swift and Kotlin, and in TypeScript on the web. Apple TV
  * has no clipboard.
  */
-export const Clipboard: ClipboardModule = requireModule<ClipboardModule>('Clipboard', {ClipboardError});
+export const Clipboard: ClipboardModule = requireModule<ClipboardModule>('Clipboard', {ClipboardError}, {
+  ClipboardError: {
+    "not-allowed": "The user did not let the app paste, or the app is not in front: Android and browsers give the clipboard only to the app the user looks at.",
+    "image-unreadable": "The file is missing or is not a picture.",
+  },
+});

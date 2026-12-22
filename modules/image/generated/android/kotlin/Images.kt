@@ -2,7 +2,7 @@
 
 package io.github.hyodotdev.crosstive.images
 
-import io.github.hyodotdev.crosstive.ViewEvents
+import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
@@ -236,10 +236,10 @@ class ImageEvents internal constructor(private val viewId: Int?) {
 
 /** Where every `Image` sends an event, and the bridge reads it. */
 internal object ImageChannels {
-    val loadStarted = ViewEvents<ImageLoadStartedEvent>()
-    val progressed = ViewEvents<ImageProgressedEvent>()
-    val loaded = ViewEvents<ImageLoadedEvent>()
-    val failed = ViewEvents<ImageFailedEvent>()
+    val loadStarted = Broadcast<ImageLoadStartedEvent>()
+    val progressed = Broadcast<ImageProgressedEvent>()
+    val loaded = Broadcast<ImageLoadedEvent>()
+    val failed = Broadcast<ImageFailedEvent>()
 }
 
 internal data class ImageLoadStartedEvent(

@@ -7,7 +7,7 @@
 #### `logEvent`
 
 ```ts
-FirebaseAnalytics.logEvent(name: string, params: Record<string, Json>): Promise<void>
+FirebaseAnalytics.logEvent(name: string, params?: Record<string, Json> | null): Promise<void>
 ```
 
 Records an event. `name` is up to 40 letters, digits, and
@@ -23,7 +23,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `logScreenView`
 
 ```ts
-FirebaseAnalytics.logScreenView(screenName: string, screenClass: string | null): Promise<void>
+FirebaseAnalytics.logScreenView(screenName: string, screenClass?: string | null): Promise<void>
 ```
 
 Records that the user sees a screen. Call it when the route
@@ -37,7 +37,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `setUserId`
 
 ```ts
-FirebaseAnalytics.setUserId(id: string | null): Promise<void>
+FirebaseAnalytics.setUserId(id?: string | null): Promise<void>
 ```
 
 Sets the id of the signed-in user, or clears it with `None`. It

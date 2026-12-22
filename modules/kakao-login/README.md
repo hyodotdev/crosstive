@@ -8,11 +8,11 @@ page otherwise. Implemented in Swift and Kotlin on Kakao's SDK.
 ```ts
 import { KakaoLogin } from "@crosstive/kakao-login";
 
-const token = await KakaoLogin.signIn({});
+const token = await KakaoLogin.signIn(); // null: the user closed the screen
 if (token) {
   const profile = await KakaoLogin.profile();
-  await signInOnServer(token.accessToken, profile.id);
-} // null: the user closed the screen
+  console.log(profile.id, token.accessToken); // your server checks the token
+}
 ```
 
 ## Install

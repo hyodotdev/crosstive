@@ -2,6 +2,60 @@
 
 import CrosstiveRuntime
 import Foundation
+import UIKit
+
+/// Options of `sign_in`.
+public struct AppleSignInOptions: Equatable, Sendable {
+    /// Text that comes back inside the identity token, which proves the token
+    /// was issued for this sign-in.
+    public var nonce: String?
+
+    public init(nonce: String?) {
+        self.nonce = nonce
+    }
+}
+
+extension AppleSignInOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        nonce = try Optional<String>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        nonce.write(to: &writer)
+    }
+}
+
+/// How an `AppleButton` looks.
+public struct AppleButtonProps: Equatable, Sendable {
+    /// What the button says. `SignIn` unless set.
+    public var title: AppleButtonTitle?
+    /// Its colors. `Black` in the light appearance and `White` in the dark
+    /// one unless set.
+    public var color: AppleButtonColor?
+    /// Radius of the corners in points. Apple's own unless set, and always
+    /// on Apple TV.
+    public var cornerRadius: Double?
+
+    public init(title: AppleButtonTitle?, color: AppleButtonColor?, cornerRadius: Double?) {
+        self.title = title
+        self.color = color
+        self.cornerRadius = cornerRadius
+    }
+}
+
+extension AppleButtonProps: Wire {
+    public init(from reader: inout WireReader) throws {
+        title = try Optional<AppleButtonTitle>(from: &reader)
+        color = try Optional<AppleButtonColor>(from: &reader)
+        cornerRadius = try Optional<Double>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        title.write(to: &writer)
+        color.write(to: &writer)
+        cornerRadius.write(to: &writer)
+    }
+}
 
 /// What Apple returns for a signed-in user.
 public struct AppleCredential: Equatable, Sendable {
@@ -48,6 +102,107 @@ extension AppleCredential: Wire {
     }
 }
 
+/// What a user's Apple account says about the app.
+public enum AppleCredentialState: Equatable, Sendable {
+    /// The user signed in and has not changed their mind.
+    case authorized
+    /// The user took the access away in the settings of their account.
+    case revoked
+    /// This device's Apple account never signed in to the app.
+    case notFound
+    /// The app moved to another team, and the user has a new `user` there.
+    case transferred
+}
+
+extension AppleCredentialState: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .authorized
+        case 1: self = .revoked
+        case 2: self = .notFound
+        case 3: self = .transferred
+        default: throw WireError("unknown `AppleCredentialState` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .authorized:
+            UInt32(0).write(to: &writer)
+        case .revoked:
+            UInt32(1).write(to: &writer)
+        case .notFound:
+            UInt32(2).write(to: &writer)
+        case .transferred:
+            UInt32(3).write(to: &writer)
+        }
+    }
+}
+
+/// The texts Apple allows on its button.
+public enum AppleButtonTitle: Equatable, Sendable {
+    /// "Sign in with Apple".
+    case signIn
+    /// "Continue with Apple".
+    case `continue`
+    /// "Sign up with Apple".
+    case signUp
+}
+
+extension AppleButtonTitle: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .signIn
+        case 1: self = .`continue`
+        case 2: self = .signUp
+        default: throw WireError("unknown `AppleButtonTitle` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .signIn:
+            UInt32(0).write(to: &writer)
+        case .`continue`:
+            UInt32(1).write(to: &writer)
+        case .signUp:
+            UInt32(2).write(to: &writer)
+        }
+    }
+}
+
+/// The colors Apple allows for its button.
+public enum AppleButtonColor: Equatable, Sendable {
+    /// White on black, for a light background.
+    case black
+    /// Black on white, for a dark background.
+    case white
+    /// Black on white with an outline, for a white background.
+    case whiteOutline
+}
+
+extension AppleButtonColor: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .black
+        case 1: self = .white
+        case 2: self = .whiteOutline
+        default: throw WireError("unknown `AppleButtonColor` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .black:
+            UInt32(0).write(to: &writer)
+        case .white:
+            UInt32(1).write(to: &writer)
+        case .whiteOutline:
+            UInt32(2).write(to: &writer)
+        }
+    }
+}
+
 /// Why signing in failed.
 public enum AppleAuthenticationError: Error, Equatable, Sendable {
     /// The app is not on screen, or a sign-in sheet is already open.
@@ -81,6 +236,65 @@ extension AppleAuthenticationError: Wire {
     }
 }
 
+/// Apple's own button for signing in, drawn by the system in the user's
+/// language. Apple's guidelines accept it as it is.
+///
+/// Implement this protocol in a `UIView` subclass named `AppleButton`. Every
+/// requirement runs on the main thread, and React sizes the view.
+public protocol AppleButtonSpec: UIView {
+    /// Runs when the view first appears.
+    init()
+
+    /// Emits the view's events. Declare it as `var events = AppleButtonEvents()`.
+    var events: AppleButtonEvents { get set }
+
+    /// Shows `props`: the first ones right after `init`, then every change.
+    func update(_ props: AppleButtonProps)
+}
+
+/// Emits the events of one `AppleButton`. A new one emits nothing; the view gets
+/// the one that does when it appears.
+public struct AppleButtonEvents {
+    let viewId: Int32?
+
+    public init() {
+        viewId = nil
+    }
+
+    init(viewId: Int32) {
+        self.viewId = viewId
+    }
+
+    /// The user pressed the button.
+    public func pressed() {
+        guard let viewId else { return }
+        AppleButtonChannels.pressed.send(AppleButtonPressedEvent(viewId: viewId))
+    }
+}
+
+/// Where every `AppleButton` sends an event, and the bridge reads it.
+enum AppleButtonChannels {
+    static let pressed = Broadcast<AppleButtonPressedEvent>()
+}
+
+struct AppleButtonPressedEvent: Equatable, Sendable {
+    var viewId: Int32
+
+    init(viewId: Int32) {
+        self.viewId = viewId
+    }
+}
+
+extension AppleButtonPressedEvent: Wire {
+    init(from reader: inout WireReader) throws {
+        viewId = try Int32(from: &reader)
+    }
+
+    func write(to writer: inout WireWriter) {
+        viewId.write(to: &writer)
+    }
+}
+
 /// Sign in with Apple. Implemented in Swift; the app needs the
 /// `com.apple.developer.applesignin` entitlement.
 ///
@@ -93,7 +307,12 @@ public protocol AppleAuthenticationSpec: AnyObject {
 
     /// Shows Apple's sign-in sheet, asking for the user's name and email, and
     /// returns what they shared, or nothing when they closed the sheet.
-    func signIn() async throws(AppleAuthenticationError) -> AppleCredential?
+    func signIn(options: AppleSignInOptions) async throws(AppleAuthenticationError) -> AppleCredential?
+
+    /// Whether a user who signed in still lets the app sign them in. `user` is
+    /// the one of their credential. Ask when the app starts, and sign the
+    /// user out unless the answer is `Authorized`.
+    func credentialState(user: String) async throws(AppleAuthenticationError) -> AppleCredentialState
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

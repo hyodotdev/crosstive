@@ -69,9 +69,9 @@ jsi::Value request_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi
 
 jsi::Value openStorePage_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "StoreReview.openStorePage");
+  crosstive::requireArgs(rt, count, 0, "StoreReview.openStorePage");
   crosstive::Writer a0;
-  StorePageOptionsCodec::write(rt, args[0], a0, "options");
+  StorePageOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_store_review_open_store_page(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Unit, StoreReviewErrorCodec>);

@@ -121,10 +121,10 @@ final class FullScreenSlot: NSObject, FullScreenContentDelegate {
     }
 
     func adDidRecordClick(_ ad: any FullScreenPresentingAd) {
-        Ads.shared.clickedEvents.yield(AdUnit(unitId: unitId))
+        Ads.shared.clickedEvents.send(AdUnit(unitId: unitId))
     }
 
     func ad(_ ad: any FullScreenPresentingAd, didRecordPaidEventWith value: AdValue) {
-        Ads.shared.paidEvents.yield(Ads.revenue(unitId, value))
+        Ads.shared.paidEvents.send(Ads.revenue(unitId, value))
     }
 }

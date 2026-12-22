@@ -61,7 +61,7 @@ export interface StoreReviewModule {
    *
    * @throws {StoreReviewError}
    */
-  openStorePage(options: StorePageOptions): Promise<void>;
+  openStorePage(options?: StorePageOptions): Promise<void>;
 }
 
 /**
@@ -69,4 +69,9 @@ export interface StoreReviewModule {
  * app's store page. Implemented in Swift and Kotlin: StoreKit on iOS, and
  * the Play In-App Review API on Android.
  */
-export const StoreReview: StoreReviewModule = requireModule<StoreReviewModule>('StoreReview', {StoreReviewError});
+export const StoreReview: StoreReviewModule = requireModule<StoreReviewModule>('StoreReview', {StoreReviewError}, {
+  StoreReviewError: {
+    "busy": "The app is not on screen.",
+    "unavailable": "The device has no store that can do it: no Google Play, or `app_store_id` is missing or not a number on iOS.",
+  },
+});

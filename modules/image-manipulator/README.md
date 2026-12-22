@@ -6,12 +6,14 @@ Smaller JPEG copies of pictures for upload, implemented in Swift and Kotlin, and
 
 ```ts
 import { ImageManipulator } from "@crosstive/image-manipulator";
+import { ImagePicker } from "@crosstive/image-picker";
 
-const { uri, width, height } = await ImageManipulator.resize(
-  photo.uri,
-  1080,
-  0.8,
-);
+const [photo] = await ImagePicker.pick("images", 1); // undefined when closed
+if (photo) {
+  // A JPEG at most 1080 pixels wide, at 80 percent quality.
+  const small = await ImageManipulator.resize(photo.uri, 1080, 0.8);
+  console.log(small.uri, small.width, small.height);
+}
 ```
 
 ## Install
@@ -20,6 +22,8 @@ const { uri, width, height } = await ImageManipulator.resize(
 npx crosstive add image-manipulator
 npm install
 ```
+
+The example also uses `image-picker`, whose README says what it needs.
 
 Then build the app again: `npm run ios` or `npm run android`. An app whose
 native projects you maintain by hand runs `pod install` and

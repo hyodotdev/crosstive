@@ -29,6 +29,12 @@ void cts_image_picker_pick(const uint8_t *media, size_t media_len, uint32_t limi
 
 void cts_image_picker_pick_cropped(const uint8_t *aspect, size_t aspect_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
+// Defined on android, ios only.
+void cts_image_picker_capture(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android only.
+void cts_image_picker_pending_result_android(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
 #ifdef __cplusplus
 }
 #endif

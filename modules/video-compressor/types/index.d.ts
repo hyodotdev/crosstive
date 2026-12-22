@@ -79,7 +79,7 @@ export interface VideoCompressorModule {
    *
    * @throws {VideoCompressorError}
    */
-  compress(uri: string, options: CompressOptions): Promise<VideoMetadata>;
+  compress(uri: string, options?: CompressOptions): Promise<VideoMetadata>;
 
   /**
    * Stops the compression that runs; `compress` then fails with

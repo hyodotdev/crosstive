@@ -1,3 +1,4 @@
+import CrosstiveRuntime
 import UIKit
 
 /// The Swift implementation of the DatePicker module.
@@ -36,7 +37,7 @@ private final class PickSheet: UIViewController {
     static func show(_ setup: PickerSetup, _ options: PickOptions) async throws(DatePickerError)
         -> Date?
     {
-        guard open == nil, let host = presenter() else { throw .busy }
+        guard open == nil, let host = AppScreen.top else { throw .busy }
         let sheet = PickSheet(setup, options)
         sheet.loadViewIfNeeded()
         sheet.place(over: host.view)
@@ -54,16 +55,6 @@ private final class PickSheet: UIViewController {
         }
         if refused { throw .busy }
         return chosen
-    }
-
-    /// The top of what the app shows, when it is in the foreground.
-    private static func presenter() -> UIViewController? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let window = scenes.first { $0.activationState == .foregroundActive }?.keyWindow
-        var controller = window?.rootViewController
-        while let presented = controller?.presentedViewController { controller = presented }
-        guard let controller, !controller.isBeingDismissed else { return nil }
-        return controller
     }
 
     private init(_ setup: PickerSetup, _ options: PickOptions) {

@@ -98,7 +98,7 @@ public protocol FirebaseAnalyticsSpec: AnyObject {
     /// underscores, starting with a letter. A parameter is text, a
     /// number, a boolean, which is sent as `1` or `0`, or, under `items`,
     /// a list of records for the store events.
-    func logEvent(name: String, params: [String: Json]) async throws(FirebaseAnalyticsError)
+    func logEvent(name: String, params: [String: Json]?) async throws(FirebaseAnalyticsError)
 
     /// Records that the user sees a screen. Call it when the route
     /// changes; the SDK's own screen tracking is off.

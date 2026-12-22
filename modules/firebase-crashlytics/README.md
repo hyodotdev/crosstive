@@ -10,13 +10,14 @@ Swift and Kotlin on Firebase's SDK, configured from `crosstive.json` without
 ```ts
 import { FirebaseCrashlytics } from "@crosstive/firebase-crashlytics";
 
-FirebaseCrashlytics.log("Opened the cart");
-await FirebaseCrashlytics.setUserId(account.id);
-await FirebaseCrashlytics.recordError({
-  name: error.name,
-  message: error.message,
-  stack: error.stack,
-});
+FirebaseCrashlytics.log("Opened the cart"); // shown with the next report
+await FirebaseCrashlytics.setUserId("user-42");
+try {
+  JSON.parse("{");
+} catch (error) {
+  const { name, message, stack } = error as Error;
+  await FirebaseCrashlytics.recordError({ name, message, stack });
+}
 ```
 
 ## Install

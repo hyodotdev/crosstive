@@ -11,7 +11,7 @@ npx crosstive add clipboard
 ```ts
 import { Clipboard } from "@crosstive/clipboard";
 
-await Clipboard.setText("ABC-123", {});
+await Clipboard.setText("ABC-123");
 const pasted = await Clipboard.text(); // null when the clipboard holds no text
 ```
 

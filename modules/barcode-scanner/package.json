@@ -1,0 +1,58 @@
+{
+  "name": "@crosstive/barcode-scanner",
+  "version": "0.0.3",
+  "description": "Reads QR codes and barcodes for React Native, from the camera in a view and from a picture, on the device: iOS, Android, and browsers with the Barcode Detection API.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/barcode-scanner",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/barcode-scanner"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "barcode-scanner",
+    "qr-code",
+    "barcode",
+    "camera",
+    "scanner",
+    "ios",
+    "android",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveBarcodeScannerSpec",
+    "type": "all",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveBarcodeScanner": "CrosstiveBarcodeScannerProvider"
+      },
+      "componentProvider": {
+        "CrosstiveBarcodeScannerView": "CrosstiveBarcodeScannerViewComponentView"
+      }
+    }
+  }
+}

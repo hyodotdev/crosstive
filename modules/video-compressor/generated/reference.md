@@ -20,7 +20,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `compress`
 
 ```ts
-VideoCompressor.compress(uri: string, options: CompressOptions): Promise<VideoMetadata>
+VideoCompressor.compress(uri: string, options?: CompressOptions): Promise<VideoMetadata>
 ```
 
 Encodes the video at a `file://` URI again as H.264 and AAC in an MP4

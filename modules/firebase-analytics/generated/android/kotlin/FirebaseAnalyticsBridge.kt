@@ -37,7 +37,7 @@ internal object FirebaseAnalyticsBridge {
 
     @JvmStatic
     fun logEvent(a0: ByteArray, a1: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        firebaseAnalyticsErrorOr { module.logEvent(a0.decodeToString(), decode(a1) { map { json() } }); ByteArray(0) }
+        firebaseAnalyticsErrorOr { module.logEvent(a0.decodeToString(), decode(a1) { option { map { json() } } }); ByteArray(0) }
     }
 
     @JvmStatic

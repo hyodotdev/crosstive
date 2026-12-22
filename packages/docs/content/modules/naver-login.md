@@ -11,11 +11,11 @@ npx crosstive add naver-login
 ```ts
 import { NaverLogin } from "@crosstive/naver-login";
 
-const token = await NaverLogin.signIn();
+const token = await NaverLogin.signIn(); // null: the user closed the screen
 if (token) {
-  await signInOnServer(token.idToken ?? token.accessToken);
   const { id, email } = await NaverLogin.profile();
-} // null: the user closed the screen
+  console.log(id, email, token.accessToken); // your server checks the token
+}
 ```
 
 ## Setup
@@ -79,14 +79,14 @@ screen from a failure.
 
 ```tsx
 import { NaverLogin, NaverLoginError } from "@crosstive/naver-login";
-import { Alert, Button } from "react-native";
+import { Alert, Button, Platform } from "react-native";
 
 export function NaverButton() {
   const signIn = async () => {
     try {
       const token = await NaverLogin.signIn();
       if (!token) return; // the user closed the screen
-      await fetch("https://example.com/auth/naver", {
+      const response = await fetch("https://example.com/auth/naver", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // The server verifies the ID token, or calls Naver with the access token.
@@ -95,15 +95,22 @@ export function NaverButton() {
           accessToken: token.accessToken,
         }),
       });
+      if (!response.ok) Alert.alert("Could not sign in", "Try again later.");
     } catch (error) {
-      if (!(error instanceof NaverLoginError)) throw error;
-      if (error.code === "busy") return; // a sign-in is already open
-      Alert.alert("Could not sign in", error.message);
+      if (error instanceof NaverLoginError && error.code === "busy") return; // a sign-in is already open
+      console.warn(error);
+      Alert.alert("Could not sign in", "Check your connection and try again.");
     }
   };
-  return <Button title="Continue with Naver" onPress={signIn} />;
+  if (Platform.OS === "web" || Platform.isTV) return null;
+  return <Button title="Sign in with NAVER" onPress={signIn} />;
 }
 ```
+
+The plain button is a stand-in. Naver's
+[button guide](https://developers.naver.com/docs/login/bi/bi.md) says how yours
+has to look and has the picture files: a white N and a white label on
+Naver's green.
 
 The server has one hour to use the access token. Create your own session from
 it there, because Naver gives the app nothing that outlives it.

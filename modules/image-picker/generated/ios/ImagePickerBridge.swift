@@ -52,3 +52,17 @@ public func cts_image_picker_pick_cropped(_ a0: UnsafePointer<UInt8>?, _ a0Len: 
         }
     }
 }
+
+@_cdecl("cts_image_picker_capture")
+public func cts_image_picker_capture(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    guard let v0: CaptureOptions = completion.decode(a0, a0Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(ImagePickerError) {
+            completion.resolve(try await module.capture(options: v0))
+        } catch {
+            completion.reject(error)
+        }
+    }
+}

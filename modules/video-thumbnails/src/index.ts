@@ -53,11 +53,15 @@ export interface VideoThumbnailsModule {
    *
    * @throws {VideoThumbnailsError}
    */
-  generate(uri: string, options: ThumbnailOptions): Promise<Thumbnail>;
+  generate(uri: string, options?: ThumbnailOptions): Promise<Thumbnail>;
 }
 
 /**
  * Makes a picture from one frame of a video. Implemented in Swift and
  * Kotlin, and in TypeScript on the web.
  */
-export const VideoThumbnails: VideoThumbnailsModule = requireModule<VideoThumbnailsModule>('VideoThumbnails', {VideoThumbnailsError});
+export const VideoThumbnails: VideoThumbnailsModule = requireModule<VideoThumbnailsModule>('VideoThumbnails', {VideoThumbnailsError}, {
+  VideoThumbnailsError: {
+    "unreadable": "The video could not be opened, or it has no picture.",
+  },
+});

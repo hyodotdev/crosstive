@@ -7,18 +7,24 @@
       "steps": [
         {
           "call": "open",
-          "args": ["ftp://example.com/file", {}],
-          "throws": { "code": "invalid-url" }
+          "args": ["ftp://example.com/file"],
+          "throws": {
+            "code": "invalid-url"
+          }
         },
         {
           "call": "open",
           "args": ["javascript:alert(1)", {}],
-          "throws": { "code": "invalid-url" }
+          "throws": {
+            "code": "invalid-url"
+          }
         },
         {
           "call": "open",
           "args": ["not a url", {}],
-          "throws": { "code": "invalid-url" }
+          "throws": {
+            "code": "invalid-url"
+          }
         }
       ]
     },
@@ -28,10 +34,17 @@
       "steps": [
         {
           "call": "open",
-          "args": ["https://example.com", { "toolbarColor": "red" }],
+          "args": [
+            "https://example.com",
+            {
+              "toolbarColor": "red"
+            }
+          ],
           "throws": {
             "code": "invalid-option",
-            "message": { "$type": "string" }
+            "message": {
+              "$type": "string"
+            }
           }
         }
       ]
@@ -42,8 +55,10 @@
       "steps": [
         {
           "call": "authenticate",
-          "args": ["myapp://login", "https://example.com/auth", {}],
-          "throws": { "code": "invalid-url" }
+          "args": ["myapp://login", "https://example.com/auth"],
+          "throws": {
+            "code": "invalid-url"
+          }
         }
       ]
     },
@@ -54,7 +69,9 @@
         {
           "call": "authenticate",
           "args": ["https://example.com/login", "http://example.com/auth", {}],
-          "throws": { "code": "invalid-url" }
+          "throws": {
+            "code": "invalid-url"
+          }
         }
       ]
     },
@@ -69,21 +86,36 @@
             "https://example.invalid/auth",
             {}
           ],
-          "throws": { "code": "invalid-url" }
+          "throws": {
+            "code": "invalid-url"
+          }
         }
       ]
     },
     {
       "name": "dismiss does nothing when no page is open",
       "platforms": ["android", "ios"],
-      "steps": [{ "call": "dismiss" }, { "call": "dismiss" }]
+      "steps": [
+        {
+          "call": "dismiss"
+        },
+        {
+          "call": "dismiss"
+        }
+      ]
     },
     {
       "name": "warmUpAndroid prepares the browser with or without a page",
       "platforms": ["android"],
       "steps": [
-        { "call": "warmUpAndroid", "args": [null] },
-        { "call": "warmUpAndroid", "args": ["https://example.com"] }
+        {
+          "call": "warmUpAndroid",
+          "args": [null]
+        },
+        {
+          "call": "warmUpAndroid",
+          "args": ["https://example.com"]
+        }
       ]
     },
     {
@@ -93,7 +125,9 @@
         {
           "call": "warmUpAndroid",
           "args": ["mailto:a@example.com"],
-          "throws": { "code": "invalid-url" }
+          "throws": {
+            "code": "invalid-url"
+          }
         }
       ]
     },
@@ -105,9 +139,13 @@
         {
           "call": "authenticate",
           "args": [
-            { "$saved": "redirect-page" },
+            {
+              "$saved": "redirect-page"
+            },
             "crosstive-conformance://auth",
-            { "ephemeral": true }
+            {
+              "ephemeral": true
+            }
           ],
           "returns": "crosstive-conformance://auth?code=conformance"
         }
@@ -120,7 +158,12 @@
       "steps": [
         {
           "call": "open",
-          "args": ["https://example.com", { "toolbarColor": "#1E6FD9" }]
+          "args": [
+            "https://example.com",
+            {
+              "toolbarColor": "#1E6FD9"
+            }
+          ]
         }
       ]
     },
@@ -134,7 +177,9 @@
           "args": [
             "https://example.com",
             "crosstive-conformance://auth",
-            { "ephemeral": true }
+            {
+              "ephemeral": true
+            }
           ],
           "returns": null
         }
@@ -147,14 +192,23 @@
         {
           "call": "warmUpAndroid",
           "args": [null],
-          "throws": { "code": "unavailable" }
+          "throws": {
+            "code": "unavailable"
+          }
         }
       ]
     },
     {
       "name": "dismiss is unavailable on the web",
       "platforms": ["web"],
-      "steps": [{ "call": "dismiss", "throws": { "code": "unavailable" } }]
+      "steps": [
+        {
+          "call": "dismiss",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
     },
     {
       "name": "every member is unavailable on Apple TV",
@@ -163,18 +217,29 @@
         {
           "call": "open",
           "args": ["https://example.com", {}],
-          "throws": { "code": "unavailable" }
+          "throws": {
+            "code": "unavailable"
+          }
         },
-        { "call": "dismiss", "throws": { "code": "unavailable" } },
+        {
+          "call": "dismiss",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
         {
           "call": "authenticate",
           "args": ["https://example.com", "myapp://auth", {}],
-          "throws": { "code": "unavailable" }
+          "throws": {
+            "code": "unavailable"
+          }
         },
         {
           "call": "warmUpAndroid",
           "args": [null],
-          "throws": { "code": "unavailable" }
+          "throws": {
+            "code": "unavailable"
+          }
         }
       ]
     }

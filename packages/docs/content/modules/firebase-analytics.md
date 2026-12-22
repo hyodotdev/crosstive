@@ -13,7 +13,7 @@ import { FirebaseAnalytics } from "@crosstive/firebase-analytics";
 
 await FirebaseAnalytics.logEvent("share", {
   content_type: "photo",
-  item_id: photo.id,
+  item_id: "photo-42",
 });
 ```
 
@@ -149,7 +149,7 @@ const screenName = (path: string) =>
 export default function Layout() {
   const pathname = usePathname();
   useEffect(() => {
-    FirebaseAnalytics.logScreenView(screenName(pathname), null).catch(
+    FirebaseAnalytics.logScreenView(screenName(pathname)).catch(
       reportAnalyticsError,
     );
   }, [pathname]);
@@ -176,7 +176,7 @@ export function Navigation({ children }: { children: ReactNode }) {
     const name = navigation.getCurrentRoute()?.name;
     if (!name || name === current.current) return;
     current.current = name;
-    FirebaseAnalytics.logScreenView(name, null).catch(reportAnalyticsError);
+    FirebaseAnalytics.logScreenView(name).catch(reportAnalyticsError);
   };
   return (
     <NavigationContainer

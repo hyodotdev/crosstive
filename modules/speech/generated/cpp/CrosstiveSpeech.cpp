@@ -162,10 +162,10 @@ struct CrosstiveSpeech::Events {
 namespace crosstive::generated::speech {
 
 jsi::Value speak_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 2, "Speech.speak");
+  crosstive::requireArgs(rt, count, 1, "Speech.speak");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "text");
   crosstive::Writer a1;
-  SpeechOptionsCodec::write(rt, args[1], a1, "options");
+  SpeechOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 1), a1, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_speech_speak(crosstive::utf8(a0), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, crosstive::Str, SpeechErrorCodec>);

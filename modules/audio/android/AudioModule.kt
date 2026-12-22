@@ -10,6 +10,7 @@ import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.Crosstive
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -29,7 +30,7 @@ import kotlinx.coroutines.withContext
 /** The Kotlin implementation of the Audio module. */
 class AudioModule : AudioSpec {
     private val context get() = Crosstive.applicationContext
-    private val progress = MutableSharedFlow<RecordingProgress>(extraBufferCapacity = 16)
+    private val progress = Broadcast<RecordingProgress>()
     private val interruptions = MutableSharedFlow<RecordingInterruption>(extraBufferCapacity = 16)
     private val playback = MutableSharedFlow<PlaybackStatus>(extraBufferCapacity = 64)
     private val failures = MutableSharedFlow<PlaybackFailure>(extraBufferCapacity = 16)
@@ -115,7 +116,7 @@ class AudioModule : AudioSpec {
                     delay(100)
                     // The loudest sample since the last call, out of 16-bit full scale.
                     val level = runCatching { recorder.maxAmplitude }.getOrDefault(0) / 32_767f
-                    progress.tryEmit(RecordingProgress(secondsSince(started), level.coerceIn(0f, 1f)))
+                    progress.send(RecordingProgress(secondsSince(started), level.coerceIn(0f, 1f)))
                 }
             }
             recording = Recorder(recorder, file, ticker, started).also(::watch)
@@ -154,10 +155,13 @@ class AudioModule : AudioSpec {
 
     override suspend fun stopRecording(): Recording {
         val current = takeRecorder() ?: throw AudioError.NotRecording()
-        return current.finish() ?: throw AudioError.Failed("The recording ended before it held any sound.")
+        val file = current.finish()
+        current.ticker.join()
+        progress.delivered()
+        return file ?: throw AudioError.Failed("The recording ended before it held any sound.")
     }
 
-    override fun recordingProgress(): Flow<RecordingProgress> = progress
+    override fun recordingProgress(): Flow<RecordingProgress> = progress.flow
 
     override fun recordingInterrupted(): Flow<RecordingInterruption> = interruptions
 

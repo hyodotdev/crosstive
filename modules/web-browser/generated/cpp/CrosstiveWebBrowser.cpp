@@ -92,10 +92,10 @@ namespace crosstive::generated::web_browser {
 
 jsi::Value open_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 2, "WebBrowser.open");
+  crosstive::requireArgs(rt, count, 1, "WebBrowser.open");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "url");
   crosstive::Writer a1;
-  BrowserOptionsCodec::write(rt, args[1], a1, "options");
+  BrowserOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 1), a1, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_web_browser_open(crosstive::utf8(a0), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, crosstive::Unit, WebBrowserErrorCodec>);
@@ -119,11 +119,11 @@ jsi::Value dismiss_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi
 
 jsi::Value authenticate_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 3, "WebBrowser.authenticate");
+  crosstive::requireArgs(rt, count, 2, "WebBrowser.authenticate");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "url");
   std::string a1 = crosstive::Str::fromJs(rt, args[1], "redirectUrl");
   crosstive::Writer a2;
-  AuthOptionsCodec::write(rt, args[2], a2, "options");
+  AuthOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 2), a2, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_web_browser_authenticate(crosstive::utf8(a0), a0.size(), crosstive::utf8(a1), a1.size(), a2.data(), a2.size(), context, &crosstive::complete<Abi, crosstive::Opt<crosstive::Str>, WebBrowserErrorCodec>);
@@ -135,9 +135,9 @@ jsi::Value authenticate_(jsi::Runtime &rt, react::TurboModule &turboModule, cons
 
 jsi::Value warmUpAndroid_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID
-  crosstive::requireArgs(rt, count, 1, "WebBrowser.warmUpAndroid");
+  crosstive::requireArgs(rt, count, 0, "WebBrowser.warmUpAndroid");
   crosstive::Writer a0;
-  crosstive::Opt<crosstive::Str>::write(rt, args[0], a0, "url");
+  crosstive::Opt<crosstive::Str>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "url");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_web_browser_warm_up_android(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Unit, WebBrowserErrorCodec>);

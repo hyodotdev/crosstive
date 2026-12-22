@@ -8,24 +8,73 @@
       "steps": [
         {
           "call": "signIn",
-          "args": [{ "nonce": "crosstive-conformance" }],
+          "args": [
+            {
+              "nonce": "crosstive-conformance"
+            }
+          ],
           "returns": {
-            "id": { "$type": "string" },
-            "idToken": { "$type": "string" },
-            "email": { "$oneOf": [{ "$type": "string" }, null] },
-            "name": { "$oneOf": [{ "$type": "string" }, null] },
-            "givenName": { "$oneOf": [{ "$type": "string" }, null] },
-            "familyName": { "$oneOf": [{ "$type": "string" }, null] },
-            "photoUrl": { "$oneOf": [{ "$type": "string" }, null] }
+            "id": {
+              "$type": "string"
+            },
+            "idToken": {
+              "$type": "string"
+            },
+            "email": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "name": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "givenName": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "familyName": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "photoUrl": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            }
           }
         },
-        { "call": "signOut" }
+        {
+          "call": "signOut"
+        }
       ]
     },
     {
       "name": "signOut succeeds with nobody signed in",
       "platforms": ["android", "ios"],
-      "steps": [{ "call": "signOut" }]
+      "steps": [
+        {
+          "call": "signOut"
+        }
+      ]
     },
     {
       "name": "signIn needs the client ID",
@@ -34,8 +83,9 @@
       "steps": [
         {
           "call": "signIn",
-          "args": [{}],
-          "throws": { "code": "not-configured" }
+          "throws": {
+            "code": "not-configured"
+          }
         }
       ]
     },
@@ -43,8 +93,19 @@
       "name": "signIn and signOut are unavailable elsewhere",
       "platforms": ["web", "tvos"],
       "steps": [
-        { "call": "signIn", "args": [{}], "throws": { "code": "unavailable" } },
-        { "call": "signOut", "throws": { "code": "unavailable" } }
+        {
+          "call": "signIn",
+          "args": [{}],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "signOut",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
       ]
     }
   ]

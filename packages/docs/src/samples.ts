@@ -16,6 +16,25 @@ export const onDevice = list.filter(
   ({ platforms }) => !platforms.includes("web"),
 );
 
+/** Samples under their headings, in the order of the list. */
+export const groupsOf = (some: Sample[]) =>
+  [...new Set(some.map(({ group }) => group))].map((title) => ({
+    title,
+    list: some.filter(({ group }) => group === title),
+  }));
+
+/**
+ * The sample that shows a module best: one it comes first in, and of those
+ * one that runs in a browser.
+ */
+export function sampleOf(module: string): Sample | undefined {
+  const rank = ({ modules, platforms }: Sample) =>
+    (modules[0] === module ? 2 : 0) + (platforms.includes("web") ? 1 : 0);
+  return samples
+    .filter(({ modules }) => modules.includes(module))
+    .sort((a, b) => rank(b) - rank(a))[0];
+}
+
 /** `["android", "ios"]` → `iOS and Android`, in the site's order. */
 export const platformNames = (platforms: string[]) =>
   new Intl.ListFormat("en").format(

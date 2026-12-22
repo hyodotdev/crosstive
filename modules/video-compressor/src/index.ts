@@ -79,7 +79,7 @@ export interface VideoCompressorModule {
    *
    * @throws {VideoCompressorError}
    */
-  compress(uri: string, options: CompressOptions): Promise<VideoMetadata>;
+  compress(uri: string, options?: CompressOptions): Promise<VideoMetadata>;
 
   /**
    * Stops the compression that runs; `compress` then fails with
@@ -103,4 +103,10 @@ export interface VideoCompressorModule {
  * Kotlin with the encoders of the device. A browser has no video encoder
  * every browser supports, and Apple TV picks no videos.
  */
-export const VideoCompressor: VideoCompressorModule = requireModule<VideoCompressorModule>('VideoCompressor', {VideoCompressorError});
+export const VideoCompressor: VideoCompressorModule = requireModule<VideoCompressorModule>('VideoCompressor', {VideoCompressorError}, {
+  VideoCompressorError: {
+    "unreadable": "The file could not be opened, or it has no video.",
+    "busy": "Another video is being compressed.",
+    "cancelled": "`cancel` stopped the compression.",
+  },
+});

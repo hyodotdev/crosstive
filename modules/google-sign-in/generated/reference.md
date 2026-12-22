@@ -7,7 +7,7 @@
 #### `signIn`
 
 ```ts
-GoogleSignIn.signIn(options: GoogleSignInOptions): Promise<GoogleUser | null>
+GoogleSignIn.signIn(options?: GoogleSignInOptions): Promise<GoogleUser | null>
 ```
 
 Shows Google's account chooser and returns who signed in, or nothing

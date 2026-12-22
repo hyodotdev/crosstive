@@ -22,9 +22,12 @@
         {
           "name": "params",
           "type": {
-            "kind": "map",
+            "kind": "option",
             "of": {
-              "kind": "json"
+              "kind": "map",
+              "of": {
+                "kind": "json"
+              }
             }
           }
         }

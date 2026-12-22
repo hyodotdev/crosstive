@@ -1,4 +1,5 @@
 import AuthenticationServices
+import CrosstiveRuntime
 import SafariServices
 import UIKit
 
@@ -19,7 +20,8 @@ final class WebBrowserModule: WebBrowserSpec {
     func authenticate(url: String, redirectUrl: String, options: AuthOptions)
         async throws(WebBrowserError) -> String?
     {
-        guard let page = URL(string: url), page.isWeb, let redirect = URL(string: redirectUrl)
+        guard let page = URL(string: url), page.isWeb,
+            let redirect = URL(string: redirectUrl), redirect.returnsToApp
         else { throw .invalidUrl }
         let returned = try await SignIn.run(
             page, redirect: redirect, ephemeral: options.ephemeral ?? false)
@@ -43,6 +45,15 @@ extension URL {
         }
         return !(host ?? "").isEmpty
     }
+
+    /// Whether the sign-in sheet can watch for it: a scheme of the app's own, or from iOS 17.4 an
+    /// `https` page.
+    fileprivate var returnsToApp: Bool {
+        guard let scheme = scheme?.lowercased(), scheme != "http" else { return false }
+        guard scheme == "https" else { return true }
+        guard #available(iOS 17.4, *) else { return false }
+        return !(host ?? "").isEmpty
+    }
 }
 
 /// The window of the scene the user sees, or `nil` while the app is in the background.
@@ -51,15 +62,6 @@ private func activeWindow() -> UIWindow? {
     UIApplication.shared.connectedScenes
         .compactMap { $0 as? UIWindowScene }
         .first { $0.activationState == .foregroundActive }?.keyWindow
-}
-
-/// Where the page goes: on top of what the app shows now.
-@MainActor
-private func presenter() -> UIViewController? {
-    var top = activeWindow()?.rootViewController
-    while let presented = top?.presentedViewController { top = presented }
-    guard let top, !top.isBeingDismissed else { return nil }
-    return top
 }
 
 /// `#RRGGBB` as a color, or `nil` when it is not set.
@@ -95,7 +97,7 @@ private final class Page: NSObject, SFSafariViewControllerDelegate,
     static func show(_ url: URL, options: BrowserOptions) async throws(WebBrowserError) {
         let bars = try color(options.toolbarColor)
         let controls = try color(options.controlsColor)
-        guard current == nil, SignIn.current == nil, let host = presenter() else { throw .busy }
+        guard current == nil, SignIn.current == nil, let host = AppScreen.top else { throw .busy }
         let configuration = SFSafariViewController.Configuration()
         configuration.entersReaderIfAvailable = options.readerMode ?? false
         configuration.barCollapsingEnabled = options.barCollapsing ?? true
@@ -224,7 +226,7 @@ private final class SignIn: NSObject, ASWebAuthenticationPresentationContextProv
             throw .busy
         }
         let signIn = SignIn(window: window)
-        let session = try signIn.session(url, redirect: redirect)
+        let session = signIn.session(url, redirect: redirect)
         session.prefersEphemeralWebBrowserSession = ephemeral
         session.presentationContextProvider = signIn
         current = signIn
@@ -239,30 +241,21 @@ private final class SignIn: NSObject, ASWebAuthenticationPresentationContextProv
         return try result.get()
     }
 
-    private func session(_ url: URL, redirect: URL) throws(WebBrowserError)
-        -> ASWebAuthenticationSession
-    {
-        guard let scheme = redirect.scheme?.lowercased(), scheme != "http" else {
-            throw .invalidUrl
-        }
+    private func session(_ url: URL, redirect: URL) -> ASWebAuthenticationSession {
+        let scheme = redirect.scheme?.lowercased() ?? ""
         let completion: ASWebAuthenticationSession.CompletionHandler = {
             @Sendable [self] returned, error in
             let result = Self.result(returned, error)
             Task { @MainActor in self.finish(result) }
         }
         if #available(iOS 17.4, *) {
-            let callback: ASWebAuthenticationSession.Callback
-            if scheme == "https" {
-                guard let host = redirect.host, !host.isEmpty else { throw .invalidUrl }
-                callback = .https(host: host, path: redirect.path.isEmpty ? "/" : redirect.path)
-            } else {
-                callback = .customScheme(scheme)
-            }
+            let path = redirect.path.isEmpty ? "/" : redirect.path
+            let callback: ASWebAuthenticationSession.Callback =
+                scheme == "https"
+                ? .https(host: redirect.host ?? "", path: path) : .customScheme(scheme)
             return ASWebAuthenticationSession(
                 url: url, callback: callback, completionHandler: completion)
         }
-        // Before iOS 17.4 only a scheme of the app's own returns to it.
-        guard scheme != "https" else { throw .invalidUrl }
         return ASWebAuthenticationSession(
             url: url, callbackURLScheme: scheme, completionHandler: completion)
     }

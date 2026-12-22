@@ -7,7 +7,7 @@
 #### `signIn`
 
 ```ts
-KakaoLogin.signIn(options: KakaoSignInOptions): Promise<KakaoToken | null>
+KakaoLogin.signIn(options?: KakaoSignInOptions): Promise<KakaoToken | null>
 ```
 
 Signs in through KakaoTalk when it is installed and through Kakao's

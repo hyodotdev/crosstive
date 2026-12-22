@@ -122,10 +122,10 @@ jsi::Value metadata_(jsi::Runtime &rt, react::TurboModule &turboModule, const js
 
 jsi::Value compress_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 2, "VideoCompressor.compress");
+  crosstive::requireArgs(rt, count, 1, "VideoCompressor.compress");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "uri");
   crosstive::Writer a1;
-  CompressOptionsCodec::write(rt, args[1], a1, "options");
+  CompressOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 1), a1, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_video_compressor_compress(crosstive::utf8(a0), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, VideoMetadataCodec, VideoCompressorErrorCodec>);

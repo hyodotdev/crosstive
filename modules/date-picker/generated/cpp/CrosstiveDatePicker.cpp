@@ -171,9 +171,9 @@ namespace crosstive::generated::date_picker {
 
 jsi::Value pick_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 1, "DatePicker.pick");
+  crosstive::requireArgs(rt, count, 0, "DatePicker.pick");
   crosstive::Writer a0;
-  PickOptionsCodec::write(rt, args[0], a0, "options");
+  PickOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_date_picker_pick(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Opt<crosstive::Str>, DatePickerErrorCodec>);

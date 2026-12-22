@@ -17,9 +17,9 @@ final class FirebaseAnalyticsModule: FirebaseAnalyticsSpec {
         }
     }
 
-    func logEvent(name: String, params: [String: Json]) async throws(FirebaseAnalyticsError) {
+    func logEvent(name: String, params: [String: Json]?) async throws(FirebaseAnalyticsError) {
         try await measurement.run { () throws(FirebaseAnalyticsError) in
-            Analytics.logEvent(name, parameters: try AnalyticsRules.event(name, params))
+            Analytics.logEvent(name, parameters: try AnalyticsRules.event(name, params ?? [:]))
         }
     }
 

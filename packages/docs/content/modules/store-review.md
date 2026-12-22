@@ -62,6 +62,12 @@ Each store limits how often the prompt shows:
 Count the good moments with [`@crosstive/kv`](/modules/kv) and ask once, at
 the third:
 
+This example also uses [Kv](/modules/kv).
+
+```bash
+npx crosstive add kv
+```
+
 ```ts
 import { Kv } from "@crosstive/kv";
 import { StoreReview, StoreReviewError } from "@crosstive/store-review";

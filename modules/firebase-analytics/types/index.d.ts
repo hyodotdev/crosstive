@@ -49,7 +49,7 @@ export interface FirebaseAnalyticsModule {
    *
    * @throws {FirebaseAnalyticsError}
    */
-  logEvent(name: string, params: Record<string, Json>): Promise<void>;
+  logEvent(name: string, params?: Record<string, Json> | null): Promise<void>;
 
   /**
    * Records that the user sees a screen. Call it when the route
@@ -60,7 +60,7 @@ export interface FirebaseAnalyticsModule {
    *
    * @throws {FirebaseAnalyticsError}
    */
-  logScreenView(screenName: string, screenClass: string | null): Promise<void>;
+  logScreenView(screenName: string, screenClass?: string | null): Promise<void>;
 
   /**
    * Sets the id of the signed-in user, or clears it with `None`. It
@@ -71,7 +71,7 @@ export interface FirebaseAnalyticsModule {
    *
    * @throws {FirebaseAnalyticsError}
    */
-  setUserId(id: string | null): Promise<void>;
+  setUserId(id?: string | null): Promise<void>;
 
   /**
    * Sets properties of the user that every later event carries. A

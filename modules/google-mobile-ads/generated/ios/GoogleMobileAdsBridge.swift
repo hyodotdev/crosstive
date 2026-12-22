@@ -125,7 +125,7 @@ public func cts_google_mobile_ads_load(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int
     calls.start {
         guard let module = completion.module(instance) else { return }
         do throws(AdsError) {
-            try await module.load(format: v0, unitId: v1, request: v2)
+            try await module.load(format: v0, unitId: v1, options: v2)
             completion.resolve()
         } catch {
             completion.reject(error)

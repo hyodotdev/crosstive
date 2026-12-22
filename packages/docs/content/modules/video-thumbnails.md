@@ -5,21 +5,26 @@ generated: api video-thumbnails
 ---
 
 ```bash
-npx crosstive add video-thumbnails
+npx crosstive add video-thumbnails image-picker
 ```
 
 ```ts
+import { ImagePicker } from "@crosstive/image-picker";
 import { VideoThumbnails } from "@crosstive/video-thumbnails";
 
-const { uri, width, height } = await VideoThumbnails.generate(video.uri, {
-  timeMs: 1000,
-  maxSize: 480,
-});
+const [video] = await ImagePicker.pick("videos", 1); // undefined when closed
+if (video) {
+  const { uri, width, height } = await VideoThumbnails.generate(video.uri, {
+    timeMs: 1000,
+    maxSize: 480,
+  });
+}
 ```
 
 ## Setup
 
-Nothing.
+Nothing for this module. ImagePicker, which chooses the file in these examples,
+[needs two texts](/modules/image-picker#setup) in `crosstive.json`.
 
 ## A poster for a picked video
 
@@ -77,6 +82,8 @@ be opened, or holds only sound fails with `unreadable`.
   can be a second or two away from it. The web seeks to the time itself.
 - **Android reads an `https://` video only when the server allows requests for
   a part of a file**, which most do.
+- **Android also reads a video bundled with the app**, by its
+  `android.resource://` URI.
 - **On the web** the picture is a `blob:` URL that lasts as long as the page.
   A video from another site can be read only when that site allows it (CORS);
   otherwise the call fails with `unreadable`. iPhone browsers load a video

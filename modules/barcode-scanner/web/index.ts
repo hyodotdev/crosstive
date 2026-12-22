@@ -1,0 +1,93 @@
+// The BarcodeScanner module on the web, in browsers that have `BarcodeDetector`.
+
+import {moduleError} from 'crosstive/src/web';
+
+import type {Barcode, BarcodeFormat, CameraAccess} from '../src';
+import {finder, supported} from './detector';
+
+export {BarcodeScannerView} from './view';
+
+/** The question on the screen. A call made meanwhile waits for its answer. */
+let question: Promise<boolean> | null = null;
+
+const fail = (code: 'image-unreadable' | 'unavailable' | 'busy' | 'failed', fields?: {message: string}): Error =>
+  moduleError('BarcodeScanner', 'BarcodeScannerError', code, fields);
+
+export async function available(): Promise<boolean> {
+  // A page that is not served over HTTPS has no `mediaDevices`.
+  if (navigator.mediaDevices === undefined || (await supported()).length === 0) {
+    return false;
+  }
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  return devices.some((device) => device.kind === 'videoinput');
+}
+
+export async function requestPermission(): Promise<boolean> {
+  if (!(await available())) {
+    throw fail('unavailable');
+  }
+  if (question === null && document.visibilityState !== 'visible') {
+    throw fail('busy');
+  }
+  question ??= ask().finally(() => (question = null));
+  return question;
+}
+
+export async function permission(): Promise<CameraAccess> {
+  try {
+    const {state} = await navigator.permissions.query({name: 'camera'});
+    return state === 'prompt' ? 'not-asked' : state;
+  } catch {
+    // This browser does not know the name.
+    return 'not-asked';
+  }
+}
+
+async function ask(): Promise<boolean> {
+  try {
+    // The browser asks only when a page opens the camera.
+    const stream = await navigator.mediaDevices.getUserMedia({video: true});
+    stream.getTracks().forEach((track) => track.stop());
+    return true;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotAllowedError') {
+      return false;
+    }
+    if (error instanceof DOMException && error.name === 'NotReadableError') {
+      // The page may use the camera, and another app has it now.
+      return true;
+    }
+    throw fail('failed', {message: String(error)});
+  }
+}
+
+export async function read(uri: string, formats: BarcodeFormat[] | null): Promise<Barcode[]> {
+  const find = await finder(formats ?? []);
+  if (find === null) {
+    throw fail('unavailable');
+  }
+  let picture: OffscreenCanvas;
+  try {
+    const response = await fetch(uri);
+    if (!response.ok) {
+      throw new Error(`The server answered ${response.status}.`);
+    }
+    picture = await upright(await response.blob());
+  } catch {
+    throw fail('image-unreadable');
+  }
+  try {
+    return await find(picture);
+  } catch (error) {
+    throw fail('failed', {message: String(error)});
+  }
+}
+
+/** Draws the picture: Chrome's detector ignores the turn a photo's EXIF asks for. */
+async function upright(blob: Blob): Promise<OffscreenCanvas> {
+  const bitmap = await createImageBitmap(blob);
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return canvas;
+}

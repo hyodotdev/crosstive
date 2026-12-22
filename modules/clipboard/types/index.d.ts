@@ -78,7 +78,7 @@ export interface ClipboardModule {
    *
    * @throws {ClipboardError}
    */
-  setText(text: string, options: CopyOptions): Promise<void>;
+  setText(text: string, options?: CopyOptions): Promise<void>;
 
   /**
    * The HTML on the clipboard, or `None` when it holds none.
@@ -99,7 +99,7 @@ export interface ClipboardModule {
    *
    * @throws {ClipboardError}
    */
-  setHtml(html: string, text: string, options: CopyOptions): Promise<void>;
+  setHtml(html: string, text: string, options?: CopyOptions): Promise<void>;
 
   /**
    * The picture on the clipboard as a PNG file in the cache directory, or
@@ -120,7 +120,7 @@ export interface ClipboardModule {
    *
    * @throws {ClipboardError}
    */
-  setImage(uri: string, options: CopyOptions): Promise<void>;
+  setImage(uri: string, options?: CopyOptions): Promise<void>;
 
   /**
    * What the clipboard holds, without reading it: the user is not asked

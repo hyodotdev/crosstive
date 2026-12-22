@@ -178,9 +178,9 @@ namespace crosstive::generated::kakao_login {
 
 jsi::Value signIn_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "KakaoLogin.signIn");
+  crosstive::requireArgs(rt, count, 0, "KakaoLogin.signIn");
   crosstive::Writer a0;
-  KakaoSignInOptionsCodec::write(rt, args[0], a0, "options");
+  KakaoSignInOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_kakao_login_sign_in(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Opt<KakaoTokenCodec>, KakaoLoginErrorCodec>);

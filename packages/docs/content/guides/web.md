@@ -61,7 +61,8 @@ import type { GenerateStaticParams } from "@crosstive/router";
 export const generateStaticParams: GenerateStaticParams<
   "/items/[id]"
 > = async () => {
-  const items = await fetchItems();
+  const response = await fetch("https://example.com/items.json");
+  const items: { id: string }[] = await response.json();
   return items.map(({ id }) => ({ id }));
 };
 ```

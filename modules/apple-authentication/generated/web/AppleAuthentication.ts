@@ -10,6 +10,7 @@ const module: PlatformModule = {
   implementation: {},
   members: [
     {kind: 'unavailable', name: 'signIn', call: 'async'},
+    {kind: 'unavailable', name: 'credentialState', call: 'async'},
   ],
 };
 

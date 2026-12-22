@@ -5,12 +5,15 @@ generated: flags add
 ---
 
 ```bash
-npx crosstive add kv device
+npx crosstive add kv barcode-scanner
 ```
 
 ```text
-Added @crosstive/device 0.0.1
-Added @crosstive/kv 0.0.1
+Added @crosstive/barcode-scanner 0.0.4
+Added @crosstive/kv 0.0.4
+
+Set in crosstive.json before you build:
+  ios.infoPlist.NSCameraUsageDescription  https://crosstive.hyo.dev/modules/barcode-scanner
 
 Next:
   npm install
@@ -27,6 +30,11 @@ built for; you choose modules, never their versions.
 - A module already at another version is moved to that version.
 - An app without `crosstive` gets it too, at the same version. An app with
   it keeps the range it has.
+- `Set in crosstive.json` lists the permission texts and keys the new modules
+  need and the app has not set, each with the page that explains it. A build
+  without one stops and names it. A module that signs in or talks to a service,
+  such as Firebase or Google's ads, also needs keys the build cannot check;
+  the **Setup** of its page names them.
 - `Next:` names the web build only for an app that has a `web/` directory.
 - Only `package.json` changes: the `dependencies` table is rewritten in the
   order npm writes it, and the rest of the file stays as it was.
@@ -47,8 +55,9 @@ lacks is [an issue or a pull request](/modules#missing-a-module).
 {
   "ok": true,
   "data": {
-    "version": "0.0.1",
-    "changes": [{ "package": "@crosstive/kv", "from": null, "to": "0.0.1" }],
+    "version": "0.0.4",
+    "changes": [{ "package": "@crosstive/kv", "from": null, "to": "0.0.4" }],
+    "configure": [],
     "next": [
       "npm install",
       "npx crosstive run ios",

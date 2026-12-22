@@ -14,7 +14,7 @@
         },
         {
           "call": "compress",
-          "args": ["file:///crosstive-missing/video.mp4", {}],
+          "args": ["file:///crosstive-missing/video.mp4"],
           "throws": {
             "code": "unreadable"
           }

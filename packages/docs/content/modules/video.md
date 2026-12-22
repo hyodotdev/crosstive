@@ -231,10 +231,21 @@ npm install hls.js
 ```
 
 ```ts
-// index.web.ts, before the app renders
+// hls.web.ts, which only the web build takes
 import Hls from "hls.js";
 
 (globalThis as { Hls?: typeof Hls }).Hls = Hls;
+```
+
+```ts
+// hls.ts, for the other platforms
+export {};
+```
+
+Then load it first in `index.js`:
+
+```js
+import "./hls";
 ```
 
 Without hls.js, those browsers send `onFailed` for an HLS source, with a

@@ -55,6 +55,14 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/google-sign-in": "person",
   "modules/kakao-login": "person",
   "modules/naver-login": "person",
+  "modules/transfer": "download",
+  "modules/print": "copy",
+  "modules/composer": "edit",
+  "modules/barcode-scanner": "crop",
+  "modules/calendar": "list",
+  "modules/contacts": "person",
+  "modules/sensors": "vibrate",
+  "modules/sqlite": "storage",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */

@@ -44,7 +44,7 @@ const hex = [...new Uint8Array(digest)]
 import { Crypto, CryptoError } from "@crosstive/crypto";
 
 try {
-  Crypto.randomBytes(length);
+  Crypto.randomBytes(1_000_000);
 } catch (error) {
   if (error instanceof CryptoError && error.code === "length-too-large") {
     console.log(`Ask for at most ${error.max} bytes`);

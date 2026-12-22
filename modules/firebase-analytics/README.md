@@ -13,9 +13,8 @@ import { FirebaseAnalytics } from "@crosstive/firebase-analytics";
 
 await FirebaseAnalytics.logEvent("share", {
   content_type: "photo",
-  item_id: photo.id,
+  item_id: "photo-42",
 });
-await FirebaseAnalytics.logScreenView("/items/[id]", null);
 ```
 
 ## Install

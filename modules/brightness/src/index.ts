@@ -74,4 +74,8 @@ export interface BrightnessModule {
  * setting, so it needs no permission, and the screen returns to the user's
  * brightness when the app leaves.
  */
-export const Brightness: BrightnessModule = requireModule<BrightnessModule>('Brightness', {BrightnessError});
+export const Brightness: BrightnessModule = requireModule<BrightnessModule>('Brightness', {BrightnessError}, {
+  BrightnessError: {
+    "busy": "The app is not on screen.",
+  },
+});

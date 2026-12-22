@@ -11,11 +11,11 @@ npx crosstive add kakao-login
 ```ts
 import { KakaoLogin } from "@crosstive/kakao-login";
 
-const token = await KakaoLogin.signIn({});
+const token = await KakaoLogin.signIn(); // null: the user closed the screen
 if (token) {
   const profile = await KakaoLogin.profile();
-  await signInOnServer(token.accessToken, profile.id);
-} // null: the user closed the screen
+  console.log(profile.id, token.accessToken); // your server checks the token
+}
 ```
 
 `signIn` opens KakaoTalk when it is installed and Kakao's web page otherwise.
@@ -80,10 +80,16 @@ const token = await KakaoLogin.signIn({
 The whole flow: sign in, send the token to your server, and tell a closed
 screen from a failure.
 
+This example also uses [Crypto](/modules/crypto).
+
+```bash
+npx crosstive add crypto
+```
+
 ```tsx
 import { Crypto } from "@crosstive/crypto";
 import { KakaoLogin, KakaoLoginError } from "@crosstive/kakao-login";
-import { Alert, Button } from "react-native";
+import { Alert, Button, Platform } from "react-native";
 
 const hex = (bytes: ArrayBuffer) =>
   [...new Uint8Array(bytes)]
@@ -97,7 +103,7 @@ export function KakaoButton() {
     try {
       const token = await KakaoLogin.signIn({ nonce });
       if (!token) return; // the user closed the screen
-      await fetch("https://example.com/auth/kakao", {
+      const response = await fetch("https://example.com/auth/kakao", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -106,15 +112,23 @@ export function KakaoButton() {
           nonce,
         }),
       });
+      if (!response.ok) Alert.alert("Could not sign in", "Try again later.");
     } catch (error) {
-      if (!(error instanceof KakaoLoginError)) throw error;
-      if (error.code === "busy") return; // a sign-in is already open
-      Alert.alert("Could not sign in", error.message);
+      if (error instanceof KakaoLoginError && error.code === "busy") return; // a sign-in is already open
+      console.warn(error);
+      Alert.alert("Could not sign in", "Check your connection and try again.");
     }
   };
-  return <Button title="Continue with Kakao" onPress={signIn} />;
+  if (Platform.OS === "web" || Platform.isTV) return null;
+  return <Button title="Login with Kakao" onPress={signIn} />;
 }
 ```
+
+The plain button is a stand-in. Kakao's
+[design guide](https://developers.kakao.com/docs/latest/en/kakaologin/design-guide)
+says how yours has to look: "Login with Kakao" in 85% black,
+beside the black speech bubble, on `#FEE500` with corners of 12. The KakaoTalk
+icon must not take the bubble's place. The guide links to the picture files.
 
 After sign-in, the same device answers without a screen:
 
@@ -130,6 +144,7 @@ Call `unlink` when a user deletes their account in your app.
 
 ## Platform notes
 
+- **On Apple TV** every call rejects with `unavailable`.
 - **A profile field is `null`** when the user did not agree to share it or
   the app has no permission for it in the console.
 - **`shippingAddress` is the default address**, or `null` when the user saved

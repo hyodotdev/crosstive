@@ -344,7 +344,7 @@ public struct DatePickerViewEvents {
 
 /// Where every `DatePickerView` sends an event, and the bridge reads it.
 enum DatePickerViewChannels {
-    static let changed = ViewEvents<DatePickerViewChangedEvent>()
+    static let changed = Broadcast<DatePickerViewChangedEvent>()
 }
 
 struct DatePickerViewChangedEvent: Equatable, Sendable {

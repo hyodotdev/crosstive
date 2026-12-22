@@ -1,0 +1,410 @@
+{
+  "irVersion": 1,
+  "name": "Sensors",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Reads the motion sensors, the barometer, and the step counter. A sensor\nruns only while something listens to its event. Implemented in Swift and\nKotlin, and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "available",
+      "kind": "async",
+      "docs": "Whether the device has a sensor and the platform offers it. A\nbrowser cannot tell until a reading arrives, and answers for its\nAPI.",
+      "params": [
+        {
+          "name": "sensor",
+          "type": {
+            "kind": "enum",
+            "name": "Sensor"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks the user where the platform wants permission, and returns whether\nthe app may read the sensor. That is the step counter on iOS and\nAndroid, the barometer on iOS, and every sensor in Safari, only from\nthe user's tap. Once the answer is final it returns without asking.\nAndroid asks a second time after a refusal.",
+      "params": [
+        {
+          "name": "sensor",
+          "type": {
+            "kind": "enum",
+            "name": "Sensor"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "SensorsError",
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.ACTIVITY_RECOGNITION"
+        },
+        {
+          "platform": "ios",
+          "value": "NSMotionUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "Whether the app may read the sensor, without asking. `Granted` where\nthe platform wants no permission.",
+      "params": [
+        {
+          "name": "sensor",
+          "type": {
+            "kind": "enum",
+            "name": "Sensor"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "enum",
+        "name": "SensorAccess"
+      },
+      "error": "SensorsError"
+    },
+    {
+      "name": "set_interval",
+      "kind": "sync",
+      "docs": "Sets how many milliseconds pass between two readings of a sensor,\nfrom `10`. `100` unless set. The system may send them more slowly,\nand a browser chooses its own pace, of which every reading that\ncomes too early is left out. The steps have no interval.",
+      "params": [
+        {
+          "name": "sensor",
+          "type": {
+            "kind": "enum",
+            "name": "Sensor"
+          }
+        },
+        {
+          "name": "milliseconds",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SensorsError"
+    },
+    {
+      "name": "acceleration_changed",
+      "kind": "event",
+      "docs": "Acceleration of the device with gravity, in units of gravity: a\ndevice flat on a table reads `z` = `-1`.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Reading"
+      }
+    },
+    {
+      "name": "linear_acceleration_changed",
+      "kind": "event",
+      "docs": "Acceleration of the device without gravity, with the axes, signs, and\nunits of `acceleration_changed`. A device at rest reads about `0`.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Reading"
+      }
+    },
+    {
+      "name": "rotation_changed",
+      "kind": "event",
+      "docs": "Speed of rotation around each axis, in radians per second.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Reading"
+      }
+    },
+    {
+      "name": "magnetic_field_changed",
+      "kind": "event",
+      "docs": "Magnetic field, in microteslas.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Reading"
+      },
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "name": "attitude_changed",
+      "kind": "event",
+      "docs": "How the device is held, from several sensors at once.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Attitude"
+      }
+    },
+    {
+      "name": "pressure_changed",
+      "kind": "event",
+      "docs": "Air pressure.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Pressure"
+      },
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "name": "stepped",
+      "kind": "event",
+      "docs": "The user walked. Counts from when the event got its first listener.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Steps"
+      },
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "name": "steps_between_ios",
+      "kind": "async",
+      "docs": "The steps between two moments of the last seven days, in\nmilliseconds since 1970.",
+      "params": [
+        {
+          "name": "from",
+          "type": {
+            "kind": "f64"
+          }
+        },
+        {
+          "name": "to",
+          "type": {
+            "kind": "f64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "u32"
+      },
+      "error": "SensorsError",
+      "platforms": [
+        "ios"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "Reading",
+      "docs": "A value for each axis.",
+      "fields": [
+        {
+          "name": "x",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Along or around the axis to the right."
+        },
+        {
+          "name": "y",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Along or around the axis to the top."
+        },
+        {
+          "name": "z",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Along or around the axis out of the screen."
+        },
+        {
+          "name": "at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it was read, in milliseconds since 1970."
+        }
+      ]
+    },
+    {
+      "name": "Attitude",
+      "docs": "How the device is held, in radians.",
+      "fields": [
+        {
+          "name": "pitch",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Around `x`, from `-π/2` to `π/2`: `0` flat on a table, `π/2`\nupright."
+        },
+        {
+          "name": "roll",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Around `y`, from `-π` to `π`: positive with the right side down."
+        },
+        {
+          "name": "yaw",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Around the axis that points up from the ground, from `-π` to `π`,\ncounterclockwise. The platform picks which direction is `0` when\nthe event gets its first listener, so compare two readings."
+        },
+        {
+          "name": "at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it was read, in milliseconds since 1970."
+        }
+      ]
+    },
+    {
+      "name": "Pressure",
+      "docs": "Air pressure at a moment.",
+      "fields": [
+        {
+          "name": "hectopascals",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "In hectopascals."
+        },
+        {
+          "name": "relative_altitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Meters the device rose since the event got its first listener."
+        },
+        {
+          "name": "at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it was read, in milliseconds since 1970."
+        }
+      ]
+    },
+    {
+      "name": "Steps",
+      "docs": "Steps the user took.",
+      "fields": [
+        {
+          "name": "count",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "How many, since the event got its first listener, or since the user\nallowed counting if that was later."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "Sensor",
+      "docs": "A sensor of the device.",
+      "variants": [
+        {
+          "name": "Accelerometer",
+          "docs": "Behind `acceleration_changed`."
+        },
+        {
+          "name": "LinearAcceleration",
+          "docs": "Behind `linear_acceleration_changed`."
+        },
+        {
+          "name": "Gyroscope",
+          "docs": "Behind `rotation_changed`."
+        },
+        {
+          "name": "Magnetometer",
+          "docs": "Behind `magnetic_field_changed`. No browser has it."
+        },
+        {
+          "name": "Attitude",
+          "docs": "Behind `attitude_changed`."
+        },
+        {
+          "name": "Barometer",
+          "docs": "Behind `pressure_changed`. No browser has it."
+        },
+        {
+          "name": "StepCounter",
+          "docs": "Behind `stepped`. No browser has it."
+        }
+      ]
+    },
+    {
+      "name": "SensorAccess",
+      "docs": "Whether the app may read a sensor.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "It may."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user said no."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The app has not asked."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "SensorsError",
+      "docs": "Why a Sensors operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "This device or browser does not have the sensor. Use another one."
+        },
+        {
+          "name": "PermissionDenied",
+          "docs": "The app may not read motion data. Allow it in the settings."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen. Return to it, and try again."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "Use an interval of 10 milliseconds or more, and a start before the end."
+        },
+        {
+          "name": "Failed",
+          "docs": "The sensor could not be read. Try again.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

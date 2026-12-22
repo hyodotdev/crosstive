@@ -104,9 +104,9 @@ namespace crosstive::generated::document_picker {
 
 jsi::Value pick_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
-  crosstive::requireArgs(rt, count, 1, "DocumentPicker.pick");
+  crosstive::requireArgs(rt, count, 0, "DocumentPicker.pick");
   crosstive::Writer a0;
-  PickOptionsCodec::write(rt, args[0], a0, "options");
+  PickOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_document_picker_pick(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::List<PickedDocumentCodec>, DocumentPickerErrorCodec>);
@@ -118,10 +118,10 @@ jsi::Value pick_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
 
 jsi::Value save_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 2, "DocumentPicker.save");
+  crosstive::requireArgs(rt, count, 1, "DocumentPicker.save");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "uri");
   crosstive::Writer a1;
-  SaveOptionsCodec::write(rt, args[1], a1, "options");
+  SaveOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 1), a1, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_document_picker_save(crosstive::utf8(a0), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, crosstive::Bool, DocumentPickerErrorCodec>);

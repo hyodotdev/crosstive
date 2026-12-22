@@ -11,7 +11,7 @@ npx crosstive add speech
 ```ts
 import { Speech } from "@crosstive/speech";
 
-const id = await Speech.speak("Your order is ready.", {});
+const id = await Speech.speak("Your order is ready.");
 // `id` names this text in every event: started, wordReached, finished, ...
 ```
 
@@ -45,11 +45,11 @@ try {
 }
 ```
 
-The second argument holds the options and is required; pass `{}` for none.
+The second argument holds the options and can be left out.
 
 | Option      | Range                                                               | Unless set                          |
 | ----------- | ------------------------------------------------------------------- | ----------------------------------- |
-| `language`  | A BCP 47 tag, such as `ko-KR`                                       | The device's language               |
+| `language`  | A BCP 47 tag, such as `en-GB`                                       | The device's language               |
 | `voice`     | An `id` from `voices()`                                             | The system's voice for the language |
 | `rate`      | `0.1` to `4`; `1` is normal                                         | `1`                                 |
 | `pitch`     | `0.5` to `2`; `1` is normal                                         | `1`                                 |
@@ -66,7 +66,7 @@ module spreads `0.1` to `1` over minimum to normal, and `1` to `4` over normal
 to maximum. So `1` is the same speed everywhere, `4` is the fastest iOS reads,
 and values in between are close to, not exactly, the same speed on iOS.
 
-## Choose a Korean voice
+## Choose a voice
 
 `voices()` lists what the device has. Prefer the best one and fall back to the
 language alone, which lets the system pick:
@@ -80,13 +80,13 @@ const rank: Record<Voice["quality"], number> = {
   default: 2,
 };
 
-const korean = (await Speech.voices())
-  .filter((voice) => voice.language.toLowerCase().startsWith("ko"))
+const british = (await Speech.voices())
+  .filter((voice) => voice.language.toLowerCase().startsWith("en-gb"))
   .sort((a, b) => rank[a.quality] - rank[b.quality]);
 
 await Speech.speak(
-  "안녕하세요. 주문하신 음식이 준비되었습니다.",
-  korean.length > 0 ? { voice: korean[0].id } : { language: "ko-KR" },
+  "Good evening. Your order is ready.",
+  british.length > 0 ? { voice: british[0].id } : { language: "en-GB" },
 );
 ```
 

@@ -6,6 +6,16 @@ import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
 
+/** What the camera takes. */
+data class CaptureOptions(
+    /** A photo or a video. `Image` unless set. */
+    val kind: AssetKind?,
+    /** Whether the front camera opens first. Android apps may ignore it. */
+    val front: Boolean?,
+    /** The longest video, in seconds. The system's limit unless set. */
+    val maxSeconds: UInt?,
+)
+
 /** Width and height of a crop, relative to each other. */
 data class Aspect(
     /** Width, such as `4`. */
@@ -53,7 +63,11 @@ enum class AssetKind {
 sealed class ImagePickerError : Exception() {
     /** The app is not on screen, or another picker is open. */
     class Busy : ImagePickerError()
-    /** The chosen file could not be read. */
+    /** The user did not allow the camera. */
+    class PermissionDenied : ImagePickerError()
+    /** The device has no camera or no app for it. */
+    class Unavailable : ImagePickerError()
+    /** The chosen file could not be read, or Android lost it on the way. */
     class Failed(
         /** What the operating system or the browser reported. */
         override val message: String,
@@ -88,12 +102,41 @@ interface ImagePickerSpec {
     suspend fun pickCropped(aspect: Aspect): Asset?
 
     /**
+     * Opens the system's camera for one photo or video and returns it, or
+     * nothing when the user closed it. Asks for the camera the first time.
+     * It is not added to the photo library.
+     */
+    @Throws(ImagePickerError::class)
+    suspend fun capture(options: CaptureOptions): Asset?
+
+    /**
+     * Returns what the user chose or took when Android ended the app while a
+     * picker or the camera was open, so the call that opened it never
+     * answered. Returns it once, and an empty list when nothing is waiting.
+     * Call it when the app starts.
+     */
+    @Throws(ImagePickerError::class)
+    suspend fun pendingResultAndroid(): List<Asset>
+
+    /**
      * Runs when the JavaScript that used the module is gone, such as on a
      * reload. Stop what it started; the next JavaScript gets the same instance.
      * Does nothing unless the module implements it.
      */
     fun javaScriptStopped() = Unit
 }
+
+internal fun WireWriter.captureOptions(value: CaptureOptions) {
+    option(value.kind) { assetKind(it) }
+    option(value.front) { bool(it) }
+    option(value.maxSeconds) { u32(it) }
+}
+
+internal fun WireReader.captureOptions(): CaptureOptions = CaptureOptions(
+    kind = option { assetKind() },
+    front = option { bool() },
+    maxSeconds = option { u32() },
+)
 
 internal fun WireWriter.aspect(value: Aspect) {
     u32(value.width)
@@ -136,8 +179,14 @@ internal fun WireWriter.imagePickerError(value: ImagePickerError) {
         is ImagePickerError.Busy -> {
             i32(0)
         }
-        is ImagePickerError.Failed -> {
+        is ImagePickerError.PermissionDenied -> {
             i32(1)
+        }
+        is ImagePickerError.Unavailable -> {
+            i32(2)
+        }
+        is ImagePickerError.Failed -> {
+            i32(3)
             string(value.message)
         }
     }
@@ -145,7 +194,9 @@ internal fun WireWriter.imagePickerError(value: ImagePickerError) {
 
 internal fun WireReader.imagePickerError(): ImagePickerError = when (i32()) {
     0 -> ImagePickerError.Busy()
-    1 -> ImagePickerError.Failed(
+    1 -> ImagePickerError.PermissionDenied()
+    2 -> ImagePickerError.Unavailable()
+    3 -> ImagePickerError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `ImagePickerError` variant")

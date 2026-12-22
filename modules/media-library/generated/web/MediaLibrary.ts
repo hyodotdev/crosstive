@@ -11,7 +11,10 @@ const module: PlatformModule = {
   members: [
     {kind: 'unavailable', name: 'requestPermission', call: 'async'},
     {kind: 'unavailable', name: 'photos', call: 'async'},
+    {kind: 'unavailable', name: 'videos', call: 'async'},
     {kind: 'unavailable', name: 'thumbnail', call: 'async'},
+    {kind: 'unavailable', name: 'save', call: 'async'},
+    {kind: 'unavailable', name: 'remove', call: 'async'},
   ],
 };
 

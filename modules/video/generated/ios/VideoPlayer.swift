@@ -514,14 +514,14 @@ public struct VideoEvents {
 
 /// Where every `Video` sends an event, and the bridge reads it.
 enum VideoChannels {
-    static let loaded = ViewEvents<VideoLoadedEvent>()
-    static let progressed = ViewEvents<VideoProgressedEvent>()
-    static let stateChanged = ViewEvents<VideoStateChangedEvent>()
-    static let seeked = ViewEvents<VideoSeekedEvent>()
-    static let ended = ViewEvents<VideoEndedEvent>()
-    static let fullscreenChanged = ViewEvents<VideoFullscreenChangedEvent>()
-    static let pictureInPictureChanged = ViewEvents<VideoPictureInPictureChangedEvent>()
-    static let failed = ViewEvents<VideoFailedEvent>()
+    static let loaded = Broadcast<VideoLoadedEvent>()
+    static let progressed = Broadcast<VideoProgressedEvent>()
+    static let stateChanged = Broadcast<VideoStateChangedEvent>()
+    static let seeked = Broadcast<VideoSeekedEvent>()
+    static let ended = Broadcast<VideoEndedEvent>()
+    static let fullscreenChanged = Broadcast<VideoFullscreenChangedEvent>()
+    static let pictureInPictureChanged = Broadcast<VideoPictureInPictureChangedEvent>()
+    static let failed = Broadcast<VideoFailedEvent>()
 }
 
 struct VideoLoadedEvent: Equatable, Sendable {

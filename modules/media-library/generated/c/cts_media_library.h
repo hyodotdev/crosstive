@@ -29,7 +29,15 @@ void cts_media_library_request_permission(void *cts_context, void (*cts_done)(vo
 
 void cts_media_library_photos(uint32_t offset, uint32_t limit, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
+void cts_media_library_videos(uint32_t offset, uint32_t limit, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
 void cts_media_library_thumbnail(const uint8_t *id, size_t id_len, uint32_t size, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios only.
+void cts_media_library_save(const uint8_t *uri, size_t uri_len, const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios only.
+void cts_media_library_remove(const uint8_t *ids, size_t ids_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 #ifdef __cplusplus
 }

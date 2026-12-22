@@ -9,21 +9,38 @@ npx crosstive add location
 ```
 
 ```ts
-import { Platform } from "react-native";
-import { Location } from "@crosstive/location";
+import { Location, LocationError } from "@crosstive/location";
 
-if (await Location.requestPermission()) {
-  const { latitude, longitude } = await Location.current();
-  if (Platform.OS !== "web") {
-    const address = await Location.address(latitude, longitude);
+/** Where the device is, or `null` when the user or the device does not tell. */
+export async function whereAmI() {
+  if (!(await Location.requestPermission())) return null;
+  try {
+    return await Location.current(); // { latitude, longitude, ... }
+  } catch (error) {
+    if (!(error instanceof LocationError)) throw error;
+    return null; // location is off, or no position was found
   }
 }
 ```
 
+`address(latitude, longitude)` looks up the address there, on iOS, Android, and
+Apple TV.
+
 ## Setup
 
-- **iOS** requires `NSLocationWhenInUseUsageDescription`. Add its text under
-  `ios.infoPlist` in `crosstive.json` and build the app again.
+- **iOS** requires a text that tells the user why. Set it in `crosstive.json` and
+  build the app again; the build stops until it is there:
+
+  ```json
+  {
+    "ios": {
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Show shops near you."
+      }
+    }
+  }
+  ```
+
 - **Android** needs nothing from you: the module declares the permission for the
   approximate location.
 - **The web** asks in the browser, which allows it only on `https://` pages and

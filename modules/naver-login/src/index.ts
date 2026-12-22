@@ -122,4 +122,10 @@ export interface NaverLoginModule {
  * Sign in with Naver. Implemented in Swift and Kotlin on Naver's SDK. The
  * client ID comes from `crosstive.json`, so JavaScript configures nothing.
  */
-export const NaverLogin: NaverLoginModule = requireModule<NaverLoginModule>('NaverLogin', {NaverLoginError});
+export const NaverLogin: NaverLoginModule = requireModule<NaverLoginModule>('NaverLogin', {NaverLoginError}, {
+  NaverLoginError: {
+    "not-configured": "The client ID in `crosstive.json` is empty text. Only an Android app can be built that way; a build stops without the client ID.",
+    "busy": "The app is not on screen, or a sign-in is already open.",
+    "not-signed-in": "Nobody is signed in, or the tokens expired.",
+  },
+});

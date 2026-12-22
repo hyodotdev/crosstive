@@ -7,10 +7,11 @@ Sign in with Naver through the Naver app or Naver's web page, implemented in Swi
 ```ts
 import { NaverLogin } from "@crosstive/naver-login";
 
-const token = await NaverLogin.signIn();
+const token = await NaverLogin.signIn(); // null: the user closed the screen
 if (token) {
-  await signInOnServer(token.idToken ?? token.accessToken);
-} // null: the user closed the screen
+  const { id, email } = await NaverLogin.profile();
+  console.log(id, email, token.accessToken); // your server checks the token
+}
 ```
 
 ## Install

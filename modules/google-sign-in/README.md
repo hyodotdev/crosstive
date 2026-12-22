@@ -8,10 +8,8 @@ with Android's Credential Manager.
 ```ts
 import { GoogleSignIn } from "@crosstive/google-sign-in";
 
-const user = await GoogleSignIn.signIn({ nonce });
-if (user) {
-  await signInOnServer(user.idToken);
-} // null: the user closed Google's screen
+const user = await GoogleSignIn.signIn(); // null: the user closed Google's screen
+console.log(user?.email, user?.idToken); // your server checks the token
 ```
 
 ## Install

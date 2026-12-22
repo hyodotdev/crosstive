@@ -92,25 +92,45 @@ export function ShareArticle({ url, title }: { url: string; title: string }) {
 `ImagePicker` returns a `file://` copy of the photo, which `share` takes as it
 is.
 
+This example also uses [ImagePicker](/modules/image-picker). It
+[needs two texts](/modules/image-picker#setup) in `crosstive.json`.
+
+```bash
+npx crosstive add image-picker
+```
+
 ```tsx
 import { ImagePicker } from "@crosstive/image-picker";
 import { Sharing } from "@crosstive/sharing";
-import { Button } from "react-native";
+import { Alert, Button } from "react-native";
 
 export function SharePhoto() {
   const pickAndShare = async () => {
-    const [photo] = await ImagePicker.pick("images", 1);
-    if (!photo) return; // the user closed the picker
-    await Sharing.share({ files: [photo.uri], text: "From our trip" });
+    try {
+      const [photo] = await ImagePicker.pick("images", 1);
+      if (!photo) return; // the user closed the picker
+      await Sharing.share({ files: [photo.uri], text: "From our trip" });
+    } catch (error) {
+      Alert.alert("Not shared", String(error));
+    }
   };
   return <Button title="Share a photo" onPress={pickAndShare} />;
 }
 ```
 
+On the web, let a second button call `share`: the picker uses up the tap that a
+browser asks for.
+
 ## Share a file whose name has no extension
 
 A PDF your app downloaded or generated under a name like `invoice-1042` needs
 `mimeType`, or apps cannot tell what it is:
+
+This example also uses [FileSystem](/modules/file-system).
+
+```bash
+npx crosstive add file-system
+```
 
 ```ts
 import { FileSystem } from "@crosstive/file-system";

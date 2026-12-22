@@ -164,7 +164,7 @@ export interface NotificationsModule {
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    */
-  requestPermission(options: PermissionOptions): Promise<NotificationPermission>;
+  requestPermission(options?: PermissionOptions): Promise<NotificationPermission>;
 
   /**
    * Opens the page of the system settings where the user allows or blocks

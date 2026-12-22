@@ -62,10 +62,10 @@ namespace crosstive::generated::firebase_analytics {
 
 jsi::Value logEvent_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 2, "FirebaseAnalytics.logEvent");
+  crosstive::requireArgs(rt, count, 1, "FirebaseAnalytics.logEvent");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "name");
   crosstive::Writer a1;
-  crosstive::Map<crosstive::Json>::write(rt, args[1], a1, "params");
+  crosstive::Opt<crosstive::Map<crosstive::Json>>::write(rt, crosstive::optionalArg(rt, args, count, 1), a1, "params");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_firebase_analytics_log_event(crosstive::utf8(a0), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, crosstive::Unit, FirebaseAnalyticsErrorCodec>);
@@ -77,10 +77,10 @@ jsi::Value logEvent_(jsi::Runtime &rt, react::TurboModule &turboModule, const js
 
 jsi::Value logScreenView_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 2, "FirebaseAnalytics.logScreenView");
+  crosstive::requireArgs(rt, count, 1, "FirebaseAnalytics.logScreenView");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "screenName");
   crosstive::Writer a1;
-  crosstive::Opt<crosstive::Str>::write(rt, args[1], a1, "screenClass");
+  crosstive::Opt<crosstive::Str>::write(rt, crosstive::optionalArg(rt, args, count, 1), a1, "screenClass");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_firebase_analytics_log_screen_view(crosstive::utf8(a0), a0.size(), a1.data(), a1.size(), context, &crosstive::complete<Abi, crosstive::Unit, FirebaseAnalyticsErrorCodec>);
@@ -92,9 +92,9 @@ jsi::Value logScreenView_(jsi::Runtime &rt, react::TurboModule &turboModule, con
 
 jsi::Value setUserId_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "FirebaseAnalytics.setUserId");
+  crosstive::requireArgs(rt, count, 0, "FirebaseAnalytics.setUserId");
   crosstive::Writer a0;
-  crosstive::Opt<crosstive::Str>::write(rt, args[0], a0, "id");
+  crosstive::Opt<crosstive::Str>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "id");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_firebase_analytics_set_user_id(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Unit, FirebaseAnalyticsErrorCodec>);

@@ -72,7 +72,7 @@ export interface GoogleSignInModule {
    *
    * @throws {GoogleSignInError}
    */
-  signIn(options: GoogleSignInOptions): Promise<GoogleUser | null>;
+  signIn(options?: GoogleSignInOptions): Promise<GoogleUser | null>;
 
   /**
    * Forgets the account on this device, so the next sign-in shows the
@@ -91,4 +91,11 @@ export interface GoogleSignInModule {
  * Kotlin with Android's Credential Manager. The client IDs come from
  * `crosstive.json`, so JavaScript configures nothing.
  */
-export const GoogleSignIn: GoogleSignInModule = requireModule<GoogleSignInModule>('GoogleSignIn', {GoogleSignInError});
+export const GoogleSignIn: GoogleSignInModule = requireModule<GoogleSignInModule>('GoogleSignIn', {GoogleSignInError}, {
+  GoogleSignInError: {
+    "not-configured": "The client ID in `crosstive.json` is empty text. Only an Android app can be built that way; a build stops without the client ID.",
+    "busy": "The app is not on screen, or a sign-in is already open.",
+    "unavailable": "The device cannot sign in: it has no Google Play services, or no Google account can be added.",
+    "network": "The network could not be reached.",
+  },
+});

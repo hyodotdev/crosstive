@@ -6,7 +6,7 @@
       "steps": [
         {
           "call": "prefetch",
-          "args": [[], {}],
+          "args": [[]],
           "returns": true
         }
       ]

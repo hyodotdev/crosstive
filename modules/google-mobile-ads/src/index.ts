@@ -397,7 +397,7 @@ export interface GoogleMobileAdsModule {
    *
    * @throws {AdsError}
    */
-  updateConsent(options: ConsentOptions): Promise<ConsentState>;
+  updateConsent(options?: ConsentOptions): Promise<ConsentState>;
 
   /**
    * Shows the consent form when `update_consent` found one is required,
@@ -447,7 +447,7 @@ export interface GoogleMobileAdsModule {
    *
    * @throws {AdsError}
    */
-  load(format: FullScreenFormat, unitId: string, request: AdRequest): Promise<void>;
+  load(format: FullScreenFormat, unitId: string, options?: AdRequest): Promise<void>;
 
   /**
    * Whether `load` holds an ad for this unit that can still be shown.
@@ -501,4 +501,10 @@ export interface GoogleMobileAdsModule {
  * Shows ads from Google AdMob, and asks for the consent they need. Implemented in Swift and Kotlin with the Google Mobile Ads
  * SDK and the User Messaging Platform.
  */
-export const GoogleMobileAds: GoogleMobileAdsModule = requireModule<GoogleMobileAdsModule>('GoogleMobileAds', {AdsError});
+export const GoogleMobileAds: GoogleMobileAdsModule = requireModule<GoogleMobileAdsModule>('GoogleMobileAds', {AdsError}, {
+  AdsError: {
+    "not-configured": "The app sets no AdMob app id.",
+    "busy": "The app is not on screen, or another full-screen ad or form shows.",
+    "not-loaded": "`show` found no ad for the unit: `load` was not called, has not finished, or the ad was shown or expired.",
+  },
+});

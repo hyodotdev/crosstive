@@ -85,11 +85,12 @@ a control only where it works:
 ```tsx
 import { ScreenOrientation } from "@crosstive/screen-orientation";
 import { useEffect, useState } from "react";
-import { Button } from "react-native";
+import { Button, Platform } from "react-native";
 
 export function FullScreenButton({ onPress }: { onPress: () => void }) {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
+    if (Platform.isTV) return;
     ScreenOrientation.supports("any-landscape").then(setAvailable);
   }, []);
   return available ? <Button title="Full screen" onPress={onPress} /> : null;
@@ -157,12 +158,13 @@ import {
   type Orientation,
 } from "@crosstive/screen-orientation";
 import { useEffect, useState } from "react";
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
 
 export function OrientationLabel() {
   const [orientation, setOrientation] = useState<Orientation | null>(null);
 
   useEffect(() => {
+    if (Platform.isTV) return;
     ScreenOrientation.orientation().then(setOrientation);
     const subscription = ScreenOrientation.onChanged((change) =>
       setOrientation(change.orientation),
@@ -185,10 +187,11 @@ The module watches the system only while a listener is subscribed.
 | `failed`      | iOS or the browser refused the lock for another reason; `message` says what it reported.                                                                                                                                  |
 
 A refused `lock` leaves the lock that was in effect. `unlock`,
-`orientation`, `currentLock`, and `supports` never fail.
+`orientation`, `currentLock`, and `supports` never fail for these reasons.
 
 ## Platform notes
 
+- **Apple TV** has no orientation: every call rejects with `unavailable`.
 - **"Left" and "right" name the side of the device's top.** iOS names a
   landscape interface by the opposite side; the module translates, so
   `landscape-left` is `UIInterfaceOrientation.landscapeRight` and Android's

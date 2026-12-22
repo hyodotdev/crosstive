@@ -7,7 +7,7 @@
 #### `pick`
 
 ```ts
-DocumentPicker.pick(options: PickOptions): Promise<PickedDocument[]>
+DocumentPicker.pick(options?: PickOptions): Promise<PickedDocument[]>
 ```
 
 Shows the system's file browser and returns what the user chose.
@@ -21,7 +21,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `save`
 
 ```ts
-DocumentPicker.save(uri: string, options: SaveOptions): Promise<boolean>
+DocumentPicker.save(uri: string, options?: SaveOptions): Promise<boolean>
 ```
 
 Shows the system's file browser for a place to save a copy of the

@@ -49,7 +49,9 @@ function choose(accept: string, multiple: boolean): Promise<File[]> {
 }
 
 async function photo(blob: Blob): Promise<Asset> {
-  const {width, height} = await createImageBitmap(blob);
+  const picture = await createImageBitmap(blob);
+  const {width, height} = picture;
+  picture.close();
   return {uri: URL.createObjectURL(blob), kind: 'image', width, height, durationMs: null};
 }
 

@@ -18,7 +18,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 #### `requestPermission`
 
 ```ts
-Notifications.requestPermission(options: PermissionOptions): Promise<NotificationPermission>
+Notifications.requestPermission(options?: PermissionOptions): Promise<NotificationPermission>
 ```
 
 Asks the user once and returns the answer. Later calls return the

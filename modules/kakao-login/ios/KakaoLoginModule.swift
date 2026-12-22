@@ -258,6 +258,8 @@ private final class Kakao {
         return try await call { done in
             self.abandon = { done(nil, SdkError(reason: .Cancelled)) }
             UserApi.shared.loginWithKakaoTalk(
+                // Without KakaoTalk any other method opens its download page in Safari.
+                launchMethod: .UniversalLinkOnly,
                 serviceTerms: options.serviceTerms, nonce: options.nonce, completion: done
             )
         }

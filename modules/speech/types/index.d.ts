@@ -106,7 +106,7 @@ export interface SpeechModule {
    *
    * @throws {SpeechError}
    */
-  speak(text: string, options: SpeechOptions): Promise<string>;
+  speak(text: string, options?: SpeechOptions): Promise<string>;
 
   /**
    * Stops reading and drops everything waiting. `stopped` follows for

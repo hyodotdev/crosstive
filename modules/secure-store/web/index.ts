@@ -26,6 +26,17 @@ function result<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
+/** Runs `work` on the store `name`, and returns once a closed page no longer loses it. */
+function write(db: IDBDatabase, name: string, work: (store: IDBObjectStore) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(name, 'readwrite');
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error);
+    work(transaction.objectStore(name));
+    transaction.commit();
+  });
+}
+
 async function open(): Promise<Vault> {
   if (!isSecureContext) {
     throw new Error('A browser encrypts only on a page served over HTTPS.');
@@ -36,17 +47,22 @@ async function open(): Promise<Vault> {
     opening.result.createObjectStore(SECRETS);
   };
   const db = await result(opening);
-  // Made before it is known to be needed: a transaction does not wait for it.
-  const made = await crypto.subtle.generateKey({name: CIPHER, length: 256}, false, [
-    'encrypt',
-    'decrypt',
-  ]);
-  const keys = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
-  const kept = (await result(keys.get(CIPHER))) as CryptoKey | undefined;
-  if (kept === undefined) {
-    await result(keys.put(made, CIPHER));
+  const kept = () =>
+    result<CryptoKey | undefined>(db.transaction(KEYS).objectStore(KEYS).get(CIPHER));
+  let key = await kept();
+  if (key === undefined) {
+    const made = await crypto.subtle.generateKey({name: CIPHER, length: 256}, false, [
+      'encrypt',
+      'decrypt',
+    ]);
+    // Another tab may have stored its key meanwhile: `add` keeps the first one.
+    const failure = await write(db, KEYS, (keys) => keys.add(made, CIPHER)).catch((error) => error);
+    key = await kept();
+    if (key === undefined) {
+      throw failure;
+    }
   }
-  return {db, key: kept ?? made};
+  return {db, key};
 }
 
 /** Runs `work` on the open vault; a failure becomes a SecureStoreError. */
@@ -78,14 +94,12 @@ export function set(key: string, value: string): Promise<void> {
     const text = new TextEncoder().encode(value);
     const data = await crypto.subtle.encrypt({name: CIPHER, iv}, cryptoKey, text);
     const secret: Secret = {iv, data};
-    await result(db.transaction(SECRETS, 'readwrite').objectStore(SECRETS).put(secret, key));
+    await write(db, SECRETS, (secrets) => secrets.put(secret, key));
   });
 }
 
 export function remove(key: string): Promise<void> {
-  return using(({db}) =>
-    result(db.transaction(SECRETS, 'readwrite').objectStore(SECRETS).delete(key)),
-  );
+  return using(({db}) => write(db, SECRETS, (secrets) => secrets.delete(key)));
 }
 
 /** expo-secure-store saves nothing on the web, so there is nothing to move. */

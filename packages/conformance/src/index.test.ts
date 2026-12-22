@@ -149,6 +149,14 @@ test("patterns", () => {
   expect(matches({ $type: "number" }, "1")).toBe(false);
   expect(matches({ $unordered: ["a", "b"] }, ["b", "a"])).toBe(true);
   expect(matches({ $unordered: ["a", "a"] }, ["a", "b"])).toBe(false);
+  expect(matches({ $contains: ["b"] }, ["a", "b"])).toBe(true);
+  expect(matches({ $contains: ["b"] }, ["a"])).toBe(false);
+  expect(matches({ $contains: { a: 1 } }, { a: 1, b: 2 })).toBe(true);
+  expect(matches({ $contains: { a: 1 } }, { b: 2 })).toBe(false);
+  expect(matches({ $contains: { a: 1 } }, null)).toBe(false);
+  expect(matches({ $contains: "b" }, "abc")).toBe(true);
+  expect(matches({ $contains: "b" }, "ac")).toBe(false);
+  expect(matches({ $contains: "b" }, ["b"])).toBe(false);
   expect(matches({ $oneOf: [null, { $type: "string" }] }, null)).toBe(true);
   expect(matches({ $oneOf: [null, { $type: "string" }] }, 1)).toBe(false);
   expect(matches({ a: 1 }, { a: 1, b: 2 })).toBe(false);
@@ -176,14 +184,27 @@ test("a step reads a result an earlier step saved", async () => {
         ],
       },
       {
+        name: "returned again",
+        steps: [
+          { call: "open", args: ["a.txt"], saves: "file" },
+          {
+            call: "open",
+            args: ["a.txt"],
+            returns: { $contains: { id: { $saved: "file.id" } } },
+          },
+          { call: "read", args: [7], returns: { $saved: "file.id" } },
+        ],
+      },
+      {
         name: "never saved",
         steps: [{ call: "read", args: [{ $saved: "file.id" }] }],
       },
     ],
   };
   const results = await runSuite(suite, files, HOST);
-  expect(statuses(results)).toEqual(["pass", "fail"]);
-  expect(results[1].detail).toBe(
+  expect(statuses(results)).toEqual(["pass", "fail", "fail"]);
+  expect(results[1].detail).toBe('step 3 (read) returned "a.txt", want 7');
+  expect(results[2].detail).toBe(
     "step 1 (read) threw Error: no step saved file (code undefined)",
   );
 });

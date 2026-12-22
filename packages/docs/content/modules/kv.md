@@ -31,7 +31,9 @@ Kv.set("launches", String(launches));
 ```
 
 A reload during development runs it again. On the web, catch the error a
-[second tab](#platform-notes) throws, or that tab does not start.
+[second tab](#platform-notes) throws, or that tab does not start. An app whose
+[pages are drawn in advance](/guides/web#write-pages-a-server-can-draw) reads in an effect instead, since a
+server has no store.
 
 ## Behavior
 

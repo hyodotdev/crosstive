@@ -126,4 +126,11 @@ export interface FileSystemModule {
  * the web the browser stores the files of the document directory, and the
  * cache directory lasts as long as the page.
  */
-export const FileSystem: FileSystemModule = requireModule<FileSystemModule>('FileSystem', {FileSystemError});
+export const FileSystem: FileSystemModule = requireModule<FileSystemModule>('FileSystem', {FileSystemError}, {
+  FileSystemError: {
+    "not-found": "Nothing is at the location, or a directory above it is missing.",
+    "permission-denied": "The app may not read or write there.",
+    "invalid-uri": "The location is not a `file://` URI or a path.",
+    "not-text": "The file is not UTF-8 text.",
+  },
+});

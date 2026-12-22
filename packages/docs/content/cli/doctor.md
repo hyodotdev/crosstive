@@ -39,10 +39,10 @@ exist yet. Read that list even when the exit code is `0`.
 
 ## Where the required versions come from
 
-`doctor` does not carry its own list of tool versions.
-
-- **Node.js, Xcode, and the JDK** are read from the React Native your app
-  installs, so they follow a React Native upgrade.
+- **Node.js and the JDK** are read from the React Native your app installs, so
+  they follow a React Native upgrade.
+- **Xcode** must be 26 or newer, which the Swift code of Crosstive needs, or
+  newer than that when your React Native asks for it.
 - **CocoaPods** must be 1.13 or newer, and not 1.15.0 or 1.15.1, as React
   Native's own template requires. An app that builds with SwiftPM skips this
   check, which is then listed under `notCheckedLocally`.

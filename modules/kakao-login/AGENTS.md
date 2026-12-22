@@ -12,8 +12,9 @@ This file holds what is specific to KakaoLogin.
 - **KakaoTalk first, then the web page.** Any KakaoTalk failure except a
   cancel falls back to the web page, as Kakao's guide does. `webOnly` skips
   KakaoTalk and sends `prompt=login`, so the page asks for the account again.
-- **iOS does not call `isKakaoTalkLoginAvailable`**, which is deprecated. The
-  SDK reports `NotSupported` when KakaoTalk does not open.
+- **iOS does not call `isKakaoTalkLoginAvailable`**, which is deprecated. It
+  signs in with `UniversalLinkOnly`, for which the SDK reports `NotSupported`
+  when KakaoTalk is missing; its default opens the download page in Safari.
 - **iOS ends a KakaoTalk sign-in by itself** when the app comes back to the
   front and no `kakao<key>://oauth` URL arrives within a second. The SDK
   never answers in that case, and the module would stay `busy`.

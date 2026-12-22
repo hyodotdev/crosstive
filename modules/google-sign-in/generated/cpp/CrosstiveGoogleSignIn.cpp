@@ -87,9 +87,9 @@ namespace crosstive::generated::google_sign_in {
 
 jsi::Value signIn_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
-  crosstive::requireArgs(rt, count, 1, "GoogleSignIn.signIn");
+  crosstive::requireArgs(rt, count, 0, "GoogleSignIn.signIn");
   crosstive::Writer a0;
-  GoogleSignInOptionsCodec::write(rt, args[0], a0, "options");
+  GoogleSignInOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_google_sign_in_sign_in(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Opt<GoogleUserCodec>, GoogleSignInErrorCodec>);

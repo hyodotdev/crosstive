@@ -3,6 +3,26 @@
 import CrosstiveRuntime
 import Foundation
 
+/// Where `save` puts a photo or a video.
+public struct SaveOptions: Equatable, Sendable {
+    /// Name of the album to add it to. The album is created when it is missing.
+    public var album: String?
+
+    public init(album: String?) {
+        self.album = album
+    }
+}
+
+extension SaveOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        album = try Optional<String>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        album.write(to: &writer)
+    }
+}
+
 /// A photo in the library.
 public struct Photo: Equatable, Sendable {
     /// Identifies the photo on this device.
@@ -11,7 +31,8 @@ public struct Photo: Equatable, Sendable {
     public var width: UInt32
     /// Height in pixels.
     public var height: UInt32
-    /// When it was taken or added, in seconds since 1970.
+    /// When it was taken or added, in seconds since 1970, not milliseconds:
+    /// `new Date(photo.created * 1000)`.
     public var created: Double
 
     public init(id: String, width: UInt32, height: UInt32, created: Double) {
@@ -38,7 +59,47 @@ extension Photo: Wire {
     }
 }
 
-/// The access the user gave to the photos.
+/// A video in the library.
+public struct LibraryVideo: Equatable, Sendable {
+    /// Identifies the video on this device.
+    public var id: String
+    /// Width in pixels.
+    public var width: UInt32
+    /// Height in pixels.
+    public var height: UInt32
+    /// When it was taken or added, in seconds since 1970, as for a photo.
+    public var created: Double
+    /// Length in milliseconds.
+    public var durationMs: Double
+
+    public init(id: String, width: UInt32, height: UInt32, created: Double, durationMs: Double) {
+        self.id = id
+        self.width = width
+        self.height = height
+        self.created = created
+        self.durationMs = durationMs
+    }
+}
+
+extension LibraryVideo: Wire {
+    public init(from reader: inout WireReader) throws {
+        id = try String(from: &reader)
+        width = try UInt32(from: &reader)
+        height = try UInt32(from: &reader)
+        created = try Double(from: &reader)
+        durationMs = try Double(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        id.write(to: &writer)
+        width.write(to: &writer)
+        height.write(to: &writer)
+        created.write(to: &writer)
+        durationMs.write(to: &writer)
+    }
+}
+
+/// The access the user gave to the photos and videos.
 public enum PhotoAccess: Equatable, Sendable {
     /// Every photo.
     case granted
@@ -72,10 +133,12 @@ extension PhotoAccess: Wire {
 
 /// Why a MediaLibrary operation failed.
 public enum MediaLibraryError: Error, Equatable, Sendable {
-    /// The user did not allow the photos.
+    /// The user did not allow the photos and videos.
     case permissionDenied
-    /// No photo the app may read has this id.
+    /// No photo or video the app may read has this ID.
     case notFound
+    /// The file to save is not a photo or a video that can be read.
+    case unreadable
     /// The operating system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -87,7 +150,8 @@ extension MediaLibraryError: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .permissionDenied
         case 1: self = .notFound
-        case 2:
+        case 2: self = .unreadable
+        case 3:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -101,15 +165,17 @@ extension MediaLibraryError: Wire {
             UInt32(0).write(to: &writer)
         case .notFound:
             UInt32(1).write(to: &writer)
-        case let .failed(message):
+        case .unreadable:
             UInt32(2).write(to: &writer)
+        case let .failed(message):
+            UInt32(3).write(to: &writer)
             message.write(to: &writer)
         }
     }
 }
 
-/// Reads the photos in the device's photo library. Implemented in Swift and
-/// Kotlin; browsers have no photo library.
+/// Reads the photos and videos in the device's photo library, adds to it, and deletes from it.
+/// Implemented in Swift and Kotlin; browsers have no photo library.
 ///
 /// Implement this protocol in a class named `MediaLibraryModule`.
 public protocol MediaLibrarySpec: AnyObject {
@@ -118,18 +184,39 @@ public protocol MediaLibrarySpec: AnyObject {
     /// JavaScript from every member.
     init() throws
 
-    /// Asks for the photos the first time and returns the access the user
-    /// gave. Later calls return it without asking.
+    /// Asks for the photos and videos the first time and returns the access the
+    /// user gave. Later calls return it without asking.
     func requestPermission() async throws(MediaLibraryError) -> PhotoAccess
 
     /// Up to `limit` photos the app may read, newest first, after skipping
     /// the first `offset`.
     func photos(offset: UInt32, limit: UInt32) async throws(MediaLibraryError) -> [Photo]
 
-    /// A JPEG of the photo scaled to fit `size` pixels on its longer side, as
-    /// a `file://` URI an `Image` shows. The copy lives in the cache
-    /// directory.
+    /// Up to `limit` videos the app may read, newest first, after skipping
+    /// the first `offset`. An Android app declares
+    /// `android.permission.READ_MEDIA_VIDEO` itself; without it this fails on
+    /// Android 13 and later.
+    func videos(offset: UInt32, limit: UInt32) async throws(MediaLibraryError) -> [LibraryVideo]
+
+    /// A JPEG of the photo, or of a picture in the video, scaled to fit `size`
+    /// pixels on its longer side, as a `file://` URI an `Image` shows. The
+    /// copy lives in the cache directory.
     func thumbnail(id: String, size: UInt32) async throws(MediaLibraryError) -> String
+
+#if os(iOS)
+    /// Adds a copy of a photo or a video, given by its `file://` URI, and
+    /// returns its ID. Asks to add to the library the first time, which is
+    /// a smaller permission than reading it. With an album, iOS asks to read
+    /// the library instead and needs access to all of it.
+    func save(uri: String, options: SaveOptions) async throws(MediaLibraryError) -> String
+#endif
+
+#if os(iOS)
+    /// Deletes the photos and videos with these IDs after the system asked the
+    /// user. Returns whether all of them are gone; `false` means the user
+    /// declined. Android 9 and older delete without asking.
+    func remove(ids: [String]) async throws(MediaLibraryError) -> Bool
+#endif
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

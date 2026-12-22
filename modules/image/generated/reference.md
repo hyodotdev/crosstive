@@ -52,7 +52,7 @@ Stops an animated picture on its current frame.
 #### `prefetch`
 
 ```ts
-Images.prefetch(sources: string[], options: PrefetchOptions): Promise<boolean>
+Images.prefetch(sources: string[], options?: PrefetchOptions): Promise<boolean>
 ```
 
 Downloads pictures into the cache before they are shown. Returns

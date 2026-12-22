@@ -103,18 +103,13 @@
         },
         {
           "call": "updateConsent",
-          "args": [{}],
           "throws": {
             "code": "not-configured"
           }
         },
         {
           "call": "load",
-          "args": [
-            "interstitial",
-            "ca-app-pub-3940256099942544/0000000000",
-            {}
-          ],
+          "args": ["interstitial", "ca-app-pub-3940256099942544/0000000000"],
           "throws": {
             "code": "not-configured"
           }
@@ -606,7 +601,12 @@
       "name": "ads are unavailable on Apple TV and the web",
       "platforms": ["tvos", "web"],
       "steps": [
-        { "call": "start", "throws": { "code": "unavailable" } },
+        {
+          "call": "start",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
         {
           "call": "load",
           "args": [
@@ -614,7 +614,9 @@
             "ca-app-pub-3940256099942544/0000000000",
             {}
           ],
-          "throws": { "code": "unavailable" }
+          "throws": {
+            "code": "unavailable"
+          }
         }
       ]
     }

@@ -5,22 +5,25 @@ generated: api image-manipulator
 ---
 
 ```bash
-npx crosstive add image-manipulator
+npx crosstive add image-manipulator image-picker
 ```
 
 ```ts
 import { ImageManipulator } from "@crosstive/image-manipulator";
+import { ImagePicker } from "@crosstive/image-picker";
 
-const { uri, width, height } = await ImageManipulator.resize(
-  photo.uri,
-  1080,
-  0.8,
-);
+const [photo] = await ImagePicker.pick("images", 1); // undefined when closed
+if (photo) {
+  // A JPEG at most 1080 pixels wide, at 80 percent quality.
+  const small = await ImageManipulator.resize(photo.uri, 1080, 0.8);
+  console.log(small.uri, small.width, small.height);
+}
 ```
 
 ## Setup
 
-Nothing.
+Nothing for this module. ImagePicker, which chooses the file in these examples,
+[needs two texts](/modules/image-picker#setup) in `crosstive.json`.
 
 ## What the copy is
 

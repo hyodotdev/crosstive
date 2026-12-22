@@ -1,8 +1,10 @@
 import AVFoundation
+import CrosstiveRuntime
 import Foundation
 
 /// The Swift implementation of the Audio module. Apple TV plays but does not record.
-final class AudioModule: AudioSpec {
+/// `lock` guards everything that changes, in `Entry` too.
+final class AudioModule: AudioSpec, @unchecked Sendable {
     private let lock = NSLock()
     #if os(iOS)
         /// The recording that `stopRecording` returns.
@@ -20,7 +22,7 @@ final class AudioModule: AudioSpec {
     private let failures = Broadcast<PlaybackFailure>()
 
     /// A loaded sound and what watches it.
-    private final class Entry {
+    private final class Entry: @unchecked Sendable {
         let player: AVPlayer
         let duration: Double
         var finished = false
@@ -108,7 +110,7 @@ final class AudioModule: AudioSpec {
                     recorder.updateMeters()
                     // Average power is in decibels, 0 at full scale.
                     let level = pow(10, recorder.averagePower(forChannel: 0) / 20)
-                    self.progress.yield(
+                    self.progress.send(
                         RecordingProgress(duration: duration, level: min(max(level, 0), 1))
                     )
                 }
@@ -125,7 +127,7 @@ final class AudioModule: AudioSpec {
             }
             guard let duration else { return }
             recorder.stop()
-            interruptions.yield(RecordingInterruption(duration: duration, message: message))
+            interruptions.send(RecordingInterruption(duration: duration, message: message))
         }
 
         private func takeRecorder() -> AVAudioRecorder? {
@@ -138,11 +140,14 @@ final class AudioModule: AudioSpec {
         }
 
         func stopRecording() async throws(AudioError) -> Recording {
+            let ticker = lock.withLock { recordingTicker }
             guard let recorder = takeRecorder() else { throw .notRecording }
             let duration =
                 recorder.isRecording
                 ? recorder.currentTime : lock.withLock { recordedDuration }
             recorder.stop()
+            await ticker?.value
+            await progress.delivered()
             return Recording(uri: recorder.url.absoluteString, duration: duration)
         }
 
@@ -186,7 +191,7 @@ final class AudioModule: AudioSpec {
             queue: .main
         ) { [weak self, weak entry] _ in
             guard let self, let entry, entry.player.rate > 0 else { return }
-            self.playback.yield(self.status(of: entry, id: id))
+            self.playback.send(self.status(of: entry, id: id))
         }
         return Sound(id: id, duration: duration)
     }
@@ -199,8 +204,8 @@ final class AudioModule: AudioSpec {
                 forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: nil
             ) { [weak self, weak entry] _ in
                 guard let self, let entry else { return }
-                entry.finished = true
-                self.playback.yield(self.status(of: entry, id: id))
+                self.lock.withLock { entry.finished = true }
+                self.playback.send(self.status(of: entry, id: id))
             },
             center.addObserver(
                 forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: nil
@@ -218,7 +223,7 @@ final class AudioModule: AudioSpec {
                     notification.userInfo?[key] as? AVPlayer.RateDidChangeReason
                         == .audioSessionInterrupted
                 else { return }
-                self.playback.yield(self.status(of: entry, id: id))
+                self.playback.send(self.status(of: entry, id: id))
             },
         ]
         entry.statusObservation = item?.observe(\.status) { [weak self, weak entry] item, _ in
@@ -236,22 +241,22 @@ final class AudioModule: AudioSpec {
         }
         guard isFirst else { return }
         entry.player.pause()
-        playback.yield(status(of: entry, id: id))
-        failures.yield(PlaybackFailure(sound: id, message: message))
+        playback.send(status(of: entry, id: id))
+        failures.send(PlaybackFailure(sound: id, message: message))
     }
 
     func play(sound: UInt32) throws(AudioError) {
         let entry = try findPlayable(sound)
         try activateSession()
-        if entry.finished { move(entry, to: 0) }
+        if lock.withLock({ entry.finished }) { move(entry, to: 0) }
         entry.player.play()
-        playback.yield(status(of: entry, id: sound))
+        playback.send(status(of: entry, id: sound))
     }
 
     func pause(sound: UInt32) throws(AudioError) {
         let entry = try find(sound)
         entry.player.pause()
-        playback.yield(status(of: entry, id: sound))
+        playback.send(status(of: entry, id: sound))
     }
 
     func seek(sound: UInt32, seconds: Double) throws(AudioError) {
@@ -260,15 +265,17 @@ final class AudioModule: AudioSpec {
     }
 
     private func move(_ entry: Entry, to seconds: Double) {
-        entry.finished = false
-        entry.target = seconds
+        lock.withLock {
+            entry.finished = false
+            entry.target = seconds
+        }
         entry.player.seek(
             to: CMTime(seconds: seconds, preferredTimescale: 600),
             toleranceBefore: .zero,
             toleranceAfter: .zero
-        ) { [weak entry] _ in
+        ) { [weak self, weak entry] _ in
             // A later seek has its own target.
-            if entry?.target == seconds { entry?.target = nil }
+            self?.lock.withLock { if entry?.target == seconds { entry?.target = nil } }
         }
     }
 
@@ -313,19 +320,25 @@ final class AudioModule: AudioSpec {
 
         /// The notification that says the system took the session away.
         private static var interruption: Notification.Name {
-            guard #available(iOS 27.0, *) else { return AVAudioSession.interruptionNotification }
-            return AVAudioSession.didBecomeInactiveNotification
+            // Xcode 26 does not know the names of iOS 27.
+            #if compiler(>=6.4)
+                if #available(iOS 27.0, *) { return AVAudioSession.didBecomeInactiveNotification }
+            #endif
+            return AVAudioSession.interruptionNotification
         }
 
         private static func interruptionBegan(_ notification: Notification) -> Bool {
-            guard #available(iOS 27.0, *) else {
-                let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-                return type == AVAudioSession.InterruptionType.began.rawValue
-            }
-            // The app ending its own session is not an interruption.
-            let key = AVAudioSession.deactivationContextKey
-            let context = notification.userInfo?[key] as? AVAudioSession.DeactivationContext
-            return context?.source == .system
+            #if compiler(>=6.4)
+                if #available(iOS 27.0, *) {
+                    // The app ending its own session is not an interruption.
+                    let key = AVAudioSession.deactivationContextKey
+                    let context =
+                        notification.userInfo?[key] as? AVAudioSession.DeactivationContext
+                    return context?.source == .system
+                }
+            #endif
+            let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            return type == AVAudioSession.InterruptionType.began.rawValue
         }
     #endif
 
@@ -360,36 +373,14 @@ final class AudioModule: AudioSpec {
     }
 
     private func status(of entry: Entry, id: UInt32) -> PlaybackStatus {
-        let position =
-            entry.finished ? entry.duration : entry.target ?? entry.player.currentTime().seconds
+        let (finished, target) = lock.withLock { (entry.finished, entry.target) }
+        let position = finished ? entry.duration : target ?? entry.player.currentTime().seconds
         return PlaybackStatus(
             sound: id,
             position: position.isFinite ? position : 0,
             duration: entry.duration,
             playing: entry.player.rate > 0,
-            finished: entry.finished
+            finished: finished
         )
-    }
-}
-
-/// Sends each value to every stream that is open.
-private final class Broadcast<Value: Sendable>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuations: [UUID: AsyncStream<Value>.Continuation] = [:]
-
-    func stream() -> AsyncStream<Value> {
-        AsyncStream { continuation in
-            let id = UUID()
-            lock.withLock { continuations[id] = continuation }
-            continuation.onTermination = { [weak self] _ in
-                self?.lock.withLock { _ = self?.continuations.removeValue(forKey: id) }
-            }
-        }
-    }
-
-    func yield(_ value: Value) {
-        for continuation in lock.withLock({ Array(continuations.values) }) {
-            continuation.yield(value)
-        }
     }
 }

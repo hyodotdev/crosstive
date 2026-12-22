@@ -95,6 +95,12 @@ or `.pdf`) and these wildcards: `image/*`, `video/*`, `audio/*`, `text/*`,
 [`@crosstive/file-system`](/modules/file-system) reads the copy, since it is a
 `file://` URI. On the web, `fetch` reads the `blob:` URL.
 
+This example also uses [FileSystem](/modules/file-system).
+
+```bash
+npx crosstive add file-system
+```
+
 ```ts
 import { DocumentPicker } from "@crosstive/document-picker";
 import { FileSystem } from "@crosstive/file-system";
@@ -172,6 +178,7 @@ On the web, `save` rejects with the `CrosstiveError` code `unavailable`.
 
 ## Platform notes
 
+- **Apple TV** has no file browser: every call rejects with `unavailable`.
 - **`modifiedAt`** is when the original file last changed, in milliseconds
   since 1970, also for a copy. It is `null` when the system does not tell,
   which on Android depends on the app that holds the file.

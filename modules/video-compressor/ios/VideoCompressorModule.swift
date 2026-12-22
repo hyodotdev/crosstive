@@ -1,4 +1,5 @@
 import AVFoundation
+import CrosstiveRuntime
 import Foundation
 
 /// The Swift implementation of the VideoCompressor module.
@@ -75,13 +76,27 @@ final class VideoCompressorModule: VideoCompressorSpec {
         if let limit = options.skipBelowBytes, source.bytes < limit { return source.metadata }
         guard let target = target(for: source, options) else { return source.metadata }
         let file = try outputFile()
+        let ticker = Task { [progressEvents] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                guard !Task.isCancelled else { return }
+                progressEvents.send(CompressProgress(fraction: job.fraction))
+            }
+        }
+        var problem: VideoCompressorError?
         do throws(VideoCompressorError) {
             try await encode(source, to: file, target, job)
         } catch {
-            try? FileManager.default.removeItem(at: file)
-            throw error
+            problem = error
         }
-        progressEvents.yield(CompressProgress(fraction: 1))
+        ticker.cancel()
+        await ticker.value
+        if problem == nil { progressEvents.send(CompressProgress(fraction: 1)) }
+        await progressEvents.delivered()
+        if let problem {
+            try? FileManager.default.removeItem(at: file)
+            throw problem
+        }
         return try await open(file.absoluteString).metadata
     }
 
@@ -166,14 +181,6 @@ final class VideoCompressorModule: VideoCompressorSpec {
             throw .failed(message: "This device cannot read or write the video.")
         }
 
-        let ticker = Task { [progressEvents] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 250_000_000)
-                guard !Task.isCancelled else { return }
-                progressEvents.yield(CompressProgress(fraction: job.fraction))
-            }
-        }
-        defer { ticker.cancel() }
         if #available(iOS 26.0, tvOS 26.0, *) {
             try await copy(tracks, from: reader, to: writer, job, seconds: source.seconds)
         } else {
@@ -364,27 +371,5 @@ final class VideoCompressorModule: VideoCompressorSpec {
         .failed(
             message: (reader.error ?? writer.error)?.localizedDescription
                 ?? "The encoder stopped.")
-    }
-}
-
-/// Sends each value to every stream that is open.
-private final class Broadcast<Value: Sendable>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuations: [UUID: AsyncStream<Value>.Continuation] = [:]
-
-    func stream() -> AsyncStream<Value> {
-        AsyncStream { continuation in
-            let id = UUID()
-            lock.withLock { continuations[id] = continuation }
-            continuation.onTermination = { [weak self] _ in
-                self?.lock.withLock { _ = self?.continuations.removeValue(forKey: id) }
-            }
-        }
-    }
-
-    func yield(_ value: Value) {
-        for continuation in lock.withLock({ Array(continuations.values) }) {
-            continuation.yield(value)
-        }
     }
 }

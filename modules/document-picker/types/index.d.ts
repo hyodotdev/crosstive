@@ -83,7 +83,7 @@ export interface DocumentPickerModule {
    *
    * @throws {DocumentPickerError}
    */
-  pick(options: PickOptions): Promise<PickedDocument[]>;
+  pick(options?: PickOptions): Promise<PickedDocument[]>;
 
   /**
    * Shows the system's file browser for a place to save a copy of the
@@ -95,7 +95,7 @@ export interface DocumentPickerModule {
    *
    * @throws {DocumentPickerError}
    */
-  save(uri: string, options: SaveOptions): Promise<boolean>;
+  save(uri: string, options?: SaveOptions): Promise<boolean>;
 }
 
 /**

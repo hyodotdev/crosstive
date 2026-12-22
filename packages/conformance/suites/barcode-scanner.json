@@ -1,0 +1,223 @@
+{
+  "module": "BarcodeScanner",
+  "cases": [
+    {
+      "name": "available says whether the device scans",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "available",
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "permission is one of the three answers",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "permission",
+          "returns": {
+            "$oneOf": ["granted", "denied", "not-asked"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "the user allows the camera, and is asked once",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["camera-allowed"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": true
+        },
+        {
+          "call": "requestPermission",
+          "returns": true
+        },
+        {
+          "call": "permission",
+          "returns": "granted"
+        }
+      ]
+    },
+    {
+      "name": "read rejects a file that does not exist",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "read",
+          "args": ["file:///crosstive/missing.png"],
+          "throws": {
+            "code": "image-unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "read finds nothing in a picture without a code",
+      "platforms": ["ios", "android"],
+      "needs": ["picture"],
+      "steps": [
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            []
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "read finds a QR code and its place",
+      "platforms": ["ios", "android"],
+      "needs": ["barcode-pictures"],
+      "steps": [
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "qr-picture"
+            }
+          ],
+          "returns": [
+            {
+              "value": "crosstive",
+              "format": "qr",
+              "bounds": {
+                "x": {
+                  "$type": "number"
+                },
+                "y": {
+                  "$type": "number"
+                },
+                "width": {
+                  "$type": "number"
+                },
+                "height": {
+                  "$type": "number"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "qr-picture"
+            },
+            ["ean8", "qr"]
+          ],
+          "returns": [
+            {
+              "value": "crosstive",
+              "format": "qr",
+              "bounds": {
+                "x": {
+                  "$type": "number"
+                },
+                "y": {
+                  "$type": "number"
+                },
+                "width": {
+                  "$type": "number"
+                },
+                "height": {
+                  "$type": "number"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "read looks only for the formats it is given",
+      "platforms": ["ios", "android"],
+      "needs": ["barcode-pictures"],
+      "steps": [
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "qr-picture"
+            },
+            ["ean13"]
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "read reports a UPC-A code as an EAN-13 that starts with 0",
+      "platforms": ["ios", "android"],
+      "needs": ["barcode-pictures"],
+      "steps": [
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "upc-a-picture"
+            },
+            ["ean13"]
+          ],
+          "returns": [
+            {
+              "value": "0036000291452",
+              "format": "ean13",
+              "bounds": {
+                "x": {
+                  "$type": "number"
+                },
+                "y": {
+                  "$type": "number"
+                },
+                "width": {
+                  "$type": "number"
+                },
+                "height": {
+                  "$type": "number"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "upc-a-picture"
+            }
+          ],
+          "returns": [
+            {
+              "value": "0036000291452",
+              "format": "ean13",
+              "bounds": {
+                "x": {
+                  "$type": "number"
+                },
+                "y": {
+                  "$type": "number"
+                },
+                "width": {
+                  "$type": "number"
+                },
+                "height": {
+                  "$type": "number"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
