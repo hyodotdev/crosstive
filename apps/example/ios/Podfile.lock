@@ -361,6 +361,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveControls (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveCrypto (0.0.3):
     - hermes-engine
     - RCTRequired
@@ -1004,6 +1028,30 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - CrosstiveOnDeviceAi (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstivePasskeys (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -3365,6 +3413,7 @@ DEPENDENCIES:
   - "CrosstiveClipboard (from `../node_modules/@crosstive/clipboard`)"
   - "CrosstiveComposer (from `../node_modules/@crosstive/composer`)"
   - "CrosstiveContacts (from `../node_modules/@crosstive/contacts`)"
+  - "CrosstiveControls (from `../node_modules/@crosstive/controls`)"
   - "CrosstiveCrypto (from `../node_modules/@crosstive/crypto`)"
   - "CrosstiveDatePicker (from `../node_modules/@crosstive/date-picker`)"
   - "CrosstiveDevice (from `../node_modules/@crosstive/device`)"
@@ -3393,6 +3442,7 @@ DEPENDENCIES:
   - "CrosstiveNetwork (from `../node_modules/@crosstive/network`)"
   - "CrosstiveNotifications (from `../node_modules/@crosstive/notifications`)"
   - "CrosstiveOnDeviceAi (from `../node_modules/@crosstive/on-device-ai`)"
+  - "CrosstivePasskeys (from `../node_modules/@crosstive/passkeys`)"
   - "CrosstivePrint (from `../node_modules/@crosstive/print`)"
   - "CrosstiveQuickActions (from `../node_modules/@crosstive/quick-actions`)"
   - CrosstiveRuntime (from `../node_modules/crosstive`)
@@ -3536,6 +3586,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/composer"
   CrosstiveContacts:
     :path: "../node_modules/@crosstive/contacts"
+  CrosstiveControls:
+    :path: "../node_modules/@crosstive/controls"
   CrosstiveCrypto:
     :path: "../node_modules/@crosstive/crypto"
   CrosstiveDatePicker:
@@ -3592,6 +3644,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/notifications"
   CrosstiveOnDeviceAi:
     :path: "../node_modules/@crosstive/on-device-ai"
+  CrosstivePasskeys:
+    :path: "../node_modules/@crosstive/passkeys"
   CrosstivePrint:
     :path: "../node_modules/@crosstive/print"
   CrosstiveQuickActions:
@@ -3827,6 +3881,7 @@ SPEC CHECKSUMS:
   CrosstiveClipboard: 604b99294bea24c7c297232db36c88f3ef0dab18
   CrosstiveComposer: b40933eb89003707a220b98d454d109b9cd9fa9d
   CrosstiveContacts: 813e3679f58cc0ef38fd6f1e8b9050ac49f3fef0
+  CrosstiveControls: 7e3ea99c2a6687aa2bdd154bd4c15f243dee72a3
   CrosstiveCrypto: 52513e112b8130ae66603cabf4df26c7015ff25c
   CrosstiveDatePicker: 284db7e3c55317bec895df21a911300494afa77e
   CrosstiveDevice: c3b799e7c2fcb9610022068c0dc847c67e16e756
@@ -3855,6 +3910,7 @@ SPEC CHECKSUMS:
   CrosstiveNetwork: 76411e39104eab1f02d003017b2762638ad7d77f
   CrosstiveNotifications: 98436aa5b007a04ee6e9d9355528d8d7b9bb16b7
   CrosstiveOnDeviceAi: 68e1a7c601ba4f4277e378512c0ac158ebbbf7a2
+  CrosstivePasskeys: 37cebcc156a03e08dc49aa3815c1136e8fc8b84e
   CrosstivePrint: 81c9a5bff608bdff7151313f4ed1d30d5a706c1f
   CrosstiveQuickActions: 112a3066676ee2fbd6993db4ee32ef1a274733ac
   CrosstiveRuntime: 2be3458b870f828c268a2336c25ed21e3f9a079a

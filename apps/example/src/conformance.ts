@@ -40,6 +40,7 @@ import { NaverLogin } from "@crosstive/naver-login";
 import { Network } from "@crosstive/network";
 import { Notifications } from "@crosstive/notifications";
 import { OnDeviceAi } from "@crosstive/on-device-ai";
+import { Passkeys } from "@crosstive/passkeys";
 import { Print } from "@crosstive/print";
 import { QuickActions } from "@crosstive/quick-actions";
 import { ScreenCapture } from "@crosstive/screen-capture";
@@ -262,6 +263,7 @@ export async function runConformance(
     ...(await runSuite(suites.Symbols, Symbols, host)),
     ...(await runSuite(suites.BackgroundLocation, BackgroundLocation, host)),
     ...(await runSuite(suites.AppIcon, AppIcon, host)),
+    ...(await runSuite(suites.Passkeys, Passkeys, host)),
   ];
 }
 

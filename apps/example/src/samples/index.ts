@@ -22,6 +22,8 @@ import { Genuine } from "./Genuine";
 import { Gallery } from "./Gallery";
 import { IconChooser } from "./IconChooser";
 import { QuickStart } from "./QuickStart";
+import { PasskeyAccount } from "./PasskeyAccount";
+import { Reader } from "./Reader";
 import { RunTracker } from "./RunTracker";
 import { SymbolBoard } from "./SymbolBoard";
 import { Invite } from "./Invite";
@@ -90,6 +92,8 @@ const screens: Record<string, ComponentType> = {
   Gallery,
   IconChooser,
   QuickStart,
+  PasskeyAccount,
+  Reader,
   RunTracker,
   SymbolBoard,
   Invite,

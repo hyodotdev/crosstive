@@ -132,6 +132,17 @@
     "platforms": ["ios", "tvos"]
   },
   {
+    "id": "reader",
+    "screen": "Reader",
+    "title": "Reader",
+    "summary": "Set a page up with the system's own slider, picker, and menu.",
+    "group": "Media",
+    "modules": ["controls"],
+    "icon": "note",
+    "tint": "green",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
     "id": "writer",
     "screen": "Writer",
     "title": "Writer",
@@ -513,6 +524,17 @@
     "icon": "megaphone",
     "tint": "teal",
     "platforms": ["android", "ios"]
+  },
+  {
+    "id": "passkey-account",
+    "screen": "PasskeyAccount",
+    "title": "Passkey",
+    "summary": "Create a passkey, then sign in with your face or finger.",
+    "group": "Accounts and services",
+    "modules": ["passkeys", "crypto"],
+    "icon": "key",
+    "tint": "blue",
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "rate-this-app",

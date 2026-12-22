@@ -2296,6 +2296,8 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Symbols](/modules/symbols)                            | `@crosstive/symbols`               | Swift                         | Apple's SF Symbols as a view, with their colors and movements             |
 | [BackgroundLocation](/modules/background-location)     | `@crosstive/background-location`   | Swift, Kotlin                 | Positions and areas while the app is closed                               |
 | [AppIcon](/modules/app-icon)                           | `@crosstive/app-icon`              | Swift, Kotlin                 | Another icon for the app on the home screen                               |
+| [Controls](/modules/controls)                          | `@crosstive/controls`              | Swift, Kotlin, and TypeScript | The system's slider, segmented control, picker, and menu                  |
+| [Passkeys](/modules/passkeys)                          | `@crosstive/passkeys`              | Swift, Kotlin, and TypeScript | Sign in with a passkey instead of a password                              |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2396,6 +2398,7 @@ has the reasons.
 | [NaverLogin](/modules/naver-login#platforms) | ✓ | ✓ | – | – |
 | [TrackingTransparency](/modules/tracking-transparency#platforms) | ✓ | – | ✓ | – |
 | [AgeRange](/modules/age-range#platforms) | ✓ | ✓ | – | – |
+| [Passkeys](/modules/passkeys#platforms) | ✓ | ✓ | – | ✓ |
 | [InAppUpdates](/modules/in-app-updates#platforms) | – | ✓ | – | – |
 | [Images](/modules/image#platforms) | ✓ | ✓ | ✓ | In part |
 | [VideoPlayer](/modules/video#platforms) | ✓ | ✓ | ✓ | ✓ |
@@ -2403,6 +2406,7 @@ has the reasons.
 | [BarcodeScanner](/modules/barcode-scanner#platforms) | ✓ | ✓ | – | ✓ |
 | [VisualEffects](/modules/visual-effects#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [Symbols](/modules/symbols#platforms) | ✓ | – | ✓ | – |
+| [Controls](/modules/controls#platforms) | ✓ | ✓ | – | ✓ |
 | [DocumentPicker](/modules/document-picker#platforms) | ✓ | ✓ | – | In part |
 | [Sharing](/modules/sharing#platforms) | ✓ | ✓ | – | ✓ |
 | [WebBrowser](/modules/web-browser#platforms) | ✓ | ✓ | – | In part |
@@ -15137,6 +15141,243 @@ Why an AgeRange operation failed.
 
 ---
 
+# Passkeys
+
+Page: https://crosstive.hyo.dev/modules/passkeys
+
+Signs users in with Face ID, a fingerprint, or the screen lock instead of a password. Implemented in Swift and Kotlin, and in TypeScript on the web.
+
+```bash
+npx crosstive add passkeys
+```
+
+A passkey belongs to a website, and your server checks it. The server sends the
+options, the module asks the user, and the answer goes back:
+
+```ts
+import { Passkeys } from "@crosstive/passkeys";
+
+const server = "https://example.com/passkeys";
+
+const post = (path: string, body?: unknown) =>
+  fetch(`${server}/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  });
+
+/** Whether the user is signed in now. */
+export async function signIn(): Promise<boolean> {
+  const options = await (await post("sign-in/options")).json();
+  const passkey = await Passkeys.get(options);
+  if (passkey === null) return false; // the user closed the sheet
+  return (await post("sign-in", passkey)).ok;
+}
+
+/** Adds a passkey to the account that is signed in. */
+export async function addPasskey(): Promise<boolean> {
+  const options = await (await post("new/options")).json();
+  const passkey = await Passkeys.create(options);
+  if (passkey === null) return false;
+  return (await post("new", passkey)).ok;
+}
+```
+
+Options and answers have the JSON form of the
+[WebAuthn standard](https://www.w3.org/TR/webauthn-3/#sctn-parseCreationOptionsFromJSON),
+so a WebAuthn library for your server, such as
+[SimpleWebAuthn](https://simplewebauthn.dev), makes and checks them. A passkey
+the user creates in the app also works on your website, and on their other
+devices.
+
+## Setup
+
+The website has to name the app, or every call rejects with `failed`. In all of
+the below, `example.com` is the `rp.id` your server sends.
+
+### iOS
+
+1. Name the website in `crosstive.json`, and build the app again:
+
+   ```json
+   {
+     "ios": {
+       "teamId": "ABCDE12345",
+       "entitlements": {
+         "com.apple.developer.associated-domains": [
+           "webcredentials:example.com"
+         ]
+       }
+     }
+   }
+   ```
+
+2. Serve this file, as `application/json` and without a redirect, at
+   `https://example.com/.well-known/apple-app-site-association`. The name is your
+   team ID and the bundle identifier:
+
+   ```json
+   { "webcredentials": { "apps": ["ABCDE12345.com.example.app"] } }
+   ```
+
+Apple's servers read the file and can keep an old one for a day. While you
+develop, write `webcredentials:example.com?mode=developer` instead, and turn on
+**Settings > Developer > Associated Domains Development** on the device.
+
+### Android
+
+1. Serve this file at `https://example.com/.well-known/assetlinks.json`, with the
+   package name and the SHA-256 of the certificate the app is signed with:
+
+   ```json
+   [
+     {
+       "relation": [
+         "delegate_permission/common.handle_all_urls",
+         "delegate_permission/common.get_login_creds"
+       ],
+       "target": {
+         "namespace": "android_app",
+         "package_name": "com.example.app",
+         "sha256_cert_fingerprints": ["AB:CD:…"]
+       }
+     }
+   ]
+   ```
+
+   Name every certificate: the debug keystore, and the app signing key Google Play
+   shows under **App integrity**. Print a keystore's with
+   `keytool -list -v -keystore <keystore> -alias <alias>`.
+
+2. Let your server accept the app as an origin. Android sends
+   `android:apk-key-hash:` and the same SHA-256 in base64url, where iOS and
+   browsers send `https://example.com`.
+
+### The web
+
+Nothing. The page has to be on `rp.id` or a subdomain of it, over `https://`, or
+on `localhost`.
+
+## Offer it where it works
+
+`supported()` tells whether the system has passkeys: iOS, Android 9 and later,
+and current browsers. Keep another way to sign in for everyone else, and for a
+user without a passkey:
+
+```tsx
+import { Passkeys, PasskeysError } from "@crosstive/passkeys";
+import { useState } from "react";
+import { Button, Text, View } from "react-native";
+
+export function PasskeyButton({ signIn }: { signIn: () => Promise<boolean> }) {
+  const [message, setMessage] = useState("");
+  if (!Passkeys.supported()) return null;
+
+  const press = async () => {
+    try {
+      await signIn();
+    } catch (error) {
+      if (!(error instanceof PasskeysError)) throw error;
+      setMessage(
+        error.code === "not-found"
+          ? "There is no passkey on this device yet."
+          : error.message,
+      );
+    }
+  };
+
+  return (
+    <View>
+      <Button title="Sign in with a passkey" onPress={press} />
+      <Text>{message}</Text>
+    </View>
+  );
+}
+```
+
+## Errors
+
+| Code              | When                                                        | Then                                         |
+| ----------------- | ----------------------------------------------------------- | -------------------------------------------- |
+| `unavailable`     | The device has no passkeys, or no password manager for them | Offer another way to sign in                 |
+| `exists`          | `excludeCredentials` names a passkey this device has        | Tell the user it is there already            |
+| `not-found`       | Android only: the device has no passkey for the website     | Offer another way, then add a passkey        |
+| `busy`            | A sheet is open, or the app is not on screen                | Call it from a button                        |
+| `invalid-options` | The options lack something; `message` names it              | Fix the options on the server                |
+| `failed`          | Anything else, mostly a website that does not name the app  | Check the [setup](#setup) and read `message` |
+
+iOS and browsers show their own message when there is no passkey, and return
+`null`. iOS reports `exists` from iOS 18 on, and returns `null` before.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Passkeys` | ✓ | ✓ | – | ✓ |
+
+Importing `Passkeys` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `supported`
+
+```ts
+Passkeys.supported(): boolean | null
+```
+
+Whether the system has passkeys at all. The user may still have none.
+
+Available on Android, iOS, and Web only. On other platforms it returns `null`.
+
+#### `create`
+
+```ts
+Passkeys.create(options: Json): Promise<Json | null>
+```
+
+Asks the user to create a passkey, and returns what the server stores, or
+`null` when the user closed the sheet. `options` is a
+`PublicKeyCredentialCreationOptionsJSON`.
+
+Throws [`PasskeysError`](#passkeyserror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `get`
+
+```ts
+Passkeys.get(options: Json): Promise<Json | null>
+```
+
+Asks the user to sign in with a passkey, and returns what the server
+checks, or `null` when the user closed the sheet. `options` is a
+`PublicKeyCredentialRequestOptionsJSON`.
+
+Throws [`PasskeysError`](#passkeyserror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Errors
+
+#### `PasskeysError`
+
+Why there is no passkey.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unavailable` |  | This device has no passkeys, or no password manager that keeps them. |
+| `exists` |  | The user has a passkey of this account already. |
+| `not-found` |  | The device has no passkey for this website. iOS and browsers tell the user themselves. |
+| `busy` |  | The app is not on screen, or a sheet is already open. |
+| `invalid-options` | `message: string` | The options lack something or hold a wrong value. |
+| `failed` | `message: string` | The system reported a failure, such as an app the website does not name. |
+
+---
+
 # InAppUpdates
 
 Page: https://crosstive.hyo.dev/modules/in-app-updates
@@ -17960,6 +18201,387 @@ A movement of a symbol.
 | `rotate` | Turns the part that can turn. From iOS 18 on. |
 | `wiggle` | Shakes. From iOS 18 on. |
 | `bounce` | Jumps. From iOS 18 on. |
+
+---
+
+# Controls
+
+Page: https://crosstive.hyo.dev/modules/controls
+
+The system's own slider, segmented control, picker, and menu as views. Implemented in Swift and Kotlin, and in TypeScript on the web.
+
+```bash
+npx crosstive add controls
+```
+
+```tsx
+import { Slider } from "@crosstive/controls";
+import { useState } from "react";
+import { Text, View } from "react-native";
+
+export function Volume() {
+  const [volume, setVolume] = useState(0.5);
+
+  return (
+    <View>
+      <Text>{Math.round(volume * 100)}%</Text>
+      <Slider
+        style={{ height: 40 }}
+        label="Volume"
+        value={volume}
+        onChanged={({ value }) => setVolume(value)}
+      />
+    </View>
+  );
+}
+```
+
+Each control shows the value you pass, as React Native's `TextInput` does: keep
+what the event reports in your state, and pass it back. A control whose new value
+you do not take moves back.
+
+Every control needs a height in its `style`. For a switch, use React Native's
+[`Switch`](https://reactnative.dev/docs/switch), and for a date the
+[DatePicker](/modules/date-picker).
+
+## Setup
+
+None.
+
+## Slider
+
+`minimum` and `maximum` set the range, `0` to `1` unless set, and `step` the
+distance between two values. `onChanged` comes many times in one drag, and
+`onFinished` once at its end, which is the time to save or to send:
+
+```tsx
+import { Slider } from "@crosstive/controls";
+import { useState } from "react";
+
+export function TextSize({ save }: { save: (size: number) => void }) {
+  const [size, setSize] = useState(16);
+
+  return (
+    <Slider
+      style={{ height: 40 }}
+      label="Text size"
+      value={size}
+      minimum={12}
+      maximum={24}
+      step={2}
+      onChanged={({ value }) => setSize(value)}
+      onFinished={({ value }) => save(value)}
+    />
+  );
+}
+```
+
+## SegmentedControl
+
+For two to five options that are all visible. An option has an `id` for your code
+and a `title` for the user:
+
+```tsx
+import { SegmentedControl } from "@crosstive/controls";
+import { useState } from "react";
+
+const views = [
+  { id: "day", title: "Day" },
+  { id: "week", title: "Week" },
+  { id: "month", title: "Month" },
+];
+
+export function CalendarHeader() {
+  const [view, setView] = useState("week");
+
+  return (
+    <SegmentedControl
+      style={{ height: 36 }}
+      options={views}
+      selected={view}
+      onChanged={({ id }) => setView(id)}
+    />
+  );
+}
+```
+
+## Picker
+
+For more options. It shows the one that is on, and opens the list when touched:
+
+```tsx
+import { Picker } from "@crosstive/controls";
+import { useState } from "react";
+
+const countries = [
+  { id: "kr", title: "South Korea" },
+  { id: "jp", title: "Japan" },
+  { id: "us", title: "United States" },
+];
+
+export function CountryField() {
+  const [country, setCountry] = useState<string>();
+
+  return (
+    <Picker
+      style={{ height: 44 }}
+      label="Country"
+      placeholder="Choose a country"
+      options={countries}
+      selected={country}
+      onChanged={({ id }) => setCountry(id)}
+    />
+  );
+}
+```
+
+`display="wheel"` draws iOS's wheel, which needs about 200 points of height.
+Android and the web draw the menu.
+
+## MenuArea
+
+Opens a menu over content of your own. The area is invisible: lay it over the
+content, inside the same `View`:
+
+```tsx
+import { MenuArea } from "@crosstive/controls";
+import { StyleSheet, Text, View } from "react-native";
+
+export function MessageRow({
+  text,
+  copy,
+  remove,
+}: {
+  text: string;
+  copy: () => void;
+  remove: () => void;
+}) {
+  return (
+    <View>
+      <Text>{text}</Text>
+      <MenuArea
+        style={StyleSheet.absoluteFill}
+        label={`Actions for ${text}`}
+        longPress
+        items={[
+          { id: "copy", title: "Copy", iconIOS: "doc.on.doc" },
+          {
+            id: "delete",
+            title: "Delete",
+            iconIOS: "trash",
+            destructive: true,
+          },
+        ]}
+        onChosen={({ id }) => (id === "copy" ? copy() : remove())}
+      />
+    </View>
+  );
+}
+```
+
+- A tap opens it, or a long press with `longPress`. On the web that is a long
+  touch or the right mouse button.
+- `checked` puts a check mark on an item, for a setting inside the menu.
+- `iconIOS` is the name of an
+  [SF Symbol](https://developer.apple.com/sf-symbols/). Android's menus have no
+  icons, and Android shows a `destructive` item as the others.
+- The area takes the touches of what lies under it. A row that also opens on a tap
+  keeps its `onPress` when the area covers only its menu button.
+
+## How they look
+
+- **iOS** draws UIKit's controls, with Liquid Glass from iOS 26 on.
+- **Android** draws Material 3, in the colors of the user's wallpaper from Android
+  12 on.
+- **The web** draws the browser's own fields.
+
+`color` sets the slider's line and the option that is on, as `#RRGGBB`. All of
+them follow the light or dark appearance of the app.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Controls` | ✓ | ✓ | – | ✓ |
+
+Importing `Controls` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Views
+
+#### `Slider`
+
+Chooses a number by dragging.
+
+Available on Android, iOS, and Web only. On other platforms it draws nothing.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `value` | `number` | Where the thumb is. While the user drags it, a new value waits. |
+| `minimum?` | `number \| null` | The value at the start. `0.0` unless set. |
+| `maximum?` | `number \| null` | The value at the end. `1.0` unless set. |
+| `step?` | `number \| null` | The distance between two values. Every value unless set. |
+| `color?` | `string \| null` | Color of the line before the thumb, as `#RRGGBB`. The system's unless set. |
+| `enabled?` | `boolean \| null` | Whether the user can move it. `true` unless set. |
+| `label?` | `string \| null` | What a screen reader calls it, such as "Volume". |
+| `onChanged?` | `(event: SliderValue) => void` | The user moves the thumb. Comes many times in one drag. |
+| `onFinished?` | `(event: SliderValue) => void` | The user let go of the thumb. |
+
+#### `SegmentedControl`
+
+Chooses one of a few options that are all visible.
+
+Available on Android, iOS, and Web only. On other platforms it draws nothing.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `options` | `ControlOption[]` | The options, from first to last. Up to five fit a phone. |
+| `selected?` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `changed` reports. |
+| `color?` | `string \| null` | Color of the option that is on, as `#RRGGBB`. The system's unless set. |
+| `enabled?` | `boolean \| null` | Whether the user can change it. `true` unless set. |
+| `onChanged?` | `(event: ControlChoice) => void` | The user chose another option. |
+
+#### `Picker`
+
+Chooses one of many options.
+
+Available on Android, iOS, and Web only. On other platforms it draws nothing.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `options` | `ControlOption[]` | The options, from first to last. |
+| `selected?` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `changed` reports. |
+| `placeholder?` | `string \| null` | Text while no option is on. |
+| `display?` | `PickerDisplay \| null` | How iOS draws it. `Menu` unless set. |
+| `enabled?` | `boolean \| null` | Whether the user can change it. `true` unless set. |
+| `label?` | `string \| null` | What a screen reader calls it, such as "Country". |
+| `onChanged?` | `(event: ControlChoice) => void` | The user chose another option. |
+
+#### `MenuArea`
+
+Opens a menu where the user touches it. It is invisible and has no
+children: lay it over the content that opens the menu.
+
+Available on Android, iOS, and Web only. On other platforms it draws nothing.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `items` | `MenuItem[]` | The items, from first to last. |
+| `title?` | `string \| null` | Text above the items. |
+| `longPress?` | `boolean \| null` | Whether a long press opens the menu, and not a tap. `false` unless set. |
+| `label?` | `string \| null` | What a screen reader calls it, such as "More". |
+| `onChosen?` | `(event: ControlChoice) => void` | The user chose an item. |
+
+### Types
+
+#### `SliderProps`
+
+What a `Slider` shows.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `value` | `number` | Where the thumb is. While the user drags it, a new value waits. |
+| `minimum` | `number \| null` | The value at the start. `0.0` unless set. |
+| `maximum` | `number \| null` | The value at the end. `1.0` unless set. |
+| `step` | `number \| null` | The distance between two values. Every value unless set. |
+| `color` | `string \| null` | Color of the line before the thumb, as `#RRGGBB`. The system's unless set. |
+| `enabled` | `boolean \| null` | Whether the user can move it. `true` unless set. |
+| `label` | `string \| null` | What a screen reader calls it, such as "Volume". |
+
+#### `SliderValue`
+
+Where the user moved a `Slider`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `value` | `number` | The value under the thumb. |
+
+#### `SegmentedControlProps`
+
+What a `SegmentedControl` shows.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `options` | `ControlOption[]` | The options, from first to last. Up to five fit a phone. |
+| `selected` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `changed` reports. |
+| `color` | `string \| null` | Color of the option that is on, as `#RRGGBB`. The system's unless set. |
+| `enabled` | `boolean \| null` | Whether the user can change it. `true` unless set. |
+
+#### `PickerProps`
+
+What a `Picker` shows.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `options` | `ControlOption[]` | The options, from first to last. |
+| `selected` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `changed` reports. |
+| `placeholder` | `string \| null` | Text while no option is on. |
+| `display` | `PickerDisplay \| null` | How iOS draws it. `Menu` unless set. |
+| `enabled` | `boolean \| null` | Whether the user can change it. `true` unless set. |
+| `label` | `string \| null` | What a screen reader calls it, such as "Country". |
+
+#### `ControlOption`
+
+One option of a `SegmentedControl` or a `Picker`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Your name for the option. |
+| `title` | `string` | The text the user sees. |
+
+#### `ControlChoice`
+
+The option the user chose.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | The `id` of the option. |
+
+#### `MenuAreaProps`
+
+The menu of a `MenuArea`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `items` | `MenuItem[]` | The items, from first to last. |
+| `title` | `string \| null` | Text above the items. |
+| `longPress` | `boolean \| null` | Whether a long press opens the menu, and not a tap. `false` unless set. |
+| `label` | `string \| null` | What a screen reader calls it, such as "More". |
+
+#### `MenuItem`
+
+One item of a menu.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Your name for the item. |
+| `title` | `string` | The text the user sees. |
+| `iconIOS` | `string \| null` | The name of an SF Symbol beside the title, on iOS. |
+| `checked` | `boolean \| null` | Whether the item has a check mark. `false` unless set. |
+| `destructive` | `boolean \| null` | Whether the item deletes something, which iOS shows in red. `false` unless set. |
+| `enabled` | `boolean \| null` | Whether the user can choose it. `true` unless set. |
+
+#### `PickerDisplay`
+
+How iOS draws a `Picker`.
+
+| Value | Description |
+| --- | --- |
+| `menu` | The option that is on, which opens a list when touched. |
+| `wheel` | A wheel the user spins. |
 
 ---
 
@@ -26539,6 +27161,8 @@ if (token) await signInOnServer(token.idToken);
 - [MediaLibrary](/modules/media-library) adds a photo or a video to the library through `save`, also to an album, lists videos with `videos`, and deletes what the user confirms with `remove`.
 - [`AppleButton`](/modules/apple-authentication#the-button) in `@crosstive/apple-authentication` is Apple's own sign-in button, so it follows Apple's rules as it is.
 - [AppleAuthentication](/modules/apple-authentication) takes a `nonce`, which Firebase and Supabase ask for, and `credentialState` tells whether the user still lets the app sign them in.
+- [Controls](/modules/controls) draws the system's own slider, segmented control, and picker, and opens the system's menu over your content.
+- [Passkeys](/modules/passkeys) creates a passkey and signs in with it, in the JSON your WebAuthn server library reads.
 
 ### Integration notes
 
@@ -26616,6 +27240,8 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/background-location`
 - `@crosstive/quick-actions`
 - `@crosstive/symbols`
+- `@crosstive/controls`
+- `@crosstive/passkeys`
 
 ## Modules on more platforms, and no crash where one is missing (2026-12-20)
 

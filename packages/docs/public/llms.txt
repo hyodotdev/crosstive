@@ -96,6 +96,7 @@ Versions: crosstive 0.0.3.
 - [NaverLogin](https://crosstive.hyo.dev/modules/naver-login): Sign in with Naver through the Naver app or Naver's web page, implemented in Swift and Kotlin on Naver's SDK.
 - [TrackingTransparency](https://crosstive.hyo.dev/modules/tracking-transparency): Apple's permission to track the user across other companies' apps, implemented in Swift.
 - [AgeRange](https://crosstive.hyo.dev/modules/age-range): Asks for the user's age range, which the user or a guardian told Apple or Google Play, and tells what the law asks of the app. Implemented in Swift and Kotlin.
+- [Passkeys](https://crosstive.hyo.dev/modules/passkeys): Signs users in with Face ID, a fingerprint, or the screen lock instead of a password. Implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ## App updates
 
@@ -109,6 +110,7 @@ Versions: crosstive 0.0.3.
 - [BarcodeScanner](https://crosstive.hyo.dev/modules/barcode-scanner): Reads QR codes and barcodes on the device, from the camera in a view and from a picture. Implemented in Swift and Kotlin, and in TypeScript on the web, in browsers that can detect barcodes.
 - [VisualEffects](https://crosstive.hyo.dev/modules/visual-effects): Blurs what lies behind a part of the screen, and draws it as Liquid Glass on iOS 26 and Apple TV, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Symbols](https://crosstive.hyo.dev/modules/symbols): Draws Apple's SF Symbols, with their weights, colors, and animations. Implemented in Swift.
+- [Controls](https://crosstive.hyo.dev/modules/controls): The system's own slider, segmented control, picker, and menu as views. Implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ## Sharing and files
 

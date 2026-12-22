@@ -1,0 +1,30 @@
+{
+  "module": "Passkeys",
+  "cases": [
+    {
+      "name": "supported answers",
+      "platforms": ["ios", "android", "web"],
+      "steps": [{ "call": "supported", "returns": { "$type": "boolean" } }]
+    },
+    {
+      "name": "create and get refuse options that lack something",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["passkeys"],
+      "steps": [
+        {
+          "call": "create",
+          "args": [{}],
+          "throws": { "code": "invalid-options" }
+        },
+        { "call": "get", "args": [{}], "throws": { "code": "invalid-options" } }
+      ]
+    },
+    {
+      "name": "everything is unavailable elsewhere",
+      "platforms": ["tvos"],
+      "steps": [
+        { "call": "get", "args": [{}], "throws": { "code": "unavailable" } }
+      ]
+    }
+  ]
+}

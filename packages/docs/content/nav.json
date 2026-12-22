@@ -112,7 +112,8 @@
       "modules/kakao-login",
       "modules/naver-login",
       "modules/tracking-transparency",
-      "modules/age-range"
+      "modules/age-range",
+      "modules/passkeys"
     ]
   },
   {
@@ -129,7 +130,8 @@
       "modules/date-picker",
       "modules/barcode-scanner",
       "modules/visual-effects",
-      "modules/symbols"
+      "modules/symbols",
+      "modules/controls"
     ]
   },
   {

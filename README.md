@@ -136,6 +136,7 @@ framework and when Expo fits better.
 | [`@crosstive/intents`](https://crosstive.hyo.dev/modules/intents)                             | Screens of the system and of other apps on Android, and their results |
 | [`@crosstive/quick-actions`](https://crosstive.hyo.dev/modules/quick-actions)                 | Actions on the app's icon                                             |
 | [`@crosstive/app-icon`](https://crosstive.hyo.dev/modules/app-icon)                           | Another icon for the app on the home screen                           |
+| [`@crosstive/passkeys`](https://crosstive.hyo.dev/modules/passkeys)                           | Sign in with a passkey instead of a password                          |
 
 | Views                                                                             |                                                               |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -145,6 +146,7 @@ framework and when Expo fits better.
 | [`@crosstive/barcode-scanner`](https://crosstive.hyo.dev/modules/barcode-scanner) | QR codes and barcodes from the camera or a picture            |
 | [`@crosstive/visual-effects`](https://crosstive.hyo.dev/modules/visual-effects)   | Blur and Liquid Glass behind a part of the screen             |
 | [`@crosstive/symbols`](https://crosstive.hyo.dev/modules/symbols)                 | Apple's SF Symbols as a view, with their colors and movements |
+| [`@crosstive/controls`](https://crosstive.hyo.dev/modules/controls)               | The system's slider, segmented control, picker, and menu      |
 
 | Sharing and files                                                                 |                                                         |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------- |

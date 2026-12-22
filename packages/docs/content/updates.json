@@ -87,7 +87,9 @@
           "[ImagePicker](/modules/image-picker) takes a photo or a video with the system's camera through `capture`, and `pendingResultAndroid` returns what the user chose while Android ended the app.",
           "[MediaLibrary](/modules/media-library) adds a photo or a video to the library through `save`, also to an album, lists videos with `videos`, and deletes what the user confirms with `remove`.",
           "[`AppleButton`](/modules/apple-authentication#the-button) in `@crosstive/apple-authentication` is Apple's own sign-in button, so it follows Apple's rules as it is.",
-          "[AppleAuthentication](/modules/apple-authentication) takes a `nonce`, which Firebase and Supabase ask for, and `credentialState` tells whether the user still lets the app sign them in."
+          "[AppleAuthentication](/modules/apple-authentication) takes a `nonce`, which Firebase and Supabase ask for, and `credentialState` tells whether the user still lets the app sign them in.",
+          "[Controls](/modules/controls) draws the system's own slider, segmented control, and picker, and opens the system's menu over your content.",
+          "[Passkeys](/modules/passkeys) creates a passkey and signs in with it, in the JSON your WebAuthn server library reads."
         ]
       },
       {
@@ -168,7 +170,9 @@
       "@crosstive/app-icon",
       "@crosstive/background-location",
       "@crosstive/quick-actions",
-      "@crosstive/symbols"
+      "@crosstive/symbols",
+      "@crosstive/controls",
+      "@crosstive/passkeys"
     ],
     "example": "```ts\nimport { KakaoLogin } from \"@crosstive/kakao-login\";\n\n// The app key comes from crosstive.json\nconst token = await KakaoLogin.signIn();\nif (token) await signInOnServer(token.idToken);\n```"
   },

@@ -75,6 +75,8 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/symbols": "star",
   "modules/background-location": "pin",
   "modules/app-icon": "sparkle",
+  "modules/controls": "list",
+  "modules/passkeys": "key",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */

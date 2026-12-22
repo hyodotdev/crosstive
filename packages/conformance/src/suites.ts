@@ -61,6 +61,7 @@ import quickActions from "../suites/quick-actions.json";
 import symbols from "../suites/symbols.json";
 import backgroundLocation from "../suites/background-location.json";
 import appIcon from "../suites/app-icon.json";
+import passkeys from "../suites/passkeys.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -125,4 +126,5 @@ export const suites = {
   Symbols: symbols as Suite,
   BackgroundLocation: backgroundLocation as Suite,
   AppIcon: appIcon as Suite,
+  Passkeys: passkeys as Suite,
 };

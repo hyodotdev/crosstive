@@ -21,6 +21,7 @@
         "@crosstive/composer": "link:../../modules/composer",
         "@crosstive/conformance": "link:../../packages/conformance",
         "@crosstive/contacts": "link:../../modules/contacts",
+        "@crosstive/controls": "link:../../modules/controls",
         "@crosstive/crypto": "link:../../modules/crypto",
         "@crosstive/date-picker": "link:../../modules/date-picker",
         "@crosstive/device": "link:../../modules/device",
@@ -50,6 +51,7 @@
         "@crosstive/network": "link:../../modules/network",
         "@crosstive/notifications": "link:../../modules/notifications",
         "@crosstive/on-device-ai": "link:../../modules/on-device-ai",
+        "@crosstive/passkeys": "link:../../modules/passkeys",
         "@crosstive/print": "link:../../modules/print",
         "@crosstive/quick-actions": "link:../../modules/quick-actions",
         "@crosstive/screen-capture": "link:../../modules/screen-capture",
@@ -243,6 +245,8 @@
 
     "@crosstive/contacts": ["@crosstive/contacts@link:../../modules/contacts", {}],
 
+    "@crosstive/controls": ["@crosstive/controls@link:../../modules/controls", {}],
+
     "@crosstive/crypto": ["@crosstive/crypto@link:../../modules/crypto", {}],
 
     "@crosstive/date-picker": ["@crosstive/date-picker@link:../../modules/date-picker", {}],
@@ -300,6 +304,8 @@
     "@crosstive/notifications": ["@crosstive/notifications@link:../../modules/notifications", {}],
 
     "@crosstive/on-device-ai": ["@crosstive/on-device-ai@link:../../modules/on-device-ai", {}],
+
+    "@crosstive/passkeys": ["@crosstive/passkeys@link:../../modules/passkeys", {}],
 
     "@crosstive/print": ["@crosstive/print@link:../../modules/print", {}],
 

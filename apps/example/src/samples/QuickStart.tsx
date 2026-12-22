@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Image } from "react-native";
 
 import {
   type ChosenAction,
@@ -7,11 +6,10 @@ import {
   QuickActionsError,
 } from "@crosstive/quick-actions";
 
+import { pictureUri } from "../assetUri";
 import { Button, Card, Label, Row, Screen } from "../ui";
 
-const iconAndroid = Image.resolveAssetSource(
-  require("../../assets/icons/note.png"),
-)?.uri;
+const iconAndroid = pictureUri(require("../../assets/icons/note.png"));
 
 /** Puts actions on the app's icon, and shows the one that was chosen. */
 export function QuickStart() {

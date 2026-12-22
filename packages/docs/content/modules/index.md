@@ -67,6 +67,8 @@ generated: platforms
 | [Symbols](/modules/symbols)                            | `@crosstive/symbols`               | Swift                         | Apple's SF Symbols as a view, with their colors and movements             |
 | [BackgroundLocation](/modules/background-location)     | `@crosstive/background-location`   | Swift, Kotlin                 | Positions and areas while the app is closed                               |
 | [AppIcon](/modules/app-icon)                           | `@crosstive/app-icon`              | Swift, Kotlin                 | Another icon for the app on the home screen                               |
+| [Controls](/modules/controls)                          | `@crosstive/controls`              | Swift, Kotlin, and TypeScript | The system's slider, segmented control, picker, and menu                  |
+| [Passkeys](/modules/passkeys)                          | `@crosstive/passkeys`              | Swift, Kotlin, and TypeScript | Sign in with a passkey instead of a password                              |
 
 [Where each one works](#platforms) is the last table on this page.
 

@@ -1,0 +1,114 @@
+{
+  "irVersion": 1,
+  "name": "Passkeys",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Signs users in with a passkey instead of a password. Implemented in Swift\nand Kotlin, and in TypeScript on the web.\n\nThe options come from your server and the answers go back to it, both in the\nJSON form of the WebAuthn standard, which server libraries read and write.",
+  "members": [
+    {
+      "name": "supported",
+      "kind": "sync",
+      "docs": "Whether the system has passkeys at all. The user may still have none.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "create",
+      "kind": "async",
+      "docs": "Asks the user to create a passkey, and returns what the server stores, or\n`null` when the user closed the sheet. `options` is a\n`PublicKeyCredentialCreationOptionsJSON`.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "json"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "json"
+        }
+      },
+      "error": "PasskeysError"
+    },
+    {
+      "name": "get",
+      "kind": "async",
+      "docs": "Asks the user to sign in with a passkey, and returns what the server\nchecks, or `null` when the user closed the sheet. `options` is a\n`PublicKeyCredentialRequestOptionsJSON`.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "json"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "json"
+        }
+      },
+      "error": "PasskeysError"
+    }
+  ],
+  "records": [],
+  "enums": [],
+  "errors": [
+    {
+      "name": "PasskeysError",
+      "docs": "Why there is no passkey.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "This device has no passkeys, or no password manager that keeps them."
+        },
+        {
+          "name": "Exists",
+          "docs": "The user has a passkey of this account already."
+        },
+        {
+          "name": "NotFound",
+          "docs": "The device has no passkey for this website. iOS and browsers tell the\nuser themselves."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or a sheet is already open."
+        },
+        {
+          "name": "InvalidOptions",
+          "docs": "The options lack something or hold a wrong value.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What is wrong."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure, such as an app the website does not name.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
