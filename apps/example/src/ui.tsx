@@ -131,6 +131,7 @@ const icons = {
   refresh: require("../assets/icons/refresh.png"),
   rewind: require("../assets/icons/rewind.png"),
   shield: require("../assets/icons/shield.png"),
+  sparkle: require("../assets/icons/sparkle.png"),
   speaker: require("../assets/icons/speaker.png"),
   star: require("../assets/icons/star.png"),
   stop: require("../assets/icons/stop.png"),

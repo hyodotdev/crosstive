@@ -40,6 +40,7 @@ import MediaLibrary from "@crosstive/media-library/generated/web/MediaLibrary";
 import NaverLogin from "@crosstive/naver-login/generated/web/NaverLogin";
 import Network from "@crosstive/network/generated/web/Network";
 import Notifications from "@crosstive/notifications/generated/web/Notifications";
+import OnDeviceAi from "@crosstive/on-device-ai/generated/web/OnDeviceAi";
 import Print from "@crosstive/print/generated/web/Print";
 import ScreenCapture from "@crosstive/screen-capture/generated/web/ScreenCapture";
 import ScreenOrientation from "@crosstive/screen-orientation/generated/web/ScreenOrientation";
@@ -57,7 +58,7 @@ import VideoCompressor from "@crosstive/video-compressor/generated/web/VideoComp
 import VideoThumbnails from "@crosstive/video-thumbnails/generated/web/VideoThumbnails";
 import WebBrowser from "@crosstive/web-browser/generated/web/WebBrowser";
 ;
-startOnServer([AppleAuthentication, Application, Audio, BarcodeScanner, Brightness, Calendar, Clipboard, Composer, Contacts, Crypto, DatePicker, Device, DocumentPicker, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, KakaoLogin, KeepAwake, Kv, Localization, Location, MediaLibrary, NaverLogin, Network, Notifications, Print, ScreenCapture, ScreenOrientation, SecureStore, Sensors, Sharing, Speech, Sqlite, StoreReview, SystemUi, TrackingTransparency, Transfer, VideoPlayer, VideoCompressor, VideoThumbnails, WebBrowser]);
+startOnServer([AppleAuthentication, Application, Audio, BarcodeScanner, Brightness, Calendar, Clipboard, Composer, Contacts, Crypto, DatePicker, Device, DocumentPicker, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, KakaoLogin, KeepAwake, Kv, Localization, Location, MediaLibrary, NaverLogin, Network, Notifications, OnDeviceAi, Print, ScreenCapture, ScreenOrientation, SecureStore, Sensors, Sharing, Speech, Sqlite, StoreReview, SystemUi, TrackingTransparency, Transfer, VideoPlayer, VideoCompressor, VideoThumbnails, WebBrowser]);
 require("../index");
 
 globalThis.crosstiveWebServer = createWebServer(() =>

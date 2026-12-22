@@ -1,0 +1,519 @@
+{
+  "irVersion": 1,
+  "name": "OnDeviceAi",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Writes and reads text with the language model that is part of the\nsystem, so nothing leaves the device. Implemented in Swift with Apple's\nFoundation Models, in Kotlin with Gemini Nano through ML Kit, and on the\nweb with the browser's built-in model. Many devices have no model: ask\n`availability` first and offer the feature only where there is one.",
+  "members": [
+    {
+      "name": "availability",
+      "kind": "async",
+      "docs": "Whether the device has a model and it can be used now.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "AiAvailability"
+      }
+    },
+    {
+      "name": "prepare",
+      "kind": "async",
+      "docs": "Gets the model ready, so the next call answers sooner. Downloads it\nwhen `availability` is `downloadable`, which can take minutes, and\nemits `download_progress`. Call it when the user opens the screen\nthat needs it. A browser downloads only after the user pressed\nsomething. iOS downloads its model by itself, so there it fails with\n`not-ready` until that is done.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "OnDeviceAiError"
+    },
+    {
+      "name": "download_progress",
+      "kind": "event",
+      "docs": "How far the download of `prepare` is.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "AiDownloadProgress"
+      }
+    },
+    {
+      "name": "generate",
+      "kind": "async",
+      "docs": "Answers `prompt` with text. One answer is written at a time.",
+      "params": [
+        {
+          "name": "prompt",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "GenerateOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "OnDeviceAiError"
+    },
+    {
+      "name": "text",
+      "kind": "event",
+      "docs": "The text of the running `generate` so far, each time it grows. The\nlast one is the whole answer and comes before `generate` returns.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "AiText"
+      }
+    },
+    {
+      "name": "generate_json",
+      "kind": "async",
+      "docs": "Answers `prompt` with a value that fits `schema`, for sorting text into\ncategories or taking facts out of it. `schema` is a JSON Schema made\nof `type` (`object`, `array`, `string`, `number`, `integer`,\n`boolean`), `properties`, `required`, `items`, `minItems`, `maxItems`,\n`enum` of strings, and `description`. Any other key fails with\n`invalid-input`.",
+      "params": [
+        {
+          "name": "prompt",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "schema",
+          "type": {
+            "kind": "json"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "GenerateOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "json"
+      },
+      "error": "OnDeviceAiError"
+    },
+    {
+      "name": "summarize",
+      "kind": "async",
+      "docs": "The main points of `text`, in its own language.",
+      "params": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "SummarizeOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "OnDeviceAiError"
+    },
+    {
+      "name": "rewrite",
+      "kind": "async",
+      "docs": "`text` written again in another style, in its own language.",
+      "params": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "enum",
+            "name": "RewriteStyle"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "OnDeviceAiError"
+    },
+    {
+      "name": "proofread",
+      "kind": "async",
+      "docs": "`text` with its spelling, grammar, and punctuation corrected, and\nnothing else changed.",
+      "params": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "OnDeviceAiError"
+    },
+    {
+      "name": "cancel",
+      "kind": "sync",
+      "docs": "Stops the answer being written; its call fails with `cancelled`. Does\nnothing when none is.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "count_tokens",
+      "kind": "async",
+      "docs": "How many tokens `text` takes, or nothing where the system does not\ntell. A token is about three or four letters of English, and about one\nof Korean.",
+      "params": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "u32"
+        }
+      },
+      "error": "OnDeviceAiError"
+    },
+    {
+      "name": "supports_images",
+      "kind": "async",
+      "docs": "Whether the model also reads pictures.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "token_limit",
+      "kind": "async",
+      "docs": "How many tokens one call can hold: instructions, history, prompt, and\nanswer together.",
+      "params": [],
+      "returns": {
+        "kind": "u32"
+      },
+      "error": "OnDeviceAiError"
+    }
+  ],
+  "records": [
+    {
+      "name": "AiDownloadProgress",
+      "docs": "How far a download is.",
+      "fields": [
+        {
+          "name": "bytes",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Bytes downloaded, or nothing where the system does not tell."
+        },
+        {
+          "name": "fraction",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "From `0` to `1`, or nothing where the system does not tell."
+        }
+      ]
+    },
+    {
+      "name": "AiText",
+      "docs": "The answer so far.",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "All of it, from its start."
+        }
+      ]
+    },
+    {
+      "name": "GenerateOptions",
+      "docs": "How to answer.",
+      "fields": [
+        {
+          "name": "instructions",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Who the model is and how it should answer. The model follows it over\nthe prompt, so never put the user's text here."
+        },
+        {
+          "name": "history",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "record",
+                "name": "AiMessage"
+              }
+            }
+          },
+          "docs": "What was said before, oldest first. The module keeps nothing between\ncalls: for a chat, pass the messages each time."
+        },
+        {
+          "name": "images",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Pictures the prompt is about, as `file://` URIs. On the web, any address\nthe page can load. `supports_images` tells where they work."
+        },
+        {
+          "name": "temperature",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How much the answers to one prompt differ, from `0` to `1`. The\nmodel's own unless set. Browsers ignore it."
+        },
+        {
+          "name": "max_tokens",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "The answer stops after this many tokens. Browsers ignore it."
+        }
+      ]
+    },
+    {
+      "name": "AiMessage",
+      "docs": "One message of a conversation.",
+      "fields": [
+        {
+          "name": "role",
+          "type": {
+            "kind": "enum",
+            "name": "AiRole"
+          },
+          "docs": "Who wrote it."
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What it says."
+        }
+      ]
+    },
+    {
+      "name": "SummarizeOptions",
+      "docs": "What a summary looks like.",
+      "fields": [
+        {
+          "name": "max_points",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "The most points to return, from `1` to `10`. `3` unless set."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "AiAvailability",
+      "docs": "Whether the model can be used.",
+      "variants": [
+        {
+          "name": "Available",
+          "docs": "It answers now."
+        },
+        {
+          "name": "Downloadable",
+          "docs": "The device can have it. `prepare` downloads it."
+        },
+        {
+          "name": "Downloading",
+          "docs": "It is being downloaded, by `prepare` or by the system."
+        },
+        {
+          "name": "TurnedOff",
+          "docs": "The user has Apple Intelligence turned off in Settings."
+        },
+        {
+          "name": "Unsupported",
+          "docs": "This device, system version, or browser has none."
+        }
+      ]
+    },
+    {
+      "name": "AiRole",
+      "docs": "Who wrote a message.",
+      "variants": [
+        {
+          "name": "User",
+          "docs": "The user of the app."
+        },
+        {
+          "name": "Assistant",
+          "docs": "The model."
+        }
+      ]
+    },
+    {
+      "name": "RewriteStyle",
+      "docs": "How to write a text again.",
+      "variants": [
+        {
+          "name": "Shorter",
+          "docs": "Fewer words."
+        },
+        {
+          "name": "Longer",
+          "docs": "More detail."
+        },
+        {
+          "name": "Friendly",
+          "docs": "Warm and casual."
+        },
+        {
+          "name": "Professional",
+          "docs": "Polite and businesslike."
+        },
+        {
+          "name": "Rephrased",
+          "docs": "The same meaning in other words."
+        },
+        {
+          "name": "WithEmoji",
+          "docs": "With fitting emoji added."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "OnDeviceAiError",
+      "docs": "Why an OnDeviceAi operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "The device has no model, or it is turned off."
+        },
+        {
+          "name": "NotReady",
+          "docs": "The model is not downloaded. Call `prepare`."
+        },
+        {
+          "name": "Busy",
+          "docs": "Another answer is being written."
+        },
+        {
+          "name": "Cancelled",
+          "docs": "`cancel` stopped the answer."
+        },
+        {
+          "name": "InBackground",
+          "docs": "The app is not in front, where Android lets it use the model."
+        },
+        {
+          "name": "TooLong",
+          "docs": "The input is longer than the model can hold. Send less of it."
+        },
+        {
+          "name": "Refused",
+          "docs": "The model does not answer this, for safety.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system said."
+            }
+          ]
+        },
+        {
+          "name": "UnsupportedLanguage",
+          "docs": "The model does not know the language."
+        },
+        {
+          "name": "RateLimited",
+          "docs": "Too many calls in a short time. Try again later."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "A value of the call is wrong.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "BadAnswer",
+          "docs": "The model's answer did not fit the schema. Asking again may work."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -39,6 +39,7 @@ import { Touch } from "./Touch";
 import { Vault } from "./Vault";
 import { VoiceMemos } from "./VoiceMemos";
 import { WebPage } from "./WebPage";
+import { Writer } from "./Writer";
 
 /** A small app inside the example, built on official modules. */
 export interface Sample {
@@ -94,6 +95,7 @@ const screens: Record<string, ComponentType> = {
   Vault,
   VoiceMemos,
   WebPage,
+  Writer,
 };
 
 /** Samples under their headings, in the order of `samples.json`. */

@@ -88,6 +88,17 @@
     "platforms": ["android", "ios"]
   },
   {
+    "id": "writer",
+    "screen": "Writer",
+    "title": "Writer",
+    "summary": "Fix, shorten, and answer a message with the model inside the device.",
+    "group": "On-device AI",
+    "modules": ["on-device-ai"],
+    "icon": "sparkle",
+    "tint": "violet",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
     "id": "notes",
     "screen": "Notes",
     "title": "Notes",

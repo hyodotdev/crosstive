@@ -32,6 +32,7 @@ import { MediaLibrary } from "@crosstive/media-library";
 import { NaverLogin } from "@crosstive/naver-login";
 import { Network } from "@crosstive/network";
 import { Notifications } from "@crosstive/notifications";
+import { OnDeviceAi } from "@crosstive/on-device-ai";
 import { Print } from "@crosstive/print";
 import { ScreenCapture } from "@crosstive/screen-capture";
 import { ScreenOrientation } from "@crosstive/screen-orientation";
@@ -111,6 +112,7 @@ export async function runConformance(
       ...(locksOrientation ? ["orientation-lock"] : []),
       // The voices of iOS and Apple TV report every word.
       ...(platform === "ios" || platform === "tvos" ? ["speech-words"] : []),
+      ...(platform === "tvos" ? [] : await aiNeeds()),
       "video-cancel",
       "picture",
       "broken-picture",
@@ -137,6 +139,14 @@ export async function runConformance(
         // `video-compression`: a compression is running when the case starts.
         // The case ends it with `cancel`, so its rejection is expected here.
         VideoCompressor.compress(values.video, {}).catch(() => undefined);
+      }
+      if (module === "OnDeviceAi" && name.startsWith("an answer being")) {
+        // `on-device-answer`: the case ends it with `cancel`.
+        OnDeviceAi.generate(STORY).catch(() => undefined);
+      }
+      if (module === "OnDeviceAi" && name.startsWith("cancel fails")) {
+        // `on-device-cancel`: the case's own answer has begun by then.
+        cancelling = OnDeviceAi.onText(() => OnDeviceAi.cancel());
       }
       if (module === "Clipboard" && name === "onChanged reports a copy") {
         // `clipboard-change`: the copy comes while the case listens.
@@ -229,7 +239,28 @@ export async function runConformance(
     ...(await runSuite(suites.Calendar, Calendar, host)),
     ...(await runSuite(suites.Composer, Composer, host)),
     ...(await runSuite(suites.Print, Print, host)),
+    ...(await runSuite(suites.OnDeviceAi, OnDeviceAi, host)),
   ];
+}
+
+const STORY = "Write a story of ten long paragraphs about a lighthouse.";
+
+/** What the device's language model lets the suite run. */
+async function aiNeeds(): Promise<string[]> {
+  switch (await OnDeviceAi.availability()) {
+    case "available": {
+      const answers = await OnDeviceAi.generate("Say OK.").then(
+        () => ["on-device-answers", "on-device-answer", "on-device-cancel"],
+        () => [],
+      );
+      return ["on-device-model", ...answers];
+    }
+    case "turned-off":
+    case "unsupported":
+      return ["on-device-model-missing"];
+    default:
+      return [];
+  }
 }
 
 const PICTURE = "https://crosstive.hyo.dev/platforms.webp";

@@ -42,6 +42,7 @@
         "@crosstive/naver-login": "link:../../modules/naver-login",
         "@crosstive/network": "link:../../modules/network",
         "@crosstive/notifications": "link:../../modules/notifications",
+        "@crosstive/on-device-ai": "link:../../modules/on-device-ai",
         "@crosstive/print": "link:../../modules/print",
         "@crosstive/screen-capture": "link:../../modules/screen-capture",
         "@crosstive/screen-orientation": "link:../../modules/screen-orientation",
@@ -272,6 +273,8 @@
     "@crosstive/network": ["@crosstive/network@link:../../modules/network", {}],
 
     "@crosstive/notifications": ["@crosstive/notifications@link:../../modules/notifications", {}],
+
+    "@crosstive/on-device-ai": ["@crosstive/on-device-ai@link:../../modules/on-device-ai", {}],
 
     "@crosstive/print": ["@crosstive/print@link:../../modules/print", {}],
 

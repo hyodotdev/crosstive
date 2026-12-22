@@ -55,6 +55,7 @@ generated: platforms
 | [Composer](/modules/composer)                          | `@crosstive/composer`              | Swift and Kotlin              | The system's screens for an email or a text message               |
 | [Print](/modules/print)                                | `@crosstive/print`                 | Swift, Kotlin, and TypeScript | Printing, and PDF files from HTML                                 |
 | [Transfer](/modules/transfer)                          | `@crosstive/transfer`              | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel           |
+| [OnDeviceAi](/modules/on-device-ai)                    | `@crosstive/on-device-ai`          | Swift, Kotlin, and TypeScript | Text from the language model built into the device                |
 
 [Where each one works](#platforms) is the last table on this page.
 

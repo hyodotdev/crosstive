@@ -156,6 +156,10 @@ framework and when Expo fits better.
 | ------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | [`@crosstive/google-mobile-ads`](https://crosstive.hyo.dev/modules/google-mobile-ads) | Ads from Google AdMob, with the consent they need |
 
+| On-device AI                                                                |                                                    |
+| --------------------------------------------------------------------------- | -------------------------------------------------- |
+| [`@crosstive/on-device-ai`](https://crosstive.hyo.dev/modules/on-device-ai) | Text from the language model built into the device |
+
 Other React Native libraries work too; see
 [Use other libraries](https://crosstive.hyo.dev/guides/libraries).
 

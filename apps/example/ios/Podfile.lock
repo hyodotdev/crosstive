@@ -836,6 +836,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveOnDeviceAi (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstivePrint (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -3098,6 +3122,7 @@ DEPENDENCIES:
   - "CrosstiveNaverLogin (from `../node_modules/@crosstive/naver-login`)"
   - "CrosstiveNetwork (from `../node_modules/@crosstive/network`)"
   - "CrosstiveNotifications (from `../node_modules/@crosstive/notifications`)"
+  - "CrosstiveOnDeviceAi (from `../node_modules/@crosstive/on-device-ai`)"
   - "CrosstivePrint (from `../node_modules/@crosstive/print`)"
   - CrosstiveRuntime (from `../node_modules/crosstive`)
   - "CrosstiveScreenCapture (from `../node_modules/@crosstive/screen-capture`)"
@@ -3277,6 +3302,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/network"
   CrosstiveNotifications:
     :path: "../node_modules/@crosstive/notifications"
+  CrosstiveOnDeviceAi:
+    :path: "../node_modules/@crosstive/on-device-ai"
   CrosstivePrint:
     :path: "../node_modules/@crosstive/print"
   CrosstiveRuntime:
@@ -3524,6 +3551,7 @@ SPEC CHECKSUMS:
   CrosstiveNaverLogin: 7dbb0e490901680484567bf6b6c65ceef9e3cdac
   CrosstiveNetwork: a40bea47cba4c0d3be7fed0af4e54fc18286edb8
   CrosstiveNotifications: 98436aa5b007a04ee6e9d9355528d8d7b9bb16b7
+  CrosstiveOnDeviceAi: 68e1a7c601ba4f4277e378512c0ac158ebbbf7a2
   CrosstivePrint: 81c9a5bff608bdff7151313f4ed1d30d5a706c1f
   CrosstiveRuntime: 2be3458b870f828c268a2336c25ed21e3f9a079a
   CrosstiveScreenCapture: 0f77358c1461b8f02beba2257be6f4784cbfc66c

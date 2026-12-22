@@ -2203,6 +2203,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Composer](/modules/composer)                          | `@crosstive/composer`              | Swift and Kotlin              | The system's screens for an email or a text message               |
 | [Print](/modules/print)                                | `@crosstive/print`                 | Swift, Kotlin, and TypeScript | Printing, and PDF files from HTML                                 |
 | [Transfer](/modules/transfer)                          | `@crosstive/transfer`              | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel           |
+| [OnDeviceAi](/modules/on-device-ai)                    | `@crosstive/on-device-ai`          | Swift, Kotlin, and TypeScript | Text from the language model built into the device                |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2311,6 +2312,7 @@ has the reasons.
 | [FirebaseCrashlytics](/modules/firebase-crashlytics#platforms) | ✓ | ✓ | – | – |
 | [FirebaseAnalytics](/modules/firebase-analytics#platforms) | ✓ | ✓ | – | – |
 | [GoogleMobileAds](/modules/google-mobile-ads#platforms) | ✓ | ✓ | – | – |
+| [OnDeviceAi](/modules/on-device-ai#platforms) | ✓ | ✓ | – | ✓ |
 
 **In part** means that some members do not work there; the module's page names them. Importing a module is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
 
@@ -18930,6 +18932,584 @@ Why a GoogleMobileAds operation failed.
 
 ---
 
+# OnDeviceAi
+
+Page: https://crosstive.hyo.dev/modules/on-device-ai
+
+Text from the language model built into the device, implemented in Swift with Foundation Models, in Kotlin with Gemini Nano, and in TypeScript on the web with the Prompt API.
+
+```bash
+npx crosstive add on-device-ai
+```
+
+```ts
+import { OnDeviceAi } from "@crosstive/on-device-ai";
+
+const article =
+  "The library opens at nine and closes at six. Members may borrow ten books.";
+
+if ((await OnDeviceAi.availability()) === "available") {
+  const points = await OnDeviceAi.summarize(article);
+  // ["The library opens at nine.", "Members may borrow ten books."]
+}
+```
+
+What the model reads and writes stays on the device. It works without a
+network and costs nothing per call.
+
+## Setup
+
+Nothing: no permission and no key. What matters is whether the user's device
+has a model.
+
+| Platform | Model                        | Where it is                                                                                                                                                         |
+| -------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iOS      | Apple's Foundation Models    | iOS 26 or later on a device with Apple Intelligence, turned on in Settings                                                                                          |
+| Android  | Gemini Nano, through ML Kit  | [Phones that Google lists](https://developers.google.com/ml-kit/genai#prompt-device), such as recent Pixel and Galaxy models. An emulator has none                  |
+| Web      | The browser's built-in model | [Chrome 148 or later on a computer](https://developer.chrome.com/docs/ai/prompt-api) that has the space and memory for it. Not Safari, Firefox, or a phone's Chrome |
+
+Many people have none of these, so treat it as an extra: keep a way without
+it, or hide the feature.
+
+## Show the feature only where it works
+
+`availability` never fails. It answers one of five states:
+
+| State          | What to do                                                         |
+| -------------- | ------------------------------------------------------------------ |
+| `available`    | Use it                                                             |
+| `downloadable` | Offer the download, then call `prepare`                            |
+| `downloading`  | Tell the user to come back later                                   |
+| `turned-off`   | Tell the user to turn on Apple Intelligence in Settings            |
+| `unsupported`  | Hide the feature. This device, system version, or browser has none |
+
+`prepare` downloads the model on Android and in Chrome. That can take minutes
+and a few gigabytes, so ask first and show the progress:
+
+```ts
+import { OnDeviceAi } from "@crosstive/on-device-ai";
+
+async function download(show: (fraction: number | null) => void) {
+  // `fraction` is null when the system does not say how large the model is.
+  const progress = OnDeviceAi.onDownloadProgress(({ fraction }) =>
+    show(fraction),
+  );
+  try {
+    await OnDeviceAi.prepare();
+  } finally {
+    progress.remove();
+  }
+}
+```
+
+Chrome starts a download only after a tap or a key press on the page. iOS
+downloads its model by itself: until it is there, `availability` says
+`downloading` and `prepare` rejects with `not-ready`.
+
+Where the model is already there, `prepare` loads it into memory. Call it when
+the user opens the screen, and the first answer comes sooner.
+
+## Work on a text
+
+Three members do the common jobs with instructions of their own:
+
+```ts
+import { OnDeviceAi } from "@crosstive/on-device-ai";
+
+const notes = "Rain on Friday. The picnic moves to Sunday at noon.";
+
+await OnDeviceAi.summarize(notes, { maxPoints: 1 }); // ["The picnic moves to Sunday."]
+await OnDeviceAi.proofread("She dont like apples."); // "She doesn't like apples."
+await OnDeviceAi.rewrite("send me the file now", "professional");
+```
+
+The styles of `rewrite` are `shorter`, `longer`, `friendly`, `professional`,
+`rephrased`, and `with-emoji`. All three answer in the language of the text.
+
+## Ask for anything
+
+`generate` answers a prompt of yours. Put the rules in `instructions` and what
+the user typed in the prompt: the model follows the instructions first, so a
+user cannot change the rules by typing new ones.
+
+```ts
+import { OnDeviceAi } from "@crosstive/on-device-ai";
+
+const reply = (message: string) =>
+  OnDeviceAi.generate(message, {
+    instructions:
+      "You answer messages for a furniture rental. Write a short, kind reply.",
+  });
+
+await reply("Can I return the chairs on Sunday?");
+```
+
+| Option         | What it does                                 | Unless set      |
+| -------------- | -------------------------------------------- | --------------- |
+| `instructions` | Who the model is and how it answers          | None            |
+| `history`      | What was said before, oldest first           | None            |
+| `images`       | Pictures the prompt is about                 | None            |
+| `temperature`  | `0` answers alike each time, `1` varies most | The model's own |
+| `maxTokens`    | Cuts the answer off after this many tokens   | Up to the limit |
+
+Browsers ignore `temperature` and `maxTokens`.
+
+### Show the answer while it is written
+
+`onText` gives the whole text so far, not only the new part:
+
+```tsx
+import { useEffect, useState } from "react";
+import { Button, Text, View } from "react-native";
+import { OnDeviceAi, OnDeviceAiError } from "@crosstive/on-device-ai";
+
+export function Ask({ question }: { question: string }) {
+  const [answer, setAnswer] = useState("");
+
+  useEffect(() => {
+    const subscription = OnDeviceAi.onText(({ text }) => setAnswer(text));
+    return () => {
+      subscription.remove();
+      OnDeviceAi.cancel(); // Leaving the screen ends the answer.
+    };
+  }, []);
+
+  const ask = async () => {
+    try {
+      await OnDeviceAi.generate(question);
+    } catch (error) {
+      if (!(error instanceof OnDeviceAiError)) throw error;
+      if (error.code !== "cancelled") setAnswer(error.message);
+    }
+  };
+
+  return (
+    <View>
+      <Button title="Ask" onPress={ask} />
+      <Button title="Stop" onPress={() => OnDeviceAi.cancel()} />
+      <Text>{answer}</Text>
+    </View>
+  );
+}
+```
+
+Only `generate` reports its text. One answer is written at a time: a second
+call rejects with `busy`, and `cancel` ends the first with `cancelled`.
+
+### Keep a conversation
+
+The module keeps nothing between calls. Pass what was said before:
+
+```ts
+import { OnDeviceAi, type AiMessage } from "@crosstive/on-device-ai";
+
+const history: AiMessage[] = [];
+
+async function say(text: string): Promise<string> {
+  const answer = await OnDeviceAi.generate(text, { history });
+  history.push({ role: "user", text }, { role: "assistant", text: answer });
+  return answer;
+}
+```
+
+A long conversation ends in `too-long`. Drop the oldest messages then, or
+replace them with a summary.
+
+### Ask about a picture
+
+```ts
+import { OnDeviceAi } from "@crosstive/on-device-ai";
+
+/** `null` where the model reads no pictures. */
+async function describe(uri: string): Promise<string | null> {
+  if (!(await OnDeviceAi.supportsImages())) return null;
+  return OnDeviceAi.generate("Describe this in one sentence.", {
+    images: [uri],
+  });
+}
+```
+
+Apple's model reads pictures from iOS 27. A picture takes a `file://` URI, as
+[ImagePicker](/modules/image-picker) returns it, or on the web any address the
+page can load.
+
+## Get data instead of text
+
+`generateJson` answers in the shape of a JSON Schema. Use it to sort a text
+into categories or to take facts out of it:
+
+```ts
+import { OnDeviceAi } from "@crosstive/on-device-ai";
+
+type Order = {
+  city: "Seoul" | "Busan";
+  tickets: number;
+};
+
+const order = (await OnDeviceAi.generateJson(
+  "Two tickets to Busan on Friday, please.",
+  {
+    type: "object",
+    properties: {
+      city: { type: "string", enum: ["Seoul", "Busan"] },
+      tickets: { type: "integer", description: "How many tickets" },
+    },
+    required: ["city", "tickets"],
+  },
+)) as Order;
+// { city: "Busan", tickets: 2 }
+```
+
+The shape is certain, the content is not: the model can still misread a text,
+so let the user check what matters.
+
+A schema may use these keys, and any other one rejects with `invalid-input`:
+
+| `type`                         | Its keys                        |
+| ------------------------------ | ------------------------------- |
+| `object`                       | `properties`, `required`        |
+| `array`                        | `items`, `minItems`, `maxItems` |
+| `string`                       | `enum`                          |
+| `number`, `integer`, `boolean` | None                            |
+
+Each may have a `description`, which the model reads. iOS and browsers hold the
+model to the schema while it writes. Android's model is only told the schema,
+and the module checks the answer: one that does not fit rejects with
+`bad-answer`, and asking again often works.
+
+## How much it can read
+
+The instructions, the history, the prompt, and the answer share one limit, a
+few thousand tokens on phones. `tokenLimit` tells the limit and `countTokens`
+the size of a text. It returns `null` before iOS 26.4, where the system does
+not tell.
+
+```ts
+import { OnDeviceAi } from "@crosstive/on-device-ai";
+
+async function fits(text: string): Promise<boolean> {
+  const size = await OnDeviceAi.countTokens(text);
+  const limit = await OnDeviceAi.tokenLimit();
+  return size === null || size < limit * 0.75; // leaves room for the answer
+}
+```
+
+Split a longer text into parts, summarize each, and summarize the summaries.
+
+## Errors
+
+| Code                   | When                                                                      |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `unavailable`          | The device has no model, or it is turned off                              |
+| `not-ready`            | The model is not downloaded. Call `prepare`                               |
+| `busy`                 | Another answer is being written                                           |
+| `cancelled`            | `cancel` stopped the answer                                               |
+| `too-long`             | The input is longer than the model can hold                               |
+| `refused`              | The model does not answer this, for safety. Do not send it again          |
+| `unsupported-language` | The model does not know the language                                      |
+| `rate-limited`         | Too many calls in a short time. Wait before the next one                  |
+| `in-background`        | Android lets only the app in front use the model                          |
+| `bad-answer`           | The answer did not fit the schema                                         |
+| `invalid-input`        | An empty text, a value out of range, a wrong schema, or a missing picture |
+| `failed`               | The system reported something else. `message` says what                   |
+
+A small model makes mistakes and invents facts. Let it change, sort, and shorten
+what the user gives it rather than answer questions of fact, and show that
+the text was generated.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `OnDeviceAi` | ✓ | ✓ | – | ✓ |
+
+Importing `OnDeviceAi` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `availability`
+
+```ts
+OnDeviceAi.availability(): Promise<AiAvailability>
+```
+
+Whether the device has a model and it can be used now.
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `prepare`
+
+```ts
+OnDeviceAi.prepare(): Promise<void>
+```
+
+Gets the model ready, so the next call answers sooner. Downloads it
+when `availability` is `downloadable`, which can take minutes, and
+emits `download_progress`. Call it when the user opens the screen
+that needs it. A browser downloads only after the user pressed
+something. iOS downloads its model by itself, so there it fails with
+`not-ready` until that is done.
+
+Throws [`OnDeviceAiError`](#ondeviceaierror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `generate`
+
+```ts
+OnDeviceAi.generate(prompt: string, options?: GenerateOptions): Promise<string>
+```
+
+Answers `prompt` with text. One answer is written at a time.
+
+Throws [`OnDeviceAiError`](#ondeviceaierror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `generateJson`
+
+```ts
+OnDeviceAi.generateJson(prompt: string, schema: Json, options?: GenerateOptions): Promise<Json>
+```
+
+Answers `prompt` with a value that fits `schema`, for sorting text into
+categories or taking facts out of it. `schema` is a JSON Schema made
+of `type` (`object`, `array`, `string`, `number`, `integer`,
+`boolean`), `properties`, `required`, `items`, `minItems`, `maxItems`,
+`enum` of strings, and `description`. Any other key fails with
+`invalid-input`.
+
+Throws [`OnDeviceAiError`](#ondeviceaierror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `summarize`
+
+```ts
+OnDeviceAi.summarize(text: string, options?: SummarizeOptions): Promise<string[]>
+```
+
+The main points of `text`, in its own language.
+
+Throws [`OnDeviceAiError`](#ondeviceaierror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `rewrite`
+
+```ts
+OnDeviceAi.rewrite(text: string, style: RewriteStyle): Promise<string>
+```
+
+`text` written again in another style, in its own language.
+
+Throws [`OnDeviceAiError`](#ondeviceaierror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `proofread`
+
+```ts
+OnDeviceAi.proofread(text: string): Promise<string>
+```
+
+`text` with its spelling, grammar, and punctuation corrected, and
+nothing else changed.
+
+Throws [`OnDeviceAiError`](#ondeviceaierror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `cancel`
+
+```ts
+OnDeviceAi.cancel(): void
+```
+
+Stops the answer being written; its call fails with `cancelled`. Does
+nothing when none is.
+
+Available on Android, iOS, and Web only. On other platforms it does nothing.
+
+#### `countTokens`
+
+```ts
+OnDeviceAi.countTokens(text: string): Promise<number | null>
+```
+
+How many tokens `text` takes, or nothing where the system does not
+tell. A token is about three or four letters of English, and about one
+of Korean.
+
+Throws [`OnDeviceAiError`](#ondeviceaierror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `supportsImages`
+
+```ts
+OnDeviceAi.supportsImages(): Promise<boolean>
+```
+
+Whether the model also reads pictures.
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `tokenLimit`
+
+```ts
+OnDeviceAi.tokenLimit(): Promise<number>
+```
+
+How many tokens one call can hold: instructions, history, prompt, and
+answer together.
+
+Throws [`OnDeviceAiError`](#ondeviceaierror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onDownloadProgress`
+
+```ts
+OnDeviceAi.onDownloadProgress(listener: (event: AiDownloadProgress) => void): Subscription
+```
+
+How far the download of `prepare` is.
+
+Available on Android, iOS, and Web only. On other platforms the listener is
+never called.
+
+#### `onText`
+
+```ts
+OnDeviceAi.onText(listener: (event: AiText) => void): Subscription
+```
+
+The text of the running `generate` so far, each time it grows. The
+last one is the whole answer and comes before `generate` returns.
+
+Available on Android, iOS, and Web only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `AiDownloadProgress`
+
+How far a download is.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `bytes` | `number \| null` | Bytes downloaded, or nothing where the system does not tell. |
+| `fraction` | `number \| null` | From `0` to `1`, or nothing where the system does not tell. |
+
+#### `AiText`
+
+The answer so far.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `text` | `string` | All of it, from its start. |
+
+#### `GenerateOptions`
+
+How to answer.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `instructions` | `string \| null` | Who the model is and how it should answer. The model follows it over the prompt, so never put the user's text here. |
+| `history` | `AiMessage[] \| null` | What was said before, oldest first. The module keeps nothing between calls: for a chat, pass the messages each time. |
+| `images` | `string[] \| null` | Pictures the prompt is about, as `file://` URIs. On the web, any address the page can load. `supports_images` tells where they work. |
+| `temperature` | `number \| null` | How much the answers to one prompt differ, from `0` to `1`. The model's own unless set. Browsers ignore it. |
+| `maxTokens` | `number \| null` | The answer stops after this many tokens. Browsers ignore it. |
+
+#### `AiMessage`
+
+One message of a conversation.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `role` | `AiRole` | Who wrote it. |
+| `text` | `string` | What it says. |
+
+#### `SummarizeOptions`
+
+What a summary looks like.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `maxPoints` | `number \| null` | The most points to return, from `1` to `10`. `3` unless set. |
+
+#### `AiAvailability`
+
+Whether the model can be used.
+
+| Value | Description |
+| --- | --- |
+| `available` | It answers now. |
+| `downloadable` | The device can have it. `prepare` downloads it. |
+| `downloading` | It is being downloaded, by `prepare` or by the system. |
+| `turned-off` | The user has Apple Intelligence turned off in Settings. |
+| `unsupported` | This device, system version, or browser has none. |
+
+#### `AiRole`
+
+Who wrote a message.
+
+| Value | Description |
+| --- | --- |
+| `user` | The user of the app. |
+| `assistant` | The model. |
+
+#### `RewriteStyle`
+
+How to write a text again.
+
+| Value | Description |
+| --- | --- |
+| `shorter` | Fewer words. |
+| `longer` | More detail. |
+| `friendly` | Warm and casual. |
+| `professional` | Polite and businesslike. |
+| `rephrased` | The same meaning in other words. |
+| `with-emoji` | With fitting emoji added. |
+
+### Errors
+
+#### `OnDeviceAiError`
+
+Why an OnDeviceAi operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unavailable` |  | The device has no model, or it is turned off. |
+| `not-ready` |  | The model is not downloaded. Call `prepare`. |
+| `busy` |  | Another answer is being written. |
+| `cancelled` |  | `cancel` stopped the answer. |
+| `in-background` |  | The app is not in front, where Android lets it use the model. |
+| `too-long` |  | The input is longer than the model can hold. Send less of it. |
+| `refused` | `message: string` | The model does not answer this, for safety. |
+| `unsupported-language` |  | The model does not know the language. |
+| `rate-limited` |  | Too many calls in a short time. Try again later. |
+| `invalid-input` | `message: string` | A value of the call is wrong. |
+| `bad-answer` |  | The model's answer did not fit the schema. Asking again may work. |
+| `failed` | `message: string` | The system reported a failure. |
+
+---
+
 # The crosstive command
 
 Page: https://crosstive.hyo.dev/cli
@@ -21505,7 +22085,7 @@ latest code: a card can appear here shortly before its packages do.
 
 ## Sign-in, notifications, views, media, ads, and analytics (2026-12-21)
 
-Thirty-three new modules, among them SQLite, sign-in with Google, Kakao, and Naver, notifications, Firebase, images and video as native views, sharing, and Google ads; and a module can now ship a native view.
+More than thirty new modules, among them the language model built into the device, SQLite, sign-in with Google, Kakao, and Naver, notifications, Firebase, images and video as native views, sharing, and Google ads; and a module can now ship a native view.
 
 ```ts
 import { KakaoLogin } from "@crosstive/kakao-login";
@@ -21545,6 +22125,7 @@ if (token) await signInOnServer(token.idToken);
 
 ### Modules
 
+- [OnDeviceAi](/modules/on-device-ai) writes, summarizes, and corrects text with the language model built into iOS 26, recent Android phones, and Chrome, and answers in the shape of a JSON Schema. Nothing leaves the device.
 - [GoogleSignIn](/modules/google-sign-in) signs in on iOS without Google's SDK and on Android with Credential Manager, and returns an ID token for your server.
 - [KakaoLogin](/modules/kakao-login) signs in through KakaoTalk or Kakao's web page, asks for more scopes later, and reads the profile, the service terms, and the default shipping address.
 - [NaverLogin](/modules/naver-login) uses Naver's SDK 6, which needs no client secret.

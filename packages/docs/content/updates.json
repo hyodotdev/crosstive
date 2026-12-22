@@ -3,7 +3,7 @@
     "id": "sign-in-files-and-video-2026-12-21",
     "date": "2026-12-21",
     "title": "Sign-in, notifications, views, media, ads, and analytics",
-    "summary": "Thirty-three new modules, among them SQLite, sign-in with Google, Kakao, and Naver, notifications, Firebase, images and video as native views, sharing, and Google ads; and a module can now ship a native view.",
+    "summary": "More than thirty new modules, among them the language model built into the device, SQLite, sign-in with Google, Kakao, and Naver, notifications, Firebase, images and video as native views, sharing, and Google ads; and a module can now ship a native view.",
     "sections": [
       {
         "title": "Runtime and CLI",
@@ -38,6 +38,7 @@
       {
         "title": "Modules",
         "items": [
+          "[OnDeviceAi](/modules/on-device-ai) writes, summarizes, and corrects text with the language model built into iOS 26, recent Android phones, and Chrome, and answers in the shape of a JSON Schema. Nothing leaves the device.",
           "[GoogleSignIn](/modules/google-sign-in) signs in on iOS without Google's SDK and on Android with Credential Manager, and returns an ID token for your server.",
           "[KakaoLogin](/modules/kakao-login) signs in through KakaoTalk or Kakao's web page, asks for more scopes later, and reads the profile, the service terms, and the default shipping address.",
           "[NaverLogin](/modules/naver-login) uses Naver's SDK 6, which needs no client secret.",

@@ -49,6 +49,7 @@ import barcodeScanner from "../suites/barcode-scanner.json";
 import composer from "../suites/composer.json";
 import print from "../suites/print.json";
 import transfer from "../suites/transfer.json";
+import onDeviceAi from "../suites/on-device-ai.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -101,4 +102,5 @@ export const suites = {
   Composer: composer as Suite,
   Print: print as Suite,
   Transfer: transfer as Suite,
+  OnDeviceAi: onDeviceAi as Suite,
 };

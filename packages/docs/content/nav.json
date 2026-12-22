@@ -151,6 +151,11 @@
     "pages": ["modules/google-mobile-ads"]
   },
   {
+    "tab": "Modules",
+    "title": "On-device AI",
+    "pages": ["modules/on-device-ai"]
+  },
+  {
     "tab": "CLI",
     "title": "Command line",
     "pages": ["cli/index"]

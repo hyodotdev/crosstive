@@ -120,6 +120,10 @@ Versions: crosstive 0.0.3.
 
 - [GoogleMobileAds](https://crosstive.hyo.dev/modules/google-mobile-ads): Google AdMob banners, native ads drawn in the app's colors, interstitial, rewarded, and app open ads, and Google's consent form, implemented in Swift and Kotlin on Google's SDKs.
 
+## On-device AI
+
+- [OnDeviceAi](https://crosstive.hyo.dev/modules/on-device-ai): Text from the language model built into the device, implemented in Swift with Foundation Models, in Kotlin with Gemini Nano, and in TypeScript on the web with the Prompt API.
+
 ## Command line
 
 - [The crosstive command](https://crosstive.hyo.dev/cli): What each crosstive command does, how to read its output in a script, and what the exit codes mean.
