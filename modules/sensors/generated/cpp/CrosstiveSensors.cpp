@@ -186,7 +186,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   SensorCodec::write(rt, args[0], a0, "sensor");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_sensors_request_permission(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Bool, SensorsErrorCodec>);
+    cts_sensors_request_permission(a0.data(), a0.size(), context, &crosstive::complete<Abi, SensorAccessCodec, SensorsErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestPermission");

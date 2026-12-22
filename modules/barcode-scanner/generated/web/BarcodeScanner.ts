@@ -41,7 +41,7 @@ const module: PlatformModule = {
       name: 'requestPermission',
       symbol: 'request_permission',
       params: [],
-      returns: c.bool,
+      returns: CameraAccess,
       error: BarcodeScannerError,
     },
     {

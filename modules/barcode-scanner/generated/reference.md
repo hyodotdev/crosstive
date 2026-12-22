@@ -43,10 +43,10 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `requestPermission`
 
 ```ts
-BarcodeScanner.requestPermission(): Promise<boolean>
+BarcodeScanner.requestPermission(): Promise<CameraAccess>
 ```
 
-Asks the user for the camera, and returns whether the app may use it.
+Asks the user for the camera, and returns the answer.
 Once the answer is final it returns without asking. Android asks a
 second time after a refusal.
 

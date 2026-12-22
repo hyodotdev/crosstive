@@ -29,7 +29,7 @@
     {
       "name": "request_permission",
       "kind": "async",
-      "docs": "Asks the user where the platform wants permission, and returns whether\nthe app may read the sensor. That is the step counter on iOS and\nAndroid, the barometer on iOS, and every sensor in Safari, only from\nthe user's tap. Once the answer is final it returns without asking.\nAndroid asks a second time after a refusal.",
+      "docs": "Asks the user where the platform wants permission, and returns the\nanswer: `Granted` where it wants none. It wants one for the step\ncounter on iOS and Android, for the barometer on iOS, and for every\nsensor in Safari, only from the user's tap. Once the answer is final it\nreturns without asking. Android asks a second time after a refusal.",
       "params": [
         {
           "name": "sensor",
@@ -40,7 +40,8 @@
         }
       ],
       "returns": {
-        "kind": "bool"
+        "kind": "enum",
+        "name": "SensorAccess"
       },
       "error": "SensorsError",
       "requires": [

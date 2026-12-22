@@ -7,11 +7,11 @@
 #### `requestRecordingPermission`
 
 ```ts
-Audio.requestRecordingPermission(): Promise<boolean>
+Audio.requestRecordingPermission(): Promise<MicrophoneAccess>
 ```
 
-Asks for the microphone the first time and returns whether the app
-may record. Later calls return the user's answer without asking.
+Asks for the microphone the first time and returns the user's answer.
+Later calls return it without asking.
 
 Throws [`AudioError`](#audioerror).
 
@@ -210,6 +210,15 @@ A sound that failed.
 | --- | --- | --- |
 | `sound` | `number` | The sound's `id`. |
 | `message` | `string` | Why it failed, for logs. The text differs between platforms. |
+
+#### `MicrophoneAccess`
+
+Whether the app may record.
+
+| Value | Description |
+| --- | --- |
+| `granted` | It may. |
+| `denied` | The user said no. |
 
 ### Errors
 

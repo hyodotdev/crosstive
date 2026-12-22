@@ -36,6 +36,6 @@ The user's answer about tracking.
 
 | Value | Description |
 | --- | --- |
-| `undetermined` | Not asked yet. |
+| `not-asked` | Not asked yet. |
 | `granted` | The user allowed it. |
 | `denied` | The user refused, or a device setting does. |

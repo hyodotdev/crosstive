@@ -251,7 +251,7 @@ extension NotificationResponse: Wire {
 /// Whether the app may show notifications.
 public enum NotificationPermission: Equatable, Sendable {
     /// The user has not been asked.
-    case notDetermined
+    case notAsked
     /// The user said no. Only the system settings change it.
     case denied
     /// The user said yes.
@@ -263,7 +263,7 @@ public enum NotificationPermission: Equatable, Sendable {
 extension NotificationPermission: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .notDetermined
+        case 0: self = .notAsked
         case 1: self = .denied
         case 2: self = .granted
         case 3: self = .provisional
@@ -273,7 +273,7 @@ extension NotificationPermission: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .notDetermined:
+        case .notAsked:
             UInt32(0).write(to: &writer)
         case .denied:
             UInt32(1).write(to: &writer)

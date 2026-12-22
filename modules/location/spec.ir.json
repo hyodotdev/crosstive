@@ -13,10 +13,11 @@
     {
       "name": "request_permission",
       "kind": "async",
-      "docs": "Asks for the approximate location the first time and returns whether\nthe user allowed it. Later calls return the answer without asking.",
+      "docs": "Asks for the approximate location the first time and returns the\nuser's answer. Later calls return it without asking.",
       "params": [],
       "returns": {
-        "kind": "bool"
+        "kind": "enum",
+        "name": "LocationAccess"
       },
       "requires": [
         {
@@ -187,7 +188,22 @@
       ]
     }
   ],
-  "enums": [],
+  "enums": [
+    {
+      "name": "LocationAccess",
+      "docs": "Whether the app may read the location.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "It may."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user said no."
+        }
+      ]
+    }
+  ],
   "errors": [
     {
       "name": "LocationError",

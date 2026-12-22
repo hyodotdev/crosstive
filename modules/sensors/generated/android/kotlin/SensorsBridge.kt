@@ -42,7 +42,7 @@ internal object SensorsBridge {
 
     @JvmStatic
     fun requestPermission(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
-        sensorsErrorOr { val value = module.requestPermission(decode(a0) { sensor() }); encode { bool(value) } }
+        sensorsErrorOr { val value = module.requestPermission(decode(a0) { sensor() }); encode { sensorAccess(value) } }
     }
 
     @JvmStatic

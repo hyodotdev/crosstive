@@ -570,7 +570,7 @@
       "docs": "Whether the app may show notifications.",
       "variants": [
         {
-          "name": "NotDetermined",
+          "name": "NotAsked",
           "docs": "The user has not been asked."
         },
         {

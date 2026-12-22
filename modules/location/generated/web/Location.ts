@@ -9,6 +9,8 @@ import * as web from '../../web';
 
 const Position: c.Codec = c.record([['latitude', () => c.f64], ['longitude', () => c.f64], ['accuracy', () => c.f64]]);
 
+const LocationAccess: c.Codec = c.plainEnum(['granted', 'denied']);
+
 const LocationError = c.error('LocationError', [
   ['permission-denied', []],
   ['unavailable', []],
@@ -26,7 +28,7 @@ const module: PlatformModule = {
       name: 'requestPermission',
       symbol: 'request_permission',
       params: [],
-      returns: c.bool,
+      returns: LocationAccess,
       error: null,
     },
     {

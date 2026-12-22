@@ -34,6 +34,14 @@ data class Address(
     val postalCode: String?,
 )
 
+/** Whether the app may read the location. */
+enum class LocationAccess {
+    /** It may. */
+    GRANTED,
+    /** The user said no. */
+    DENIED,
+}
+
 /** Why a Location operation failed. */
 sealed class LocationError : Exception() {
     /** The user did not allow the location. */
@@ -59,10 +67,10 @@ sealed class LocationError : Exception() {
  */
 interface LocationSpec {
     /**
-     * Asks for the approximate location the first time and returns whether
-     * the user allowed it. Later calls return the answer without asking.
+     * Asks for the approximate location the first time and returns the
+     * user's answer. Later calls return it without asking.
      */
-    suspend fun requestPermission(): Boolean
+    suspend fun requestPermission(): LocationAccess
 
     /**
      * Whether location is on in the device's settings. On the web, whether
@@ -124,6 +132,11 @@ internal fun WireReader.address(): Address = Address(
     street = option { string() },
     postalCode = option { string() },
 )
+
+internal fun WireWriter.locationAccess(value: LocationAccess) = i32(value.ordinal)
+
+internal fun WireReader.locationAccess(): LocationAccess =
+    LocationAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `LocationAccess` variant")
 
 internal fun WireWriter.locationError(value: LocationError) {
     when (value) {

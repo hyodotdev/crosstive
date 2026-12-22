@@ -7,11 +7,11 @@
 #### `requestPermission`
 
 ```ts
-Location.requestPermission(): Promise<boolean>
+Location.requestPermission(): Promise<LocationAccess>
 ```
 
-Asks for the approximate location the first time and returns whether
-the user allowed it. Later calls return the answer without asking.
+Asks for the approximate location the first time and returns the
+user's answer. Later calls return it without asking.
 
 Requires `android.permission.ACCESS_COARSE_LOCATION` on Android and `NSLocationWhenInUseUsageDescription` on iOS.
 
@@ -75,6 +75,15 @@ The parts of an address the system knows.
 | `district` | `string \| null` | Neighborhood. |
 | `street` | `string \| null` | Street name. |
 | `postalCode` | `string \| null` | Postal code. |
+
+#### `LocationAccess`
+
+Whether the app may read the location.
+
+| Value | Description |
+| --- | --- |
+| `granted` | It may. |
+| `denied` | The user said no. |
 
 ### Errors
 

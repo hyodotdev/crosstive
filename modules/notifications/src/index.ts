@@ -104,7 +104,7 @@ export interface NotificationResponse {
 /** Whether the app may show notifications. */
 export type NotificationPermission =
   /** The user has not been asked. */
-  | 'not-determined'
+  | 'not-asked'
   /** The user said no. Only the system settings change it. */
   | 'denied'
   /** The user said yes. */

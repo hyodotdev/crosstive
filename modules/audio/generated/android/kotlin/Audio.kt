@@ -64,6 +64,14 @@ data class PlaybackFailure(
     val message: String,
 )
 
+/** Whether the app may record. */
+enum class MicrophoneAccess {
+    /** It may. */
+    GRANTED,
+    /** The user said no. */
+    DENIED,
+}
+
 /** Why an Audio operation failed. */
 sealed class AudioError : Exception() {
     /** The user did not allow the microphone. */
@@ -96,11 +104,11 @@ sealed class AudioError : Exception() {
  */
 interface AudioSpec {
     /**
-     * Asks for the microphone the first time and returns whether the app
-     * may record. Later calls return the user's answer without asking.
+     * Asks for the microphone the first time and returns the user's answer.
+     * Later calls return it without asking.
      */
     @Throws(AudioError::class)
-    suspend fun requestRecordingPermission(): Boolean
+    suspend fun requestRecordingPermission(): MicrophoneAccess
 
     /** Starts recording from the microphone into a new file. */
     @Throws(AudioError::class)
@@ -248,6 +256,11 @@ internal fun WireReader.playbackFailure(): PlaybackFailure = PlaybackFailure(
     sound = u32(),
     message = string(),
 )
+
+internal fun WireWriter.microphoneAccess(value: MicrophoneAccess) = i32(value.ordinal)
+
+internal fun WireReader.microphoneAccess(): MicrophoneAccess =
+    MicrophoneAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `MicrophoneAccess` variant")
 
 internal fun WireWriter.audioError(value: AudioError) {
     when (value) {

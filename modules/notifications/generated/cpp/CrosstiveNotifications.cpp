@@ -17,8 +17,8 @@ struct Abi {
 };
 
 struct NotificationPermissionNames {
-  static constexpr const char *names[] = {"not-determined", "denied", "granted", "provisional"};
-  static constexpr const char *expected = "'not-determined', 'denied', 'granted', or 'provisional'";
+  static constexpr const char *names[] = {"not-asked", "denied", "granted", "provisional"};
+  static constexpr const char *expected = "'not-asked', 'denied', 'granted', or 'provisional'";
 };
 using NotificationPermissionCodec = crosstive::PlainEnum<NotificationPermissionNames>;
 

@@ -184,7 +184,7 @@ export interface BarcodeScannerModule {
   available(): Promise<boolean>;
 
   /**
-   * Asks the user for the camera, and returns whether the app may use it.
+   * Asks the user for the camera, and returns the answer.
    * Once the answer is final it returns without asking. Android asks a
    * second time after a refusal.
    *
@@ -193,7 +193,7 @@ export interface BarcodeScannerModule {
    *
    * @throws {BarcodeScannerError}
    */
-  requestPermission(): Promise<boolean>;
+  requestPermission(): Promise<CameraAccess>;
 
   /**
    * Whether the app may use the camera, without asking.

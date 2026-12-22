@@ -109,7 +109,7 @@ data class NotificationResponse(
 /** Whether the app may show notifications. */
 enum class NotificationPermission {
     /** The user has not been asked. */
-    NOT_DETERMINED,
+    NOT_ASKED,
     /** The user said no. Only the system settings change it. */
     DENIED,
     /** The user said yes. */

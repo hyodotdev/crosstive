@@ -515,10 +515,10 @@ public protocol BarcodeScannerSpec: AnyObject {
     /// barcodes.
     func available() async -> Bool
 
-    /// Asks the user for the camera, and returns whether the app may use it.
+    /// Asks the user for the camera, and returns the answer.
     /// Once the answer is final it returns without asking. Android asks a
     /// second time after a refusal.
-    func requestPermission() async throws(BarcodeScannerError) -> Bool
+    func requestPermission() async throws(BarcodeScannerError) -> CameraAccess
 
     /// Whether the app may use the camera, without asking.
     func permission() async -> CameraAccess

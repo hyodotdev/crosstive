@@ -285,7 +285,7 @@ Whether the app may show notifications.
 
 | Value | Description |
 | --- | --- |
-| `not-determined` | The user has not been asked. |
+| `not-asked` | The user has not been asked. |
 | `denied` | The user said no. Only the system settings change it. |
 | `granted` | The user said yes. |
 | `provisional` | iOS delivers quietly to the notification list until the user decides. |

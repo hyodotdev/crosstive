@@ -13,10 +13,11 @@
     {
       "name": "request_recording_permission",
       "kind": "async",
-      "docs": "Asks for the microphone the first time and returns whether the app\nmay record. Later calls return the user's answer without asking.",
+      "docs": "Asks for the microphone the first time and returns the user's answer.\nLater calls return it without asking.",
       "params": [],
       "returns": {
-        "kind": "bool"
+        "kind": "enum",
+        "name": "MicrophoneAccess"
       },
       "error": "AudioError",
       "platforms": [
@@ -379,7 +380,22 @@
       ]
     }
   ],
-  "enums": [],
+  "enums": [
+    {
+      "name": "MicrophoneAccess",
+      "docs": "Whether the app may record.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "It may."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user said no."
+        }
+      ]
+    }
+  ],
   "errors": [
     {
       "name": "AudioError",

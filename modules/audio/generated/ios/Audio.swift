@@ -169,6 +169,33 @@ extension PlaybackFailure: Wire {
     }
 }
 
+/// Whether the app may record.
+public enum MicrophoneAccess: Equatable, Sendable {
+    /// It may.
+    case granted
+    /// The user said no.
+    case denied
+}
+
+extension MicrophoneAccess: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .granted
+        case 1: self = .denied
+        default: throw WireError("unknown `MicrophoneAccess` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .granted:
+            UInt32(0).write(to: &writer)
+        case .denied:
+            UInt32(1).write(to: &writer)
+        }
+    }
+}
+
 /// Why an Audio operation failed.
 public enum AudioError: Error, Equatable, Sendable {
     /// The user did not allow the microphone.
@@ -239,9 +266,9 @@ public protocol AudioSpec: AnyObject {
     init() throws
 
 #if os(iOS)
-    /// Asks for the microphone the first time and returns whether the app
-    /// may record. Later calls return the user's answer without asking.
-    func requestRecordingPermission() async throws(AudioError) -> Bool
+    /// Asks for the microphone the first time and returns the user's answer.
+    /// Later calls return it without asking.
+    func requestRecordingPermission() async throws(AudioError) -> MicrophoneAccess
 #endif
 
 #if os(iOS)

@@ -37,7 +37,7 @@ internal object LocationBridge {
 
     @JvmStatic
     fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
-        val value = module.requestPermission(); encode { bool(value) }
+        val value = module.requestPermission(); encode { locationAccess(value) }
     }
 
     @JvmStatic

@@ -3,7 +3,7 @@
 /** The user's answer about tracking. */
 export type TrackingStatus =
   /** Not asked yet. */
-  | 'undetermined'
+  | 'not-asked'
   /** The user allowed it. */
   | 'granted'
   /** The user refused, or a device setting does. */

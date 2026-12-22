@@ -17,7 +17,7 @@ pub trait TrackingTransparency {
 #[crosstive::enumeration]
 pub enum TrackingStatus {
     /// Not asked yet.
-    Undetermined,
+    NotAsked,
     /// The user allowed it.
     Granted,
     /// The user refused, or a device setting does.

@@ -4,13 +4,13 @@
 /// Kotlin, and in TypeScript on the web.
 #[crosstive::module(name = "Location", kind = "platform")]
 pub trait Location {
-    /// Asks for the approximate location the first time and returns whether
-    /// the user allowed it. Later calls return the answer without asking.
+    /// Asks for the approximate location the first time and returns the
+    /// user's answer. Later calls return it without asking.
     #[crosstive::requires(
         ios = "NSLocationWhenInUseUsageDescription",
         android = "android.permission.ACCESS_COARSE_LOCATION"
     )]
-    async fn request_permission(&self) -> bool;
+    async fn request_permission(&self) -> LocationAccess;
 
     /// Whether location is on in the device's settings. On the web, whether
     /// the page may ask for it.
@@ -29,6 +29,15 @@ pub trait Location {
         latitude: f64,
         longitude: f64,
     ) -> Result<Option<Address>, LocationError>;
+}
+
+/// Whether the app may read the location.
+#[crosstive::enumeration]
+pub enum LocationAccess {
+    /// It may.
+    Granted,
+    /// The user said no.
+    Denied,
 }
 
 /// A position on Earth.

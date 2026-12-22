@@ -13,14 +13,14 @@ pub trait BarcodeScanner {
     /// barcodes.
     async fn available(&self) -> bool;
 
-    /// Asks the user for the camera, and returns whether the app may use it.
+    /// Asks the user for the camera, and returns the answer.
     /// Once the answer is final it returns without asking. Android asks a
     /// second time after a refusal.
     #[crosstive::requires(
         ios = "NSCameraUsageDescription",
         android = "android.permission.CAMERA"
     )]
-    async fn request_permission(&self) -> Result<bool, BarcodeScannerError>;
+    async fn request_permission(&self) -> Result<CameraAccess, BarcodeScannerError>;
 
     /// Whether the app may use the camera, without asking.
     async fn permission(&self) -> CameraAccess;

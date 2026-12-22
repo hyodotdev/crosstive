@@ -42,7 +42,7 @@
       "docs": "The user's answer about tracking.",
       "variants": [
         {
-          "name": "Undetermined",
+          "name": "NotAsked",
           "docs": "Not asked yet."
         },
         {

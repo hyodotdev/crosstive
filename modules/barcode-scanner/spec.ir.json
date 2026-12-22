@@ -21,10 +21,11 @@
     {
       "name": "request_permission",
       "kind": "async",
-      "docs": "Asks the user for the camera, and returns whether the app may use it.\nOnce the answer is final it returns without asking. Android asks a\nsecond time after a refusal.",
+      "docs": "Asks the user for the camera, and returns the answer.\nOnce the answer is final it returns without asking. Android asks a\nsecond time after a refusal.",
       "params": [],
       "returns": {
-        "kind": "bool"
+        "kind": "enum",
+        "name": "CameraAccess"
       },
       "error": "BarcodeScannerError",
       "requires": [

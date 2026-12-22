@@ -41,7 +41,7 @@ const module: PlatformModule = {
       name: 'requestPermission',
       symbol: 'request_permission',
       params: [['sensor', Sensor]],
-      returns: c.bool,
+      returns: SensorAccess,
       error: SensorsError,
     },
     {

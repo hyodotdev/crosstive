@@ -19,6 +19,8 @@ const PlaybackStatus: c.Codec = c.record([['sound', () => c.u32], ['position', (
 
 const PlaybackFailure: c.Codec = c.record([['sound', () => c.u32], ['message', () => c.string]]);
 
+const MicrophoneAccess: c.Codec = c.plainEnum(['granted', 'denied']);
+
 const AudioError = c.error('AudioError', [
   ['permission-denied', []],
   ['busy', []],
@@ -38,7 +40,7 @@ const module: PlatformModule = {
       name: 'requestRecordingPermission',
       symbol: 'request_recording_permission',
       params: [],
-      returns: c.bool,
+      returns: MicrophoneAccess,
       error: AudioError,
     },
     {

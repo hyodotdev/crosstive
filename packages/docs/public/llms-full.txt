@@ -6213,14 +6213,14 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `requestPermission`
 
 ```ts
-Sensors.requestPermission(sensor: Sensor): Promise<boolean>
+Sensors.requestPermission(sensor: Sensor): Promise<SensorAccess>
 ```
 
-Asks the user where the platform wants permission, and returns whether
-the app may read the sensor. That is the step counter on iOS and
-Android, the barometer on iOS, and every sensor in Safari, only from
-the user's tap. Once the answer is final it returns without asking.
-Android asks a second time after a refusal.
+Asks the user where the platform wants permission, and returns the
+answer: `Granted` where it wants none. It wants one for the step
+counter on iOS and Android, for the barometer on iOS, and for every
+sensor in Safari, only from the user's tap. Once the answer is final it
+returns without asking. Android asks a second time after a refusal.
 
 Throws [`SensorsError`](#sensorserror).
 
@@ -7918,11 +7918,11 @@ Importing `Audio` is safe on every platform. Where the table shows –, a call d
 #### `requestRecordingPermission`
 
 ```ts
-Audio.requestRecordingPermission(): Promise<boolean>
+Audio.requestRecordingPermission(): Promise<MicrophoneAccess>
 ```
 
-Asks for the microphone the first time and returns whether the app
-may record. Later calls return the user's answer without asking.
+Asks for the microphone the first time and returns the user's answer.
+Later calls return it without asking.
 
 Throws [`AudioError`](#audioerror).
 
@@ -8121,6 +8121,15 @@ A sound that failed.
 | --- | --- | --- |
 | `sound` | `number` | The sound's `id`. |
 | `message` | `string` | Why it failed, for logs. The text differs between platforms. |
+
+#### `MicrophoneAccess`
+
+Whether the app may record.
+
+| Value | Description |
+| --- | --- |
+| `granted` | It may. |
+| `denied` | The user said no. |
 
 ### Errors
 
@@ -9954,11 +9963,11 @@ Importing `Location` is safe on every platform. Where the table shows –, a cal
 #### `requestPermission`
 
 ```ts
-Location.requestPermission(): Promise<boolean>
+Location.requestPermission(): Promise<LocationAccess>
 ```
 
-Asks for the approximate location the first time and returns whether
-the user allowed it. Later calls return the answer without asking.
+Asks for the approximate location the first time and returns the
+user's answer. Later calls return it without asking.
 
 Requires `android.permission.ACCESS_COARSE_LOCATION` on Android and `NSLocationWhenInUseUsageDescription` on iOS.
 
@@ -10022,6 +10031,15 @@ The parts of an address the system knows.
 | `district` | `string \| null` | Neighborhood. |
 | `street` | `string \| null` | Street name. |
 | `postalCode` | `string \| null` | Postal code. |
+
+#### `LocationAccess`
+
+Whether the app may read the location.
+
+| Value | Description |
+| --- | --- |
+| `granted` | It may. |
+| `denied` | The user said no. |
 
 ### Errors
 
@@ -11277,7 +11295,7 @@ The user's answer about tracking.
 
 | Value | Description |
 | --- | --- |
-| `undetermined` | Not asked yet. |
+| `not-asked` | Not asked yet. |
 | `granted` | The user allowed it. |
 | `denied` | The user refused, or a device setting does. |
 
@@ -13439,10 +13457,10 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 #### `requestPermission`
 
 ```ts
-BarcodeScanner.requestPermission(): Promise<boolean>
+BarcodeScanner.requestPermission(): Promise<CameraAccess>
 ```
 
-Asks the user for the camera, and returns whether the app may use it.
+Asks the user for the camera, and returns the answer.
 Once the answer is final it returns without asking. Android asks a
 second time after a refusal.
 
@@ -16373,7 +16391,7 @@ Whether the app may show notifications.
 
 | Value | Description |
 | --- | --- |
-| `not-determined` | The user has not been asked. |
+| `not-asked` | The user has not been asked. |
 | `denied` | The user said no. Only the system settings change it. |
 | `granted` | The user said yes. |
 | `provisional` | iOS delivers quietly to the notification list until the user decides. |

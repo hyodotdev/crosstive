@@ -6,7 +6,7 @@ import Foundation
 /// The user's answer about tracking.
 public enum TrackingStatus: Equatable, Sendable {
     /// Not asked yet.
-    case undetermined
+    case notAsked
     /// The user allowed it.
     case granted
     /// The user refused, or a device setting does.
@@ -16,7 +16,7 @@ public enum TrackingStatus: Equatable, Sendable {
 extension TrackingStatus: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .undetermined
+        case 0: self = .notAsked
         case 1: self = .granted
         case 2: self = .denied
         default: throw WireError("unknown `TrackingStatus` variant")
@@ -25,7 +25,7 @@ extension TrackingStatus: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .undetermined:
+        case .notAsked:
             UInt32(0).write(to: &writer)
         case .granted:
             UInt32(1).write(to: &writer)

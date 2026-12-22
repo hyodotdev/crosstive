@@ -30,6 +30,13 @@ export interface Address {
   postalCode: string | null;
 }
 
+/** Whether the app may read the location. */
+export type LocationAccess =
+  /** It may. */
+  | 'granted'
+  /** The user said no. */
+  | 'denied';
+
 /** Code of a {@link LocationError}. */
 export type LocationErrorCode =
   /** The user did not allow the location. */
@@ -53,10 +60,10 @@ export interface LocationError {
  */
 export interface LocationModule {
   /**
-   * Asks for the approximate location the first time and returns whether
-   * the user allowed it. Later calls return the answer without asking.
+   * Asks for the approximate location the first time and returns the
+   * user's answer. Later calls return it without asking.
    */
-  requestPermission(): Promise<boolean>;
+  requestPermission(): Promise<LocationAccess>;
 
   /**
    * Whether location is on in the device's settings. On the web, whether

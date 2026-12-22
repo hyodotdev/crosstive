@@ -86,7 +86,7 @@ pub trait Notifications {
 #[crosstive::enumeration]
 pub enum NotificationPermission {
     /// The user has not been asked.
-    NotDetermined,
+    NotAsked,
     /// The user said no. Only the system settings change it.
     Denied,
     /// The user said yes.

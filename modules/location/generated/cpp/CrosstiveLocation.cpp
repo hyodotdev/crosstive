@@ -16,6 +16,12 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_location_free;
 };
 
+struct LocationAccessNames {
+  static constexpr const char *names[] = {"granted", "denied"};
+  static constexpr const char *expected = "'granted' or 'denied'";
+};
+using LocationAccessCodec = crosstive::PlainEnum<LocationAccessNames>;
+
 struct PositionCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
@@ -91,7 +97,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   crosstive::requireArgs(rt, count, 0, "Location.requestPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_location_request_permission(context, &crosstive::complete<Abi, crosstive::Bool, crosstive::NoError>);
+    cts_location_request_permission(context, &crosstive::complete<Abi, LocationAccessCodec, crosstive::NoError>);
   });
 }
 

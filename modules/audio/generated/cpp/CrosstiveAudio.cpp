@@ -16,6 +16,12 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_audio_free;
 };
 
+struct MicrophoneAccessNames {
+  static constexpr const char *names[] = {"granted", "denied"};
+  static constexpr const char *expected = "'granted' or 'denied'";
+};
+using MicrophoneAccessCodec = crosstive::PlainEnum<MicrophoneAccessNames>;
+
 struct RecordingCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
@@ -179,7 +185,7 @@ jsi::Value requestRecordingPermission_(jsi::Runtime &rt, react::TurboModule &tur
   crosstive::requireArgs(rt, count, 0, "Audio.requestRecordingPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_audio_request_recording_permission(context, &crosstive::complete<Abi, crosstive::Bool, AudioErrorCodec>);
+    cts_audio_request_recording_permission(context, &crosstive::complete<Abi, MicrophoneAccessCodec, AudioErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestRecordingPermission");

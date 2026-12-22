@@ -120,14 +120,14 @@ interface SensorsSpec {
     suspend fun available(sensor: Sensor): Boolean
 
     /**
-     * Asks the user where the platform wants permission, and returns whether
-     * the app may read the sensor. That is the step counter on iOS and
-     * Android, the barometer on iOS, and every sensor in Safari, only from
-     * the user's tap. Once the answer is final it returns without asking.
-     * Android asks a second time after a refusal.
+     * Asks the user where the platform wants permission, and returns the
+     * answer: `Granted` where it wants none. It wants one for the step
+     * counter on iOS and Android, for the barometer on iOS, and for every
+     * sensor in Safari, only from the user's tap. Once the answer is final it
+     * returns without asking. Android asks a second time after a refusal.
      */
     @Throws(SensorsError::class)
-    suspend fun requestPermission(sensor: Sensor): Boolean
+    suspend fun requestPermission(sensor: Sensor): SensorAccess
 
     /**
      * Whether the app may read the sensor, without asking. `Granted` where

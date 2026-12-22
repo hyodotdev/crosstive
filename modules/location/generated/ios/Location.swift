@@ -83,6 +83,33 @@ extension Address: Wire {
     }
 }
 
+/// Whether the app may read the location.
+public enum LocationAccess: Equatable, Sendable {
+    /// It may.
+    case granted
+    /// The user said no.
+    case denied
+}
+
+extension LocationAccess: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .granted
+        case 1: self = .denied
+        default: throw WireError("unknown `LocationAccess` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .granted:
+            UInt32(0).write(to: &writer)
+        case .denied:
+            UInt32(1).write(to: &writer)
+        }
+    }
+}
+
 /// Why a Location operation failed.
 public enum LocationError: Error, Equatable, Sendable {
     /// The user did not allow the location.
@@ -136,9 +163,9 @@ public protocol LocationSpec: AnyObject {
     /// JavaScript from every member.
     init() throws
 
-    /// Asks for the approximate location the first time and returns whether
-    /// the user allowed it. Later calls return the answer without asking.
-    func requestPermission() async -> Bool
+    /// Asks for the approximate location the first time and returns the
+    /// user's answer. Later calls return it without asking.
+    func requestPermission() async -> LocationAccess
 
     /// Whether location is on in the device's settings. On the web, whether
     /// the page may ask for it.

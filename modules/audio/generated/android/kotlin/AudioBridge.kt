@@ -37,7 +37,7 @@ internal object AudioBridge {
 
     @JvmStatic
     fun requestRecordingPermission(context: Long, done: Long) = calls.launch(context, done) {
-        audioErrorOr { val value = module.requestRecordingPermission(); encode { bool(value) } }
+        audioErrorOr { val value = module.requestRecordingPermission(); encode { microphoneAccess(value) } }
     }
 
     @JvmStatic

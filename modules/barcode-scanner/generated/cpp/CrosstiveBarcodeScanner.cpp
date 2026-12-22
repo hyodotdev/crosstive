@@ -252,7 +252,7 @@ jsi::Value requestPermission_(jsi::Runtime &rt, react::TurboModule &turboModule,
   crosstive::requireArgs(rt, count, 0, "BarcodeScanner.requestPermission");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_barcode_scanner_request_permission(context, &crosstive::complete<Abi, crosstive::Bool, BarcodeScannerErrorCodec>);
+    cts_barcode_scanner_request_permission(context, &crosstive::complete<Abi, CameraAccessCodec, BarcodeScannerErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "requestPermission");

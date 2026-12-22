@@ -59,6 +59,13 @@ export interface PlaybackFailure {
   message: string;
 }
 
+/** Whether the app may record. */
+export type MicrophoneAccess =
+  /** It may. */
+  | 'granted'
+  /** The user said no. */
+  | 'denied';
+
 /** Code of a {@link AudioError}. */
 export type AudioErrorCode =
   /** The user did not allow the microphone. */
@@ -86,15 +93,15 @@ export interface AudioError {
  */
 export interface AudioModule {
   /**
-   * Asks for the microphone the first time and returns whether the app
-   * may record. Later calls return the user's answer without asking.
+   * Asks for the microphone the first time and returns the user's answer.
+   * Later calls return it without asking.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {AudioError}
    */
-  requestRecordingPermission(): Promise<boolean>;
+  requestRecordingPermission(): Promise<MicrophoneAccess>;
 
   /**
    * Starts recording from the microphone into a new file.

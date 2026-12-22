@@ -4,14 +4,14 @@
 /// and Kotlin, and in TypeScript on the web. Apple TV plays but does not record.
 #[crosstive::module(name = "Audio", kind = "platform")]
 pub trait Audio {
-    /// Asks for the microphone the first time and returns whether the app
-    /// may record. Later calls return the user's answer without asking.
+    /// Asks for the microphone the first time and returns the user's answer.
+    /// Later calls return it without asking.
     #[crosstive::platforms(android, ios, web)]
     #[crosstive::requires(
         ios = "NSMicrophoneUsageDescription",
         android = "android.permission.RECORD_AUDIO"
     )]
-    async fn request_recording_permission(&self) -> Result<bool, AudioError>;
+    async fn request_recording_permission(&self) -> Result<MicrophoneAccess, AudioError>;
 
     /// Starts recording from the microphone into a new file.
     #[crosstive::platforms(android, ios, web)]
@@ -66,6 +66,15 @@ pub trait Audio {
     /// lost connection.
     #[crosstive::event]
     fn playback_failed(&self) -> PlaybackFailure;
+}
+
+/// Whether the app may record.
+#[crosstive::enumeration]
+pub enum MicrophoneAccess {
+    /// It may.
+    Granted,
+    /// The user said no.
+    Denied,
 }
 
 /// A finished recording.
