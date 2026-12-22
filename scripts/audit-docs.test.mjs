@@ -249,6 +249,32 @@ test("R7: an import of a missing package or name is rejected", (t) => {
   ]);
 });
 
+test("R7: a module's page adds the modules its examples import", (t) => {
+  const file = "packages/docs/content/modules/other.md";
+  const auditOther = (body) =>
+    audit(
+      t,
+      site({
+        [file]: page(body),
+        "packages/docs/content/nav.json": [
+          {
+            title: "All",
+            pages: ["device", "sync", "modules-list", "start", "modules/other"],
+          },
+        ],
+      }),
+    );
+  const code = fenced('import { Device } from "@crosstive/device";');
+  assert.deepEqual(auditOther(code), [
+    `${file}:7: R7: the page imports \`@crosstive/device\` without \`npx crosstive add device\``,
+  ]);
+  const added = auditOther(`npx crosstive add device\n\n${code}`);
+  assert.deepEqual(
+    added.filter((problem) => problem.includes("R7")),
+    [],
+  );
+});
+
 test("R7: a page may import the module it scaffolds", (t) => {
   const body = [
     "```bash\nnpx crosstive module new camera --kind platform\n```",

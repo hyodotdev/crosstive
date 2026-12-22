@@ -57,6 +57,19 @@ public func cts_swatches_swatch_view_event_pressed_unsubscribe(_ context: Unsafe
     swatchViewEventPressedSources.unsubscribe(context)
 }
 
+private let swatchViewEventStartedSources = EventSources()
+
+@_cdecl("cts_swatches_swatch_view_event_started_subscribe")
+public func cts_swatches_swatch_view_event_started_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    swatchViewEventStartedSources.subscribe(context, emit, SwatchChannels.started.stream())
+    return Abi.ok
+}
+
+@_cdecl("cts_swatches_swatch_view_event_started_unsubscribe")
+public func cts_swatches_swatch_view_event_started_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    swatchViewEventStartedSources.unsubscribe(context)
+}
+
 private let swatchViewEventFlashedSources = EventSources()
 
 @_cdecl("cts_swatches_swatch_view_event_flashed_subscribe")

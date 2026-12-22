@@ -55,6 +55,15 @@ internal object SwatchesBridge {
     @JvmStatic
     fun swatchViewEventPressedUnsubscribe(context: Long) = swatchViewEventPressedSources.unsubscribe(context)
 
+    private val swatchViewEventStartedSources = EventSources()
+
+    @JvmStatic
+    fun swatchViewEventStartedSubscribe(context: Long, emit: Long) =
+        swatchViewEventStartedSources.subscribe(context, emit, SwatchChannels.started.flow) { swatchStartedEvent(it) }
+
+    @JvmStatic
+    fun swatchViewEventStartedUnsubscribe(context: Long) = swatchViewEventStartedSources.unsubscribe(context)
+
     private val swatchViewEventFlashedSources = EventSources()
 
     @JvmStatic

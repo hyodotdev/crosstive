@@ -158,6 +158,12 @@ public struct SwatchEvents {
         SwatchChannels.pressed.send(SwatchPressedEvent(viewId: viewId, value: event))
     }
 
+    /// A flash started.
+    public func started() {
+        guard let viewId else { return }
+        SwatchChannels.started.send(SwatchStartedEvent(viewId: viewId))
+    }
+
     /// A flash ended.
     public func flashed(_ event: SwatchReport) {
         guard let viewId else { return }
@@ -167,8 +173,9 @@ public struct SwatchEvents {
 
 /// Where every `Swatch` sends an event, and the bridge reads it.
 enum SwatchChannels {
-    static let pressed = ViewEvents<SwatchPressedEvent>()
-    static let flashed = ViewEvents<SwatchFlashedEvent>()
+    static let pressed = Broadcast<SwatchPressedEvent>()
+    static let started = Broadcast<SwatchStartedEvent>()
+    static let flashed = Broadcast<SwatchFlashedEvent>()
 }
 
 struct SwatchPressedEvent: Equatable, Sendable {
@@ -190,6 +197,24 @@ extension SwatchPressedEvent: Wire {
     func write(to writer: inout WireWriter) {
         viewId.write(to: &writer)
         value.write(to: &writer)
+    }
+}
+
+struct SwatchStartedEvent: Equatable, Sendable {
+    var viewId: Int32
+
+    init(viewId: Int32) {
+        self.viewId = viewId
+    }
+}
+
+extension SwatchStartedEvent: Wire {
+    init(from reader: inout WireReader) throws {
+        viewId = try Int32(from: &reader)
+    }
+
+    func write(to writer: inout WireWriter) {
+        viewId.write(to: &writer)
     }
 }
 

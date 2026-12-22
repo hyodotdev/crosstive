@@ -42,6 +42,11 @@ struct SwatchPressedEventCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
+struct SwatchStartedEventCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
 struct SwatchFlashedEventCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
@@ -105,6 +110,17 @@ jsi::Value SwatchPressedEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r)
   return object;
 }
 
+void SwatchStartedEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::I32::write(rt, object.getProperty(rt, "viewId"), w, "viewId");
+}
+
+jsi::Value SwatchStartedEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "viewId", crosstive::I32::read(rt, r));
+  return object;
+}
+
 void SwatchFlashedEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::I32::write(rt, object.getProperty(rt, "viewId"), w, "viewId");
@@ -119,12 +135,14 @@ jsi::Value SwatchFlashedEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r)
 }
 
 using SwatchViewEventPressedEvent = crosstive::Event<Abi, SwatchPressedEventCodec>;
+using SwatchViewEventStartedEvent = crosstive::Event<Abi, SwatchStartedEventCodec>;
 using SwatchViewEventFlashedEvent = crosstive::Event<Abi, SwatchFlashedEventCodec>;
 
 } // namespace crosstive::generated::swatches
 
 struct CrosstiveSwatches::Events {
   crosstive::generated::swatches::SwatchViewEventPressedEvent swatchViewEventPressed{&cts_swatches_swatch_view_event_pressed_subscribe, &cts_swatches_swatch_view_event_pressed_unsubscribe};
+  crosstive::generated::swatches::SwatchViewEventStartedEvent swatchViewEventStarted{&cts_swatches_swatch_view_event_started_subscribe, &cts_swatches_swatch_view_event_started_unsubscribe};
   crosstive::generated::swatches::SwatchViewEventFlashedEvent swatchViewEventFlashed{&cts_swatches_swatch_view_event_flashed_subscribe, &cts_swatches_swatch_view_event_flashed_unsubscribe};
 };
 
@@ -172,6 +190,12 @@ jsi::Value onSwatchViewEventPressed_(jsi::Runtime &rt, react::TurboModule &turbo
   return module.events->swatchViewEventPressed.add(rt, module.invoker(), args[0]);
 }
 
+jsi::Value onSwatchViewEventStarted_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "Swatches.onSwatchViewEventStarted");
+  auto &module = static_cast<CrosstiveSwatches &>(turboModule);
+  return module.events->swatchViewEventStarted.add(rt, module.invoker(), args[0]);
+}
+
 jsi::Value onSwatchViewEventFlashed_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
   crosstive::requireArgs(rt, count, 1, "Swatches.onSwatchViewEventFlashed");
   auto &module = static_cast<CrosstiveSwatches &>(turboModule);
@@ -187,5 +211,6 @@ CrosstiveSwatches::CrosstiveSwatches(std::shared_ptr<facebook::react::CallInvoke
   methodMap_["swatchViewDrop"] = MethodMetadata{1, crosstive::generated::swatches::swatchViewDrop_};
   methodMap_["swatchViewCallFlash"] = MethodMetadata{2, crosstive::generated::swatches::swatchViewCallFlash_};
   methodMap_["onSwatchViewEventPressed"] = MethodMetadata{1, crosstive::generated::swatches::onSwatchViewEventPressed_};
+  methodMap_["onSwatchViewEventStarted"] = MethodMetadata{1, crosstive::generated::swatches::onSwatchViewEventStarted_};
   methodMap_["onSwatchViewEventFlashed"] = MethodMetadata{1, crosstive::generated::swatches::onSwatchViewEventFlashed_};
 }

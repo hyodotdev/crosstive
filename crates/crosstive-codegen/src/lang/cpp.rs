@@ -9,7 +9,8 @@ use crosstive_ir::{Enum, Field, Member, MemberKind, Module, ModuleKind, Record, 
 use super::Generate;
 use super::c::scalar;
 use crate::abi::{
-    Pass, js_name, module_condition, native_name, pass, platform_condition, prefix, symbol,
+    Pass, js_name, module_condition, native_name, pass, platform_condition, prefix,
+    required_params, symbol,
 };
 use crate::names::{camel, kebab, pascal, snake};
 use crate::views::{container_name, has_container, lower};
@@ -162,11 +163,17 @@ fn error_codec_name(member: &Member) -> String {
 }
 
 /// Statements that convert the arguments, and the C arguments they become.
-fn arguments(member: &Member) -> (String, Vec<String>) {
+fn arguments(module: &Module, member: &Member) -> (String, Vec<String>) {
     let mut setup = String::new();
     let mut call = Vec::new();
+    let required = required_params(module, member);
     for (index, param) in member.params.iter().enumerate() {
         let name = camel(&param.name);
+        let arg = match &param.ty {
+            _ if index < required => format!("args[{index}]"),
+            Type::Record { .. } => format!("crosstive::optionsArg(rt, args, count, {index})"),
+            _ => format!("crosstive::optionalArg(rt, args, count, {index})"),
+        };
         let from_js = format!(
             "{}::fromJs(rt, args[{index}], \"{name}\")",
             codec(&param.ty)
@@ -192,7 +199,7 @@ fn arguments(member: &Member) -> (String, Vec<String>) {
                 writeln!(setup, "  crosstive::Writer a{index};").unwrap();
                 writeln!(
                     setup,
-                    "  {}::write(rt, args[{index}], a{index}, \"{name}\");",
+                    "  {}::write(rt, {arg}, a{index}, \"{name}\");",
                     codec(&param.ty)
                 )
                 .unwrap();
@@ -233,14 +240,14 @@ fn member_body(module: &Module, member: &Member) -> String {
     writeln!(
         out,
         "  crosstive::requireArgs(rt, count, {}, \"{}.{js_name}\");",
-        member.params.len(),
+        required_params(module, member),
         module.name
     )
     .unwrap();
     if module.kind == ModuleKind::Rust {
         out.push_str("  init();\n");
     }
-    let (setup, mut call) = arguments(member);
+    let (setup, mut call) = arguments(module, member);
     out.push_str(&setup);
     let errors = error_codec_name(member);
     let returns = codec(&member.returns);

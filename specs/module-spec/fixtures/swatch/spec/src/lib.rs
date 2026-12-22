@@ -14,6 +14,10 @@ pub trait Swatch {
     #[crosstive::event]
     fn pressed(&self) -> SwatchPress;
 
+    /// A flash started.
+    #[crosstive::event]
+    fn started(&self);
+
     /// A flash ended.
     #[crosstive::event]
     fn flashed(&self) -> SwatchReport;

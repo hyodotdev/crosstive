@@ -153,6 +153,47 @@ test("adding a parameter is breaking", () => {
   );
 });
 
+test("adding optional parameters at the end is minor", () => {
+  const key = field("key", STRING);
+  const ttl = field("ttl", option(U32));
+  const params = (...params) => [member("set", { params })];
+  assert.deepEqual(memberChanges(params(key), params(key, ttl)), [
+    minor("member `set` parameter 2 `ttl: option<u32>` added"),
+  ]);
+  assert.deepEqual(
+    memberChanges(params(key), params(key, ttl, field("tag", STRING))),
+    [
+      breaking("member `set` parameter 2 `ttl: option<u32>` added"),
+      breaking("member `set` parameter 3 `tag: string` added"),
+    ],
+  );
+});
+
+test("an options record at the end may be left out, by its name", () => {
+  const spec = (params, fields) =>
+    ir({
+      members: [member("open", { params })],
+      records: [{ name: "Options", fields }],
+    });
+  const options = field("options", record("Options"));
+  const title = field("title", option(STRING));
+  assert.deepEqual(
+    classifyChanges(spec([], [title]), spec([options], [title])),
+    [minor("member `open` parameter 1 `options: record Options` added")],
+  );
+  assert.deepEqual(
+    classifyChanges(
+      spec([options], [title]),
+      spec([{ ...options, name: "content" }], [title]),
+    ),
+    [
+      breaking(
+        "member `open` parameter 1 `content: record Options` can no longer be left out",
+      ),
+    ],
+  );
+});
+
 test("removing a parameter is breaking", () => {
   assert.deepEqual(
     memberChanges(
@@ -331,6 +372,13 @@ test("a field added to a record a member takes is breaking", () => {
       ),
     ],
   );
+  assert.deepEqual(
+    classifyChanges(
+      snapshot([field("name", STRING)]),
+      snapshot([field("name", STRING), field("age", option(U32))]),
+    ),
+    [minor("record `P` field `age: option<u32>` added")],
+  );
 });
 
 test("input reachability follows a list inside another record's field", () => {
@@ -379,6 +427,65 @@ test("input reachability follows options, maps, and variant fields", () => {
     [
       breaking(
         "record `Leaf` field `hue: u32` added to a type callers pass in, so they must now supply it",
+      ),
+    ],
+  );
+});
+
+test("an optional field of a record that is also returned must be supplied", () => {
+  const save = member("save", { params: [field("profile", record("P"))] });
+  const load = member("load", { returns: record("P") });
+  const snapshot = (members, fields) =>
+    ir({ members, records: [{ name: "P", fields }] });
+  const age = field("age", option(U32));
+
+  assert.deepEqual(
+    classifyChanges(snapshot([save, load], []), snapshot([save, load], [age])),
+    [
+      breaking(
+        "record `P` field `age: option<u32>` added to a type callers pass in, so they must now supply it",
+      ),
+    ],
+  );
+  assert.deepEqual(
+    classifyChanges(snapshot([save], [age]), snapshot([save, load], [age])),
+    [
+      minor("member `load` added"),
+      breaking(
+        "record `P` field `age` can no longer be left out, since the module now returns the type",
+      ),
+    ],
+  );
+});
+
+test("a view's props, commands, events, and platforms are its contract", () => {
+  const view = (members, overrides) => ({
+    name: "Image",
+    props: "ImageProps",
+    members,
+    ...overrides,
+  });
+  const snapshot = (views, fields = []) =>
+    ir({ views, records: [{ name: "ImageProps", fields }] });
+  const failed = member("failed", { kind: "event" });
+
+  assert.deepEqual(classifyChanges(ir(), snapshot([view([])])), [
+    minor("view `Image` added"),
+    minor("record `ImageProps` added"),
+  ]);
+  assert.deepEqual(classifyChanges(snapshot([view([])]), snapshot([])), [
+    breaking("view `Image` removed"),
+  ]);
+  assert.deepEqual(
+    classifyChanges(
+      snapshot([view([failed])]),
+      snapshot([view([], { platforms: ["ios"] })], [field("source", STRING)]),
+    ),
+    [
+      breaking("view `Image` no longer runs on `android`"),
+      breaking("view `Image` member `failed` removed"),
+      breaking(
+        "record `ImageProps` field `source: string` added to a type callers pass in, so they must now supply it",
       ),
     ],
   );

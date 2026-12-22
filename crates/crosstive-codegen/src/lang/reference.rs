@@ -51,7 +51,8 @@ fn field_rows(out: &mut String, fields: &[Field]) {
 
 fn member(out: &mut String, module: &Module, member: &Member) {
     let signature = TypeScript.signature(module, member);
-    let name = signature.split('(').next().unwrap_or_default();
+    // The name alone: a member whose rows the caller types has `<Row = …>` after it.
+    let name = signature.split(['(', '<']).next().unwrap_or_default();
     writeln!(out, "#### `{name}`\n").unwrap();
     writeln!(out, "```ts\n{}.{signature}\n```\n", module.name).unwrap();
     if let Some(docs) = &member.docs {
@@ -172,9 +173,9 @@ fn view(out: &mut String, module: &Module, view: &View) {
     for event in view.events() {
         writeln!(
             out,
-            "| `{}?` | `(event: {}) => void` | {} |",
+            "| `{}?` | `{}` | {} |",
             handler_name(event),
-            TypeScript.map_type(&event.returns).replace('|', "\\|"),
+            TypeScript.handler_type(event).replace('|', "\\|"),
             cell(event.docs.as_deref())
         )
         .unwrap();
@@ -189,7 +190,7 @@ fn view(out: &mut String, module: &Module, view: &View) {
         writeln!(
             out,
             "```ts\nref.current.{}\n```\n",
-            TypeScript.command(command)
+            TypeScript.command(module, command)
         )
         .unwrap();
         if let Some(docs) = &command.docs {

@@ -359,9 +359,9 @@ jsi::Value xorBytes_(jsi::Runtime &rt, react::TurboModule &turboModule, const js
 }
 
 jsi::Value echoOption_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 1, "Host.echoOption");
+  crosstive::requireArgs(rt, count, 0, "Host.echoOption");
   crosstive::Writer a0;
-  crosstive::Opt<crosstive::Str>::write(rt, args[0], a0, "value");
+  crosstive::Opt<crosstive::Str>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "value");
   crosstive::Owned out(Abi::free);
   crosstive::Owned error(Abi::free);
   int32_t status = cts_host_echo_option(a0.data(), a0.size(), out.ptr(), out.len(), error.ptr(), error.len());
@@ -457,9 +457,9 @@ jsi::Value echoJson_(jsi::Runtime &rt, react::TurboModule &turboModule, const js
 }
 
 jsi::Value echoOptionalJson_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 1, "Host.echoOptionalJson");
+  crosstive::requireArgs(rt, count, 0, "Host.echoOptionalJson");
   crosstive::Writer a0;
-  crosstive::Opt<crosstive::Json>::write(rt, args[0], a0, "value");
+  crosstive::Opt<crosstive::Json>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "value");
   crosstive::Owned out(Abi::free);
   crosstive::Owned error(Abi::free);
   int32_t status = cts_host_echo_optional_json(a0.data(), a0.size(), out.ptr(), out.len(), error.ptr(), error.len());

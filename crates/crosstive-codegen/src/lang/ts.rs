@@ -6,7 +6,7 @@ use std::fmt::Write;
 use crosstive_ir::{Enum, Field, Member, MemberKind, Module, PLATFORMS, Record, Type, View};
 
 use super::{Generate, Language, block_comment, uses_json};
-use crate::abi::{js_name, limited_to};
+use crate::abi::{js_name, limited_to, required_params};
 use crate::names::{camel, kebab};
 use crate::views::{self, Role, handler_name};
 use crate::{GENERATED_NOTICE, Output, manifest};
@@ -148,6 +148,11 @@ impl Language for TypeScript {
     fn generate_error(&self, out: &mut String, _module: &Module, item: &Enum) {
         self.error(out, item, false);
     }
+}
+
+/// Whether `ty` is a list of objects with any values, such as database rows.
+pub(crate) fn is_rows(ty: &Type) -> bool {
+    matches!(ty, Type::List { of } if matches!(&**of, Type::Map { of } if **of == Type::Json))
 }
 
 /// Names of the records and enums `ty` holds, directly or through another.
@@ -349,9 +354,26 @@ impl TypeScript {
         }
     }
 
+    /// The parameters of a call. Those JavaScript may leave out have a `?`.
+    fn params(&self, module: &Module, member: &Member) -> String {
+        let required = required_params(module, member);
+        let params = member.params.iter().enumerate().map(|(index, param)| {
+            let name = self.escape_keyword(&self.field_name(&param.name));
+            let mark = if index < required { "" } else { "?" };
+            format!("{name}{mark}: {}", self.param_type(&param.ty))
+        });
+        params.collect::<Vec<_>>().join(", ")
+    }
+
     /// A member as the module interface declares it, without the final `;`.
     pub(crate) fn signature(&self, module: &Module, member: &Member) -> String {
-        let mut returns = self.map_type(&member.returns);
+        // Only the caller knows the columns of a row, so it names their type.
+        let rows = member.kind != MemberKind::Event && is_rows(&member.returns);
+        let (row, mut returns) = if rows {
+            ("<Row = Record<string, Json>>", "Row[]".to_owned())
+        } else {
+            ("", self.map_type(&member.returns))
+        };
         // The type makes the caller handle the platforms that have no value.
         if member.kind == MemberKind::Sync
             && !matches!(member.returns, Type::Unit | Type::Option { .. })
@@ -365,26 +387,15 @@ impl TypeScript {
                 js_name(member)
             ),
             MemberKind::Sync | MemberKind::Async => {
-                let params: Vec<String> = member
-                    .params
-                    .iter()
-                    .map(|p| {
-                        format!(
-                            "{}: {}",
-                            self.escape_keyword(&self.field_name(&p.name)),
-                            self.param_type(&p.ty)
-                        )
-                    })
-                    .collect();
                 let returns = if member.kind == MemberKind::Async {
                     format!("Promise<{returns}>")
                 } else {
                     returns
                 };
                 format!(
-                    "{}({}): {returns}",
+                    "{}{row}({}): {returns}",
                     self.field_name(&member.name),
-                    params.join(", ")
+                    self.params(module, member)
                 )
             }
         }
@@ -403,32 +414,25 @@ impl TypeScript {
     }
 
     /// A command as the handle declares it, without the final `;`.
-    pub(crate) fn command(&self, command: &Member) -> String {
-        let params: Vec<String> = command
-            .params
-            .iter()
-            .map(|p| {
-                format!(
-                    "{}: {}",
-                    self.escape_keyword(&self.field_name(&p.name)),
-                    self.param_type(&p.ty)
-                )
-            })
-            .collect();
+    pub(crate) fn command(&self, module: &Module, command: &Member) -> String {
         format!(
             "{}({}): void",
             self.field_name(&command.name),
-            params.join(", ")
+            self.params(module, command)
         )
     }
 
     /// The prop that takes an event's handler, without the final `;`.
     pub(crate) fn handler(&self, event: &Member) -> String {
-        format!(
-            "{}?: (event: {}) => void",
-            handler_name(event),
-            self.map_type(&event.returns)
-        )
+        format!("{}?: {}", handler_name(event), self.handler_type(event))
+    }
+
+    /// The function an event's handler is.
+    pub(crate) fn handler_type(&self, event: &Member) -> String {
+        match &event.returns {
+            Type::Unit => "() => void".into(),
+            ty => format!("(event: {}) => void", self.map_type(ty)),
+        }
     }
 
     /// Says where a view that some platforms lack is drawn.
@@ -463,7 +467,7 @@ impl TypeScript {
         writeln!(out, "export interface {handle} {{").unwrap();
         for command in view.commands() {
             block_comment(out, command.docs.as_deref(), "  ");
-            writeln!(out, "  {};", self.command(command)).unwrap();
+            writeln!(out, "  {};", self.command(module, command)).unwrap();
         }
         out.push_str("}\n\n");
 
@@ -601,13 +605,41 @@ impl TypeScript {
             writeln!(out, "export declare const {name}: {name}Module;").unwrap();
         } else {
             let errors: Vec<&str> = module.errors.iter().map(|e| e.name.as_str()).collect();
-            writeln!(
+            write!(
                 out,
-                "export const {name}: {name}Module = requireModule<{name}Module>('{name}', {{{}}});",
+                "export const {name}: {name}Module = requireModule<{name}Module>('{name}', {{{}}}",
                 errors.join(", ")
             )
             .unwrap();
+            error_messages(&mut out, module);
+            out.push_str(");\n");
         }
         out
+    }
+}
+
+/// Writes what each error code means, for the errors that carry no message of
+/// their own: the first paragraph of the variant's docs.
+fn error_messages(out: &mut String, module: &Module) {
+    let messages = |item: &Enum| -> Vec<String> {
+        item.variants
+            .iter()
+            .filter(|variant| variant.fields.iter().all(|field| field.name != "message"))
+            .filter_map(|variant| {
+                let first = variant.docs.as_deref()?.split("\n\n").next()?;
+                let text = first.split_whitespace().collect::<Vec<_>>().join(" ");
+                Some(format!("    {:?}: {text:?},\n", kebab(&variant.name)))
+            })
+            .collect()
+    };
+    let errors: Vec<String> = module
+        .errors
+        .iter()
+        .map(|item| (item, messages(item)))
+        .filter(|(_, messages)| !messages.is_empty())
+        .map(|(item, messages)| format!("  {}: {{\n{}  }},\n", item.name, messages.concat()))
+        .collect();
+    if !errors.is_empty() {
+        write!(out, ", {{\n{}}}", errors.concat()).unwrap();
     }
 }

@@ -43,6 +43,8 @@ export type Tone =
 export interface SwatchEvents {
   /** The box was pressed. */
   onPressed?: (event: SwatchPress) => void;
+  /** A flash started. */
+  onStarted?: () => void;
   /** A flash ended. */
   onFlashed?: (event: SwatchReport) => void;
 }

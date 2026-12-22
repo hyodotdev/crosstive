@@ -18,6 +18,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `note?` | `string \| null` | Smaller text under the label. |
 | `tone` | `Tone` | Color of the box. |
 | `onPressed?` | `(event: SwatchPress) => void` | The box was pressed. |
+| `onStarted?` | `() => void` | A flash started. |
 | `onFlashed?` | `(event: SwatchReport) => void` | A flash ended. |
 
 A `ref` to it holds:

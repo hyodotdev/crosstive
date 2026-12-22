@@ -119,7 +119,7 @@ Returns `value` with every byte XORed with `key`.
 #### `echoOption`
 
 ```ts
-Echo.echoOption(value: string | null): string | null
+Echo.echoOption(value?: string | null): string | null
 ```
 
 Returns `value`.
@@ -175,7 +175,7 @@ Returns `value`.
 #### `echoOptionalJson`
 
 ```ts
-Echo.echoOptionalJson(value: Json | null): Json | null
+Echo.echoOptionalJson(value?: Json | null): Json | null
 ```
 
 Returns `value`.

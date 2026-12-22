@@ -13,6 +13,7 @@ use crosstive_ir::{
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 
+use crate::lang::ts::is_rows;
 use crate::names::camel;
 use crate::{abi, views};
 
@@ -280,6 +281,10 @@ impl Parser {
             }
             if let Some((_, value)) = &variant.discriminant {
                 self.error(value.span(), "Explicit discriminants are not allowed", None);
+            }
+            if declared == Declared::Error {
+                // It is the message of the error.
+                self.require_docs(&variant_docs, variant.ident.span(), "A variant of an error");
             }
             let name = variant.ident.to_string();
             if !is_pascal_case(&name) {
@@ -653,6 +658,13 @@ impl Parser {
                 continue;
             };
             if let Some(member) = self.member(function, &platforms) {
+                if member.kind == MemberKind::Event && member.returns == Type::Unit {
+                    self.error(
+                        function.sig.ident.span(),
+                        "An event needs a payload type",
+                        Some("Return the value listeners receive: `fn changed(&self) -> Change;`."),
+                    );
+                }
                 if !seen.insert(member.name.clone()) {
                     self.error(
                         function.sig.ident.span(),
@@ -726,6 +738,9 @@ impl Parser {
         }
         let mut reserved = vec![views::events_type(&view), views::handle_type(&view)];
         reserved.extend(view.events().map(|event| views::event_record(&view, event)));
+        if view.events().next().is_some() {
+            reserved.push("Broadcast".to_owned());
+        }
         for ty in reserved {
             if self.declared.contains_key(&ty) {
                 self.error_at(
@@ -886,13 +901,6 @@ impl Parser {
             }
             if error.is_some() {
                 self.error(span, "An event cannot return `Result`", None);
-            }
-            if returns == Some(Type::Unit) {
-                self.error(
-                    span,
-                    "An event needs a payload type",
-                    Some("Return the value listeners receive: `fn changed(&self) -> Change;`."),
-                );
             }
             MemberKind::Event
         } else if sig.asyncness.is_some() {
@@ -1220,6 +1228,17 @@ impl Parser {
         for (view, site) in found {
             let view = self.finish_view(view, &site, &module);
             module.views.push(view);
+        }
+        let rows = module
+            .members
+            .iter()
+            .any(|member| member.kind != MemberKind::Event && is_rows(&member.returns));
+        if rows && self.declared.contains_key("Row") {
+            self.error_at(
+                &module_site,
+                "Type name `Row` is taken: a caller names the type of the rows a member returns",
+                Some("Rename the type."),
+            );
         }
         let records = std::mem::take(&mut self.records);
         let members = module

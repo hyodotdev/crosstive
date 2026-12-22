@@ -15,7 +15,7 @@ fn parse(text: &str) -> Result<crosstive_ir::Module, Vec<String>> {
 fn module_with(members: &str) -> String {
     format!(
         "/// Demo.\n#[crosstive::module(kind = \"rust\")]\npub trait Demo {{\n{members}\n}}\n\
-         /// Demo error.\n#[crosstive::error]\npub enum DemoError {{ Failed }}\n\
+         /// Demo error.\n#[crosstive::error]\npub enum DemoError {{\n/// It failed.\nFailed }}\n\
          /// Demo record.\n#[crosstive::record]\npub struct Item {{ pub id: u32 }}\n"
     )
 }
@@ -109,6 +109,15 @@ fn enforces_member_rules() {
     assert!(
         first_error("/// Changes.\n#[crosstive::event]\nasync fn changed(&self) -> u8;")
             .contains("An event cannot be `async`")
+    );
+    // Only a view's event may tell nothing but that it happened.
+    let view = "/// Demo.\n#[crosstive::module(kind = \"platform\")]\npub trait Demo {}\n\
+        /// Draws.\n#[crosstive::view(name = \"Dot\", props = DotProps)]\npub trait Dot {\n\
+        /// Pressed.\n#[crosstive::event]\nfn pressed(&self);\n}\n\
+        /// Props.\n#[crosstive::record]\npub struct DotProps {\n/// Size.\npub size: f64,\n}\n";
+    assert_eq!(
+        parse(view).expect("a valid spec").views[0].members[0].returns,
+        Type::Unit
     );
 }
 
@@ -251,7 +260,7 @@ fn platform_attribute_and_suffix_must_agree() {
 #[test]
 fn rejects_reserved_and_recursive_names() {
     let reserved = "/// Demo.\n#[crosstive::module(kind = \"rust\")]\npub trait Demo {\n/// Gets.\nfn get(&self) -> Result<u8, DemoError>;\n}\n\
-        /// Demo error.\n#[crosstive::error]\npub enum DemoError { Failed { code: u8 } }\n";
+        /// Demo error.\n#[crosstive::error]\npub enum DemoError {\n/// It failed.\nFailed { code: u8 } }\n";
     assert!(
         parse(reserved).unwrap_err()[0]
             .contains("Field name `code` in variant `Failed` is reserved")
@@ -442,4 +451,31 @@ fn a_member_cannot_take_a_name_a_view_has() {
         );
     }
     parse(&with("attach")).expect("the spec is valid");
+}
+
+#[test]
+fn a_variant_of_an_error_says_what_went_wrong() {
+    let spec = module_with("/// Gets.\nfn get(&self) -> Result<u8, DemoError>;")
+        .replace("/// It failed.\n", "");
+    let errors = parse(&spec).expect_err("the spec is invalid");
+    assert!(
+        errors[0].starts_with("A variant of an error has no documentation"),
+        "{}",
+        errors[0]
+    );
+}
+
+#[test]
+fn a_type_cannot_take_the_name_of_the_rows_a_caller_types() {
+    let row = "\n/// Row.\n#[crosstive::record]\npub struct Row { pub id: u8 }\n";
+    let query = "/// Asks.\nfn query(&self) -> Vec<HashMap<String, crosstive::Json>>;";
+    let errors = parse(&(module_with(query) + row)).expect_err("the spec is invalid");
+    assert!(
+        errors[0].starts_with("Type name `Row` is taken"),
+        "{}",
+        errors[0]
+    );
+    // An event's rows have no type of the caller's.
+    let event = "/// Tells.\n#[crosstive::event]\nfn queried(&self) -> Vec<HashMap<String, crosstive::Json>>;";
+    parse(&(module_with(event) + row)).expect("the spec is valid");
 }

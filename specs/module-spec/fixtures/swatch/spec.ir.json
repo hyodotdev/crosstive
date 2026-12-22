@@ -43,6 +43,15 @@
           }
         },
         {
+          "name": "started",
+          "kind": "event",
+          "docs": "A flash started.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
           "name": "flashed",
           "kind": "event",
           "docs": "A flash ended.",

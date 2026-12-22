@@ -20,6 +20,8 @@ struct Bridge {
   jmethodID swatchViewCallFlash_;
   jmethodID swatchViewEventPressedSubscribe;
   jmethodID swatchViewEventPressedUnsubscribe;
+  jmethodID swatchViewEventStartedSubscribe;
+  jmethodID swatchViewEventStartedUnsubscribe;
   jmethodID swatchViewEventFlashedSubscribe;
   jmethodID swatchViewEventFlashedUnsubscribe;
 };
@@ -38,6 +40,8 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "swatchViewCallFlash", "(II)V"),
         env->GetStaticMethodID(cls, "swatchViewEventPressedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "swatchViewEventPressedUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "swatchViewEventStartedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "swatchViewEventStartedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "swatchViewEventFlashedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "swatchViewEventFlashedUnsubscribe", "(J)V"),
     };
@@ -108,6 +112,22 @@ void cts_swatches_swatch_view_event_pressed_unsubscribe(void *cts_context) {
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   env->CallStaticVoidMethod(b.cls, b.swatchViewEventPressedUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->ExceptionClear();
+}
+
+int32_t cts_swatches_swatch_view_event_started_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.swatchViewEventStartedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  return jni::failure(env, cts_error, cts_error_len);
+}
+
+void cts_swatches_swatch_view_event_started_unsubscribe(void *cts_context) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.swatchViewEventStartedUnsubscribe, reinterpret_cast<jlong>(cts_context));
   env->ExceptionClear();
 }
 

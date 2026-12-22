@@ -34,6 +34,9 @@ int32_t cts_swatches_swatch_view_call_flash(int32_t view_id, uint32_t times, uin
 int32_t cts_swatches_swatch_view_event_pressed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_swatches_swatch_view_event_pressed_unsubscribe(void *cts_context);
 
+int32_t cts_swatches_swatch_view_event_started_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_swatches_swatch_view_event_started_unsubscribe(void *cts_context);
+
 int32_t cts_swatches_swatch_view_event_flashed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_swatches_swatch_view_event_flashed_unsubscribe(void *cts_context);
 

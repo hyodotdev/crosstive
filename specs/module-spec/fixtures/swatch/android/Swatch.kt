@@ -47,11 +47,19 @@ class Swatch(context: Context) :
         box.setColor(if (props.tone == Tone.WARM) WARM else COOL)
     }
 
-    override fun flash(times: UInt) = blink(times) {
-        val props = props ?: return@blink
-        events.flashed(
-            SwatchReport(props, times, (width / density).toDouble(), (height / density).toDouble())
-        )
+    override fun flash(times: UInt) {
+        events.started()
+        blink(times) {
+            val props = props ?: return@blink
+            events.flashed(
+                SwatchReport(
+                    props,
+                    times,
+                    (width / density).toDouble(),
+                    (height / density).toDouble()
+                )
+            )
+        }
     }
 
     /** Fades out and in [left] times, then calls [done]. */

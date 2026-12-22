@@ -2,7 +2,7 @@
 
 package io.github.hyodotdev.crosstive.swatches
 
-import io.github.hyodotdev.crosstive.ViewEvents
+import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
@@ -75,6 +75,11 @@ class SwatchEvents internal constructor(private val viewId: Int?) {
         viewId?.let { SwatchChannels.pressed.send(SwatchPressedEvent(it, event)) }
     }
 
+    /** A flash started. */
+    fun started() {
+        viewId?.let { SwatchChannels.started.send(SwatchStartedEvent(it)) }
+    }
+
     /** A flash ended. */
     fun flashed(event: SwatchReport) {
         viewId?.let { SwatchChannels.flashed.send(SwatchFlashedEvent(it, event)) }
@@ -83,13 +88,18 @@ class SwatchEvents internal constructor(private val viewId: Int?) {
 
 /** Where every `Swatch` sends an event, and the bridge reads it. */
 internal object SwatchChannels {
-    val pressed = ViewEvents<SwatchPressedEvent>()
-    val flashed = ViewEvents<SwatchFlashedEvent>()
+    val pressed = Broadcast<SwatchPressedEvent>()
+    val started = Broadcast<SwatchStartedEvent>()
+    val flashed = Broadcast<SwatchFlashedEvent>()
 }
 
 internal data class SwatchPressedEvent(
     val viewId: Int,
     val value: SwatchPress,
+)
+
+internal data class SwatchStartedEvent(
+    val viewId: Int,
 )
 
 internal data class SwatchFlashedEvent(
@@ -141,6 +151,14 @@ internal fun WireWriter.swatchPressedEvent(value: SwatchPressedEvent) {
 internal fun WireReader.swatchPressedEvent(): SwatchPressedEvent = SwatchPressedEvent(
     viewId = i32(),
     value = swatchPress(),
+)
+
+internal fun WireWriter.swatchStartedEvent(value: SwatchStartedEvent) {
+    i32(value.viewId)
+}
+
+internal fun WireReader.swatchStartedEvent(): SwatchStartedEvent = SwatchStartedEvent(
+    viewId = i32(),
 )
 
 internal fun WireWriter.swatchFlashedEvent(value: SwatchFlashedEvent) {

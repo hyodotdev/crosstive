@@ -13,6 +13,9 @@ import { facadeName, memberName } from "../packages/docs/lib/platforms.mjs";
 const scriptPath = fileURLToPath(import.meta.url);
 const repositoryRoot = path.resolve(path.dirname(scriptPath), "..");
 
+/** The sample apps, which the documentation's playground lists too. */
+const SAMPLES = "apps/example/src/samples/samples.json";
+
 /** Values of `status` in `crosstive-module.json`. */
 export const STATUSES = Object.freeze(["spec", "implemented"]);
 
@@ -175,7 +178,9 @@ function missingLayers(ir, layers) {
       }
     }
 
-    need(layers.facade.includes(`${facade}(`), name, "export in src/index.ts");
+    // `query<Row>(` is a member whose rows the caller types.
+    const exported = new RegExp(`\\b${facade}(?:<.+>)?\\(`, "u");
+    need(exported.test(layers.facade), name, "export in src/index.ts");
     const step = member.kind === "event" ? "event" : "call";
     need(
       layers.conformance.some((entry) => entry[step] === name),
@@ -194,6 +199,7 @@ function missingLayers(ir, layers) {
       "view check in apps/example",
     );
   }
+  need(layers.sample, ir.name, `sample in ${SAMPLES}`);
   need(layers.docsPage, ir.name, `docs page ${layers.docsPath}`);
   return missing;
 }
@@ -239,6 +245,9 @@ export function auditModule(root, directory) {
       `runSuite\\(\\s*suites\\.${ir.name},\\s*${ir.name},`,
       "u",
     ).test(example),
+    sample: (readJson(path.join(root, SAMPLES)) ?? []).some(({ modules }) =>
+      modules.includes(name),
+    ),
     exampleDraws: (view) => new RegExp(`<${view}\\b`, "u").test(example),
   };
   for (const platform of PLATFORMS) {

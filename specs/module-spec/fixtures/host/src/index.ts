@@ -159,7 +159,7 @@ export interface HostModule {
   xorBytes(value: ArrayBuffer | ArrayBufferView | string, key: number): ArrayBuffer;
 
   /** Returns `value`. */
-  echoOption(value: string | null): string | null;
+  echoOption(value?: string | null): string | null;
 
   /** Returns `value`. */
   echoList(value: number[]): number[];
@@ -180,7 +180,7 @@ export interface HostModule {
   echoJson(value: Json): Json;
 
   /** Returns `value`. */
-  echoOptionalJson(value: Json | null): Json | null;
+  echoOptionalJson(value?: Json | null): Json | null;
 
   /** Returns `value`. */
   echoDocument(value: Document): Document;
@@ -280,4 +280,9 @@ export interface HostModule {
  * Echoes every supported type through Swift, Kotlin, and TypeScript
  * implementations.
  */
-export const Host: HostModule = requireModule<HostModule>('Host', {HostError});
+export const Host: HostModule = requireModule<HostModule>('Host', {HostError}, {
+  HostError: {
+    "rejected": "The call was refused.",
+    "not-ready": "The module is not ready.",
+  },
+});

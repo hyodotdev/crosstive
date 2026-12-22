@@ -43,6 +43,8 @@ export type Tone =
 export interface SwatchEvents {
   /** The box was pressed. */
   onPressed?: (event: SwatchPress) => void;
+  /** A flash started. */
+  onStarted?: () => void;
   /** A flash ended. */
   onFlashed?: (event: SwatchReport) => void;
 }
@@ -65,6 +67,6 @@ export const Swatch: ViewComponent<SwatchProps, SwatchEvents, SwatchHandle> = cr
   update: 'swatchViewProps',
   drop: 'swatchViewDrop',
   commands: {flash: 'swatchViewCallFlash'},
-  events: {onPressed: 'onSwatchViewEventPressed', onFlashed: 'onSwatchViewEventFlashed'},
+  events: {onPressed: 'onSwatchViewEventPressed', onStarted: 'onSwatchViewEventStarted', onFlashed: 'onSwatchViewEventFlashed'},
   platforms: ['android', 'ios', 'tvos', 'web'],
 });

@@ -360,7 +360,7 @@ impl Kotlin {
         writeln!(out, "// {GENERATED_NOTICE}\n").unwrap();
         writeln!(out, "package {}\n", package(module)).unwrap();
         if has_view_events {
-            out.push_str("import io.github.hyodotdev.crosstive.ViewEvents\n");
+            out.push_str("import io.github.hyodotdev.crosstive.Broadcast\n");
         }
         if uses_json(module) {
             out.push_str("import io.github.hyodotdev.crosstive.Json\n");
@@ -448,11 +448,14 @@ impl Kotlin {
             out.push('\n');
             block_comment(out, event.docs.as_deref(), "    ");
             let method = self.field_name(&event.name);
+            let (param, value) = match &event.returns {
+                Type::Unit => (String::new(), ""),
+                ty => (format!("event: {}", self.map_type(ty)), ", event"),
+            };
             writeln!(
                 out,
-                "    fun {method}(event: {}) {{\n        \
-                 viewId?.let {{ {}.{method}.send({}(it, event)) }}\n    }}",
-                self.map_type(&event.returns),
+                "    fun {method}({param}) {{\n        \
+                 viewId?.let {{ {}.{method}.send({}(it{value})) }}\n    }}",
                 channels(view),
                 views::event_record(view, event),
             )
@@ -472,7 +475,7 @@ impl Kotlin {
         for event in view.events() {
             writeln!(
                 out,
-                "    val {} = ViewEvents<{}>()",
+                "    val {} = Broadcast<{}>()",
                 self.field_name(&event.name),
                 views::event_record(view, event)
             )

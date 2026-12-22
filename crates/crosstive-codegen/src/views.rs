@@ -129,19 +129,22 @@ pub fn hidden(module: &Module) -> Vec<Hidden<'_>> {
     all
 }
 
-/// The record a hidden event member carries for `event`.
+/// The record a hidden event member carries for `event`. An event without a
+/// value carries the view's id alone.
 pub fn hidden_record(view: &View, event: &Member) -> Record {
     Record {
         name: event_record(view, event),
         docs: None,
-        fields: vec![
-            id_field(),
-            Field {
-                name: "value".into(),
-                ty: event.returns.clone(),
+        fields: [ID, "value"]
+            .into_iter()
+            .zip([Type::I32, event.returns.clone()])
+            .filter(|(_, ty)| *ty != Type::Unit)
+            .map(|(name, ty)| Field {
+                name: name.into(),
+                ty,
                 docs: None,
-            },
-        ],
+            })
+            .collect(),
     }
 }
 

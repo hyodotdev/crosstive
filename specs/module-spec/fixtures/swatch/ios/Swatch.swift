@@ -38,6 +38,7 @@ public final class Swatch: UIView, SwatchSpec {
     }
 
     public func flash(times: UInt32) {
+        events.started()
         blink(times) { [weak self] in
             guard let self, let props = self.props else { return }
             self.events.flashed(

@@ -56,11 +56,28 @@ function pairByName(before = [], after = []) {
   };
 }
 
-/**
- * Records and enums a caller builds to call the module: every one reachable
- * from a member parameter, named as `formatType` names them.
- */
-function findInputTypes(ir) {
+/** Every type JavaScript passes in, and every one it receives. */
+const passed = (ir) => [
+  ...allMembers(ir).flatMap((one) => one.params.map(({ type }) => type)),
+  ...views(ir).map(({ props }) => ({ kind: "record", name: props })),
+];
+const received = (ir) => [
+  ...allMembers(ir).map((one) => one.returns),
+  ...ir.errors.flatMap((error) =>
+    error.variants.flatMap(({ fields }) =>
+      (fields ?? []).map(({ type }) => type),
+    ),
+  ),
+];
+/** Snapshots leave out what a module without views has none of. */
+const views = (ir) => ir.views ?? [];
+const allMembers = (ir) => [
+  ...ir.members,
+  ...views(ir).flatMap(({ members }) => members),
+];
+
+/** Records and enums reachable from `types`, named as `formatType` names them. */
+function reachable(ir, types) {
   const fieldsOf = {
     record: new Map(ir.records.map((one) => [one.name, one.fields])),
     enum: new Map(
@@ -81,16 +98,19 @@ function findInputTypes(ir) {
       visit(field.type);
     }
   };
-  for (const member of ir.members) {
-    for (const parameter of member.params) visit(parameter.type);
-  }
+  types.forEach(visit);
 
   return reached;
 }
 
-/** Field changes in one record or variant; `isInput` means callers build it. */
-function classifyFields(owner, before, after, isInput) {
+/**
+ * Field changes in one record or variant. Callers build one that `isInput`. They
+ * may leave out its options only while no member returns it: `arguments_only` in
+ * crates/crosstive-codegen/src/lang/ts.rs.
+ */
+function classifyFields(owner, before, after, isInput, wasOutput, isOutput) {
   const { removed, added, kept } = pairByName(before, after);
+  const isOption = (field) => field.type.kind === "option";
 
   return [
     ...removed.map((field) =>
@@ -103,8 +123,15 @@ function classifyFields(owner, before, after, isInput) {
           `${owner} field \`${was.name}\` type changed from \`${formatType(was.type)}\` to \`${formatType(now.type)}\``,
         ),
       ),
+    ...(isInput && !wasOutput && isOutput ? kept : [])
+      .filter(([was, now]) => isOption(was) && isOption(now))
+      .map(([, now]) =>
+        breaking(
+          `${owner} field \`${now.name}\` can no longer be left out, since the module now returns the type`,
+        ),
+      ),
     ...added.map((field) =>
-      isInput
+      isInput && (isOutput || !isOption(field))
         ? breaking(
             `${owner} field \`${formatField(field)}\` added to a type callers pass in, so they must now supply it`,
           )
@@ -113,8 +140,21 @@ function classifyFields(owner, before, after, isInput) {
   ];
 }
 
+/** How many arguments a call needs: `required_params` in crates/crosstive-codegen/src/abi.rs. */
+function requiredParameters(snapshot, parameters) {
+  const isOption = (one) => one.type.kind === "option";
+  const isOptional = (one) =>
+    isOption(one) ||
+    (one.name === "options" &&
+      one.type.kind === "record" &&
+      snapshot.records
+        .find((record) => record.name === one.type.name)
+        ?.fields.every(isOption));
+  return parameters.findLastIndex((one) => !isOptional(one)) + 1;
+}
+
 /** Parameters are positional: a rename alone changes nothing for a caller. */
-function classifyParameters(owner, before, after) {
+function classifyParameters(owner, baseline, current, before, after) {
   const names = (parameters) => parameters.map((one) => one.name);
   // The same names in another order is a reorder even when every position
   // keeps its type, which is the one swap a positional comparison misses.
@@ -130,13 +170,19 @@ function classifyParameters(owner, before, after) {
   }
 
   const changes = [];
+  const needed = requiredParameters(baseline, before);
+  const needs = requiredParameters(current, after);
   for (let index = 0; index < Math.max(before.length, after.length); index++) {
     const was = before[index];
     const now = after[index];
     const position = `${owner} parameter ${index + 1}`;
 
     if (!was) {
-      changes.push(breaking(`${position} \`${formatField(now)}\` added`));
+      changes.push(
+        (index >= needs ? minor : breaking)(
+          `${position} \`${formatField(now)}\` added`,
+        ),
+      );
     } else if (!now) {
       changes.push(breaking(`${position} \`${formatField(was)}\` removed`));
     } else if (!isDeepStrictEqual(was.type, now.type)) {
@@ -145,13 +191,68 @@ function classifyParameters(owner, before, after) {
           `${position} type changed from \`${formatField(was)}\` to \`${formatField(now)}\``,
         ),
       );
+    } else if (index >= needed && index < needs) {
+      changes.push(
+        breaking(
+          `${position} \`${formatField(now)}\` can no longer be left out`,
+        ),
+      );
     }
   }
   return changes;
 }
 
-function classifyMember(baseline, current, was, now) {
-  const owner = `member \`${was.name}\``;
+/** The members of a module or a view: `before` and `after` hold them. */
+function classifyMembers(prefix, baseline, current, before, after) {
+  const members = pairByName(before.members, after.members);
+  return [
+    ...members.removed.map((one) =>
+      breaking(`${prefix}member \`${one.name}\` removed`),
+    ),
+    ...members.kept.flatMap(([was, now]) =>
+      classifyMember(prefix, baseline, current, was, now),
+    ),
+    ...members.added.map((one) =>
+      minor(`${prefix}member \`${one.name}\` added`),
+    ),
+  ];
+}
+
+function classifyViews(baseline, current) {
+  const { removed, added, kept } = pairByName(views(baseline), views(current));
+  return [
+    ...removed.map((one) => breaking(`view \`${one.name}\` removed`)),
+    ...added.map((one) => minor(`view \`${one.name}\` added`)),
+    ...kept.flatMap(([was, now]) => [
+      ...(was.props === now.props
+        ? []
+        : [
+            breaking(
+              `view \`${was.name}\` props changed from \`${was.props}\` to \`${now.props}\``,
+            ),
+          ]),
+      ...classifyPlatforms(`view \`${was.name}\``, baseline, current, was, now),
+      ...classifyMembers(`view \`${was.name}\` `, baseline, current, was, now),
+    ]),
+  ];
+}
+
+/** A platform the module itself gained or lost is reported once, there. */
+function classifyPlatforms(owner, baseline, current, was, now) {
+  const ranOn = was.platforms ?? baseline.platforms;
+  const runsOn = now.platforms ?? current.platforms;
+  return [
+    ...ranOn
+      .filter((one) => !runsOn.includes(one) && current.platforms.includes(one))
+      .map((one) => breaking(`${owner} no longer runs on \`${one}\``)),
+    ...runsOn
+      .filter((one) => !ranOn.includes(one) && baseline.platforms.includes(one))
+      .map((one) => minor(`${owner} now also runs on \`${one}\``)),
+  ];
+}
+
+function classifyMember(prefix, baseline, current, was, now) {
+  const owner = `${prefix}member \`${was.name}\``;
   const result = now.kind === "event" ? "payload type" : "return type";
   const changes = [];
 
@@ -160,7 +261,9 @@ function classifyMember(baseline, current, was, now) {
       breaking(`${owner} kind changed from \`${was.kind}\` to \`${now.kind}\``),
     );
   }
-  changes.push(...classifyParameters(owner, was.params, now.params));
+  changes.push(
+    ...classifyParameters(owner, baseline, current, was.params, now.params),
+  );
   if (!isDeepStrictEqual(was.returns, now.returns)) {
     changes.push(
       breaking(
@@ -176,25 +279,12 @@ function classifyMember(baseline, current, was, now) {
     );
   }
 
-  // A platform the module itself gained or lost is reported once, there.
-  const ranOn = was.platforms ?? baseline.platforms;
-  const runsOn = now.platforms ?? current.platforms;
-  for (const platform of ranOn) {
-    if (!runsOn.includes(platform) && current.platforms.includes(platform)) {
-      changes.push(breaking(`${owner} no longer runs on \`${platform}\``));
-    }
-  }
-  for (const platform of runsOn) {
-    if (!ranOn.includes(platform) && baseline.platforms.includes(platform)) {
-      changes.push(minor(`${owner} now also runs on \`${platform}\``));
-    }
-  }
-
+  changes.push(...classifyPlatforms(owner, baseline, current, was, now));
   return changes;
 }
 
 /** `kind` is `enum` or `error`; an error is never built by a caller. */
-function classifyEnums(kind, before, after, inputTypes) {
+function classifyEnums(kind, before, after, usage) {
   const { removed, added, kept } = pairByName(before, after);
   const changes = [
     ...removed.map((one) => breaking(`${kind} \`${one.name}\` removed`)),
@@ -217,7 +307,7 @@ function classifyEnums(kind, before, after, inputTypes) {
           `${owner} variant \`${variantWas.name}\``,
           variantWas.fields,
           variantNow.fields,
-          inputTypes.has(`${kind} ${was.name}`),
+          ...usage(`${kind} ${was.name}`),
         ),
       ),
     );
@@ -251,18 +341,21 @@ export function classifyChanges(baseline, current) {
     }
   }
 
-  const members = pairByName(baseline.members, current.members);
   changes.push(
-    ...members.removed.map((one) => breaking(`member \`${one.name}\` removed`)),
-    ...members.kept.flatMap(([was, now]) =>
-      classifyMember(baseline, current, was, now),
-    ),
-    ...members.added.map((one) => minor(`member \`${one.name}\` added`)),
+    ...classifyMembers("", baseline, current, baseline, current),
+    ...classifyViews(baseline, current),
   );
 
   // Only callers that already build a type can miss its new field, so input
   // reachability is read from the baseline.
-  const inputTypes = findInputTypes(baseline);
+  const inputs = reachable(baseline, passed(baseline));
+  const outputsBefore = reachable(baseline, received(baseline));
+  const outputs = reachable(current, received(current));
+  const usage = (type) => [
+    inputs.has(type),
+    outputsBefore.has(type),
+    outputs.has(type),
+  ];
   const records = pairByName(baseline.records, current.records);
   changes.push(
     ...records.removed.map((one) => breaking(`record \`${one.name}\` removed`)),
@@ -272,11 +365,11 @@ export function classifyChanges(baseline, current) {
         `record \`${was.name}\``,
         was.fields,
         now.fields,
-        inputTypes.has(`record ${was.name}`),
+        ...usage(`record ${was.name}`),
       ),
     ),
-    ...classifyEnums("enum", baseline.enums, current.enums, inputTypes),
-    ...classifyEnums("error", baseline.errors, current.errors, new Set()),
+    ...classifyEnums("enum", baseline.enums, current.enums, usage),
+    ...classifyEnums("error", baseline.errors, current.errors, () => []),
   );
 
   return changes;

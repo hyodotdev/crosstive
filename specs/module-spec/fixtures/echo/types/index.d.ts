@@ -156,7 +156,7 @@ export interface EchoModule {
   xorBytes(value: ArrayBuffer | ArrayBufferView | string, key: number): ArrayBuffer;
 
   /** Returns `value`. */
-  echoOption(value: string | null): string | null;
+  echoOption(value?: string | null): string | null;
 
   /** Returns `value`. */
   echoList(value: number[]): number[];
@@ -177,7 +177,7 @@ export interface EchoModule {
   echoJson(value: Json): Json;
 
   /** Returns `value`. */
-  echoOptionalJson(value: Json | null): Json | null;
+  echoOptionalJson(value?: Json | null): Json | null;
 
   /** Returns `value`. */
   echoDocument(value: Document): Document;

@@ -13,7 +13,7 @@ import {
   commandInputs,
   parsePage,
   routeOf,
-  slug,
+  slugger,
 } from "../packages/docs/lib/content.mjs";
 import { readSources } from "../packages/docs/lib/content-files.mjs";
 import {
@@ -348,6 +348,31 @@ function auditImports(scanned, modules, packageExports, text) {
     }
   }
   return problems;
+}
+
+/** R7: a module's page adds every module its examples import, so a copied one runs. */
+function auditInstalls(scanned, modules, text, id) {
+  if (!id.startsWith("modules/")) return [];
+  const added = [...text.matchAll(/npx crosstive add ([^\n`]+)/gu)].flatMap(
+    ([, names]) => names.split(/\s+/u),
+  );
+  return scanned.blocks
+    .flatMap((block) => block.lines)
+    .flatMap(({ number, text: line }) => {
+      const [, name] = line.match(/from\s+["']@crosstive\/([^"']+)["']/u) ?? [];
+      const missing =
+        modules.some((module) => module.directory === name) &&
+        !added.includes(name);
+      return missing
+        ? [
+            {
+              line: number,
+              rule: "R7",
+              message: `the page imports \`@crosstive/${name}\` without \`npx crosstive add ${name}\``,
+            },
+          ]
+        : [];
+    });
 }
 
 /** R8: a block shows the platform guard for an async member some platform lacks; it rejects there. */
@@ -720,10 +745,11 @@ export function auditDocs(root = repositoryRoot) {
           message: `\`generated: ${kind} ${argument}\` names nothing that exists`,
         })),
     );
+    const slug = slugger();
     anchorsByRoute.set(
       routeOf(page.id),
       scan(pageMarkdown({ ...page, generated: known }, sources)).headings.map(
-        (heading) => slug(heading.text),
+        ({ text }) => slug(text),
       ),
     );
   }
@@ -734,12 +760,13 @@ export function auditDocs(root = repositoryRoot) {
         .map((name) => `/${name}`)
     : [];
 
-  for (const { file, raw, scanned } of pages) {
+  for (const { page, file, raw, scanned } of pages) {
     report(file, [
       ...auditMembers(scanned, modules),
       ...auditCodes(scanned, modules),
       ...auditImports(scanned, modules, packageExports, raw),
       ...auditPlatformGuards(scanned, modules),
+      ...auditInstalls(scanned, modules, raw, page.id),
       ...auditCli(scanned, cli),
       ...auditHandWrittenTables(scanned),
       ...auditLinks(scanned, anchorsByRoute, publicFiles),

@@ -96,6 +96,19 @@ TypeScript. Of a typed array or a `DataView` only the bytes it shows cross, and
 a string crosses as its UTF-8 bytes, so the implementation always receives
 bytes. A `Vec<u8>` result or field is always an `ArrayBuffer`.
 
+**JavaScript may leave out the optional arguments at the end of a call**: an
+`Option`, and a record parameter named `options` whose fields are all
+`Option`s. The implementation gets no value, or the record with no field set.
+Any other record is what the call is about, such as `contact` or `mail`, and
+stays required even when each of its fields is optional. Put the optional
+arguments last, and never make a caller pass an empty object or list: a list
+that may be empty is an `Option<Vec<T>>`.
+
+**JavaScript may leave out an `Option` field of a record it only passes in**: its
+type is `field?: T | null`. A record that a member also returns keeps
+`field: T | null`, so give the argument a record of its own when that would make
+callers write `null`.
+
 A JavaScript `number` outside the range of its Rust integer type, a missing
 record field, or a value of the wrong type throws a `TypeError` before the
 call reaches the implementation.
@@ -114,6 +127,9 @@ type does, and a spec that has a shape still declares a record.
 | Kotlin     | `Json.Null`, `.Bool`, `.Number(Double)`, `.String`, `.Array`, `.Object`  | `Json.from(Any?)` and `toAny()`, for `Map<String, Any?>`     |
 | Rust       | `Json::Null`, `Bool`, `Number(f64)`, `String`, `Array`, `Object`         | `From` for `bool`, `f64`, `&str`, `String`, `Vec`, `HashMap` |
 
+- **A result `Vec<HashMap<String, Json>>` is a list of rows**, whose type the
+  caller may name: `Sqlite.query<Note>(…)` returns `Note[]`. Nothing checks
+  the rows against it. Without a name a row is `Record<string, Json>`.
 - **Numbers are 64-bit floats.** An integer beyond 2^53 loses precision; a
   spec that needs one declares `i64` or `u64`.
 - **`undefined` goes as in `JSON.stringify`.** A property that holds it is
@@ -228,7 +244,13 @@ pub trait Swatch {
 ```
 
 ```tsx
-<Swatch ref={swatch} style={{height: 64}} label="Hello" tone="warm" onPressed={(event) => {}} />;
+<Swatch
+  ref={swatch}
+  style={{ height: 64 }}
+  label="Hello"
+  tone="warm"
+  onPressed={(event) => {}}
+/>;
 swatch.current?.flash(2);
 ```
 
@@ -237,7 +259,8 @@ swatch.current?.flash(2);
   `children`, or like an event's handler.
 - A method is a command, called on a `ref` to the component. It is a plain
   `fn` that returns nothing; a view answers through an event.
-- An event is declared as on a module and arrives at the prop `on<Event>`.
+- An event is declared as on a module and arrives at the prop `on<Event>`. One
+  that returns nothing, `fn started(&self);`, calls the prop without a value.
 - The component also takes the props of React Native's `View`. Its size
   comes from `style`; the native view fills it and is clipped to it, with
   the corners of `borderRadius`, unless `style` sets `overflow: 'visible'`.

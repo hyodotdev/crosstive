@@ -389,12 +389,15 @@ impl Swift {
             out.push('\n');
             doc_comment(out, event.docs.as_deref(), "    ");
             let method = self.field_name(&event.name);
+            let (param, value) = match &event.returns {
+                Type::Unit => (String::new(), ""),
+                ty => (format!("_ event: {}", self.map_type(ty)), ", value: event"),
+            };
             writeln!(
                 out,
-                "    public func {method}(_ event: {}) {{\n        \
+                "    public func {method}({param}) {{\n        \
                  guard let viewId else {{ return }}\n        \
-                 {}.{method}.send({}(viewId: viewId, value: event))\n    }}",
-                self.map_type(&event.returns),
+                 {}.{method}.send({}(viewId: viewId{value}))\n    }}",
                 channels(view),
                 views::event_record(view, event),
             )
@@ -413,7 +416,7 @@ impl Swift {
         for event in view.events() {
             writeln!(
                 out,
-                "    static let {} = ViewEvents<{}>()",
+                "    static let {} = Broadcast<{}>()",
                 self.field_name(&event.name),
                 views::event_record(view, event)
             )

@@ -177,3 +177,24 @@ fn a_module_without_json_imports_nothing_for_it() {
     assert!(!output(&module, "src/index.ts").contains("Json"));
     assert!(!output(&module, "generated/android/kotlin/Demo.kt").contains("Json"));
 }
+
+#[test]
+fn the_caller_names_the_type_of_a_row() {
+    let module = parse(
+        "use std::collections::HashMap;\n/// Demo.\n#[crosstive::module(kind = \"platform\")]\npub trait Demo {\n\
+         /// Reads.\nasync fn query(&self, sql: String) -> Vec<HashMap<String, crosstive::Json>>;\n}\n",
+    );
+    let types = output(&module, "types/index.d.ts");
+    let signature = "query<Row = Record<string, Json>>(sql: string): Promise<Row[]>;";
+    assert!(types.contains(signature), "{types}");
+}
+
+#[test]
+fn an_event_that_sends_rows_names_no_type() {
+    let module = parse(
+        "use std::collections::HashMap;\n/// Demo.\n#[crosstive::module(kind = \"platform\")]\npub trait Demo {\n\
+         /// Rows came.\n#[crosstive::event]\nfn arrived(&self) -> Vec<HashMap<String, crosstive::Json>>;\n}\n",
+    );
+    let types = output(&module, "types/index.d.ts");
+    assert!(!types.contains("<Row"), "{types}");
+}

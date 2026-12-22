@@ -9,13 +9,13 @@ const COLORS = {warm: '#f57c00', cool: '#1976d2'};
 
 /** A colored box with a label, drawn with the DOM. */
 export const Swatch: WebView<SwatchProps, SwatchEvents, SwatchHandle> = (props) => {
-  const {label, cornerRadius, note = null, tone, onPressed, onFlashed, ref} = props;
+  const {label, cornerRadius, note = null, tone, onPressed, onStarted, onFlashed, ref} = props;
   const box = useRef<HTMLDivElement>(null);
   // What `flash` reports is what the last render showed.
   const shown = useRef({label, cornerRadius, note, tone});
   shown.current = {label, cornerRadius, note, tone};
-  const flashed = useRef(onFlashed);
-  flashed.current = onFlashed;
+  const handlers = useRef({onStarted, onFlashed});
+  handlers.current = {onStarted, onFlashed};
 
   useImperativeHandle(
     ref,
@@ -25,10 +25,11 @@ export const Swatch: WebView<SwatchProps, SwatchEvents, SwatchHandle> = (props) 
         if (element === null) {
           return;
         }
+        handlers.current.onStarted?.();
         const blink = element.animate([{opacity: 1}, {opacity: 0.3}, {opacity: 1}], {duration: 80, iterations: times});
         blink.onfinish = () => {
           const {width, height} = element.getBoundingClientRect();
-          flashed.current?.({props: shown.current, times, width, height});
+          handlers.current.onFlashed?.({props: shown.current, times, width, height});
         };
       },
     }),
