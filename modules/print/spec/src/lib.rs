@@ -30,9 +30,12 @@ pub struct PrintOptions {
     pub landscape: Option<bool>,
 }
 
-/// The pages of a PDF. Lengths are in points, 72 to an inch.
+/// The name and pages of a PDF. Lengths are in points, 72 to an inch.
 #[crosstive::record]
 pub struct PdfOptions {
+    /// Name of the file, which people see who get it, without `.pdf`. The
+    /// app's name unless set. A character a file name cannot have becomes `-`.
+    pub name: Option<String>,
     /// Width of a page. `595`, A4, unless set.
     pub width: Option<f64>,
     /// Height of a page. `842`, A4, unless set.
