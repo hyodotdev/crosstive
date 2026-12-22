@@ -9,6 +9,49 @@ pub trait AppleAuthentication {
     async fn sign_in(&self) -> Result<Option<AppleCredential>, AppleAuthenticationError>;
 }
 
+/// Apple's own button for signing in, drawn by the system in the user's
+/// language. Apple's guidelines accept it as it is.
+#[crosstive::view(name = "AppleButton", props = AppleButtonProps)]
+pub trait AppleButton {
+    /// The user pressed the button.
+    #[crosstive::event]
+    fn pressed(&self);
+}
+
+/// How an `AppleButton` looks.
+#[crosstive::record]
+pub struct AppleButtonProps {
+    /// What the button says. `SignIn` unless set.
+    pub title: Option<AppleButtonTitle>,
+    /// Its colors. `Black` in the light appearance and `White` in the dark
+    /// one unless set.
+    pub color: Option<AppleButtonColor>,
+    /// Radius of the corners in points. Apple's own unless set.
+    pub corner_radius: Option<f64>,
+}
+
+/// The texts Apple allows on its button.
+#[crosstive::enumeration]
+pub enum AppleButtonTitle {
+    /// "Sign in with Apple".
+    SignIn,
+    /// "Continue with Apple".
+    Continue,
+    /// "Sign up with Apple".
+    SignUp,
+}
+
+/// The colors Apple allows for its button.
+#[crosstive::enumeration]
+pub enum AppleButtonColor {
+    /// White on black, for a light background.
+    Black,
+    /// Black on white, for a dark background.
+    White,
+    /// Black on white with an outline, for a white background.
+    WhiteOutline,
+}
+
 /// What Apple returns for a signed-in user.
 #[crosstive::record]
 pub struct AppleCredential {

@@ -14,7 +14,7 @@ pub trait FirebaseAnalytics {
     async fn log_event(
         &self,
         name: String,
-        params: HashMap<String, crosstive::Json>,
+        params: Option<HashMap<String, crosstive::Json>>,
     ) -> Result<(), FirebaseAnalyticsError>;
 
     /// Records that the user sees a screen. Call it when the route

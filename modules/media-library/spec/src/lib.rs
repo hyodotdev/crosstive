@@ -1,6 +1,6 @@
 //! Spec of the MediaLibrary module.
 
-/// Reads the photos in the device's photo library. Implemented in Swift and
+/// Reads the photos in the device's photo library and adds to it. Implemented in Swift and
 /// Kotlin; browsers have no photo library.
 #[crosstive::module(
     name = "MediaLibrary",
@@ -25,6 +25,16 @@ pub trait MediaLibrary {
     /// a `file://` URI an `Image` shows. The copy lives in the cache
     /// directory.
     async fn thumbnail(&self, id: String, size: u32) -> Result<String, MediaLibraryError>;
+
+    /// Adds a copy of a photo or a video, given by its `file://` URI, and
+    /// returns its ID. Asks to add to the library the first time, which is
+    /// a smaller permission than reading it.
+    #[crosstive::requires(
+        ios = "NSPhotoLibraryAddUsageDescription",
+        android = "android.permission.WRITE_EXTERNAL_STORAGE"
+    )]
+    #[crosstive::platforms(android, ios)]
+    async fn save(&self, uri: String) -> Result<String, MediaLibraryError>;
 }
 
 /// The access the user gave to the photos.
@@ -58,6 +68,8 @@ pub enum MediaLibraryError {
     PermissionDenied,
     /// No photo the app may read has this id.
     NotFound,
+    /// The file to save is not a photo or a video that can be read.
+    Unreadable,
     /// The operating system reported a failure.
     Failed {
         /// What it reported.

@@ -1,0 +1,145 @@
+//! Spec of the Sensors module: declarations only.
+//!
+//! Axes are those of the device held upright: `x` points right, `y` up,
+//! and `z` out of the screen toward the user, on every platform.
+
+/// Reads the motion sensors, the barometer, and the step counter. A sensor
+/// runs only while something listens to its event. Implemented in Swift and
+/// Kotlin, and in TypeScript on the web.
+#[crosstive::module(name = "Sensors", kind = "platform", platforms(android, ios, web))]
+pub trait Sensors {
+    /// Whether the device has a sensor and the platform offers it. A
+    /// browser cannot tell until a reading arrives, and answers for its
+    /// API.
+    async fn available(&self, sensor: Sensor) -> bool;
+
+    /// Asks for the motion data where the platform wants permission: the
+    /// step counter on iOS and Android, the barometer on iOS, and every
+    /// sensor in Safari, only from the user's tap. Returns whether the app may read the sensor.
+    #[crosstive::requires(
+        ios = "NSMotionUsageDescription",
+        android = "android.permission.ACTIVITY_RECOGNITION"
+    )]
+    async fn request_permission(&self, sensor: Sensor) -> Result<bool, SensorsError>;
+
+    /// Sets how many milliseconds pass between two readings of a sensor,
+    /// from `10`. `100` unless set. The system may send them more slowly,
+    /// and a browser chooses its own pace, of which every reading that
+    /// comes too early is left out. The steps have no interval.
+    fn set_interval(&self, sensor: Sensor, milliseconds: u32) -> Result<(), SensorsError>;
+
+    /// Acceleration of the device with gravity, in units of gravity: a
+    /// device flat on a table reads `z` = `-1`.
+    #[crosstive::event]
+    fn acceleration_changed(&self) -> Reading;
+
+    /// Speed of rotation around each axis, in radians per second.
+    #[crosstive::event]
+    fn rotation_changed(&self) -> Reading;
+
+    /// Magnetic field, in microteslas.
+    #[crosstive::event]
+    #[crosstive::platforms(android, ios)]
+    fn magnetic_field_changed(&self) -> Reading;
+
+    /// How the device is held, from several sensors at once.
+    #[crosstive::event]
+    fn attitude_changed(&self) -> Attitude;
+
+    /// Air pressure.
+    #[crosstive::event]
+    #[crosstive::platforms(android, ios)]
+    fn pressure_changed(&self) -> Pressure;
+
+    /// The user walked. Counts from when the event got its first listener.
+    #[crosstive::event]
+    #[crosstive::platforms(android, ios)]
+    fn stepped(&self) -> Steps;
+
+    /// The steps between two moments of the last seven days, in
+    /// milliseconds since 1970.
+    #[crosstive::platforms(ios)]
+    async fn steps_between_ios(&self, from: f64, to: f64) -> Result<u32, SensorsError>;
+}
+
+/// A sensor of the device.
+#[crosstive::enumeration]
+pub enum Sensor {
+    /// Behind `acceleration_changed`.
+    Accelerometer,
+    /// Behind `rotation_changed`.
+    Gyroscope,
+    /// Behind `magnetic_field_changed`. No browser has it.
+    Magnetometer,
+    /// Behind `attitude_changed`.
+    Attitude,
+    /// Behind `pressure_changed`. No browser has it.
+    Barometer,
+    /// Behind `stepped`. No browser has it.
+    StepCounter,
+}
+
+/// A value for each axis.
+#[crosstive::record]
+pub struct Reading {
+    /// Along or around the axis to the right.
+    pub x: f64,
+    /// Along or around the axis to the top.
+    pub y: f64,
+    /// Along or around the axis out of the screen.
+    pub z: f64,
+    /// When it was read, in milliseconds since 1970.
+    pub at: f64,
+}
+
+/// How the device is held, in radians.
+#[crosstive::record]
+pub struct Attitude {
+    /// Around `x`, from `-π/2` to `π/2`: `0` flat on a table, `π/2`
+    /// upright.
+    pub pitch: f64,
+    /// Around `y`, from `-π` to `π`: positive with the right side down.
+    pub roll: f64,
+    /// Around the axis that points up from the ground, from `-π` to `π`,
+    /// counterclockwise. The platform picks which direction is `0` when
+    /// the event gets its first listener, so compare two readings.
+    pub yaw: f64,
+    /// When it was read, in milliseconds since 1970.
+    pub at: f64,
+}
+
+/// Air pressure at a moment.
+#[crosstive::record]
+pub struct Pressure {
+    /// In hectopascals.
+    pub hectopascals: f64,
+    /// Meters the device rose since the event got its first listener.
+    pub relative_altitude: f64,
+    /// When it was read, in milliseconds since 1970.
+    pub at: f64,
+}
+
+/// Steps the user took.
+#[crosstive::record]
+pub struct Steps {
+    /// How many, since the event got its first listener.
+    pub count: u32,
+}
+
+/// Why a Sensors operation failed.
+#[crosstive::error]
+pub enum SensorsError {
+    /// This device or browser does not have the sensor. Use another one.
+    Unavailable,
+    /// The app may not read motion data. Allow it in the settings.
+    PermissionDenied,
+    /// Answer the open question, or return to the app, and try again.
+    Busy,
+    /// Use an interval of 10 milliseconds or more, and a start before the end.
+    InvalidInput,
+    /// The sensor could not be read. Try again.
+    Failed {
+        /// What it reported.
+        message: String,
+    },
+}

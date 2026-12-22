@@ -36,7 +36,7 @@ pub trait GoogleMobileAds {
         &self,
         format: FullScreenFormat,
         unit_id: String,
-        request: AdRequest,
+        options: AdRequest,
     ) -> Result<(), AdsError>;
 
     /// Whether `load` holds an ad for this unit that can still be shown.

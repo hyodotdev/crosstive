@@ -101,7 +101,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-barcode-scanner-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-brightness-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-calendar-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
@@ -137,10 +151,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-composer-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-conformance"
 version = "0.0.0"
 dependencies = [
  "serde_json",
+]
+
+[[package]]
+name = "crosstive-contacts-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
 ]
 
 [[package]]
@@ -386,6 +414,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-print-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-runtime"
 version = "0.0.3"
 
@@ -411,6 +446,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-sensors-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-sharing-spec"
 version = "0.0.0"
 dependencies = [
@@ -419,6 +461,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-speech-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-sqlite-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
@@ -440,6 +489,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-tracking-transparency-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-transfer-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",

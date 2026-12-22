@@ -15,6 +15,24 @@ pub trait ImagePicker {
     /// nothing when they closed either. iOS always crops a square; Android
     /// and the web crop to `aspect`.
     async fn pick_cropped(&self, aspect: Aspect) -> Result<Option<Asset>, ImagePickerError>;
+
+    /// Opens the system's camera for one photo or video and returns it, or
+    /// nothing when the user closed it. Asks for the camera the first time.
+    /// It is not added to the photo library.
+    #[crosstive::requires(ios = "NSCameraUsageDescription", ios = "NSMicrophoneUsageDescription")]
+    #[crosstive::platforms(android, ios)]
+    async fn capture(&self, options: CaptureOptions) -> Result<Option<Asset>, ImagePickerError>;
+}
+
+/// What the camera takes.
+#[crosstive::record]
+pub struct CaptureOptions {
+    /// A photo or a video. `Image` unless set.
+    pub kind: Option<AssetKind>,
+    /// Whether the front camera opens first. Android apps may ignore it.
+    pub front: Option<bool>,
+    /// The longest video, in seconds. The system's limit unless set.
+    pub max_seconds: Option<u32>,
 }
 
 /// What the picker offers.
@@ -67,6 +85,10 @@ pub struct Asset {
 pub enum ImagePickerError {
     /// The app is not on screen, or another picker is open.
     Busy,
+    /// The user did not allow the camera.
+    PermissionDenied,
+    /// The device has no camera or no app for it.
+    Unavailable,
     /// The chosen file could not be read.
     Failed {
         /// What the operating system or the browser reported.
