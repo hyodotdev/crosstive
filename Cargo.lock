@@ -353,6 +353,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-intents-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-ir"
 version = "0.0.3"
 dependencies = [
@@ -489,6 +496,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-sharing-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-speech-recognition-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
