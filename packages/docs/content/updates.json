@@ -59,6 +59,7 @@
           "[WebBrowser](/modules/web-browser) opens a page inside the app and runs a sign-in that ends on your redirect address.",
           "[DocumentPicker](/modules/document-picker) lets the user choose files, and saves a file where the user chooses.",
           "[Clipboard](/modules/clipboard) reads and writes text, HTML, and images.",
+          "[ImageManipulator](/modules/image-manipulator#crop-turn-and-mirror) crops, turns, mirrors, and resizes a picture with `edit`, and writes JPEG, PNG, or WebP.",
           "[Network](/modules/network) reports whether the device is online and over which connection, and tells when that changes.",
           "[Speech](/modules/speech) reads text aloud with the system's voices and reports each word as it is spoken.",
           "[ScreenOrientation](/modules/screen-orientation) reads and locks the orientation, and [ScreenCapture](/modules/screen-capture) hides the app from screenshots and recordings on Android and from the app switcher and recordings on iOS.",

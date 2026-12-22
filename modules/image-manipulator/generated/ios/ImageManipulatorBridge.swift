@@ -38,3 +38,19 @@ public func cts_image_manipulator_resize(_ a0: UnsafePointer<UInt8>?, _ a0Len: I
         }
     }
 }
+
+@_cdecl("cts_image_manipulator_edit")
+public func cts_image_manipulator_edit(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1: UnsafePointer<UInt8>?, _ a1Len: Int, _ a2: UnsafePointer<UInt8>?, _ a2Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    let v0 = Abi.string(a0, a0Len)
+    guard let v1: [EditStep] = completion.decode(a1, a1Len) else { return }
+    guard let v2: EditOptions = completion.decode(a2, a2Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(ImageManipulatorError) {
+            completion.resolve(try await module.edit(uri: v0, steps: v1, options: v2))
+        } catch {
+            completion.reject(error)
+        }
+    }
+}

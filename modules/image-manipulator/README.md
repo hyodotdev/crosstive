@@ -1,6 +1,6 @@
 # @crosstive/image-manipulator
 
-Smaller JPEG copies of pictures for upload, implemented in Swift and Kotlin, and in TypeScript on the web.
+Smaller, cropped, turned, or mirrored copies of pictures as JPEG, PNG, or WebP, implemented in Swift and Kotlin, and in TypeScript on the web.
 
 **Works on:** iOS, Android, Apple TV, Web.
 

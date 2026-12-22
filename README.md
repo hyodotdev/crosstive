@@ -99,7 +99,7 @@ framework and when Expo fits better.
 | [`@crosstive/audio`](https://crosstive.hyo.dev/modules/audio)                         | Microphone recording and sound playback                           |
 | [`@crosstive/media-library`](https://crosstive.hyo.dev/modules/media-library)         | Photo library access and thumbnails on iOS, Apple TV, and Android |
 | [`@crosstive/image-picker`](https://crosstive.hyo.dev/modules/image-picker)           | The system's photo and video picker                               |
-| [`@crosstive/image-manipulator`](https://crosstive.hyo.dev/modules/image-manipulator) | Smaller JPEG copies of pictures                                   |
+| [`@crosstive/image-manipulator`](https://crosstive.hyo.dev/modules/image-manipulator) | Smaller, cropped, turned, or mirrored copies of pictures          |
 | [`@crosstive/video-thumbnails`](https://crosstive.hyo.dev/modules/video-thumbnails)   | A picture from one frame of a video                               |
 | [`@crosstive/video-compressor`](https://crosstive.hyo.dev/modules/video-compressor)   | Smaller video files before an upload on iOS and Android           |
 | [`@crosstive/location`](https://crosstive.hyo.dev/modules/location)                   | The device's position and its address                             |

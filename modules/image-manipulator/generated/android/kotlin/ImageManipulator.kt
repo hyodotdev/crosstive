@@ -6,6 +6,14 @@ import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
 
+/** How `edit` writes its result. */
+data class EditOptions(
+    /** The format of the file. Without it, `jpeg`. */
+    val format: ImageFormat?,
+    /** From `0.0` to `1.0`, for `jpeg` and `webp`. Without it, `0.8`. */
+    val quality: Float?,
+)
+
 /** A picture the module wrote. */
 data class ImageFile(
     /** `file://` URI of the file; a `blob:` URL on the web. */
@@ -16,10 +24,76 @@ data class ImageFile(
     val height: UInt,
 )
 
+/** One change to a picture. Lengths are in pixels. */
+sealed interface EditStep {
+    /** Keeps only a part of the picture. */
+    data class Crop(
+        /** Pixels cut off on the left. */
+        val x: UInt,
+        /** Pixels cut off at the top. */
+        val y: UInt,
+        /** Width of the part. */
+        val width: UInt,
+        /** Height of the part. */
+        val height: UInt,
+    ) : EditStep
+    /**
+     * Turns the picture clockwise. Unless `degrees` is a multiple of 90, the
+     * result is larger, so that the corners fit.
+     */
+    data class Rotate(
+        /** How far. A negative number turns it the other way. */
+        val degrees: Double,
+    ) : EditStep
+    /** Mirrors the picture. */
+    data class Flip(
+        /** Along which direction. */
+        val direction: FlipDirection,
+    ) : EditStep
+    /**
+     * Makes the picture this size, also larger. With one length, the other one
+     * follows; with both, the picture is stretched to fit.
+     */
+    data class Resize(
+        /** Width of the result, up to 16384. */
+        val width: UInt?,
+        /** Height of the result, up to 16384. */
+        val height: UInt?,
+    ) : EditStep
+}
+
+/** A direction to mirror a picture in. */
+enum class FlipDirection {
+    /** Left becomes right, as in a mirror. */
+    HORIZONTAL,
+    /** Top becomes bottom. */
+    VERTICAL,
+}
+
+/** A format of a picture file. */
+enum class ImageFormat {
+    /** The smallest file for a photo. Transparent parts become white. */
+    JPEG,
+    /** Without loss, and with transparency. */
+    PNG,
+    /**
+     * Smaller than both, with transparency. Android and most browsers write
+     * it; Apple's platforms and Safari do not.
+     */
+    WEBP,
+}
+
 /** Why an ImageManipulator operation failed. */
 sealed class ImageManipulatorError : Exception() {
     /** The file is missing or is not a picture. */
     class Unreadable : ImageManipulatorError()
+    /** A step of `edit` cannot be done, such as a part outside of the picture. */
+    class InvalidStep(
+        /** Which step, and why. */
+        override val message: String,
+    ) : ImageManipulatorError()
+    /** This device cannot write the format. */
+    class UnsupportedFormat : ImageManipulatorError()
     /** The result could not be written. */
     class Failed(
         /** What the operating system or the browser reported. */
@@ -28,8 +102,8 @@ sealed class ImageManipulatorError : Exception() {
 }
 
 /**
- * Re-encodes pictures, so an app uploads a small file instead of the
- * original. Implemented in Swift and Kotlin, and in TypeScript on the web.
+ * Makes changed copies of pictures: smaller, cropped, turned, mirrored, or in
+ * another format. Implemented in Swift and Kotlin, and in TypeScript on the web.
  *
  * Implement this interface in a class named `ImageManipulatorModule` with a constructor
  * that takes no arguments. It runs the first time JavaScript uses the module,
@@ -47,12 +121,32 @@ interface ImageManipulatorSpec {
     suspend fun resize(uri: String, maxWidth: UInt, quality: Float): ImageFile
 
     /**
+     * Applies `steps` to the picture at `uri`, in order, and writes the result
+     * into the cache directory, or the page's memory on the web. Each step
+     * works on what the one before it made, and the first one on the picture
+     * turned upright. Without steps only the format changes. What the original
+     * says about itself is left out.
+     */
+    @Throws(ImageManipulatorError::class)
+    suspend fun edit(uri: String, steps: List<EditStep>, options: EditOptions): ImageFile
+
+    /**
      * Runs when the JavaScript that used the module is gone, such as on a
      * reload. Stop what it started; the next JavaScript gets the same instance.
      * Does nothing unless the module implements it.
      */
     fun javaScriptStopped() = Unit
 }
+
+internal fun WireWriter.editOptions(value: EditOptions) {
+    option(value.format) { imageFormat(it) }
+    option(value.quality) { f32(it) }
+}
+
+internal fun WireReader.editOptions(): EditOptions = EditOptions(
+    format = option { imageFormat() },
+    quality = option { f32() },
+)
 
 internal fun WireWriter.imageFile(value: ImageFile) {
     string(value.uri)
@@ -66,13 +160,75 @@ internal fun WireReader.imageFile(): ImageFile = ImageFile(
     height = u32(),
 )
 
+internal fun WireWriter.editStep(value: EditStep) {
+    when (value) {
+        is EditStep.Crop -> {
+            i32(0)
+            u32(value.x)
+            u32(value.y)
+            u32(value.width)
+            u32(value.height)
+        }
+        is EditStep.Rotate -> {
+            i32(1)
+            f64(value.degrees)
+        }
+        is EditStep.Flip -> {
+            i32(2)
+            flipDirection(value.direction)
+        }
+        is EditStep.Resize -> {
+            i32(3)
+            option(value.width) { u32(it) }
+            option(value.height) { u32(it) }
+        }
+    }
+}
+
+internal fun WireReader.editStep(): EditStep = when (i32()) {
+    0 -> EditStep.Crop(
+        x = u32(),
+        y = u32(),
+        width = u32(),
+        height = u32(),
+    )
+    1 -> EditStep.Rotate(
+        degrees = f64(),
+    )
+    2 -> EditStep.Flip(
+        direction = flipDirection(),
+    )
+    3 -> EditStep.Resize(
+        width = option { u32() },
+        height = option { u32() },
+    )
+    else -> throw WireException("unknown `EditStep` variant")
+}
+
+internal fun WireWriter.flipDirection(value: FlipDirection) = i32(value.ordinal)
+
+internal fun WireReader.flipDirection(): FlipDirection =
+    FlipDirection.entries.getOrNull(i32()) ?: throw WireException("unknown `FlipDirection` variant")
+
+internal fun WireWriter.imageFormat(value: ImageFormat) = i32(value.ordinal)
+
+internal fun WireReader.imageFormat(): ImageFormat =
+    ImageFormat.entries.getOrNull(i32()) ?: throw WireException("unknown `ImageFormat` variant")
+
 internal fun WireWriter.imageManipulatorError(value: ImageManipulatorError) {
     when (value) {
         is ImageManipulatorError.Unreadable -> {
             i32(0)
         }
-        is ImageManipulatorError.Failed -> {
+        is ImageManipulatorError.InvalidStep -> {
             i32(1)
+            string(value.message)
+        }
+        is ImageManipulatorError.UnsupportedFormat -> {
+            i32(2)
+        }
+        is ImageManipulatorError.Failed -> {
+            i32(3)
             string(value.message)
         }
     }
@@ -80,7 +236,11 @@ internal fun WireWriter.imageManipulatorError(value: ImageManipulatorError) {
 
 internal fun WireReader.imageManipulatorError(): ImageManipulatorError = when (i32()) {
     0 -> ImageManipulatorError.Unreadable()
-    1 -> ImageManipulatorError.Failed(
+    1 -> ImageManipulatorError.InvalidStep(
+        message = string(),
+    )
+    2 -> ImageManipulatorError.UnsupportedFormat()
+    3 -> ImageManipulatorError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `ImageManipulatorError` variant")

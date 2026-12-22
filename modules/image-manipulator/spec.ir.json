@@ -8,7 +8,7 @@
     "tvos",
     "web"
   ],
-  "docs": "Re-encodes pictures, so an app uploads a small file instead of the\noriginal. Implemented in Swift and Kotlin, and in TypeScript on the web.",
+  "docs": "Makes changed copies of pictures: smaller, cropped, turned, mirrored, or in\nanother format. Implemented in Swift and Kotlin, and in TypeScript on the web.",
   "members": [
     {
       "name": "resize",
@@ -39,9 +39,71 @@
         "name": "ImageFile"
       },
       "error": "ImageManipulatorError"
+    },
+    {
+      "name": "edit",
+      "kind": "async",
+      "docs": "Applies `steps` to the picture at `uri`, in order, and writes the result\ninto the cache directory, or the page's memory on the web. Each step\nworks on what the one before it made, and the first one on the picture\nturned upright. Without steps only the format changes. What the original\nsays about itself is left out.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "steps",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "enum",
+              "name": "EditStep"
+            }
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "EditOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "ImageFile"
+      },
+      "error": "ImageManipulatorError"
     }
   ],
   "records": [
+    {
+      "name": "EditOptions",
+      "docs": "How `edit` writes its result.",
+      "fields": [
+        {
+          "name": "format",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "ImageFormat"
+            }
+          },
+          "docs": "The format of the file. Without it, `jpeg`."
+        },
+        {
+          "name": "quality",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f32"
+            }
+          },
+          "docs": "From `0.0` to `1.0`, for `jpeg` and `webp`. Without it, `0.8`."
+        }
+      ]
+    },
     {
       "name": "ImageFile",
       "docs": "A picture the module wrote.",
@@ -70,7 +132,133 @@
       ]
     }
   ],
-  "enums": [],
+  "enums": [
+    {
+      "name": "EditStep",
+      "docs": "One change to a picture. Lengths are in pixels.",
+      "variants": [
+        {
+          "name": "Crop",
+          "docs": "Keeps only a part of the picture.",
+          "fields": [
+            {
+              "name": "x",
+              "type": {
+                "kind": "u32"
+              },
+              "docs": "Pixels cut off on the left."
+            },
+            {
+              "name": "y",
+              "type": {
+                "kind": "u32"
+              },
+              "docs": "Pixels cut off at the top."
+            },
+            {
+              "name": "width",
+              "type": {
+                "kind": "u32"
+              },
+              "docs": "Width of the part."
+            },
+            {
+              "name": "height",
+              "type": {
+                "kind": "u32"
+              },
+              "docs": "Height of the part."
+            }
+          ]
+        },
+        {
+          "name": "Rotate",
+          "docs": "Turns the picture clockwise. Unless `degrees` is a multiple of 90, the\nresult is larger, so that the corners fit.",
+          "fields": [
+            {
+              "name": "degrees",
+              "type": {
+                "kind": "f64"
+              },
+              "docs": "How far. A negative number turns it the other way."
+            }
+          ]
+        },
+        {
+          "name": "Flip",
+          "docs": "Mirrors the picture.",
+          "fields": [
+            {
+              "name": "direction",
+              "type": {
+                "kind": "enum",
+                "name": "FlipDirection"
+              },
+              "docs": "Along which direction."
+            }
+          ]
+        },
+        {
+          "name": "Resize",
+          "docs": "Makes the picture this size, also larger. With one length, the other one\nfollows; with both, the picture is stretched to fit.",
+          "fields": [
+            {
+              "name": "width",
+              "type": {
+                "kind": "option",
+                "of": {
+                  "kind": "u32"
+                }
+              },
+              "docs": "Width of the result, up to 16384."
+            },
+            {
+              "name": "height",
+              "type": {
+                "kind": "option",
+                "of": {
+                  "kind": "u32"
+                }
+              },
+              "docs": "Height of the result, up to 16384."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FlipDirection",
+      "docs": "A direction to mirror a picture in.",
+      "variants": [
+        {
+          "name": "Horizontal",
+          "docs": "Left becomes right, as in a mirror."
+        },
+        {
+          "name": "Vertical",
+          "docs": "Top becomes bottom."
+        }
+      ]
+    },
+    {
+      "name": "ImageFormat",
+      "docs": "A format of a picture file.",
+      "variants": [
+        {
+          "name": "Jpeg",
+          "docs": "The smallest file for a photo. Transparent parts become white."
+        },
+        {
+          "name": "Png",
+          "docs": "Without loss, and with transparency."
+        },
+        {
+          "name": "Webp",
+          "docs": "Smaller than both, with transparency. Android and most browsers write\nit; Apple's platforms and Safari do not."
+        }
+      ]
+    }
+  ],
   "errors": [
     {
       "name": "ImageManipulatorError",
@@ -79,6 +267,23 @@
         {
           "name": "Unreadable",
           "docs": "The file is missing or is not a picture."
+        },
+        {
+          "name": "InvalidStep",
+          "docs": "A step of `edit` cannot be done, such as a part outside of the picture.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which step, and why."
+            }
+          ]
+        },
+        {
+          "name": "UnsupportedFormat",
+          "docs": "This device cannot write the format."
         },
         {
           "name": "Failed",

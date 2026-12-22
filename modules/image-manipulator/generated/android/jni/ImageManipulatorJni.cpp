@@ -16,6 +16,7 @@ struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
   jmethodID resize_;
+  jmethodID edit_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -28,6 +29,7 @@ const Bridge &bridge(JNIEnv *env) {
         cls,
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
         env->GetStaticMethodID(cls, "resize", "([BIFJJ)V"),
+        env->GetStaticMethodID(cls, "edit", "([B[B[BJJ)V"),
     };
     jni::throwPending(env);
     return found;
@@ -55,6 +57,22 @@ void cts_image_manipulator_resize(const uint8_t *a0, size_t a0_len, uint32_t a1,
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
   env->CallStaticVoidMethod(b.cls, b.resize_, v0, static_cast<jint>(a1), static_cast<jfloat>(a2), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_image_manipulator_edit(const uint8_t *a0, size_t a0_len, const uint8_t *a1, size_t a1_len, const uint8_t *a2, size_t a2_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  jbyteArray v1 = jni::toBytes(env, a1, a1_len);
+  jbyteArray v2 = jni::toBytes(env, a2, a2_len);
+  env->CallStaticVoidMethod(b.cls, b.edit_, v0, v1, v2, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

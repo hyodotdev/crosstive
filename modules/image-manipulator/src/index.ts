@@ -2,6 +2,14 @@
 
 import {CrosstiveError, requireModule} from 'crosstive';
 
+/** How `edit` writes its result. */
+export interface EditOptions {
+  /** The format of the file. Without it, `jpeg`. */
+  format?: ImageFormat | null;
+  /** From `0.0` to `1.0`, for `jpeg` and `webp`. Without it, `0.8`. */
+  quality?: number | null;
+}
+
 /** A picture the module wrote. */
 export interface ImageFile {
   /** `file://` URI of the file; a `blob:` URL on the web. */
@@ -12,10 +20,74 @@ export interface ImageFile {
   height: number;
 }
 
+/** One change to a picture. Lengths are in pixels. */
+export type EditStep =
+  /** Keeps only a part of the picture. */
+  | {
+      type: 'crop';
+      /** Pixels cut off on the left. */
+      x: number;
+      /** Pixels cut off at the top. */
+      y: number;
+      /** Width of the part. */
+      width: number;
+      /** Height of the part. */
+      height: number;
+    }
+  /**
+   * Turns the picture clockwise. Unless `degrees` is a multiple of 90, the
+   * result is larger, so that the corners fit.
+   */
+  | {
+      type: 'rotate';
+      /** How far. A negative number turns it the other way. */
+      degrees: number;
+    }
+  /** Mirrors the picture. */
+  | {
+      type: 'flip';
+      /** Along which direction. */
+      direction: FlipDirection;
+    }
+  /**
+   * Makes the picture this size, also larger. With one length, the other one
+   * follows; with both, the picture is stretched to fit.
+   */
+  | {
+      type: 'resize';
+      /** Width of the result, up to 16384. */
+      width?: number | null;
+      /** Height of the result, up to 16384. */
+      height?: number | null;
+    };
+
+/** A direction to mirror a picture in. */
+export type FlipDirection =
+  /** Left becomes right, as in a mirror. */
+  | 'horizontal'
+  /** Top becomes bottom. */
+  | 'vertical';
+
+/** A format of a picture file. */
+export type ImageFormat =
+  /** The smallest file for a photo. Transparent parts become white. */
+  | 'jpeg'
+  /** Without loss, and with transparency. */
+  | 'png'
+  /**
+   * Smaller than both, with transparency. Android and most browsers write
+   * it; Apple's platforms and Safari do not.
+   */
+  | 'webp';
+
 /** Code of a {@link ImageManipulatorError}. */
 export type ImageManipulatorErrorCode =
   /** The file is missing or is not a picture. */
   | 'unreadable'
+  /** A step of `edit` cannot be done, such as a part outside of the picture. */
+  | 'invalid-step'
+  /** This device cannot write the format. */
+  | 'unsupported-format'
   /** The result could not be written. */
   | 'failed';
 
@@ -26,8 +98,8 @@ export interface ImageManipulatorError {
 }
 
 /**
- * Re-encodes pictures, so an app uploads a small file instead of the
- * original. Implemented in Swift and Kotlin, and in TypeScript on the web.
+ * Makes changed copies of pictures: smaller, cropped, turned, mirrored, or in
+ * another format. Implemented in Swift and Kotlin, and in TypeScript on the web.
  */
 export interface ImageManipulatorModule {
   /**
@@ -40,14 +112,26 @@ export interface ImageManipulatorModule {
    * @throws {ImageManipulatorError}
    */
   resize(uri: string, maxWidth: number, quality: number): Promise<ImageFile>;
+
+  /**
+   * Applies `steps` to the picture at `uri`, in order, and writes the result
+   * into the cache directory, or the page's memory on the web. Each step
+   * works on what the one before it made, and the first one on the picture
+   * turned upright. Without steps only the format changes. What the original
+   * says about itself is left out.
+   *
+   * @throws {ImageManipulatorError}
+   */
+  edit(uri: string, steps: EditStep[], options?: EditOptions): Promise<ImageFile>;
 }
 
 /**
- * Re-encodes pictures, so an app uploads a small file instead of the
- * original. Implemented in Swift and Kotlin, and in TypeScript on the web.
+ * Makes changed copies of pictures: smaller, cropped, turned, mirrored, or in
+ * another format. Implemented in Swift and Kotlin, and in TypeScript on the web.
  */
 export const ImageManipulator: ImageManipulatorModule = requireModule<ImageManipulatorModule>('ImageManipulator', {ImageManipulatorError}, {
   ImageManipulatorError: {
     "unreadable": "The file is missing or is not a picture.",
+    "unsupported-format": "This device cannot write the format.",
   },
 });

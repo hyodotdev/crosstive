@@ -16,10 +16,45 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_image_manipulator_free;
 };
 
+struct FlipDirectionNames {
+  static constexpr const char *names[] = {"horizontal", "vertical"};
+  static constexpr const char *expected = "'horizontal' or 'vertical'";
+};
+using FlipDirectionCodec = crosstive::PlainEnum<FlipDirectionNames>;
+
+struct ImageFormatNames {
+  static constexpr const char *names[] = {"jpeg", "png", "webp"};
+  static constexpr const char *expected = "'jpeg', 'png', or 'webp'";
+};
+using ImageFormatCodec = crosstive::PlainEnum<ImageFormatNames>;
+
+struct EditOptionsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
 struct ImageFileCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
+
+struct EditStepCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+void EditOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<ImageFormatCodec>::write(rt, object.getProperty(rt, "format"), w, "format");
+  crosstive::Opt<crosstive::F32>::write(rt, object.getProperty(rt, "quality"), w, "quality");
+}
+
+jsi::Value EditOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "format", crosstive::Opt<ImageFormatCodec>::read(rt, r));
+  object.setProperty(rt, "quality", crosstive::Opt<crosstive::F32>::read(rt, r));
+  return object;
+}
 
 void ImageFileCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
@@ -36,6 +71,66 @@ jsi::Value ImageFileCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   return object;
 }
 
+void EditStepCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  auto type = object.getProperty(rt, "type");
+  std::string tag = type.isString() ? type.getString(rt).utf8(rt) : std::string();
+  if (tag == "crop") {
+    w.put<uint32_t>(0);
+    crosstive::U32::write(rt, object.getProperty(rt, "x"), w, "x");
+    crosstive::U32::write(rt, object.getProperty(rt, "y"), w, "y");
+    crosstive::U32::write(rt, object.getProperty(rt, "width"), w, "width");
+    crosstive::U32::write(rt, object.getProperty(rt, "height"), w, "height");
+    return;
+  }
+  if (tag == "rotate") {
+    w.put<uint32_t>(1);
+    crosstive::F64::write(rt, object.getProperty(rt, "degrees"), w, "degrees");
+    return;
+  }
+  if (tag == "flip") {
+    w.put<uint32_t>(2);
+    FlipDirectionCodec::write(rt, object.getProperty(rt, "direction"), w, "direction");
+    return;
+  }
+  if (tag == "resize") {
+    w.put<uint32_t>(3);
+    crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "width"), w, "width");
+    crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "height"), w, "height");
+    return;
+  }
+  crosstive::typeError(rt, "an object whose `type` is 'crop', 'rotate', 'flip', or 'resize'", what);
+}
+
+jsi::Value EditStepCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  switch (r.take<uint32_t>()) {
+    case 0:
+      object.setProperty(rt, "type", jsi::String::createFromAscii(rt, "crop"));
+      object.setProperty(rt, "x", crosstive::U32::read(rt, r));
+      object.setProperty(rt, "y", crosstive::U32::read(rt, r));
+      object.setProperty(rt, "width", crosstive::U32::read(rt, r));
+      object.setProperty(rt, "height", crosstive::U32::read(rt, r));
+      break;
+    case 1:
+      object.setProperty(rt, "type", jsi::String::createFromAscii(rt, "rotate"));
+      object.setProperty(rt, "degrees", crosstive::F64::read(rt, r));
+      break;
+    case 2:
+      object.setProperty(rt, "type", jsi::String::createFromAscii(rt, "flip"));
+      object.setProperty(rt, "direction", FlipDirectionCodec::read(rt, r));
+      break;
+    case 3:
+      object.setProperty(rt, "type", jsi::String::createFromAscii(rt, "resize"));
+      object.setProperty(rt, "width", crosstive::Opt<crosstive::U32>::read(rt, r));
+      object.setProperty(rt, "height", crosstive::Opt<crosstive::U32>::read(rt, r));
+      break;
+    default:
+      crosstive::malformed();
+  }
+  return object;
+}
+
 struct ImageManipulatorErrorCodec {
   [[noreturn]] static void raise(jsi::Runtime &rt, const char *module, crosstive::Reader &r) {
     jsi::Object fields(rt);
@@ -43,6 +138,11 @@ struct ImageManipulatorErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "ImageManipulatorError", "unreadable", std::move(fields));
       case 1:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "ImageManipulatorError", "invalid-step", std::move(fields));
+      case 2:
+        crosstive::throwError(rt, module, "ImageManipulatorError", "unsupported-format", std::move(fields));
+      case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "ImageManipulatorError", "failed", std::move(fields));
       default:
@@ -66,10 +166,24 @@ jsi::Value resize_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi:
   });
 }
 
+jsi::Value edit_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 2, "ImageManipulator.edit");
+  std::string a0 = crosstive::Str::fromJs(rt, args[0], "uri");
+  crosstive::Writer a1;
+  crosstive::List<EditStepCodec>::write(rt, args[1], a1, "steps");
+  crosstive::Writer a2;
+  EditOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 2), a2, "options");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_image_manipulator_edit(crosstive::utf8(a0), a0.size(), a1.data(), a1.size(), a2.data(), a2.size(), context, &crosstive::complete<Abi, ImageFileCodec, ImageManipulatorErrorCodec>);
+  });
+}
+
 } // namespace crosstive::generated::image_manipulator
 
 CrosstiveImageManipulator::CrosstiveImageManipulator(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
     : crosstive::Module(kModuleName, std::move(jsInvoker)) {
   session = std::make_shared<crosstive::Session<&cts_image_manipulator_javascript_stopped>>();
   methodMap_["resize"] = MethodMetadata{3, crosstive::generated::image_manipulator::resize_};
+  methodMap_["edit"] = MethodMetadata{3, crosstive::generated::image_manipulator::edit_};
 }

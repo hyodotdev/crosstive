@@ -39,4 +39,9 @@ internal object ImageManipulatorBridge {
     fun resize(a0: ByteArray, a1: Int, a2: Float, context: Long, done: Long) = calls.launch(context, done) {
         imageManipulatorErrorOr { val value = module.resize(a0.decodeToString(), a1.toUInt(), a2); encode { imageFile(value) } }
     }
+
+    @JvmStatic
+    fun edit(a0: ByteArray, a1: ByteArray, a2: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        imageManipulatorErrorOr { val value = module.edit(a0.decodeToString(), decode(a1) { list { editStep() } }, decode(a2) { editOptions() }); encode { imageFile(value) } }
+    }
 }

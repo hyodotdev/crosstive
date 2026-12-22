@@ -3,6 +3,31 @@
 import CrosstiveRuntime
 import Foundation
 
+/// How `edit` writes its result.
+public struct EditOptions: Equatable, Sendable {
+    /// The format of the file. Without it, `jpeg`.
+    public var format: ImageFormat?
+    /// From `0.0` to `1.0`, for `jpeg` and `webp`. Without it, `0.8`.
+    public var quality: Float?
+
+    public init(format: ImageFormat?, quality: Float?) {
+        self.format = format
+        self.quality = quality
+    }
+}
+
+extension EditOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        format = try Optional<ImageFormat>(from: &reader)
+        quality = try Optional<Float>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        format.write(to: &writer)
+        quality.write(to: &writer)
+    }
+}
+
 /// A picture the module wrote.
 public struct ImageFile: Equatable, Sendable {
     /// `file://` URI of the file; a `blob:` URL on the web.
@@ -33,10 +58,155 @@ extension ImageFile: Wire {
     }
 }
 
+/// One change to a picture. Lengths are in pixels.
+public enum EditStep: Equatable, Sendable {
+    /// Keeps only a part of the picture.
+    ///
+    /// - `x`: Pixels cut off on the left.
+    ///
+    /// - `y`: Pixels cut off at the top.
+    ///
+    /// - `width`: Width of the part.
+    ///
+    /// - `height`: Height of the part.
+    case crop(x: UInt32, y: UInt32, width: UInt32, height: UInt32)
+    /// Turns the picture clockwise. Unless `degrees` is a multiple of 90, the
+    /// result is larger, so that the corners fit.
+    ///
+    /// - `degrees`: How far. A negative number turns it the other way.
+    case rotate(degrees: Double)
+    /// Mirrors the picture.
+    ///
+    /// - `direction`: Along which direction.
+    case flip(direction: FlipDirection)
+    /// Makes the picture this size, also larger. With one length, the other one
+    /// follows; with both, the picture is stretched to fit.
+    ///
+    /// - `width`: Width of the result, up to 16384.
+    ///
+    /// - `height`: Height of the result, up to 16384.
+    case resize(width: UInt32?, height: UInt32?)
+}
+
+extension EditStep: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0:
+            self = .crop(
+                x: try UInt32(from: &reader),
+                y: try UInt32(from: &reader),
+                width: try UInt32(from: &reader),
+                height: try UInt32(from: &reader)
+            )
+        case 1:
+            self = .rotate(
+                degrees: try Double(from: &reader)
+            )
+        case 2:
+            self = .flip(
+                direction: try FlipDirection(from: &reader)
+            )
+        case 3:
+            self = .resize(
+                width: try Optional<UInt32>(from: &reader),
+                height: try Optional<UInt32>(from: &reader)
+            )
+        default: throw WireError("unknown `EditStep` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case let .crop(x, y, width, height):
+            UInt32(0).write(to: &writer)
+            x.write(to: &writer)
+            y.write(to: &writer)
+            width.write(to: &writer)
+            height.write(to: &writer)
+        case let .rotate(degrees):
+            UInt32(1).write(to: &writer)
+            degrees.write(to: &writer)
+        case let .flip(direction):
+            UInt32(2).write(to: &writer)
+            direction.write(to: &writer)
+        case let .resize(width, height):
+            UInt32(3).write(to: &writer)
+            width.write(to: &writer)
+            height.write(to: &writer)
+        }
+    }
+}
+
+/// A direction to mirror a picture in.
+public enum FlipDirection: Equatable, Sendable {
+    /// Left becomes right, as in a mirror.
+    case horizontal
+    /// Top becomes bottom.
+    case vertical
+}
+
+extension FlipDirection: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .horizontal
+        case 1: self = .vertical
+        default: throw WireError("unknown `FlipDirection` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .horizontal:
+            UInt32(0).write(to: &writer)
+        case .vertical:
+            UInt32(1).write(to: &writer)
+        }
+    }
+}
+
+/// A format of a picture file.
+public enum ImageFormat: Equatable, Sendable {
+    /// The smallest file for a photo. Transparent parts become white.
+    case jpeg
+    /// Without loss, and with transparency.
+    case png
+    /// Smaller than both, with transparency. Android and most browsers write
+    /// it; Apple's platforms and Safari do not.
+    case webp
+}
+
+extension ImageFormat: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .jpeg
+        case 1: self = .png
+        case 2: self = .webp
+        default: throw WireError("unknown `ImageFormat` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .jpeg:
+            UInt32(0).write(to: &writer)
+        case .png:
+            UInt32(1).write(to: &writer)
+        case .webp:
+            UInt32(2).write(to: &writer)
+        }
+    }
+}
+
 /// Why an ImageManipulator operation failed.
 public enum ImageManipulatorError: Error, Equatable, Sendable {
     /// The file is missing or is not a picture.
     case unreadable
+    /// A step of `edit` cannot be done, such as a part outside of the picture.
+    ///
+    /// - `message`: Which step, and why.
+    case invalidStep(message: String)
+    /// This device cannot write the format.
+    case unsupportedFormat
     /// The result could not be written.
     ///
     /// - `message`: What the operating system or the browser reported.
@@ -48,6 +218,11 @@ extension ImageManipulatorError: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .unreadable
         case 1:
+            self = .invalidStep(
+                message: try String(from: &reader)
+            )
+        case 2: self = .unsupportedFormat
+        case 3:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -59,15 +234,20 @@ extension ImageManipulatorError: Wire {
         switch self {
         case .unreadable:
             UInt32(0).write(to: &writer)
-        case let .failed(message):
+        case let .invalidStep(message):
             UInt32(1).write(to: &writer)
+            message.write(to: &writer)
+        case .unsupportedFormat:
+            UInt32(2).write(to: &writer)
+        case let .failed(message):
+            UInt32(3).write(to: &writer)
             message.write(to: &writer)
         }
     }
 }
 
-/// Re-encodes pictures, so an app uploads a small file instead of the
-/// original. Implemented in Swift and Kotlin, and in TypeScript on the web.
+/// Makes changed copies of pictures: smaller, cropped, turned, mirrored, or in
+/// another format. Implemented in Swift and Kotlin, and in TypeScript on the web.
 ///
 /// Implement this protocol in a class named `ImageManipulatorModule`.
 public protocol ImageManipulatorSpec: AnyObject {
@@ -82,6 +262,13 @@ public protocol ImageManipulatorSpec: AnyObject {
     /// `1.0`. The picture is turned upright, and what the original says about
     /// itself, such as where it was taken, is left out.
     func resize(uri: String, maxWidth: UInt32, quality: Float) async throws(ImageManipulatorError) -> ImageFile
+
+    /// Applies `steps` to the picture at `uri`, in order, and writes the result
+    /// into the cache directory, or the page's memory on the web. Each step
+    /// works on what the one before it made, and the first one on the picture
+    /// turned upright. Without steps only the format changes. What the original
+    /// says about itself is left out.
+    func edit(uri: String, steps: [EditStep], options: EditOptions) async throws(ImageManipulatorError) -> ImageFile
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

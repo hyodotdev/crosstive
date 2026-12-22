@@ -17,7 +17,7 @@ generated: platforms
 | [Haptics](/modules/haptics)                            | `@crosstive/haptics`               | Swift, Kotlin, and TypeScript | Short taps and vibration patterns                                     |
 | [Audio](/modules/audio)                                | `@crosstive/audio`                 | Swift, Kotlin, and TypeScript | Microphone recording and sound playback                               |
 | [ImagePicker](/modules/image-picker)                   | `@crosstive/image-picker`          | Swift, Kotlin, and TypeScript | The system's photo and video picker                                   |
-| [ImageManipulator](/modules/image-manipulator)         | `@crosstive/image-manipulator`     | Swift, Kotlin, and TypeScript | Smaller JPEG copies of pictures                                       |
+| [ImageManipulator](/modules/image-manipulator)         | `@crosstive/image-manipulator`     | Swift, Kotlin, and TypeScript | Smaller, cropped, turned, or mirrored copies of pictures              |
 | [MediaLibrary](/modules/media-library)                 | `@crosstive/media-library`         | Swift and Kotlin              | Photo library access and thumbnails on iOS, Apple TV, and Android     |
 | [VideoThumbnails](/modules/video-thumbnails)           | `@crosstive/video-thumbnails`      | Swift, Kotlin, and TypeScript | A picture from one frame of a video                                   |
 | [VideoCompressor](/modules/video-compressor)           | `@crosstive/video-compressor`      | Swift and Kotlin              | Smaller video files before an upload on iOS and Android               |

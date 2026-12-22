@@ -2165,7 +2165,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Haptics](/modules/haptics)                            | `@crosstive/haptics`               | Swift, Kotlin, and TypeScript | Short taps and vibration patterns                                     |
 | [Audio](/modules/audio)                                | `@crosstive/audio`                 | Swift, Kotlin, and TypeScript | Microphone recording and sound playback                               |
 | [ImagePicker](/modules/image-picker)                   | `@crosstive/image-picker`          | Swift, Kotlin, and TypeScript | The system's photo and video picker                                   |
-| [ImageManipulator](/modules/image-manipulator)         | `@crosstive/image-manipulator`     | Swift, Kotlin, and TypeScript | Smaller JPEG copies of pictures                                       |
+| [ImageManipulator](/modules/image-manipulator)         | `@crosstive/image-manipulator`     | Swift, Kotlin, and TypeScript | Smaller, cropped, turned, or mirrored copies of pictures              |
 | [MediaLibrary](/modules/media-library)                 | `@crosstive/media-library`         | Swift and Kotlin              | Photo library access and thumbnails on iOS, Apple TV, and Android     |
 | [VideoThumbnails](/modules/video-thumbnails)           | `@crosstive/video-thumbnails`      | Swift, Kotlin, and TypeScript | A picture from one frame of a video                                   |
 | [VideoCompressor](/modules/video-compressor)           | `@crosstive/video-compressor`      | Swift and Kotlin              | Smaller video files before an upload on iOS and Android               |
@@ -8604,7 +8604,7 @@ Why an ImagePicker operation failed.
 
 Page: https://crosstive.hyo.dev/modules/image-manipulator
 
-Smaller JPEG copies of pictures for upload, implemented in Swift and Kotlin, and in TypeScript on the web.
+Smaller, cropped, turned, or mirrored copies of pictures as JPEG, PNG, or WebP, implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ```bash
 npx crosstive add image-manipulator image-picker
@@ -8627,16 +8627,85 @@ if (photo) {
 Nothing for this module. ImagePicker, which chooses the file in these examples,
 [needs two texts](/modules/image-picker#setup) in `crosstive.json`.
 
+## Crop, turn, and mirror
+
+`edit` applies a list of steps, each to what the one before it made. Lengths are
+pixels of the picture at that point, with the first step on the upright picture.
+
+```ts
+import { ImageManipulator } from "@crosstive/image-manipulator";
+
+async function avatar(uri: string, width: number, height: number) {
+  const side = Math.min(width, height);
+  return ImageManipulator.edit(
+    uri,
+    [
+      {
+        type: "crop",
+        x: Math.floor((width - side) / 2),
+        y: Math.floor((height - side) / 2),
+        width: side,
+        height: side,
+      },
+      { type: "resize", width: 256 },
+    ],
+    { format: "webp", quality: 0.8 },
+  );
+}
+```
+
+| Step                                    | What it does                                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `{ type: "crop", x, y, width, height }` | Keeps a part, which must lie inside the picture                                                 |
+| `{ type: "rotate", degrees }`           | Turns it clockwise. Other angles than 90, 180, and 270 make it larger, with transparent corners |
+| `{ type: "flip", direction }`           | Mirrors it, `"horizontal"` as in a mirror, or `"vertical"`                                      |
+| `{ type: "resize", width?, height? }`   | Makes it this size, also larger. One length keeps the shape; both stretch it                    |
+
+`edit(uri, [])` changes only the format. A step that cannot be done fails with
+`invalid-step`, and the message says which one and why.
+
+## Choose a format
+
+| `format`         | Good for                                | Written by                                                                                               |
+| ---------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `jpeg` (default) | Photos. Transparent parts become white  | Every platform                                                                                           |
+| `png`            | Drawings and transparency, without loss | Every platform                                                                                           |
+| `webp`           | Both, in a smaller file                 | Android and most browsers. iOS, Apple TV, and Safari read WebP but cannot write it: `unsupported-format` |
+
+To use WebP where it exists, try it and fall back:
+
+```ts
+import {
+  ImageManipulator,
+  ImageManipulatorError,
+} from "@crosstive/image-manipulator";
+
+async function smallest(uri: string) {
+  try {
+    return await ImageManipulator.edit(uri, [], { format: "webp" });
+  } catch (error) {
+    if (
+      error instanceof ImageManipulatorError &&
+      error.code === "unsupported-format"
+    )
+      return ImageManipulator.edit(uri, []);
+    throw error;
+  }
+}
+```
+
 ## What the copy is
 
-A JPEG in the cache directory, at most `maxWidth` pixels wide and never larger
-than the original. It is turned upright, and what the original says about
-itself, such as where it was taken, is left out. Transparency is lost, because
-a JPEG has none.
+A new file in the cache directory; the original stays as it is. The copy is
+turned upright, and what the original says about itself, such as where it was
+taken, is left out. `resize` makes a JPEG at most `maxWidth` pixels wide and
+never larger than the original, and reads even a very large photo with little
+memory. `edit` reads the whole picture, so make a large photo smaller with
+`resize` first.
 
 A file that is missing or is not a picture fails with `unreadable`.
 
-On the web the copy is a `blob:` URL that lasts as long as the page, and a
+On the web a copy is a `blob:` URL that lasts as long as the page, and a
 picture from another site can be read only when that site allows it (CORS).
 
 ## Platforms
@@ -8665,7 +8734,30 @@ itself, such as where it was taken, is left out.
 
 Throws [`ImageManipulatorError`](#imagemanipulatorerror).
 
+#### `edit`
+
+```ts
+ImageManipulator.edit(uri: string, steps: EditStep[], options?: EditOptions): Promise<ImageFile>
+```
+
+Applies `steps` to the picture at `uri`, in order, and writes the result
+into the cache directory, or the page's memory on the web. Each step
+works on what the one before it made, and the first one on the picture
+turned upright. Without steps only the format changes. What the original
+says about itself is left out.
+
+Throws [`ImageManipulatorError`](#imagemanipulatorerror).
+
 ### Types
+
+#### `EditOptions`
+
+How `edit` writes its result.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `format` | `ImageFormat \| null` | The format of the file. Without it, `jpeg`. |
+| `quality` | `number \| null` | From `0.0` to `1.0`, for `jpeg` and `webp`. Without it, `0.8`. |
 
 #### `ImageFile`
 
@@ -8677,6 +8769,36 @@ A picture the module wrote.
 | `width` | `number` | Width in pixels. |
 | `height` | `number` | Height in pixels. |
 
+#### `EditStep`
+
+One change to a picture. Lengths are in pixels.
+
+| `type` | Fields | Description |
+| --- | --- | --- |
+| `crop` | `x: number`, `y: number`, `width: number`, `height: number` | Keeps only a part of the picture. |
+| `rotate` | `degrees: number` | Turns the picture clockwise. Unless `degrees` is a multiple of 90, the result is larger, so that the corners fit. |
+| `flip` | `direction: FlipDirection` | Mirrors the picture. |
+| `resize` | `width: number \| null`, `height: number \| null` | Makes the picture this size, also larger. With one length, the other one follows; with both, the picture is stretched to fit. |
+
+#### `FlipDirection`
+
+A direction to mirror a picture in.
+
+| Value | Description |
+| --- | --- |
+| `horizontal` | Left becomes right, as in a mirror. |
+| `vertical` | Top becomes bottom. |
+
+#### `ImageFormat`
+
+A format of a picture file.
+
+| Value | Description |
+| --- | --- |
+| `jpeg` | The smallest file for a photo. Transparent parts become white. |
+| `png` | Without loss, and with transparency. |
+| `webp` | Smaller than both, with transparency. Android and most browsers write it; Apple's platforms and Safari do not. |
+
 ### Errors
 
 #### `ImageManipulatorError`
@@ -8686,6 +8808,8 @@ Why an ImageManipulator operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `unreadable` |  | The file is missing or is not a picture. |
+| `invalid-step` | `message: string` | A step of `edit` cannot be done, such as a part outside of the picture. |
+| `unsupported-format` |  | This device cannot write the format. |
 | `failed` | `message: string` | The result could not be written. |
 
 ---
@@ -22297,6 +22421,7 @@ if (token) await signInOnServer(token.idToken);
 - [WebBrowser](/modules/web-browser) opens a page inside the app and runs a sign-in that ends on your redirect address.
 - [DocumentPicker](/modules/document-picker) lets the user choose files, and saves a file where the user chooses.
 - [Clipboard](/modules/clipboard) reads and writes text, HTML, and images.
+- [ImageManipulator](/modules/image-manipulator#crop-turn-and-mirror) crops, turns, mirrors, and resizes a picture with `edit`, and writes JPEG, PNG, or WebP.
 - [Network](/modules/network) reports whether the device is online and over which connection, and tells when that changes.
 - [Speech](/modules/speech) reads text aloud with the system's voices and reports each word as it is spoken.
 - [ScreenOrientation](/modules/screen-orientation) reads and locks the orientation, and [ScreenCapture](/modules/screen-capture) hides the app from screenshots and recordings on Android and from the app switcher and recordings on iOS.

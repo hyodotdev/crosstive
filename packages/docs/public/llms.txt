@@ -70,7 +70,7 @@ Versions: crosstive 0.0.3.
 
 - [Audio](https://crosstive.hyo.dev/modules/audio): Microphone recording and sound playback, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [ImagePicker](https://crosstive.hyo.dev/modules/image-picker): Photos and videos chosen in the system's own picker or taken with its camera, implemented in Swift and Kotlin, and in TypeScript on the web.
-- [ImageManipulator](https://crosstive.hyo.dev/modules/image-manipulator): Smaller JPEG copies of pictures for upload, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [ImageManipulator](https://crosstive.hyo.dev/modules/image-manipulator): Smaller, cropped, turned, or mirrored copies of pictures as JPEG, PNG, or WebP, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [MediaLibrary](https://crosstive.hyo.dev/modules/media-library): The photos and videos of the library with thumbnails on iOS, Apple TV, and Android, and saving and deleting them, implemented in Swift and Kotlin.
 - [VideoThumbnails](https://crosstive.hyo.dev/modules/video-thumbnails): A JPEG of one frame of a video, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [VideoCompressor](https://crosstive.hyo.dev/modules/video-compressor): Smaller H.264 copies of videos for upload, implemented in Swift and Kotlin with the encoders of the device.

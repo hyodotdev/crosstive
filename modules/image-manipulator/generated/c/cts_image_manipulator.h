@@ -27,6 +27,8 @@ void cts_image_manipulator_javascript_stopped(void);
 
 void cts_image_manipulator_resize(const uint8_t *uri, size_t uri_len, uint32_t max_width, float quality, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
+void cts_image_manipulator_edit(const uint8_t *uri, size_t uri_len, const uint8_t *steps, size_t steps_len, const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
 #ifdef __cplusplus
 }
 #endif

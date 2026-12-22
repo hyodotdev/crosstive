@@ -36,7 +36,7 @@
     "id": "photo-resizer",
     "screen": "PhotoResizer",
     "title": "Photo Resizer",
-    "summary": "Pick a photo and make a smaller copy to upload.",
+    "summary": "Pick a photo, then make a smaller, turned, or mirrored copy.",
     "group": "Media",
     "modules": ["image-picker", "image-manipulator"],
     "icon": "crop",
