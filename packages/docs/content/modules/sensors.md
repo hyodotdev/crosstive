@@ -283,6 +283,7 @@ import { Platform } from "react-native";
 if (
   Platform.OS === "ios" &&
   !Platform.isTV &&
+  (await Sensors.available("step-counter")) &&
   (await Sensors.requestPermission("step-counter"))
 ) {
   const midnight = new Date().setHours(0, 0, 0, 0);
