@@ -138,7 +138,7 @@ pub trait Audio {
     fn hide_controls(&self);
 
     /// Emits when a sound starts, pauses, waits, finishes, fails, or goes to
-    /// another track, and about four times a second while it plays.
+    /// another place or track, and about four times a second while it plays.
     #[crosstive::event]
     fn playback_changed(&self) -> PlaybackStatus;
 

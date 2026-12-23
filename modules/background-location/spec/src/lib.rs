@@ -42,7 +42,8 @@ pub trait BackgroundLocation {
     fn moved(&self) -> Vec<TrackedPosition>;
 
     /// Watches these areas in place of the ones before, also after the app was
-    /// closed or the device restarted. An empty list ends it. Needs `Always`.
+    /// closed or the device restarted. An empty list ends it. Needs `Always`,
+    /// and on Android the exact location.
     async fn set_areas(&self, areas: Vec<Area>) -> Result<(), BackgroundLocationError>;
 
     /// Returns the areas that are watched.

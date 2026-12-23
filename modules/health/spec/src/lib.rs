@@ -57,6 +57,7 @@ pub trait Health {
     ) -> Result<Vec<String>, HealthError>;
 
     /// Removes measurements that this app added.
+    /// A workout goes with the distance and the energy it was added with.
     async fn remove(&self, kind: HealthKind, ids: Vec<String>) -> Result<(), HealthError>;
 
     /// The nights in a time, stage by stage, the oldest first.

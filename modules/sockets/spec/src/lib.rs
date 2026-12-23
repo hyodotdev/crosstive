@@ -19,7 +19,8 @@ pub trait Sockets {
     /// `read` before the next.
     async fn read(&self, id: String) -> Result<Option<Vec<u8>>, SocketsError>;
 
-    /// Sends bytes, after those of earlier calls. Resolves once the system has
+    /// Sends bytes, after those of earlier calls. On iOS before 18 only when
+    /// the app awaited them. Resolves once the system has
     /// taken them, so awaiting it does not send faster than the network.
     async fn write(&self, id: String, data: Vec<u8>) -> Result<(), SocketsError>;
 

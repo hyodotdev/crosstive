@@ -96,7 +96,7 @@ pub struct CameraViewProps {
     /// How the picture fills the view. `Cover` unless set.
     pub fit: Option<PreviewFit>,
     /// Whether photos and videos of the front camera are mirrored, as the
-    /// view shows them. Off unless set.
+    /// view shows them. On the web only photos. Off unless set.
     pub mirrored: Option<bool>,
     /// The JPEG quality of photos, from `0` to `1`. `0.9` unless set.
     pub photo_quality: Option<f64>,

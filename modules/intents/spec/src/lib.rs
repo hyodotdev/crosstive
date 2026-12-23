@@ -29,13 +29,14 @@ pub struct Intent {
     /// The app that has to open it, such as `"com.google.android.apps.maps"`.
     /// Android chooses unless set.
     pub package_name: Option<String>,
-    /// The full name of the screen's class in that app.
+    /// The full name of the screen's class in that app. Needs `package_name`.
     pub class_name: Option<String>,
     /// Further categories, such as `"android.intent.category.HOME"`.
     pub categories: Option<Vec<String>>,
     /// More values, by their full names. A whole number goes as an `int`, or
     /// as a `long` when it is too large for one, and a list of texts as a
-    /// `String[]`.
+    /// `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`,
+    /// or a `double[]`. A mixed list is refused.
     pub extras: Option<HashMap<String, crosstive::Json>>,
     /// Flags of `android.content.Intent`, added up. With `0x10000000`, a new
     /// task, there is no answer to wait for.

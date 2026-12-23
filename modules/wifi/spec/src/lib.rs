@@ -16,7 +16,9 @@ pub trait Wifi {
     /// Asks the user to connect to the Wi-Fi of a device nearby, such as a
     /// camera or a lamp that is not set up yet, and returns when the app can
     /// reach it. The app's traffic goes there until `leave`. It needs
-    /// Android 10, and on iOS the entitlement of `save`.
+    /// Android 10, and on iOS the entitlements
+    /// `com.apple.developer.networking.HotspotConfiguration` and
+    /// `com.apple.developer.networking.wifi-info`.
     #[crosstive::requires(android = "android.permission.CHANGE_NETWORK_STATE")]
     async fn join(&self, network: WifiCredentials) -> Result<(), WifiError>;
 

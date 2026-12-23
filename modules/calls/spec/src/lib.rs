@@ -173,8 +173,9 @@ pub enum CallsError {
     /// The system did not let it ring: the user blocked the caller or turned on
     /// Do Not Disturb.
     Filtered,
-    /// The user or the system does not let the app show calls, such as without
-    /// the permission for notifications on Android.
+    /// The app is not set up for calls. On iOS it lacks the background mode
+    /// `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module
+    /// brings.
     NotAllowed,
     /// The operating system reported a failure.
     Failed {

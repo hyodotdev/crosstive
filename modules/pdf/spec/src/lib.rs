@@ -92,7 +92,7 @@ pub struct PdfInfo {
 /// How to save a page.
 #[crosstive::record]
 pub struct PdfRenderOptions {
-    /// Longest side of the picture in pixels. `2048` unless set.
+    /// Longest side of the picture in pixels, 16384 at most. `2048` unless set.
     pub max_size: Option<u32>,
     /// The password that opens the file.
     pub password: Option<String>,

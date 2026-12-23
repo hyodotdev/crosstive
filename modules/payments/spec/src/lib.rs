@@ -8,8 +8,8 @@ use std::collections::HashMap;
 /// Google's wallet library.
 #[crosstive::module(name = "Payments", kind = "platform", platforms(android, ios))]
 pub trait Payments {
-    /// Whether the user can pay so. Show a `PayButton` for `Ready` and
-    /// `NeedsCard` only.
+    /// Whether the user can pay with Apple Pay or Google Pay. Show a
+    /// `PayButton` for `Ready` and `NeedsCard` only.
     async fn readiness(&self, options: Option<ReadinessOptions>) -> PayReadiness;
 
     /// Shows the payment sheet. Resolves with the card once the user agrees, or
