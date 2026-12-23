@@ -38,6 +38,8 @@ __ANDROID_SPLASH_THEME_END__    // Native screen libraries cannot restore their 
 
   /** Modules receive the intent of a tap on a notification through `Crosstive.onIntent`. */
   override fun onNewIntent(intent: Intent) {
+    // A link can bring back an app that Android stopped, before JavaScript asks for its first URL.
+    setIntent(intent)
     super.onNewIntent(intent)
     Crosstive.onNewIntent(intent)
   }

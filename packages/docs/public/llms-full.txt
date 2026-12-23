@@ -2308,6 +2308,8 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Pdf](/modules/pdf)                                    | `@crosstive/pdf`                   | Swift, Kotlin, and TypeScript | PDF files shown in the app, read as text, and saved as pictures           |
 | [Bluetooth](/modules/bluetooth)                        | `@crosstive/bluetooth`             | Swift, Kotlin, and TypeScript | Bluetooth Low Energy devices: find, connect, read, write, and watch       |
 | [Nfc](/modules/nfc)                                    | `@crosstive/nfc`                   | Swift, Kotlin, and TypeScript | NFC tags: read, write, and send commands                                  |
+| [Health](/modules/health)                              | `@crosstive/health`                | Swift, Kotlin                 | Steps, sleep, workouts, and other data of Apple Health and Health Connect |
+| [LiveActivities](/modules/live-activities)             | `@crosstive/live-activities`       | Swift, Kotlin                 | Live Activities, the Dynamic Island, and Android Live Updates             |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2392,6 +2394,7 @@ has the reasons.
 | [Intents](/modules/intents#platforms) | – | ✓ | – | – |
 | [QuickActions](/modules/quick-actions#platforms) | ✓ | ✓ | – | – |
 | [AppIcon](/modules/app-icon#platforms) | ✓ | ✓ | – | – |
+| [Health](/modules/health#platforms) | ✓ | ✓ | – | – |
 | [Audio](/modules/audio#platforms) | ✓ | ✓ | In part | ✓ |
 | [ImagePicker](/modules/image-picker#platforms) | ✓ | ✓ | – | In part |
 | [ImageManipulator](/modules/image-manipulator#platforms) | ✓ | ✓ | ✓ | ✓ |
@@ -2434,6 +2437,7 @@ has the reasons.
 | [FirebaseMessaging](/modules/firebase-messaging#platforms) | ✓ | ✓ | – | – |
 | [FirebaseCrashlytics](/modules/firebase-crashlytics#platforms) | ✓ | ✓ | – | – |
 | [FirebaseAnalytics](/modules/firebase-analytics#platforms) | ✓ | ✓ | – | – |
+| [LiveActivities](/modules/live-activities#platforms) | ✓ | ✓ | – | – |
 | [GoogleMobileAds](/modules/google-mobile-ads#platforms) | ✓ | ✓ | – | – |
 | [OnDeviceAi](/modules/on-device-ai#platforms) | ✓ | ✓ | – | ✓ |
 | [TextRecognition](/modules/text-recognition#platforms) | ✓ | ✓ | ✓ | – |
@@ -9845,6 +9849,635 @@ Why the icon could not be changed.
 | --- | --- | --- |
 | `not-found` |  | The app came with no icon of this name. |
 | `not-visible` |  | The app is not on screen. |
+| `failed` | `message: string` | The system reported a failure. |
+
+---
+
+# Health
+
+Page: https://crosstive.hyo.dev/modules/health
+
+Reads and writes the health data that the user keeps on the phone, in Apple Health and Health Connect. Implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add health
+```
+
+```tsx
+import { useEffect, useState } from "react";
+import { Text } from "react-native";
+import { Health } from "@crosstive/health";
+
+export function StepsToday() {
+  const [steps, setSteps] = useState<number | null>(null);
+
+  useEffect(() => {
+    Health.requestPermission({ read: ["steps"] })
+      .then(() =>
+        Health.total("steps", { start: new Date().setHours(0, 0, 0, 0) }),
+      )
+      .then(setSteps)
+      .catch(console.warn);
+  }, []);
+
+  return <Text>{steps === null ? "No steps yet" : `${steps} steps`}</Text>;
+}
+```
+
+## Setup
+
+### iOS
+
+Set the capability and two texts in `crosstive.json`, then build the app again.
+iOS shows the texts when it asks, and needs both even if you only read:
+
+```json
+{
+  "ios": {
+    "entitlements": { "com.apple.developer.healthkit": true },
+    "infoPlist": {
+      "NSHealthShareUsageDescription": "Your steps and workouts fill your diary.",
+      "NSHealthUpdateUsageDescription": "Workouts you record here appear in Health."
+    }
+  }
+}
+```
+
+### Android
+
+Name the permission of each kind that you use, and the link to your privacy
+policy, which Health Connect opens when the user wants to read it:
+
+```json
+{
+  "android": {
+    "permissions": [
+      "android.permission.health.READ_STEPS",
+      "android.permission.health.READ_EXERCISE",
+      "android.permission.health.WRITE_EXERCISE"
+    ],
+    "values": {
+      "health_privacy_policy": "https://example.com/privacy"
+    }
+  }
+}
+```
+
+`requestPermission` fails with `not-configured` and names what is missing. Google
+Play asks you to explain each permission in the Play Console before it
+publishes the app.
+
+| Kind                     | Permission to read, and with `WRITE` to add             |
+| ------------------------ | ------------------------------------------------------- |
+| `steps`                  | `android.permission.health.READ_STEPS`                  |
+| `distance`               | `android.permission.health.READ_DISTANCE`               |
+| `active-energy`          | `android.permission.health.READ_ACTIVE_CALORIES_BURNED` |
+| `floors`                 | `android.permission.health.READ_FLOORS_CLIMBED`         |
+| `heart-rate`             | `android.permission.health.READ_HEART_RATE`             |
+| `resting-heart-rate`     | `android.permission.health.READ_RESTING_HEART_RATE`     |
+| `heart-rate-variability` | `android.permission.health.READ_HEART_RATE_VARIABILITY` |
+| `blood-oxygen`           | `android.permission.health.READ_OXYGEN_SATURATION`      |
+| `respiratory-rate`       | `android.permission.health.READ_RESPIRATORY_RATE`       |
+| `body-temperature`       | `android.permission.health.READ_BODY_TEMPERATURE`       |
+| `blood-glucose`          | `android.permission.health.READ_BLOOD_GLUCOSE`          |
+| `weight`                 | `android.permission.health.READ_WEIGHT`                 |
+| `height`                 | `android.permission.health.READ_HEIGHT`                 |
+| `body-fat`               | `android.permission.health.READ_BODY_FAT`               |
+| `water`                  | `android.permission.health.READ_HYDRATION`              |
+| `sleep`                  | `android.permission.health.READ_SLEEP`                  |
+| `workouts`               | `android.permission.health.READ_EXERCISE`               |
+
+## Is there health data?
+
+```ts
+const state = await Health.state();
+if (state === "needs-install" && Platform.OS === "android") {
+  Health.openSettingsAndroid(); // Google Play, to install Health Connect
+}
+```
+
+iPhones always have it, and Android from version 14. On Android 9 to 13 the user
+installs Health Connect from Google Play. Everywhere else the state is
+`unavailable`.
+
+## Ask the user
+
+Ask for all kinds of one feature at once, when the user opens it:
+
+```ts
+await Health.requestPermission({
+  read: ["steps", "heart-rate", "sleep"],
+  write: ["workouts"],
+});
+```
+
+The call resolves when the system's screen closes, whatever the user chose. iOS
+never tells an app that it may not read, because that would say something about
+the user: `permission("steps", "read")` is `unknown`, and a read finds nothing.
+Treat it as no data. Android and writing answer `granted` or `denied`.
+
+On Android, `openSettingsAndroid` opens Health Connect, where the user changes the
+answer. On iOS the user does it in the Health app, under their profile.
+
+## Read a number
+
+`total` gives one number for a time, and `totals` one for each hour, day, week, or
+month of it, ready for a chart:
+
+```ts
+const week = { start: new Date().setHours(0, 0, 0, 0) - 6 * 86_400_000 };
+const days = await Health.totals("steps", week, "day");
+for (const { start, value } of days) {
+  console.log(new Date(start).toDateString(), value ?? "no data");
+}
+```
+
+What adds up, such as steps and water, is summed. The rest, such as the heart rate
+and the weight, is averaged. A phone and a watch that counted the same steps
+count once, so do not add up `samples` yourself.
+
+The unit of each kind is in the [reference](#types): meters, kilocalories,
+kilograms, degrees Celsius, beats a minute.
+
+## Read each measurement
+
+```ts
+const [latest] = await Health.samples("weight", { start: 0 }, 1);
+console.log(latest?.value, "kg, from", latest?.source);
+```
+
+The newest comes first. Give a `limit` for a long time: a watch measures the
+heart rate hundreds of times a day.
+
+## Add and remove
+
+```ts
+await Health.requestPermission({ write: ["water"] });
+const now = Date.now();
+const [glass] = await Health.add("water", [
+  { value: 0.25, start: now - 1000, end: now },
+]);
+await Health.remove("water", [glass]);
+```
+
+Give an `end` to what adds up; Android refuses it without. An app removes only what
+it added itself.
+
+## Sleep
+
+`sleep` returns the parts of each night, the oldest first. One that a watch did not
+divide into stages is one part of the kind `asleep`:
+
+```ts
+const night = await Health.sleep({ start: Date.now() - 86_400_000 });
+const deep = night
+  .filter(({ kind }) => kind === "deep")
+  .reduce((sum, { start, end }) => sum + end - start, 0);
+console.log(Math.round(deep / 60_000), "minutes of deep sleep");
+```
+
+Two apps may both have written the same night. Choose one `source`.
+
+## Workouts
+
+```ts
+await Health.requestPermission({
+  read: ["workouts", "distance", "active-energy"],
+  write: ["workouts", "distance", "active-energy"],
+});
+await Health.addWorkout({
+  kind: "running",
+  start: Date.now() - 1_800_000,
+  end: Date.now(),
+  distance: 5000,
+  energy: 320,
+});
+const runs = await Health.workouts({ start: Date.now() - 30 * 86_400_000 });
+```
+
+The `distance` and `energy` of a workout need the permissions of `distance` and
+`active-energy`.
+
+## Platform notes
+
+- **While an iPhone is locked**, its health data is encrypted, and a read fails with
+  `locked`.
+- **Android lets an app read the last 30 days** before the user first allowed it.
+  Older data, also what your app added, needs
+  `android.permission.health.READ_HEALTH_DATA_HISTORY` in `android.permissions`.
+- **In the background** Android needs
+  `android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND` there. `requestPermission`
+  asks for both when the app names them and the phone has them.
+- **The user's data stays theirs.** Apple and Google forbid to use it for ads or to
+  sell it, and check it in review.
+- The [Sensors](/modules/sensors) module counts steps while the app runs, without
+  this permission.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Health` | ✓ | ✓ | – | – |
+| `Health.openSettingsAndroid` | – | ✓ | – | – |
+
+Importing `Health` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `state`
+
+```ts
+Health.state(): Promise<HealthState>
+```
+
+Whether the phone keeps health data that apps can use.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `openSettingsAndroid`
+
+```ts
+Health.openSettingsAndroid(): void
+```
+
+Opens Health Connect, where the user sees and removes what apps may do.
+While the state is `NeedsInstall`, opens Google Play to install it.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android only. On other platforms it does nothing.
+
+#### `requestPermission`
+
+```ts
+Health.requestPermission(access: HealthAccess): Promise<void>
+```
+
+Asks the user for these kinds of data, and resolves when the system's
+screen closes. It shows nothing when the user answered for all of them.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `NSHealthShareUsageDescription` on iOS and `NSHealthUpdateUsageDescription` on iOS.
+
+#### `permission`
+
+```ts
+Health.permission(kind: HealthKind, access: HealthAccessKind): Promise<HealthPermission>
+```
+
+What the user answered for one kind of data. iOS never tells an app
+that it may not read: it answers `Unknown`, and a read finds nothing.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `total`
+
+```ts
+Health.total(kind: HealthKind, range: HealthRange): Promise<number | null>
+```
+
+One number for a time: the sum of what adds up, such as steps, and the
+average of what does not, such as the heart rate. The system counts
+what a phone and a watch both measured once. Nothing without data.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `totals`
+
+```ts
+Health.totals(kind: HealthKind, range: HealthRange, every: HealthPeriod): Promise<HealthTotal[]>
+```
+
+The same as `total` for each hour, day, week, or month in a time, for a
+chart. A part without data has no value.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `samples`
+
+```ts
+Health.samples(kind: HealthKind, range: HealthRange, limit?: number | null): Promise<HealthSample[]>
+```
+
+The single measurements in a time, the newest first.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `add`
+
+```ts
+Health.add(kind: HealthKind, samples: NewHealthSample[]): Promise<string[]>
+```
+
+Adds measurements, and returns their IDs for `remove`.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `remove`
+
+```ts
+Health.remove(kind: HealthKind, ids: string[]): Promise<void>
+```
+
+Removes measurements that this app added.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `sleep`
+
+```ts
+Health.sleep(range: HealthRange): Promise<SleepStage[]>
+```
+
+The nights in a time, stage by stage, the oldest first.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `addSleep`
+
+```ts
+Health.addSleep(stages: NewSleepStage[]): Promise<void>
+```
+
+Adds a night.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `workouts`
+
+```ts
+Health.workouts(range: HealthRange): Promise<Workout[]>
+```
+
+The workouts in a time, the newest first.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `addWorkout`
+
+```ts
+Health.addWorkout(workout: NewWorkout): Promise<string>
+```
+
+Adds a workout, and returns its ID.
+
+Throws [`HealthError`](#healtherror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `HealthAccess`
+
+What to ask the user for.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `read` | `HealthKind[] \| null` | What the app reads. Nothing unless set. |
+| `write` | `HealthKind[] \| null` | What the app adds and removes. Nothing unless set. |
+
+#### `HealthRange`
+
+A time.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `start` | `number` | Its start, in milliseconds as of `Date.now()`. |
+| `end` | `number \| null` | Its end. Now unless set. |
+
+#### `HealthTotal`
+
+The number for a part of a time.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `start` | `number` | The part's start, in milliseconds as of `Date.now()`. |
+| `end` | `number` | The part's end. |
+| `value` | `number \| null` | The sum or average. Nothing without data. |
+
+#### `HealthSample`
+
+A measurement.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Identifies it for `remove`. |
+| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `end` | `number` | When it ended. The same as `start` for a moment. |
+| `value` | `number` | The value, in the unit of its kind. |
+| `source` | `string` | The app that added it: a bundle ID or package name. |
+
+#### `NewHealthSample`
+
+A measurement to add.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `value` | `number` | The value, in the unit of its kind. |
+| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `end` | `number \| null` | When it ended. Needed for what adds up over time, such as steps. |
+
+#### `SleepStage`
+
+A part of a night.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `kind` | `SleepKind` | How the user slept. |
+| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `end` | `number` | When it ended. |
+| `source` | `string` | The app that added it: a bundle ID or package name. |
+
+#### `NewSleepStage`
+
+A part of a night to add.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `kind` | `SleepKind` | How the user slept. |
+| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `end` | `number` | When it ended. |
+
+#### `Workout`
+
+A workout.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Identifies it. |
+| `kind` | `WorkoutKind` | What the user did. |
+| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `end` | `number` | When it ended. |
+| `distance` | `number \| null` | The way, in meters. |
+| `energy` | `number \| null` | The energy, in kilocalories. |
+| `source` | `string` | The app that added it: a bundle ID or package name. |
+
+#### `NewWorkout`
+
+A workout to add.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `kind` | `WorkoutKind` | What the user did. |
+| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `end` | `number` | When it ended. |
+| `distance` | `number \| null` | The way, in meters. Needs the write permission of `Distance`. |
+| `energy` | `number \| null` | The energy, in kilocalories. Needs the write permission of `ActiveEnergy`. |
+
+#### `HealthState`
+
+Whether health data can be used.
+
+| Value | Description |
+| --- | --- |
+| `available` | It can. |
+| `needs-install` | Android 9 to 13: Health Connect is missing or too old. |
+| `unavailable` | The device keeps none, such as an older Android phone or iPad. |
+
+#### `HealthKind`
+
+A kind of data, with the unit of its values.
+
+| Value | Description |
+| --- | --- |
+| `steps` | Steps. |
+| `distance` | Walking and running, in meters. On Android, every way. |
+| `active-energy` | Energy used by moving, in kilocalories. |
+| `floors` | Floors climbed. |
+| `heart-rate` | Heart rate, in beats a minute. |
+| `resting-heart-rate` | Heart rate at rest, in beats a minute. |
+| `heart-rate-variability` | How much the time between beats varies, in milliseconds: SDNN on iOS, RMSSD on Android, which cannot be compared. |
+| `blood-oxygen` | Oxygen in the blood, in percent. |
+| `respiratory-rate` | Breaths a minute. |
+| `body-temperature` | Body temperature, in degrees Celsius. |
+| `blood-glucose` | Blood glucose, in millimoles a liter. |
+| `weight` | Weight, in kilograms. |
+| `height` | Height, in meters. |
+| `body-fat` | Body fat, in percent. |
+| `water` | Water drunk, in liters. |
+| `sleep` | Sleep, for `sleep` and `add_sleep`, and for permissions. |
+| `workouts` | Workouts, for `workouts` and `add_workout`, and for permissions. |
+
+#### `HealthAccessKind`
+
+What the app does with a kind of data.
+
+| Value | Description |
+| --- | --- |
+| `read` | It reads it. |
+| `write` | It adds and removes it. |
+
+#### `HealthPermission`
+
+What the user answered.
+
+| Value | Description |
+| --- | --- |
+| `granted` | The app may. |
+| `denied` | The app may not. Android does not tell this from `NotAsked`. |
+| `not-asked` | The user was not asked yet. |
+| `unknown` | The user was asked, and iOS does not tell the answer. |
+
+#### `HealthPeriod`
+
+The parts of a time, in the user's calendar and time zone.
+
+| Value | Description |
+| --- | --- |
+| `hour` | Hours. |
+| `day` | Days from midnight. |
+| `week` | Weeks, which start with the day of `start`. |
+| `month` | Months, which start with the day of `start`. |
+
+#### `SleepKind`
+
+How someone slept.
+
+| Value | Description |
+| --- | --- |
+| `in-bed` | In bed, asleep or not. |
+| `awake` | Awake during the night. |
+| `asleep` | Asleep, without a stage. |
+| `light` | Light sleep. |
+| `deep` | Deep sleep. |
+| `rem` | Dreaming. |
+
+#### `WorkoutKind`
+
+What someone did in a workout.
+
+| Value | Description |
+| --- | --- |
+| `walking` | Walking. |
+| `running` | Running. |
+| `cycling` | Cycling. |
+| `hiking` | Hiking. |
+| `swimming` | Swimming. |
+| `rowing` | Rowing. |
+| `strength` | Strength training. |
+| `intervals` | Interval training. |
+| `yoga` | Yoga. |
+| `pilates` | Pilates. |
+| `dancing` | Dancing. |
+| `climbing` | Climbing. |
+| `tennis` | Tennis. |
+| `badminton` | Badminton. |
+| `football` | Football, which is soccer in the United States. |
+| `basketball` | Basketball. |
+| `golf` | Golf. |
+| `skiing` | Skiing. |
+| `martial-arts` | Martial arts. |
+| `other` | Anything else. |
+
+### Errors
+
+#### `HealthError`
+
+Why a health operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unsupported` |  | The device keeps no health data, or Health Connect is missing. |
+| `permission-denied` |  | The user did not allow it. |
+| `not-configured` | `message: string` | The app is not set up for this kind of data. |
+| `locked` |  | The system locks the data while the phone is locked. |
 | `failed` | `message: string` | The system reported a failure. |
 
 ---
@@ -25915,6 +26548,455 @@ Why a FirebaseAnalytics operation failed.
 
 ---
 
+# Live activities
+
+Page: https://crosstive.hyo.dev/modules/live-activities
+
+A delivery, a ride, or a timer in view outside the app, as a Live Activity on iOS and a Live Update on Android. Implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add live-activities
+```
+
+```ts
+import { LiveActivities } from "@crosstive/live-activities";
+
+export async function followOrder() {
+  await LiveActivities.requestPermission();
+  return LiveActivities.start({
+    title: "On the way",
+    text: "Mina picked up your order",
+    shortText: "8 min",
+    symbol: "bicycle",
+    progress: 0.5,
+    steps: 4,
+  });
+}
+```
+
+The order is now on the Lock Screen and in the Dynamic Island of an iPhone, and at the top of the
+notifications and in the status bar of an Android phone. The module brings the layout for all of them,
+so there is nothing to write in Swift or Kotlin.
+
+Use one for something the user started and wants to follow until it ends. For news, use
+[Notifications](/modules/notifications).
+
+## Setup
+
+Nothing is needed in `crosstive.json`. The build adds an app extension to the iOS app, with the app's
+bundle ID and `.liveactivity`, and the app group `group.` and the bundle ID. Xcode makes both at Apple by
+itself when it signs automatically. A team that signs by hand creates the ID and the group, and a
+provisioning profile for the extension.
+
+An app that changes a live activity by push more than a few times an hour asks for it:
+
+```json
+{
+  "ios": {
+    "infoPlist": { "NSSupportsLiveActivitiesFrequentUpdates": true }
+  }
+}
+```
+
+## Start, change, and end one
+
+Give it an `id` of your own, such as the number of the order, and the app finds it again after a restart.
+`update` replaces everything, so pass the whole content each time.
+
+```ts
+import {
+  LiveActivities,
+  type LiveActivityContent,
+} from "@crosstive/live-activities";
+
+type Order = { id: string; stop: number; minutes: number };
+
+const content = ({ id, stop, minutes }: Order): LiveActivityContent => ({
+  title: minutes > 2 ? "On the way" : "Almost there",
+  text: `Stop ${stop} of 4`,
+  shortText: `${minutes} min`,
+  symbol: "bicycle",
+  progress: stop / 4,
+  steps: 4,
+  color: "#0A7A4B",
+  url: `shop://orders/${id}`,
+});
+
+export async function follow(order: Order) {
+  await LiveActivities.start(content(order), { id: order.id });
+}
+
+export async function move(order: Order) {
+  const isClose = order.minutes <= 2;
+  await LiveActivities.update(order.id, content(order), { alert: isClose });
+}
+
+export async function arrive(order: Order) {
+  await LiveActivities.end(order.id, {
+    content: {
+      title: "Delivered",
+      text: "Enjoy your meal",
+      symbol: "checkmark",
+    },
+    keepSeconds: 600,
+  });
+}
+```
+
+`end` without `content` takes it off the screen at once. `alert` lights up the screen and plays a sound:
+keep it for what the user must not miss.
+
+## What it shows
+
+| Field                     | What it is                                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `title`, `text`           | What is going on, and a line below it                                                                          |
+| `shortText`               | A few characters for the Dynamic Island and the status bar. Without it, the time that runs                     |
+| `symbol`                  | An [SF Symbol](https://developer.apple.com/sf-symbols/) on iOS. Android shows the app's notification icon      |
+| `imageUri`                | A small picture, from a file or an `https` address. It replaces the symbol on iOS                              |
+| `progress`, `steps`       | A bar from `0` to `1`, in one piece or in up to 12 parts                                                       |
+| `endsAtMs`, `startedAtMs` | A time that counts down to one moment, or up from another, by itself                                           |
+| `color`                   | The color of the bar, the symbol, and the time                                                                 |
+| `url`                     | The link a tap opens the app with, which the [router](/guides/navigation) or React Native's `Linking` receives |
+| `buttons`                 | Up to two, each with a `title` and a `url` that opens the app                                                  |
+
+## A timer that runs by itself
+
+The system moves the time, so a timer needs no updates, and the app may be closed.
+
+```tsx
+import { LiveActivities } from "@crosstive/live-activities";
+import { Button } from "react-native";
+
+export function Tea() {
+  const steep = async () => {
+    await LiveActivities.requestPermission();
+    const now = Date.now();
+    await LiveActivities.start(
+      {
+        title: "Green tea",
+        symbol: "cup.and.saucer.fill",
+        startedAtMs: now,
+        endsAtMs: now + 3 * 60_000,
+      },
+      { id: "tea" },
+    );
+  };
+  return <Button title="Steep for 3 minutes" onPress={steep} />;
+}
+```
+
+The time stops at zero and the live activity stays until `end`. To ring when the time is up, schedule a
+[notification](/modules/notifications) for the same moment.
+
+## When the user does not want it
+
+`requestPermission` asks on Android 13 and later. iOS shows a live activity at once and asks below the first
+one whether to keep them. Without permission, `start` throws `not-permitted`; the user changes it in the
+settings, which `Linking.openSettings()` of React Native opens.
+
+```ts
+import { LiveActivities } from "@crosstive/live-activities";
+
+LiveActivities.onRemoved(({ id }) => {
+  console.log(`The user took ${id} off the screen, so stop updating it`);
+});
+```
+
+## Change it from a server
+
+**On Android**, send a data message with [Firebase Messaging](/modules/firebase-messaging) and call `update`
+in its background handler.
+
+**On iOS**, start it with `push: true` and send the token to your server. The app needs the
+`aps-environment` entitlement, as for [other push messages](/modules/notifications).
+
+```ts
+import { LiveActivities } from "@crosstive/live-activities";
+
+LiveActivities.onPushTokenIOS(async ({ id, token }) => {
+  await fetch("https://api.example.com/live-activities", {
+    method: "POST",
+    body: JSON.stringify({ order: id, token }),
+  });
+});
+
+await LiveActivities.start(
+  { title: "On the way", shortText: "8 min", symbol: "bicycle" },
+  { id: "order-42", push: true },
+);
+```
+
+The server sends the new content to Apple's push service, under the names it has in JavaScript. Set the
+header `apns-push-type` to `liveactivity`, and `apns-topic` to the bundle ID and
+`.push-type.liveactivity`.
+
+```json
+{
+  "aps": {
+    "timestamp": 1766450000,
+    "event": "update",
+    "content-state": {
+      "title": "Almost there",
+      "shortText": "2 min",
+      "symbol": "bicycle",
+      "progress": 0.9
+    },
+    "alert": {
+      "title": "Almost there",
+      "body": "Your order arrives in 2 minutes"
+    }
+  }
+}
+```
+
+A token whose `id` is `null` starts a live activity from the server, from iOS 17.2. For that, set `event` to
+`start` and add `"attributes-type": "CrosstiveActivity"` and `"attributes": { "id": "order-43" }`. A push
+carries no picture.
+
+## Platform notes
+
+- **iOS** needs 16.2; before that every call throws `unsupported`. iOS starts one only while the app is in
+  front, and `not-in-front` tells otherwise. It ends one after eight hours, which calls `onRemoved`. The
+  content may be 4 KB at most.
+- **Android 16** promotes it to a Live Update, unless the user turned that off for the app. Before that it is
+  an ongoing notification with the same content. The bar moves only when the app updates it, also with a
+  time. The user can swipe it away from Android 14.
+- **Android's status bar** shows `shortText` when it has up to 7 characters, and often shortens a longer one.
+- **When a countdown is over while Android has stopped the app**, the time runs on below zero until the app
+  runs again.
+- **An app that keeps its native projects by hand** adds the extension to its Xcode project itself.
+- **Apple TV and the web** have nothing like it. There `start` rejects with `unavailable`.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `LiveActivities` | ✓ | ✓ | – | – |
+| `LiveActivities.onPushTokenIOS` | ✓ | – | – | – |
+
+Importing `LiveActivities` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `permission`
+
+```ts
+LiveActivities.permission(): Promise<LiveActivityPermission>
+```
+
+Whether the app may show live activities.
+
+Throws [`LiveActivitiesError`](#liveactivitieserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `requestPermission`
+
+```ts
+LiveActivities.requestPermission(): Promise<LiveActivityPermission>
+```
+
+Asks the user once and returns the answer. Only Android 13 and later
+ask; the user turns live activities of an app on and off in the
+settings of both systems.
+
+Throws [`LiveActivitiesError`](#liveactivitieserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.POST_NOTIFICATIONS` on Android.
+
+#### `start`
+
+```ts
+LiveActivities.start(content: LiveActivityContent, options?: StartOptions): Promise<string>
+```
+
+Shows a live activity and returns its id. The app has to be in front
+on iOS. One that runs with the same `options.id` gets this content
+instead of a second one.
+
+Throws [`LiveActivitiesError`](#liveactivitieserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `update`
+
+```ts
+LiveActivities.update(id: string, content: LiveActivityContent, options?: UpdateOptions): Promise<void>
+```
+
+Replaces everything a live activity shows. Works in the background,
+such as in a background task or a push message.
+
+Throws [`LiveActivitiesError`](#liveactivitieserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `end`
+
+```ts
+LiveActivities.end(id: string, options?: EndOptions): Promise<void>
+```
+
+Ends a live activity. It goes away at once, unless `options.content`
+is there to leave a result. Does nothing for one that has ended.
+
+Throws [`LiveActivitiesError`](#liveactivitieserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `running`
+
+```ts
+LiveActivities.running(): Promise<string[]>
+```
+
+Ids of the live activities that run, also those from before the app
+started.
+
+Throws [`LiveActivitiesError`](#liveactivitieserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onRemoved`
+
+```ts
+LiveActivities.onRemoved(listener: (event: RemovedLiveActivity) => void): Subscription
+```
+
+The user removed a live activity that was running, or the system
+ended it, as iOS does after eight hours.
+
+Available on Android and iOS only. On other platforms the listener is
+never called.
+
+#### `onPushTokenIOS`
+
+```ts
+LiveActivities.onPushTokenIOS(listener: (event: LiveActivityToken) => void): Subscription
+```
+
+A token for Apple's push service, for a server that updates a live
+activity started with `options.push`, or starts one from iOS 17.2. A
+new token replaces the last one.
+
+Available on iOS only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `LiveActivityContent`
+
+What a live activity shows.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `title` | `string` | What is going on, such as "Arriving soon". |
+| `text` | `string \| null` | A line below the title. |
+| `shortText` | `string \| null` | The state in a few characters, such as "8 min", for the Dynamic Island and Android's status bar. Up to 7 always fit. The time of `ends_at_ms` or `started_at_ms` when missing. |
+| `symbol` | `string \| null` | The SF Symbol on iOS, such as `bicycle`. Android shows the app's notification icon. |
+| `imageUri` | `string \| null` | `file://` or `https://` URI of a picture beside the text. |
+| `progress` | `number \| null` | How much is done, from 0 to 1. Draws a bar. |
+| `steps` | `number \| null` | Divides the bar into this many parts, from 2 to 12. |
+| `startedAtMs` | `number \| null` | Counts up from this time, in milliseconds since 1970. |
+| `endsAtMs` | `number \| null` | Counts down to this time, in milliseconds since 1970. Wins over `started_at_ms`; with both and without `progress`, iOS fills the bar as time passes. |
+| `color` | `string \| null` | Color of the bar, the symbol, and the time, as `#RRGGBB`. |
+| `url` | `string \| null` | The link a tap opens the app with. Only opens the app when missing. |
+| `buttons` | `LiveActivityButton[] \| null` | Up to two buttons. |
+
+#### `LiveActivityButton`
+
+A button of a live activity, which opens the app.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `title` | `string` | What the button says. |
+| `url` | `string` | The link it opens the app with. |
+
+#### `StartOptions`
+
+How a live activity starts.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string \| null` | Names the live activity, such as the number of an order. A new id when missing. |
+| `push` | `boolean \| null` | iOS: gets a token for a server to update it, in `push_token_ios`. `false` when missing. |
+
+#### `UpdateOptions`
+
+How a live activity changes.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `alert` | `boolean \| null` | Lights up the screen and plays a sound. `false` when missing. |
+
+#### `EndOptions`
+
+How a live activity ends.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `content` | `LiveActivityContent \| null` | What stays on the Lock Screen or in the notifications, such as "Delivered". Nothing stays when missing. |
+| `keepSeconds` | `number \| null` | How long `content` stays, in seconds. The system decides when missing. iOS removes it after four hours at the latest. |
+
+#### `RemovedLiveActivity`
+
+A live activity that went away without a call of `end`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Its id. |
+
+#### `LiveActivityToken`
+
+A token of Apple's push service.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string \| null` | The live activity it updates, or `null` for the token that starts one. |
+| `token` | `string` | The token as lowercase hex. |
+
+#### `LiveActivityPermission`
+
+Whether the app may show live activities.
+
+| Value | Description |
+| --- | --- |
+| `not-asked` | The user has not been asked. |
+| `denied` | The user said no. Only the system settings change it. |
+| `granted` | The app may show them. |
+
+### Errors
+
+#### `LiveActivitiesError`
+
+Why a call failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unsupported` |  | The system is too old: before iOS 16.2. |
+| `not-permitted` |  | The user does not allow them. |
+| `not-in-front` |  | iOS starts one only while the app is in front. |
+| `too-much` |  | Too many run already, or the content is larger than 4 KB. |
+| `not-running` |  | No live activity with this id runs. |
+| `image-unreadable` |  | The picture could not be read. |
+| `invalid-content` | `message: string` | The content cannot be shown. |
+| `failed` | `message: string` | The system reported a failure. |
+
+---
+
 # GoogleMobileAds
 
 Page: https://crosstive.hyo.dev/modules/google-mobile-ads
@@ -31701,6 +32783,7 @@ if (token) await signInOnServer(token.idToken);
 - The router has the [system's own tab bar](/guides/navigation#native-tabs), with Liquid Glass on iOS 26, as `NativeTabs` from `@crosstive/router/native-tabs`.
 - The router exports [`useSegments`, `useIsFocused`, and `useHeaderHeight`](/guides/navigation#read-params).
 - On Android, a permission request no longer waits forever when another library asks for a permission at the same time.
+- On Android a link, or a tap on a notification, that brings back an app the system had stopped now opens its screen; `Linking.getInitialURL` gave the link of the earlier start.
 
 ### Modules
 
@@ -31748,6 +32831,8 @@ if (token) await signInOnServer(token.idToken);
 - [Pdf](/modules/pdf) shows PDF files from the device or the web in a view that zooms, reads their text, and saves pages as pictures.
 - [ShareReceiver](/modules/share-receiver) puts the app in the share sheet of other apps and hands it the photos, links, text, and files they share. The build adds the iOS share extension, and `shareReceiver` in `crosstive.json` chooses what the app takes.
 - [Bluetooth](/modules/bluetooth) finds Bluetooth Low Energy devices, such as sensors and locks, connects to them, and reads, writes, and watches their values, also in Chrome and Edge.
+- [Health](/modules/health) reads and writes the user's health data in Apple Health and Health Connect: steps, heart rate, sleep, workouts, and 13 more kinds, with totals for each hour, day, week, or month.
+- [Live activities](/modules/live-activities) keep a delivery, a ride, or a timer on the Lock Screen and in the Dynamic Island, and in Android's status bar as a Live Update, without Swift or Kotlin in the app.
 - [Nfc](/modules/nfc) reads and writes NFC tags, and sends commands to cards.
 - [Zip](/modules/zip) makes, opens, and reads ZIP files, with passwords and progress, from one Rust implementation on every platform.
 - [Symbols](/modules/symbols) draws Apple's SF Symbols with their weights, colors, levels, and movements on iOS and Apple TV.
@@ -31802,6 +32887,8 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/screen-capture`
 - `@crosstive/visual-effects`
 - `@crosstive/bluetooth`
+- `@crosstive/health`
+- `@crosstive/live-activities`
 - `@crosstive/nfc`
 - `@crosstive/background-tasks`
 - `@crosstive/camera`

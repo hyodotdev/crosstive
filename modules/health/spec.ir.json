@@ -1,0 +1,980 @@
+{
+  "irVersion": 1,
+  "name": "Health",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Reads and writes the health data that the user keeps on the phone: Apple\nHealth on iOS, Health Connect on Android. Implemented in Swift and Kotlin.",
+  "members": [
+    {
+      "name": "state",
+      "kind": "async",
+      "docs": "Whether the phone keeps health data that apps can use.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "HealthState"
+      },
+      "error": "HealthError"
+    },
+    {
+      "name": "open_settings_android",
+      "kind": "sync",
+      "docs": "Opens Health Connect, where the user sees and removes what apps may do.\nWhile the state is `NeedsInstall`, opens Google Play to install it.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "HealthError",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks the user for these kinds of data, and resolves when the system's\nscreen closes. It shows nothing when the user answered for all of them.",
+      "params": [
+        {
+          "name": "access",
+          "type": {
+            "kind": "record",
+            "name": "HealthAccess"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "HealthError",
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "NSHealthShareUsageDescription"
+        },
+        {
+          "platform": "ios",
+          "value": "NSHealthUpdateUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "What the user answered for one kind of data. iOS never tells an app\nthat it may not read: it answers `Unknown`, and a read finds nothing.",
+      "params": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "HealthKind"
+          }
+        },
+        {
+          "name": "access",
+          "type": {
+            "kind": "enum",
+            "name": "HealthAccessKind"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "enum",
+        "name": "HealthPermission"
+      },
+      "error": "HealthError"
+    },
+    {
+      "name": "total",
+      "kind": "async",
+      "docs": "One number for a time: the sum of what adds up, such as steps, and the\naverage of what does not, such as the heart rate. The system counts\nwhat a phone and a watch both measured once. Nothing without data.",
+      "params": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "HealthKind"
+          }
+        },
+        {
+          "name": "range",
+          "type": {
+            "kind": "record",
+            "name": "HealthRange"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "f64"
+        }
+      },
+      "error": "HealthError"
+    },
+    {
+      "name": "totals",
+      "kind": "async",
+      "docs": "The same as `total` for each hour, day, week, or month in a time, for a\nchart. A part without data has no value.",
+      "params": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "HealthKind"
+          }
+        },
+        {
+          "name": "range",
+          "type": {
+            "kind": "record",
+            "name": "HealthRange"
+          }
+        },
+        {
+          "name": "every",
+          "type": {
+            "kind": "enum",
+            "name": "HealthPeriod"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "HealthTotal"
+        }
+      },
+      "error": "HealthError"
+    },
+    {
+      "name": "samples",
+      "kind": "async",
+      "docs": "The single measurements in a time, the newest first.",
+      "params": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "HealthKind"
+          }
+        },
+        {
+          "name": "range",
+          "type": {
+            "kind": "record",
+            "name": "HealthRange"
+          }
+        },
+        {
+          "name": "limit",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "HealthSample"
+        }
+      },
+      "error": "HealthError"
+    },
+    {
+      "name": "add",
+      "kind": "async",
+      "docs": "Adds measurements, and returns their IDs for `remove`.",
+      "params": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "HealthKind"
+          }
+        },
+        {
+          "name": "samples",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "NewHealthSample"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "HealthError"
+    },
+    {
+      "name": "remove",
+      "kind": "async",
+      "docs": "Removes measurements that this app added.",
+      "params": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "HealthKind"
+          }
+        },
+        {
+          "name": "ids",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "HealthError"
+    },
+    {
+      "name": "sleep",
+      "kind": "async",
+      "docs": "The nights in a time, stage by stage, the oldest first.",
+      "params": [
+        {
+          "name": "range",
+          "type": {
+            "kind": "record",
+            "name": "HealthRange"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "SleepStage"
+        }
+      },
+      "error": "HealthError"
+    },
+    {
+      "name": "add_sleep",
+      "kind": "async",
+      "docs": "Adds a night.",
+      "params": [
+        {
+          "name": "stages",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "NewSleepStage"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "HealthError"
+    },
+    {
+      "name": "workouts",
+      "kind": "async",
+      "docs": "The workouts in a time, the newest first.",
+      "params": [
+        {
+          "name": "range",
+          "type": {
+            "kind": "record",
+            "name": "HealthRange"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Workout"
+        }
+      },
+      "error": "HealthError"
+    },
+    {
+      "name": "add_workout",
+      "kind": "async",
+      "docs": "Adds a workout, and returns its ID.",
+      "params": [
+        {
+          "name": "workout",
+          "type": {
+            "kind": "record",
+            "name": "NewWorkout"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "HealthError"
+    }
+  ],
+  "records": [
+    {
+      "name": "HealthAccess",
+      "docs": "What to ask the user for.",
+      "fields": [
+        {
+          "name": "read",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "enum",
+                "name": "HealthKind"
+              }
+            }
+          },
+          "docs": "What the app reads. Nothing unless set."
+        },
+        {
+          "name": "write",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "enum",
+                "name": "HealthKind"
+              }
+            }
+          },
+          "docs": "What the app adds and removes. Nothing unless set."
+        }
+      ]
+    },
+    {
+      "name": "HealthRange",
+      "docs": "A time.",
+      "fields": [
+        {
+          "name": "start",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Its start, in milliseconds as of `Date.now()`."
+        },
+        {
+          "name": "end",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Its end. Now unless set."
+        }
+      ]
+    },
+    {
+      "name": "HealthTotal",
+      "docs": "The number for a part of a time.",
+      "fields": [
+        {
+          "name": "start",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The part's start, in milliseconds as of `Date.now()`."
+        },
+        {
+          "name": "end",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The part's end."
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The sum or average. Nothing without data."
+        }
+      ]
+    },
+    {
+      "name": "HealthSample",
+      "docs": "A measurement.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies it for `remove`."
+        },
+        {
+          "name": "start",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it started, in milliseconds as of `Date.now()`."
+        },
+        {
+          "name": "end",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it ended. The same as `start` for a moment."
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The value, in the unit of its kind."
+        },
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The app that added it: a bundle ID or package name."
+        }
+      ]
+    },
+    {
+      "name": "NewHealthSample",
+      "docs": "A measurement to add.",
+      "fields": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The value, in the unit of its kind."
+        },
+        {
+          "name": "start",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it started, in milliseconds as of `Date.now()`."
+        },
+        {
+          "name": "end",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "When it ended. Needed for what adds up over time, such as steps."
+        }
+      ]
+    },
+    {
+      "name": "SleepStage",
+      "docs": "A part of a night.",
+      "fields": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "SleepKind"
+          },
+          "docs": "How the user slept."
+        },
+        {
+          "name": "start",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it started, in milliseconds as of `Date.now()`."
+        },
+        {
+          "name": "end",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it ended."
+        },
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The app that added it: a bundle ID or package name."
+        }
+      ]
+    },
+    {
+      "name": "NewSleepStage",
+      "docs": "A part of a night to add.",
+      "fields": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "SleepKind"
+          },
+          "docs": "How the user slept."
+        },
+        {
+          "name": "start",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it started, in milliseconds as of `Date.now()`."
+        },
+        {
+          "name": "end",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it ended."
+        }
+      ]
+    },
+    {
+      "name": "Workout",
+      "docs": "A workout.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies it."
+        },
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "WorkoutKind"
+          },
+          "docs": "What the user did."
+        },
+        {
+          "name": "start",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it started, in milliseconds as of `Date.now()`."
+        },
+        {
+          "name": "end",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it ended."
+        },
+        {
+          "name": "distance",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The way, in meters."
+        },
+        {
+          "name": "energy",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The energy, in kilocalories."
+        },
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The app that added it: a bundle ID or package name."
+        }
+      ]
+    },
+    {
+      "name": "NewWorkout",
+      "docs": "A workout to add.",
+      "fields": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "WorkoutKind"
+          },
+          "docs": "What the user did."
+        },
+        {
+          "name": "start",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it started, in milliseconds as of `Date.now()`."
+        },
+        {
+          "name": "end",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it ended."
+        },
+        {
+          "name": "distance",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The way, in meters. Needs the write permission of `Distance`."
+        },
+        {
+          "name": "energy",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The energy, in kilocalories. Needs the write permission of\n`ActiveEnergy`."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "HealthState",
+      "docs": "Whether health data can be used.",
+      "variants": [
+        {
+          "name": "Available",
+          "docs": "It can."
+        },
+        {
+          "name": "NeedsInstall",
+          "docs": "Android 9 to 13: Health Connect is missing or too old."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device keeps none, such as an older Android phone or iPad."
+        }
+      ]
+    },
+    {
+      "name": "HealthKind",
+      "docs": "A kind of data, with the unit of its values.",
+      "variants": [
+        {
+          "name": "Steps",
+          "docs": "Steps."
+        },
+        {
+          "name": "Distance",
+          "docs": "Walking and running, in meters. On Android, every way."
+        },
+        {
+          "name": "ActiveEnergy",
+          "docs": "Energy used by moving, in kilocalories."
+        },
+        {
+          "name": "Floors",
+          "docs": "Floors climbed."
+        },
+        {
+          "name": "HeartRate",
+          "docs": "Heart rate, in beats a minute."
+        },
+        {
+          "name": "RestingHeartRate",
+          "docs": "Heart rate at rest, in beats a minute."
+        },
+        {
+          "name": "HeartRateVariability",
+          "docs": "How much the time between beats varies, in milliseconds: SDNN on iOS,\nRMSSD on Android, which cannot be compared."
+        },
+        {
+          "name": "BloodOxygen",
+          "docs": "Oxygen in the blood, in percent."
+        },
+        {
+          "name": "RespiratoryRate",
+          "docs": "Breaths a minute."
+        },
+        {
+          "name": "BodyTemperature",
+          "docs": "Body temperature, in degrees Celsius."
+        },
+        {
+          "name": "BloodGlucose",
+          "docs": "Blood glucose, in millimoles a liter."
+        },
+        {
+          "name": "Weight",
+          "docs": "Weight, in kilograms."
+        },
+        {
+          "name": "Height",
+          "docs": "Height, in meters."
+        },
+        {
+          "name": "BodyFat",
+          "docs": "Body fat, in percent."
+        },
+        {
+          "name": "Water",
+          "docs": "Water drunk, in liters."
+        },
+        {
+          "name": "Sleep",
+          "docs": "Sleep, for `sleep` and `add_sleep`, and for permissions."
+        },
+        {
+          "name": "Workouts",
+          "docs": "Workouts, for `workouts` and `add_workout`, and for permissions."
+        }
+      ]
+    },
+    {
+      "name": "HealthAccessKind",
+      "docs": "What the app does with a kind of data.",
+      "variants": [
+        {
+          "name": "Read",
+          "docs": "It reads it."
+        },
+        {
+          "name": "Write",
+          "docs": "It adds and removes it."
+        }
+      ]
+    },
+    {
+      "name": "HealthPermission",
+      "docs": "What the user answered.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "The app may."
+        },
+        {
+          "name": "Denied",
+          "docs": "The app may not. Android does not tell this from `NotAsked`."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The user was not asked yet."
+        },
+        {
+          "name": "Unknown",
+          "docs": "The user was asked, and iOS does not tell the answer."
+        }
+      ]
+    },
+    {
+      "name": "HealthPeriod",
+      "docs": "The parts of a time, in the user's calendar and time zone.",
+      "variants": [
+        {
+          "name": "Hour",
+          "docs": "Hours."
+        },
+        {
+          "name": "Day",
+          "docs": "Days from midnight."
+        },
+        {
+          "name": "Week",
+          "docs": "Weeks, which start with the day of `start`."
+        },
+        {
+          "name": "Month",
+          "docs": "Months, which start with the day of `start`."
+        }
+      ]
+    },
+    {
+      "name": "SleepKind",
+      "docs": "How someone slept.",
+      "variants": [
+        {
+          "name": "InBed",
+          "docs": "In bed, asleep or not."
+        },
+        {
+          "name": "Awake",
+          "docs": "Awake during the night."
+        },
+        {
+          "name": "Asleep",
+          "docs": "Asleep, without a stage."
+        },
+        {
+          "name": "Light",
+          "docs": "Light sleep."
+        },
+        {
+          "name": "Deep",
+          "docs": "Deep sleep."
+        },
+        {
+          "name": "Rem",
+          "docs": "Dreaming."
+        }
+      ]
+    },
+    {
+      "name": "WorkoutKind",
+      "docs": "What someone did in a workout.",
+      "variants": [
+        {
+          "name": "Walking",
+          "docs": "Walking."
+        },
+        {
+          "name": "Running",
+          "docs": "Running."
+        },
+        {
+          "name": "Cycling",
+          "docs": "Cycling."
+        },
+        {
+          "name": "Hiking",
+          "docs": "Hiking."
+        },
+        {
+          "name": "Swimming",
+          "docs": "Swimming."
+        },
+        {
+          "name": "Rowing",
+          "docs": "Rowing."
+        },
+        {
+          "name": "Strength",
+          "docs": "Strength training."
+        },
+        {
+          "name": "Intervals",
+          "docs": "Interval training."
+        },
+        {
+          "name": "Yoga",
+          "docs": "Yoga."
+        },
+        {
+          "name": "Pilates",
+          "docs": "Pilates."
+        },
+        {
+          "name": "Dancing",
+          "docs": "Dancing."
+        },
+        {
+          "name": "Climbing",
+          "docs": "Climbing."
+        },
+        {
+          "name": "Tennis",
+          "docs": "Tennis."
+        },
+        {
+          "name": "Badminton",
+          "docs": "Badminton."
+        },
+        {
+          "name": "Football",
+          "docs": "Football, which is soccer in the United States."
+        },
+        {
+          "name": "Basketball",
+          "docs": "Basketball."
+        },
+        {
+          "name": "Golf",
+          "docs": "Golf."
+        },
+        {
+          "name": "Skiing",
+          "docs": "Skiing."
+        },
+        {
+          "name": "MartialArts",
+          "docs": "Martial arts."
+        },
+        {
+          "name": "Other",
+          "docs": "Anything else."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "HealthError",
+      "docs": "Why a health operation failed.",
+      "variants": [
+        {
+          "name": "Unsupported",
+          "docs": "The device keeps no health data, or Health Connect is missing."
+        },
+        {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow it."
+        },
+        {
+          "name": "NotConfigured",
+          "docs": "The app is not set up for this kind of data.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What is missing."
+            }
+          ]
+        },
+        {
+          "name": "Locked",
+          "docs": "The system locks the data while the phone is locked."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

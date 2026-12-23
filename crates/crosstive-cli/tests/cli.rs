@@ -1114,9 +1114,22 @@ fn build_renders_apple_tv_only_on_react_native_tvos() {
         serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
     manifest["dependencies"]["react-native"] = "npm:react-native-tvos@0.88.1-0".into();
     fs::write(&manifest_path, pretty(&manifest)).unwrap();
+    let config_path = app.join("crosstive.json");
+    let mut config: Value =
+        serde_json::from_str(&fs::read_to_string(&config_path).unwrap()).unwrap();
+    config["ios"]["entitlements"] = serde_json::json!({
+        "aps-environment": "development",
+        "com.apple.developer.healthkit": true,
+        "com.apple.developer.nfc.readersession.formats": ["TAG"],
+    });
+    fs::write(&config_path, pretty(&config)).unwrap();
     let run = build(&app, "tvos", &["--json"]);
     assert_eq!(run.code, 0, "{}", run.stdout);
     assert_eq!(run.data()["platform"], "tvos");
+    // Apple TV has no health data and no NFC, and refuses an app that asks for them.
+    let entitlements = temp.read("my-app/tvos/MyApp/MyApp.entitlements");
+    assert!(entitlements.contains("aps-environment"));
+    assert!(!entitlements.contains("com.apple.developer"));
     // The iOS project, retargeted at Apple TV.
     let project = temp.read("my-app/tvos/MyApp.xcodeproj/project.pbxproj");
     assert!(project.contains("SDKROOT = appletvos;"));

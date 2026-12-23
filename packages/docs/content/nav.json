@@ -81,7 +81,8 @@
       "modules/background-tasks",
       "modules/intents",
       "modules/quick-actions",
-      "modules/app-icon"
+      "modules/app-icon",
+      "modules/health"
     ]
   },
   {
@@ -159,7 +160,8 @@
       "modules/notifications",
       "modules/firebase-messaging",
       "modules/firebase-crashlytics",
-      "modules/firebase-analytics"
+      "modules/firebase-analytics",
+      "modules/live-activities"
     ]
   },
   {

@@ -137,12 +137,22 @@ A case can be limited with two fields:
 | `google-account`            | The Google client IDs are set, and a person signs in                                       |
 | `google-client-id-missing`  | The Android app sets an empty Google client ID                                             |
 | `google-play`               | Google Play installed the app                                                              |
+| `health`                    | The user allowed every kind of health data; the case writes and removes its own            |
+| `health-denied`             | The user refused the app's health data                                                     |
+| `health-history`            | The app may read health data older than 30 days, as always on iOS                          |
+| `health-missing`            | The device keeps no health data that apps can use                                          |
+| `health-settings`           | Android: Health Connect may open over the app                                              |
 | `inspector-closed`          | The user closes the ad inspector                                                           |
 | `kakao-account`             | The Kakao app key is set, and a person signs in                                            |
 | `kakao-app-key`             | The Kakao app key is set                                                                   |
 | `kakao-app-key-missing`     | The Android app sets an empty Kakao app key                                                |
 | `kakao-shipping-address`    | The Kakao account has a default shipping address                                           |
 | `light-sensor`              | The device has a light sensor                                                              |
+| `live-activities`           | The user allows live activities, and the app is in front                                   |
+| `live-activities-denied`    | The user refused live activities, or notifications on Android                              |
+| `live-activities-push`      | iOS: the app is signed for push, on a device that reaches Apple                            |
+| `live-activities-removed`   | A person swipes the live activity away while the case waits                                |
+| `live-activities-system`    | The device is new enough for live activities, from iOS 16.2                                |
 | `location`                  | The app may read the location, and the device has one                                      |
 | `mail-closed`               | The user closes the email without sending it                                               |
 | `mail-unavailable`          | The device has no app or account for email                                                 |

@@ -572,6 +572,28 @@
     "platforms": ["android", "ios", "web"]
   },
   {
+    "id": "health-diary",
+    "screen": "HealthDiary",
+    "title": "Health Diary",
+    "summary": "This week's steps, last night's sleep, and the water you drink.",
+    "group": "Device",
+    "modules": ["health"],
+    "icon": "person",
+    "tint": "red",
+    "platforms": ["android", "ios"]
+  },
+  {
+    "id": "order-tracker",
+    "screen": "OrderTracker",
+    "title": "Order Tracker",
+    "summary": "Follow an order on the Lock Screen and in the Dynamic Island.",
+    "group": "Device",
+    "modules": ["live-activities"],
+    "icon": "clock",
+    "tint": "amber",
+    "platforms": ["android", "ios"]
+  },
+  {
     "id": "date-and-time",
     "screen": "DateAndTime",
     "title": "Date and Time",

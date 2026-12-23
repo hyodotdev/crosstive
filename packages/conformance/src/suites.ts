@@ -72,6 +72,8 @@ import shareReceiver from "../suites/share-receiver.json";
 import pdf from "../suites/pdf.json";
 import bluetooth from "../suites/bluetooth.json";
 import nfc from "../suites/nfc.json";
+import health from "../suites/health.json";
+import liveActivities from "../suites/live-activities.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -147,4 +149,6 @@ export const suites = {
   Pdf: pdf as Suite,
   Bluetooth: bluetooth as Suite,
   Nfc: nfc as Suite,
+  Health: health as Suite,
+  LiveActivities: liveActivities as Suite,
 };

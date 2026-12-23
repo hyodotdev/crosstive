@@ -71,6 +71,7 @@ Versions: crosstive 0.0.3.
 - [Intents](https://crosstive.hyo.dev/modules/intents): Opens screens of the system and of other apps on Android, and returns what they answer. Implemented in Kotlin.
 - [QuickActions](https://crosstive.hyo.dev/modules/quick-actions): The actions that a long press on the app's icon shows, and which one the user chose. Implemented in Swift and Kotlin.
 - [AppIcon](https://crosstive.hyo.dev/modules/app-icon): Changes the app's icon to another one that came with the app. Implemented in Swift and Kotlin.
+- [Health](https://crosstive.hyo.dev/modules/health): Reads and writes the health data that the user keeps on the phone, in Apple Health and Health Connect. Implemented in Swift and Kotlin.
 
 ## Media
 
@@ -134,6 +135,7 @@ Versions: crosstive 0.0.3.
 - [FirebaseMessaging](https://crosstive.hyo.dev/modules/firebase-messaging): Firebase Cloud Messaging on iOS and Android with Firebase installation IDs, implemented in Swift and Kotlin on Firebase's SDK and configured from crosstive.json without Google's config files.
 - [FirebaseCrashlytics](https://crosstive.hyo.dev/modules/firebase-crashlytics): Firebase Crashlytics on iOS and Android, implemented in Swift and Kotlin on Firebase's SDK and configured from crosstive.json without Google's config files. Native crashes, JavaScript errors with their stacks, logs, user IDs, and keys.
 - [FirebaseAnalytics](https://crosstive.hyo.dev/modules/firebase-analytics): Google Analytics for Firebase on iOS and Android, implemented in Swift and Kotlin on Firebase's SDK and configured from crosstive.json without Google's config files. Events with ecommerce items, screen views, user IDs and properties, and consent mode, with an error for every value Analytics would drop.
+- [Live activities](https://crosstive.hyo.dev/modules/live-activities): A delivery, a ride, or a timer in view outside the app, as a Live Activity on iOS and a Live Update on Android. Implemented in Swift and Kotlin.
 
 ## Ads
 

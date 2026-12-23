@@ -1,0 +1,55 @@
+{
+  "name": "@crosstive/live-activities",
+  "version": "0.0.3",
+  "description": "Live Activities on the Lock Screen and in the Dynamic Island, and Live Updates on Android, from React Native, without native code.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/live-activities",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/live-activities"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "live-activities",
+    "live-activity",
+    "dynamic-island",
+    "activitykit",
+    "live-updates",
+    "ongoing-notification",
+    "ios",
+    "android"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "ios-extension",
+    "android",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveLiveActivitiesSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveLiveActivities": "CrosstiveLiveActivitiesProvider"
+      }
+    }
+  }
+}

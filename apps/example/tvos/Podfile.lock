@@ -718,6 +718,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveHealth (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveHost (0.0.0):
     - CrosstiveRuntime
     - hermes-engine
@@ -909,6 +933,30 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - CrosstiveKv (0.0.3):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveLiveActivities (0.0.3):
+    - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3667,6 +3715,7 @@ DEPENDENCIES:
   - "CrosstiveGoogleMobileAds (from `../node_modules/@crosstive/google-mobile-ads`)"
   - "CrosstiveGoogleSignIn (from `../node_modules/@crosstive/google-sign-in`)"
   - "CrosstiveHaptics (from `../node_modules/@crosstive/haptics`)"
+  - "CrosstiveHealth (from `../node_modules/@crosstive/health`)"
   - "CrosstiveHost (from `../node_modules/@crosstive/fixture-host`)"
   - "CrosstiveImageManipulator (from `../node_modules/@crosstive/image-manipulator`)"
   - "CrosstiveImagePicker (from `../node_modules/@crosstive/image-picker`)"
@@ -3676,6 +3725,7 @@ DEPENDENCIES:
   - "CrosstiveKakaoLogin (from `../node_modules/@crosstive/kakao-login`)"
   - "CrosstiveKeepAwake (from `../node_modules/@crosstive/keep-awake`)"
   - "CrosstiveKv (from `../node_modules/@crosstive/kv`)"
+  - "CrosstiveLiveActivities (from `../node_modules/@crosstive/live-activities`)"
   - "CrosstiveLocalization (from `../node_modules/@crosstive/localization`)"
   - "CrosstiveLocation (from `../node_modules/@crosstive/location`)"
   - "CrosstiveMaps (from `../node_modules/@crosstive/maps`)"
@@ -3865,6 +3915,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/google-sign-in"
   CrosstiveHaptics:
     :path: "../node_modules/@crosstive/haptics"
+  CrosstiveHealth:
+    :path: "../node_modules/@crosstive/health"
   CrosstiveHost:
     :path: "../node_modules/@crosstive/fixture-host"
   CrosstiveImageManipulator:
@@ -3883,6 +3935,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/keep-awake"
   CrosstiveKv:
     :path: "../node_modules/@crosstive/kv"
+  CrosstiveLiveActivities:
+    :path: "../node_modules/@crosstive/live-activities"
   CrosstiveLocalization:
     :path: "../node_modules/@crosstive/localization"
   CrosstiveLocation:
@@ -4165,6 +4219,7 @@ SPEC CHECKSUMS:
   CrosstiveGoogleMobileAds: e4395a6e49d4a72cccca1fa1f395c93f5e78fc57
   CrosstiveGoogleSignIn: e12ccb0b27ec686e768131658a9e40ef264e2aeb
   CrosstiveHaptics: 6162d820c0113fc31cc5be766487d5ff3726d7d5
+  CrosstiveHealth: e4d254427a06c98587c72291fa6f227d95166f67
   CrosstiveHost: 824596cd3cd12acf9f97d7249b77de83b660f06f
   CrosstiveImageManipulator: 705d14789b4cc55fc133fcb9c29839d879094e71
   CrosstiveImagePicker: a2090cfc72bd1eba17fd97211a11c34cedf62733
@@ -4174,13 +4229,14 @@ SPEC CHECKSUMS:
   CrosstiveKakaoLogin: 9a622fa1a4421861d6d0eba3e8c69c82f0da0cb9
   CrosstiveKeepAwake: 1163241ecc4a23ec17242eebdcb51003f0bfe910
   CrosstiveKv: dac1b5ac1546bfdaf289236d59cd5f2511320694
+  CrosstiveLiveActivities: ebd591b86e9d7f5440542ccc1d718363e727b1ff
   CrosstiveLocalization: 32ab17df1067b06e3820f931e962186bfe52f363
   CrosstiveLocation: 680b5cc6a224458081f965a92070fe6df19cd086
   CrosstiveMaps: 427241ef6779e88a2c1e0b41c88a3fcfcd5fd649
   CrosstiveMediaLibrary: 3788c99d76aa237f77e6e181a24cb2294101ccc0
   CrosstiveNaverLogin: 7dbb0e490901680484567bf6b6c65ceef9e3cdac
   CrosstiveNetwork: 76411e39104eab1f02d003017b2762638ad7d77f
-  CrosstiveNfc: 72286f79fc6f0481d0fb9f9ef328c13b2f8900ce
+  CrosstiveNfc: 5ef812db6324569df88ca7cf28665fdd50f67ded
   CrosstiveNotifications: 98436aa5b007a04ee6e9d9355528d8d7b9bb16b7
   CrosstiveOnDeviceAi: 68e1a7c601ba4f4277e378512c0ac158ebbbf7a2
   CrosstivePasskeys: 37cebcc156a03e08dc49aa3815c1136e8fc8b84e

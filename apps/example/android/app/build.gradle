@@ -90,6 +90,8 @@ android {
         resValue "string", "google_app_id", ""
         manifestPlaceholders["google_web_client_id"] = "000000000000-example.apps.googleusercontent.com"
         resValue "string", "google_web_client_id", "000000000000-example.apps.googleusercontent.com"
+        manifestPlaceholders["health_privacy_policy"] = "https://crosstive.hyo.dev"
+        resValue "string", "health_privacy_policy", "https://crosstive.hyo.dev"
         manifestPlaceholders["kakao_app_key"] = "00000000000000000000000000000000"
         resValue "string", "kakao_app_key", "00000000000000000000000000000000"
         manifestPlaceholders["naver_client_id"] = "example-client-id"

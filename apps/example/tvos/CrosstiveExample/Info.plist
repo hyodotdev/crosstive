@@ -85,6 +85,10 @@
 	<string>Module checks add, change, and remove a contact of their own.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Vault opens after Face ID confirms it is you.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Health Diary shows your steps, water, heart rate, and sleep.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Health Diary notes the water you drink.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Run Tracker records your run while the phone is locked, and tells when you come back to a place.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
@@ -99,6 +103,8 @@
 	<string>Gallery shows the photos in your library.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Dictation turns what you say into text.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Google's test ads may use this device's advertising ID. Nothing else here tracks you.</string>
 	<key>NidClientID</key>

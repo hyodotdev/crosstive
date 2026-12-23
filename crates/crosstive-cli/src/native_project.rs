@@ -1281,6 +1281,11 @@ fn android_permissions(config: &Config, modules: &[InstalledModule]) -> String {
         .collect()
 }
 
+/// Starts of the entitlements that Apple TV does not have, which a signed app
+/// may not carry there.
+const IOS_ONLY_ENTITLEMENTS: &[&str] =
+    &["com.apple.developer.healthkit", "com.apple.developer.nfc."];
+
 /// The app's own entitlements, and the app group it shares with the extensions
 /// of its modules.
 fn entitlements<'a>(
@@ -1292,6 +1297,12 @@ fn entitlements<'a>(
         .ios
         .entitlements
         .iter()
+        .filter(|(key, _)| {
+            !tvos
+                || !IOS_ONLY_ENTITLEMENTS
+                    .iter()
+                    .any(|start| key.starts_with(start))
+        })
         .map(|(key, value)| (key.as_str(), value.clone()))
         .collect();
     if extension::all(modules).any(|_| !tvos) {

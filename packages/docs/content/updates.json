@@ -36,7 +36,8 @@
           "`@crosstive/router` exports `DarkTheme` and `DefaultTheme`, so an app needs no import from React Navigation for its `theme`.",
           "The router has the [system's own tab bar](/guides/navigation#native-tabs), with Liquid Glass on iOS 26, as `NativeTabs` from `@crosstive/router/native-tabs`.",
           "The router exports [`useSegments`, `useIsFocused`, and `useHeaderHeight`](/guides/navigation#read-params).",
-          "On Android, a permission request no longer waits forever when another library asks for a permission at the same time."
+          "On Android, a permission request no longer waits forever when another library asks for a permission at the same time.",
+          "On Android a link, or a tap on a notification, that brings back an app the system had stopped now opens its screen; `Linking.getInitialURL` gave the link of the earlier start."
         ]
       },
       {
@@ -86,6 +87,8 @@
           "[Pdf](/modules/pdf) shows PDF files from the device or the web in a view that zooms, reads their text, and saves pages as pictures.",
           "[ShareReceiver](/modules/share-receiver) puts the app in the share sheet of other apps and hands it the photos, links, text, and files they share. The build adds the iOS share extension, and `shareReceiver` in `crosstive.json` chooses what the app takes.",
           "[Bluetooth](/modules/bluetooth) finds Bluetooth Low Energy devices, such as sensors and locks, connects to them, and reads, writes, and watches their values, also in Chrome and Edge.",
+          "[Health](/modules/health) reads and writes the user's health data in Apple Health and Health Connect: steps, heart rate, sleep, workouts, and 13 more kinds, with totals for each hour, day, week, or month.",
+          "[Live activities](/modules/live-activities) keep a delivery, a ride, or a timer on the Lock Screen and in the Dynamic Island, and in Android's status bar as a Live Update, without Swift or Kotlin in the app.",
           "[Nfc](/modules/nfc) reads and writes NFC tags, and sends commands to cards.",
           "[Zip](/modules/zip) makes, opens, and reads ZIP files, with passwords and progress, from one Rust implementation on every platform.",
           "[Symbols](/modules/symbols) draws Apple's SF Symbols with their weights, colors, levels, and movements on iOS and Apple TV.",
@@ -144,6 +147,8 @@
       "@crosstive/screen-capture",
       "@crosstive/visual-effects",
       "@crosstive/bluetooth",
+      "@crosstive/health",
+      "@crosstive/live-activities",
       "@crosstive/nfc",
       "@crosstive/background-tasks",
       "@crosstive/camera",

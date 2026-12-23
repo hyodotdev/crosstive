@@ -38,6 +38,7 @@
         "@crosstive/google-mobile-ads": "link:../../modules/google-mobile-ads",
         "@crosstive/google-sign-in": "link:../../modules/google-sign-in",
         "@crosstive/haptics": "link:../../modules/haptics",
+        "@crosstive/health": "link:../../modules/health",
         "@crosstive/image": "link:../../modules/image",
         "@crosstive/image-manipulator": "link:../../modules/image-manipulator",
         "@crosstive/image-picker": "link:../../modules/image-picker",
@@ -46,6 +47,7 @@
         "@crosstive/kakao-login": "link:../../modules/kakao-login",
         "@crosstive/keep-awake": "link:../../modules/keep-awake",
         "@crosstive/kv": "link:../../modules/kv",
+        "@crosstive/live-activities": "link:../../modules/live-activities",
         "@crosstive/localization": "link:../../modules/localization",
         "@crosstive/location": "link:../../modules/location",
         "@crosstive/maps": "link:../../modules/maps",
@@ -289,6 +291,8 @@
 
     "@crosstive/haptics": ["@crosstive/haptics@link:../../modules/haptics", {}],
 
+    "@crosstive/health": ["@crosstive/health@link:../../modules/health", {}],
+
     "@crosstive/image": ["@crosstive/image@link:../../modules/image", {}],
 
     "@crosstive/image-manipulator": ["@crosstive/image-manipulator@link:../../modules/image-manipulator", {}],
@@ -304,6 +308,8 @@
     "@crosstive/keep-awake": ["@crosstive/keep-awake@link:../../modules/keep-awake", {}],
 
     "@crosstive/kv": ["@crosstive/kv@link:../../modules/kv", {}],
+
+    "@crosstive/live-activities": ["@crosstive/live-activities@link:../../modules/live-activities", {}],
 
     "@crosstive/localization": ["@crosstive/localization@link:../../modules/localization", {}],
 

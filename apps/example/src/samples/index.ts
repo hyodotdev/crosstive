@@ -61,7 +61,9 @@ import { Vault } from "./Vault";
 import { Viewfinder } from "./Viewfinder";
 import { VoiceMemos } from "./VoiceMemos";
 import { Mixtape } from "./Mixtape";
+import { HealthDiary } from "./HealthDiary";
 import { HeartRate } from "./HeartRate";
+import { OrderTracker } from "./OrderTracker";
 import { Sky } from "./Sky";
 import { TagWriter } from "./TagWriter";
 import { Tuner } from "./Tuner";
@@ -148,6 +150,8 @@ const screens: Record<string, ComponentType> = {
   TagWriter,
   Sky,
   HeartRate,
+  HealthDiary,
+  OrderTracker,
   WebPage,
   Writer,
 };

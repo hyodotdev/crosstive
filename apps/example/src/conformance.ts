@@ -29,6 +29,7 @@ import { FirebaseMessaging } from "@crosstive/firebase-messaging";
 import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { GoogleSignIn } from "@crosstive/google-sign-in";
 import { Haptics } from "@crosstive/haptics";
+import { Health } from "@crosstive/health";
 import { Images } from "@crosstive/image";
 import { ImageManipulator } from "@crosstive/image-manipulator";
 import { ImagePicker } from "@crosstive/image-picker";
@@ -37,6 +38,7 @@ import { Intents } from "@crosstive/intents";
 import { KakaoLogin } from "@crosstive/kakao-login";
 import { KeepAwake } from "@crosstive/keep-awake";
 import { Kv } from "@crosstive/kv";
+import { LiveActivities } from "@crosstive/live-activities";
 import { Localization } from "@crosstive/localization";
 import { Location } from "@crosstive/location";
 import { Maps } from "@crosstive/maps";
@@ -315,6 +317,8 @@ export async function runConformance(
     ...(await runSuite(suites.Pdf, Pdf, host)),
     ...(await runSuite(suites.Bluetooth, Bluetooth, host)),
     ...(await runSuite(suites.Nfc, Nfc, host)),
+    ...(await runSuite(suites.Health, Health, host)),
+    ...(await runSuite(suites.LiveActivities, LiveActivities, host)),
   ];
 }
 

@@ -1,0 +1,19 @@
+{
+  "status": "implemented",
+  "ios": {
+    "infoPlist": { "NSSupportsLiveActivities": true },
+    "extension": {
+      "name": "LiveActivity",
+      "deploymentTarget": "16.2",
+      "sources": [
+        "ios-extension/LiveActivityWidget.swift",
+        "ios/CrosstiveActivity.swift"
+      ],
+      "infoPlist": {
+        "NSExtension": {
+          "NSExtensionPointIdentifier": "com.apple.widgetkit-extension"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,488 @@
+{
+  "irVersion": 1,
+  "name": "LiveActivities",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Keeps something that is going on, such as a delivery, a ride, or a timer,\nin view outside the app: a Live Activity on iOS 16.2, on the Lock Screen\nand in the Dynamic Island, and a Live Update on Android 16, which is an\nongoing notification before that. Implemented in Swift and Kotlin.",
+  "members": [
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "Whether the app may show live activities.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "LiveActivityPermission"
+      },
+      "error": "LiveActivitiesError"
+    },
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks the user once and returns the answer. Only Android 13 and later\nask; the user turns live activities of an app on and off in the\nsettings of both systems.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "LiveActivityPermission"
+      },
+      "error": "LiveActivitiesError",
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.POST_NOTIFICATIONS"
+        }
+      ]
+    },
+    {
+      "name": "start",
+      "kind": "async",
+      "docs": "Shows a live activity and returns its id. The app has to be in front\non iOS. One that runs with the same `options.id` gets this content\ninstead of a second one.",
+      "params": [
+        {
+          "name": "content",
+          "type": {
+            "kind": "record",
+            "name": "LiveActivityContent"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "StartOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "LiveActivitiesError"
+    },
+    {
+      "name": "update",
+      "kind": "async",
+      "docs": "Replaces everything a live activity shows. Works in the background,\nsuch as in a background task or a push message.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "content",
+          "type": {
+            "kind": "record",
+            "name": "LiveActivityContent"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "UpdateOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "LiveActivitiesError"
+    },
+    {
+      "name": "end",
+      "kind": "async",
+      "docs": "Ends a live activity. It goes away at once, unless `options.content`\nis there to leave a result. Does nothing for one that has ended.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "EndOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "LiveActivitiesError"
+    },
+    {
+      "name": "running",
+      "kind": "async",
+      "docs": "Ids of the live activities that run, also those from before the app\nstarted.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "LiveActivitiesError"
+    },
+    {
+      "name": "removed",
+      "kind": "event",
+      "docs": "The user removed a live activity that was running, or the system\nended it, as iOS does after eight hours.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "RemovedLiveActivity"
+      }
+    },
+    {
+      "name": "push_token_ios",
+      "kind": "event",
+      "docs": "A token for Apple's push service, for a server that updates a live\nactivity started with `options.push`, or starts one from iOS 17.2. A\nnew token replaces the last one.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "LiveActivityToken"
+      },
+      "platforms": [
+        "ios"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "LiveActivityContent",
+      "docs": "What a live activity shows.",
+      "fields": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What is going on, such as \"Arriving soon\"."
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A line below the title."
+        },
+        {
+          "name": "short_text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The state in a few characters, such as \"8 min\", for the Dynamic Island\nand Android's status bar. Up to 7 always fit. The time of `ends_at_ms`\nor `started_at_ms` when missing."
+        },
+        {
+          "name": "symbol",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The SF Symbol on iOS, such as `bicycle`. Android shows the app's\nnotification icon."
+        },
+        {
+          "name": "image_uri",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "`file://` or `https://` URI of a picture beside the text."
+        },
+        {
+          "name": "progress",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How much is done, from 0 to 1. Draws a bar."
+        },
+        {
+          "name": "steps",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Divides the bar into this many parts, from 2 to 12."
+        },
+        {
+          "name": "started_at_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Counts up from this time, in milliseconds since 1970."
+        },
+        {
+          "name": "ends_at_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Counts down to this time, in milliseconds since 1970. Wins over\n`started_at_ms`; with both and without `progress`, iOS fills the bar\nas time passes."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the bar, the symbol, and the time, as `#RRGGBB`."
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The link a tap opens the app with. Only opens the app when missing."
+        },
+        {
+          "name": "buttons",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "record",
+                "name": "LiveActivityButton"
+              }
+            }
+          },
+          "docs": "Up to two buttons."
+        }
+      ]
+    },
+    {
+      "name": "LiveActivityButton",
+      "docs": "A button of a live activity, which opens the app.",
+      "fields": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the button says."
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The link it opens the app with."
+        }
+      ]
+    },
+    {
+      "name": "StartOptions",
+      "docs": "How a live activity starts.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Names the live activity, such as the number of an order. A new id when\nmissing."
+        },
+        {
+          "name": "push",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "iOS: gets a token for a server to update it, in `push_token_ios`.\n`false` when missing."
+        }
+      ]
+    },
+    {
+      "name": "UpdateOptions",
+      "docs": "How a live activity changes.",
+      "fields": [
+        {
+          "name": "alert",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Lights up the screen and plays a sound. `false` when missing."
+        }
+      ]
+    },
+    {
+      "name": "EndOptions",
+      "docs": "How a live activity ends.",
+      "fields": [
+        {
+          "name": "content",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "LiveActivityContent"
+            }
+          },
+          "docs": "What stays on the Lock Screen or in the notifications, such as\n\"Delivered\". Nothing stays when missing."
+        },
+        {
+          "name": "keep_seconds",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How long `content` stays, in seconds. The system decides when missing.\niOS removes it after four hours at the latest."
+        }
+      ]
+    },
+    {
+      "name": "RemovedLiveActivity",
+      "docs": "A live activity that went away without a call of `end`.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its id."
+        }
+      ]
+    },
+    {
+      "name": "LiveActivityToken",
+      "docs": "A token of Apple's push service.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The live activity it updates, or `null` for the token that starts one."
+        },
+        {
+          "name": "token",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The token as lowercase hex."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "LiveActivityPermission",
+      "docs": "Whether the app may show live activities.",
+      "variants": [
+        {
+          "name": "NotAsked",
+          "docs": "The user has not been asked."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user said no. Only the system settings change it."
+        },
+        {
+          "name": "Granted",
+          "docs": "The app may show them."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "LiveActivitiesError",
+      "docs": "Why a call failed.",
+      "variants": [
+        {
+          "name": "Unsupported",
+          "docs": "The system is too old: before iOS 16.2."
+        },
+        {
+          "name": "NotPermitted",
+          "docs": "The user does not allow them."
+        },
+        {
+          "name": "NotInFront",
+          "docs": "iOS starts one only while the app is in front."
+        },
+        {
+          "name": "TooMuch",
+          "docs": "Too many run already, or the content is larger than 4 KB."
+        },
+        {
+          "name": "NotRunning",
+          "docs": "No live activity with this id runs."
+        },
+        {
+          "name": "ImageUnreadable",
+          "docs": "The picture could not be read."
+        },
+        {
+          "name": "InvalidContent",
+          "docs": "The content cannot be shown.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What is wrong with it."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

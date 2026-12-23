@@ -87,6 +87,8 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/pdf": "file-text",
   "modules/bluetooth": "phone",
   "modules/nfc": "phone",
+  "modules/health": "person",
+  "modules/live-activities": "bell",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */

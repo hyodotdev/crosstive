@@ -79,6 +79,8 @@ generated: platforms
 | [Pdf](/modules/pdf)                                    | `@crosstive/pdf`                   | Swift, Kotlin, and TypeScript | PDF files shown in the app, read as text, and saved as pictures           |
 | [Bluetooth](/modules/bluetooth)                        | `@crosstive/bluetooth`             | Swift, Kotlin, and TypeScript | Bluetooth Low Energy devices: find, connect, read, write, and watch       |
 | [Nfc](/modules/nfc)                                    | `@crosstive/nfc`                   | Swift, Kotlin, and TypeScript | NFC tags: read, write, and send commands                                  |
+| [Health](/modules/health)                              | `@crosstive/health`                | Swift, Kotlin                 | Steps, sleep, workouts, and other data of Apple Health and Health Connect |
+| [LiveActivities](/modules/live-activities)             | `@crosstive/live-activities`       | Swift, Kotlin                 | Live Activities, the Dynamic Island, and Android Live Updates             |
 
 [Where each one works](#platforms) is the last table on this page.
 
