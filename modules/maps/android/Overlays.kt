@@ -11,7 +11,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.maplibre.android.geometry.LatLng
@@ -62,7 +62,7 @@ internal class Overlays(
     private val dark: Boolean
 ) {
     private val artist = MarkerArtist(context, dark)
-    private val scope = CoroutineScope(Crosstive.scope.coroutineContext + Job() + Dispatchers.Main)
+    private val scope = CoroutineScope(Crosstive.scope.coroutineContext + SupervisorJob() + Dispatchers.Main)
     private val density = context.resources.displayMetrics.density
 
     private var props: MapViewProps? = null
@@ -186,9 +186,9 @@ internal class Overlays(
         }
         val marker = looks[name] ?: return
         style.addImage(name, artist.marker(marker, null))
-        val uri = marker.imageUri ?: return
+        if (marker.imageUri == null) return
         scope.launch {
-            val picture = artist.load(uri) ?: return@launch
+            val picture = artist.load(marker) ?: return@launch
             style.addImage(name, artist.marker(marker, picture))
         }
     }

@@ -25,7 +25,6 @@ import com.bumptech.glide.Priority
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.engine.GlideException
-import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
 import com.bumptech.glide.load.resource.gif.GifDrawable
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.CustomTarget
@@ -241,13 +240,7 @@ class Image(context: Context) :
                         else -> Priority.NORMAL
                     }
                 ).diskCacheStrategy(
-                    // Of a file on the device Glide would keep a smaller copy, and take that for
-                    // the picture at the next start.
-                    if (next.policy == CachePolicy.DISK && model is Remote) {
-                        DiskCacheStrategy.AUTOMATIC
-                    } else {
-                        DiskCacheStrategy.NONE
-                    }
+                    if (next.policy == CachePolicy.DISK) diskStrategy(model) else DiskCacheStrategy.NONE
                 ).skipMemoryCache(next.policy == CachePolicy.NONE)
                 .downsample(Downscale(source, covers = !fullSize))
                 .listener(load)
@@ -340,6 +333,13 @@ class Image(context: Context) :
                 }
         }
     }
+
+    /**
+     * Of a file on the device Glide would keep a smaller copy, and take that for the picture at the
+     * next start.
+     */
+    private fun diskStrategy(model: Any) =
+        if (model is Remote) DiskCacheStrategy.AUTOMATIC else DiskCacheStrategy.NONE
 
     /** A GIF's own size, from its header, since Glide samples a GIF without asking `Downscale`. */
     private fun gifSize(gif: GifDrawable): Size? {
@@ -537,7 +537,8 @@ class Image(context: Context) :
             placeholderLoad = load
             Pictures.requests
                 .load(model)
-                .downsample(DownsampleStrategy.NONE)
+                .downsample(Downscale(placeholder, covers = false))
+                .diskCacheStrategy(diskStrategy(model))
                 .into(load)
         } else if (hash != null) {
             val size = blurhashSize
@@ -559,7 +560,8 @@ class Image(context: Context) :
         CustomTarget<Drawable>(SIZE_ORIGINAL, SIZE_ORIGINAL) {
         override fun onResourceReady(resource: Drawable, transition: Transition<in Drawable>?) {
             if (placeholderLoad === this && props.placeholder == placeholder) {
-                setPlaceholder(resource, fills = false, onScreen(pixels(resource), model, placeholder))
+                val size = Pictures.sizes.get(placeholder) ?: pixels(resource)
+                setPlaceholder(resource, fills = false, onScreen(size, model, placeholder))
             }
         }
 

@@ -21,6 +21,9 @@ This file holds what is specific to WebViews.
 - **`onFailed` leaves the view empty on every platform.** iOS would keep the page
   before, and Android would show a page of its own. The page before can still be there,
   hidden: always on iOS, and on Android after a bad certificate. `goBack` then shows it.
+- **`clearData` waits two seconds at most for the memory of the pages.** It is the only
+  kind WebKit asks its web processes about, and one that sleeps, such as an ad's in the
+  full suite on a simulator, never answers. Everything on disk is gone before.
 - **`openLink` opens what a page chose**, so an `intent:` link may name no component,
   no selector, and no flags, and must be browsable.
 - **Android's `WebView` is destroyed in `close()`**, not when it leaves the window: a

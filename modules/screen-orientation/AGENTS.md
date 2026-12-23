@@ -28,6 +28,10 @@ This file holds what is specific to ScreenOrientation.
   `UIRequiresFullScreen`, or a lock that does not meet `Info.plist`'s
   orientations and the shown controller's (React Native's root controller has
   no upside down on an iPhone).
+- **An iPad with windows** (Stage Manager, or iPadOS 26 and later) changes the
+  scene's interface orientation for a lock but does not turn it on screen, and
+  from the iOS 27 SDK `UIRequiresFullScreen` no longer opts out of resizing
+  (Apple's TN3192). Read in the documentation, not tried on an iPad.
 - **iOS reads** `effectiveGeometry.interfaceOrientation` (16+, KVO-observable)
   and `UIWindowScene.interfaceOrientation` on 15. `changed` observes
   `effectiveGeometry`; iOS 15 reads the scene after each `UIDevice`

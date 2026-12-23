@@ -253,7 +253,6 @@ internal data class Downscale(val source: String, val covers: Boolean) : Downsam
         requestedHeight: Int
     ): Float {
         if (sourceWidth <= 0 || sourceHeight <= 0) return 1f
-        Pictures.sizes.put(source, Size(sourceWidth, sourceHeight))
         val drawable = sqrt(MOST_PIXELS / (sourceWidth.toFloat() * sourceHeight))
         if (!covers) return min(1f, drawable)
         val across = requestedWidth.toFloat() / sourceWidth
@@ -265,7 +264,11 @@ internal data class Downscale(val source: String, val covers: Boolean) : Downsam
         sourceHeight: Int,
         requestedWidth: Int,
         requestedHeight: Int
-    ) = SampleSizeRounding.QUALITY
+    ): SampleSizeRounding {
+        // Glide asks this once for a picture, and for the factor again with the size it samples to.
+        Pictures.sizes.put(source, Size(sourceWidth, sourceHeight))
+        return SampleSizeRounding.QUALITY
+    }
 
     private companion object {
         /** Android ends an app that draws a bitmap of over 100 MB. */

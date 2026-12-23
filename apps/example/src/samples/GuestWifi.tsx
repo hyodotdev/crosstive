@@ -24,7 +24,7 @@ export function GuestWifi() {
   };
   const look = async () => {
     // The name of a network tells where the phone is.
-    await Location.requestPermission();
+    await Location.requestPermission({ precise: true });
     const network = await Wifi.current();
     setCurrent(network?.name ?? "Unknown");
   };

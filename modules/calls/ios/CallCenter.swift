@@ -61,6 +61,11 @@ final class CallCenter: NSObject, @unchecked Sendable {
     /// What the app asked for itself, which it gets no event for. Each ends once CallKit did it.
     private var own: [UUID: AsyncThrowingStream<Void, any Error>.Continuation] = [:]
 
+    /// Whether the session has the mode of a call.
+    private var hasMode = false
+    /// Whether CallKit runs the session.
+    private var sounds = false
+
     override init() {
         let configuration = CXProviderConfiguration()
         configuration.supportsVideo = true
@@ -113,6 +118,7 @@ final class CallCenter: NSObject, @unchecked Sendable {
                 return calls.remove(at: index).text
             }
             guard let missed else { return }
+            resetMode()
             provider.reportCall(with: id, endedAt: nil, reason: .unanswered)
             ended.send(CallId(id: missed))
         }
@@ -218,7 +224,10 @@ final class CallCenter: NSObject, @unchecked Sendable {
         }
     }
 
-    private func forget(_ id: UUID) { lock.withLock { calls.removeAll { $0.id == id } } }
+    private func forget(_ id: UUID) {
+        lock.withLock { calls.removeAll { $0.id == id } }
+        resetMode()
+    }
 
     /// Tells CallKit that the action is done, and says whether the user or the system wanted it.
     private func finish(_ action: CXCallAction) -> Bool {
@@ -238,6 +247,18 @@ final class CallCenter: NSObject, @unchecked Sendable {
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(
             .playAndRecord, mode: .voiceChat, options: [.allowBluetoothHFP])
+        lock.withLock { hasMode = true }
+    }
+
+    /// The mode tells other modules that a call goes on, also one on hold. It ends with the last
+    /// call and its sound, whichever is later.
+    private func resetMode() {
+        let isOver = lock.withLock {
+            guard hasMode, !sounds, calls.isEmpty else { return false }
+            hasMode = false
+            return true
+        }
+        if isOver { try? AVAudioSession.sharedInstance().setMode(.default) }
     }
 }
 
@@ -250,6 +271,7 @@ extension CallCenter: CXProviderDelegate {
             }
             return (calls, own)
         }
+        resetMode()
         for end in asked.values { end.finish() }
         for call in gone { ended.send(CallId(id: call.text)) }
     }
@@ -294,15 +316,14 @@ extension CallCenter: CXProviderDelegate {
     }
 
     func provider(_: CXProvider, didActivate _: AVAudioSession) {
+        lock.withLock { sounds = true }
         AudioUse.microphone.begin(self)
         audioChanged.send(AudioChange(active: true))
     }
 
     func provider(_: CXProvider, didDeactivate _: AVAudioSession) {
-        // The mode tells other modules that a call goes on, also one on hold.
-        if lock.withLock({ calls.isEmpty }) {
-            try? AVAudioSession.sharedInstance().setMode(.default)
-        }
+        lock.withLock { sounds = false }
+        resetMode()
         AudioUse.microphone.end(self)
         audioChanged.send(AudioChange(active: false))
     }

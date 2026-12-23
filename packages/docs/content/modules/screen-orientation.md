@@ -34,9 +34,11 @@ allows what `crosstive.json` sets:
 | `default`         | portrait and both landscapes | works                            |
 
 An iPhone never turns upside down in a React Native app, so `portrait-down` is
-`unsupported` there. An iPad allows all four ways, but ignores locks while it
-can show the app beside others. To lock on an iPad, give up Split View and
-Stage Manager:
+`unsupported` there.
+
+An iPad allows all four ways, but ignores locks while it can show the app
+beside others. Up to iPadOS 18 without Stage Manager, an app that gives up
+Split View locks as an iPhone does:
 
 ```json
 {
@@ -48,6 +50,11 @@ Stage Manager:
   }
 }
 ```
+
+With Stage Manager, and from iPadOS 26 on, an iPad shows apps in windows. With
+this key a lock then gives your app the other shape, but iPadOS does not turn
+the window for the user, and Apple plans to ignore the key. Lay out iPad screens
+for both shapes, and do not count on a lock there.
 
 Android needs nothing: a lock overrides `orientation`, and `unlock` gives each
 screen back the orientation it had. The web needs nothing either; see

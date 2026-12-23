@@ -52,16 +52,32 @@ final class WebViewsModule: WebViewsSpec {
     @MainActor
     private static func clear(_ data: [WebData]) async {
         let cookies: Set = [WKWebsiteDataTypeCookies]
-        let cache: Set = [
-            WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeFetchCache,
-        ]
+        let cache: Set = [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeFetchCache]
         let storage = WKWebsiteDataStore.allWebsiteDataTypes().subtracting(cookies).subtracting(
-            cache)
+            cache.union([WKWebsiteDataTypeMemoryCache]))
         var types: Set<String> = []
         if data.contains(.cookies) { types.formUnion(cookies) }
         if data.contains(.storage) { types.formUnion(storage) }
         if data.contains(.cache) { types.formUnion(cache) }
         await WKWebsiteDataStore.default().removeData(ofTypes: types, modifiedSince: .distantPast)
+        if data.contains(.cache) { await clearMemory() }
+    }
+
+    /// Every page of the app empties its own memory, also one of an ad. A page that iOS put to
+    /// sleep may never answer, so this waits two seconds at most.
+    @MainActor
+    private static func clearMemory() async {
+        let (done, end) = AsyncStream<Void>.makeStream()
+        Task {
+            await WKWebsiteDataStore.default().removeData(
+                ofTypes: [WKWebsiteDataTypeMemoryCache], modifiedSince: .distantPast)
+            end.finish()
+        }
+        Task {
+            try? await Task.sleep(nanoseconds: 2 * NSEC_PER_SEC)
+            end.finish()
+        }
+        for await _ in done {}
     }
 }
 

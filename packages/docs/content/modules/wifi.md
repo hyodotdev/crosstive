@@ -120,12 +120,13 @@ import { Location } from "@crosstive/location";
 import { Wifi } from "@crosstive/wifi";
 
 export async function networkName() {
-  await Location.requestPermission();
+  await Location.requestPermission({ precise: true });
   const network = await Wifi.current();
   return network?.name ?? "No Wi-Fi, or no permission";
 }
 ```
 
+The user may choose the approximate location instead, and then there is no name.
 iOS also gives it without the location for a network that your app saved or joined.
 
 ## Things to know

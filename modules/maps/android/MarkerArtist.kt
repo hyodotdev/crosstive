@@ -6,10 +6,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.media.ExifInterface
 import android.net.Uri
 import android.text.TextPaint
 import android.util.Base64
@@ -17,11 +19,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.facebook.react.modules.network.OkHttpClientProvider
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.InputStream
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.min
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,6 +47,9 @@ internal class MarkerArtist(private val context: Context, dark: Boolean) {
     }
     private val ink = if (dark) Color.WHITE else Color.rgb(28, 28, 30)
     private val halo = if (dark) Color.rgb(28, 28, 30) else Color.WHITE
+
+    /** A map may show a hundred photos at once, and each is in memory while it is decoded. */
+    private val few = Dispatchers.IO.limitedParallelism(6)
 
     /** How tall each picture a marker shows is for its width, once it is loaded. */
     private val shapes = HashMap<String, Float>()
@@ -89,10 +97,12 @@ internal class MarkerArtist(private val context: Context, dark: Boolean) {
     /** Where the marker is drawn around its place: a pin ends there, and a picture has its middle there. */
     private fun box(marker: MapMarker): RectF {
         val uri = marker.imageUri ?: return RectF(-13 * dp, -36 * dp, 13 * dp, 0f)
-        val width = (marker.imageWidth ?: 40.0).toFloat().coerceIn(1f, 512f) * dp
+        val width = width(marker)
         val height = width * (shapes[uri] ?: 1f)
         return RectF(-width / 2, -height / 2, width / 2, height / 2)
     }
+
+    private fun width(marker: MapMarker) = (marker.imageWidth ?: 40.0).toFloat().coerceIn(1f, 512f) * dp
 
     /** A picture that reaches [halfWidth] and [halfHeight] from its middle, where [run] has its origin. */
     private fun draw(halfWidth: Float, halfHeight: Float, run: Canvas.() -> Unit): Bitmap {
@@ -135,10 +145,11 @@ internal class MarkerArtist(private val context: Context, dark: Boolean) {
         drawText(name, 0f, baseline, text)
     }
 
-    /** The picture at [uri], or `null` when there is none. */
-    suspend fun load(uri: String): Bitmap? = withContext(Dispatchers.IO) {
+    /** The picture of [marker], or `null` when there is none. */
+    suspend fun load(marker: MapMarker): Bitmap? = withContext(few) {
+        val uri = marker.imageUri.orEmpty()
         try {
-            when (uri.substringBefore(':', "").lowercase()) {
+            val bytes = when (uri.substringBefore(':', "").lowercase()) {
                 "http", "https" ->
                     // The client of `fetch` waits for a silent server for good.
                     OkHttpClientProvider.getOkHttpClient()
@@ -147,23 +158,42 @@ internal class MarkerArtist(private val context: Context, dark: Boolean) {
                         .build()
                         .newCall(Request.Builder().url(uri).build())
                         .execute()
-                        .use { BitmapFactory.decodeStream(it.body?.byteStream()) }
+                        .use { it.body?.bytes() }
 
                 "data" -> Base64.decode(uri.substringAfter(','), Base64.DEFAULT)
-                    .let { BitmapFactory.decodeByteArray(it, 0, it.size) }
 
                 // A release build names an app picture by its drawable, as React Native does.
-                "" -> if (uri.startsWith("/")) BitmapFactory.decodeFile(File(uri).path) else drawable(uri)
+                "" -> if (uri.startsWith("/")) File(uri).readBytes() else return@withContext drawable(uri)
 
-                else ->
-                    context.contentResolver.openInputStream(Uri.parse(uri))
-                        ?.use(BitmapFactory::decodeStream)
+                else -> context.contentResolver.openInputStream(Uri.parse(uri))?.use(InputStream::readBytes)
             }
+            bytes?.let { decode(it, width(marker)) }
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
             null
+        } catch (_: OutOfMemoryError) {
+            null
         }
+    }
+
+    /** Decodes a photo no larger than a marker needs it, and turns it upright. */
+    private fun decode(bytes: ByteArray, width: Float): Bitmap? {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        options.inJustDecodeBounds = false
+        options.inSampleSize = max(1, (min(options.outWidth, options.outHeight) / width).toInt())
+        val picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
+        val orientation = ExifInterface(ByteArrayInputStream(bytes))
+            .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        val degrees = when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> return picture
+        }
+        val turn = Matrix().apply { setRotate(degrees) }
+        return Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, turn, true)
     }
 
     @SuppressLint("DiscouragedApi")

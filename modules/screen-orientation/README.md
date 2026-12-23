@@ -29,7 +29,8 @@ npm install
 Then build the app again: `npm run ios` or `npm run android`. On iOS a lock
 can only narrow what `orientation` in `crosstive.json` allows: set it to
 `"default"` to lock to landscape on an iPhone. An iPad locks only with
-`UIRequiresFullScreen` set to `true` under `ios.infoPlist`.
+`UIRequiresFullScreen` set to `true` under `ios.infoPlist`, and one that shows
+apps in windows, as from iPadOS 26 on, does not turn for a lock.
 
 A video player hook, every lock, the iPad and large-screen Android limits, and
 where a browser locks are in the
