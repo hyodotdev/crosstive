@@ -790,6 +790,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-widgets-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-zip"
 version = "0.0.0"
 dependencies = [
