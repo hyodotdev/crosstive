@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -12,10 +13,10 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
-import android.os.SystemClock
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.edit
 import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.Crosstive
 import java.io.File
@@ -53,8 +54,10 @@ internal object LiveUpdates {
     /** Take the time off when it has run out, which Android counts below zero. */
     private val clocks = ConcurrentHashMap<String, Job>()
 
-    /** Until when what `end` left stays, in the time since the device started. */
-    private val keptUntil = ConcurrentHashMap<String, Long>()
+    /** Until when what `end` left stays. The system keeps that time also when the app's process ends. */
+    private val keptUntil by lazy {
+        context.getSharedPreferences("crosstive-live-activities", Context.MODE_PRIVATE)
+    }
 
     private val order = LatestCall()
 
@@ -113,7 +116,11 @@ internal object LiveUpdates {
         if (keepSeconds != null) {
             val time = (keepSeconds * 1000).toLong().coerceIn(1, NEVER)
             last.setTimeoutAfter(time)
-            keptUntil[id] = SystemClock.elapsedRealtime() + time
+            val now = System.currentTimeMillis()
+            keptUntil.edit {
+                keptUntil.all.forEach { (old, until) -> if (until as Long <= now) remove(old) }
+                putLong(id, now + time)
+            }
         }
         if (post(id, call, last.build())) taken { id !in running() }
     }
@@ -167,8 +174,7 @@ internal object LiveUpdates {
      * Whether the time that [end] gave an earlier one with this id may still go on. Until Android 15
      * it takes away what has the id by then, unless another time replaces it.
      */
-    private fun isKept(id: String) = (keptUntil[id] ?: 0) > SystemClock.elapsedRealtime() ||
-        shown().any { it.tag == id && !it.isOngoing }
+    private fun isKept(id: String) = keptUntil.getLong(id, 0) > System.currentTimeMillis()
 
     private fun builder(
         id: String,

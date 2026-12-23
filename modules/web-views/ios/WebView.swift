@@ -41,6 +41,9 @@ final class WebView: UIView, WebViewSpec {
     private var isReady = false
     /// Whether the page that is there finished, also while another one is asked for.
     private var isWhole = false
+    /// Whether the app asked for another place in the page that is there. WebKit goes there without
+    /// a load that would finish.
+    private var moves = false
     private var waiting: [() -> Void] = []
 
     func update(_ props: WebViewProps) {
@@ -225,6 +228,7 @@ final class WebView: UIView, WebViewSpec {
     private func load(_ props: WebViewProps, in web: WKWebView) {
         isReady = false
         asked = nil
+        moves = false
         ownBase = nil
         if props.html != nil { isOwnPage = true }
         reveal()
@@ -244,6 +248,7 @@ final class WebView: UIView, WebViewSpec {
             request.setValue(value, forHTTPHeaderField: name)
         }
         asked = url
+        moves = isWhole && isInPage(url)
         open(request, in: web)
     }
 
@@ -270,6 +275,7 @@ final class WebView: UIView, WebViewSpec {
             // The page may have changed its own address, which is no load.
             shown = web.url
         }
+        defer { if !web.isLoading, moves { arrive() } }
         let page = WebPage(
             url: failed?.address ?? address,
             title: failed == nil ? web.title ?? "" : "",
@@ -446,10 +452,17 @@ extension WebView: WKNavigationDelegate {
         if isOwnPage { ownBase = nil }
         shown = web?.url
         isWhole = false
+        moves = false
         reveal()
     }
 
     func webView(_: WKWebView, didFinish _: WKNavigation!) {
+        arrive()
+    }
+
+    /// The page that the app asked for, or the one that a link led to, is there.
+    private func arrive() {
+        moves = false
         isReady = true
         isWhole = true
         events.loaded(WebLoad(url: address))

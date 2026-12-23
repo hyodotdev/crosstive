@@ -37,7 +37,8 @@ internal suspend fun saveNetwork(network: WifiCredentials): Boolean {
     val list = Bundle()
     list.putParcelableArrayList(Settings.EXTRA_WIFI_NETWORK_LIST, arrayListOf(suggestion))
     val result = show(Intent(Settings.ACTION_WIFI_ADD_NETWORKS).putExtras(list))
-    if (result?.resultCode != Activity.RESULT_OK) return false
+        ?: throw WifiError.Failed("Android replaced the app's activity and lost the result.")
+    if (result.resultCode != Activity.RESULT_OK) return false
     val code = result.data?.getIntegerArrayListExtra(Settings.EXTRA_WIFI_NETWORK_RESULT_LIST)?.firstOrNull()
     return when (code) {
         null, Settings.ADD_WIFI_RESULT_SUCCESS, Settings.ADD_WIFI_RESULT_ALREADY_EXISTS -> true

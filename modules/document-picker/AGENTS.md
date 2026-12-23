@@ -34,8 +34,9 @@ This file holds what is specific to DocumentPicker.
   it) answers as a cancel. The Swift target builds for iOS only.
 - **Android:** `ACTION_OPEN_DOCUMENT` and `ACTION_CREATE_DOCUMENT` through the
   activity's result registry, so no activity subclass is needed. The registry
-  entry is removed when the result comes or the activity is destroyed; a
-  destroyed activity counts as a cancel, so the mutex is never held forever.
+  entry is removed when the result comes or the activity is destroyed. A
+  destroyed activity loses the choice: the call rejects with `failed`, and the
+  mutex is free again.
   Copied names are cleaned of separators, control characters, and leading
   dots, and get an extension from the type when they have none. Without a copy
   the module takes a persistable read grant when the provider offers one;

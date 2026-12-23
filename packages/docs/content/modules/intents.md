@@ -125,7 +125,8 @@ needs `com.android.alarm.permission.SET_ALARM`. Add it under
 
 - **iOS, Apple TV, and the web** have no intents. Use `Linking` there.
 - **When Android ends your app** while the other screen is open, the answer is
-  lost and the app starts anew.
+  lost and the app starts anew. When it only replaces the app's activity, such as for
+  another font size, the answer is lost too and `start` says `completed: false`.
 
 ## Coming from `expo-intent-launcher`
 
