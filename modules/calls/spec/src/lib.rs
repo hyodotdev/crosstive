@@ -7,7 +7,8 @@
 #[crosstive::module(name = "Calls", kind = "platform", platforms(android, ios))]
 pub trait Calls {
     /// Rings for a call from someone else. Resolves once the phone rings; the
-    /// answer comes as `answered` or `ended`.
+    /// answer comes as `answered` or `ended`. A call that nobody answers for a
+    /// minute ends by itself.
     async fn show_incoming(&self, call: Call) -> Result<(), CallsError>;
 
     /// Tells the system that the user calls someone. Resolves once the app may
@@ -50,7 +51,7 @@ pub trait Calls {
     fn answered(&self) -> CallId;
 
     /// A call is over that the app did not end: the user hung up or refused it,
-    /// or the system ended it.
+    /// nobody answered it for a minute, or the system ended it.
     #[crosstive::event]
     fn ended(&self) -> CallId;
 

@@ -16,7 +16,8 @@ pub trait FileSystem {
     /// What is at a location, or nothing when nothing is there.
     async fn info(&self, uri: String) -> Result<Option<FileInfo>, FileSystemError>;
 
-    /// The names of what a directory holds, in alphabetical order.
+    /// The names of what a directory holds, in alphabetical order. A name goes
+    /// into a URI through `encodeURIComponent`.
     async fn list(&self, uri: String) -> Result<Vec<String>, FileSystemError>;
 
     /// Reads a file as UTF-8 text.
