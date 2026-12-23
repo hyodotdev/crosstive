@@ -629,6 +629,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-share-receiver-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-sharing-spec"
 version = "0.0.0"
 dependencies = [
