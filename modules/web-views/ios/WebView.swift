@@ -21,8 +21,9 @@ final class WebView: UIView, WebViewSpec {
     /// What did not load. The view hides the page before it until something else loads.
     private var failed: Failure?
     private struct Failure {
-        /// `nil` for the page from `html`.
+        /// `nil` for the page from `html`, and for an address that is none of the web.
         let request: URLRequest?
+        let address: String
         /// Whether the page before the one that failed is still there.
         let hidesPage: Bool
     }
@@ -32,6 +33,8 @@ final class WebView: UIView, WebViewSpec {
 
     /// Whether the page the app asked for is there, so scripts and messages reach it.
     private var isReady = false
+    /// Whether the page that is there finished, also while another one is asked for.
+    private var isWhole = false
     private var waiting: [() -> Void] = []
 
     func update(_ props: WebViewProps) {
@@ -70,7 +73,12 @@ final class WebView: UIView, WebViewSpec {
     func reload() {
         guard let web else { return }
         if let request = failed?.request {
-            open(request, in: web)
+            // Once the page's process ended, loading its address would add it to the history again.
+            if failed?.hidesPage == false, request.url == web.backForwardList.currentItem?.url {
+                web.reload()
+            } else {
+                open(request, in: web)
+            }
         } else if let props, isOwnPage || failed != nil {
             load(props, in: web)
         } else {
@@ -85,6 +93,9 @@ final class WebView: UIView, WebViewSpec {
 
     func goBack() {
         if failed?.hidesPage == true {
+            // What waits was for the page that failed.
+            waiting = []
+            isReady = isWhole
             reveal()
         } else if let web, let props, isAfterOwnPage {
             load(props, in: web)
@@ -216,10 +227,8 @@ final class WebView: UIView, WebViewSpec {
         }
         guard let address = props.url, !address.isEmpty else { return }
         guard let url = URL(string: address), url.isWeb || url.isFileURL else {
-            events.failed(
-                WebFailure(
-                    url: address, reason: .other, status: nil, message: "Not a web or file address")
-            )
+            web.stopLoading()
+            fail(nil, .other, "Not a web or file address", address: address)
             return
         }
         var request = URLRequest(url: url)
@@ -250,7 +259,7 @@ final class WebView: UIView, WebViewSpec {
         guard let web else { return }
         if !web.isLoading { web.scrollView.refreshControl?.endRefreshing() }
         let page = WebPage(
-            url: failed.map { $0.request?.url?.absoluteString ?? "" } ?? address,
+            url: failed?.address ?? address,
             title: failed == nil ? web.title ?? "" : "",
             isLoading: web.isLoading,
             progress: web.isLoading ? web.estimatedProgress : 1,
@@ -267,14 +276,15 @@ final class WebView: UIView, WebViewSpec {
         return url.absoluteString
     }
 
-    /// `request` is `nil` for the page from `html`.
-    private func fail(_ request: URLRequest?, _ reason: WebFailureReason, _ message: String) {
-        failed = Failure(request: request, hidesPage: reason != .stopped && web?.url != nil)
+    /// `request` is `nil` for what has none, which `address` then names.
+    private func fail(
+        _ request: URLRequest?, _ reason: WebFailureReason, _ message: String, address: String = ""
+    ) {
+        let address = request?.url?.absoluteString ?? address
+        failed = Failure(
+            request: request, address: address, hidesPage: reason != .stopped && web?.url != nil)
         web?.isHidden = true
-        events.failed(
-            WebFailure(
-                url: request?.url?.absoluteString ?? "", reason: reason, status: nil,
-                message: message))
+        events.failed(WebFailure(url: address, reason: reason, status: nil, message: message))
         tell()
     }
 
@@ -405,11 +415,13 @@ extension WebView: WKNavigationDelegate {
 
     func webView(_: WKWebView, didCommit load: WKNavigation!) {
         isOwnPage = ownLoad != nil && load === ownLoad
+        isWhole = false
         reveal()
     }
 
     func webView(_: WKWebView, didFinish _: WKNavigation!) {
         isReady = true
+        isWhole = true
         events.loaded(WebLoad(url: address))
         let commands = waiting
         waiting = []
@@ -440,6 +452,7 @@ extension WebView: WKNavigationDelegate {
 
     func webViewWebContentProcessDidTerminate(_ web: WKWebView) {
         isReady = false
+        isWhole = false
         let request = failed?.request ?? (isOwnPage ? nil : web.url.map { URLRequest(url: $0) })
         fail(request, .stopped, "The system ended the page's process")
     }

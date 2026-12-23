@@ -377,10 +377,9 @@ A muted video takes no audio focus on Android and leaves the iOS audio session
 alone, unless it plays in the background or in Picture in Picture.
 
 On iOS the video and [Audio](/modules/audio) share the app's one audio session,
-and the last to start playing sets it. Recording while a video plays works, but
-the video's sound then follows the recording's route. When a `duck` video stops
-while another app plays, that app gets its full sound back, and a sound from
-Audio that still plays stops.
+and the last to start playing sets it. A video can play during a recording, and its
+sound then follows the recording's route. When a `duck` video stops while another app
+plays, that app gets its full sound back, and a sound from Audio that still plays stops.
 
 ## Formats
 

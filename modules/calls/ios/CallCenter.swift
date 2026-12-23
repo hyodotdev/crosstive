@@ -274,10 +274,12 @@ extension CallCenter: CXProviderDelegate {
     }
 
     func provider(_: CXProvider, didActivate _: AVAudioSession) {
+        AudioUse.microphone.begin(self)
         audioChanged.send(AudioChange(active: true))
     }
 
     func provider(_: CXProvider, didDeactivate _: AVAudioSession) {
+        AudioUse.microphone.end(self)
         audioChanged.send(AudioChange(active: false))
     }
 }

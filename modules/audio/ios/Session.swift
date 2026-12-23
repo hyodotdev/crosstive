@@ -64,7 +64,9 @@ final class Session: @unchecked Sendable {
             guard !Task.isCancelled, isOn, microphones.isEmpty else { return }
             isOn = false
             // Deactivating stops every sound of the app, also a video's.
-            guard session.mode == ownMode else { return }
+            guard session.mode == ownMode, !AudioUse.sound.isOn, !AudioUse.microphone.isOn else {
+                return
+            }
             if othersWait {
                 othersWait = false
                 try? session.setActive(false, options: .notifyOthersOnDeactivation)
@@ -76,6 +78,8 @@ final class Session: @unchecked Sendable {
     }
 
     private func configure() throws {
+        // Without the category of whoever listens, such as SpeechRecognition, the microphone is gone.
+        if microphones.isEmpty, AudioUse.microphone.isOn { return }
         let mix: AVAudioSession.CategoryOptions =
             switch mode.mix ?? .solo {
             case .solo: []
@@ -107,6 +111,14 @@ final class Session: @unchecked Sendable {
         }
     }
 
+    /// Sets the session up for a sound that began while another module listened. After a recording
+    /// of this module, `release` does it.
+    private func settle() {
+        lock.withLock {
+            if isOn, session.category != .playAndRecord { try? configure() }
+        }
+    }
+
     private func set(
         _ category: AVAudioSession.Category, _ options: AVAudioSession.CategoryOptions
     ) throws {
@@ -121,6 +133,7 @@ final class Session: @unchecked Sendable {
             lock.lock()
             defer { lock.unlock() }
             microphones[ObjectIdentifier(user)] = .some(id)
+            AudioUse.microphone.begin(user)
             do {
                 try activate()
             } catch {
@@ -131,6 +144,7 @@ final class Session: @unchecked Sendable {
 
         func closeMicrophone(for user: AnyObject) {
             lock.withLock { _ = microphones.removeValue(forKey: ObjectIdentifier(user)) }
+            AudioUse.microphone.end(user)
         }
 
         /// The microphones, which the system lists only for an app that may record.
@@ -172,6 +186,7 @@ final class Session: @unchecked Sendable {
 
     /// Calls `changed` when the system ends the session, as for a phone call, and afterwards.
     func watch(_ changed: @escaping @Sendable (Change) -> Void) {
+        AudioUse.whenMicrophoneEnds { [weak self] in self?.settle() }
         // Xcode 26 does not know the names of iOS 27.
         #if compiler(>=6.4)
             if #available(iOS 27.0, tvOS 27.0, *) {

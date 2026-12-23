@@ -8,8 +8,9 @@ This file holds what is specific to Audio.
   `playAndRecord` while the microphone or the earpiece is in use, and an
   ambient one for the silent switch. Deactivating stops every sound of the app,
   also one of Video, so `Session` does it only 0.7 seconds after the last sound or
-  recording ended, only when other apps wait for it, and never when the mode of
-  the session shows that another part of the app set it up since.
+  recording ended, only when other apps wait for it, and never while a video plays
+  or another module listens (`AudioUse`), or when the mode of the session shows that
+  another part of the app set it up since.
 - **Locks on iOS** are taken in one order: the module, then the session. A sound
   tells its status on its queue `reports`, without its lock, since whoever hears
   it asks every sound.

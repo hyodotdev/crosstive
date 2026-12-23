@@ -44,7 +44,8 @@ async function withMicrophone<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } finally {
-    audioSession.type = type;
+    // Audio may have chosen another type meanwhile.
+    if (audioSession.type === 'play-and-record') audioSession.type = type;
   }
 }
 

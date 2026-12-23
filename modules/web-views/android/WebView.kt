@@ -107,7 +107,7 @@ class WebView(context: Context) :
      */
     private var failed: String? = null
 
-    /** Whether [failed] had a bad certificate. Android can then keep the page before in place. */
+    /** Whether [failed] never reached Android's page about it, which can then keep the page before. */
     private var isRefused = false
     private var isLoading = false
 
@@ -122,6 +122,9 @@ class WebView(context: Context) :
 
     /** Whether the page the app asked for is there, so scripts and messages reach it. */
     private var isReady = false
+
+    /** Whether the page that is there finished, also while another one is asked for. */
+    private var isWhole = false
     private val waiting = mutableListOf<() -> Unit>()
 
     private val permissions = PagePermissions { props?.allows.orEmpty() }
@@ -165,14 +168,16 @@ class WebView(context: Context) :
         val web = web
         when {
             // The system ended the page before.
-            web == null -> make(props)?.let {
-                if (failed.isNullOrEmpty()) load(props, it) else open(failed, it)
-            }
+            web == null -> make(props)?.let { retry(failed, props, it) }
 
-            failed != null -> open(failed, web)
+            failed != null -> retry(failed, props, web)
 
             else -> web.reload()
         }
+    }
+
+    private fun retry(failed: String?, props: WebViewProps, web: Page) {
+        if (failed != null && canOpen(failed)) open(failed, web) else load(props, web)
     }
 
     override fun stop() {
@@ -181,7 +186,14 @@ class WebView(context: Context) :
     }
 
     override fun goBack() {
-        if (hidesPage) reveal() else web?.goBack()
+        if (!hidesPage) {
+            web?.goBack()
+            return
+        }
+        // What waits was for the page that failed.
+        waiting.clear()
+        isReady = isWhole
+        reveal()
     }
 
     override fun goForward() {
@@ -311,13 +323,16 @@ class WebView(context: Context) :
             // Without an address in its history, this page is not mistaken for the real one there.
             web.loadDataWithBaseURL(props.baseUrl, html, "text/html", "utf-8", null)
         } else if (!url.isNullOrEmpty()) {
-            if (Uri.parse(url).normalizeScheme().scheme in Site.WEB + "file") {
+            if (canOpen(url)) {
                 open(url, web)
             } else {
-                events.failed(WebFailure(url, WebFailureReason.OTHER, null, "Not a web or file address"))
+                web.stopLoading()
+                fail(url, WebFailureReason.OTHER, "Not a web or file address", isRefused = true)
             }
         }
     }
+
+    private fun canOpen(url: String) = Uri.parse(url).normalizeScheme().scheme in Site.WEB + "file"
 
     private fun open(url: String, web: Page) {
         begin(url)
@@ -536,6 +551,7 @@ class WebView(context: Context) :
         override fun onPageStarted(view: SystemWebView, url: String, icon: Bitmap?) {
             isLoading = true
             hasStarted = true
+            isWhole = false
             cancelled = null
             going = url
             if (url != failed) reveal()
@@ -556,6 +572,7 @@ class WebView(context: Context) :
             if (!hasStarted && url != view.url) return
             isLoading = false
             isReady = true
+            isWhole = true
             tell()
             events.loaded(WebLoad(address(view.url)))
             val commands = waiting.toList()
@@ -627,6 +644,7 @@ class WebView(context: Context) :
             if (view !== web) return true
             val url = failed ?: address(view.url)
             close()
+            isWhole = false
             fail(url, WebFailureReason.STOPPED, "The system ended the page's process")
             return true
         }

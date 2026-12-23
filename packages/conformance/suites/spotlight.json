@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "items come and go",
+      "platforms": ["ios"],
       "steps": [
         {
           "call": "isAvailable",
@@ -39,6 +40,7 @@
     },
     {
       "name": "items that cannot be used",
+      "platforms": ["ios"],
       "steps": [
         {
           "call": "set",
@@ -87,6 +89,7 @@
     },
     {
       "name": "removing everything",
+      "platforms": ["ios"],
       "needs": ["empty-search"],
       "steps": [
         {
@@ -97,6 +100,7 @@
     },
     {
       "name": "someone finds an item",
+      "platforms": ["ios"],
       "needs": ["search-tap"],
       "steps": [
         {
@@ -112,6 +116,7 @@
     },
     {
       "name": "someone searches on in the app",
+      "platforms": ["ios"],
       "needs": ["search-continue"],
       "steps": [
         {

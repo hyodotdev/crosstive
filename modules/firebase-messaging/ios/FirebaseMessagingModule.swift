@@ -53,6 +53,9 @@ private final class Push: NSObject, MessagingDelegate {
     nonisolated let messages = Broadcast<RemoteMessage>(waits: true)
     private var subscriptions: [AppEvents.Subscription] = []
     private var started = false
+    /// The newest call. Calls run one after the other, so that the last word of `register` and
+    /// `unregister` counts.
+    private var last: Task<Void, Never>?
     /// Calls that wait for iOS's answer to the push token request, each
     /// resumed with the failure or `nil`.
     private var deviceTokenWaiters: [UUID: CheckedContinuation<String?, Never>] = [:]
@@ -114,6 +117,25 @@ private final class Push: NSObject, MessagingDelegate {
     }
 
     func register() async throws(FirebaseMessagingError) -> String {
+        try await inTurn { () throws(FirebaseMessagingError) in try await self.connect() }
+    }
+
+    private func inTurn<T: Sendable>(
+        _ work: @escaping @MainActor () async throws(FirebaseMessagingError) -> T
+    ) async throws(FirebaseMessagingError) -> T {
+        let task = Task { [last] () -> Result<T, FirebaseMessagingError> in
+            await last?.value
+            do throws(FirebaseMessagingError) {
+                return .success(try await work())
+            } catch {
+                return .failure(error)
+            }
+        }
+        last = Task { _ = await task.value }
+        return try await task.value.get()
+    }
+
+    private func connect() async throws(FirebaseMessagingError) -> String {
         try start()
         try await registerWithApple()
         // Firebase reports the ID to the delegate, inside this call when it has one already.
@@ -136,6 +158,10 @@ private final class Push: NSObject, MessagingDelegate {
     }
 
     func unregister() async throws(FirebaseMessagingError) {
+        try await inTurn { () throws(FirebaseMessagingError) in try await self.disconnect() }
+    }
+
+    private func disconnect() async throws(FirebaseMessagingError) {
         try start()
         // Otherwise Firebase registers again by itself at the next start.
         let autoInit = Messaging.messaging().isAutoInitEnabled
@@ -154,13 +180,18 @@ private final class Push: NSObject, MessagingDelegate {
     /// Firebase changes a topic of a registration, so the app registers first.
     func changeTopic(
         _ topic: String,
-        _ change: @escaping (String, @escaping @Sendable ((any Error)?) -> Void) -> Void
+        _ change:
+            @escaping @MainActor @Sendable (
+                String, @escaping @Sendable ((any Error)?) -> Void
+            ) -> Void
     ) async throws(FirebaseMessagingError) {
-        if installationID == nil { _ = try await register() }
-        let failure = await withCheckedContinuation { continuation in
-            change(topic) { continuation.resume(returning: $0) }
+        try await inTurn { () throws(FirebaseMessagingError) in
+            if self.installationID == nil { _ = try await self.connect() }
+            let failure = await withCheckedContinuation { continuation in
+                change(topic) { continuation.resume(returning: $0) }
+            }
+            if let failure { throw .failed(message: failure.localizedDescription) }
         }
-        if let failure { throw .failed(message: failure.localizedDescription) }
     }
 
     nonisolated func messaging(

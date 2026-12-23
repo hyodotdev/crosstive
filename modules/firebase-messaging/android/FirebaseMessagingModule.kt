@@ -14,16 +14,21 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** The Kotlin implementation of the FirebaseMessaging module. */
 class FirebaseMessagingModule : FirebaseMessagingSpec {
     private val context get() = Crosstive.applicationContext
 
-    override suspend fun register(): String {
+    /** Calls run one after the other, so that the last word of `register` and `unregister` counts. */
+    private val turn = Mutex()
+
+    override suspend fun register(): String = turn.withLock {
         val messaging = messaging()
         // Firebase hands the ID only to the service, which may run before the task completes.
-        return coroutineScope {
+        coroutineScope {
             val reported = async(start = CoroutineStart.UNDISPATCHED) { Received.registrations.first() }
             messaging.register().answer()
             val id = withTimeoutOrNull(REPORT_TIMEOUT_MS) { reported.await() }?.installationId
@@ -34,7 +39,7 @@ class FirebaseMessagingModule : FirebaseMessagingSpec {
         }
     }
 
-    override suspend fun unregister() {
+    override suspend fun unregister(): Unit = turn.withLock {
         val messaging = messaging()
         // Otherwise Firebase registers again by itself at the next start.
         val autoInit = messaging.isAutoInitEnabled
@@ -50,11 +55,11 @@ class FirebaseMessagingModule : FirebaseMessagingSpec {
 
     // Firebase registers the app before it changes a topic.
     override suspend fun subscribe(topic: String) {
-        messaging().subscribeToTopic(topic).answer()
+        turn.withLock { messaging().subscribeToTopic(topic).answer() }
     }
 
     override suspend fun unsubscribe(topic: String) {
-        messaging().unsubscribeFromTopic(topic).answer()
+        turn.withLock { messaging().unsubscribeFromTopic(topic).answer() }
     }
 
     override fun registered(): Flow<FirebaseRegistration> = Received.registrations

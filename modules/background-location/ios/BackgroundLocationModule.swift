@@ -7,6 +7,7 @@ final class BackgroundLocationModule: BackgroundLocationSpec {
     private let follower: Follower
     private let fence: any Fence
     private let changes = Changes()
+    private let stops = Stops()
 
     /// Runs while the app launches, so that what iOS started it for arrives.
     init() {
@@ -35,13 +36,19 @@ final class BackgroundLocationModule: BackgroundLocationSpec {
     }
 
     func start(options: TrackingOptions) async throws(BackgroundLocationError) {
+        let call = CallOrder.current
         try await check(needsAlways: false)
         guard await UIApplication.shared.applicationState != .background else { throw .notVisible }
-        await follower.start(
-            Plan(accuracy: options.accuracy ?? .balanced, distance: options.distance ?? 10))
+        let plan = Plan(accuracy: options.accuracy ?? .balanced, distance: options.distance ?? 10)
+        await MainActor.run {
+            if !stops.came(after: call) { follower.start(plan) }
+        }
     }
 
-    func stop() async { await follower.stop() }
+    func stop() async {
+        stops.add()
+        await follower.stop()
+    }
 
     // The plan stays when the user takes the permission back, for when they give it again.
     func tracking() async -> Bool {

@@ -1,4 +1,5 @@
 import AVFoundation
+import CrosstiveRuntime
 import UIKit
 
 /// The microphone, while the app listens.
@@ -18,6 +19,7 @@ final class Microphone {
     ) throws {
         let session = AVAudioSession.sharedInstance()
         before = (session.category, session.mode, session.categoryOptions)
+        AudioUse.microphone.begin(self)
         let options = session.categoryOptions
         let mixes =
             session.category == .ambient
@@ -76,5 +78,6 @@ final class Microphone {
         try? session.setCategory(before.0, mode: before.1, options: before.2)
         // Lets the options apply, so that sounds in a session that mixes are not kept quiet.
         if !othersWait { try? session.setActive(true) }
+        AudioUse.microphone.end(self)
     }
 }

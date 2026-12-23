@@ -1213,6 +1213,15 @@ that set the field in the app: `ios/<App>/CrosstiveModules.h`, which
 On iOS a module presents its screen on `AppScreen.top` from `CrosstiveRuntime`,
 and rejects with `busy` when that is `nil`.
 
+### The App's Audio Session
+
+An iOS app has one `AVAudioSession`, which its modules share. A module that plays
+sound with a category of its own calls `AudioUse.sound.begin(_:)` and `end(_:)`
+of `CrosstiveRuntime`, and one that listens the same of `AudioUse.microphone`.
+While `AudioUse.microphone.isOn`, no other module changes the category, and each
+sets the session up again in `AudioUse.whenMicrophoneEnds`. Audio gives other
+apps their sound back only while neither is on.
+
 ### App Events
 
 iOS and Android hand some events only to the app: a tap on a notification,
