@@ -66,10 +66,14 @@ class RingService : Service() {
 
     private fun play(alarm: StoredAlarm) {
         val own = File(AlarmSound.folder(this), alarm.sound).takeIf { alarm.sound.isNotEmpty() }
-        val system = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-        // A sound that is gone must not make an alarm silent.
-        for (sound in listOfNotNull(own?.let(Uri::fromFile), system)) {
+        // A sound that is gone, or that the app may not read, must not make an alarm silent.
+        val sounds = listOfNotNull(
+            own?.let(Uri::fromFile),
+            RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM),
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+        )
+        for (sound in sounds) {
             val next = MediaPlayer()
             try {
                 next.setAudioAttributes(

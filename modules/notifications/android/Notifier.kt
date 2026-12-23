@@ -46,6 +46,7 @@ internal object Notifier {
     private const val SCHEME = "crosstive-notification"
     private const val SCHEDULED = "scheduled"
     private const val BADGE = "badge"
+    private const val IMPORTANCE = "importance."
 
     /** Wider pictures are scaled down, so the notification stays under Binder's size limit. */
     private const val PICTURE_WIDTH = 1024
@@ -72,6 +73,10 @@ internal object Notifier {
     fun badge(context: Context): Int = preferences(context).getInt(BADGE, 0)
 
     fun setBadge(context: Context, count: Int) = preferences(context).edit().putInt(BADGE, count).apply()
+
+    /** Android 7 has no channels, so each notification brings what [NotificationChannel] says. */
+    fun keepImportance(context: Context, channel: String, importance: Int) =
+        preferences(context).edit().putInt(IMPORTANCE + channel, importance).apply()
 
     /** Throws when the notification cannot show: no permission, or no such channel. */
     fun check(context: Context, content: NotificationContent): String {
@@ -133,6 +138,13 @@ internal object Notifier {
             .setAutoCancel(true)
             .setContentIntent(tap(context, id, content))
             .setSilent(content.sound == false || (inFront && !shown.sound))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            val normal = NotificationManagerCompat.IMPORTANCE_DEFAULT
+            val importance = preferences(context).getInt(IMPORTANCE + channel, normal)
+            // The priorities are the importances, counted from the normal one.
+            builder.setPriority(importance - normal)
+            if (importance >= normal) builder.setDefaults(NotificationCompat.DEFAULT_SOUND)
+        }
         val badge = badge(context)
         if (badge > 0 && (!inFront || shown.badge)) builder.setNumber(badge)
         if (picture != null) {

@@ -131,6 +131,9 @@ class NotificationsModule : NotificationsSpec {
                 ChannelImportance.DEFAULT -> NotificationManagerCompat.IMPORTANCE_DEFAULT
                 ChannelImportance.HIGH -> NotificationManagerCompat.IMPORTANCE_HIGH
             }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return Notifier.keepImportance(context, channel.id, importance)
+        }
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(channel.id, importance)
                 .setName(channel.name)

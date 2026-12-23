@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -255,7 +256,10 @@ internal data class Downscale(val source: String, val covers: Boolean) : Downsam
         if (sourceWidth <= 0 || sourceHeight <= 0) return 1f
         // For an animated picture Glide asks only this, and only once.
         if (Pictures.sizes.get(source) == null) Pictures.sizes.put(source, Size(sourceWidth, sourceHeight))
-        val drawable = sqrt(MOST_PIXELS / (sourceWidth.toFloat() * sourceHeight))
+        var drawable = sqrt(MOST_PIXELS / (sourceWidth.toFloat() * sourceHeight))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            drawable = min(drawable, LONGEST_SIDE / max(sourceWidth, sourceHeight))
+        }
         if (!covers) return min(1f, drawable)
         val across = requestedWidth.toFloat() / sourceWidth
         return minOf(1f, drawable, max(across, requestedHeight.toFloat() / sourceHeight))
@@ -275,6 +279,9 @@ internal data class Downscale(val source: String, val covers: Boolean) : Downsam
     private companion object {
         /** Android ends an app that draws a bitmap of over 100 MB. */
         const val MOST_PIXELS = 25_000_000f
+
+        /** Before Android 9 a picture longer than the GPU takes is not drawn; every GPU takes this. */
+        const val LONGEST_SIDE = 4096f
     }
 }
 

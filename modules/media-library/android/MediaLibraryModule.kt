@@ -272,9 +272,7 @@ class MediaLibraryModule : MediaLibrarySpec {
 
     /** Before Android 10 the library holds what lies in the shared folders. */
     private suspend fun copyAndScan(media: SavedMedia, album: String?): String {
-        // The app's own folder on the shared storage is `<storage>/Android/data/...`.
-        val own = context.getExternalFilesDir(null) ?: throw IOException("The shared storage is not there.")
-        val directory = File(own.path.substringBefore("/Android/data/"), media.directory(album))
+        val directory = File(storage(), media.directory(album))
         directory.mkdirs()
         val base = media.name.substringBeforeLast('.')
         val extension = media.name.substringAfterLast('.')
@@ -296,6 +294,20 @@ class MediaLibraryModule : MediaLibrarySpec {
         }
     }
 
+    /** The shared storage of the device itself, where the app's own folder is `Android/data/...`. */
+    private fun storage(): String {
+        val own = context.getExternalFilesDir(null) ?: throw IOException("The shared storage is not there.")
+        return own.path.substringBefore("/Android/data/")
+    }
+
+    /** Whether the file of [item] lies on the device itself, not on an SD card. */
+    private fun isOnDevice(item: Uri): Boolean {
+        val columns = arrayOf(MediaStore.MediaColumns.DATA)
+        val path = context.contentResolver.query(item, columns, null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        return path == null || path.startsWith("${storage()}/")
+    }
+
     override suspend fun remove(ids: List<String>): Boolean = withContext(Dispatchers.IO) {
         requireAccess()
         val items = ids.distinct().map { find(it)?.uri ?: throw MediaLibraryError.NotFound() }
@@ -313,6 +325,10 @@ class MediaLibraryModule : MediaLibrarySpec {
                     if (!Crosstive.requestPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
                         throw MediaLibraryError.PermissionDenied()
                     }
+                    // Android would drop such a photo from the library and leave its file on the card.
+                    if (!items.all(::isOnDevice)) {
+                        throw MediaLibraryError.Failed("Before Android 10 no app may delete from an SD card.")
+                    }
                     items.forEach { context.contentResolver.delete(it, null, null) }
                     true
                 }
@@ -321,6 +337,8 @@ class MediaLibraryModule : MediaLibrarySpec {
             // More than one question can hold.
             throw MediaLibraryError.Failed(error.toString())
         } catch (error: SecurityException) {
+            throw MediaLibraryError.Failed(error.toString())
+        } catch (error: IOException) {
             throw MediaLibraryError.Failed(error.toString())
         }
     }

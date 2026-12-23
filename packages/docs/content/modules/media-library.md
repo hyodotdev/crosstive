@@ -268,7 +268,9 @@ export function DeletePhotos({
 - **Pass all IDs in one call**, so the user answers once. Android 10 still asks
   about each file that another app added, and files the user agreed to before
   declining one are gone.
-- **Android 9 and older ask nothing.** Show your own question there.
+- **Android 9 and older ask nothing.** Show your own question there. They let no app
+  delete from an SD card, so a photo there fails the call with `failed`, and nothing is
+  deleted.
 - **An ID that is no longer there** fails the call with `not-found`, and nothing is
   deleted.
 

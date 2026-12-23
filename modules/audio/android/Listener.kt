@@ -53,8 +53,8 @@ internal class Listener(
     private fun open(): AudioRecord {
         val channel = AudioFormat.CHANNEL_IN_MONO
         val encoding = AudioFormat.ENCODING_PCM_16BIT
-        // Room for half a second, so that a busy moment loses nothing.
-        val size = maxOf(AudioRecord.getMinBufferSize(rate, channel, encoding), rate)
+        // Room for half a second, in whole samples, so that a busy moment loses nothing.
+        val size = maxOf(AudioRecord.getMinBufferSize(rate, channel, encoding), rate / 2 * 2)
         val record = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, channel, encoding, size)
         if (record.state != AudioRecord.STATE_INITIALIZED) {
             record.release()

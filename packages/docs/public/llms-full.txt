@@ -14397,7 +14397,9 @@ export function DeletePhotos({
 - **Pass all IDs in one call**, so the user answers once. Android 10 still asks
   about each file that another app added, and files the user agreed to before
   declining one are gone.
-- **Android 9 and older ask nothing.** Show your own question there.
+- **Android 9 and older ask nothing.** Show your own question there. They let no app
+  delete from an SD card, so a photo there fails the call with `failed`, and nothing is
+  deleted.
 - **An ID that is no longer there** fails the call with `not-found`, and nothing is
   deleted.
 
@@ -21629,8 +21631,8 @@ view, which keeps a list of photos from taking hundreds of megabytes.
 `downscale={false}` decodes the whole picture, for a view that zooms;
 `contentFit="none"` does too, since it shows the picture at its own size,
 one picture pixel to one point. Android cannot draw more than about 25 million
-pixels, so it decodes a larger picture to that size. A view that leaves the
-screen gives its picture back to the memory cache, which the system empties when
+pixels, and up to Android 8.1 no side longer than 4096, so it decodes a larger
+picture to that size. A view that leaves the screen gives its picture back to the memory cache, which the system empties when
 memory runs low.
 
 ## Formats
@@ -28187,6 +28189,9 @@ which the module creates with the name "General". Create others with
 `setChannelAndroid` before you use them; a notification for a channel that
 does not exist fails with `failed`. Calling it again for an existing channel
 changes only its name and description, because the user owns the rest.
+
+Android 7 has no channels. A notification takes the sound and the banner from the
+`importance` you gave its channel, and does not vibrate.
 
 ## Platform notes
 

@@ -145,6 +145,8 @@ internal object LiveUpdates {
     ): Notification = builder(id, content, picture, runsOut)
         .setOngoing(true)
         .setRequestPromotedOngoing(true)
+        // Android 7 has no channel that brings the sound.
+        .setDefaults(NotificationCompat.DEFAULT_SOUND)
         .setSilent(!alert)
         .setDeleteIntent(removal(id))
         .build()

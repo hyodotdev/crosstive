@@ -96,8 +96,13 @@ class NetworkModule : NetworkSpec {
             /** From Android 10 a new network's blocked status follows its capabilities; wait for both. */
             private var waitingForBlocked = false
 
-            override fun onAvailable(network: Network) = synchronized(this) {
+            @Synchronized
+            override fun onAvailable(network: Network) {
                 waitingForBlocked = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                // Android 7 does not tell the capabilities of a network it falls back to.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                    manager.getNetworkCapabilities(network)?.let { onCapabilitiesChanged(network, it) }
+                }
             }
 
             override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = update {

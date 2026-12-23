@@ -141,6 +141,9 @@ which the module creates with the name "General". Create others with
 does not exist fails with `failed`. Calling it again for an existing channel
 changes only its name and description, because the user owns the rest.
 
+Android 7 has no channels. A notification takes the sound and the banner from the
+`importance` you gave its channel, and does not vibrate.
+
 ## Platform notes
 
 - **Android may show a scheduled notification a few minutes late** to save

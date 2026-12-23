@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.media.ImageReader
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
@@ -51,6 +52,10 @@ internal class HtmlPdf(private val context: Context, private val paper: Paper) {
             val page = WebPage(presentation.context)
             try {
                 presentation.window?.setFlags(OUT_OF_THE_WAY, OUT_OF_THE_WAY)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                    // Android 7 would show it as a window of an activity, which there is none of.
+                    presentation.window?.setType(WindowManager.LayoutParams.TYPE_PRIVATE_PRESENTATION)
+                }
                 presentation.setContentView(page.view, ViewGroup.LayoutParams(width, height))
                 presentation.show()
                 page.load(html)
@@ -76,6 +81,8 @@ internal class HtmlPdf(private val context: Context, private val paper: Paper) {
                 page.close()
             }
         } catch (error: WindowManager.InvalidDisplayException) {
+            throw PrintError.Failed(error.toString())
+        } catch (error: WindowManager.BadTokenException) {
             throw PrintError.Failed(error.toString())
         } finally {
             display.release()

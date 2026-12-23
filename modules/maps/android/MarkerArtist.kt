@@ -146,34 +146,37 @@ internal class MarkerArtist(private val context: Context, dark: Boolean) {
     }
 
     /** The picture of [marker], or `null` when there is none. */
-    suspend fun load(marker: MapMarker): Bitmap? = try {
+    suspend fun load(marker: MapMarker): Bitmap? = withContext(few) {
         val uri = marker.imageUri.orEmpty()
-        when (uri.substringBefore(':', "").lowercase()) {
-            "http", "https" -> withContext(Dispatchers.IO) {
-                // The client of `fetch` waits for a silent server for good.
-                OkHttpClientProvider.getOkHttpClient()
-                    .newBuilder()
-                    .callTimeout(60, TimeUnit.SECONDS)
-                    .build()
-                    .newCall(Request.Builder().url(uri).build())
-                    .execute()
-                    .use { withContext(few) { it.body?.bytes()?.let { decode(it, width(marker)) } } }
-            }
-
-            else -> withContext(few) { read(uri)?.let { decode(it, width(marker)) } ?: drawable(uri) }
+        try {
+            read(uri)?.let { decode(it, width(marker)) } ?: drawable(uri)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            null
+        } catch (_: OutOfMemoryError) {
+            null
         }
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: Exception) {
-        null
-    } catch (_: OutOfMemoryError) {
-        null
     }
 
-    /** The bytes at a [uri] of the device, or `null` for a drawable's name. */
+    /** The bytes at a [uri], or `null` for a drawable's name. */
     private fun read(uri: String): ByteArray? = when (uri.substringBefore(':', "").lowercase()) {
+        "http", "https" ->
+            // The client of `fetch` waits for a silent server for good, and other pictures wait here.
+            OkHttpClientProvider.getOkHttpClient()
+                .newBuilder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(10, TimeUnit.SECONDS)
+                .callTimeout(60, TimeUnit.SECONDS)
+                .build()
+                .newCall(Request.Builder().url(uri).build())
+                .execute()
+                .use { it.body?.bytes() }
+
         "data" -> Base64.decode(uri.substringAfter(','), Base64.DEFAULT)
+
         "" -> if (uri.startsWith("/")) File(uri).readBytes() else null
+
         else -> context.contentResolver.openInputStream(Uri.parse(uri))?.use(InputStream::readBytes)
     }
 
