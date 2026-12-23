@@ -222,6 +222,9 @@ fn member_body(module: &Module, member: &Member) -> String {
             module.name
         )
         .unwrap();
+        if module.kind == ModuleKind::Rust {
+            out.push_str("  init();\n");
+        }
         writeln!(
             out,
             "  auto &module = static_cast<{} &>(turboModule);",

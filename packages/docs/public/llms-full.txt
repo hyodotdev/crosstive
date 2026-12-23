@@ -2303,6 +2303,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [DocumentScanner](/modules/document-scanner)           | `@crosstive/document-scanner`      | Swift and Kotlin              | The system's document scanner, with pages as pictures and a PDF           |
 | [TextRecognition](/modules/text-recognition)           | `@crosstive/text-recognition`      | Swift and Kotlin              | The text in photos and scans, line by line, read on the device            |
 | [Translator](/modules/translator)                      | `@crosstive/translator`            | Swift, Kotlin, and TypeScript | Translation and language detection on the device                          |
+| [Zip](/modules/zip)                                    | `@crosstive/zip`                   | Rust                          | Make, open, and read ZIP files, with a password or without                |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2368,6 +2369,7 @@ has the reasons.
 | [Crypto](/modules/crypto#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [Sqlite](/modules/sqlite#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [AppIntegrity](/modules/app-integrity#platforms) | ✓ | ✓ | – | – |
+| [Zip](/modules/zip#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [Device](/modules/device#platforms) | ✓ | ✓ | In part | In part |
 | [Application](/modules/application#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [Localization](/modules/localization#platforms) | ✓ | ✓ | ✓ | ✓ |
@@ -4197,6 +4199,302 @@ Why an AppIntegrity operation failed.
 | `try-later` |  | Apple or Google cannot be reached now, or gets too many requests. Try again later, with the same key. |
 | `play-unavailable` |  | Google Play is missing, turned off, or too old. Ask the user to update it. |
 | `failed` | `message: string` | The system reported a failure. |
+
+---
+
+# Zip
+
+Page: https://crosstive.hyo.dev/modules/zip
+
+ZIP files made, opened, and read, with passwords and progress, implemented once in Rust for iOS, Android, Apple TV, and the web.
+
+```bash
+npx crosstive add zip file-system
+```
+
+```ts
+import { FileSystem } from "@crosstive/file-system";
+import { Zip } from "@crosstive/zip";
+
+const photos = `${FileSystem.documentDirectory()}photos`;
+const zip = `${FileSystem.cacheDirectory()}photos.zip`;
+
+await Zip.pack([photos], zip);
+await Zip.unpack(zip, `${FileSystem.cacheDirectory()}opened`);
+```
+
+It needs no setup and no permission. Files are read and written in parts, so a ZIP file may be
+larger than the memory of the device.
+
+## Make a ZIP file
+
+`pack` takes any number of files and directories by their `file://` URI and replaces the file at
+`to`. The parts keep their names:
+
+| You pack     | In the ZIP file                      |
+| ------------ | ------------------------------------ |
+| `…/list.txt` | `list.txt`                           |
+| `…/photos`   | `photos/beach.jpg`, `photos/sea.jpg` |
+| `…/photos/`  | `beach.jpg`, `sea.jpg`               |
+
+When packing fails, a ZIP file that was at `to` before is still there.
+
+`level` says how hard to compress: `0` only stores, which is right for photos and videos since they
+do not get smaller, and `9` is the slowest. It is `6` unless you set it.
+
+## Lock it with a password
+
+```ts
+import { FileSystem } from "@crosstive/file-system";
+import { Zip } from "@crosstive/zip";
+
+const notes = `${FileSystem.documentDirectory()}notes`;
+const zip = `${FileSystem.cacheDirectory()}notes.zip`;
+const password = "correct horse battery staple"; // such as from a text field
+
+await Zip.pack([notes], zip, { password });
+await Zip.unpack(zip, `${FileSystem.cacheDirectory()}opened`, { password });
+```
+
+- **The files are locked with AES-256**, which 7-Zip, WinZip, and Keka open. The unzip of Windows
+  Explorer does not.
+- **The names of the files are not locked.** Anyone can read them with `list`.
+- **A wrong password** rejects with `wrong-password`. Files locked the old way, with ZipCrypto, open
+  too.
+
+## Look inside
+
+`list` names everything in the ZIP file without unpacking it, and `read` gives the bytes of one file:
+
+```ts
+import { FileSystem } from "@crosstive/file-system";
+import { Zip } from "@crosstive/zip";
+
+const zip = `${FileSystem.cacheDirectory()}photos.zip`;
+
+const entries = await Zip.list(zip);
+const [first] = entries.filter((entry) => !entry.isDirectory);
+if (first !== undefined) {
+  const bytes = await Zip.read(zip, first.name);
+  console.log(first.name, bytes.byteLength);
+}
+```
+
+## Open a ZIP file from someone else
+
+A small ZIP file can hold more than the device has room for. Set `maxSize`, in bytes, to stop with
+`too-large`. This example lets the user pick one:
+
+```bash
+npx crosstive add document-picker
+```
+
+```ts
+import { DocumentPicker } from "@crosstive/document-picker";
+import { FileSystem } from "@crosstive/file-system";
+import { Zip } from "@crosstive/zip";
+
+const [file] = await DocumentPicker.pick({ types: ["application/zip"] });
+if (file !== undefined) {
+  await Zip.unpack(file.uri, `${FileSystem.cacheDirectory()}opened`, {
+    maxSize: 200 * 1024 * 1024,
+  });
+}
+```
+
+A name that leads outside `to`, such as `../settings`, rejects with `invalid-zip`. Links in a ZIP file
+are left out.
+
+In a browser, a picked file is a `blob:` URL: write its bytes to a file first, as
+[Files](/modules/file-system) shows.
+
+## Show how far it is
+
+```tsx
+import { FileSystem } from "@crosstive/file-system";
+import { Zip, ZipError } from "@crosstive/zip";
+import { useEffect, useState } from "react";
+import { Button, Text, View } from "react-native";
+
+const photos = `${FileSystem.documentDirectory()}photos`;
+const zip = `${FileSystem.cacheDirectory()}photos.zip`;
+
+export function Backup() {
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    const subscription = Zip.onProgress(({ bytes, total }) =>
+      setNote(`${Math.round((bytes / total) * 100)} %`),
+    );
+    return () => subscription.remove();
+  }, []);
+
+  const backUp = async () => {
+    try {
+      await Zip.pack([photos], zip);
+      setNote("Done");
+    } catch (error) {
+      if (!(error instanceof ZipError)) throw error;
+      setNote(error.code === "not-found" ? "No photos yet" : error.message);
+    }
+  };
+
+  return (
+    <View>
+      <Button title="Back up" onPress={backUp} />
+      <Text>{note}</Text>
+    </View>
+  );
+}
+```
+
+`uri` in the event is the ZIP file as you gave it, for an app that packs two at once.
+
+## Errors
+
+Every call rejects with a `ZipError`.
+
+| Code                | When                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `not-found`         | Nothing is at the URI, or the ZIP file has no file with that name                                       |
+| `invalid-zip`       | It is not a ZIP file, is damaged, or was compressed with something other than Deflate                   |
+| `wrong-password`    | The files need a password, and it is missing or wrong                                                   |
+| `too-large`         | The files are larger than `maxSize`                                                                     |
+| `invalid-uri`       | It is not a `file://` URI or an absolute path                                                           |
+| `permission-denied` | The app may not read or write there                                                                     |
+| `failed`            | Something else, such as a full disk or two files with one name; `message` says what the system reported |
+
+What `unpack` wrote before it failed stays. Unpack into a new directory and remove it when that
+happens.
+
+## Platform notes
+
+- **All platforms** run the same Rust code and write the same file. ZIP files over 4 GB work.
+- **The web** has the files of [FileSystem](/modules/file-system), which are in memory. The page does
+  not answer while a large ZIP file is packed, and `progress` arrives at the end.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Zip` | ✓ | ✓ | ✓ | ✓ |
+
+Importing `Zip` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `pack`
+
+```ts
+Zip.pack(from: string[], to: string, options?: PackOptions | null): Promise<void>
+```
+
+Writes files and directories into a new ZIP file at `to`, replacing one
+that is there. Each keeps its name. A directory whose URI ends in `/`
+gives only what is in it.
+
+Throws [`ZipError`](#ziperror).
+
+#### `unpack`
+
+```ts
+Zip.unpack(from: string, to: string, options?: UnpackOptions | null): Promise<void>
+```
+
+Writes what is in the ZIP file into the directory `to`, which is made
+when it is missing. A file that is there already is replaced.
+
+Throws [`ZipError`](#ziperror).
+
+#### `list`
+
+```ts
+Zip.list(from: string): Promise<ZipEntry[]>
+```
+
+What is in the ZIP file, in its order. Needs no password.
+
+Throws [`ZipError`](#ziperror).
+
+#### `read`
+
+```ts
+Zip.read(from: string, name: string, password?: string | null): Promise<ArrayBuffer>
+```
+
+The bytes of one file in the ZIP file, by its name in `list`.
+
+Throws [`ZipError`](#ziperror).
+
+### Events
+
+#### `onProgress`
+
+```ts
+Zip.onProgress(listener: (event: ZipProgress) => void): Subscription
+```
+
+How far `pack` and `unpack` are.
+
+### Types
+
+#### `PackOptions`
+
+How to pack.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `password` | `string \| null` | Locks the files with this password and AES-256. The names stay readable. No password unless set. |
+| `level` | `number \| null` | How hard to compress, from `0`, which only stores, to `9`, the slowest and smallest. `6` unless set. |
+
+#### `UnpackOptions`
+
+How to unpack.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `password` | `string \| null` | The password of the files. |
+| `maxSize` | `number \| null` | The most bytes to write. A small ZIP file from someone else can hold more than the device has room for. No limit unless set. |
+
+#### `ZipEntry`
+
+One file or directory in a ZIP file.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Its path in the ZIP file, such as `photos/beach.jpg`. |
+| `isDirectory` | `boolean` | Whether it is a directory. |
+| `size` | `number` | Size in bytes once unpacked. |
+| `compressedSize` | `number` | Size in bytes in the ZIP file. |
+| `isEncrypted` | `boolean` | Whether it needs a password. |
+
+#### `ZipProgress`
+
+How far a call is.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | URI of the ZIP file, as it was given. |
+| `bytes` | `number` | Bytes done, of the files as they are unpacked. |
+| `total` | `number` | Bytes in all. |
+
+### Errors
+
+#### `ZipError`
+
+Why a call failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `invalid-uri` |  | The argument is not a `file://` URI or an absolute path. |
+| `not-found` |  | There is no file or directory at the URI, or no such name in the ZIP file. |
+| `permission-denied` |  | The app may not read or write there. |
+| `invalid-zip` |  | The file is not a ZIP file, is damaged, or uses a format the module does not read. |
+| `wrong-password` |  | The files need a password, and it is missing or wrong. |
+| `too-large` |  | The files are larger than `maxSize`. What was written before stays. |
+| `failed` | `message: string` | The operating system reported another failure, such as a full disk. |
 
 ---
 
@@ -29251,6 +29549,7 @@ if (token) await signInOnServer(token.idToken);
 - [DocumentScanner](/modules/document-scanner) opens the system's document scanner and returns straightened pages as pictures and as a PDF.
 - [TextRecognition](/modules/text-recognition) reads the text in photos and scans on the device, line by line with its place.
 - [Translator](/modules/translator) translates text and tells its language on the device, with the browser's own translator on the web.
+- [Zip](/modules/zip) makes, opens, and reads ZIP files, with passwords and progress, from one Rust implementation on every platform.
 - [Symbols](/modules/symbols) draws Apple's SF Symbols with their weights, colors, levels, and movements on iOS and Apple TV.
 - [Intents](/modules/intents) opens screens of the system and of other apps on Android, and returns what they answer.
 - [BackgroundTasks](/modules/background-tasks) runs JavaScript from time to time while the app is closed, such as to sync.
@@ -29352,6 +29651,7 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/document-scanner`
 - `@crosstive/text-recognition`
 - `@crosstive/translator`
+- `@crosstive/zip`
 
 ## Modules on more platforms, and no crash where one is missing (2026-12-20)
 

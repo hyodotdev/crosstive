@@ -15,6 +15,7 @@ the modules working. The menu opens each sample inside the app:
 | Camera              | `image-picker`, `media-library`, `video`                               | Take a photo and a video, save each to the photo library         |
 | Notes               | `kv`                                                                   | Notes that survive a restart; compact the store                  |
 | Files               | `file-system`, `document-picker`, `sharing`                            | Write, add, open, share, and delete files                        |
+| Backup              | `zip`, `file-system`, `sharing`                                        | Pack files into a locked ZIP file and open it again              |
 | Clipboard           | `clipboard`, `image-picker`                                            | Copy text, bold text, or a photo, and paste each                 |
 | Passwords           | `crypto`                                                               | Passwords from secure random bytes; SHA-2 of typed text          |
 | Vault               | `secure-store`, `device`                                               | A secret behind a biometric prompt, where there is one           |

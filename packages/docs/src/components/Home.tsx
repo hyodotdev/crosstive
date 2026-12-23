@@ -82,6 +82,7 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/document-scanner": "scan-line",
   "modules/text-recognition": "scan-text",
   "modules/translator": "languages",
+  "modules/zip": "folder",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */

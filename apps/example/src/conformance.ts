@@ -65,6 +65,7 @@ import { VideoThumbnails } from "@crosstive/video-thumbnails";
 import { VisualEffects } from "@crosstive/visual-effects";
 import { WebBrowser } from "@crosstive/web-browser";
 import { WebViews } from "@crosstive/web-views";
+import { Zip } from "@crosstive/zip";
 
 import { hasAdMobAppId } from "./adMob";
 import { hasKey, locksOrientation, signedForPush } from "./appConfig";
@@ -92,6 +93,9 @@ export async function runConformance(
   await FileSystem.writeBytes(qr, pictureFiles.qr);
   await FileSystem.writeBytes(text, pictureFiles.text);
   await FileSystem.writeBytes(upcA, pictureFiles.upcA);
+  const zip = FileSystem.cacheDirectory() + "conformance-zip";
+  await FileSystem.makeDirectory(zip);
+  await FileSystem.writeText(zip + "/letter.txt", "héllo!");
   if (provides.includes("calendar")) await clearCalendar();
   const now = Date.now();
   const values = {
@@ -109,6 +113,11 @@ export async function runConformance(
     "text-picture": text,
     "upc-a-picture": upcA,
     video: videoClip(),
+    "zip-file": zip + ".zip",
+    "zip-folder": zip,
+    "zip-letter": zip + "/letter.txt",
+    "zip-missing": zip + "/missing.zip",
+    "zip-target": zip + "-opened",
   };
   /** Ends what `onStart` left listening for the case before. */
   let cancelling: { remove(): void } | undefined;
@@ -146,6 +155,8 @@ export async function runConformance(
       "clipboard-change",
       "speech-stop",
       "notification-arrival",
+      "zip-files",
+      "zip-progress",
     ],
     values,
     onStart(module: string, name: string) {
@@ -176,6 +187,10 @@ export async function runConformance(
       if (module === "Speech" && name.startsWith("stop ends")) {
         // `speech-stop`: reading has started when the stop comes.
         setTimeout(() => Speech.stop(), 1000);
+      }
+      if (module === "Zip" && name.startsWith("packing tells")) {
+        // `zip-progress`: packing starts while the case listens.
+        setTimeout(() => Zip.pack([zip], values["zip-file"]), 1000);
       }
       if (module === "Transfer" && name.startsWith("a running")) {
         // `transfer-progress`: the download runs while the case listens.
@@ -278,6 +293,7 @@ export async function runConformance(
     ...(await runSuite(suites.DocumentScanner, DocumentScanner, host)),
     ...(await runSuite(suites.TextRecognition, TextRecognition, host)),
     ...(await runSuite(suites.Translator, Translator, host)),
+    ...(await runSuite(suites.Zip, Zip, host)),
   ];
 }
 

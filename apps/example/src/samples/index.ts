@@ -6,6 +6,7 @@ import { Ads } from "./Ads";
 import { AgeCheck } from "./AgeCheck";
 import { Agenda } from "./Agenda";
 import { AppUpdate } from "./AppUpdate";
+import { Backup } from "./Backup";
 import { Camera } from "./Camera";
 import { ClipboardSample } from "./ClipboardSample";
 import { Connection } from "./Connection";
@@ -82,6 +83,7 @@ const screens: Record<string, ComponentType> = {
   AgeCheck,
   Agenda,
   AppUpdate,
+  Backup,
   Camera,
   ClipboardSample,
   Connection,

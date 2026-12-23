@@ -67,6 +67,7 @@ import webViews from "../suites/web-views.json";
 import documentScanner from "../suites/document-scanner.json";
 import textRecognition from "../suites/text-recognition.json";
 import translator from "../suites/translator.json";
+import zip from "../suites/zip.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -137,4 +138,5 @@ export const suites = {
   DocumentScanner: documentScanner as Suite,
   TextRecognition: textRecognition as Suite,
   Translator: translator as Suite,
+  Zip: zip as Suite,
 };

@@ -30,7 +30,7 @@
     "modules": ["video", "video-thumbnails", "image-picker"],
     "icon": "film",
     "tint": "violet",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "pictures",
@@ -41,7 +41,7 @@
     "modules": ["image"],
     "icon": "image",
     "tint": "green",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "photo-resizer",
@@ -63,7 +63,7 @@
     "modules": ["speech"],
     "icon": "speaker",
     "tint": "amber",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "gallery",
@@ -118,7 +118,7 @@
     "modules": ["visual-effects"],
     "icon": "drop",
     "tint": "blue",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "symbols",
@@ -173,7 +173,7 @@
     "modules": ["kv"],
     "icon": "note",
     "tint": "amber",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "files",
@@ -184,6 +184,17 @@
     "modules": ["file-system", "document-picker", "sharing"],
     "icon": "folder",
     "tint": "blue",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
+    "id": "backup",
+    "screen": "Backup",
+    "title": "Backup",
+    "summary": "Pack a journal into one locked ZIP file and open it again.",
+    "group": "Files and storage",
+    "modules": ["zip", "file-system", "sharing"],
+    "icon": "lock",
+    "tint": "amber",
     "platforms": ["android", "ios", "web"]
   },
   {
@@ -206,7 +217,7 @@
     "modules": ["crypto"],
     "icon": "hash",
     "tint": "violet",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "vault",
@@ -217,7 +228,7 @@
     "modules": ["secure-store", "device"],
     "icon": "lock",
     "tint": "amber",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "genuine",
@@ -239,7 +250,7 @@
     "modules": ["sqlite"],
     "icon": "receipt",
     "tint": "green",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "age-check",
@@ -261,7 +272,7 @@
     "modules": ["transfer", "file-system"],
     "icon": "download",
     "tint": "blue",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "invoice",
@@ -283,7 +294,7 @@
     "modules": ["device", "application"],
     "icon": "phone",
     "tint": "green",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "connection",
@@ -294,7 +305,7 @@
     "modules": ["network"],
     "icon": "wifi",
     "tint": "teal",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "place",
@@ -305,7 +316,7 @@
     "modules": ["location"],
     "icon": "pin",
     "tint": "blue",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "day-trip",
@@ -360,7 +371,7 @@
     "modules": ["localization"],
     "icon": "globe",
     "tint": "blue",
-    "platforms": ["android", "ios", "tvos", "web"]
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "desk-clock",

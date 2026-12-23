@@ -94,6 +94,7 @@ framework and when Expo fits better.
 | [`@crosstive/crypto`](https://crosstive.hyo.dev/modules/crypto)               | Digests, encryption, UUIDs, and secure random bytes                       |
 | [`@crosstive/sqlite`](https://crosstive.hyo.dev/modules/sqlite)               | SQL databases with transactions and migrations                            |
 | [`@crosstive/app-integrity`](https://crosstive.hyo.dev/modules/app-integrity) | Proves to your server that a request comes from your app on a real device |
+| [`@crosstive/zip`](https://crosstive.hyo.dev/modules/zip)                     | Make, open, and read ZIP files, with a password or without                |
 
 | Media and sensors                                                                         |                                                                   |
 | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |

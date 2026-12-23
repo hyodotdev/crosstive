@@ -4,7 +4,7 @@
 //! attributes that mark a spec and the runtime types an implementation uses.
 
 pub use crosstive_macros::{enumeration, error, module, record, view};
-pub use crosstive_runtime::{Context, Create, Emitter, Json, Subscription};
+pub use crosstive_runtime::{Context, Create, Emitter, Json, Subscription, files};
 
 /// Support code for generated glue. Not part of the public API.
 #[doc(hidden)]

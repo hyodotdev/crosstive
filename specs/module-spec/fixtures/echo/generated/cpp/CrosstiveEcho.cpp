@@ -593,6 +593,7 @@ jsi::Value dataDir_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi
 
 jsi::Value onTick_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
   crosstive::requireArgs(rt, count, 1, "Echo.onTick");
+  init();
   auto &module = static_cast<CrosstiveEcho &>(turboModule);
   return module.events->tick.add(rt, module.invoker(), args[0]);
 }

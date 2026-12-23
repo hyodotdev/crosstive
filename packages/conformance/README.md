@@ -207,6 +207,8 @@ A case can be limited with two fields:
 | `video-cancel`              | The host calls `VideoCompressor.cancel()` at the first `progress`                         |
 | `video-compression`         | The host starts compressing `values.video` in `onStart`                                   |
 | `walking`                   | The user allows the motion data and walks                                                 |
+| `zip-files`                 | `values` has `zip-folder`, a folder `conformance-zip` with `letter.txt`, and paths to use |
+| `zip-progress`              | The host packs `zip-folder` a second after the case starts                                |
 
 A host that acts during a case, such as by placing a call, passes `onStart`,
 which receives each case before it runs. `values` gives every case named values

@@ -9,7 +9,6 @@ This file holds what is specific to FileSystem.
 - **The directories are `files/` inside the runtime's data and cache
   directories**, so they never collide with another module's files, such as
   Kv's log.
-- **A URI is decoded by hand** in `rust/src/lib.rs`: the crate has no
-  dependency besides the spec.
+- **`crosstive::files` reads and writes the URIs**, as in Zip.
 - **Verify:** `cargo test -p crosstive-file-system`, then the conformance suite
   on a device.

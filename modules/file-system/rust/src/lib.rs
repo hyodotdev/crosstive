@@ -5,7 +5,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use crosstive::{Context, Create};
+use crosstive::{Context, Create, files};
 
 pub use crosstive_file_system_spec as spec;
 use spec::{FileInfo, FileSystem, FileSystemError};
@@ -26,57 +26,19 @@ impl Create for Implementation {
     }
 }
 
-/// Bytes a `file://` URI may hold as they are.
-fn is_plain(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || b"-._~/!$&'()*+,;=:@".contains(&byte)
-}
-
 /// `file://` URI of a directory, which is created when it is missing.
 fn directory_uri(path: &Path) -> String {
     // A directory that cannot be created shows up in the call that uses it.
     let _ = fs::create_dir_all(path);
-    let mut uri = String::from("file://");
-    for byte in path.to_string_lossy().bytes() {
-        if is_plain(byte) {
-            uri.push(char::from(byte));
-        } else {
-            uri.push_str(&format!("%{byte:02X}"));
-        }
-    }
+    let mut uri = files::uri(path);
     if !uri.ends_with('/') {
         uri.push('/');
     }
     uri
 }
 
-/// The path a `file://` URI or a plain path names.
 fn path(uri: &str) -> Result<PathBuf, FileSystemError> {
-    let Some(encoded) = uri.strip_prefix("file://") else {
-        return if uri.starts_with('/') {
-            Ok(PathBuf::from(uri))
-        } else {
-            Err(FileSystemError::InvalidUri)
-        };
-    };
-    let mut bytes = Vec::with_capacity(encoded.len());
-    let mut rest = encoded.bytes();
-    while let Some(byte) = rest.next() {
-        if byte != b'%' {
-            bytes.push(byte);
-            continue;
-        }
-        let digits = [rest.next(), rest.next()];
-        let [Some(high), Some(low)] = digits.map(|d| d.and_then(|d| char::from(d).to_digit(16)))
-        else {
-            return Err(FileSystemError::InvalidUri);
-        };
-        bytes.push((high * 16 + low) as u8);
-    }
-    let decoded = String::from_utf8(bytes).map_err(|_| FileSystemError::InvalidUri)?;
-    if !decoded.starts_with('/') {
-        return Err(FileSystemError::InvalidUri);
-    }
-    Ok(PathBuf::from(decoded))
+    files::path(uri).ok_or(FileSystemError::InvalidUri)
 }
 
 /// Whether both paths name one existing file, also through a symbolic or a hard link.

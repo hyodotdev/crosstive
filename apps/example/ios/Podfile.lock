@@ -1700,6 +1700,29 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveZip (0.0.3):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - DoubleConversion (1.1.6):
     - ReactNativeDependencies
   - fast_float (8.0.0):
@@ -3590,6 +3613,7 @@ DEPENDENCIES:
   - "CrosstiveVisualEffects (from `../node_modules/@crosstive/visual-effects`)"
   - "CrosstiveWebBrowser (from `../node_modules/@crosstive/web-browser`)"
   - "CrosstiveWebViews (from `../node_modules/@crosstive/web-views`)"
+  - "CrosstiveZip (from `../node_modules/@crosstive/zip`)"
   - DoubleConversion (from `build/rndeps-facades/DoubleConversion`)
   - fast_float (from `build/rndeps-facades/fast_float`)
   - FBLazyVector (from `build/rncore-facades/FBLazyVector`)
@@ -3825,6 +3849,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/web-browser"
   CrosstiveWebViews:
     :path: "../node_modules/@crosstive/web-views"
+  CrosstiveZip:
+    :path: "../node_modules/@crosstive/zip"
   DoubleConversion:
     :path: build/rndeps-facades/DoubleConversion
   fast_float:
@@ -4073,6 +4099,7 @@ SPEC CHECKSUMS:
   CrosstiveVisualEffects: 7c066f2fc2cd0e7da9d469cec2cbed0d61e843fe
   CrosstiveWebBrowser: a2999a4d210450577b4a439dda965e6e2d2bb2c5
   CrosstiveWebViews: 9f88abd3cb8e7088e7461929b03700605f987091
+  CrosstiveZip: 9306117399aab89e05a443cc5b5fcff4f2209eb8
   DoubleConversion: 8f7bb893b95daf51b28f546f231ef1a0fb5ab0fb
   fast_float: 9144af874ef70099046d5746e79e8082405e72e2
   FBLazyVector: 03d0ca692c46f8aa212446ed686b750b4f6dbc07

@@ -49,6 +49,7 @@ Versions: crosstive 0.0.3.
 - [Crypto](https://crosstive.hyo.dev/modules/crypto): Digests, HMAC, AES-GCM encryption, UUIDs, and secure random bytes, implemented once in Rust.
 - [Sqlite](https://crosstive.hyo.dev/modules/sqlite): SQLite databases with migrations and transactions on iOS, Android, Apple TV, and the web.
 - [AppIntegrity](https://crosstive.hyo.dev/modules/app-integrity): Proves to your server that a request comes from your app on a real device, with App Attest on iOS, and Play Integrity and attested keys on Android. Implemented in Swift and Kotlin.
+- [Zip](https://crosstive.hyo.dev/modules/zip): ZIP files made, opened, and read, with passwords and progress, implemented once in Rust for iOS, Android, Apple TV, and the web.
 
 ## Device and system
 

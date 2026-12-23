@@ -56,7 +56,8 @@
       "modules/secure-store",
       "modules/crypto",
       "modules/sqlite",
-      "modules/app-integrity"
+      "modules/app-integrity",
+      "modules/zip"
     ]
   },
   {

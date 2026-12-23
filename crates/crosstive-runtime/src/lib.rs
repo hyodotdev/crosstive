@@ -7,6 +7,7 @@
 
 pub mod abi;
 mod events;
+pub mod files;
 mod json;
 #[cfg(target_family = "wasm")]
 pub mod web;
