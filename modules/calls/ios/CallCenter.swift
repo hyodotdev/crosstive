@@ -53,11 +53,20 @@ final class CallCenter: NSObject, @unchecked Sendable {
     let holdChanged = Broadcast<HoldChange>(waits: true)
     let audioChanged = Broadcast<AudioChange>(waits: true)
 
+    private struct Entry {
+        let id: UUID
+        /// The id as the app wrote it.
+        let text: String
+        var state: CallState
+        var muted = false
+        let since = Date()
+    }
+
     private let provider: CXProvider
     private let controller = CXCallController()
     private let lock = NSLock()
     /// In the order they came.
-    private var calls: [(id: UUID, text: String, state: CallState, muted: Bool)] = []
+    private var calls: [Entry] = []
     /// What the app asked for itself, which it gets no event for. Each ends once CallKit did it.
     private var own: [UUID: AsyncThrowingStream<Void, any Error>.Continuation] = [:]
 
@@ -110,10 +119,15 @@ final class CallCenter: NSObject, @unchecked Sendable {
 
     /// Ends a call that nobody answers for a minute.
     private func stopRinging(_ id: UUID) {
+        // The id may end and ring again within the minute, which is another call.
+        let since = lock.withLock { calls.first { $0.id == id }?.since }
         Task {
             try? await Task.sleep(nanoseconds: 60 * NSEC_PER_SEC)
             let missed = lock.withLock { () -> String? in
-                guard let index = calls.firstIndex(where: { $0.id == id && $0.state == .ringing })
+                guard
+                    let index = calls.firstIndex(where: {
+                        $0.id == id && $0.since == since && $0.state == .ringing
+                    })
                 else { return nil }
                 return calls.remove(at: index).text
             }
@@ -203,7 +217,7 @@ final class CallCenter: NSObject, @unchecked Sendable {
     private func add(_ call: SystemCall, _ state: CallState) -> Bool {
         lock.withLock {
             guard !calls.contains(where: { $0.id == call.id }) else { return false }
-            calls.append((call.id, call.text, state, false))
+            calls.append(Entry(id: call.id, text: call.text, state: state))
             return true
         }
     }
@@ -214,10 +228,7 @@ final class CallCenter: NSObject, @unchecked Sendable {
         return id
     }
 
-    private func change(
-        _ id: UUID,
-        _ change: (inout (id: UUID, text: String, state: CallState, muted: Bool)) -> Void
-    ) {
+    private func change(_ id: UUID, _ change: (inout Entry) -> Void) {
         lock.withLock {
             guard let index = calls.firstIndex(where: { $0.id == id }) else { return }
             change(&calls[index])

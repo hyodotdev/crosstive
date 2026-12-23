@@ -126,7 +126,7 @@ final class WebView: UIView, WebViewSpec {
         let script = PageScripts.message(String(decoding: json, as: UTF8.self))
         whenReady { [weak self] in
             // The page may have led to another site since.
-            guard let self, mayTalk(to: Site(web?.url)) else { return }
+            guard let self, mayTalk(to: Site(shown)) else { return }
             run(script)
         }
     }
@@ -265,7 +265,11 @@ final class WebView: UIView, WebViewSpec {
     /// Tells the app about the page when something about it changed.
     private func tell() {
         guard let web else { return }
-        if !web.isLoading { web.scrollView.refreshControl?.endRefreshing() }
+        if !web.isLoading {
+            web.scrollView.refreshControl?.endRefreshing()
+            // The page may have changed its own address, which is no load.
+            shown = web.url
+        }
         let page = WebPage(
             url: failed?.address ?? address,
             title: failed == nil ? web.title ?? "" : "",

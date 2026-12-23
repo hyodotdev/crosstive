@@ -12,6 +12,7 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -51,6 +52,9 @@ internal object LiveUpdates {
 
     /** Take the time off when it has run out, which Android counts below zero. */
     private val clocks = ConcurrentHashMap<String, Job>()
+
+    /** Until when what `end` left stays, in the time since the device started. */
+    private val keptUntil = ConcurrentHashMap<String, Long>()
 
     private val order = LatestCall()
 
@@ -106,7 +110,11 @@ internal object LiveUpdates {
         // The user may have swiped it away meanwhile.
         if (id !in running()) return
         val last = builder(id, content, picture, runsOut = true).setAutoCancel(true).setSilent(true)
-        if (keepSeconds != null) last.setTimeoutAfter((keepSeconds * 1000).toLong().coerceAtLeast(1))
+        if (keepSeconds != null) {
+            val time = (keepSeconds * 1000).toLong().coerceIn(1, NEVER)
+            last.setTimeoutAfter(time)
+            keptUntil[id] = SystemClock.elapsedRealtime() + time
+        }
         if (post(id, call, last.build())) taken { id !in running() }
     }
 
@@ -147,15 +155,20 @@ internal object LiveUpdates {
         runsOut: Boolean
     ): Notification = builder(id, content, picture, runsOut)
         .setOngoing(true)
-        // Until Android 15 the time that `end` gave an earlier one with this id goes on, and takes
-        // this one away. Only another time replaces it.
-        .setTimeoutAfter(NEVER)
         .setRequestPromotedOngoing(true)
         // Android 7 has no channel that brings the sound.
         .setDefaults(NotificationCompat.DEFAULT_SOUND)
         .setSilent(!alert)
         .setDeleteIntent(removal(id))
+        .apply { if (isKept(id)) setTimeoutAfter(NEVER) }
         .build()
+
+    /**
+     * Whether the time that [end] gave an earlier one with this id may still go on. Until Android 15
+     * it takes away what has the id by then, unless another time replaces it.
+     */
+    private fun isKept(id: String) = (keptUntil[id] ?: 0) > SystemClock.elapsedRealtime() ||
+        shown().any { it.tag == id && !it.isOngoing }
 
     private fun builder(
         id: String,

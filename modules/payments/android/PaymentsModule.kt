@@ -50,7 +50,7 @@ class PaymentsModule : PaymentsSpec {
             val result = withContext(Dispatchers.Main) {
                 val activity = Crosstive.currentActivity as? ComponentActivity ?: throw PaymentsError.Busy()
                 show(activity, client.loadPaymentData(PaymentDataRequest.fromJson(json)))
-            } ?: return null
+            } ?: throw PaymentsError.Failed("Android replaced the app's activity and lost the result.")
             return when (result.status.statusCode) {
                 CommonStatusCodes.SUCCESS -> result.result?.let { GooglePayJson.payment(it.toJson()) }
 

@@ -54,7 +54,7 @@ class DocumentScannerModule : DocumentScannerSpec {
                 // Android may have made the activity again in the meantime.
                 show(activity(), screen)
             }
-            if (result?.resultCode != Activity.RESULT_OK) return null
+            if (result.resultCode != Activity.RESULT_OK) return null
             val scan = GmsDocumentScanningResult.fromActivityResultIntent(result.data) ?: return null
             return withContext(Dispatchers.IO) { keep(scan) }
         } finally {
@@ -93,25 +93,32 @@ class DocumentScannerModule : DocumentScannerSpec {
             DocumentScannerError.Failed(error.message ?: error.toString())
         }
 
-    /** Opens [screen] and returns its result, or `null` when its activity went away. */
-    private suspend fun show(activity: ComponentActivity, screen: IntentSender): ActivityResult? =
+    /** Opens [screen] and returns its result. */
+    private suspend fun show(activity: ComponentActivity, screen: IntentSender): ActivityResult =
         suspendCancellableCoroutine { continuation ->
             lateinit var launcher: ActivityResultLauncher<IntentSenderRequest>
             lateinit var destroyed: LifecycleEventObserver
 
-            fun finish(result: ActivityResult?) {
+            fun finish(result: Result<ActivityResult>) {
                 launcher.unregister()
                 activity.lifecycle.removeObserver(destroyed)
-                if (continuation.isActive) continuation.resume(result)
+                if (continuation.isActive) continuation.resumeWith(result)
             }
             launcher = activity.activityResultRegistry.register(
                 "crosstive-document-scanner-${UUID.randomUUID()}",
-                StartIntentSenderForResult(),
-                ::finish
-            )
+                StartIntentSenderForResult()
+            ) { finish(Result.success(it)) }
             // A recreated activity never receives the result, and the scanner would stay busy.
             destroyed = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_DESTROY) finish(null)
+                if (event == Lifecycle.Event.ON_DESTROY) {
+                    finish(
+                        Result.failure(
+                            DocumentScannerError.Failed(
+                                "Android replaced the app's activity and lost the result."
+                            )
+                        )
+                    )
+                }
             }
             activity.lifecycle.addObserver(destroyed)
             // A cancelled call, such as on a reload, drops its result when the scanner closes.

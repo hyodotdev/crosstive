@@ -103,7 +103,15 @@ class DocumentPickerModule : DocumentPickerSpec {
             ) { finish(Result.success(if (it.resultCode == Activity.RESULT_OK) it.data else null)) }
             // A recreated activity never receives the result, and the picker would stay busy.
             destroyed = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_DESTROY) finish(Result.success(null))
+                if (event == Lifecycle.Event.ON_DESTROY) {
+                    finish(
+                        Result.failure(
+                            DocumentPickerError.Failed(
+                                "Android replaced the app's activity and lost the result."
+                            )
+                        )
+                    )
+                }
             }
             activity.lifecycle.addObserver(destroyed)
             // A cancelled call, such as on a reload, drops its result when the browser closes.

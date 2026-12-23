@@ -84,11 +84,13 @@ export function Letter() {
       if (document !== null) setPages(document.pages);
     } catch (error) {
       if (!(error instanceof DocumentScannerError)) throw error;
-      Alert.alert(
-        error.code === "permission-denied"
-          ? "Allow the camera in Settings"
-          : "This device cannot scan",
-      );
+      if (error.code === "permission-denied") {
+        Alert.alert("Allow the camera in Settings");
+      } else if (error.code === "unavailable") {
+        Alert.alert("This device cannot scan");
+      } else {
+        Alert.alert("The scan did not work", error.message);
+      }
     }
   };
 
@@ -126,6 +128,8 @@ is not on the device yet.
 - **iOS** shows VisionKit's `VNDocumentCameraViewController`. The simulator has no
   camera, so try it on a device.
 - **Android** shows the ML Kit document scanner of Google Play services, which adds
-  about 300 KB to the app.
+  about 300 KB to the app. If Android destroys the app's activity while the scanner is
+  open, the pages are lost and `scan` rejects with `failed`. If it ends the app, the app
+  starts anew without them.
 - **Apple TV and the web** have no scanner: every member rejects with a
   `CrosstiveError` whose code is `unavailable`.

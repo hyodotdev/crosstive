@@ -192,7 +192,8 @@ On the web, `save` rejects with the `CrosstiveError` code `unavailable`.
   document screens. `name` and `size` are what the provider reports;
   a copied file's name has `/`, `\`, and control characters replaced, and gets
   an extension from its type when it has none. If Android destroys the
-  activity while the browser is open, the call returns `[]` or `false`.
+  activity while the browser is open, the choice is lost and the call rejects
+  with `failed`.
 - **The web** uses `showOpenFilePicker` in Chromium browsers and a file input
   elsewhere. `size` is always set; `mimeType` is `null` when the browser
   cannot tell. Each pick that returns files frees the previous pick's `blob:`

@@ -13,7 +13,8 @@
 //! compacted.
 //!
 //! A record that runs past the end of the file is an append the process did
-//! not finish; it is cut off on open. A complete record with a wrong checksum
+//! not finish; it is cut off on open, and so are zeros up to the end of the
+//! file, which a power loss can leave. Any other record with a wrong checksum
 //! makes the store `Corrupted`.
 //!
 //! Writes are not synced one by one: they survive the app being killed, and a
@@ -236,7 +237,12 @@ impl<'a> Record<'a> {
         };
         let len = record.len();
         if crc32(&record[4..]) != checksum {
-            return Err(KvError::Corrupted);
+            let is_unwritten = data.iter().all(|byte| *byte == 0);
+            return if is_unwritten {
+                Ok(None)
+            } else {
+                Err(KvError::Corrupted)
+            };
         }
 
         let (key, value) = record[RECORD_HEADER..].split_at(key_len);

@@ -104,7 +104,13 @@ internal class ContactScreens(private val reader: ContactReader) {
             }
             // A recreated activity never receives the result, and the screen would stay busy.
             destroyed = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_DESTROY) finish(Result.success(null))
+                if (event == Lifecycle.Event.ON_DESTROY) {
+                    finish(
+                        Result.failure(
+                            ContactsError.Failed("Android replaced the app's activity and lost the result.")
+                        )
+                    )
+                }
             }
             activity.lifecycle.addObserver(destroyed)
             // A cancelled call, such as on a reload, drops its result when the screen closes.
