@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 
 import { Translator, TranslatorError } from "@crosstive/translator";
@@ -29,32 +29,51 @@ export function Phrasebook() {
   const [answer, setAnswer] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
+  const newest = useRef(0);
+
+  /** What was translated before no longer fits what the user wrote or chose. */
+  const change = (apply: () => void) => {
+    newest.current += 1;
+    apply();
+    setAnswer(null);
+    setNote(null);
+  };
+
   const translate = async () => {
+    const call = ++newest.current;
     setAnswer(null);
     // The first time, the language is downloaded.
     setNote("Translating…");
     try {
       const [guess] = await Translator.identify(text);
-      setAnswer(
-        await Translator.translate(text, { from: guess?.language, to }),
-      );
+      const translated = await Translator.translate(text, {
+        from: guess?.language,
+        to,
+      });
+      if (call !== newest.current) return;
+      setAnswer(translated);
       setNote(guess === undefined ? null : `Written in “${guess.language}”`);
     } catch (error) {
       if (!(error instanceof TranslatorError)) {
         throw error;
       }
+      if (call !== newest.current) return;
       setNote(messages[error.code] ?? error.message);
     }
   };
 
   return (
     <Screen>
-      <Field multiline value={text} onChangeText={setText} />
+      <Field
+        multiline
+        value={text}
+        onChangeText={(next) => change(() => setText(next))}
+      />
       <Segmented
         options={Object.keys(LANGUAGES) as Language[]}
         labelOf={(language) => LANGUAGES[language]}
         value={to}
-        onChange={setTo}
+        onChange={(next) => change(() => setTo(next))}
       />
       <Button
         icon="globe"

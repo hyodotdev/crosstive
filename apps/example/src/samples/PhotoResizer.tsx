@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 
 import {
@@ -28,22 +28,25 @@ export function PhotoResizer() {
   const [copy, setCopy] = useState<ImageFile | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
+  const newest = useRef(0);
+
   const copyOf = async (source: Asset, side: number, changes: EditStep[]) => {
+    const call = ++newest.current;
     setWidth(side);
     setPhoto(source);
     setSteps(changes);
     setMessage(null);
     try {
-      setCopy(
-        await ImageManipulator.edit(source.uri, [
-          { type: "resize", width: Math.min(side, source.width) },
-          ...changes,
-        ]),
-      );
+      const made = await ImageManipulator.edit(source.uri, [
+        { type: "resize", width: Math.min(side, source.width) },
+        ...changes,
+      ]);
+      if (call === newest.current) setCopy(made);
     } catch (error) {
       if (!(error instanceof ImageManipulatorError)) {
         throw error;
       }
+      if (call !== newest.current) return;
       setCopy(null);
       setMessage(`No copy was made: ${error.code}`);
     }

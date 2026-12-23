@@ -133,14 +133,16 @@ export function Ask({ question }: { question: string }) {
   const [answer, setAnswer] = useState("");
 
   useEffect(() => {
+    setAnswer("");
     const subscription = OnDeviceAi.onText(({ text }) => setAnswer(text));
     return () => {
       subscription.remove();
-      OnDeviceAi.cancel(); // Leaving the screen ends the answer.
+      OnDeviceAi.cancel(); // Another question, or leaving the screen, ends the answer.
     };
-  }, []);
+  }, [question]);
 
   const ask = async () => {
+    setAnswer("");
     try {
       await OnDeviceAi.generate(question);
     } catch (error) {

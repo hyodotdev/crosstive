@@ -15,6 +15,9 @@ final class WebView: UIView, WebViewSpec {
     /// The `baseUrl` until the page from `html` is there. WebKit asks about that page as if it
     /// came from this address, which `opens` does not limit either.
     private var ownBase: URL?
+    /// The address of the page that is there. `WKWebView.url` is already the next one while a
+    /// page loads or redirects.
+    private var shown: URL?
     /// The load of the page from `html`, and whether the view shows that page or is about to.
     /// WebKit neither loads it again nor goes back to it.
     private var ownLoad: WKNavigation?
@@ -363,8 +366,8 @@ extension WebView: WKNavigationDelegate {
 
     /// Whether `url` is a place in the page that is there, such as `#prices`.
     private func isInPage(_ url: URL) -> Bool {
-        guard url.fragment != nil, let page = web?.url else { return false }
-        let addresses = [url, page].map { $0.absoluteString.prefix { $0 != "#" } }
+        guard url.fragment != nil, let shown else { return false }
+        let addresses = [url, shown].map { $0.absoluteString.prefix { $0 != "#" } }
         return addresses[0] == addresses[1]
     }
 
@@ -437,6 +440,7 @@ extension WebView: WKNavigationDelegate {
     func webView(_: WKWebView, didCommit load: WKNavigation!) {
         isOwnPage = ownLoad != nil && load === ownLoad
         if isOwnPage { ownBase = nil }
+        shown = web?.url
         isWhole = false
         reveal()
     }

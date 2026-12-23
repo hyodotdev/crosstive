@@ -42,6 +42,9 @@ internal object LiveUpdates {
     private const val PICTURE_SIDE = 256
     private const val PICTURE_TIMEOUT_MS = 10_000
     private const val STEP_LENGTH = 100
+
+    /** Ten years: a time that never comes, for what `end` takes away. */
+    private const val NEVER = 10L * 365 * 24 * 60 * 60 * 1000
     private val COLOR = Regex("#[0-9A-Fa-f]{6}")
 
     val removals = Broadcast<RemovedLiveActivity>(waits = true)
@@ -144,6 +147,9 @@ internal object LiveUpdates {
         runsOut: Boolean
     ): Notification = builder(id, content, picture, runsOut)
         .setOngoing(true)
+        // Until Android 15 the time that `end` gave an earlier one with this id goes on, and takes
+        // this one away. Only another time replaces it.
+        .setTimeoutAfter(NEVER)
         .setRequestPromotedOngoing(true)
         // Android 7 has no channel that brings the sound.
         .setDefaults(NotificationCompat.DEFAULT_SOUND)

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
 import { Clipboard } from "@crosstive/clipboard";
@@ -23,16 +23,21 @@ export function TextInPhotos() {
   const [message, setMessage] = useState<string | null>(null);
   const [width, setWidth] = useState(0);
 
+  const newest = useRef(0);
+
   const choose = async () => {
+    let call = newest.current;
     try {
       const [picked] = await ImagePicker.pick("images", 1);
       if (picked === undefined) {
         return;
       }
+      call = ++newest.current;
       setPhoto(picked);
       setFound(null);
       setMessage("Reading…");
       const text = await TextRecognition.read(picked.uri);
+      if (call !== newest.current) return;
       setFound(text);
       setMessage(
         text.lines.length === 0
@@ -46,7 +51,7 @@ export function TextInPhotos() {
       ) {
         throw error;
       }
-      setMessage(error.message);
+      if (call === newest.current) setMessage(error.message);
     }
   };
 

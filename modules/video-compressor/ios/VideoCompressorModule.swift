@@ -96,6 +96,7 @@ final class VideoCompressorModule: VideoCompressorSpec {
         defer { lock.withLock { self.job = nil } }
 
         let source = try await open(uri)
+        if case .cancelled? = job.stopped { throw .cancelled }
         if let limit = options.skipBelowBytes, source.bytes < limit { return source.metadata }
         guard let target = target(for: source, options) else { return source.metadata }
         let file = try outputFile()
@@ -221,6 +222,7 @@ final class VideoCompressorModule: VideoCompressorSpec {
             throw job.stopped ?? failure(reader, writer)
         }
         await writer.finishWriting()
+        if case .cancelled? = job.stopped { throw .cancelled }
         guard writer.status == .completed else { throw failure(reader, writer) }
     }
 

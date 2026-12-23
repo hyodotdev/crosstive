@@ -52,7 +52,7 @@ hand, `npx crosstive doctor` names what to add.
 
 ```tsx
 import { Contacts, ContactsError, type Contact } from "@crosstive/contacts";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, FlatList, Text, TextInput } from "react-native";
 
 export function ContactList() {
@@ -60,12 +60,18 @@ export function ContactList() {
   const [name, setName] = useState("");
   const [message, setMessage] = useState<string | null>(null);
 
+  const newest = useRef(0);
+
   const load = useCallback(async () => {
+    const call = ++newest.current;
     try {
-      setContacts(await Contacts.list({ name }));
+      const found = await Contacts.list({ name });
+      if (call !== newest.current) return; // a later search is on its way
+      setContacts(found);
       setMessage(null);
     } catch (error) {
       if (!(error instanceof ContactsError)) throw error;
+      if (call !== newest.current) return;
       setMessage(
         error.code === "permission-denied"
           ? "Allow the contacts to see them here."
