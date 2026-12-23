@@ -48,14 +48,11 @@ final class Scheduler {
 
     var names: [String] { plans.keys.sorted() }
 
-    private static let key = "crosstive.background-tasks"
+    private static let stored = EarlyState<[String: Plan]>("background-tasks")
 
     private var plans: [String: Plan] {
-        get {
-            UserDefaults.standard.data(forKey: Self.key)
-                .flatMap { try? JSONDecoder().decode([String: Plan].self, from: $0) } ?? [:]
-        }
-        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: Self.key) }
+        get { Self.stored.load() ?? [:] }
+        set { Self.stored.save(newValue) }
     }
 
     func schedule(_ name: String, _ plan: Plan) async throws(BackgroundTasksError) {

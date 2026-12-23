@@ -12,6 +12,9 @@ final class WebView: UIView, WebViewSpec {
 
     /// The address the app asked for. `opens` does not limit its site.
     private var asked: URL?
+    /// The site of `baseUrl` until WebKit asked about the page from `html`, which `opens`
+    /// does not limit either.
+    private var ownSite: Site?
     /// The load of the page from `html`, and whether the view shows that page or is about to.
     /// WebKit neither loads it again nor goes back to it.
     private var ownLoad: WKNavigation?
@@ -219,10 +222,13 @@ final class WebView: UIView, WebViewSpec {
     private func load(_ props: WebViewProps, in web: WKWebView) {
         isReady = false
         asked = nil
+        ownSite = nil
         if props.html != nil { isOwnPage = true }
         reveal()
         if let html = props.html {
-            ownLoad = web.loadHTMLString(html, baseURL: props.baseUrl.flatMap(URL.init))
+            let base = props.baseUrl.flatMap(URL.init)
+            ownSite = Site(base)
+            ownLoad = web.loadHTMLString(html, baseURL: base)
             return
         }
         guard let address = props.url, !address.isEmpty else { return }
@@ -360,6 +366,10 @@ extension WebView: WKNavigationDelegate {
         }
         switch scheme {
         case "http", "https":
+            if action.targetFrame?.isMainFrame == true, let own = ownSite {
+                ownSite = nil
+                if own == Site(url) { return .allow }
+            }
             // `nil` is the frame of a new window.
             guard action.targetFrame?.isMainFrame != false, let opens = props?.opens,
                 let site = Site(url), site != Site(asked), !site.matches(opens)

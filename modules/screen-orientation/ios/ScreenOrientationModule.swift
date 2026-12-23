@@ -61,6 +61,9 @@ private final class Screen {
     /// Ends the system observation that runs while there is a listener.
     private var stopObserving: (() -> Void)?
 
+    /// One for each scene. An observation ends when it is let go.
+    private var geometry: [NSKeyValueObservation] = []
+
     nonisolated init() {}
 
     func orientation() -> Orientation {
@@ -128,18 +131,33 @@ private final class Screen {
         }
     }
 
+    @available(iOS 16, *)
+    private func observeGeometry() {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        geometry = scenes.map { scene in
+            scene.observe(\.effectiveGeometry) { [weak self] _, _ in
+                MainActor.assumeIsolated { self?.report() }
+            }
+        }
+    }
+
     /// The scene's geometry changes when the interface turns, which `UIDevice` does not report:
     /// the device also turns face up, and the interface stays as a lock holds it.
     private func observe() -> () -> Void {
         if #available(iOS 16, *) {
-            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            let observations = scenes.map { scene in
-                scene.observe(\.effectiveGeometry) { [weak self] _, _ in
-                    MainActor.assumeIsolated { self?.report() }
+            observeGeometry()
+            // JavaScript may listen before there is a scene, such as after a push.
+            let observer = NotificationCenter.default.addObserver(
+                forName: UIScene.didActivateNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.observeGeometry()
+                    self?.report()
                 }
             }
-            return {
-                for observation in observations { observation.invalidate() }
+            return { [weak self] in
+                NotificationCenter.default.removeObserver(observer)
+                self?.geometry = []
             }
         } else {
             let device = UIDevice.current

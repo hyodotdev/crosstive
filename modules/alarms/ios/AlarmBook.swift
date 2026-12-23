@@ -24,6 +24,7 @@ final class AlarmBook: Sendable {
         var sound: String?
     }
 
+    private static let stored = EarlyState<[String: Entry]>("alarms")
     private let changes: Broadcast<AlarmChange>
     private let lock = NSLock()
     /// The alarms that `set` puts in place of others with their ID.
@@ -204,31 +205,15 @@ final class AlarmBook: Sendable {
     }
 
     private func entries() -> [String: Entry] {
-        lock.withLock { Self.read() }
+        lock.withLock { Self.stored.load() ?? [:] }
     }
 
     private func edit(_ change: (inout [String: Entry]) -> Void) {
         lock.withLock {
-            var entries = Self.read()
+            var entries = Self.stored.load() ?? [:]
             change(&entries)
-            guard let file = try? Self.file(), let data = try? JSONEncoder().encode(entries)
-            else { return }
-            try? data.write(to: file, options: [.atomic, .noFileProtection])
+            Self.stored.save(entries)
         }
-    }
-
-    private static func read() -> [String: Entry] {
-        (try? Data(contentsOf: file()))
-            .flatMap { try? JSONDecoder().decode([String: Entry].self, from: $0) } ?? [:]
-    }
-
-    /// Without protection: a push can start the app after a restart before the first unlock,
-    /// when `UserDefaults` is empty.
-    private static func file() throws -> URL {
-        try FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil,
-            create: true
-        ).appendingPathComponent("crosstive-alarms.json")
     }
 }
 

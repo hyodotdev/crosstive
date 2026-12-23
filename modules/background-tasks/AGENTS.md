@@ -9,7 +9,7 @@ This file holds what is specific to BackgroundTasks.
 - **iOS allows one waiting refresh request**, so all tasks share two
   identifiers: `crosstive.background-refresh`, and
   `crosstive.background-processing` for tasks that need the charger. The plans
-  and their due times are kept in `UserDefaults`; a run starts every task of its
+  and their due times are kept in `EarlyState`; a run starts every task of its
   kind that is due.
 - **JavaScript without a screen** comes from the runtime:
   `AppEvents.shared.startJavaScript()` and `Crosstive.withJavaScript`

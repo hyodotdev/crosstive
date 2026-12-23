@@ -5,7 +5,8 @@ Rules for every module are in
 This file holds what is specific to Alarms.
 
 - **AlarmKit knows alarms by a UUID only.** `AlarmBook` derives it from the app's `id`,
-  and keeps the `id` and the title in the user defaults.
+  and keeps the `id` and the title in `EarlyState`, since a push may start the app
+  before the first unlock.
 - **A timer and a snooze need the extension.** Without one iOS may drop the alarm. It
   draws the time that is left; iOS itself draws an alarm that rings.
 - **`CrosstiveAlarm` is compiled into the app and the extension.** Its name and fields

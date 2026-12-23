@@ -45,7 +45,13 @@ private enum Inbox {
             guard let data = try? Data(contentsOf: record),
                 let share = try? JSONDecoder().decode(StoredShare.self, from: data)
             else {
-                if created(folder) < dayAgo() { try? files.removeItem(at: folder) }
+                // Before the first unlock after a restart a record is there, but cannot be read.
+                if created(folder) < dayAgo(),
+                    (try? Data(contentsOf: record)) != nil
+                        || !files.fileExists(atPath: record.path)
+                {
+                    try? files.removeItem(at: folder)
+                }
                 return nil
             }
             let own = cache.appendingPathComponent(folder.lastPathComponent, isDirectory: true)

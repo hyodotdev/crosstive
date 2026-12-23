@@ -66,7 +66,7 @@ This file holds what is specific to Calendar.
   ones changed alone are like the others again.
 - **Calendars of the app.** Only these can be removed. Android marks them itself:
   the account type is `LOCAL` and its name the app's package. EventKit has no
-  such mark, so their IDs are in `UserDefaults`; an account may give a calendar
+  such mark, so their IDs are in `EarlyState`; an account may give a calendar
   another ID after a full sync, and it then counts as someone else's.
 - **The default calendar.** Android names none: the module takes a writable one,
   an account's own (`IS_PRIMARY`) and shown ones first, and a local one last.

@@ -76,7 +76,9 @@ final class MonitorFence: Fence {
         holdSession()
         let monitor = await running().value
         let watched = await Set(monitor.identifiers)
-        for (id, area) in before where !areas.contains(area) {
+        // `before` is empty before the first unlock after a restart, the monitor is not.
+        let staying = Set(areas.filter { before[$0.id] == $0 }.map(\.id))
+        for id in watched.union(before.keys) where !staying.contains(id) {
             await monitor.remove(id)
             StoredAreas.inside.remove(id)
         }

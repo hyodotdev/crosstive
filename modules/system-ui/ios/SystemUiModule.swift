@@ -15,7 +15,14 @@ final class SystemUiModule: SystemUiSpec {
         ) { _ in
             MainActor.assumeIsolated {
                 Self.paint()
-                if Self.keepsNextLaunchScreen { Self.showLaunchScreen() }
+                guard Self.keepsNextLaunchScreen else { return }
+                Self.showLaunchScreen()
+                // The window may put the app's own view in after it.
+                DispatchQueue.main.async {
+                    if let picture = Self.launchScreen {
+                        picture.superview?.bringSubviewToFront(picture)
+                    }
+                }
             }
         }
     }
@@ -62,8 +69,6 @@ final class SystemUiModule: SystemUiSpec {
         else { return }
         picture.frame = window.bounds
         picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        // The window may put the app's own view in after this one.
-        picture.layer.zPosition = 1
         window.addSubview(picture)
         launchScreen = picture
     }

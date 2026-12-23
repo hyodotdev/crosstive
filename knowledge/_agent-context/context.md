@@ -1208,6 +1208,15 @@ that set the field in the app: `ios/<App>/CrosstiveModules.h`, which
 `AppDelegate` calls, and a `<meta-data>` in the Android manifest, which
 `Crosstive` reads.
 
+### State From The Start
+
+A push, a call, or a place can start an app on iOS after a restart of the device,
+before the user unlocked it once. `UserDefaults` and files read as empty then, and
+a module that writes back what it read loses the rest. Keep state that a module
+changes or needs right at the start in `EarlyState` from `CrosstiveRuntime`, which
+is a file without protection, and nothing private in it. Never delete something
+because its record cannot be read.
+
 ### A Screen Over The App
 
 On iOS a module presents its screen on `await AppScreen.ready()` from

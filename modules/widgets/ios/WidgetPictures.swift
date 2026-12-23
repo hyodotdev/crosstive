@@ -66,7 +66,13 @@ enum WidgetPictures {
     static func deleteUnused(widgets: Set<String>) {
         let files = FileManager.default
         guard let directory = StoredWidget.pictures() else { return }
-        let faces = widgets.compactMap(StoredWidget.load).flatMap(\.faces)
+        let shown = widgets.filter {
+            StoredWidget.file(of: $0).map { files.fileExists(atPath: $0.path) } == true
+        }
+        let read = shown.compactMap(StoredWidget.load)
+        // Before the first unlock after a restart none can be read.
+        guard read.count == shown.count else { return }
+        let faces = read.flatMap(\.faces)
         let items = faces.flatMap(\.rows).flatMap(\.items)
         let used = Set(faces.compactMap(\.picture) + items.compactMap(\.picture))
         let saved =

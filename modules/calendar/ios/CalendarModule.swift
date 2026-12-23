@@ -1,3 +1,4 @@
+import CrosstiveRuntime
 import EventKit
 import Foundation
 
@@ -145,9 +146,11 @@ private actor DeviceEvents {
 
     /// The IDs of the calendars this app added, since EventKit does not tell whose one is.
     private static var added: [String] {
-        get { UserDefaults.standard.stringArray(forKey: "crosstive.calendar.added") ?? [] }
-        set { UserDefaults.standard.set(newValue, forKey: "crosstive.calendar.added") }
+        get { storedAdded.load() ?? [] }
+        set { storedAdded.save(newValue) }
     }
+
+    private static let storedAdded = EarlyState<[String]>("calendar")
 
     func find(_ query: EventQuery, in range: ClosedRange<Date>) throws(CalendarError)
         -> [CalendarEvent]
