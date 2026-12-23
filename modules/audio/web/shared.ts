@@ -15,11 +15,36 @@ export function listeners<T>() {
   };
 }
 
-/** Opens the microphone, which asks the user the first time. */
+/** What the app chose for its sounds. */
+let sessionType = 'auto';
+/** The microphones that are open or opening. */
+let microphones = 0;
+
+export function setSessionType(type: string): void {
+  sessionType = type;
+  updateSession();
+}
+
+/** Only Safari lets a page choose, and it opens no microphone for a page that chose another type. */
+function updateSession(): void {
+  const {audioSession} = navigator as {audioSession?: {type: string}};
+  if (audioSession !== undefined) {
+    audioSession.type = microphones > 0 ? 'play-and-record' : sessionType;
+  }
+}
+
+function countMicrophones(change: number): void {
+  microphones += change;
+  updateSession();
+}
+
+/** Opens the microphone, which asks the user the first time. Each needs one `closeMicrophone`. */
 export async function openMicrophone(id?: string | null): Promise<MediaStream> {
+  countMicrophones(1);
   try {
     return await navigator.mediaDevices.getUserMedia({audio: id ? {deviceId: {ideal: id}} : true});
   } catch (thrown) {
+    countMicrophones(-1);
     if (thrown instanceof DOMException && thrown.name === 'NotAllowedError') {
       throw error('permission-denied');
     }
@@ -29,6 +54,7 @@ export async function openMicrophone(id?: string | null): Promise<MediaStream> {
 
 export function closeMicrophone(stream: MediaStream): void {
   stream.getTracks().forEach((track) => track.stop());
+  countMicrophones(-1);
 }
 
 /** Calls `lost` when the microphone is gone. */

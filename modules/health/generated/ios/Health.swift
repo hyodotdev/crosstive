@@ -800,6 +800,7 @@ public protocol HealthSpec: AnyObject {
     func add(kind: HealthKind, samples: [NewHealthSample]) async throws(HealthError) -> [String]
 
     /// Removes measurements that this app added.
+    /// A workout goes with the distance and the energy it was added with.
     func remove(kind: HealthKind, ids: [String]) async throws(HealthError)
 
     /// The nights in a time, stage by stage, the oldest first.

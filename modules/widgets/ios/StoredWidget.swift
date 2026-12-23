@@ -39,12 +39,12 @@ struct StoredWidget: Codable {
     var faces: [Face]
 
     /// The face for a size at a time: the latest that names the size, or else
-    /// the latest that names none.
+    /// the latest that names none. Of two for the same time the later in the list counts.
     func face(for size: String, at date: Date) -> Face? {
         let come = faces.filter { ($0.from ?? .distantPast) <= date }
         let own = come.filter { $0.sizes?.contains(size) == true }
         return (own.isEmpty ? come.filter { $0.sizes == nil } : own)
-            .max { ($0.from ?? .distantPast) < ($1.from ?? .distantPast) }
+            .reversed().max { ($0.from ?? .distantPast) < ($1.from ?? .distantPast) }
     }
 
     /// Holds the widgets, or `nil` when the app is not signed for its app group.

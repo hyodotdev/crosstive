@@ -9,8 +9,8 @@ npx crosstive add kv barcode-scanner
 ```
 
 ```text
-Added @crosstive/barcode-scanner 0.0.4
-Added @crosstive/kv 0.0.4
+Added @crosstive/barcode-scanner 0.1.0
+Added @crosstive/kv 0.1.0
 
 Set in crosstive.json before you build:
   ios.infoPlist.NSCameraUsageDescription  https://crosstive.hyo.dev/modules/barcode-scanner
@@ -55,8 +55,8 @@ lacks is [an issue or a pull request](/modules#missing-a-module).
 {
   "ok": true,
   "data": {
-    "version": "0.0.4",
-    "changes": [{ "package": "@crosstive/kv", "from": null, "to": "0.0.4" }],
+    "version": "0.1.0",
+    "changes": [{ "package": "@crosstive/kv", "from": null, "to": "0.1.0" }],
     "configure": [],
     "next": [
       "npm install",

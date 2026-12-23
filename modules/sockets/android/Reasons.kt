@@ -10,15 +10,20 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
-/** What an error of Java's sockets means. */
+private val BROKEN = setOf(OsConstants.ECONNRESET, OsConstants.ECONNABORTED, OsConstants.EPIPE)
+private val BROKEN_WORDS = listOf("closed", "reset", "broken pipe", "connection abort")
+
+private val Throwable.causes get() = generateSequence(this) { it.cause }
+
+/** Whether the time was up, also where TLS tells it in its own words. */
+internal val IOException.isLate get() = causes.any { it is SocketTimeoutException }
+
+/** What an error of Java's sockets means. The setup of TLS tells its own errors apart. */
 internal fun reason(error: IOException): SocketsError {
     val message = error.message ?: error.toString()
-    val number = generateSequence<Throwable>(error) { it.cause }
-        .filterIsInstance<ErrnoException>().firstOrNull()?.errno
+    val number = error.causes.filterIsInstance<ErrnoException>().firstOrNull()?.errno
     return when {
-        error is SocketTimeoutException || number == OsConstants.ETIMEDOUT -> SocketsError.TimedOut()
-
-        error is SSLException -> SocketsError.NotTrusted(message)
+        error.isLate || number == OsConstants.ETIMEDOUT -> SocketsError.TimedOut()
 
         error is UnknownHostException || error is NoRouteToHostException -> SocketsError.Unreachable(message)
 
@@ -30,9 +35,10 @@ internal fun reason(error: IOException): SocketsError {
 
         number == OsConstants.EACCES || number == OsConstants.EPERM -> SocketsError.NotAllowed(message)
 
-        number == OsConstants.ECONNRESET || number == OsConstants.EPIPE -> SocketsError.Closed()
+        number in BROKEN || error is SSLException -> SocketsError.Closed()
 
-        error is SocketException && "closed" in message.lowercase() -> SocketsError.Closed()
+        // Not every version of Android gives the number.
+        error is SocketException && BROKEN_WORDS.any { it in message.lowercase() } -> SocketsError.Closed()
 
         else -> SocketsError.Failed(message)
     }

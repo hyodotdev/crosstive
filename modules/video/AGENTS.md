@@ -7,8 +7,8 @@ This file holds what is specific to Video, a module whose only surface is the
 
 - **Props come whole and change one at a time.** Each platform compares the
   new props with the last and applies only what changed. A new `source` or
-  `headers` or `kind` starts over; `paused` is applied only when it changes, so a pause
-  made in the system's controls stays. A prop that is cleared goes back to the
+  `headers` or `kind` starts over; `paused` and `rate` are applied only then or when
+  they change, so a pause, a start, or a speed from the system's controls stays. A prop that is cleared goes back to the
   default its spec doc names (`rate` to `1`, and so on), never keeps its last value.
 - **Events stop with the view.** iOS replaces `events` when the view leaves
   its superview for good; Android sends nothing while the view is detached
@@ -36,7 +36,10 @@ This file holds what is specific to Video, a module whose only surface is the
   custom scheme; HLS gets only the public cookie and user-agent options.
   `PlaybackSession` counts the views that hold the shared audio session.
 - **Android** makes its ExoPlayer when the view is attached and releases it
-  when the view is detached, keeping the position. Full screen moves the
+  when the view is detached. `Resume` keeps the position, whether it played, the
+  speed, and whether it had ended; props that change meanwhile win over it. An
+  ended video is loaded again at its end with `stillEnded`, so that `ended` is not
+  sent twice. Full screen moves the
   `PlayerView` into a dialog; Picture in Picture moves it into the activity's
   content. Every move detaches it from its actual parent first, and leaving
   full screen moves it back before the dialog is dismissed (a dismiss listener
@@ -49,8 +52,18 @@ This file holds what is specific to Video, a module whose only surface is the
   background has no surface to copy and stays black. A `null` source
   stops the player before clearing it, so no `ended` follows. The manifest
   marks `${applicationId}.MainActivity` with `supportsPictureInPicture`,
-  which is the template's activity. There is no
-  `MediaSessionService`, so no notification and no lock-screen controls.
+  which is the template's activity.
+- **`nowPlaying` belongs to the video that started last**, so each platform keeps
+  one owner for the whole app: `NowPlaying` on iOS, `Controls` with a
+  `MediaSessionService` on Android, and `controlled` on the web. Going on after a
+  wait for the network is no start.
+- **Nothing starts where nobody sees it.** Without `playsInBackground`, a video that
+  gets ready or unpaused while the app is away waits for its return: `applyPlayback`
+  on iOS, `mustWait` on Android and the web. On iOS one whose view is off the window
+  waits too; full screen and Picture in Picture play on. What the leave paused plays
+  again on return, also when the user had started it with `paused` set.
+- **The system's controls on iOS** restart an ended video without a callback, so
+  `refreshState` clears `atEnd` once the player plays from before the end.
 - **The web** plays HLS natively or through the app's `globalThis.Hls`
   (hls.js), never a bundled copy, and fetches a progressive file with headers
   into a `blob:` URI.

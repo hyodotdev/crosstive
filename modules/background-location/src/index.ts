@@ -171,7 +171,8 @@ export interface BackgroundLocationModule {
 
   /**
    * Watches these areas in place of the ones before, also after the app was
-   * closed or the device restarted. An empty list ends it. Needs `"always"`.
+   * closed or the device restarted. An empty list ends it. Needs `"always"`,
+   * and on Android the exact location.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

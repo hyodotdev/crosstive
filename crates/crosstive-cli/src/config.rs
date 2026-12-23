@@ -243,9 +243,11 @@ impl AppIntent {
         let mut names = BTreeSet::new();
         for parameter in &self.parameters {
             check(
-                is_name(&parameter.name) && names.insert(parameter.name.to_ascii_lowercase()),
+                is_name(&parameter.name)
+                    && parameter.name != "app"
+                    && names.insert(parameter.name.to_ascii_lowercase()),
                 format!(
-                    "Each parameter needs a `name` of its own, of letters and digits. Got `{}`.",
+                    "Each parameter needs a `name` of its own, of letters and digits, and not `app`, which stands for the app. Got `{}`.",
                     parameter.name
                 ),
             );

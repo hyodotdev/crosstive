@@ -2,7 +2,13 @@ import CrosstiveRuntime
 import NetworkExtension
 
 /// The Swift implementation of the Wifi module.
-final class WifiModule: WifiSpec, Sendable {
+final class WifiModule: WifiSpec, @unchecked Sendable {
+    private let lock = NSLock()
+    /// The networks that `join` joined, by the name it got, which may be only the start of one.
+    private var found: [String: String] = [:]
+    /// For a `join` that still waits for the user while the JavaScript that asked for it ends.
+    private let reloads = Stops()
+
     init() {}
 
     func canSave() -> Bool {
@@ -23,6 +29,7 @@ final class WifiModule: WifiSpec, Sendable {
     }
 
     func join(network: WifiCredentials) async throws(WifiError) {
+        let call = CallOrder.current
         try await apply(network, once: true)
         // iOS reports success once it has tried, whether or not it worked.
         guard let current = await NEHotspotNetwork.fetchCurrent() else { throw .notJoined }
@@ -30,10 +37,27 @@ final class WifiModule: WifiSpec, Sendable {
             network.isPrefix == true
             ? current.ssid.hasPrefix(network.name) : current.ssid == network.name
         guard isThere else { throw .notJoined }
+        lock.withLock { found[network.name] = current.ssid }
+        if reloads.came(after: call) { await leave(name: network.name) }
     }
 
     func leave(name: String) async {
-        NEHotspotConfigurationManager.shared.removeConfiguration(forSSID: name)
+        let names = Set([name, lock.withLock { found.removeValue(forKey: name) ?? name }])
+        for name in names {
+            NEHotspotConfigurationManager.shared.removeConfiguration(forSSID: name)
+        }
+    }
+
+    /// The next JavaScript does not know what this one joined.
+    func javaScriptStopped() {
+        reloads.add()
+        let names = lock.withLock {
+            defer { found = [:] }
+            return found.flatMap { [$0.key, $0.value] }
+        }
+        for name in Set(names) {
+            NEHotspotConfigurationManager.shared.removeConfiguration(forSSID: name)
+        }
     }
 
     func current() async -> WifiNetwork? {

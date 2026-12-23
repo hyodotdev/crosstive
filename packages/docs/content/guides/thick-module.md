@@ -5,8 +5,8 @@ description: Implement a module once in Rust and ship it prebuilt for iOS, Andro
 
 Every Crosstive module lives in the
 [Crosstive repository](https://github.com/hyodotdev/crosstive) and arrives by
-pull request, so this guide works in a clone of it. Pick a module from the
-planned catalog in `modules/README.md`, or open an issue first.
+pull request, so this guide works in a clone of it. Open an issue first, so
+that its API is agreed on before you write it.
 
 A thick module is implemented in Rust, once, for every platform. Choose it for
 logic that would otherwise be written twice: parsing, storage, cryptography.

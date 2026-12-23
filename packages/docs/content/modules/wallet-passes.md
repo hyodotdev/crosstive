@@ -57,7 +57,8 @@ import { AddPassButton, WalletPasses } from "@crosstive/wallet-passes";
 export function AppleWalletButton({ url }: { url: string }) {
   const [canAdd, setCanAdd] = useState(false);
   useEffect(() => {
-    WalletPasses.canAdd().then(setCanAdd);
+    // Fails on a platform without the module.
+    WalletPasses.canAdd().then(setCanAdd, () => setCanAdd(false));
   }, []);
 
   if (!canAdd || Platform.OS !== "ios") return null;

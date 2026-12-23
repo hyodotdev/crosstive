@@ -36,7 +36,7 @@ data class CameraViewProps(
     val fit: PreviewFit?,
     /**
      * Whether photos and videos of the front camera are mirrored, as the
-     * view shows them. Off unless set.
+     * view shows them. On the web only photos. Off unless set.
      */
     val mirrored: Boolean?,
     /** The JPEG quality of photos, from `0` to `1`. `0.9` unless set. */

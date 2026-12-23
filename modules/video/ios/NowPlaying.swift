@@ -63,11 +63,12 @@ final class NowPlaying {
         update()
     }
 
-    /// Tells the system what changed. It counts the seconds itself.
-    func update() {
+    /// Tells the system what changed. It counts the seconds itself. A video that `starts` takes the
+    /// controls from another one.
+    func update(starts: Bool = false) {
         guard let status = source?.nowPlayingStatus else { return }
         if Self.current !== self {
-            guard status.isStarted else { return }
+            guard starts || (status.isStarted && Self.current == nil) else { return }
             Self.current?.stopListening()
             Self.current = self
             listen()

@@ -120,7 +120,7 @@ A case can be limited with two fields:
 | `call-push`                 | iOS: the app is signed for push and has the `voip` background mode                         |
 | `call-sound`                | A call connects while the case waits                                                       |
 | `calls`                     | The device shows calls of apps                                                             |
-| `calls-outgoing`            | Calls that the app makes stay: not in the iOS simulator, which ends them                   |
+| `calls-stay`                | Calls go on: not in the iOS simulator, which has no call screen and soon ends them         |
 | `camera-allowed`            | The user allows the camera                                                                 |
 | `camera-closed`             | The user closes the camera without a picture                                               |
 | `camera-missing`            | The device has no camera                                                                   |

@@ -13,7 +13,8 @@ import io.github.hyodotdev.crosstive.Crosstive
 class MainActivity : ReactActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
-__ANDROID_SPLASH_THEME_END__    // Native screen libraries cannot restore their fragments from a saved state.
+__ANDROID_SPLASH_THEME_END__    if (savedInstanceState != null) Crosstive.onRestored(this)
+    // Native screen libraries cannot restore their fragments from a saved state.
     super.onCreate(null)
     keepStartScreenUntilFirstRender()
   }

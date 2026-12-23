@@ -45,9 +45,10 @@ class QuickActionsModule : QuickActionsSpec {
     override fun chosen(): Flow<ChosenAction> = chosenActions.flow
 
     private fun shortcut(action: QuickAction, rank: Int): ShortcutInfoCompat {
+        if (action.id.isEmpty() || action.title.isEmpty()) throw QuickActionsError.Refused()
         val data = PersistableBundle()
         action.data?.forEach { (key, value) -> data.putString(key, value) }
-        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val intent = Crosstive.launchIntent()
             ?: throw QuickActionsError.Refused()
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(ID, action.id).putExtra(DATA, data)
         val shortcut = ShortcutInfoCompat.Builder(context, action.id)

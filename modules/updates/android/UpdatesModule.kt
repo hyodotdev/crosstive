@@ -23,7 +23,7 @@ class UpdatesModule : UpdatesSpec {
 
     init {
         if (settings != null) {
-            val start = StartWatcher(store) { if (settings.isAutomatic && store.canRun) getByItself() }
+            val start = StartWatcher(store) { if (settings.isAutomatic) getByItself() }
             JavaScriptBundle.chooser = start::choose
         }
     }

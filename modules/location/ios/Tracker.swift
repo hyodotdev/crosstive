@@ -16,18 +16,27 @@ import CrosstiveRuntime
             return manager
         }()
         private var isWatching = false
+        /// The calls of `unwatch`, for a `watch` that still begins.
+        private let stops = Stops()
         private var headingListeners = 0
 
         nonisolated override init() { super.init() }
 
-        func watch(accuracy: LocationAccuracy, distance: Double) {
+        /// Does nothing when the app called `unwatch` after `call`.
+        func watch(accuracy: LocationAccuracy, distance: Double, after call: Int) {
+            guard !stops.came(after: call) else { return }
             manager.desiredAccuracy = accuracy.meters
             manager.distanceFilter = distance > 0 ? distance : kCLDistanceFilterNone
             isWatching = true
             manager.startUpdatingLocation()
         }
 
-        func unwatch() {
+        nonisolated func unwatch() {
+            stops.add()
+            Task { @MainActor in end() }
+        }
+
+        private func end() {
             guard isWatching else { return }
             isWatching = false
             manager.stopUpdatingLocation()
@@ -72,14 +81,17 @@ import CrosstiveRuntime
         nonisolated func locationManager(_: CLLocationManager, didFailWithError error: any Error) {
             // iOS keeps trying after `locationUnknown`.
             guard (error as? CLError)?.code == .denied else { return }
-            let isOn = CLLocationManager.locationServicesEnabled()
+            let message = error.localizedDescription
             MainActor.assumeIsolated {
                 guard isWatching else { return }
-                unwatch()
-                lost.send(
-                    LocationLoss(
-                        reason: isOn ? .permissionDenied : .unavailable,
-                        message: error.localizedDescription))
+                end()
+                // Apple documents that the question blocks, so it must not run on the main thread.
+                Task.detached { [lost] in
+                    let isOn = CLLocationManager.locationServicesEnabled()
+                    lost.send(
+                        LocationLoss(
+                            reason: isOn ? .permissionDenied : .unavailable, message: message))
+                }
             }
         }
     }

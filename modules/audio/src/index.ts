@@ -502,7 +502,7 @@ export interface AudioModule {
 
   /**
    * Emits when a sound starts, pauses, waits, finishes, fails, or goes to
-   * another track, and about four times a second while it plays.
+   * another place or track, and about four times a second while it plays.
    */
   onPlaybackChanged(listener: (event: PlaybackStatus) => void): Subscription;
 

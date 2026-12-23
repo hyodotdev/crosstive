@@ -35,7 +35,7 @@ interface Recorder {
 }
 
 let current: Recorder | null = null;
-let isStarting = false;
+let starting: Promise<void> | null = null;
 
 export async function requestRecordingPermission(): Promise<MicrophoneAccess> {
   try {
@@ -67,22 +67,28 @@ export async function microphones(): Promise<Microphone[]> {
 }
 
 export async function startRecording(options?: RecordingOptions | null): Promise<void> {
-  if (current !== null || isStarting) {
+  if (current !== null || starting !== null) {
     throw error('busy');
   }
-  isStarting = true;
+  starting = open(options);
   try {
-    current = record(await openMicrophone(options?.microphone), options);
+    await starting;
   } finally {
-    isStarting = false;
+    starting = null;
+  }
+}
+
+async function open(options?: RecordingOptions | null): Promise<void> {
+  const stream = await openMicrophone(options?.microphone);
+  try {
+    current = record(stream, options);
+  } catch (thrown) {
+    closeMicrophone(stream);
+    throw error('failed', {message: String(thrown)});
   }
 }
 
 function record(stream: MediaStream, options?: RecordingOptions | null): Recorder {
-  const context = new AudioContext();
-  const analyser = context.createAnalyser();
-  context.createMediaStreamSource(stream).connect(analyser);
-  const samples = new Float32Array(analyser.fftSize);
   const recorder = new MediaRecorder(stream, {
     audioBitsPerSecond: BITS[options?.quality ?? 'standard'],
   });
@@ -92,6 +98,10 @@ function record(stream: MediaStream, options?: RecordingOptions | null): Recorde
     recorder.onstop = resolve;
   });
   recorder.start();
+  const context = new AudioContext();
+  const analyser = context.createAnalyser();
+  context.createMediaStreamSource(stream).connect(analyser);
+  const samples = new Float32Array(analyser.fftSize);
   const ticker = setInterval(() => {
     if (recording.since === null) {
       return;
@@ -122,6 +132,9 @@ function durationOf({before, since}: Recorder): number {
   return (before + (since === null ? 0 : performance.now() - since)) / 1000;
 }
 
+/** A call made while the recording starts waits for it, as on a phone. Its failure is not theirs. */
+const started = async (): Promise<void> => starting?.catch(() => {});
+
 function running(): Recorder {
   if (current === null) {
     throw error('not-recording');
@@ -130,6 +143,7 @@ function running(): Recorder {
 }
 
 export async function pauseRecording(): Promise<void> {
+  await started();
   const recording = running();
   if (recording.recorder.state === 'recording') {
     recording.recorder.pause();
@@ -139,6 +153,7 @@ export async function pauseRecording(): Promise<void> {
 }
 
 export async function resumeRecording(): Promise<void> {
+  await started();
   const recording = running();
   if (recording.recorder.state === 'paused') {
     recording.recorder.resume();
@@ -176,6 +191,7 @@ async function close(recording: Recorder): Promise<Recording> {
 }
 
 export async function stopRecording(): Promise<Recording> {
+  await started();
   const recording = running();
   current = null;
   return finish(recording);

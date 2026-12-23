@@ -1,6 +1,5 @@
 package io.github.hyodotdev.crosstive.calls
 
-import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -11,7 +10,6 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import android.telecom.DisconnectCause
-import android.view.WindowManager
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -32,10 +30,10 @@ internal object CallScreen {
     /** Hears of the notification's taps, which open the app. */
     fun begin() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        LockScreen.begin()
         Crosstive.onIntent { intent ->
             val id = intent.getStringExtra(CALL) ?: return@onIntent
             val session = CallCenter.find(id) ?: return@onIntent cancel(id)
-            Crosstive.currentActivity?.let { showOverLock(it, true) }
             if (intent.getBooleanExtra(ANSWER, false)) {
                 Crosstive.scope.launch { runCatching { session.answer(isOwn = false) } }
             }
@@ -44,17 +42,18 @@ internal object CallScreen {
 
     fun show(session: CallSession, state: CallState) {
         val isRinging = state == CallState.RINGING
+        LockScreen.update()
         createChannels()
         val person = Person.Builder().setName(session.call.name).setImportant(true).build()
         val hangUp = PendingIntent.getBroadcast(
             context,
-            session.id.hashCode(),
-            Intent(context, HangUpReceiver::class.java).putExtra(CALL, session.id),
+            session.key.hashCode(),
+            Intent(context, HangUpReceiver::class.java).putExtra(CALL, session.key),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val open = open(session.id, false)
+        val open = open(session.key, false)
         val style = if (isRinging) {
-            NotificationCompat.CallStyle.forIncomingCall(person, hangUp, open(session.id, true) ?: hangUp)
+            NotificationCompat.CallStyle.forIncomingCall(person, hangUp, open(session.key, true) ?: hangUp)
         } else {
             NotificationCompat.CallStyle.forOngoingCall(person, hangUp)
         }.setIsVideo(session.call.video == true)
@@ -68,30 +67,30 @@ internal object CallScreen {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setUsesChronometer(state == CallState.CONNECTED)
+            // The time counts on after the call was on hold.
+            .apply { if (state == CallState.CONNECTED) setWhen(session.answeredAt) }
             .setOngoing(true)
             .build()
         // It rings until somebody does something.
         if (isRinging) notification.flags = notification.flags or NotificationCompat.FLAG_INSISTENT
         try {
             // Apps with calls of their own need no permission for these.
-            NotificationManagerCompat.from(context).notify(session.id, 0, notification)
+            NotificationManagerCompat.from(context).notify(session.key, 0, notification)
         } catch (_: SecurityException) {
             session.refuse(CallsError.NotAllowed())
         }
     }
 
     fun hide(session: CallSession) {
-        cancel(session.id)
-        if (CallCenter.all().none { it !== session }) {
-            Crosstive.scope.launch { Crosstive.currentActivity?.let { showOverLock(it, false) } }
-        }
+        cancel(session.key)
+        LockScreen.update()
     }
 
     /** Also for a call that ended with the app's process, which leaves its notification. */
     fun cancel(id: String) = NotificationManagerCompat.from(context).cancel(id, 0)
 
     private fun open(id: String, answers: Boolean): PendingIntent? {
-        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+        val intent = Crosstive.launchIntent() ?: return null
         intent.putExtra(CALL, id).putExtra(ANSWER, answers)
         val code = if (answers) id.hashCode() + 1 else id.hashCode()
         return PendingIntent.getActivity(
@@ -100,19 +99,6 @@ internal object CallScreen {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-    }
-
-    /** The app comes over the lock screen only for a call. */
-    private fun showOverLock(activity: Activity, shows: Boolean) = activity.runOnUiThread {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            activity.setShowWhenLocked(shows)
-            activity.setTurnScreenOn(shows)
-        } else {
-            @Suppress("DEPRECATION")
-            val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-            if (shows) activity.window.addFlags(flags) else activity.window.clearFlags(flags)
-        }
     }
 
     private fun createChannels() {

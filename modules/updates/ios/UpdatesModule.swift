@@ -18,7 +18,7 @@ final class UpdatesModule: UpdatesSpec {
             Updater(settings: settings, store: store) { progressed.send($0) }
         }
         guard let settings else { return }
-        MainActor.assumeIsolated {
+        onMain {
             let start = StartWatcher(store: store)
             JavaScriptBundle.chooser = { start.choose() }
             guard settings.isAutomatic else { return }

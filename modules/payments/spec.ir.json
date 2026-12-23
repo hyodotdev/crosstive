@@ -11,7 +11,7 @@
     {
       "name": "readiness",
       "kind": "async",
-      "docs": "Whether the user can pay so. Show a `PayButton` for `Ready` and\n`NeedsCard` only.",
+      "docs": "Whether the user can pay with Apple Pay or Google Pay. Show a\n`PayButton` for `Ready` and `NeedsCard` only.",
       "params": [
         {
           "name": "options",

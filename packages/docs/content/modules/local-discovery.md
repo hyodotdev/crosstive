@@ -103,7 +103,11 @@ export async function join(game: Service) {
 ```
 
 [Sockets](/modules/sockets) is a module of its own: `npx crosstive add sockets`. A
-service that is gone fails with `not-found` after at most 10 seconds.
+service that is gone fails with `not-found` after 10 seconds. Before Android 14 the phone
+asks one service at a time, so several `resolve`s wait for each other.
+
+`host` is an IPv4 address where the service has one. An IPv6 address may end with the
+interface that leads to it, such as `fe80::1%wlan0`; pass it on as it is.
 
 ## Let others find the app
 
@@ -128,6 +132,10 @@ export async function host(name: string) {
   };
 }
 ```
+
+`announce` fails with `failed` for an empty name, port 0, and details that are too
+long: a detail and its name have at most 254 bytes, and all of them together 1300. The
+name of a detail is plain ASCII without `=`.
 
 A search in the same app finds its own announcement too. Compare the name that
 `announce` returned to leave it out.

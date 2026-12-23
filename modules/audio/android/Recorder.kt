@@ -4,18 +4,20 @@ import android.content.Context
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.AudioRecordingConfiguration
+import android.media.AudioRecordingMonitor
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import androidx.annotation.RequiresApi
 import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.Crosstive
 import java.io.File
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** One recording, from its start to its file. */
@@ -56,8 +58,10 @@ internal class Recorder(
             throw AudioError.Failed(error.message ?: "The microphone did not start.")
         }
         since = SystemClock.elapsedRealtime()
+        // Starts last: what ends the recording cancels it.
+        ticker = Crosstive.scope.launch(start = CoroutineStart.LAZY) { report() }
         watch()
-        ticker = Crosstive.scope.launch { report() }
+        ticker.start()
     }
 
     private fun MediaRecorder.prepare(quality: RecordingQuality) {
@@ -77,7 +81,8 @@ internal class Recorder(
     }
 
     private suspend fun report() {
-        while (ticker.isActive) {
+        while (true) {
+            // Ends here once the recording did.
             delay(100)
             if (since == null) continue
             // The loudest sample since the last call, out of 16-bit full scale.
@@ -94,15 +99,7 @@ internal class Recorder(
         recorder.setOnErrorListener { _, what, extra -> interrupt("The recorder failed: $what/$extra.") }
         // Older versions do not tell an app that a call silenced it.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        val callback = object : AudioManager.AudioRecordingCallback() {
-            override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
-                if (configs.any { it.isClientSilenced }) {
-                    interrupt("A call or another app took the microphone.")
-                }
-            }
-        }
-        silenced = callback
-        recorder.registerAudioRecordingCallback(Dispatchers.Default.asExecutor(), callback)
+        silenced = recorder.watchSilence { interrupt("A call or another app took the microphone.") }
     }
 
     private val duration: Double
@@ -163,6 +160,18 @@ internal class Recorder(
         end()
         file.delete()
     }
+}
+
+/** Calls [silenced] when the system gives the microphone to a call or another app. */
+@RequiresApi(Build.VERSION_CODES.Q)
+internal fun AudioRecordingMonitor.watchSilence(silenced: () -> Unit): AudioManager.AudioRecordingCallback {
+    val callback = object : AudioManager.AudioRecordingCallback() {
+        override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
+            if (configs.any { it.isClientSilenced }) silenced()
+        }
+    }
+    registerAudioRecordingCallback(Dispatchers.Default.asExecutor(), callback)
+    return callback
 }
 
 /** The microphones of the device. */

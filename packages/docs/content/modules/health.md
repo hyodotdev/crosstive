@@ -102,7 +102,8 @@ if (state === "needs-install" && Platform.OS === "android") {
 ```
 
 iPhones always have it, and Android from version 14. On Android 9 to 13 the user
-installs Health Connect from Google Play. Everywhere else the state is
+installs Health Connect from Google Play. On a phone or iPad without health data the
+state is `unavailable`. On the web and Apple TV the call itself fails with
 `unavailable`.
 
 ## Ask the user
@@ -141,6 +142,9 @@ What adds up, such as steps and water, is summed. The rest, such as the heart ra
 and the weight, is averaged. A phone and a watch that counted the same steps
 count once, so do not add up `samples` yourself.
 
+The first and the last part cover only what lies in the time you ask for: from 15:00,
+the first `day` holds what came after 15:00.
+
 The unit of each kind is in the [reference](#types): meters, kilocalories,
 kilograms, degrees Celsius, beats a minute.
 
@@ -165,7 +169,9 @@ const [glass] = await Health.add("water", [
 await Health.remove("water", [glass]);
 ```
 
-Give an `end` to what adds up; Android refuses it without. An app removes only what
+Give an `end` to what adds up; Android refuses it without. iOS limits how long one
+measurement of some kinds may take, and `add` fails with `failed` for a longer one: add
+the steps of a month day by day. An app removes only what
 it added itself.
 
 ## Sleep
@@ -201,7 +207,8 @@ const runs = await Health.workouts({ start: Date.now() - 30 * 86_400_000 });
 ```
 
 The `distance` and `energy` of a workout need the permissions of `distance` and
-`active-energy`.
+`active-energy`. `addWorkout` returns an ID, and `Health.remove("workouts", [id])` removes
+the workout together with them.
 
 ## Platform notes
 

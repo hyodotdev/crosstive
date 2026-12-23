@@ -29,6 +29,8 @@ final class LoadedSound: @unchecked Sendable {
     /// A call paused the sound, which goes on after it.
     private var isInterrupted = false
     private var last: PlaybackStatus?
+    /// Tells what changed, in order and without the lock: who hears it asks this sound and others.
+    private let reports = DispatchQueue(label: "crosstive.audio.reports")
     private var itemObservers: [NSObjectProtocol] = []
     private var observations: [NSKeyValueObservation] = []
     private var itemObservation: NSKeyValueObservation?
@@ -181,7 +183,7 @@ final class LoadedSound: @unchecked Sendable {
         }
         guard isFirst else { return }
         halt()
-        failed(PlaybackFailure(sound: id, message: message))
+        reports.async { [failed, id] in failed(PlaybackFailure(sound: id, message: message)) }
     }
 
     func skip(to track: UInt32) throws(AudioError) {
@@ -221,7 +223,8 @@ final class LoadedSound: @unchecked Sendable {
         guard position <= tracks.count else { throw .noSuchTrack }
         tracks.insert(contentsOf: new, at: position)
         if position <= index { index += new.count }
-        enqueue()
+        // At its end the player would go to the new track at once.
+        if !finished { enqueue() }
         report()
     }
 
@@ -234,7 +237,7 @@ final class LoadedSound: @unchecked Sendable {
         tracks.remove(at: track)
         if track == index { return try skip(to: UInt32(min(track, tracks.count - 1))) }
         if track < index { index -= 1 }
-        enqueue()
+        if !finished { enqueue() }
         report()
     }
 
@@ -308,13 +311,15 @@ final class LoadedSound: @unchecked Sendable {
         player.seek(
             to: CMTime(seconds: seconds, preferredTimescale: 600),
             toleranceBefore: .zero, toleranceAfter: .zero
-        ) { [weak self] _ in
+        ) { [weak self] isDone in
             self?.lock.withLock {
                 // A later seek has its own target.
                 if self?.target == seconds { self?.target = nil }
                 // At its end the player would leave the track for the next one at once.
                 if wasFinished { self?.enqueue() }
             }
+            // A later seek that took over tells the status itself.
+            if isDone { self?.report(isSeek: true) }
         }
     }
 
@@ -372,17 +377,19 @@ final class LoadedSound: @unchecked Sendable {
         }
     }
 
-    /// Tells the status when more than the position changed, or at a tick.
-    private func report(isTick: Bool = false) {
-        let status = status()
-        let isNew = lock.withLock {
-            defer { last = status }
-            return last.map {
-                $0.track != status.track || $0.playing != status.playing
-                    || $0.waiting != status.waiting || $0.finished != status.finished
-                    || $0.duration != status.duration
-            } ?? true
+    /// Tells the status when more than the position changed, or at a tick or a seek.
+    private func report(isTick: Bool = false, isSeek: Bool = false) {
+        lock.withLock {
+            let status = status()
+            let isNew =
+                last.map {
+                    $0.track != status.track || $0.playing != status.playing
+                        || $0.waiting != status.waiting || $0.finished != status.finished
+                        || $0.duration != status.duration
+                } ?? true
+            last = status
+            guard isNew || isTick || isSeek else { return }
+            reports.async { [changed] in changed(status, isTick && !isNew) }
         }
-        if isNew || isTick { changed(status, isTick && !isNew) }
     }
 }

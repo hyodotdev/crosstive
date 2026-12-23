@@ -33,4 +33,10 @@ final class FoldableModule: FoldableSpec {
         #endif
         return changes.stream()
     }
+
+    func javaScriptStopped() {
+        #if canImport(UIKit, _version: 9127.0.85)
+            if let observer { Task { await observer.stop() } }
+        #endif
+    }
 }

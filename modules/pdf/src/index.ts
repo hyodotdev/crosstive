@@ -38,7 +38,7 @@ export interface PdfInfo {
 
 /** How to save a page. */
 export interface PdfRenderOptions {
-  /** Longest side of the picture in pixels. `2048` unless set. */
+  /** Longest side of the picture in pixels, 16384 at most. `2048` unless set. */
   maxSize?: number | null;
   /** The password that opens the file. */
   password?: string | null;

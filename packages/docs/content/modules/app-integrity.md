@@ -67,7 +67,7 @@ npx crosstive add kv
 ```
 
 ```ts
-import { AppIntegrity } from "@crosstive/app-integrity";
+import { AppIntegrity, AppIntegrityError } from "@crosstive/app-integrity";
 import { Kv } from "@crosstive/kv";
 import { Platform } from "react-native";
 
@@ -80,14 +80,26 @@ export async function registerDevice(): Promise<string | null> {
   if (known !== null) return known;
 
   const challenge = await fetch(`${server}/challenge`).then((r) => r.text());
-  const keyId = await AppIntegrity.createKeyIOS();
-  const attestation = await AppIntegrity.attestKeyIOS(keyId, challenge);
+  // Apple wants the same key again when a try fails, so keep it before anything can go wrong.
+  const keyId =
+    Kv.get("app-attest-pending") ?? (await AppIntegrity.createKeyIOS());
+  Kv.set("app-attest-pending", keyId);
+  const attestation = await AppIntegrity.attestKeyIOS(keyId, challenge).catch(
+    (error) => {
+      // Apple attests a key once. It did, but your server never heard of it: start over next time.
+      if (error instanceof AppIntegrityError && error.code === "invalid-key") {
+        Kv.remove("app-attest-pending");
+      }
+      throw error;
+    },
+  );
   const { ok } = await fetch(`${server}/devices`, {
     method: "POST",
     body: JSON.stringify({ keyId, attestation, challenge }),
   });
   if (!ok) throw new Error("The server refused this device.");
   Kv.set("app-attest-key", keyId);
+  Kv.remove("app-attest-pending");
   return keyId;
 }
 ```
@@ -118,7 +130,7 @@ check the certificates of the attestation once, keep the public key, and check
 the signature and the counter of each assertion with it.
 
 A key is gone when the user deletes the app or moves to another device. When
-`signIOS` fails with `invalid-key`, forget the ID and register again.
+`attestKeyIOS` or `signIOS` fails with `invalid-key`, forget both IDs and register again.
 
 ## Play Integrity on Android
 

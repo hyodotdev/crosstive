@@ -54,7 +54,8 @@ class MessagingService : FirebaseMessagingService() {
                 if (lock.isHeld) lock.release()
             }
         }
-        delivered.await()
+        // A start of JavaScript that never ends must not hold up the messages after this one.
+        withTimeoutOrNull(DELIVERY_MILLIS) { delivered.await() }
     }
 
     private companion object {

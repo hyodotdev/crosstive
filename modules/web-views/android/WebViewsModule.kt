@@ -38,6 +38,7 @@ class WebViewsModule : WebViewsSpec {
             } catch (_: URISyntaxException) {
                 throw WebViewsError.InvalidUrl()
             }
+            if (intent.data?.normalizeScheme()?.scheme in NOT_LINKS) return@withContext false
             val fallback = intent.getStringExtra("browser_fallback_url")?.takeIf { Site.of(it) != null }
             show(intent) ||
                 fallback?.let { show(Intent(Intent.ACTION_VIEW, Uri.parse(it))) } == true ||

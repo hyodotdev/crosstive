@@ -18,7 +18,7 @@ modules/<name>/
 ```
 
 **Status:** every module here is implemented for the platforms it names and
-pass `bun run audit:parity`. Their pages are on the
+passes `bun run audit:parity`. Their pages are on the
 [docs site](https://crosstive.hyo.dev/modules). Module rules are in [`knowledge/internal/04-modules.md`](../knowledge/internal/04-modules.md).
 
 ## What the Expo SDK has

@@ -71,7 +71,8 @@ class ShareReceiverModule : ShareReceiverSpec {
                 copy(uri, File(folder, "$index"))
             } catch (error: IOException) {
                 null
-            } catch (error: SecurityException) {
+            } catch (error: RuntimeException) {
+                // No access, or whatever else the other app's provider throws.
                 null
             }
         }
@@ -96,7 +97,9 @@ class ShareReceiverModule : ShareReceiverSpec {
     }
 
     private fun isOwn(uri: Uri): Boolean {
-        val provider = context.packageManager.resolveContentProvider(uri.authority.orEmpty(), 0)
+        // Android drops the user before the `@`, so `0@my.provider` is `my.provider` too.
+        val authority = uri.authority.orEmpty().substringAfterLast('@')
+        val provider = context.packageManager.resolveContentProvider(authority, 0)
         return provider?.packageName == context.packageName
     }
 
@@ -107,7 +110,20 @@ class ShareReceiverModule : ShareReceiverSpec {
             if (row.moveToFirst() && !row.isNull(0)) row.getString(0) else null
         }
         val name = (given ?: uri.lastPathSegment).orEmpty().substringAfterLast('/')
-        return if (name.isBlank() || name == "." || name == "..") "file" else name
+        return if (name.isBlank() || name == "." || name == "..") "file" else short(name)
+    }
+
+    /** The name with its extension in at most 255 bytes, the most a file name has. */
+    private fun short(name: String): String {
+        if (name.toByteArray().size <= 255) return name
+        val extension = cut(name.substringAfterLast('.', ""), 20)
+        return cut(name.substringBeforeLast('.'), 200) + if (extension.isEmpty()) "" else ".$extension"
+    }
+
+    private fun cut(text: String, bytes: Int): String {
+        var end = text.length
+        while (text.take(end).toByteArray().size > bytes) end = text.offsetByCodePoints(end, -1)
+        return text.take(end)
     }
 
     private class Words(val url: String?, val text: String?)

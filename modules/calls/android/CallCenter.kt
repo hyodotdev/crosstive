@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 /** The calls that are not over. */
 @RequiresApi(Build.VERSION_CODES.O)
 internal object CallCenter {
+    /** By their `key`. */
     private val calls = ConcurrentHashMap<String, CallSession>()
     private val manager by lazy {
         CallsManager(Crosstive.applicationContext).apply {
@@ -21,12 +22,12 @@ internal object CallCenter {
         }
     }
 
-    fun find(id: String): CallSession? = calls[id]
+    fun find(key: String): CallSession? = calls[key]
 
     fun all(): List<CallSession> = calls.values.sortedBy { it.began }
 
     fun forget(session: CallSession) {
-        calls.remove(session.id, session)
+        calls.remove(session.key, session)
     }
 
     suspend fun ring(call: Call) = add(CallSession(call, CallState.RINGING))
@@ -36,7 +37,7 @@ internal object CallCenter {
     /** Returns once Android has the call, which then runs on its own. */
     private suspend fun add(session: CallSession) {
         // The same push may come twice.
-        if (calls.putIfAbsent(session.id, session) != null) return
+        if (calls.putIfAbsent(session.key, session) != null) return
         Crosstive.scope.launch {
             try {
                 manager.addCall(

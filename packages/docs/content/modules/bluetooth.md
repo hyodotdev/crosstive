@@ -12,24 +12,41 @@ npx crosstive add bluetooth
 import { Platform } from "react-native";
 import { Bluetooth } from "@crosstive/bluetooth";
 
-/** Follows the first heart rate sensor nearby. */
+/** Follows the first heart rate sensor nearby. Returns a function that ends it. */
 export async function followHeartRate(show: (beats: number) => void) {
   if (Platform.OS === "web") return; // see "In a browser"
   if ((await Bluetooth.requestPermission()) !== "granted") return;
 
-  const search = Bluetooth.onFound(async ({ id: device }) => {
-    search.remove();
-    await Bluetooth.stopScan();
-    await Bluetooth.connect(device);
-    Bluetooth.onValueChanged(({ bytes }) => show(new Uint8Array(bytes)[1]));
-    await Bluetooth.watch({ device, service: "180d", value: "2a37" });
-  });
   await Bluetooth.startScan({ services: ["180d"] });
+  let sensor: string | undefined;
+  const found = Bluetooth.onFound(async ({ id: device }) => {
+    if (sensor) return;
+    sensor = device;
+    try {
+      await Bluetooth.stopScan();
+      await Bluetooth.connect(device);
+      await Bluetooth.watch({ device, service: "180d", value: "2a37" });
+    } catch (error) {
+      console.warn(error);
+    }
+  });
+  const changed = Bluetooth.onValueChanged(({ bytes }) => {
+    const view = new DataView(bytes);
+    // The first bit tells whether the number takes one byte or two.
+    show(view.getUint8(0) & 1 ? view.getUint16(1, true) : view.getUint8(1));
+  });
+
+  return async () => {
+    found.remove();
+    changed.remove();
+    await Bluetooth.stopScan();
+    if (sensor) await Bluetooth.disconnect(sensor);
+  };
 }
 ```
 
-The module is for Bluetooth Low Energy, which sensors, locks, lights, watches,
-and beacons use. Headphones and speakers use another kind of Bluetooth, which
+The module is for Bluetooth Low Energy, which sensors, locks, lights, and watches
+use. Headphones and speakers use another kind of Bluetooth, which
 the system connects itself.
 
 ## Setup
@@ -90,14 +107,20 @@ export function Nearby() {
 
   useEffect(() => {
     if (Platform.OS === "web") return;
+    let left = false;
     const found = Bluetooth.onFound((device) =>
       setDevices((all) => [
         ...all.filter(({ id }) => id !== device.id),
         device,
       ]),
     );
-    Bluetooth.startScan().catch(console.warn);
+    Bluetooth.requestPermission()
+      .then((access) =>
+        access === "granted" && !left ? Bluetooth.startScan() : undefined,
+      )
+      .catch(console.warn);
     return () => {
+      left = true;
       found.remove();
       Bluetooth.stopScan();
     };
@@ -119,7 +142,11 @@ export function Nearby() {
 
 A device is told again when it announces something new, and otherwise at most once
 a second, with its current `signal`: about `-40` beside the phone and `-90` at the
-edge of its reach. `manufacturerData` holds what a beacon announces.
+edge of its reach. `manufacturerData` holds what its maker put into the announcement.
+
+The module does not find beacons that tell a place: iOS leaves the data of an iBeacon
+out, and Android 12 and newer may leave out the whole beacon, because the app declares
+that it does not look for the user's place.
 
 Keep the `id` to connect again later without a search. It belongs to this phone:
 another phone knows the same device by another one.
@@ -128,7 +155,7 @@ another phone knows the same device by another one.
 
 `connect` resolves with everything the device offers. While the device does not
 answer, it keeps trying, and gives up after 15 seconds with `timed-out`;
-`timeout` changes that.
+`timeout` changes that, and `Infinity` tries until `disconnect`.
 
 ```ts
 const services = await Bluetooth.connect(device, { timeout: 5 });
@@ -221,7 +248,8 @@ and Firefox do not, and `state` is `unavailable` there.
   app is off the screen.
 - **Android in the background**: a connection lasts while the app's process does.
 - **Android ends a search without a word** when an app starts more than five of them
-  in half a minute.
+  in half a minute. When Android cannot start one for another reason, `startScan` fails
+  with `failed`.
 - **A device takes few connections**, often one. One that is connected to
   another phone does not announce itself, so a search does not find it.
 - **Pairing** is the system's: when a value is protected, the first call shows the

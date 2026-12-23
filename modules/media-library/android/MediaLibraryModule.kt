@@ -386,8 +386,9 @@ class MediaLibraryModule : MediaLibrarySpec {
         file.parentFile?.mkdirs()
         val partial = File.createTempFile("thumbnail", null, context.cacheDir)
         try {
-            partial.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-            check(partial.renameTo(file)) { "The thumbnail could not be written." }
+            val isWritten = partial.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            // `compress` returns `false` for a full disk instead of throwing.
+            check(isWritten && partial.renameTo(file)) { "The thumbnail could not be written." }
         } finally {
             partial.delete()
         }

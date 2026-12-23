@@ -82,6 +82,7 @@ export const showRecentChats = (chats: Chat[]) =>
   own, such as removing the app, below yours.
 - **iOS** draws `iconIOS`, the name of an
   [SF Symbol](https://developer.apple.com/sf-symbols/).
+- **Android** shows actions from 7.1 on. On 7.0 `set` changes nothing.
 - **Android** draws `iconAndroid`, any picture of your app or a `file://` URI. A
   square of 192 × 192 pixels fits every screen. Users can also drag an action
   onto the home screen, where it stays until they remove it.
@@ -92,4 +93,5 @@ export const showRecentChats = (chats: Chat[]) =>
 | ----------------- | ----------------------------------------------------- | ----------------------------------- |
 | `too-many`        | Android takes no more than `limit` actions, mostly 15 | Set fewer                           |
 | `icon-unreadable` | `iconAndroid` is not a picture the app can read       | Check the URI                       |
+| `refused`         | An `id` or a `title` is empty                         | Give each action both               |
 | `refused`         | Android refuses frequent changes in the background    | Set them while the app is on screen |

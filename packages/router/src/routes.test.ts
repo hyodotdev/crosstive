@@ -23,6 +23,8 @@ const APP = [
   "./+not-found.tsx",
   "./components.d.ts",
   "./about.test.tsx",
+  "./items/[id].test.tsx",
+  "./docs/[...path].web.tsx",
   "./notes.md",
 ];
 

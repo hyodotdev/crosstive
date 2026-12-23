@@ -14,6 +14,9 @@ class MeshGradientView(context: Context) :
     MeshGradientViewSpec {
     override var events = MeshGradientViewEvents()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
+
+    /** What the app asked for last, and what shows on the way there. */
+    private var target: Mesh? = null
     private var mesh: Mesh? = null
     private var animator: ValueAnimator? = null
 
@@ -23,9 +26,13 @@ class MeshGradientView(context: Context) :
     }
 
     override fun update(props: MeshGradientViewProps) {
-        animator?.cancel()
-        val from = mesh
         val to = Mesh.of(props)
+        // The app rendered again, which must not start the way there anew.
+        if (to == target) return
+        target = to
+        animator?.cancel()
+        animator = null
+        val from = mesh
         val duration = props.transition ?: 0u
         if (duration == 0u || from == null || to == null || !from.hasShapeOf(to)) {
             show(to)
@@ -44,8 +51,9 @@ class MeshGradientView(context: Context) :
     }
 
     override fun onDetachedFromWindow() {
-        // It ends at the new colors.
+        // It ends at the new colors. Ending it once more would bring them back over later ones.
         animator?.end()
+        animator = null
         super.onDetachedFromWindow()
     }
 
@@ -57,6 +65,11 @@ class MeshGradientView(context: Context) :
 /** The points of a grid. Each has [CHANNELS] numbers: x, y, and the color's red, green, blue, and alpha. */
 private class Mesh(private val columns: Int, private val values: FloatArray) {
     private val rows = values.size / CHANNELS / columns
+
+    override fun equals(other: Any?) =
+        other is Mesh && columns == other.columns && values.contentEquals(other.values)
+
+    override fun hashCode() = 31 * columns + values.contentHashCode()
 
     fun hasShapeOf(other: Mesh) = columns == other.columns && values.size == other.values.size
 

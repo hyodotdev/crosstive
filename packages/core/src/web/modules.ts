@@ -233,15 +233,14 @@ function platformMethods(definition: PlatformModule): Record<string, Method> {
     } else {
       methods[member.name] = (...args) => {
         const checked = check(member.params, allArgs(module, member.name, member.params, args));
-        return Promise.resolve()
-          .then(() => run(...checked))
-          .then(
-            (value) => settle(module, member.returns, () => value),
-            (error) =>
-              settle(module, member.returns, () => {
-                throw error;
-              }),
-          );
+        // It begins at once, so a `stop` right after it finds something to stop.
+        return new Promise((resolve) => resolve(run(...checked))).then(
+          (value) => settle(module, member.returns, () => value),
+          (error) =>
+            settle(module, member.returns, () => {
+              throw error;
+            }),
+        );
       };
     }
   }

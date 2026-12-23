@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -53,7 +54,7 @@ internal class Controls(private val context: Context, private val mayPlay: () ->
         hide()
         shown = sound
         val seconds = options?.skipSeconds?.takeIf { it > 0 }
-        val session = MediaSession.Builder(context, ControlledPlayer(sound.player, seconds))
+        val session = MediaSession.Builder(context, ControlledPlayer(sound, seconds))
             .setId("crosstive.audio")
             .apply { if (seconds != null) setMediaButtonPreferences(skipButtons(seconds)) }
             .apply { launchIntent()?.let(::setSessionActivity) }
@@ -83,10 +84,9 @@ internal class Controls(private val context: Context, private val mayPlay: () ->
         }
     }
 
-    private fun launchIntent(): PendingIntent? =
-        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
-        }
+    private fun launchIntent(): PendingIntent? = Crosstive.launchIntent()?.let {
+        PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
+    }
 
     private fun skipButtons(seconds: Double): List<CommandButton> {
         val (back, ahead) = when (seconds) {
@@ -110,19 +110,21 @@ internal class Controls(private val context: Context, private val mayPlay: () ->
         )
     }
 
-    /** What the controls do to the player: they ask for the device's sound first, and skip by seconds. */
-    private inner class ControlledPlayer(player: Player, private val seconds: Double?) :
-        ForwardingPlayer(player) {
-        private val hidden = if (seconds == null) {
-            listOf(COMMAND_SEEK_BACK, COMMAND_SEEK_FORWARD)
-        } else {
-            listOf(
-                COMMAND_SEEK_TO_NEXT,
-                COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-                COMMAND_SEEK_TO_PREVIOUS,
-                COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
-            )
-        }
+    /** The player as the controls see it. What they do goes through the sound, which keeps its own state. */
+    private inner class ControlledPlayer(private val sound: LoadedSound, private val seconds: Double?) :
+        ForwardingPlayer(sound.player) {
+        // With the first two, a play button starts a sound that failed, and one that ended at its last track.
+        private val hidden = listOf(COMMAND_PREPARE, COMMAND_SEEK_TO_DEFAULT_POSITION) +
+            if (seconds == null) {
+                listOf(COMMAND_SEEK_BACK, COMMAND_SEEK_FORWARD)
+            } else {
+                listOf(
+                    COMMAND_SEEK_TO_NEXT,
+                    COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                    COMMAND_SEEK_TO_PREVIOUS,
+                    COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
+                )
+            }
 
         override fun getAvailableCommands(): Player.Commands =
             super.getAvailableCommands().buildUpon().removeAll(*hidden.toIntArray()).build()
@@ -130,12 +132,35 @@ internal class Controls(private val context: Context, private val mayPlay: () ->
         override fun isCommandAvailable(command: Int) = availableCommands.contains(command)
 
         override fun play() {
-            if (mayPlay()) super.play()
+            if (sound.isPlayable && mayPlay()) sound.play()
         }
 
-        override fun setPlayWhenReady(playWhenReady: Boolean) {
-            if (!playWhenReady || mayPlay()) super.setPlayWhenReady(playWhenReady)
+        override fun pause() = sound.pause()
+
+        override fun stop() = sound.pause()
+
+        // The service pauses on the main thread when the user swipes the app away.
+        override fun setPlayWhenReady(playWhenReady: Boolean) =
+            PlayerThread.run { if (playWhenReady) play() else pause() }
+
+        override fun seekTo(positionMs: Long) = sound.seek(positionMs / 1000.0)
+
+        override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+            if (mediaItemIndex != currentMediaItemIndex) seekToDefaultPosition(mediaItemIndex)
+            if (positionMs != C.TIME_UNSET) seekTo(positionMs)
         }
+
+        override fun seekToDefaultPosition(mediaItemIndex: Int) {
+            if (mediaItemIndex in 0 until mediaItemCount) sound.skip(mediaItemIndex.toUInt())
+        }
+
+        override fun seekToNext() = sound.skipToNext()
+
+        override fun seekToNextMediaItem() = sound.skipToNext()
+
+        override fun seekToPrevious() = sound.skipToPrevious()
+
+        override fun seekToPreviousMediaItem() = sound.skipToPrevious()
 
         override fun getSeekBackIncrement() = skipMilliseconds
 

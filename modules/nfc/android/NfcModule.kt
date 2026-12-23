@@ -6,7 +6,12 @@ import android.content.Intent
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import io.github.hyodotdev.crosstive.Crosstive
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -79,30 +84,92 @@ class NfcModule : NfcSpec {
         if (!adapter.isEnabled) throw NfcError.Off()
         if (reader != null) throw NfcError.Busy()
         val activity = Crosstive.currentActivity ?: throw NfcError.Failed("The app is not on the screen.")
-        Reader(adapter, activity).also { reader = it }
+        Reader(adapter, activity).also {
+            reader = it
+            it.begin()
+        }
     }
 
     private fun end(old: Reader) {
-        synchronized(this) { if (reader === old) reader = null }
+        synchronized(this) {
+            if (reader !== old) return
+            reader = null
+            old.end()
+        }
         old.close()
     }
 }
 
-/** The wait for a tag and the tag that came. While it lasts, Android opens no other app for a tag. */
+/**
+ * The wait for a tag and the tag that came. While it lasts, Android opens no other app for a tag.
+ * Reader mode belongs to the activity and not to one wait, so the main thread turns it on and off,
+ * in the order of `begin` and `end`.
+ */
 private class Reader(private val adapter: NfcAdapter, private val activity: Activity) :
     NfcAdapter.ReaderCallback {
     private val found = CompletableDeferred<TagContent>()
 
-    init {
+    @Volatile
+    private var content: TagContent? = null
+
+    /** The tag at the phone, which is a new one for Android when it comes back. */
+    @Volatile
+    private var near: Tag? = null
+
+    private val destroyed = LifecycleEventObserver { _, event ->
+        if (event == Lifecycle.Event.ON_DESTROY) {
+            found.completeExceptionally(NfcError.Failed("Android closed the app's screen."))
+        }
+    }
+
+    fun begin() {
+        main.post {
+            // Off and on again, or Android would not tell of a tag that is still there.
+            current?.turnOff()
+            turnOn()
+        }
+    }
+
+    fun end() {
+        // The next call may want the same tag. After that, Android leaves it alone until it is gone.
+        val delay = if (near == null) 0 else NEXT_CALL_MILLIS
+        main.postDelayed({
+            if (current !== this) return@postDelayed
+            near?.let { adapter.ignore(it, GONE_MILLIS, null, null) }
+            turnOff()
+        }, delay)
+    }
+
+    private fun turnOn() {
+        if (activity.isDestroyed) {
+            found.completeExceptionally(NfcError.Failed("The app is not on the screen."))
+            return
+        }
         val every = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
             NfcAdapter.FLAG_READER_NFC_F or NfcAdapter.FLAG_READER_NFC_V
         // Checks less often whether the tag is still there, which some tags take for a restart.
         val extras = Bundle().apply { putInt(NfcAdapter.EXTRA_READER_PRESENCE_CHECK_DELAY, 1000) }
-        adapter.enableReaderMode(activity, this, every, extras)
+        try {
+            adapter.enableReaderMode(activity, this, every, extras)
+            current = this
+            // Reader mode ends with the activity, and no tag would come any more.
+            (activity as? LifecycleOwner)?.lifecycle?.addObserver(destroyed)
+        } catch (_: UnsupportedOperationException) {
+            // The device has NFC only to pay.
+            found.completeExceptionally(NfcError.Unsupported())
+        }
+    }
+
+    private fun turnOff() {
+        if (current !== this) return
+        current = null
+        (activity as? LifecycleOwner)?.lifecycle?.removeObserver(destroyed)
+        if (!activity.isDestroyed) adapter.disableReaderMode(activity)
     }
 
     override fun onTagDiscovered(tag: Tag) {
-        found.complete(TagContent(tag))
+        near = tag
+        if (content == null) content = TagContent(tag).also(found::complete)
     }
 
     suspend fun open(): NfcTag = found.await().let { tag -> withContext(Dispatchers.IO) { tag.describe() } }
@@ -114,10 +181,20 @@ private class Reader(private val adapter: NfcAdapter, private val activity: Acti
         found.await().let { tag -> withContext(Dispatchers.IO) { tag.send(command) } }
 
     fun close() {
-        if (!found.completeExceptionally(NfcError.Cancelled()) && !found.isCancelled) {
-            @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-            if (found.getCompletionExceptionOrNull() == null) found.getCompleted().close()
-        }
-        activity.runOnUiThread { if (!activity.isDestroyed) adapter.disableReaderMode(activity) }
+        found.completeExceptionally(NfcError.Cancelled())
+        content?.close()
+    }
+
+    private companion object {
+        val main = Handler(Looper.getMainLooper())
+
+        /** The one that turned reader mode on. Used on the main thread only. */
+        var current: Reader? = null
+
+        /** How long a tag may stay for the next call. */
+        const val NEXT_CALL_MILLIS = 2000L
+
+        /** How long a tag must be away before it is a new one. */
+        const val GONE_MILLIS = 1000
     }
 }

@@ -70,18 +70,24 @@ nothing: draw your own hint, with a button that calls `close`, which ends the wa
 with `cancelled`.
 
 ```tsx
-import { useState } from "react";
-import { Button, Text, View } from "react-native";
-import { Nfc } from "@crosstive/nfc";
+import { useEffect, useState } from "react";
+import { Alert, Button, Text, View } from "react-native";
+import { Nfc, NfcError } from "@crosstive/nfc";
 
 export function CheckIn({ onCard }: { onCard: (id: string) => void }) {
   const [waiting, setWaiting] = useState(false);
+
+  // Leaving the screen ends the wait.
+  useEffect(() => () => void Nfc.close(), []);
 
   const start = async () => {
     setWaiting(true);
     try {
       const { id } = await Nfc.read({ message: "Hold your card to the phone" });
       if (id !== null) onCard(id);
+    } catch (error) {
+      if (!(error instanceof NfcError)) throw error;
+      if (error.code !== "cancelled") Alert.alert(error.message);
     } finally {
       setWaiting(false);
     }
@@ -158,13 +164,13 @@ try {
 `technologies` tells the languages. `send` uses the highest one, in the order of
 this table:
 
-| Technology          | Command                                  |
-| ------------------- | ---------------------------------------- |
-| `iso7816`           | An APDU. The answer ends with its status |
-| `mifare-ultralight` | A MIFARE command. Also NTAG              |
-| `mifare-classic`    | Android only, on phones with an NXP chip |
-| `felica`            | A FeliCa command with its length first   |
-| `iso15693`          | Flags, command code, and parameters      |
+| Technology          | Command                                                  |
+| ------------------- | -------------------------------------------------------- |
+| `iso7816`           | An APDU. The answer ends with its status                 |
+| `mifare-ultralight` | A MIFARE command. Also NTAG                              |
+| `mifare-classic`    | Android only, on phones with an NXP chip                 |
+| `felica`            | A FeliCa command with its length first, as in the answer |
+| `iso15693`          | Flags, command code, and parameters                      |
 
 On iOS a card is found by the applications it may hold, and FeliCa by its systems.
 List them under `ios.infoPlist`:
@@ -177,6 +183,8 @@ app read payment cards.
 - **iOS ends a wait after a minute** with `timed-out`, and a connection after 20
   seconds.
 - **On Android the app must be on the screen.** While it waits, no other app opens
-  for a tag.
+  for a tag. A tag that stays at the phone after the call does nothing more, so a link
+  that you just wrote does not open. A `read` or `write` within 2 seconds finds it
+  again; for a later one, the user takes it away and holds it to the phone once more.
 - **The web** cannot tell whether a tag is locked or how much it holds, so
   `writable` is `true` and `capacity` is `0`. `write` returns no records there.

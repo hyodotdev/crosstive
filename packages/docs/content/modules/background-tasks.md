@@ -38,8 +38,9 @@ import { BackgroundTasks } from "@crosstive/background-tasks";
 await BackgroundTasks.schedule("sync-notes", { everyMinutes: 60 });
 ```
 
-From then on the system starts the app without a screen about once an hour,
-runs `index.js`, and reports the run to `onStarted`.
+From then on the system starts the app without a screen, at most once an hour
+and when it suits the battery, runs `index.js`, and reports the run to
+`onStarted`.
 
 ## Setup
 
@@ -67,6 +68,10 @@ between two runs, never a promise:
 - **The first run** is one interval after `schedule`.
 - **Calling `schedule` again** with the same options changes nothing, so call it
   at every start. Other options replace the ones before.
+- **On iOS, tasks with `needsCharging` run together.** When one of them needs the
+  network, all of them wait for it.
+- **`cancel` during a run** of the task ends that run on Android, which reports `onExpiring`. On iOS the
+  run goes on. Finish the work first, then cancel.
 - **After a restart of the device** the tasks go on.
 - **The user can stop it.** Swiping the app away in the iOS app switcher ends
   its background work until the next launch, and so does "Force stop" in

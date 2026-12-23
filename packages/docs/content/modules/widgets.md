@@ -119,6 +119,9 @@ await Widgets.show("Weather", [
 
 A face with `sizes` is for these sizes only. One without is for all others.
 
+People can only add the sizes that the widget comes in. For this example, set its `sizes` in
+`crosstive.json` to `["small", "medium", "lock-circle"]` and build the app again.
+
 ```ts
 import { Widgets } from "@crosstive/widgets";
 
@@ -212,10 +215,13 @@ so call `show` before it.
   widget at once while the app is in front. In the background it allows some 40 to 70 changes a day, so plan
   ahead where you can.
 - **Android** changes the face at the time of `fromMs`, or some minutes later when the phone sleeps. A
-  countdown can run below zero for as long. Before Android 12, a bar keeps the system's color and height.
+  countdown can run below zero for as long. Before Android 12, a bar keeps the system's color and height,
+  and a widget takes the colors for dark mode only when it is drawn next, such as at the next `show`.
 - **A widget runs no JavaScript.** A tap opens the app.
 - **Pictures are copied** when `show` is called, in the size they are shown in. Call `show` again when a
-  picture at an address has changed.
+  picture at an address has changed. Android limits what all pictures of a widget may take together, so
+  the module makes large ones smaller.
+- **When calls for one widget overlap**, such as while a picture loads, the last call wins.
 - **An app that keeps its native projects by hand** adds the extension, the receivers, and `CrosstiveWidgets`
   in `Info.plist`, a list of the names, itself.
 - **Apple TV and the web** have no widgets. There `show` rejects with `unavailable`.

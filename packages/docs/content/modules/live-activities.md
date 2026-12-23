@@ -93,6 +93,8 @@ export async function arrive(order: Order) {
 }
 ```
 
+When calls for one `id` overlap, such as while an `imageUri` loads, the last call wins.
+
 `end` without `content` takes it off the screen at once. `alert` lights up the screen and plays a sound:
 keep it for what the user must not miss.
 
@@ -214,6 +216,6 @@ carries no picture.
   time. The user can swipe it away from Android 14.
 - **Android's status bar** shows `shortText` when it has up to 7 characters, and often shortens a longer one.
 - **When a countdown is over while Android has stopped the app**, the time runs on below zero until the app
-  runs again.
+  calls `update` or `end`.
 - **An app that keeps its native projects by hand** adds the extension to its Xcode project itself.
 - **Apple TV and the web** have nothing like it. There `start` rejects with `unavailable`.

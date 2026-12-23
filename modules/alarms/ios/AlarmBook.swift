@@ -20,15 +20,24 @@ final class AlarmBook: Sendable {
         var title: String
         /// When a timer that never stood still rings.
         var ringsAt: Date?
+        /// The name of its copy, unless it is the system's.
+        var sound: String?
     }
 
     private static let key = "crosstive.alarms"
     private let changes: Broadcast<AlarmChange>
     private let lock = NSLock()
+    /// The alarms that `set` puts in place of others with their ID.
+    nonisolated(unsafe) private var replaced: Set<UUID> = []
+    /// The last call that set or removed an alarm.
+    nonisolated(unsafe) private var done: [UUID: Int] = [:]
+    /// The alarm that is being set, which the next one waits for.
+    nonisolated(unsafe) private var setting: Task<Result<Void, AlarmsError>, Never>?
 
     init(changes: Broadcast<AlarmChange>) {
         self.changes = changes
         forgetEnded()
+        AlarmSound.deleteUnused(Set(entries().values.compactMap(\.sound)))
         // The first update may already hold a change, so it needs something to compare with.
         let before = Self.states((try? AlarmManager.shared.alarms) ?? [])
         Task { [weak self] in
@@ -56,22 +65,55 @@ final class AlarmBook: Sendable {
         guard !alarm.id.isEmpty else { throw .invalidInput(message: "The id is empty.") }
         guard !alarm.title.isEmpty else { throw .invalidInput(message: "The title is empty.") }
         guard permission == .granted else { throw .notAllowed }
+        let call = CallOrder.current
         let tint = try Self.color(alarm.color)
         let sound = try await AlarmSound.file(alarm.soundUri)
         let configuration = Self.configuration(alarm, time, tint, sound)
-        let uuid = Self.uuid(alarm.id)
-        // AlarmKit refuses a second alarm with the same ID.
-        try? AlarmManager.shared.cancel(id: uuid)
         var ringsAt: Date?
         if case .timer(let seconds) = time { ringsAt = .now + seconds }
-        edit { $0[uuid.uuidString] = Entry(id: alarm.id, title: alarm.title, ringsAt: ringsAt) }
+        let entry = Entry(id: alarm.id, title: alarm.title, ringsAt: ringsAt, sound: sound)
+        let task = lock.withLock {
+            let task = Task { [setting] () -> Result<Void, AlarmsError> in
+                _ = await setting?.value
+                do throws(AlarmsError) {
+                    return .success(try await self.schedule(entry, configuration, call))
+                } catch {
+                    return .failure(error)
+                }
+            }
+            setting = task
+            return task
+        }
+        try await task.value.get()
+    }
+
+    private func schedule(
+        _ entry: Entry, _ configuration: AlarmManager.AlarmConfiguration<CrosstiveAlarm>,
+        _ call: Int
+    ) async throws(AlarmsError) {
+        let uuid = Self.uuid(entry.id)
+        // A later call was done while the sound of this one was copied.
+        guard lock.withLock({ call >= done[uuid] ?? 0 }) else { return }
+        // AlarmKit refuses a second alarm with the same ID.
+        lock.withLock { _ = replaced.insert(uuid) }
+        defer { lock.withLock { _ = replaced.remove(uuid) } }
+        let isReplaced = (try? AlarmManager.shared.cancel(id: uuid)) != nil
+        edit { $0[uuid.uuidString] = entry }
         do {
             _ = try await AlarmManager.shared.schedule(id: uuid, configuration: configuration)
-        } catch AlarmManager.AlarmError.maximumLimitReached {
-            throw .tooMany
         } catch {
+            edit { $0[uuid.uuidString] = nil }
+            if isReplaced { changes.send(AlarmChange(id: entry.id, state: nil)) }
+            if case AlarmManager.AlarmError.maximumLimitReached = error { throw .tooMany }
             throw .failed(message: error.localizedDescription)
         }
+        let isRemoved = lock.withLock {
+            let isRemoved = call < done[uuid] ?? 0
+            if !isRemoved { done[uuid] = call }
+            return isRemoved
+        }
+        // `remove` found nothing while AlarmKit was setting it.
+        if isRemoved { try? AlarmManager.shared.cancel(id: uuid) }
     }
 
     func pause(_ id: String) throws(AlarmsError) {
@@ -89,6 +131,7 @@ final class AlarmBook: Sendable {
 
     func remove(_ id: String) throws(AlarmsError) {
         let uuid = Self.uuid(id)
+        lock.withLock { done[uuid] = CallOrder.current }
         guard try alarms().contains(where: { $0.id == uuid }) else { return }
         do {
             try AlarmManager.shared.cancel(id: uuid)
@@ -139,9 +182,13 @@ final class AlarmBook: Sendable {
         let entries = entries()
         for (uuid, state) in states where known[uuid] != state {
             guard let entry = entries[uuid.uuidString] else { continue }
+            // It may stand still from the Lock Screen too.
+            if state == .paused { edit { $0[uuid.uuidString]?.ringsAt = nil } }
             changes.send(AlarmChange(id: entry.id, state: Self.state(state)))
         }
-        for uuid in known.keys where states[uuid] == nil {
+        let there = Set(((try? AlarmManager.shared.alarms) ?? []).map(\.id))
+            .union(lock.withLock { replaced })
+        for uuid in known.keys where states[uuid] == nil && !there.contains(uuid) {
             guard let entry = entries[uuid.uuidString] else { continue }
             changes.send(AlarmChange(id: entry.id, state: nil))
         }
@@ -150,8 +197,11 @@ final class AlarmBook: Sendable {
     /// Alarms can end while the app is closed.
     private func forgetEnded() {
         guard let alarms = try? AlarmManager.shared.alarms else { return }
-        let uuids = Set(alarms.map(\.id.uuidString))
-        edit { $0 = $0.filter { uuids.contains($0.key) } }
+        let states = Dictionary(alarms.map { ($0.id.uuidString, $0.state) }) { $1 }
+        edit { entries in
+            entries = entries.filter { states[$0.key] != nil }
+            for uuid in entries.keys where states[uuid] == .paused { entries[uuid]?.ringsAt = nil }
+        }
     }
 
     private func entries() -> [String: Entry] {
@@ -193,7 +243,7 @@ extension AlarmBook {
                 text: LocalizedStringResource(stringLiteral: text ?? english), textColor: .white,
                 systemImageName: symbol)
         }
-        let snooze = alarm.snoozeMinutes.map { TimeInterval($0) * 60 }
+        let snooze = alarm.snoozeMinutes.flatMap { $0 > 0 ? TimeInterval($0) * 60 : nil }
         let snoozeButton = snooze.map { _ in button(alarm.labels?.snooze, "Snooze", "zzz") }
         let alert =
             if #available(iOS 26.1, *) {
@@ -244,7 +294,7 @@ extension AlarmBook {
 
     private static func color(_ hex: String?) throws(AlarmsError) -> Color {
         guard let hex else { return .blue }
-        guard let color = UIColor(hex: hex) else {
+        guard hex.count == 7, let color = UIColor(hex: hex) else {
             throw .invalidInput(message: "`\(hex)` is no color such as #0A7A4B.")
         }
         return Color(uiColor: color)

@@ -12,6 +12,7 @@ import {
 const SUCCESS = 0;
 const EBADF = 8;
 const EEXIST = 20;
+const EINVAL = 28;
 const EISDIR = 31;
 const ENOENT = 44;
 const ENOTDIR = 54;
@@ -407,7 +408,19 @@ export function wasi(
         return EBADF;
       }
       const node = files.nodes.get(from);
-      if (files.dirs.has(from)) {
+      if (node === undefined && !files.dirs.has(from)) {
+        return ENOENT;
+      }
+      if (from === to) {
+        return SUCCESS;
+      }
+      if (!files.dirs.has(parent(to))) {
+        return ENOENT;
+      }
+      if (node === undefined) {
+        if (to.startsWith(`${from}/`)) {
+          return EINVAL;
+        }
         if (files.nodes.has(to) || children(to).length > 0) {
           return files.nodes.has(to) ? ENOTDIR : ENOTEMPTY;
         }
@@ -428,8 +441,8 @@ export function wasi(
         }
         return SUCCESS;
       }
-      if (node === undefined) {
-        return ENOENT;
+      if (files.dirs.has(to)) {
+        return EISDIR;
       }
       files.nodes.delete(from);
       files.removed(from);

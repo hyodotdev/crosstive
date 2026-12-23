@@ -79,8 +79,13 @@ export function Place() {
 
   const follow = () =>
     run(async () => {
-      await Location.watch({ accuracy: "high" });
       setFollowing(true);
+      try {
+        await Location.watch({ accuracy: "high" });
+      } catch (error) {
+        setFollowing(false);
+        throw error;
+      }
     });
 
   return (

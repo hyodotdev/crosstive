@@ -88,7 +88,7 @@ extension PdfInfo: Wire {
 
 /// How to save a page.
 public struct PdfRenderOptions: Equatable, Sendable {
-    /// Longest side of the picture in pixels. `2048` unless set.
+    /// Longest side of the picture in pixels, 16384 at most. `2048` unless set.
     public var maxSize: UInt32?
     /// The password that opens the file.
     public var password: String?

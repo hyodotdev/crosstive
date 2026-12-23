@@ -133,7 +133,13 @@ class ScreenOrientationModule : ScreenOrientationSpec {
     private fun applyLock(activity: Activity) {
         val requested = lock?.requested ?: return
         val before = activity.requestedOrientation
-        if (before == requested) return
+        if (before == requested) {
+            // Android keeps the lock when it makes the activity anew, whose own wish is in the manifest.
+            previous.getOrPut(activity) {
+                activity.packageManager.getActivityInfo(activity.componentName, 0).screenOrientation
+            }
+            return
+        }
         try {
             activity.requestedOrientation = requested
         } catch (_: IllegalStateException) {

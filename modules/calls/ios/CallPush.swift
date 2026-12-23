@@ -47,14 +47,16 @@ extension CallPush: PKPushRegistryDelegate {
     }
 
     func pushRegistry(
-        _: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for _: PKPushType
-    ) async {
+        _: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for _: PKPushType,
+        completion: @escaping () -> Void
+    ) {
+        nonisolated(unsafe) let completion = completion
         if let call = Self.call(payload) {
             // The user may have blocked the caller, which is as good as ringing.
-            try? await center.ring(call)
+            center.ring(call) { _ in completion() }
         } else {
             NSLog("Crosstive got a call push without `call.id` and `call.name`.")
-            await center.ringUnknown()
+            center.ringUnknown { completion() }
         }
     }
 }

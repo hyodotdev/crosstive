@@ -3,8 +3,10 @@ package io.github.hyodotdev.crosstive.audio
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.Build
 import io.github.hyodotdev.crosstive.Broadcast
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -25,6 +27,7 @@ internal class Listener(
     @Volatile
     private var isEnded = false
     private val reader: Thread
+    private var silenced: AudioManager.AudioRecordingCallback? = null
 
     init {
         if (rate !in 8_000..48_000) throw AudioError.Failed("sampleRate must be from 8000 to 48000.")
@@ -39,6 +42,10 @@ internal class Listener(
             throw AudioError.Failed("The microphone did not start.")
         }
         reader = thread(name = "crosstive-audio-listener") { read() }
+        // Older versions do not tell an app that a call silenced it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            silenced = record.watchSilence { interrupted("A call or another app took the microphone.") }
+        }
     }
 
     // `AudioModule` checks the permission.
@@ -76,6 +83,9 @@ internal class Listener(
 
     fun stop() {
         isEnded = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            silenced?.let(record::unregisterAudioRecordingCallback)
+        }
         record.stop()
         if (Thread.currentThread() !== reader) reader.join()
         close()

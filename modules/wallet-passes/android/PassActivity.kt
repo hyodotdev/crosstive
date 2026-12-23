@@ -9,17 +9,20 @@ import kotlinx.coroutines.CompletableDeferred
 
 /** An empty screen below Google's, because Google hands its result only to an activity. */
 class PassActivity : Activity() {
+    /** The call that opened this screen. Android may end it after the next one opened. */
+    private var answer: CompletableDeferred<Boolean>? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val jwt = intent.getStringExtra(JWT)
+        answer = result
         // Made again after the app was gone, nobody waits any more.
-        if (jwt == null || result == null) return finish()
+        if (jwt == null || answer == null) return finish()
         if (savedInstanceState == null) Pay.getClient(this).savePassesJwt(jwt, this, REQUEST)
     }
 
     @Deprecated("Google's wallet library has no other way to tell its result.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        val answer = result
         when (resultCode) {
             RESULT_OK -> answer?.complete(true)
 
@@ -43,7 +46,7 @@ class PassActivity : Activity() {
     override fun onDestroy() {
         super.onDestroy()
         // Closed from outside. Does nothing after an answer.
-        if (isFinishing) result?.complete(false)
+        if (isFinishing) answer?.complete(false)
     }
 
     internal companion object {

@@ -42,6 +42,9 @@ function kindOf(source: string): VideoKind {
 
 const FITS = {contain: 'contain', cover: 'cover', fill: 'fill'} as const;
 
+/** The video in the browser's one set of controls: the one that started last. */
+let controlled: HTMLVideoElement | null = null;
+
 /** A video in a `<video>` element that fills its parent. */
 export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
   const {ref, source = null, poster = null, contentFit = null, kind = null} = props;
@@ -73,8 +76,17 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
     emit().onStateChanged?.({state: next});
   };
 
+  /** Whether the tab is hidden and the video may not play there. */
+  const mustWait = () =>
+    document.hidden && latest.current.playsInBackground !== true && document.pictureInPictureElement !== video.current;
+
   // A browser may refuse to start sound the user did not ask for.
   const play = () => {
+    if (mustWait()) {
+      // It plays once the tab shows.
+      pausedForHidden.current = true;
+      return;
+    }
     video.current?.play().catch(() => {
       if (video.current?.paused) report('paused');
     });
@@ -155,12 +167,12 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
         document,
         'visibilitychange',
         () => {
-          if (document.hidden && on().playsInBackground !== true && !element.paused) {
+          if (mustWait() && !element.paused) {
             pausedForHidden.current = true;
             element.pause();
           } else if (!document.hidden && pausedForHidden.current) {
             pausedForHidden.current = false;
-            if (on().paused !== true) play();
+            play();
           }
         },
       ],
@@ -180,11 +192,29 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
     };
   }, []);
 
+  // Before the source plays: a browser that refuses sound looks at `muted` right then.
+  useEffect(() => {
+    const element = video.current;
+    if (element === null) return;
+    element.muted = muted;
+    element.volume = volume;
+    element.disablePictureInPicture = !pictureInPicture;
+  }, [muted, volume, pictureInPicture]);
+
+  // A speed the user chose in the controls stays until `rate` or the source changes.
+  useEffect(() => {
+    const element = video.current;
+    if (element === null) return;
+    element.defaultPlaybackRate = rate;
+    element.playbackRate = rate;
+  }, [rate]);
+
   // A new source starts over.
   useEffect(() => {
     const element = video.current;
     if (element === null) return;
     playback.current = {ready: false, loadSent: false, pendingSeek: null, seeks: 0};
+    pausedForHidden.current = false;
     report('idle');
     // The old source stops before the new one, or nothing, takes its place.
     element.removeAttribute('src');
@@ -250,19 +280,10 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
       firstPaused.current = false;
       return;
     }
+    pausedForHidden.current = false;
     if (paused) video.current?.pause();
     else play();
   }, [paused]);
-
-  useEffect(() => {
-    const element = video.current;
-    if (element === null) return;
-    element.muted = muted;
-    element.volume = volume;
-    element.defaultPlaybackRate = rate;
-    element.playbackRate = rate;
-    element.disablePictureInPicture = !pictureInPicture;
-  }, [muted, volume, rate, pictureInPicture]);
 
   // `progressed` on its own clock: `timeupdate` comes only every 250 ms or so.
   useEffect(() => {
@@ -321,11 +342,16 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
   // The browser's controls: on the keyboard, on the lock screen, and on a headset.
   const details = (props.playsInBackground === true && props.nowPlaying) || null;
   const detailsKey = details === null ? '' : JSON.stringify(details);
+  // Whether this video had the controls when the effect below ran again.
+  const hadControls = useRef(false);
   useEffect(() => {
     const element = video.current;
+    const keeps = hadControls.current;
+    hadControls.current = false;
     if (element === null || details === null || !('mediaSession' in navigator)) return;
     const {mediaSession} = navigator;
-    let shown = false;
+    // `playing` also follows a wait for the network, which is no start.
+    let starting = state.current !== 'playing';
     const skip = details.skipSeconds ?? 0;
     const move = (seconds: number) => {
       element.currentTime = Math.max(0, element.currentTime + seconds);
@@ -344,11 +370,15 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
         // A browser without this button.
       }
     };
-    const sync = () => {
+    const sync = (event?: Event) => {
       const playing = !element.paused && !element.ended;
-      if (!shown) {
-        if (!playing) return;
-        shown = true;
+      const starts = starting && event?.type === 'playing';
+      starting = !playing || (starting && !starts);
+      if (controlled !== element) {
+        // New details keep the controls, also while the video is paused.
+        const kept = keeps && event === undefined;
+        if (!starts && !((playing || kept) && controlled === null)) return;
+        controlled = element;
         for (const [action, handler] of handlers) handle(action, handler);
         mediaSession.metadata = new MediaMetadata({
           title: details.title,
@@ -370,7 +400,9 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
     sync();
     return () => {
       for (const name of events) element.removeEventListener(name, sync);
-      if (!shown) return;
+      if (controlled !== element) return;
+      controlled = null;
+      hadControls.current = true;
       for (const [action] of handlers) handle(action, null);
       mediaSession.metadata = null;
       mediaSession.playbackState = 'none';

@@ -99,10 +99,14 @@ private final class MenuPicker: UIButton, PickerControl {
 }
 
 private final class WheelPicker: UIPickerView, PickerControl, UIPickerViewDataSource,
-    UIPickerViewDelegate
+    UIPickerViewAccessibilityDelegate
 {
     var chosen: (String) -> Void = { _ in }
     private var options: [ControlOption] = []
+    private var placeholder = ""
+    /// Whether nothing is chosen. The first row then holds the placeholder, because a wheel always
+    /// stands on a row.
+    private var isOpen = false
 
     init() {
         super.init(frame: .zero)
@@ -129,22 +133,39 @@ private final class WheelPicker: UIPickerView, PickerControl, UIPickerViewDataSo
         return false
     }
 
-    func setOptions(_ options: [ControlOption], placeholder _: String) {
+    func setOptions(_ options: [ControlOption], placeholder: String) {
         self.options = options
+        self.placeholder = placeholder
         reloadAllComponents()
     }
 
     func select(_ id: String?) {
-        guard let row = options.firstIndex(where: { $0.id == id }) else { return }
+        let index = options.firstIndex { $0.id == id }
+        if isOpen != (index == nil) {
+            isOpen = index == nil
+            reloadAllComponents()
+        }
+        let row = index ?? 0
         if row != selectedRow(inComponent: 0) { selectRow(row, inComponent: 0, animated: false) }
     }
 
+    /// The option in `row`, or `nil` for the placeholder.
+    private func option(_ row: Int) -> ControlOption? {
+        let index = isOpen ? row - 1 : row
+        return options.indices.contains(index) ? options[index] : nil
+    }
+
     func numberOfComponents(in _: UIPickerView) -> Int { 1 }
-    func pickerView(_: UIPickerView, numberOfRowsInComponent _: Int) -> Int { options.count }
+    func pickerView(_: UIPickerView, numberOfRowsInComponent _: Int) -> Int {
+        options.count + (isOpen ? 1 : 0)
+    }
     func pickerView(_: UIPickerView, titleForRow row: Int, forComponent _: Int) -> String? {
-        options[row].title
+        option(row)?.title ?? placeholder
     }
     func pickerView(_: UIPickerView, didSelectRow row: Int, inComponent _: Int) {
-        if options.indices.contains(row) { chosen(options[row].id) }
+        if let option = option(row) { chosen(option.id) }
+    }
+    func pickerView(_: UIPickerView, accessibilityLabelForComponent _: Int) -> String? {
+        accessibilityLabel
     }
 }

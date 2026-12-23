@@ -18,9 +18,13 @@ enum ViewPicture {
         format.opaque = false
         format.scale = view.traitCollection.displayScale
         return UIGraphicsImageRenderer(size: size, format: format).image { renderer in
-            let screen = view.window?.bounds.size ?? size
             // The system's snapshot has effects such as blur, but not what lies off the screen.
-            let fits = size.width <= screen.width && size.height <= screen.height
+            let fits =
+                view.window.map { window in
+                    // Half a point off is a rounding of the layout.
+                    window.bounds.insetBy(dx: -0.5, dy: -0.5)
+                        .contains(view.convert(view.bounds, to: window))
+                } ?? true
             if !fits || !view.drawHierarchy(in: view.bounds, afterScreenUpdates: true) {
                 view.layer.render(in: renderer.cgContext)
             }

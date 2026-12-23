@@ -106,7 +106,8 @@ class ScreenCaptureModule : ScreenCaptureSpec {
             val file = File(directory, "${UUID.randomUUID()}.${if (jpeg) "jpg" else "png"}")
             try {
                 directory.mkdirs()
-                file.outputStream().use { output ->
+                // It tells of a full disk only with its answer.
+                val written = file.outputStream().use { output ->
                     if (jpeg) {
                         val percent = ((options.quality ?: 0.9f).coerceIn(0f, 1f) * 100).roundToInt()
                         ViewPicture.onWhite(picture).compress(Bitmap.CompressFormat.JPEG, percent, output)
@@ -114,7 +115,9 @@ class ScreenCaptureModule : ScreenCaptureSpec {
                         picture.compress(Bitmap.CompressFormat.PNG, 100, output)
                     }
                 }
+                if (!written) throw IOException("The picture could not be written.")
             } catch (error: IOException) {
+                file.delete()
                 throw ScreenCaptureError.Failed(error.toString())
             }
             CapturedImage(Uri.fromFile(file).toString(), picture.width.toUInt(), picture.height.toUInt())

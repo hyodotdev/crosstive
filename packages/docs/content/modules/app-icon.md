@@ -81,11 +81,12 @@ export function IconPicker() {
 
 - **iOS** changes the icon at once and tells the user in an alert. Apple allows a
   change only when the user asked for it.
-- **Android** changes the icon when the user leaves the app, and some launchers
-  take a few seconds. An icon the user put on the home screen can disappear with
+- **Android** changes the icon when the user leaves the app, not while the app shows
+  a screen of another one, such as the camera. Some launchers take a few seconds. An icon the user put on the home screen can disappear with
   the change; it stays in the list of all apps. The change also removes the
   [quick actions](/modules/quick-actions) of the old icon, so set them each time
-  the app starts.
+  the app starts. When an update of the app no longer has the icon that the user
+  chose, the usual one comes back.
 
 ## Errors
 

@@ -36,8 +36,14 @@ final class Slider: UISlider, SliderSpec {
     }
 
     private func show(_ value: Double) {
-        last = value
-        self.value = Float(value)
+        last = limited(value)
+        self.value = Float(last)
+    }
+
+    /// `value`, moved into the range as the system moves the thumb.
+    private func limited(_ value: Double) -> Double {
+        let shown = min(max(Float(value), minimumValue), maximumValue)
+        return shown == Float(value) ? value : Double(shown)
     }
 
     /// The value under the thumb, moved to the nearest step.
@@ -59,5 +65,19 @@ final class Slider: UISlider, SliderSpec {
         if !isTracking { events.finished(SliderValue(value: value)) }
     }
 
-    private func finished() { events.finished(SliderValue(value: last)) }
+    override func accessibilityIncrement() { nudge(1) }
+    override func accessibilityDecrement() { nudge(-1) }
+
+    /// Moves by a tenth of the range, as the system does, or by `step` when that is more.
+    private func nudge(_ direction: Double) {
+        guard isEnabled else { return }
+        value = Float(last + direction * max(step, Double(maximumValue - minimumValue) / 10))
+        moved()
+    }
+
+    private func finished() {
+        // The range may have changed under the finger.
+        last = limited(last)
+        events.finished(SliderValue(value: last))
+    }
 }

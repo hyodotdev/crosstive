@@ -23,6 +23,8 @@ import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import androidx.health.connect.client.units.Energy
+import androidx.health.connect.client.units.Length
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import io.github.hyodotdev.crosstive.Crosstive
@@ -157,6 +159,7 @@ class HealthModule : HealthSpec {
 
     override suspend fun total(kind: HealthKind, range: HealthRange): Double? = asking { client ->
         val quantity = kind.quantity
+        if (range.isEmpty) return@asking null
         val metric = quantity.metric
         if (metric == null) {
             quantity.average(client.all(quantity.type, range.filter))
@@ -170,50 +173,62 @@ class HealthModule : HealthSpec {
         range: HealthRange,
         every: HealthPeriod
     ): List<HealthTotal> = asking { client ->
-        val parts = every.parts(range.from, range.to)
-        if (parts.isEmpty()) return@asking emptyList()
+        val (from, to) = range.from to range.to
+        if (from >= to) return@asking emptyList()
+        val parts = every.parts(from, to)
         val quantity = kind.quantity
         val metric = quantity.metric
-        val values: Map<Instant, Double?> = when {
-            metric == null -> {
-                val records = client.all(quantity.type, range.filter)
-                parts.associate { (start, end) ->
-                    val inside = records.filter { quantity.time(it) >= start && quantity.time(it) < end }
-                    start to quantity.average(inside)
-                }
+        val values = if (metric == null) {
+            val records = client.all(quantity.type, TimeRangeFilter.between(from, to))
+            parts.associate { (start, end) ->
+                val inside = records.filter { quantity.time(it) >= start && quantity.time(it) < end }
+                start to quantity.average(inside)
             }
-
-            every == HealthPeriod.HOUR -> client.aggregateGroupByDuration(
-                AggregateGroupByDurationRequest(
-                    setOf(metric.metric),
-                    TimeRangeFilter.between(parts.first().first, range.to),
-                    Duration.ofHours(1)
-                )
-            ).associate { it.startTime to metric.value(it.result) }
-
-            else -> client.aggregateGroupByPeriod(
-                AggregateGroupByPeriodRequest(
-                    setOf(metric.metric),
-                    TimeRangeFilter.between(parts.first().first.local, range.to.local),
-                    every.length
-                )
-            ).associate { it.startTime.atZone(ZoneId.systemDefault()).toInstant() to metric.value(it.result) }
+        } else {
+            // Health Connect cuts a time only into equal parts, which months and the first part are not.
+            val (single, equal) = parts.partition { (start) -> every == HealthPeriod.MONTH || start < from }
+            val singles = single.associate { (start, end) ->
+                val time = TimeRangeFilter.between(maxOf(start, from), minOf(end, to))
+                start to metric.value(client.aggregate(AggregateRequest(setOf(metric.metric), time)))
+            }
+            singles + equal.firstOrNull()?.let { client.totals(metric, it.first, to, every) }.orEmpty()
         }
         parts.map { (start, end) ->
             HealthTotal(
-                start = maxOf(start, range.from).milliseconds,
-                end = minOf(end, range.to).milliseconds,
+                start = maxOf(start, from).milliseconds,
+                end = minOf(end, to).milliseconds,
                 value = values[start]
             )
         }
     }
 
+    /** The totals of equal parts, by the start of each. */
+    private suspend fun HealthConnectClient.totals(
+        metric: Metric<*>,
+        from: Instant,
+        to: Instant,
+        every: HealthPeriod
+    ): Map<Instant, Double?> = if (every == HealthPeriod.HOUR) {
+        val time = TimeRangeFilter.between(from, to)
+        aggregateGroupByDuration(
+            AggregateGroupByDurationRequest(setOf(metric.metric), time, Duration.ofHours(1))
+        ).associate { it.startTime to metric.value(it.result) }
+    } else {
+        val time = TimeRangeFilter.between(from.local, to.local)
+        val length = if (every == HealthPeriod.WEEK) Period.ofWeeks(1) else Period.ofDays(1)
+        aggregateGroupByPeriod(AggregateGroupByPeriodRequest(setOf(metric.metric), time, length))
+            .associate { it.startTime.atZone(ZoneId.systemDefault()).toInstant() to metric.value(it.result) }
+    }
+
     override suspend fun samples(kind: HealthKind, range: HealthRange, limit: UInt?): List<HealthSample> =
         asking { client ->
             val quantity = kind.quantity
-            // One record of a heart rate holds many measurements.
-            val samples = client.all(quantity.type, range.filter, limit?.toInt())
+            val (from, to) = range.from to range.to
+            if (from >= to) return@asking emptyList()
+            // One record of a heart rate holds many measurements, also some after the time.
+            val samples = client.all(quantity.type, TimeRangeFilter.between(from, to), limit?.toInt())
                 .flatMap(quantity::samples)
+                .filter { it.start >= from.milliseconds && it.start < to.milliseconds }
                 .sortedByDescending { it.start }
             if (limit == null) samples else samples.take(limit.toInt())
         }
@@ -231,8 +246,18 @@ class HealthModule : HealthSpec {
         }
 
     override suspend fun remove(kind: HealthKind, ids: List<String>) = asking { client ->
-        if (ids.isNotEmpty()) client.deleteRecords(kind.type, ids, emptyList())
+        if (ids.isEmpty()) return@asking
+        client.deleteRecords(kind.type, ids, emptyList())
+        if (kind != HealthKind.WORKOUTS) return@asking
+        val allowed = client.permissionController.getGrantedPermissions()
+        for (type in listOf(DistanceRecord::class, ActiveCaloriesBurnedRecord::class)) {
+            if (Permission.getWritePermission(type) !in allowed) continue
+            client.deleteRecords(type, emptyList(), ids.map { partOf(it) })
+        }
     }
+
+    /** The app's own ID of what [addWorkout] adds beside the workout with this [id]. */
+    private fun partOf(id: String) = "crosstive.workout.$id"
 
     private fun requireOrder(start: Instant, end: Instant, isPeriod: Boolean) {
         if (end < start) throw HealthError.Failed("The end is before the start.")
@@ -242,6 +267,7 @@ class HealthModule : HealthSpec {
     // Sleep.
 
     override suspend fun sleep(range: HealthRange): List<SleepStage> = asking { client ->
+        if (range.isEmpty) return@asking emptyList()
         client.all(SleepSessionRecord::class, range.filter).flatMap { night ->
             val source = night.metadata.dataOrigin.packageName
             val stages = night.stages.map {
@@ -287,6 +313,7 @@ class HealthModule : HealthSpec {
     // Workouts.
 
     override suspend fun workouts(range: HealthRange): List<Workout> = asking { client ->
+        if (range.isEmpty) return@asking emptyList()
         val allowed = client.permissionController.getGrantedPermissions()
         val metrics = setOfNotNull(
             DistanceRecord.DISTANCE_TOTAL.takeIf {
@@ -324,11 +351,30 @@ class HealthModule : HealthSpec {
             metadata = Metadata.unknownRecordingMethod(),
             exerciseType = workout.kind.exercise
         )
-        val parts = listOfNotNull(
-            workout.distance?.let { HealthKind.DISTANCE.quantity.record(it, start, end) },
-            workout.energy?.let { HealthKind.ACTIVE_ENERGY.quantity.record(it, start, end) }
+        val id = client.insertRecords(listOf(session)).recordIdsList.first()
+        val note = Metadata.unknownRecordingMethod(clientRecordId = partOf(id))
+        val parts = listOfNotNull<Record>(
+            workout.distance?.let {
+                DistanceRecord(start, start.offset, end, end.offset, Length.meters(it), note)
+            },
+            workout.energy?.let {
+                ActiveCaloriesBurnedRecord(
+                    start,
+                    start.offset,
+                    end,
+                    end.offset,
+                    Energy.kilocalories(it),
+                    note
+                )
+            }
         )
-        client.insertRecords(listOf(session) + parts).recordIdsList.first()
+        try {
+            if (parts.isNotEmpty()) client.insertRecords(parts)
+        } catch (error: Exception) {
+            client.deleteRecords(ExerciseSessionRecord::class, listOf(id), emptyList())
+            throw error
+        }
+        id
     }
 
     // Asking Health Connect.
@@ -386,14 +432,10 @@ private val Instant.local: LocalDateTime get() = LocalDateTime.ofInstant(this, Z
 
 private val HealthRange.from get() = start.instant
 private val HealthRange.to get() = end?.instant ?: Instant.now()
-private val HealthRange.filter get() = TimeRangeFilter.between(from, to)
 
-private val HealthPeriod.length: Period
-    get() = when (this) {
-        HealthPeriod.HOUR, HealthPeriod.DAY -> Period.ofDays(1)
-        HealthPeriod.WEEK -> Period.ofWeeks(1)
-        HealthPeriod.MONTH -> Period.ofMonths(1)
-    }
+/** Health Connect refuses a time without a length. */
+private val HealthRange.isEmpty get() = from >= to
+private val HealthRange.filter get() = TimeRangeFilter.between(from, to)
 
 /** The parts from the start of the first hour or day to [to], in the user's calendar. */
 private fun HealthPeriod.parts(from: Instant, to: Instant): List<Pair<Instant, Instant>> {

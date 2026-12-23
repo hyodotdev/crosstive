@@ -5,8 +5,8 @@ description: Build a module in Swift, Kotlin, and TypeScript from a short Rust s
 
 Every Crosstive module lives in the
 [Crosstive repository](https://github.com/hyodotdev/crosstive) and arrives by
-pull request, so this guide works in a clone of it. Pick a module from the
-planned catalog in `modules/README.md`, or open an issue first.
+pull request, so this guide works in a clone of it. Open an issue first, so
+that its API is agreed on before you write it.
 
 A thin module wraps a platform API. You declare its API once as a Rust trait
 and implement it in Swift and Kotlin, and in TypeScript for the web. You do

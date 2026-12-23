@@ -10,6 +10,9 @@ internal data class StoredAlarm(
     val state: AlarmState,
     /** When it rings next. */
     val nextMs: Long,
+    /** When one that counts down rings, since the phone started, and which start of the phone that was. */
+    val endMs: Long = 0,
+    val boot: Int = 0,
     /** What a paused one still has to run. */
     val leftMs: Long = 0,
     val snoozeMinutes: Int = 0,
@@ -48,6 +51,8 @@ internal data class StoredAlarm(
         .put("title", title)
         .put("state", state.name)
         .put("nextMs", nextMs)
+        .put("endMs", endMs)
+        .put("boot", boot)
         .put("leftMs", leftMs)
         .put("snoozeMinutes", snoozeMinutes)
         .put("sound", sound)
@@ -67,6 +72,8 @@ internal data class StoredAlarm(
             title = json.getString("title"),
             state = AlarmState.valueOf(json.getString("state")),
             nextMs = json.getLong("nextMs"),
+            endMs = json.optLong("endMs"),
+            boot = json.optInt("boot"),
             leftMs = json.getLong("leftMs"),
             snoozeMinutes = json.getInt("snoozeMinutes"),
             sound = json.getString("sound"),

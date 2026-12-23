@@ -35,6 +35,19 @@ function recognizerClass(): RecognizerClass | undefined {
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
 }
 
+/** Safari opens no microphone for a page that chose another type of sound, as Audio's `setMode` does. */
+async function withMicrophone<T>(work: () => Promise<T>): Promise<T> {
+  const {audioSession} = navigator as {audioSession?: {type: string}};
+  if (audioSession === undefined) return work();
+  const {type} = audioSession;
+  audioSession.type = 'play-and-record';
+  try {
+    return await work();
+  } finally {
+    audioSession.type = type;
+  }
+}
+
 const heardListeners = new Set<(text: string) => void>();
 let current: Recognizer | null = null;
 
@@ -61,7 +74,7 @@ export async function requestPermission(): Promise<SpeechAccess> {
     throw error('failed', {message: 'The page needs https:// or localhost.'});
   }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const stream = await withMicrophone(() => navigator.mediaDevices.getUserMedia({audio: true}));
     stream.getTracks().forEach((track) => track.stop());
     return 'granted';
   } catch (cause) {
@@ -87,7 +100,7 @@ export async function listen(options: ListenOptions | null): Promise<string> {
   recognizer.interimResults = true;
   current = recognizer;
   try {
-    return await new Promise<string>((resolve, reject) => {
+    const hear = () => new Promise<string>((resolve, reject) => {
       let text = '';
       recognizer.onresult = ({results}) => {
         const heard = Array.from(results, (result) => result[0].transcript).join('').trim();
@@ -103,6 +116,7 @@ export async function listen(options: ListenOptions | null): Promise<string> {
       recognizer.onend = () => resolve(text);
       recognizer.start();
     });
+    return await withMicrophone(hear);
   } finally {
     current = null;
   }

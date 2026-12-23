@@ -10,10 +10,11 @@ final class SocketsModule: SocketsSpec {
     func connect(
         host: String, port: UInt16, options: ConnectOptions?
     ) async throws(SocketsError) -> Connection {
+        let page = open.page
         let stream = try TcpStream(to: host, port: port, secure: options?.secure == true)
         let seconds = max(options?.timeoutMs ?? 30_000, 1) / 1000
         try await stream.start(within: seconds)
-        return open.connection(stream)
+        return try open.connection(stream, for: page)
     }
 
     func read(id: String) async throws(SocketsError) -> Data? {
@@ -38,12 +39,14 @@ final class SocketsModule: SocketsSpec {
     }
 
     func listen(port: UInt16?) async throws(SocketsError) -> Endpoint {
+        let page = open.page
         let server = try TcpServer(port: port)
         let port = try await server.start()
-        return Endpoint(id: open.add(server), port: port)
+        return Endpoint(id: try open.add(server, for: page), port: port)
     }
 
     func accept(id: String) async throws(SocketsError) -> Connection? {
+        let page = open.page
         guard let server = open.find(id, TcpServer.self) else { return nil }
         while let stream = try await server.next() {
             // A device that is gone again before its turn is not worth telling.
@@ -52,14 +55,14 @@ final class SocketsModule: SocketsSpec {
                 stream.close()
                 return nil
             }
-            return open.connection(stream)
+            return try open.connection(stream, for: page)
         }
         return nil
     }
 
     func openUdp(options: UdpOptions?) async throws(SocketsError) -> Endpoint {
         let socket = try UdpSocket(options)
-        return Endpoint(id: open.add(socket), port: socket.port)
+        return Endpoint(id: try open.add(socket, for: open.page), port: socket.port)
     }
 
     func send(
@@ -74,7 +77,12 @@ final class SocketsModule: SocketsSpec {
         return try await socket.receive()
     }
 
-    func close(id: String) async { open.remove(id)?.close() }
+    func close(id: String) async {
+        let socket = open.remove(id)
+        socket?.close()
+        // Until then the port still takes devices.
+        await (socket as? TcpServer)?.gone()
+    }
 
     /// The next JavaScript does not know the IDs.
     func javaScriptStopped() { open.closeAll() }
@@ -90,16 +98,28 @@ protocol OpenSocket: AnyObject, Sendable {
 private final class OpenSockets: @unchecked Sendable {
     private let lock = NSLock()
     private var sockets: [String: any OpenSocket] = [:]
+    private var pages = 0
 
-    func add(_ socket: any OpenSocket) -> String {
+    /// Which JavaScript runs. What one of them asked for is not left open for the next.
+    var page: Int { lock.withLock { pages } }
+
+    func add(_ socket: any OpenSocket, for page: Int) throws(SocketsError) -> String {
         let id = UUID().uuidString
-        lock.withLock { sockets[id] = socket }
+        let isAdded = lock.withLock {
+            guard page == pages else { return false }
+            sockets[id] = socket
+            return true
+        }
+        guard isAdded else {
+            socket.close()
+            throw .closed
+        }
         return id
     }
 
-    func connection(_ stream: TcpStream) -> Connection {
+    func connection(_ stream: TcpStream, for page: Int) throws(SocketsError) -> Connection {
         let (host, port) = stream.remote
-        return Connection(id: add(stream), host: host, port: port)
+        return Connection(id: try add(stream, for: page), host: host, port: port)
     }
 
     func find<T>(_ id: String, _: T.Type) -> T? { lock.withLock { sockets[id] as? T } }
@@ -111,6 +131,7 @@ private final class OpenSockets: @unchecked Sendable {
     func closeAll() {
         let closing = lock.withLock {
             defer { sockets = [:] }
+            pages += 1
             return Array(sockets.values)
         }
         for socket in closing { socket.close() }

@@ -26,7 +26,8 @@ class FirebaseRemoteConfigModule : FirebaseRemoteConfigSpec {
         ?.takeIf { it.source != FirebaseRemoteConfig.VALUE_SOURCE_STATIC }
         ?.asString()
 
-    override fun number(key: String): Double? = text(key)?.trim()?.toDoubleOrNull()
+    // Kotlin also reads words such as `NaN` and `1f`, which iOS does not.
+    override fun number(key: String): Double? = text(key)?.trim()?.takeIf(NUMBER::matches)?.toDoubleOrNull()
 
     override fun boolean(key: String): Boolean? = when (text(key)?.lowercase()) {
         "true", "1", "yes", "y", "t", "on" -> true
@@ -102,5 +103,6 @@ class FirebaseRemoteConfigModule : FirebaseRemoteConfigSpec {
 
     private companion object {
         const val HALF_DAY = 12.0 * 60 * 60 * 1000
+        val NUMBER = Regex("""[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?""")
     }
 }

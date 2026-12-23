@@ -12,6 +12,9 @@ final class TcpServer: OpenSocket, @unchecked Sendable {
     private var waiting: [CheckedContinuation<TcpStream?, Never>] = []
     private var failure: SocketsError?
     private var isClosed = false
+    /// Whether the system freed the port, and who waits for that.
+    private var isGone = false
+    private var leaving: [CheckedContinuation<Void, Never>] = []
 
     init(port: UInt16?) throws(SocketsError) {
         let parameters = NWParameters(tls: nil, tcp: NWProtocolTCP.Options())
@@ -38,7 +41,11 @@ final class TcpServer: OpenSocket, @unchecked Sendable {
                 case .waiting(let error), .failed(let error):
                     answer.give(.failure(SocketsError(error)))
                     self.end(SocketsError(error))
-                case .cancelled: answer.give(.failure(.closed))
+                case .cancelled:
+                    answer.give(.failure(.closed))
+                    self.isGone = true
+                    for continuation in self.leaving { continuation.resume() }
+                    self.leaving = []
                 default: break
                 }
             }
@@ -65,6 +72,19 @@ final class TcpServer: OpenSocket, @unchecked Sendable {
     }
 
     func close() { queue.async { self.end(nil) } }
+
+    /// Waits after `close` until the port is free.
+    func gone() async {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                if self.isGone {
+                    continuation.resume()
+                } else {
+                    self.leaving.append(continuation)
+                }
+            }
+        }
+    }
 
     private func arrive(_ connection: NWConnection) {
         if waiting.isEmpty {

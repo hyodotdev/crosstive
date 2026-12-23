@@ -1,8 +1,8 @@
 package io.github.hyodotdev.crosstive.camera
 
 import androidx.annotation.OptIn
-import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.camera2.interop.cameraId
 import androidx.camera.core.CameraInfo as DeviceInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
@@ -13,7 +13,7 @@ import androidx.camera.video.QualitySelector
 /** The system's name of the camera, which lasts across starts. */
 internal val DeviceInfo.id: String
     @OptIn(ExperimentalCamera2Interop::class)
-    get() = Camera2CameraInfo.from(this).cameraId
+    get() = cameraId
 
 internal val DeviceInfo.side: CameraSide
     get() = when (lensFacing) {

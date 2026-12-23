@@ -92,11 +92,15 @@ async function locateOnce(options: PositionOptions): Promise<Position> {
 const movedListeners = new Set<(position: Position) => void>();
 const lostListeners = new Set<(loss: LocationLoss) => void>();
 let watching: number | null = null;
+/** How often the app called `unwatch`, so that a `watch` that still waits sees it. */
+let stops = 0;
 
 export async function watch(options: WatchOptions | null): Promise<void> {
+  const before = stops;
   // The browser asks, and reports a refusal, only for a position.
   if ((await permission()) !== 'granted') throw error('permission-denied');
-  unwatch();
+  if (stops !== before) return;
+  end();
   const distance = options?.distance ?? 0;
   let last: Position | null = null;
   watching = navigator.geolocation.watchPosition(
@@ -108,17 +112,21 @@ export async function watch(options: WatchOptions | null): Promise<void> {
       movedListeners.forEach((listener) => listener(found));
     },
     (thrown) => {
-      // The browser keeps trying after a timeout.
-      if (thrown.code === thrown.TIMEOUT) return;
-      unwatch();
-      const reason = refused(thrown) ? 'permission-denied' : 'unavailable';
-      lostListeners.forEach((listener) => listener({reason, message: thrown.message}));
+      // The browser keeps trying when it finds no position for a while.
+      if (!refused(thrown)) return;
+      end();
+      lostListeners.forEach((listener) => listener({reason: 'permission-denied', message: thrown.message}));
     },
     {enableHighAccuracy: options?.accuracy === 'high'},
   );
 }
 
 export function unwatch(): void {
+  stops += 1;
+  end();
+}
+
+function end(): void {
   if (watching !== null) navigator.geolocation.clearWatch(watching);
   watching = null;
 }

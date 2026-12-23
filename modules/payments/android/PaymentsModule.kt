@@ -103,6 +103,8 @@ class PaymentsModule : PaymentsSpec {
         suspendCancellableCoroutine { continuation ->
             task.addOnCompleteListener { continuation.resume(Unit) }
         }
+        // It went away while the sheet loaded, and would never tell a result.
+        if (activity.isDestroyed) return null
         return suspendCancellableCoroutine { continuation ->
             lateinit var launcher: ActivityResultLauncher<Task<PaymentData>>
             lateinit var destroyed: LifecycleEventObserver

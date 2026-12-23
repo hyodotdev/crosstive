@@ -1,6 +1,7 @@
 package io.github.hyodotdev.crosstive.translator
 
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.common.model.DownloadConditions
@@ -18,6 +19,7 @@ import java.util.Collections
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** The Kotlin implementation of the Translator module. */
@@ -90,15 +92,24 @@ class TranslatorModule : TranslatorSpec {
     private suspend fun download(translator: Translator, from: String, to: String) {
         val missing = listOfNotNull(Tongue(from).model, Tongue(to).model).filterNot { isDownloaded(it) }
         if (missing.isEmpty()) return
+        val isDownloaded = CompletableDeferred<Boolean>()
         // Without a connection ML Kit waits for one, which can take days.
-        if (!isOnline()) throw TranslatorError.NotDownloaded()
+        val connection = object : ConnectivityManager.NetworkCallback() {
+            override fun onLost(network: Network) {
+                isDownloaded.complete(false)
+            }
+        }
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        manager.registerDefaultNetworkCallback(connection)
         downloading += missing
         try {
-            translator.downloadModelIfNeeded(DownloadConditions.Builder().build()).result()
-        } catch (_: TranslatorError.Failed) {
-            throw TranslatorError.NotDownloaded()
+            if (!manager.isOnline()) throw TranslatorError.NotDownloaded()
+            translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
+                .addOnCompleteListener { isDownloaded.complete(it.isSuccessful) }
+            if (!isDownloaded.await()) throw TranslatorError.NotDownloaded()
         } finally {
             missing.forEach(downloading::remove)
+            manager.unregisterNetworkCallback(connection)
         }
     }
 
@@ -107,11 +118,8 @@ class TranslatorModule : TranslatorSpec {
 
     private fun remote(model: String) = TranslateRemoteModel.Builder(model).build()
 
-    private fun isOnline(): Boolean {
-        val manager = context.getSystemService(ConnectivityManager::class.java)
-        return manager.getNetworkCapabilities(manager.activeNetwork)
-            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-    }
+    private fun ConnectivityManager.isOnline() = getNetworkCapabilities(activeNetwork)
+        ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 
     private suspend fun <T> Task<T>.result(): T = suspendCancellableCoroutine { continuation ->
         addOnSuccessListener { continuation.resume(it) }

@@ -52,7 +52,8 @@ export interface MapLibreMap {
   scrollZoom: Switch;
   boxZoom: Switch;
   doubleClickZoom: Switch;
-  dragRotate: Switch;
+  /** The mouse with the right button. MapLibre itself switches the two together. */
+  dragRotate: {_mouseRotate: Switch; _mousePitch: Switch};
   touchZoomRotate: Switch & {enableRotation(): void; disableRotation(): void};
   touchPitch: Switch;
   keyboard: Switch;

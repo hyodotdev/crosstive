@@ -24,7 +24,8 @@ export const maxPhotos = () => FirebaseRemoteConfig.number("max_photos") ?? 10;
 
 Reading a value never waits and never fails: it is the one the app got last, also
 without a network. It is `null` when the app got none yet, when the parameter does not
-exist, or when it is set to **Use in-app default**, so `??` covers every case.
+exist, or when it is set to **Use in-app default**, so `??` covers every case. `number`
+reads numbers such as `10`, `-2.5`, and `1e3`, and is `null` for any other text.
 
 Everyone who has the app can read the values. Do not put a key or a secret in them.
 
@@ -75,8 +76,9 @@ reads it. Two ways avoid that:
 import { FirebaseRemoteConfig } from "@crosstive/firebase-remote-config";
 
 /** Call it before the first screen shows. It needs no network. */
-export async function useLastConfig() {
-  await FirebaseRemoteConfig.activate();
+export async function activateLastConfig() {
+  // Without values the app starts too.
+  await FirebaseRemoteConfig.activate().catch(console.warn);
   // For the next start.
   FirebaseRemoteConfig.fetch().catch(console.warn);
 }
@@ -99,6 +101,7 @@ import { useEffect, useState } from "react";
 export function useFeature(key: string) {
   const [isOn, setOn] = useState(FirebaseRemoteConfig.boolean(key) ?? false);
   useEffect(() => {
+    setOn(FirebaseRemoteConfig.boolean(key) ?? false);
     const listener = FirebaseRemoteConfig.onUpdated(async ({ keys }) => {
       if (!keys.includes(key)) return;
       await FirebaseRemoteConfig.activate();
@@ -109,6 +112,9 @@ export function useFeature(key: string) {
   return isOn;
 }
 ```
+
+Call `refresh()` before the component mounts: the hook does not see values that
+`refresh` brings later.
 
 The app holds a connection to Firebase while anyone listens and it is on the screen. It
 needs the **Firebase Remote Config Realtime API**, which new projects have on.

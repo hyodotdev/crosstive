@@ -173,8 +173,8 @@ interface WidgetsSpec {
      * also after a restart of the device.
      *
      * Of the faces that fit a copy's size, the one with the latest `from_ms`
-     * that has come shows. A face that names the size goes before one that
-     * names none.
+     * that has come shows, and of two with the same one the later in the
+     * list. A face that names the size goes before one that names none.
      */
     @Throws(WidgetsError::class)
     suspend fun show(widget: String, faces: List<WidgetFace>)

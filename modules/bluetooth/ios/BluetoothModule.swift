@@ -69,5 +69,8 @@ final class BluetoothModule: BluetoothSpec {
     func disconnected() -> AsyncStream<Disconnection> { disconnections.stream() }
     func valueChanged() -> AsyncStream<ValueChange> { changes.stream() }
 
-    func javaScriptStopped() { Task { await central.stopEverything() } }
+    func javaScriptStopped() {
+        central.reloads.add()
+        Task { await central.stopEverything() }
+    }
 }

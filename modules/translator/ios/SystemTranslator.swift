@@ -74,9 +74,7 @@ enum SystemTranslator {
         let before = last
         let task = Task { () -> Result<[String], any Error> in
             await before?.value
-            guard let top = AppScreen.top else {
-                return .failure(TranslatorError.notDownloaded)
-            }
+            guard let top = await openScreen() else { return .failure(NoScreen()) }
             return await withCheckedContinuation { continuation in
                 SessionView.show(from, to, on: top, work) { continuation.resume(returning: $0) }
             }
@@ -92,6 +90,18 @@ enum SystemTranslator {
             throw .failed(message: error.localizedDescription)
         }
     }
+
+    /// The screen to work on, once one that closes is gone. `nil` while the app is not on screen.
+    private static func openScreen() async -> UIViewController? {
+        for _ in 0..<20 where AppScreen.top == nil {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+        return AppScreen.top
+    }
+}
+
+private struct NoScreen: LocalizedError {
+    var errorDescription: String? { "The system translates only while the app is on screen." }
 }
 
 /// A view that shows nothing and gets a session from the system.
@@ -118,6 +128,7 @@ private struct SessionView: View {
             source: .init(identifier: from), target: .init(identifier: to))
         let screen = UIHostingController(
             rootView: SessionView(configuration: configuration) { session in
+                guard await holder.begin() else { return }
                 let result: Result<[String], any Error>
                 do { result = .success(try await work(session)) } catch { result = .failure(error) }
                 await holder.finish(result)
@@ -131,6 +142,11 @@ private struct SessionView: View {
         top.addChild(screen)
         top.view.addSubview(screen.view)
         screen.didMove(toParent: top)
+        // No session comes when `top` goes away first.
+        Task {
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            if !holder.hasBegun { holder.finish(.failure(NoScreen())) }
+        }
     }
 
     /// Takes the view away once.
@@ -138,6 +154,13 @@ private struct SessionView: View {
     private final class Holder {
         var screen: UIViewController?
         var done: ((Result<[String], any Error>) -> Void)?
+        private(set) var hasBegun = false
+
+        /// `false` when the wait for the session is over.
+        func begin() -> Bool {
+            hasBegun = true
+            return done != nil
+        }
 
         func finish(_ result: Result<[String], any Error>) {
             screen?.willMove(toParent: nil)

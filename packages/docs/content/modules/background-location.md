@@ -81,13 +81,16 @@ when the app does.
 | Access         | What works                                                                |
 | -------------- | ------------------------------------------------------------------------- |
 | `while-in-use` | `start` on a screen of the app. It goes on in the background until `stop` |
-| `always`       | That, and `setAreas`                                                      |
+| `always`       | That, and `setAreas`. On Android it also needs the exact location         |
 | `denied`       | Nothing. Only the user can change it, in the settings                     |
 | `not-asked`    | Nothing yet                                                               |
 
 `requestPermission` asks for the first and then for the second. Android 11 and
 later opens the settings for the second one. iOS asks for it once, and the user
 can also decide on it days later, when iOS shows where your app was.
+
+On Android the user can allow only the approximate location. `permission()` can then
+be `always` while `setAreas` rejects with `permission-denied`.
 
 ## Watch areas
 
@@ -117,7 +120,8 @@ export async function watchOffice(): Promise<void> {
 - Each call replaces the areas before it. `setAreas([])` ends it, and `areas()`
   returns what is watched.
 - When the device is inside an area at the start, `onCrossed` reports it as
-  entered. Android does so again after the device restarted.
+  entered. Android does so again after the device restarted, after an update of the
+  app, or after the user stopped the app in the settings and opened it again.
 - iOS watches up to 20 areas and Android up to 100. Watch the nearest ones when
   you have more.
 - Expect some minutes and about a hundred meters of delay. A radius under `100`
@@ -134,12 +138,17 @@ To show a notification for it, call
   13 on, the notification appears in the list only when the user allowed
   notifications; the tracking works either way.
 - **iOS** shows its own mark in the status bar.
-- **A closed app:** after iOS ended the app to free memory, it starts it again
-  when the device has moved some hundred meters, and `start` goes on. When the
-  user closes the app in the app switcher, iOS does not start it again for
-  `start`. Android goes on until `stop`.
-- `tracking()` tells whether `start` goes on, for example to show the right
-  button after the app was opened again.
+- **A closed app on iOS:** after iOS ended the app to free memory, it starts it
+  again when the device has moved some hundred meters, and `start` goes on. That
+  needs `always`: with `while-in-use` nothing is reported until the user opens the
+  app. When the user closes the app in the app switcher, iOS does not start it
+  again for `start`.
+- **A closed app on Android:** `start` goes on, also after the user closed the
+  app. It ends when the device restarts, when the user stops the app or takes the
+  permission back in the settings, or when Android cannot start it again.
+- `tracking()` tells whether `start` goes on. It is `false` once the user took the
+  permission back. Ask it when the app opens, to show
+  the right button or to call `start` again.
 
 ## Save battery
 

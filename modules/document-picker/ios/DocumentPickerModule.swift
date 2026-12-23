@@ -100,28 +100,36 @@ private enum Picker {
         }
     }
 
-    /// Removes the last pick's copies and access, then moves new copies in or opens originals.
+    /// Moves new copies in or opens originals, then removes the last pick's copies and access.
     private static func keep(_ urls: [URL], copied: Bool) -> Result<
         [PickedDocument], DocumentPickerError
     > {
-        release()
         let manager = FileManager.default
         let root = caches.appendingPathComponent("crosstive-document-picker", isDirectory: true)
-        try? manager.removeItem(at: root)
+        let oldFolders =
+            (try? manager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
+        let oldAccess = accessed
+        accessed = []
+        var folders: [URL] = []
         do {
-            guard copied else { return .success(try urls.map(open)) }
-            return .success(
-                try urls.map { url in
-                    let folder = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
-                    try manager.createDirectory(at: folder, withIntermediateDirectories: true)
-                    let file = folder.appendingPathComponent(url.lastPathComponent)
-                    // Copies arrive in tmp/, which the system may empty at any time.
-                    try manager.moveItem(at: url, to: file)
-                    return try describe(file)
-                })
+            let documents = try urls.map { url in
+                guard copied else { return try open(url) }
+                let folder = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                folders.append(folder)
+                try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+                let file = folder.appendingPathComponent(url.lastPathComponent)
+                // Copies arrive in tmp/, which the system may empty at any time.
+                try manager.moveItem(at: url, to: file)
+                return try describe(file)
+            }
+            for url in oldAccess { url.stopAccessingSecurityScopedResource() }
+            for folder in oldFolders { try? manager.removeItem(at: folder) }
+            return .success(documents)
         } catch {
+            // The last pick's files stay readable.
             release()
-            try? manager.removeItem(at: root)
+            accessed = oldAccess
+            for folder in folders { try? manager.removeItem(at: folder) }
             return .failure(.failed(message: error.localizedDescription))
         }
     }

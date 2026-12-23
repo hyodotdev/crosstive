@@ -189,7 +189,7 @@ public final class CameraView: UIView, CameraViewSpec {
 
     /// On iOS 16 the interface turns the picture, also when the view keeps its size.
     private func followInterface() {
-        guard #unavailable(iOS 17.0) else { return }
+        if #available(iOS 17.0, *) { return }
         if #available(iOS 16.0, *) {
             rotation = window?.windowScene?.observe(\.effectiveGeometry) { [weak self] _, _ in
                 MainActor.assumeIsolated { self?.turn() }

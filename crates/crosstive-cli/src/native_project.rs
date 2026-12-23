@@ -1341,8 +1341,19 @@ fn android_permissions(config: &Config, modules: &[InstalledModule]) -> String {
 
 /// Starts of the entitlements that Apple TV does not have, which a signed app
 /// may not carry there.
-const IOS_ONLY_ENTITLEMENTS: &[&str] =
-    &["com.apple.developer.healthkit", "com.apple.developer.nfc."];
+const IOS_ONLY_ENTITLEMENTS: &[&str] = &[
+    "com.apple.developer.carplay-",
+    "com.apple.developer.declared-age-range",
+    "com.apple.developer.family-controls",
+    "com.apple.developer.healthkit",
+    "com.apple.developer.in-app-payments",
+    "com.apple.developer.location.push",
+    "com.apple.developer.networking.HotspotConfiguration",
+    "com.apple.developer.networking.wifi-info",
+    "com.apple.developer.nfc.",
+    "com.apple.developer.pass-type-identifiers",
+    "com.apple.developer.siri",
+];
 
 /// The app's own entitlements, and the app group it shares with the extensions
 /// of its modules.

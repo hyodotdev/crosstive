@@ -557,7 +557,7 @@
     {
       "name": "playback_changed",
       "kind": "event",
-      "docs": "Emits when a sound starts, pauses, waits, finishes, fails, or goes to\nanother track, and about four times a second while it plays.",
+      "docs": "Emits when a sound starts, pauses, waits, finishes, fails, or goes to\nanother place or track, and about four times a second while it plays.",
       "params": [],
       "returns": {
         "kind": "record",

@@ -82,6 +82,9 @@ export function Memory(props: { photo: string; video: string }) {
 `onStarted` and `onEnded` tell when it plays, by `play` or by a press. Wait for `onLoaded`
 before you call `play`.
 
+A browser can refuse the sound, for example before the user has tapped the page. The video then
+plays without it.
+
 ## Keep the files as they are
 
 An iPhone writes the same ID into the photo and the video, and iOS plays them only when
@@ -96,10 +99,10 @@ iPhones.
 
 ## When it cannot play
 
-| `reason`     | When                                                                                         |
-| ------------ | -------------------------------------------------------------------------------------------- |
-| `not-found`  | A file is not there, or the browser cannot load it. The photo shows if only the video lacks. |
-| `unreadable` | A file is damaged, or on iOS the two are not of one Live Photo.                              |
+| `reason`     | When                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| `not-found`  | A file is not there, or the browser cannot load it. The photo still shows when only the video is missing. |
+| `unreadable` | A file is damaged, or on iOS the two are not of one Live Photo.                                           |
 
 On iOS and Android the files are on the device, as `file://` URIs. Download one from your
 server with [`Transfer`](/modules/transfer) first. A browser takes `https://` and `blob:`

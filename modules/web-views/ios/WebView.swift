@@ -12,21 +12,27 @@ final class WebView: UIView, WebViewSpec {
 
     /// The address the app asked for. `opens` does not limit its site.
     private var asked: URL?
-    /// The load of the page from `html`, and whether the view shows it now. WebKit neither loads
-    /// that page again nor goes back to it.
+    /// The load of the page from `html`, and whether the view shows that page or is about to.
+    /// WebKit neither loads it again nor goes back to it.
     private var ownLoad: WKNavigation?
     private var isOwnPage = false
     /// What the page itself is loading.
     private var pending: URLRequest?
     /// What did not load. The view hides the page before it until something else loads.
-    private var failed: URLRequest?
+    private var failed: Failure?
+    private struct Failure {
+        /// `nil` for the page from `html`.
+        let request: URLRequest?
+        /// Whether the page before the one that failed is still there.
+        let hidesPage: Bool
+    }
     /// What the app knows, which begins with an empty view.
     private var last = WebPage(
         url: "", title: "", isLoading: false, progress: 1, canGoBack: false, canGoForward: false)
 
     /// Whether the page the app asked for is there, so scripts and messages reach it.
     private var isReady = false
-    private var waiting: [String] = []
+    private var waiting: [() -> Void] = []
 
     func update(_ props: WebViewProps) {
         let old = self.props
@@ -63,9 +69,9 @@ final class WebView: UIView, WebViewSpec {
 
     func reload() {
         guard let web else { return }
-        if let failed {
-            open(failed, in: web)
-        } else if let props, isOwnPage {
+        if let request = failed?.request {
+            open(request, in: web)
+        } else if let props, isOwnPage || failed != nil {
             load(props, in: web)
         } else {
             web.reload()
@@ -78,8 +84,7 @@ final class WebView: UIView, WebViewSpec {
     }
 
     func goBack() {
-        if failed != nil, web?.url != nil {
-            // The page before the one that failed is still there.
+        if failed?.hidesPage == true {
             reveal()
         } else if let web, let props, isAfterOwnPage {
             load(props, in: web)
@@ -93,7 +98,7 @@ final class WebView: UIView, WebViewSpec {
     }
 
     func runScript(script: String) {
-        run(script)
+        whenReady { [weak self] in self?.run(script) }
     }
 
     func postMessage(data: Json) {
@@ -102,21 +107,19 @@ final class WebView: UIView, WebViewSpec {
                 withJSONObject: data.jsonObject, options: .fragmentsAllowed)
         else { return }
         let script = PageScripts.message(String(decoding: json, as: UTF8.self))
-        guard isReady, let web else {
-            waiting.append(script)
-            return
+        whenReady { [weak self] in
+            // The page may have led to another site since.
+            guard let self, mayTalk(to: Site(web?.url)) else { return }
+            run(script)
         }
-        // The user may have gone to another site since.
-        guard mayTalk(to: Site(web.url)) else { return }
-        run(script)
+    }
+
+    private func whenReady(_ command: @escaping () -> Void) {
+        if isReady { command() } else { waiting.append(command) }
     }
 
     private func run(_ script: String) {
-        guard isReady, let web else {
-            waiting.append(script)
-            return
-        }
-        web.evaluateJavaScript(script, completionHandler: nil)
+        web?.evaluateJavaScript(script, completionHandler: nil)
     }
 
     // MARK: The system's view
@@ -205,6 +208,7 @@ final class WebView: UIView, WebViewSpec {
     private func load(_ props: WebViewProps, in web: WKWebView) {
         isReady = false
         asked = nil
+        if props.html != nil { isOwnPage = true }
         reveal()
         if let html = props.html {
             ownLoad = web.loadHTMLString(html, baseURL: props.baseUrl.flatMap(URL.init))
@@ -246,11 +250,11 @@ final class WebView: UIView, WebViewSpec {
         guard let web else { return }
         if !web.isLoading { web.scrollView.refreshControl?.endRefreshing() }
         let page = WebPage(
-            url: failed?.url?.absoluteString ?? Self.address(web.url),
+            url: failed.map { $0.request?.url?.absoluteString ?? "" } ?? address,
             title: failed == nil ? web.title ?? "" : "",
             isLoading: web.isLoading,
             progress: web.isLoading ? web.estimatedProgress : 1,
-            canGoBack: web.canGoBack || isAfterOwnPage || (failed != nil && web.url != nil),
+            canGoBack: web.canGoBack || isAfterOwnPage || failed?.hidesPage == true,
             canGoForward: web.canGoForward)
         guard page != last else { return }
         last = page
@@ -258,17 +262,18 @@ final class WebView: UIView, WebViewSpec {
     }
 
     /// The address as the app sees it: a page from `html` has none.
-    private static func address(_ url: URL?) -> String {
-        guard let url, url.scheme != "about" else { return "" }
+    private var address: String {
+        guard !isOwnPage, let url = web?.url, url.scheme != "about" else { return "" }
         return url.absoluteString
     }
 
-    private func fail(_ request: URLRequest, _ reason: WebFailureReason, _ message: String) {
-        failed = request
+    /// `request` is `nil` for the page from `html`.
+    private func fail(_ request: URLRequest?, _ reason: WebFailureReason, _ message: String) {
+        failed = Failure(request: request, hidesPage: reason != .stopped && web?.url != nil)
         web?.isHidden = true
         events.failed(
             WebFailure(
-                url: request.url?.absoluteString ?? "", reason: reason, status: nil,
+                url: request?.url?.absoluteString ?? "", reason: reason, status: nil,
                 message: message))
         tell()
     }
@@ -403,12 +408,12 @@ extension WebView: WKNavigationDelegate {
         reveal()
     }
 
-    func webView(_ web: WKWebView, didFinish _: WKNavigation!) {
+    func webView(_: WKWebView, didFinish _: WKNavigation!) {
         isReady = true
-        events.loaded(WebLoad(url: Self.address(web.url)))
-        let scripts = waiting
+        events.loaded(WebLoad(url: address))
+        let commands = waiting
         waiting = []
-        scripts.forEach(run)
+        for command in commands { command() }
     }
 
     func webView(
@@ -435,8 +440,8 @@ extension WebView: WKNavigationDelegate {
 
     func webViewWebContentProcessDidTerminate(_ web: WKWebView) {
         isReady = false
-        guard let url = web.url else { return }
-        fail(URLRequest(url: url), .stopped, "The system ended the page's process")
+        let request = failed?.request ?? (isOwnPage ? nil : web.url.map { URLRequest(url: $0) })
+        fail(request, .stopped, "The system ended the page's process")
     }
 }
 
@@ -499,23 +504,20 @@ extension WebView: WKUIDelegate {
     }
 
     /// Shows a dialog of the page and gives back what the user typed, or `nil` when they cancelled.
-    /// The page waits for exactly one answer.
     private func ask(
         _ message: String, cancels: Bool, text: String? = nil,
-        then answer: @escaping @MainActor (String?) -> Void
+        then reply: @escaping @MainActor (String?) -> Void
     ) {
-        guard window != nil, let screen = AppScreen.top else {
-            answer(nil)
-            return
-        }
+        let answer = Answer(reply)
+        guard window != nil, let screen = AppScreen.top else { return }
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
         if let text { alert.addTextField { $0.text = text } }
         if cancels {
             alert.addAction(
-                UIAlertAction(title: Self.word("Cancel"), style: .cancel) { _ in answer(nil) })
+                UIAlertAction(title: Self.word("Cancel"), style: .cancel) { _ in answer.give(nil) })
         }
         let okay = UIAlertAction(title: Self.word("OK"), style: .default) { [weak alert] _ in
-            answer(alert?.textFields?.first?.text ?? "")
+            answer.give(alert?.textFields?.first?.text ?? "")
         }
         alert.addAction(okay)
         screen.present(alert, animated: true)
@@ -551,5 +553,24 @@ extension WebView: WKUIDelegate {
         decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void
     ) {
         decisionHandler(props?.allows?.contains(.location) == true ? .grant : .deny)
+    }
+}
+
+/// The one answer a page waits for: `nil` when its dialog goes away without a button, as with the
+/// screen under it.
+@MainActor
+private final class Answer {
+    private var reply: (@MainActor (String?) -> Void)?
+
+    init(_ reply: @escaping @MainActor (String?) -> Void) { self.reply = reply }
+
+    func give(_ text: String?) {
+        reply?(text)
+        reply = nil
+    }
+
+    deinit {
+        guard let reply else { return }
+        Task { @MainActor in reply(nil) }
     }
 }

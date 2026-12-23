@@ -9,10 +9,18 @@ npx crosstive add intents
 ```
 
 ```ts
+import { Platform } from "react-native";
+
 import { Intents } from "@crosstive/intents";
 
-await Intents.start({ action: "android.settings.WIFI_SETTINGS" });
+export async function openWifiSettings() {
+  if (Platform.OS !== "android") return;
+  await Intents.start({ action: "android.settings.WIFI_SETTINGS" });
+}
 ```
+
+Only Android has intents. On iOS and the web every call rejects with `unavailable`, so
+check the platform first, as here.
 
 An intent is Android's way to say what should open: an action, what to do it
 with, and further values. `start` opens it and returns when the user is back.
@@ -88,8 +96,11 @@ Android gives each extra a type, and a screen ignores one of the wrong type:
 | A whole number          | `int`, or `long` when it is too large for an `int` |
 | Another number          | `double`                                           |
 | A list of texts         | `String[]`                                         |
-| A list of whole numbers | `ArrayList<Integer>`                               |
+| A list of whole numbers | `ArrayList<Integer>`, or `long[]` with a large one |
+| A list of other numbers | `double[]`                                         |
 | An object               | `Bundle`                                           |
+
+A list of anything else rejects the call.
 
 ## Errors
 
@@ -101,7 +112,10 @@ Android gives each extra a type, and a screen ignores one of the wrong type:
 | `file-unreadable` | `data` names a file that is not there                                           |
 
 Android 11 and later hide which apps are installed, so there is no call that
-asks first. Open the intent, and handle `no-app`.
+asks first. Open the intent, and handle `no-app`. On Android 11 and 12 `openApp` can
+fail with `no-app` for an app that is installed but hidden from yours.
+
+`className` names a screen of the app in `packageName`, so set both.
 
 A screen may need a permission of your app: `android.intent.action.SET_ALARM`
 needs `com.android.alarm.permission.SET_ALARM`. Add it under
@@ -109,8 +123,7 @@ needs `com.android.alarm.permission.SET_ALARM`. Add it under
 
 ## Platform notes
 
-- **iOS, Apple TV, and the web** have no intents: every call rejects with
-  `unavailable`. Use `Linking` there.
+- **iOS, Apple TV, and the web** have no intents. Use `Linking` there.
 - **When Android ends your app** while the other screen is open, the answer is
   lost and the app starts anew.
 

@@ -101,6 +101,9 @@ try {
 - **A whole file is in memory** while it is read or written. Download or upload a
   large file with [Transfer](/modules/transfer) instead.
 
+- **Save a file's name, not its whole URI.** iOS may move the app's directories when it
+  updates the app, so build the URI from `documentDirectory()` each time.
+
 ## Platform notes
 
 - **On the web** the browser stores the files of the document directory, and

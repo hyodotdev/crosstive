@@ -13,6 +13,11 @@ This file holds what is specific to SystemUi.
 - **The bar's style uses the platform's own controller from Android 11.** Once
   React Native has set the status bar through it, the system no longer reads the
   flag that `WindowInsetsControllerCompat` sets.
+- **Android can make the activity anew** while JavaScript goes on, such as for a new
+  font size. The module then sets the color and the bar on the new one again.
 - **The activity is looked up on the main thread.** JavaScript can run before
-  the first activity has resumed, and `hideLaunchScreen` must also work while
-  the app is in the background, where there is no current activity.
+  the first activity has resumed, or while a prompt covers it. The last wish of
+  each kind then waits until the app's own screen resumes. `hideLaunchScreen`
+  works without an activity.
+- **Only an activity that React Native can run in counts as the app's own screen.** An ad
+  or a sign-in brings an activity of its own, which must keep its colors.

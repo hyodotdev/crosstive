@@ -36,7 +36,7 @@ extension WidgetItem {
     fileprivate func stored() async throws(WidgetsError) -> StoredWidget.Item {
         var picture: String?
         if symbol == nil, let imageUri {
-            picture = try await WidgetPictures.store(imageUri, largestSide: (size ?? 40) * 3)
+            picture = try await WidgetPictures.store(imageUri, height: (size ?? 40) * 3)
         }
         return StoredWidget.Item(
             text: text, symbol: symbol, picture: picture, until: untilMs.map(Date.init(ms:)),

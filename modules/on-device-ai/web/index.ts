@@ -76,6 +76,8 @@ export const onText = texts.add;
 
 /** The answer that is being written. */
 let running: AbortController | null = null;
+/** Counts `cancel`: one may come before the answer it is for began. */
+let cancels = 0;
 
 export async function availability(): Promise<AiAvailability> {
   const answer = await model()?.availability();
@@ -174,6 +176,7 @@ export const proofread = (text: string): Promise<string> =>
   edit(text, 'Correct the spelling, grammar, and punctuation of the text. Change nothing else.');
 
 export function cancel(): void {
+  cancels += 1;
   running?.abort();
 }
 
@@ -220,10 +223,12 @@ async function withSession<T>(
   options: GenerateOptions,
   write: (session: Session, signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
+  const start = cancels;
   const languageModel = await requireModel();
   if (options.images?.length && !(await supportsImages())) {
     throw wrong('`images`: the model of this device reads no pictures.');
   }
+  if (cancels !== start) throw error('cancelled');
   if (running) throw error('busy');
   const controller = new AbortController();
   running = controller;

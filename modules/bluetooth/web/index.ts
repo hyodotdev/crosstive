@@ -142,7 +142,9 @@ export async function connect(id: string, options?: ConnectOptions | null): Prom
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(error('timed-out')), (options?.timeout ?? 15) * 1000);
+    // Browsers take a longer time for none.
+    const time = Math.min((options?.timeout ?? 15) * 1000, 2 ** 31 - 1);
+    timer = setTimeout(() => reject(error('timed-out')), time);
   });
   try {
     return await Promise.race([open(device), late]);

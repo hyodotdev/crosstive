@@ -76,6 +76,9 @@ if (first !== undefined) {
 }
 ```
 
+`read` holds the whole file in memory. For a ZIP file from someone else, look at the entry's `size`
+first; a file that holds more than its `size` says is `invalid-zip`.
+
 ## Open a ZIP file from someone else
 
 A small ZIP file can hold more than the device has room for. Set `maxSize`, in bytes, to stop with

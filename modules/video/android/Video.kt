@@ -100,8 +100,11 @@ class Video(context: Context) :
     private var props: VideoProps? = null
     private var player: ExoPlayer? = null
 
-    /** Where to start when the player is made again after the view came back to a window. */
-    private var resumeAtMs: Long? = null
+    /** What the video did when its view left the window, for the player made when it comes back. */
+    private var resume: Resume? = null
+
+    /** The player was made again for an ended video, and did nothing new yet. */
+    private var stillEnded = false
 
     /** The current source reached `STATE_READY` once. */
     private var ready = false
@@ -144,7 +147,9 @@ class Video(context: Context) :
             // What the last source did is forgotten, also while the view has no player.
             loadSent = false
             pendingSeek = null
-            resumeAtMs = null
+            resume = null
+        } else {
+            resume = resume?.follow(old, props)
         }
         if (player == null) return
         apply(old, props)
@@ -152,18 +157,25 @@ class Video(context: Context) :
 
     private fun apply(old: VideoProps?, props: VideoProps) {
         val player = player ?: return
-        if (newSource(old, props)) load(props)
+        val saved = resume
+        resume = null
+        val fresh = newSource(old, props)
+        if (fresh) load(props, saved)
         if (old == null || old.poster != props.poster) showPoster(props.poster)
         player.volume = if (props.muted == true) 0f else (props.volume ?: 1.0).coerceIn(0.0, 1.0).toFloat()
-        player.setPlaybackSpeed((props.rate?.takeIf { it > 0 } ?: 1.0).toFloat())
+        // A speed the user chose in the controls stays until `rate` or the source changes.
+        if (fresh || old?.rate != props.rate) player.setPlaybackSpeed(saved?.speed ?: speed(props))
         player.repeatMode = if (props.repeat == true) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         player.setWakeMode(if (props.playsInBackground == true) C.WAKE_MODE_NETWORK else C.WAKE_MODE_NONE)
-        // A pause the user made with the controls stays until `paused` itself changes.
-        if (old == null || old.paused != props.paused) {
-            player.playWhenReady = props.paused != true
+        // The user's pause or play in the controls stays until `paused` or the source changes.
+        if (fresh || old?.paused != props.paused) {
+            val plays = saved?.plays ?: (props.paused != true)
+            // `onStart` plays one that would start while the app is away.
+            pausedForStop = plays && mustWait
+            player.playWhenReady = plays && !mustWait
             // An ended player ignores `playWhenReady`, so playing again starts from the beginning.
             // The seek comes second: before `playWhenReady` it would report a pause.
-            if (props.paused != true && player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+            if (!fresh && plays && state == VideoState.ENDED) player.seekTo(0)
         }
         applyControls()
         applyFit(props.contentFit ?: VideoFit.CONTAIN)
@@ -180,20 +192,22 @@ class Video(context: Context) :
         player.replaceMediaItem(player.currentMediaItemIndex, shown)
     }
 
-    private fun applyNowPlaying() {
+    /** A video that [starts] takes the controls from another one. */
+    private fun applyNowPlaying(starts: Boolean) {
         val player = player ?: return
         val details = props?.nowPlaying
         if (details == null || props?.playsInBackground != true) {
             Controls.hide(player)
-        } else if (player.isPlaying || Controls.has(player)) {
+        } else if (starts || Controls.has(player) || (player.isPlaying && Controls.isFree)) {
             Controls.show(player, details.skipSeconds)
         }
     }
 
     /** Loads the source; after the view came back to a window, the same one goes on where it was. */
-    private fun load(props: VideoProps) {
+    private fun load(props: VideoProps, saved: Resume?) {
         val player = player ?: return
         ready = false
+        stillEnded = saved?.ended == true
         firstFrame = false
         seeks = 0
         http.setDefaultRequestProperties(props.headers.orEmpty())
@@ -205,8 +219,7 @@ class Video(context: Context) :
             return
         }
         showPosterIfDue()
-        val start = resumeAtMs ?: props.startAt?.let { (it * 1000).toLong().coerceAtLeast(0) } ?: 0
-        resumeAtMs = null
+        val start = saved?.positionMs ?: props.startAt?.let { (it * 1000).toLong().coerceAtLeast(0) } ?: 0
         val item = MediaItem.Builder().setUri(Crosstive.uri(source, "raw")).setMediaMetadata(metadata(props))
         // Without a kind, Media3 tells the format from the URL and the content.
         when (props.kind) {
@@ -374,12 +387,8 @@ class Video(context: Context) :
             if (fullscreen == null) restorePlayer()
             applyControls()
             // Closing the small window stops the activity: the sound stops with it, as `onStop` does.
-            val shown = (host as? LifecycleOwner)?.lifecycle?.currentState
             val player = player
-            if (shown?.isAtLeast(Lifecycle.State.STARTED) == false &&
-                props?.playsInBackground != true &&
-                player?.playWhenReady == true
-            ) {
+            if (mustWait && player?.playWhenReady == true) {
                 // Returning to the app resumes it, as after any other stop.
                 pausedForStop = true
                 player.playWhenReady = false
@@ -412,15 +421,22 @@ class Video(context: Context) :
 
     override fun onPlaybackStateChanged(playbackState: Int) {
         val player = player ?: return
-        if (playbackState == Player.STATE_READY && !ready) {
+        val ended = playbackState == Player.STATE_ENDED && player.mediaItemCount > 0
+        // A video loaded at its end may end without `STATE_READY`.
+        if ((playbackState == Player.STATE_READY || ended) && !ready) {
             ready = true
             pendingSeek?.let {
                 pendingSeek = null
                 seek(it)
             }
         }
-        if (playbackState == Player.STATE_ENDED && player.mediaItemCount > 0) {
-            emit?.ended(VideoPosition(player.currentPosition / 1000.0))
+        if (ended) {
+            // This end was reported before the view left its window.
+            if (stillEnded) {
+                stillEnded = false
+            } else {
+                emit?.ended(VideoPosition(player.currentPosition / 1000.0))
+            }
         }
         sendLoad()
         refresh()
@@ -428,7 +444,11 @@ class Video(context: Context) :
 
     override fun onIsPlayingChanged(isPlaying: Boolean) = refresh()
 
-    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = refresh()
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        // The user plays an ended video again, whose new player waits just before the end.
+        if (playWhenReady && stillEnded && ready) player?.seekTo(0)
+        refresh()
+    }
 
     override fun onVideoSizeChanged(videoSize: VideoSize) {
         sendLoad()
@@ -446,6 +466,11 @@ class Video(context: Context) :
         newPosition: Player.PositionInfo,
         reason: Int
     ) {
+        // Loading may correct the position, which leaves the end only for a moment.
+        if (stillEnded && reason != Player.DISCONTINUITY_REASON_INTERNAL) {
+            stillEnded = false
+            refresh()
+        }
         if (reason != Player.DISCONTINUITY_REASON_SEEK || seeks == 0) return
         // Only the last of several quick seeks reports.
         if (--seeks == 0) emit?.seeked(VideoPosition(newPosition.positionMs / 1000.0))
@@ -481,12 +506,14 @@ class Video(context: Context) :
         val next = when {
             player == null || player.mediaItemCount == 0 -> VideoState.IDLE
             player.playbackState == Player.STATE_IDLE -> VideoState.IDLE
-            player.playbackState == Player.STATE_ENDED -> VideoState.ENDED
+            stillEnded || player.playbackState == Player.STATE_ENDED -> VideoState.ENDED
             !ready -> VideoState.IDLE
             player.isPlaying -> VideoState.PLAYING
             player.playbackState == Player.STATE_BUFFERING && player.playWhenReady -> VideoState.BUFFERING
             else -> VideoState.PAUSED
         }
+        // A video that waits for more to load goes on afterwards, which is no start.
+        val starts = next in STARTED && state !in STARTED
         if (next != state) {
             state = next
             if (next == VideoState.ENDED) keepLastFrame() else dropLastFrame()
@@ -502,7 +529,7 @@ class Video(context: Context) :
         }
         applyAudio()
         updateAutoPip()
-        applyNowPlaying()
+        applyNowPlaying(starts)
     }
 
     private fun keepLastFrame() {
@@ -616,6 +643,12 @@ class Video(context: Context) :
         host = null
     }
 
+    /** Whether the app is away and the video may not play there. */
+    private val mustWait: Boolean
+        get() = !pipActive &&
+            props?.playsInBackground != true &&
+            (host as? LifecycleOwner)?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == false
+
     override fun onStop(owner: LifecycleOwner) {
         val player = player ?: return
         if (props?.playsInBackground == true || pipActive || !player.playWhenReady) return
@@ -624,15 +657,27 @@ class Video(context: Context) :
     }
 
     override fun onStart(owner: LifecycleOwner) {
+        // A change of `paused` or the source meanwhile decided this again.
         if (!pausedForStop) return
         pausedForStop = false
-        if (props?.paused != true) player?.playWhenReady = true
+        player?.playWhenReady = true
     }
 
     /** Frees the player. Nothing it did is reported after this. */
     private fun release() {
         val player = player ?: return
-        resumeAtMs = if (player.mediaItemCount > 0) player.currentPosition else null
+        val ended = state == VideoState.ENDED
+        resume = if (player.mediaItemCount > 0) {
+            Resume(
+                positionMs = player.currentPosition,
+                plays = player.playWhenReady || pausedForStop,
+                speed = player.playbackParameters.speed,
+                ended = ended
+            )
+        } else {
+            null
+        }
+        pausedForStop = false
         main.removeCallbacks(ticker)
         tickMs = 0
         autoPipSent = null
@@ -646,13 +691,38 @@ class Video(context: Context) :
         dropDuck()
         playerView.keepScreenOn = false
         ready = false
+        // An ended video is still ended when the view comes back, and shows its last frame.
+        if (ended) return
         state = VideoState.IDLE
         dropLastFrame()
+    }
+
+    /** What a video did when its view left the window. */
+    private data class Resume(
+        val positionMs: Long,
+        val plays: Boolean,
+        val speed: Float,
+        val ended: Boolean
+    ) {
+        /** Props that change while the view is away win over what the user chose. */
+        fun follow(old: VideoProps?, props: VideoProps): Resume {
+            val next = if (old?.rate != props.rate) copy(speed = speed(props)) else this
+            val plays = props.paused != true
+            return when {
+                old?.paused == props.paused -> next
+
+                // Playing an ended video starts it from the beginning.
+                plays && ended -> next.copy(positionMs = 0, plays = true, ended = false)
+
+                else -> next.copy(plays = plays)
+            }
+        }
     }
 
     private companion object {
         const val MATCH = LayoutParams.MATCH_PARENT
         const val POSTER_SIZE = 2048
+        val STARTED = setOf(VideoState.PLAYING, VideoState.BUFFERING)
 
         val ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
@@ -673,6 +743,9 @@ class Video(context: Context) :
             old.source != props.source ||
             old.headers != props.headers ||
             old.kind != props.kind
+
+        /** `rate` when it is a speed, otherwise normal speed. */
+        fun speed(props: VideoProps): Float = (props.rate?.takeIf { it > 0 } ?: 1.0).toFloat()
 
         fun seconds(ms: Long) = if (ms == C.TIME_UNSET) 0.0 else ms / 1000.0
     }

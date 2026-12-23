@@ -39,6 +39,9 @@ This file holds what is specific to DatePicker.
   code), which UIKit does without making the sheet `isBeingDismissed`; the
   sheet then reads `presentingViewController` after `viewDidDisappear`. A
   presentation UIKit refuses is `busy`.
+- **The web's field keeps a value outside the bounds while the user types**, because the
+  first digit of a year is a year too. It moves into them on Enter or when the field
+  loses focus.
 - **The web** throws `not-allowed` when the page has no user activation, and
   for a `NotAllowedError` from `showPicker`.
 - **Verify:** type-check Swift for iOS 15.1 and 27.0, compile Kotlin against

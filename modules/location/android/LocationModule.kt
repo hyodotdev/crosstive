@@ -12,8 +12,10 @@ import android.os.Build
 import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.Crosstive
 import io.github.hyodotdev.crosstive.PermissionAccess
+import io.github.hyodotdev.crosstive.Stops
 import java.io.IOException
 import java.util.Locale
 import kotlin.coroutines.resume
@@ -30,6 +32,9 @@ class LocationModule : LocationSpec {
     private val manager get() = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
     private val tracker by lazy { Tracker(context, manager) }
+
+    /** The calls of [unwatch], for a [watch] that still begins. */
+    private val stops = Stops()
 
     override suspend fun requestPermission(options: LocationPermissionOptions?): LocationAccess {
         if (options?.precise == true) {
@@ -94,12 +99,17 @@ class LocationModule : LocationSpec {
         return newest()?.toPosition()
     }
 
-    override suspend fun watch(options: WatchOptions?) = withContext(Dispatchers.Main) {
-        val accuracy = options?.accuracy ?: LocationAccuracy.BALANCED
-        tracker.watch(usableProvider(accuracy), accuracy, options?.distance ?: 0.0)
+    override suspend fun watch(options: WatchOptions?) {
+        val call = CallOrder.current()
+        withContext(Dispatchers.Main) {
+            val accuracy = options?.accuracy ?: LocationAccuracy.BALANCED
+            val provider = usableProvider(accuracy)
+            if (!stops.cameAfter(call)) tracker.watch(provider, accuracy, options?.distance ?: 0.0)
+        }
     }
 
     override fun unwatch() {
+        stops.add()
         Crosstive.scope.launch(Dispatchers.Main) { tracker.unwatch() }
     }
 

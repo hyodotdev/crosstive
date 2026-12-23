@@ -281,7 +281,7 @@
               "kind": "u32"
             }
           },
-          "docs": "Longest side of the picture in pixels. `2048` unless set."
+          "docs": "Longest side of the picture in pixels, 16384 at most. `2048` unless set."
         },
         {
           "name": "password",

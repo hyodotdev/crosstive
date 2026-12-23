@@ -75,7 +75,9 @@ export function TeaShop() {
         <Row label="In all" value={`$${sum(size)}`} />
       </Card>
       {readiness === "unavailable" ? (
-        <Label kind="muted">This device cannot pay so.</Label>
+        <Label kind="muted">
+          This device cannot pay with Apple Pay or Google Pay.
+        </Label>
       ) : (
         <PayButton title="buy" style={styles.button} onPressed={pay} />
       )}

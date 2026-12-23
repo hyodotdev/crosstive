@@ -1,6 +1,7 @@
 package io.github.hyodotdev.crosstive.backgroundlocation
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -25,43 +26,62 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 
-/** Follows the device while its notification shows, which is what Android asks of an app in the background. */
+/**
+ * Follows the device while its notification shows, which is what Android asks of an app in the
+ * background. Everything runs on the main thread.
+ */
 class TrackingService :
     Service(),
     LocationListenerCompat {
     private val manager get() = getSystemService(LocationManager::class.java)
     private var javaScript: Job? = null
+    private var newestStart = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        running = this
+    }
 
     // `BackgroundLocationModule.start` checks the permission.
     @SuppressLint("MissingPermission")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Android starts the service again after it ended the process, without the intent.
-        val plan = Plan.stored(this) ?: return stop()
+        newestStart = startId
+        // Kept, as Android starts the service again after it ended the process. None after a `stop`.
+        val plan = Plan.stored(this)
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
         } else {
             0
         }
         try {
+            // Also without a plan: Android ends an app whose started service does not come this far.
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(plan), type)
         } catch (error: SecurityException) {
             // The user took the permission back in the meantime.
-            Log.w(TAG, error)
-            return stop()
+            return giveUp(error)
+        } catch (error: IllegalStateException) {
+            // Android 12 and later can refuse it to an app in the background.
+            return giveUp(error)
         }
-        val provider = provider(this, plan.isExact) ?: return stop()
+        if (plan == null) return end()
+        val provider = provider(this, plan.isExact) ?: return giveUp()
         val request = LocationRequestCompat.Builder(INTERVAL_MS)
             .setQuality(plan.quality)
             .setMinUpdateDistanceMeters(plan.distance)
             .build()
         LocationManagerCompat.removeUpdates(manager, this)
         LocationManagerCompat.requestLocationUpdates(manager, provider, request, this, mainLooper)
-        if (javaScript == null) {
-            javaScript = Crosstive.scope.launch { Crosstive.withJavaScript { awaitCancellation() } }
-        }
+        if (javaScript == null) keepJavaScript()
         return START_STICKY
+    }
+
+    /** Lets JavaScript and its timers run while the app is in the background. */
+    private fun keepJavaScript() {
+        val before = javaScript
+        javaScript = Crosstive.scope.launch { Crosstive.withJavaScript { awaitCancellation() } }
+        before?.cancel()
     }
 
     override fun onLocationChanged(location: Location) = moved.send(listOf(location.toPosition()))
@@ -70,24 +90,33 @@ class TrackingService :
 
     @SuppressLint("MissingPermission")
     override fun onDestroy() {
+        running = null
         LocationManagerCompat.removeUpdates(manager, this)
         javaScript?.cancel()
         super.onDestroy()
     }
 
-    private fun stop(): Int {
-        stopSelf()
+    /** Nothing follows the device from here on, and `tracking` tells so. */
+    private fun giveUp(error: Exception? = null): Int {
+        Log.w(TAG, "The device is no longer followed.", error)
+        Plan.clear(this)
+        return end()
+    }
+
+    /** Stops, unless the app called `start` again meanwhile: that call needs the service. */
+    private fun end(): Int {
+        stopSelf(newestStart)
         return START_NOT_STICKY
     }
 
-    private fun notification(plan: Plan) = NotificationCompat.Builder(this, channel())
+    private fun notification(plan: Plan?) = NotificationCompat.Builder(this, channel())
         .setSmallIcon(Crosstive.notificationIcon)
-        .setContentTitle(plan.title)
-        .setContentText(plan.text)
+        .setContentTitle(plan?.title)
+        .setContentText(plan?.text)
         .setOngoing(true)
         .setCategory(NotificationCompat.CATEGORY_SERVICE)
         .setContentIntent(
-            packageManager.getLaunchIntentForPackage(packageName)?.let {
+            Crosstive.launchIntent()?.let {
                 PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE)
             }
         )
@@ -110,10 +139,28 @@ class TrackingService :
         private const val CHANNEL = "crosstive.background-location"
         private const val TAG = "CrosstiveBackgroundLocation"
 
+        private var running: TrackingService? = null
+
         internal fun start(context: Context) =
             ContextCompat.startForegroundService(context, Intent(context, TrackingService::class.java))
 
-        internal fun stop(context: Context) =
-            context.stopService(Intent(context, TrackingService::class.java))
+        /** Call it after [Plan.clear]. A service that only starts then stops itself. */
+        internal fun stop() {
+            running?.end()
+        }
+
+        /** JavaScript runs anew, for example after a reload, and needs a task of its own. */
+        internal fun javaScriptStarted() {
+            running?.keepJavaScript()
+        }
+
+        /** Whether Android runs the service, or starts it again soon after it ended the process. */
+        internal fun isAlive(context: Context): Boolean {
+            // Deprecated for the services of other apps, which it no longer tells.
+            @Suppress("DEPRECATION")
+            val services =
+                context.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
+            return services.any { it.service.className == TrackingService::class.java.name }
+        }
     }
 }

@@ -4,6 +4,8 @@ import HealthKit
 /// The Swift implementation of the Health module.
 final class HealthModule: HealthSpec {
     private let store = HKHealthStore()
+    /// Where a workout keeps the ID that `addWorkout` returned.
+    private static let workoutId = "crosstive.id"
 
     init() {}
 
@@ -40,6 +42,7 @@ final class HealthModule: HealthSpec {
 
     func total(kind: HealthKind, range: HealthRange) async throws(HealthError) -> Double? {
         let quantity = try kind.quantity
+        guard range.from < range.to else { return nil }
         let statistics = try await query { done in
             HKStatisticsQuery(
                 quantityType: quantity.type, quantitySamplePredicate: range.predicate,
@@ -79,6 +82,8 @@ final class HealthModule: HealthSpec {
         -> [HealthSample]
     {
         let quantity = try kind.quantity
+        // The system takes 0 for no limit.
+        guard limit != 0 else { return [] }
         return try await samples(of: quantity.type, range, newestFirst: true, limit: limit).map {
             (sample: HKQuantitySample) in
             HealthSample(
@@ -94,7 +99,7 @@ final class HealthModule: HealthSpec {
             HKQuantitySample(
                 type: quantity.type, quantity: quantity.write(sample.value),
                 start: Date(milliseconds: sample.start),
-                end: try end(sample.end ?? sample.start, after: sample.start))
+                end: try end(sample.end ?? sample.start, after: sample.start, of: quantity.type))
         }
         guard !objects.isEmpty else { return [] }
         try await asking { try await self.store.save(objects) }
@@ -106,11 +111,20 @@ final class HealthModule: HealthSpec {
         guard !ids.isEmpty else { return }
         // The system deletes only what this app added, and fails without any.
         let mine = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            HKQuery.predicateForObjects(with: ids),
+            NSCompoundPredicate(orPredicateWithSubpredicates: [
+                HKQuery.predicateForObjects(with: ids),
+                HKQuery.predicateForObjects(
+                    withMetadataKey: Self.workoutId, allowedValues: ids.map(\.uuidString)),
+            ]),
             HKQuery.predicateForObjects(from: .default()),
         ])
         _ = try await asking {
             try await self.store.deleteObjects(of: kind.types[0], predicate: mine)
+        }
+        guard kind == .workouts else { return }
+        // Health keeps the samples of a workout. A type without any, or not allowed, has none of ours.
+        for type in HealthKind.distance.types + HealthKind.activeEnergy.types {
+            _ = try? await store.deleteObjects(of: type, predicate: mine)
         }
     }
 
@@ -128,10 +142,11 @@ final class HealthModule: HealthSpec {
     }
 
     func addSleep(stages: [NewSleepStage]) async throws(HealthError) {
+        let type = HKCategoryType(.sleepAnalysis)
         let objects = try stages.map { stage throws(HealthError) in
             HKCategorySample(
-                type: HKCategoryType(.sleepAnalysis), value: stage.kind.value,
-                start: Date(milliseconds: stage.start), end: try end(stage.end, after: stage.start))
+                type: type, value: stage.kind.value, start: Date(milliseconds: stage.start),
+                end: try end(stage.end, after: stage.start, of: type))
         }
         guard !objects.isEmpty else { return }
         try await asking { try await self.store.save(objects) }
@@ -143,7 +158,8 @@ final class HealthModule: HealthSpec {
         try await samples(of: .workoutType(), range, newestFirst: true, limit: nil).map {
             (workout: HKWorkout) in
             Workout(
-                id: workout.uuid.uuidString, kind: WorkoutKind(workout.workoutActivityType),
+                id: workout.metadata?[Self.workoutId] as? String ?? workout.uuid.uuidString,
+                kind: WorkoutKind(workout.workoutActivityType),
                 start: workout.startDate.milliseconds, end: workout.endDate.milliseconds,
                 distance: workout.distance, energy: workout.energy,
                 source: workout.sourceRevision.source.bundleIdentifier)
@@ -152,7 +168,8 @@ final class HealthModule: HealthSpec {
 
     func addWorkout(workout: NewWorkout) async throws(HealthError) -> String {
         let start = Date(milliseconds: workout.start)
-        let end = try end(workout.end, after: workout.start)
+        let end = try end(workout.end, after: workout.start, of: .workoutType())
+        let id = UUID().uuidString
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = workout.kind.activity
         var samples: [HKSample] = []
@@ -165,7 +182,9 @@ final class HealthModule: HealthSpec {
                 ? workout.kind.activity.distanceType ?? quantity.type : quantity.type
             samples.append(
                 HKQuantitySample(
-                    type: type, quantity: quantity.write(value), start: start, end: end))
+                    type: type, quantity: quantity.write(value), start: start,
+                    end: try self.end(workout.end, after: workout.start, of: type),
+                    metadata: [Self.workoutId: id]))
         }
         return try await asking {
             let builder = HKWorkoutBuilder(
@@ -174,12 +193,13 @@ final class HealthModule: HealthSpec {
                 try await builder.beginCollection(at: start)
                 if !samples.isEmpty { try await builder.addSamples(samples) }
                 try await builder.endCollection(at: end)
-                guard let saved = try await builder.finishWorkout() else {
-                    throw HealthError.locked
-                }
-                return saved.uuid.uuidString
+                try await builder.addMetadata([Self.workoutId: id])
+                // Returns no workout while the phone is locked, although it is saved.
+                _ = try await builder.finishWorkout()
+                return id
             } catch {
                 builder.discardWorkout()
+                if !samples.isEmpty { try? await self.store.delete(samples) }
                 throw error
             }
         }
@@ -190,6 +210,7 @@ final class HealthModule: HealthSpec {
     private func samples<Sample: HKSample>(
         of type: HKSampleType, _ range: HealthRange, newestFirst: Bool, limit: UInt32?
     ) async throws(HealthError) -> [Sample] {
+        guard range.from < range.to else { return [] }
         let order = NSSortDescriptor(
             key: HKSampleSortIdentifierStartDate, ascending: !newestFirst)
         let samples = try await query { done in
@@ -227,9 +248,15 @@ final class HealthModule: HealthSpec {
         do { return try await work() } catch { throw HealthError(error) }
     }
 
-    /// The system ends the app for a sample that ends before it starts.
-    private func end(_ end: Double, after start: Double) throws(HealthError) -> Date {
+    /// The system ends the app for a sample that ends before it starts, or that is too long.
+    private func end(
+        _ end: Double, after start: Double, of type: HKSampleType
+    ) throws(HealthError) -> Date {
         guard end >= start else { throw .failed(message: "The end is before the start.") }
+        guard
+            !type.isMaximumDurationRestricted
+                || (end - start) / 1000 <= type.maximumAllowedDuration
+        else { throw .failed(message: "One measurement cannot take that long.") }
         return Date(milliseconds: end)
     }
 }

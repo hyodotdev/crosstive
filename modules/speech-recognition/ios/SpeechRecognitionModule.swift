@@ -10,9 +10,10 @@ final class SpeechRecognitionModule: SpeechRecognitionSpec {
 
     nonisolated private let text = Broadcast<String>()
     private var isListening = false
-    /// `stop` was called before listening began.
-    private var stopsEarly = false
+    private var starting: Starting?
     private var current: Listening?
+    /// The calls of `stop`, for a `listen` that still begins.
+    nonisolated private let stops = Stops()
 
     nonisolated func available() async -> Bool {
         if #available(iOS 26, *), await !DictationTranscriber.supportedLocales.isEmpty {
@@ -55,23 +56,41 @@ final class SpeechRecognitionModule: SpeechRecognitionSpec {
         }
     }
 
-    func listen(options: ListenOptions?) async throws(SpeechRecognitionError) -> String {
+    nonisolated func listen(options: ListenOptions?) async throws(SpeechRecognitionError) -> String
+    {
+        try await listen(options, after: CallOrder.current)
+    }
+
+    /// Does not begin when `stop` came after `call`.
+    private func listen(_ options: ListenOptions?, after call: Int)
+        async throws(SpeechRecognitionError) -> String
+    {
         guard !isListening, UIApplication.shared.applicationState != .background else {
             throw .busy
         }
         isListening = true
-        stopsEarly = false
         defer {
             isListening = false
+            starting = nil
             current = nil
         }
         guard await permission() == .granted else { throw .permissionDenied }
         do {
-            let recognizer = try await Self.recognizer(
-                locale: options?.locale, phrases: options?.phrases,
-                onDevice: options?.onDevice == true)
-            let listening = Listening(recognizer, continuous: options?.continuous == true)
-            if stopsEarly { return "" }
+            guard !stops.came(after: call) else { return "" }
+            let starting = Starting(call: call)
+            self.starting = starting
+            let made = try await starting.recognizer {
+                try await Self.recognizer(
+                    locale: options?.locale, phrases: options?.phrases,
+                    onDevice: options?.onDevice == true)
+            }
+            guard let recognizer = made else { return "" }
+            guard !stops.came(after: call) else {
+                recognizer.cancel()
+                return ""
+            }
+            let listening = Listening(
+                recognizer, continuous: options?.continuous == true, call: call)
             current = listening
             let said = try await listening.run { [text] in text.send($0) }
             await text.delivered()
@@ -80,9 +99,11 @@ final class SpeechRecognitionModule: SpeechRecognitionSpec {
     }
 
     nonisolated func stop() {
+        let stop = stops.add()
         Task { @MainActor in
-            stopsEarly = true
-            current?.stop()
+            // Not one that began since.
+            if let starting, starting.call < stop { starting.end(.success(nil)) }
+            if let current, current.call < stop { current.stop() }
         }
     }
 
@@ -106,8 +127,9 @@ final class SpeechRecognitionModule: SpeechRecognitionSpec {
     }
 
     nonisolated func javaScriptStopped() {
+        stops.add()
         Task { @MainActor in
-            stopsEarly = true
+            starting?.end(.success(nil))
             current?.cancel()
         }
     }
@@ -137,6 +159,42 @@ final class SpeechRecognitionModule: SpeechRecognitionSpec {
     }
 }
 
+/// A `listen` whose recognizer is still made, which can take a download.
+@MainActor
+private final class Starting {
+    /// Its place among all calls.
+    let call: Int
+    private var waiting: CheckedContinuation<(any Recognizer)?, any Error>?
+
+    init(call: Int) { self.call = call }
+
+    /// What `make` makes, or `nil` once `end` came first.
+    func recognizer(
+        _ make: @escaping @Sendable () async throws -> any Recognizer
+    ) async throws -> (any Recognizer)? {
+        try await withCheckedThrowingContinuation { continuation in
+            waiting = continuation
+            Task {
+                do {
+                    let recognizer = try await make()
+                    if !end(.success(recognizer)) { recognizer.cancel() }
+                } catch {
+                    end(.failure(error))
+                }
+            }
+        }
+    }
+
+    /// Returns whether `recognizer` still waited.
+    @discardableResult
+    func end(_ result: Result<(any Recognizer)?, any Error>) -> Bool {
+        guard let waiting else { return false }
+        self.waiting = nil
+        waiting.resume(with: result)
+        return true
+    }
+}
+
 /// One `listen`, from the first sound to the last word.
 @MainActor
 private final class Listening {
@@ -145,13 +203,16 @@ private final class Listening {
 
     private let recognizer: any Recognizer
     private let continuous: Bool
+    /// Its place among all calls.
+    let call: Int
     private let microphone = Microphone()
     private var silence: Task<Void, Never>?
     private var stopped = false
 
-    init(_ recognizer: any Recognizer, continuous: Bool) {
+    init(_ recognizer: any Recognizer, continuous: Bool, call: Int) {
         self.recognizer = recognizer
         self.continuous = continuous
+        self.call = call
     }
 
     func run(_ report: (String) -> Void) async throws -> String {

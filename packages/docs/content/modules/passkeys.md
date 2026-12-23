@@ -164,4 +164,5 @@ export function PasskeyButton({ signIn }: { signIn: () => Promise<boolean> }) {
 | `failed`          | Anything else, mostly a website that does not name the app  | Check the [setup](#setup) and read `message` |
 
 iOS and browsers show their own message when there is no passkey, and return
-`null`. iOS reports `exists` from iOS 18 on, and returns `null` before.
+`null`. iOS reports `exists` from iOS 18 on, and returns `null` before. Before iOS 17.4 it
+ignores `excludeCredentials` and offers another passkey, so check on your server too.

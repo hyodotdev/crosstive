@@ -115,9 +115,9 @@ struct Item {
 }
 
 /// Adds what is at `path`, and in it, under `name`. An empty name adds only what is in it.
-fn collect(path: &Path, name: &str, skip: &Path, items: &mut Vec<Item>) -> Result<(), ZipError> {
+fn collect(path: &Path, name: &str, skip: &[&Path], items: &mut Vec<Item>) -> Result<(), ZipError> {
     // The ZIP file may be written into a directory it packs.
-    if path == skip {
+    if skip.contains(&path) {
         return Ok(());
     }
     let metadata = fs::metadata(path).map_err(failure)?;
@@ -294,6 +294,10 @@ impl Zip for Implementation {
         options: Option<PackOptions>,
     ) -> Result<(), ZipError> {
         let target = path(&to)?;
+        // A pack that fails leaves the file that was there.
+        let mut part = target.clone().into_os_string();
+        part.push(".part");
+        let part = PathBuf::from(part);
         let mut items = Vec::new();
         for uri in &from {
             let source = path(uri)?;
@@ -301,12 +305,8 @@ impl Zip for Implementation {
                 Some(name) if !uri.ends_with('/') => name.to_string_lossy().into_owned(),
                 _ => String::new(),
             };
-            collect(&source, &name, &target, &mut items)?;
+            collect(&source, &name, &[&target, &part], &mut items)?;
         }
-        // A pack that fails leaves the file that was there.
-        let mut part = target.clone().into_os_string();
-        part.push(".part");
-        let part = PathBuf::from(part);
         let written = self
             .write(&items, &part, &to, options.as_ref())
             .and_then(|()| fs::rename(&part, &target).map_err(failure));
@@ -396,10 +396,17 @@ impl Zip for Implementation {
     ) -> Result<Vec<u8>, ZipError> {
         let mut archive = open(&from)?;
         let index = archive.index_for_name(&name).ok_or(ZipError::NotFound)?;
+        let entry = entry(&mut archive, index, password.as_deref())?;
+        // An app decides by the size in `list`, so a file that holds more is not read on.
+        let size = entry.size();
         let mut bytes = Vec::new();
-        entry(&mut archive, index, password.as_deref())?
+        entry
+            .take(size.saturating_add(1))
             .read_to_end(&mut bytes)
             .map_err(failure)?;
+        if bytes.len() as u64 > size {
+            return Err(ZipError::InvalidZip);
+        }
         Ok(bytes)
     }
 

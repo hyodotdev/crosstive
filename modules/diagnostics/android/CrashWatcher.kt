@@ -1,5 +1,7 @@
 package io.github.hyodotdev.crosstive.diagnostics
 
+import android.os.Process
+
 /**
  * Stores the exception that ends the app. Android tells later that the app crashed, but not with
  * which exception. An error of JavaScript that nobody caught ends a release build this way too.
@@ -16,7 +18,8 @@ internal class CrashWatcher(private val store: ReportStore) {
                         System.currentTimeMillis(),
                         store.version,
                         "${error.javaClass.name}: ${error.message}",
-                        error.stackTraceToString()
+                        error.stackTraceToString(),
+                        Process.myPid()
                     )
                 )
             }

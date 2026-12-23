@@ -161,7 +161,8 @@ interface BackgroundLocationSpec {
 
     /**
      * Watches these areas in place of the ones before, also after the app was
-     * closed or the device restarted. An empty list ends it. Needs `Always`.
+     * closed or the device restarted. An empty list ends it. Needs `Always`,
+     * and on Android the exact location.
      */
     @Throws(BackgroundLocationError::class)
     suspend fun setAreas(areas: List<Area>)

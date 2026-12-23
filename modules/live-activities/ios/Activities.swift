@@ -18,32 +18,41 @@ final class Activities: @unchecked Sendable {
     private var watched: Set<String> = []
     private var ended: Set<String> = []
     private var watchesStartToken = false
+    private var lastCall = 0
+    /// The last call that did its work, by the app's id.
+    private var done: [String: Int] = [:]
 
     init(removals: Broadcast<RemovedLiveActivity>, tokens: Broadcast<LiveActivityToken>) {
         self.removals = removals
         self.tokens = tokens
-        Self.running().forEach(watch)
+        running().forEach(watch)
         // A server starts some, also while the app is closed.
         Task { [weak self] in
             for await activity in Live.activityUpdates { self?.watch(activity) }
         }
     }
 
-    static func running() -> [Live] {
-        Live.activities.filter { $0.activityState != .ended && $0.activityState != .dismissed }
+    func running() -> [Live] {
+        // The system may count one that the app ended for a moment longer.
+        let ended = lock.withLock { ended }
+        return Live.activities.filter {
+            $0.activityState != .ended && $0.activityState != .dismissed && !ended.contains($0.id)
+        }
     }
 
-    private static func find(_ id: String) -> Live? { running().first { $0.attributes.id == id } }
+    private func find(_ id: String) -> Live? { running().first { $0.attributes.id == id } }
 
     func start(_ content: LiveActivityContent, _ options: StartOptions)
         async throws(LiveActivitiesError) -> String
     {
         let id = options.id ?? UUID().uuidString
-        if Self.find(id) != nil {
-            try await update(id, content, alert: false)
+        let call = nextCall()
+        let state = try await state(of: content, id: id)
+        guard isNewest(call, of: id) else { return id }
+        if let activity = find(id) {
+            await activity.update(ActivityContent(state: state, staleDate: nil))
             return id
         }
-        let state = try await state(of: content, id: id)
         do {
             let activity = try Live.request(
                 attributes: CrosstiveActivity(id: id),
@@ -61,7 +70,8 @@ final class Activities: @unchecked Sendable {
             }
         } catch {
             // Without the entitlement iOS says only "ActivityInput error 0".
-            let hint = options.push == true ? " `push` needs the `aps-environment` entitlement." : ""
+            let hint =
+                options.push == true ? " `push` needs the `aps-environment` entitlement." : ""
             throw .failed(message: error.localizedDescription + hint)
         }
         return id
@@ -70,8 +80,10 @@ final class Activities: @unchecked Sendable {
     func update(_ id: String, _ content: LiveActivityContent, alert: Bool)
         async throws(LiveActivitiesError)
     {
-        guard let activity = Self.find(id) else { throw .notRunning }
+        guard let activity = find(id) else { throw .notRunning }
+        let call = nextCall()
         let state = try await state(of: content, id: id)
+        guard isNewest(call, of: id) else { return }
         await activity.update(
             ActivityContent(state: state, staleDate: nil),
             alertConfiguration: alert
@@ -81,11 +93,17 @@ final class Activities: @unchecked Sendable {
     }
 
     func end(_ id: String, _ options: EndOptions) async throws(LiveActivitiesError) {
-        guard let activity = Self.find(id) else { return }
+        let call = nextCall()
+        guard let activity = find(id) else {
+            // One that is only about to start.
+            _ = isNewest(call, of: id)
+            return
+        }
         var last: ActivityContent<CrosstiveActivity.ContentState>?
         if let content = options.content {
             last = ActivityContent(state: try await state(of: content, id: id), staleDate: nil)
         }
+        guard isNewest(call, of: id) else { return }
         lock.withLock { _ = ended.insert(activity.id) }
         let policy: ActivityUIDismissalPolicy =
             last == nil
@@ -128,6 +146,22 @@ final class Activities: @unchecked Sendable {
         }
     }
 
+    private func nextCall() -> Int {
+        lock.withLock {
+            lastCall += 1
+            return lastCall
+        }
+    }
+
+    /// Lets the last call for an activity win, whichever has its picture first.
+    private func isNewest(_ call: Int, of id: String) -> Bool {
+        lock.withLock {
+            guard call > done[id] ?? 0 else { return false }
+            done[id] = call
+            return true
+        }
+    }
+
     private func state(of content: LiveActivityContent, id: String)
         async throws(LiveActivitiesError) -> CrosstiveActivity.ContentState
     {
@@ -159,7 +193,9 @@ extension LiveActivityContent {
         try require(!title.isEmpty, "`title` is empty.")
         try require(progress.map { (0...1).contains($0) } ?? true, "`progress` goes from 0 to 1.")
         try require(steps.map { (2...12).contains($0) } ?? true, "`steps` goes from 2 to 12.")
-        try require(color.map { UIColor(hex: $0) != nil } ?? true, "`color` is not a `#RRGGBB`.")
+        try require(
+            color.map { $0.count == 7 && UIColor(hex: $0) != nil } ?? true,
+            "`color` is not a `#RRGGBB`.")
         try require((buttons?.count ?? 0) <= 2, "There is room for two buttons.")
         for link in [url].compactMap({ $0 }) + (buttons ?? []).map(\.url) {
             try require(URL(string: link)?.scheme != nil, "`\(link)` is not a URL.")

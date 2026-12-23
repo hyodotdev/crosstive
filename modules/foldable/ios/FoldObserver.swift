@@ -9,11 +9,18 @@
         private var view: UIView?
         private var last: FoldState?
         private var isKnown = false
+        private var watch: (any NSObjectProtocol)?
 
         nonisolated init(changes: Broadcast<FoldChange>) { self.changes = changes }
 
         func start() {
             guard #available(iOS 27.1, *) else { return }
+            // There may be no window yet, and another one may take the place of this one.
+            watch =
+                watch
+                ?? NotificationCenter.default.addObserver(
+                    forName: UIWindow.didBecomeKeyNotification, object: nil, queue: .main
+                ) { [weak self] _ in MainActor.assumeIsolated { self?.start() } }
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
             guard view?.window == nil, let window = scene?.keyWindow else { return }
@@ -21,6 +28,15 @@
             let view = FoldView(frame: window.bounds) { [weak self] in self?.report($0) }
             window.insertSubview(view, at: 0)
             self.view = view
+        }
+
+        func stop() {
+            watch.map(NotificationCenter.default.removeObserver)
+            watch = nil
+            view?.removeFromSuperview()
+            view = nil
+            last = nil
+            isKnown = false
         }
 
         /// UIKit tells the hinge a moment after the view is in the window.

@@ -28,17 +28,15 @@ class LiveActivitiesModule : LiveActivitiesSpec {
 
     override suspend fun start(content: LiveActivityContent, options: StartOptions): String {
         val id = options.id ?: UUID.randomUUID().toString()
-        LiveUpdates.show(id, content, alert = false)
+        LiveUpdates.show(id, content, alert = false, isNew = true)
         return id
     }
 
     override suspend fun update(id: String, content: LiveActivityContent, options: UpdateOptions) {
-        if (id !in LiveUpdates.running()) throw LiveActivitiesError.NotRunning()
-        LiveUpdates.show(id, content, alert = options.alert == true)
+        LiveUpdates.show(id, content, alert = options.alert == true, isNew = false)
     }
 
     override suspend fun end(id: String, options: EndOptions) {
-        if (id !in LiveUpdates.running()) return
         LiveUpdates.end(id, options.content, options.keepSeconds)
     }
 

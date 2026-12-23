@@ -10,7 +10,7 @@ final class FirebaseMessagingModule: FirebaseMessagingSpec {
 
     /// Runs while the app launches, so that the message iOS started it for arrives.
     init() {
-        MainActor.assumeIsolated { [push] in push.listen() }
+        onMain { push.listen() }
     }
 
     func register() async throws(FirebaseMessagingError) -> String {

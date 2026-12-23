@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import {
+  type WebFailure,
   type WebFailureReason,
   type WebPage,
   WebView,
@@ -36,9 +37,10 @@ export function PocketBrowser() {
   const colors = useColors();
   const view = useRef<WebViewHandle>(null);
   const [url, setUrl] = useState("https://crosstive.hyo.dev");
+  const [visit, setVisit] = useState(0);
   const [typed, setTyped] = useState(url);
   const [page, setPage] = useState<WebPage | null>(null);
-  const [failure, setFailure] = useState<WebFailureReason | null>(null);
+  const [failure, setFailure] = useState<WebFailure | null>(null);
 
   const button = (
     icon: IconName,
@@ -56,7 +58,8 @@ export function PocketBrowser() {
 
   const go = () => {
     const address = typed.includes("://") ? typed : `https://${typed}`;
-    if (address === url) view.current?.reload();
+    // The same `url` loads nothing again, so an address typed twice gets a new view.
+    if (address === url) setVisit(visit + 1);
     setUrl(address);
   };
 
@@ -97,6 +100,7 @@ export function PocketBrowser() {
       />
       <View style={styles.fill}>
         <WebView
+          key={visit}
           ref={view}
           style={styles.page}
           url={url}
@@ -105,14 +109,21 @@ export function PocketBrowser() {
           onChanged={(next) => {
             setPage(next);
             if (next.url) setTyped(next.url);
-            if (next.isLoading) setFailure(null);
+            // Going back can show the page before without loading it.
+            setFailure((failed) =>
+              next.isLoading || next.url !== failed?.url ? null : failed,
+            );
           }}
-          onFailed={({ reason }) => reason !== "http" && setFailure(reason)}
+          onFailed={(failed) => failed.reason !== "http" && setFailure(failed)}
           onLinkLeft={(link) => WebViews.openLink(link.url)}
         />
         {failure && (
           <View style={[StyleSheet.absoluteFill, styles.failed]}>
-            <Empty icon="globe" color={colors.accent} title={REASONS[failure]}>
+            <Empty
+              icon="globe"
+              color={colors.accent}
+              title={REASONS[failure.reason]}
+            >
               {typed}
             </Empty>
             <Button title="Try again" onPress={() => view.current?.reload()} />

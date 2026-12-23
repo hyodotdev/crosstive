@@ -10,11 +10,7 @@ final class FirebaseCrashlyticsModule: FirebaseCrashlyticsSpec {
     init() {
         // Crashlytics catches crashes only once Firebase runs. The app creates the
         // module at launch on the main thread, so it starts before anything else.
-        if Thread.isMainThread {
-            MainActor.assumeIsolated { _ = try? reporter.start() }
-        } else {
-            Task { @MainActor [reporter] in _ = try? reporter.start() }
-        }
+        onMain { _ = try? reporter.start() }
     }
 
     func recordError(error: ReportedError) async throws(FirebaseCrashlyticsError) {

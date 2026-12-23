@@ -72,8 +72,9 @@ export default function Home() {
   code behind it are generated from one Rust spec.
 - **Direct calls.** A module is a C++ TurboModule on the New Architecture, so a
   synchronous member returns its value in the same call.
-- **No crash on a platform a module lacks.** Most modules work on all four; where
-  one does not, a value is `null` and the types say so.
+- **No crash on a platform a module lacks.** Its values are `null` there, its actions
+  reject, and the types say so. [Each page](https://crosstive.hyo.dev/modules#platforms)
+  names its platforms.
 - **A current toolchain.** iOS builds with SwiftPM; only an Apple TV build still
   needs CocoaPods.
 - **Ready for AI assistants.** A new app carries their instructions, and the

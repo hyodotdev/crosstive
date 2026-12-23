@@ -333,7 +333,10 @@ interface HealthSpec {
     @Throws(HealthError::class)
     suspend fun add(kind: HealthKind, samples: List<NewHealthSample>): List<String>
 
-    /** Removes measurements that this app added. */
+    /**
+     * Removes measurements that this app added.
+     * A workout goes with the distance and the energy it was added with.
+     */
     @Throws(HealthError::class)
     suspend fun remove(kind: HealthKind, ids: List<String>)
 

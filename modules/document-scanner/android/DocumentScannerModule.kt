@@ -50,9 +50,9 @@ class DocumentScannerModule : DocumentScannerSpec {
         if (!open.tryLock()) throw DocumentScannerError.Busy()
         try {
             val result = withContext(Dispatchers.Main) {
-                val activity =
-                    Crosstive.currentActivity as? ComponentActivity ?: throw DocumentScannerError.Busy()
-                show(activity, screen(activity, options))
+                val screen = screen(activity(), options)
+                // Android may have made the activity again in the meantime.
+                show(activity(), screen)
             }
             if (result?.resultCode != Activity.RESULT_OK) return null
             val scan = GmsDocumentScanningResult.fromActivityResultIntent(result.data) ?: return null
@@ -61,6 +61,9 @@ class DocumentScannerModule : DocumentScannerSpec {
             open.unlock()
         }
     }
+
+    private fun activity() =
+        Crosstive.currentActivity as? ComponentActivity ?: throw DocumentScannerError.Busy()
 
     /** What opens the scanner of Google Play services. */
     private suspend fun screen(activity: Activity, options: ScanOptions?): IntentSender {

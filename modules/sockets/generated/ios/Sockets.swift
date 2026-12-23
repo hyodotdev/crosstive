@@ -255,7 +255,8 @@ public protocol SocketsSpec: AnyObject {
     /// `read` before the next.
     func read(id: String) async throws(SocketsError) -> Data?
 
-    /// Sends bytes, after those of earlier calls. Resolves once the system has
+    /// Sends bytes, after those of earlier calls. On iOS before 18 only when
+    /// the app awaited them. Resolves once the system has
     /// taken them, so awaiting it does not send faster than the network.
     func write(id: String, data: Data) async throws(SocketsError)
 

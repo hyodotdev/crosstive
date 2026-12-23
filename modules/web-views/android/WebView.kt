@@ -1,6 +1,7 @@
 package io.github.hyodotdev.crosstive.webviews
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
@@ -36,6 +37,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.facebook.react.bridge.ReactContext
 import io.github.hyodotdev.crosstive.Crosstive
 import io.github.hyodotdev.crosstive.Json
 import org.json.JSONArray
@@ -80,7 +82,12 @@ class WebView(context: Context) :
 
     private var props: WebViewProps? = null
     private var web: Page? = null
-    private val puller = SwipeRefreshLayout(context)
+
+    /** Holds [web]. It lays out only the first child it ever had, so each web view gets its own. */
+    private var puller: SwipeRefreshLayout? = null
+
+    /** The view nobody sees that tells where a new window would go. */
+    private var window: SystemWebView? = null
 
     private var bridge: ScriptHandler? = null
     private var own: ScriptHandler? = null
@@ -91,16 +98,31 @@ class WebView(context: Context) :
     /** Where the page itself is going, or is. */
     private var going = ""
 
-    /** The address that did not load. The view hides Android's page about it. */
+    /** The page the view asked the network for last, also after a form or a way back. */
+    @Volatile private var asked = ""
+
+    /**
+     * The address that did not load, empty for the page from `html`. The view hides Android's
+     * page about it.
+     */
     private var failed: String? = null
+
+    /** Whether [failed] had a bad certificate. Android can then keep the page before in place. */
+    private var isRefused = false
     private var isLoading = false
+
+    /** Whether the page the view last asked for has begun to arrive. */
+    private var hasStarted = false
+
+    /** Where the page wanted to go and did not. Android reports it as finished all the same. */
+    private var cancelled: String? = null
 
     /** What the app knows, which begins with an empty view. */
     private var last = WebPage("", "", false, 1.0, false, false)
 
     /** Whether the page the app asked for is there, so scripts and messages reach it. */
     private var isReady = false
-    private val waiting = mutableListOf<String>()
+    private val waiting = mutableListOf<() -> Unit>()
 
     private val permissions = PagePermissions { props?.allows.orEmpty() }
     private val files = PageFiles()
@@ -112,12 +134,13 @@ class WebView(context: Context) :
     }
 
     init {
-        addView(puller, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        puller.setOnRefreshListener { reload() }
         // Up to Android 15 the button is a key, which React Native takes before any callback.
         ViewCompat.addOnUnhandledKeyEventListener(this) { _, event ->
-            val isBack = event.keyCode == KeyEvent.KEYCODE_BACK && back.isEnabled
-            if (isBack && event.action == KeyEvent.ACTION_UP && !event.isCanceled) goBack()
+            val leaves = fullscreen.isShown
+            val isBack = event.keyCode == KeyEvent.KEYCODE_BACK && (leaves || back.isEnabled)
+            if (isBack && event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+                if (leaves) fullscreen.leave() else goBack()
+            }
             isBack
         }
     }
@@ -125,11 +148,12 @@ class WebView(context: Context) :
     override fun update(props: WebViewProps) {
         val old = this.props
         this.props = props
-        val web = web ?: make(props) ?: return
-        show(props, old, web)
-        if (old == null || old.url != props.url || old.html != props.html || old.baseUrl != props.baseUrl) {
-            load(props, web)
-        }
+        val isNew =
+            old == null || old.url != props.url || old.html != props.html || old.baseUrl != props.baseUrl
+        // After the system ended a page, only `reload` or another page starts a web view again.
+        if (web == null && !isNew) return
+        val web = web?.also { show(props, old, it) } ?: make(props) ?: return
+        if (isNew) load(props, web)
         tell()
     }
 
@@ -140,10 +164,9 @@ class WebView(context: Context) :
         val failed = failed
         val web = web
         when {
+            // The system ended the page before.
             web == null -> make(props)?.let {
-                // The system ended the page before.
-                show(props, null, it)
-                if (failed == null || failed == props.url) load(props, it) else open(failed, it)
+                if (failed.isNullOrEmpty()) load(props, it) else open(failed, it)
             }
 
             failed != null -> open(failed, web)
@@ -158,23 +181,23 @@ class WebView(context: Context) :
     }
 
     override fun goBack() {
-        web?.goBack()
+        if (hidesPage) reveal() else web?.goBack()
     }
 
     override fun goForward() {
         web?.goForward()
     }
 
-    override fun runScript(script: String) = run(script)
+    override fun runScript(script: String) = whenReady { web?.evaluateJavascript(script, null) }
 
-    override fun postMessage(data: Json) {
-        // The user may have gone to another site since.
-        if (isReady && !mayTalk(Site.of(web?.url))) return
-        run(PageScripts.message(data))
+    override fun postMessage(data: Json) = whenReady {
+        // The page may have led to another site since.
+        val site = Site.of(if (isOwnPage) props?.baseUrl else web?.url)
+        if (mayTalk(site)) web?.evaluateJavascript(PageScripts.message(data), null)
     }
 
-    private fun run(script: String) {
-        if (isReady) web?.evaluateJavascript(script, null) else waiting += script
+    private fun whenReady(command: () -> Unit) {
+        if (isReady) command() else waiting += command
     }
 
     // endregion
@@ -185,7 +208,7 @@ class WebView(context: Context) :
     private fun make(props: WebViewProps): Page? {
         val web = try {
             // Its dialogs and menus need an activity.
-            Page(Crosstive.currentActivity ?: context)
+            Page(activity ?: context)
         } catch (error: AndroidRuntimeException) {
             events.failed(
                 WebFailure(props.url.orEmpty(), WebFailureReason.OTHER, null, error.message.orEmpty())
@@ -217,7 +240,7 @@ class WebView(context: Context) :
             events.download(
                 WebDownload(url, name, type?.ifEmpty { null }, bytes.toDouble().takeIf { it > 0 }, agent)
             )
-            settle()
+            cancel(url)
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(web, PageScripts.PORT, EVERY_FRAME) {
@@ -231,8 +254,14 @@ class WebView(context: Context) :
             }
         }
         bridge = atStart(web, PageScripts.BRIDGE)
-        puller.addView(web)
+        val fill = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+        puller = SwipeRefreshLayout(context).also {
+            it.addView(web)
+            it.setOnRefreshListener { reload() }
+            addView(it, fill)
+        }
         this.web = web
+        show(props, null, web)
         return web
     }
 
@@ -268,7 +297,7 @@ class WebView(context: Context) :
         web.isVerticalScrollBarEnabled = web.scrolls
         web.isHorizontalScrollBarEnabled = web.scrolls
         web.setBackgroundColor(if (props.transparent == true) Color.TRANSPARENT else Color.WHITE)
-        puller.isEnabled = props.pullToRefresh == true
+        puller?.isEnabled = props.pullToRefresh == true
         val isDebug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         SystemWebView.setWebContentsDebuggingEnabled(props.inspectable ?: isDebug)
     }
@@ -278,8 +307,9 @@ class WebView(context: Context) :
         val html = props.html
         val url = props.url
         if (html != null) {
-            begin(props.baseUrl.orEmpty())
-            web.loadDataWithBaseURL(props.baseUrl, html, "text/html", "utf-8", props.baseUrl)
+            begin("")
+            // Without an address in its history, this page is not mistaken for the real one there.
+            web.loadDataWithBaseURL(props.baseUrl, html, "text/html", "utf-8", null)
         } else if (!url.isNullOrEmpty()) {
             if (Uri.parse(url).normalizeScheme().scheme in Site.WEB + "file") {
                 open(url, web)
@@ -297,7 +327,11 @@ class WebView(context: Context) :
     private fun begin(url: String) {
         going = url
         isLoading = true
-        reveal()
+        hasStarted = false
+        cancelled = null
+        // What failed before stays hidden until the next page is there.
+        failed = null
+        tell()
     }
 
     // endregion
@@ -306,17 +340,19 @@ class WebView(context: Context) :
 
     /** Tells the app about the page when something about it changed. */
     private fun tell() {
-        val web = web ?: return
-        back.isEnabled = props?.goesBack == true && web.canGoBack()
-        if (!isLoading) puller.isRefreshing = false
+        // There is none after the system ended the page.
+        val web = web
+        val canGoBack = web?.canGoBack() == true || hidesPage
+        back.isEnabled = props?.goesBack == true && canGoBack
+        if (!isLoading) puller?.isRefreshing = false
         val failed = failed
         val page = WebPage(
-            url = failed ?: address(web.url),
-            title = if (failed == null) title(web) else "",
+            url = failed ?: address(web?.url),
+            title = if (failed == null && web != null) title(web) else "",
             isLoading = isLoading,
-            progress = if (isLoading) web.progress / 100.0 else 1.0,
-            canGoBack = web.canGoBack(),
-            canGoForward = web.canGoForward()
+            progress = if (isLoading && web != null) web.progress / 100.0 else 1.0,
+            canGoBack = canGoBack,
+            canGoForward = web?.canGoForward() == true
         )
         if (page == last) return
         last = page
@@ -335,14 +371,32 @@ class WebView(context: Context) :
     private fun address(url: String?) =
         url?.takeUnless { it.startsWith("about:") || it.startsWith("data:") }.orEmpty()
 
+    /** Whether the view shows the page from `html`, and not one the user went to from it. */
+    private val isOwnPage get() = props?.html != null && address(web?.url).isEmpty()
+
+    /** Whether the page before [failed] is still there, hidden. The history tells, as it has no other. */
+    private val hidesPage: Boolean
+        get() {
+            if (!isRefused || failed == null) return false
+            val shown = web?.copyBackForwardList()?.currentItem?.url
+            return !shown.isNullOrEmpty() && shown != failed
+        }
+
     /** Nothing loads any more. */
     private fun settle() {
         isLoading = false
         tell()
     }
 
-    private fun fail(url: String, reason: WebFailureReason, message: String) {
+    /** The view does not go to [url]. A page that is arriving meanwhile goes on. */
+    private fun cancel(url: String) {
+        cancelled = url
+        if (hasStarted) tell() else settle()
+    }
+
+    private fun fail(url: String, reason: WebFailureReason, message: String, isRefused: Boolean = false) {
         failed = url
+        this.isRefused = isRefused
         isLoading = false
         web?.visibility = View.INVISIBLE
         events.failed(WebFailure(url, reason, null, message))
@@ -387,9 +441,13 @@ class WebView(context: Context) :
 
     // region Window and activity
 
+    /** The activity the view is in, also while a prompt covers it. */
+    private val activity: Activity?
+        get() = (context as? ReactContext)?.currentActivity ?: Crosstive.currentActivity
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        val activity = Crosstive.currentActivity
+        val activity = activity
         owner = activity as? LifecycleOwner
         // Later callbacks come first, so this one is before the screen's own.
         (activity as? OnBackPressedDispatcherOwner)?.onBackPressedDispatcher?.addCallback(back)
@@ -425,17 +483,20 @@ class WebView(context: Context) :
 
     override fun close() {
         fullscreen.leave()
-        drop()
-    }
-
-    private fun drop() {
+        window?.destroy()
+        window = null
         val web = web ?: return
         this.web = null
         bridge = null
         own = null
         isReady = false
-        puller.removeView(web)
-        profile?.let { PrivateProfiles.empty(it) }
+        removeView(puller)
+        puller?.removeView(web)
+        puller = null
+        profile?.let {
+            web.clearCache(true)
+            PrivateProfiles.empty(it)
+        }
         profile = null
         web.destroy()
     }
@@ -451,7 +512,7 @@ class WebView(context: Context) :
                     val opens = props?.opens
                     val site = Site.of(url.toString())
                     if (opens != null && site != Site.of(props?.url) && site?.matches(opens) != true) {
-                        leave(url, WebLinkReason.SITE)
+                        leave(request, WebLinkReason.SITE)
                     } else {
                         going = url.toString()
                         false
@@ -462,18 +523,20 @@ class WebView(context: Context) :
 
                 "file" -> !view.settings.allowFileAccess
 
-                else -> leave(url, WebLinkReason.APP)
+                else -> leave(request, WebLinkReason.APP)
             }
         }
 
-        private fun leave(url: Uri, reason: WebLinkReason): Boolean {
-            events.linkLeft(WebLink(url.toString(), reason))
-            settle()
+        private fun leave(request: WebResourceRequest, reason: WebLinkReason): Boolean {
+            events.linkLeft(WebLink(request.url.normalizeScheme().toString(), reason))
+            if (request.isForMainFrame) cancel(request.url.toString())
             return true
         }
 
         override fun onPageStarted(view: SystemWebView, url: String, icon: Bitmap?) {
             isLoading = true
+            hasStarted = true
+            cancelled = null
             going = url
             if (url != failed) reveal()
             if (bridge == null) {
@@ -487,14 +550,17 @@ class WebView(context: Context) :
 
         override fun onPageFinished(view: SystemWebView, url: String) {
             // It also comes for a page that failed, and twice for some pages.
-            if (!isLoading || failed != null) return
+            if (!isLoading || failed != null || url == cancelled) return
+            // The page before stopped for the one the app asked for, which has yet to start. Only a
+            // new place in the same page never does.
+            if (!hasStarted && url != view.url) return
             isLoading = false
             isReady = true
             tell()
-            events.loaded(WebLoad(address(url)))
-            val scripts = waiting.toList()
+            events.loaded(WebLoad(address(view.url)))
+            val commands = waiting.toList()
             waiting.clear()
-            scripts.forEach(::run)
+            commands.forEach { it() }
         }
 
         override fun onReceivedError(
@@ -505,7 +571,7 @@ class WebView(context: Context) :
             if (!request.isForMainFrame) return
             val message = error.description.toString()
             // The view stopped the load itself.
-            if ("ERR_ABORTED" in message) return settle()
+            if ("ERR_ABORTED" in message) return cancel(request.url.toString())
             fail(request.url.toString(), reason(error.errorCode, message), message)
         }
 
@@ -522,9 +588,22 @@ class WebView(context: Context) :
             }
         }
 
+        /** Called on a thread of the web view, before the request leaves. */
+        override fun shouldInterceptRequest(
+            view: SystemWebView,
+            request: WebResourceRequest
+        ): WebResourceResponse? {
+            if (request.isForMainFrame) asked = request.url.toString()
+            return null
+        }
+
         override fun onReceivedSslError(view: SystemWebView, handler: SslErrorHandler, error: SslError) {
             handler.cancel()
-            if (error.url == going) fail(error.url, WebFailureReason.INSECURE, error.toString())
+            if (error.url == going ||
+                error.url == asked
+            ) {
+                fail(error.url, WebFailureReason.INSECURE, error.toString(), isRefused = true)
+            }
         }
 
         override fun onReceivedHttpError(
@@ -547,7 +626,7 @@ class WebView(context: Context) :
         override fun onRenderProcessGone(view: SystemWebView, detail: RenderProcessGoneDetail): Boolean {
             if (view !== web) return true
             val url = failed ?: address(view.url)
-            drop()
+            close()
             fail(url, WebFailureReason.STOPPED, "The system ended the page's process")
             return true
         }
@@ -587,7 +666,9 @@ class WebView(context: Context) :
             result: Message
         ): Boolean {
             if (!isUserGesture) return false
+            window?.destroy()
             val window = SystemWebView(view.context)
+            this@WebView.window = window
             window.webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(
                     view: SystemWebView,
@@ -596,7 +677,10 @@ class WebView(context: Context) :
                     val url = request.url.normalizeScheme()
                     val reason = if (url.scheme in Site.WEB) WebLinkReason.WINDOW else WebLinkReason.APP
                     events.linkLeft(WebLink(url.toString(), reason))
-                    view.post { view.destroy() }
+                    view.post {
+                        view.destroy()
+                        if (this@WebView.window === view) this@WebView.window = null
+                    }
                     return true
                 }
             }

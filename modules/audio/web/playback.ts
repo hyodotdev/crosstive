@@ -9,7 +9,7 @@ import type {
   Track,
 } from '../src';
 import {recordedDurations} from './recording';
-import {error, listeners} from './shared';
+import {error, listeners, setSessionType} from './shared';
 
 const playback = listeners<PlaybackStatus>();
 const failures = listeners<PlaybackFailure>();
@@ -72,6 +72,7 @@ class LoadedSound {
     audio.onwaiting = () => this.wait(true);
     audio.onplaying = () => this.wait(false);
     audio.onended = () => this.end();
+    audio.onseeked = () => this.report();
     return this.duration;
   }
 
@@ -253,7 +254,7 @@ class LoadedSound {
   close(): void {
     const {audio} = this;
     audio.onerror = audio.onpause = audio.onplay = audio.onended = null;
-    audio.onwaiting = audio.onplaying = audio.ontimeupdate = audio.onloadedmetadata = null;
+    audio.onwaiting = audio.onplaying = audio.ontimeupdate = audio.onseeked = audio.onloadedmetadata = null;
     audio.pause();
     audio.removeAttribute('src');
   }
@@ -402,13 +403,10 @@ export function unload(sound: number): void {
   }
 }
 
-/** Only Safari lets a page choose. Other browsers play along with other apps. */
+const SESSION_TYPES = {solo: 'playback', mix: 'ambient', duck: 'transient'};
+
 export function setMode({mix, obeysSilentSwitch}: AudioMode): void {
-  const {audioSession} = navigator as {audioSession?: {type: string}};
-  if (audioSession !== undefined) {
-    audioSession.type =
-      mix === 'mix' || obeysSilentSwitch ? 'ambient' : mix === 'duck' ? 'transient' : 'playback';
-  }
+  setSessionType(obeysSilentSwitch ? 'ambient' : mix ? SESSION_TYPES[mix] : 'auto');
 }
 
 export function showControls(sound: number, options?: ControlOptions | null): void {

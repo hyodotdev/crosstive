@@ -39,6 +39,8 @@ class RingActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // A screen that is made again shows the alarm that rings now.
+        setIntent(intent)
         show(intent)
     }
 

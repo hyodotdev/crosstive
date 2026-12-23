@@ -222,7 +222,7 @@
     {
       "name": "remove",
       "kind": "async",
-      "docs": "Removes measurements that this app added.",
+      "docs": "Removes measurements that this app added.\nA workout goes with the distance and the energy it was added with.",
       "params": [
         {
           "name": "kind",

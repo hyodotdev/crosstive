@@ -1,6 +1,6 @@
 // The LivePhotoView on the web: an `<img>` over a `<video>`, which plays while pressed.
 
-import {createElement, useEffect, useImperativeHandle, useRef, useState} from 'react';
+import {createElement, useImperativeHandle, useLayoutEffect, useRef, useState} from 'react';
 import type {PointerEvent} from 'react';
 import type {WebView} from 'crosstive/src/web';
 
@@ -19,26 +19,58 @@ export const LivePhotoView: WebView<LivePhotoViewProps, LivePhotoViewEvents, Liv
   const video = useRef<HTMLVideoElement>(null);
   const press = useRef<ReturnType<typeof setTimeout>>(undefined);
   const parts = useRef({photo: false, video: false});
+  /** Whether the user or the app wants it to play. */
+  const wanted = useRef(false);
+  /** Whether `onStarted` was sent without its end. */
+  const hasStarted = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const latest = useRef(props);
   latest.current = props;
 
   const play = () => {
-    // Refused when the file cannot play, which `onError` tells.
-    video.current?.play().catch(() => {});
+    const element = video.current;
+    if (!element?.paused) return;
+    wanted.current = true;
+    element.muted = latest.current.muted === true;
+    element.play().catch((error: unknown) => {
+      // `onError` tells about a file that cannot play. A browser can also refuse the sound, for
+      // example before the user has tapped the page.
+      const isRefused = error instanceof DOMException && error.name === 'NotAllowedError';
+      if (!isRefused || !wanted.current || element.muted) return;
+      element.muted = true;
+      element.play().catch(() => {});
+    });
+  };
+  const ended = () => {
+    setIsPlaying(false);
+    if (!hasStarted.current) return;
+    hasStarted.current = false;
+    latest.current.onEnded?.();
   };
   const stop = () => {
+    wanted.current = false;
     clearTimeout(press.current);
     const element = video.current;
     if (!element || element.paused) return;
     element.pause();
     element.currentTime = 0;
   };
+  // A pointer that only passes over the photo ends nothing.
+  const release = () => {
+    if (press.current === undefined) return;
+    stop();
+    press.current = undefined;
+  };
   useImperativeHandle(ref, () => ({play, stop}), []);
 
-  useEffect(() => {
+  // Before the browser can report that a file it has kept is there.
+  useLayoutEffect(() => {
     parts.current = {photo: false, video: false};
-    return stop;
+    return () => {
+      stop();
+      // A new file ends the old video without a `pause` event.
+      ended();
+    };
   }, [photoUri, videoUri]);
 
   const arrived = (part: 'photo' | 'video') => {
@@ -57,9 +89,9 @@ export const LivePhotoView: WebView<LivePhotoViewProps, LivePhotoViewEvents, Liv
       onPointerDown: () => {
         if (latest.current.playsOnPress !== false) press.current = setTimeout(play, PRESS_MS);
       },
-      onPointerUp: stop,
-      onPointerLeave: stop,
-      onPointerCancel: stop,
+      onPointerUp: release,
+      onPointerLeave: release,
+      onPointerCancel: release,
     },
     createElement('video', {
       ref: video,
@@ -68,15 +100,16 @@ export const LivePhotoView: WebView<LivePhotoViewProps, LivePhotoViewEvents, Liv
       playsInline: true,
       preload: 'auto',
       style: {...layer, objectFit},
-      onLoadedData: () => arrived('video'),
+      // An iPhone loads no picture of the video before it plays.
+      onLoadedMetadata: () => arrived('video'),
       onPlaying: () => {
         setIsPlaying(true);
+        // Also comes after each wait for data.
+        if (hasStarted.current) return;
+        hasStarted.current = true;
         latest.current.onStarted?.();
       },
-      onPause: () => {
-        setIsPlaying(false);
-        latest.current.onEnded?.();
-      },
+      onPause: ended,
       onEnded: () => {
         if (video.current) video.current.currentTime = 0;
       },

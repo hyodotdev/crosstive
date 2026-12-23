@@ -5,8 +5,10 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Shader
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.AtomicFile
 import java.io.File
@@ -19,11 +21,23 @@ import org.json.JSONObject
 
 private const val TIMEOUT_MS = 10_000
 
-/** Larger ones do not fit in what an app may hand to the launcher. */
+/** Enough for the largest widget of a phone. */
 private const val LARGEST_BACKGROUND = 1000
+
+/** A picture that is newer may belong to a `show` that still runs. */
+private const val UNUSED_AFTER_MS = 60_000
 
 /** What each widget shows, kept for when the launcher asks while the app is closed. */
 internal object StoredWidgets {
+    private var lastCall = 0
+
+    /** The last call that did its work, by widget. */
+    private val done = mutableMapOf<String, Int>()
+
+    /** The number of a `show` or `clear`, of which the last one wins, whichever has its pictures first. */
+    @Synchronized
+    fun nextCall(): Int = ++lastCall
+
     private fun directory(context: Context) = File(context.filesDir, "crosstive-widgets")
 
     private fun pictures(context: Context) = File(directory(context), "pictures")
@@ -34,13 +48,24 @@ internal object StoredWidgets {
         BitmapFactory.decodeFile(File(pictures(context), name).path)
 
     /** Saves the faces, with the names of saved pictures in place of their addresses. */
-    @Synchronized
-    fun save(context: Context, widget: String, faces: List<WidgetFace>) {
+    fun save(context: Context, widget: String, faces: List<WidgetFace>, call: Int) {
         pictures(context).mkdirs()
         val saved = faces.map { face ->
             val picture = face.backgroundUri?.let { store(context, it, LARGEST_BACKGROUND, round = false) }
             face.copy(backgroundUri = picture, rows = face.rows.map { row -> row.stored(context) })
         }
+        ifNewest(widget, call) { write(context, widget, saved) }
+        deleteUnused(context)
+    }
+
+    @Synchronized
+    private fun ifNewest(widget: String, call: Int, work: () -> Unit) {
+        if (call < (done[widget] ?: 0)) return
+        work()
+        done[widget] = call
+    }
+
+    private fun write(context: Context, widget: String, saved: List<WidgetFace>) {
         val file = file(context, widget)
         try {
             val stream = file.startWrite()
@@ -49,7 +74,6 @@ internal object StoredWidgets {
         } catch (error: IOException) {
             throw WidgetsError.Failed(error.message ?: "The widget could not be saved.")
         }
-        deleteUnused(context)
     }
 
     private fun WidgetRow.stored(context: Context): WidgetRow {
@@ -72,17 +96,19 @@ internal object StoredWidgets {
         null
     }
 
-    @Synchronized
-    fun delete(context: Context, widget: String) {
-        file(context, widget).delete()
+    fun delete(context: Context, widget: String, call: Int) {
+        ifNewest(widget, call) { file(context, widget).delete() }
         deleteUnused(context)
     }
 
+    @Synchronized
     private fun deleteUnused(context: Context) {
         val used = HomeWidget.all(context).keys.flatMap { load(context, it).orEmpty() }.flatMap { face ->
             face.rows.flatMap { it.items }.map { it.imageUri } + face.backgroundUri
         }
-        pictures(context).listFiles()?.filter { it.name !in used }?.forEach { it.delete() }
+        val old = System.currentTimeMillis() - UNUSED_AFTER_MS
+        pictures(context).listFiles()?.filter { it.name !in used && it.lastModified() < old }
+            ?.forEach { it.delete() }
     }
 
     /** Saves a copy whose height, or for a background whose smaller side, is `side`. */
@@ -118,7 +144,24 @@ internal object StoredWidgets {
         while (minOf(options.outWidth, options.outHeight) / (options.inSampleSize * 2) >= side) {
             options.inSampleSize *= 2
         }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.upright(bytes)
+    }
+
+    /** Turns a picture the way the camera was held, which Android leaves to the app. */
+    private fun Bitmap.upright(bytes: ByteArray): Bitmap {
+        val orientation = try {
+            ExifInterface(bytes.inputStream())
+                .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        } catch (_: IOException) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+        val degrees = when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> return this
+        }
+        return Bitmap.createBitmap(this, 0, 0, width, height, Matrix().apply { postRotate(degrees) }, true)
     }
 
     private fun Bitmap.rounded(): Bitmap {

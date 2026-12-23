@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.Crosstive
 import io.github.hyodotdev.crosstive.PermissionAccess
+import io.github.hyodotdev.crosstive.Stops
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -15,6 +17,9 @@ import kotlinx.coroutines.withContext
 class CameraModule : CameraSpec {
     private val context: Context
         get() = Crosstive.applicationContext
+
+    /** The calls of [stopRecording], for a [record] that still begins. */
+    private val stops = Stops()
 
     override suspend fun cameras(): List<CameraDevice> {
         if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) return emptyList()
@@ -36,15 +41,22 @@ class CameraModule : CameraSpec {
         running().takePhoto(options)
     }
 
-    override suspend fun record(options: RecordOptions?): Recording = withContext(Dispatchers.Main) {
-        val view = running()
-        if (options?.muted != true && !context.allows(Manifest.permission.RECORD_AUDIO)) {
-            throw CameraError.PermissionDenied()
+    override suspend fun record(options: RecordOptions?): Recording {
+        val call = CallOrder.current()
+        return withContext(Dispatchers.Main) {
+            val view = running()
+            if (options?.muted != true && !context.allows(Manifest.permission.RECORD_AUDIO)) {
+                throw CameraError.PermissionDenied()
+            }
+            if (stops.cameAfter(call)) throw CameraError.Failed("The recording was stopped before it began.")
+            view.record(options)
         }
-        view.record(options)
     }
 
-    override fun stopRecording() = onView { it.stopRecording() }
+    override fun stopRecording() {
+        stops.add()
+        onView { it.stopRecording() }
+    }
 
     override fun pauseRecording() = onView { it.pauseRecording() }
 

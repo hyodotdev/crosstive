@@ -91,6 +91,16 @@ fn a_directory_with_a_slash_gives_what_is_in_it_and_never_the_zip_itself() {
 }
 
 #[test]
+fn what_an_ended_pack_left_is_not_packed() {
+    let (module, folder) = open("left");
+    let zip = files::uri(&folder.join("album/album.zip"));
+    fs::write(folder.join("album/album.zip.part"), "half").unwrap();
+    let album = format!("{}/", files::uri(&folder.join("album")));
+    ready(module.pack(vec![album], zip.clone(), None)).unwrap();
+    assert_eq!(names(&module, &zip), ["list.txt", "süd", "süd/one.bin"]);
+}
+
+#[test]
 fn a_password_locks_the_files() {
     let (module, folder) = open("password");
     let zip = files::uri(&folder.join("album.zip"));
@@ -131,6 +141,31 @@ fn a_limit_stops_what_is_too_large() {
     };
     assert!(matches!(limited(5999.0), Err(ZipError::TooLarge)));
     limited(6000.0).unwrap();
+}
+
+#[test]
+fn a_file_larger_than_its_size_says_is_not_read() {
+    let (module, folder) = open("bigger");
+    let path = folder.join("album.zip");
+    let zip = files::uri(&path);
+    let list = files::uri(&folder.join("album/list.txt"));
+    ready(module.pack(vec![list], zip.clone(), None)).unwrap();
+    // The ZIP file says 100 bytes, in both places that name the size, and holds 6000.
+    let mut bytes = fs::read(&path).unwrap();
+    let size = 6000_u32.to_le_bytes();
+    let places: Vec<usize> = (0..bytes.len() - 4)
+        .filter(|&at| bytes[at..at + 4] == size)
+        .collect();
+    assert_eq!(places.len(), 2);
+    for at in places {
+        bytes[at..at + 4].copy_from_slice(&100_u32.to_le_bytes());
+    }
+    fs::write(&path, bytes).unwrap();
+    assert_eq!(ready(module.list(zip.clone())).unwrap()[0].size, 100.0);
+    assert!(matches!(
+        ready(module.read(zip, "list.txt".to_owned(), None)),
+        Err(ZipError::InvalidZip)
+    ));
 }
 
 #[test]

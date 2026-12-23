@@ -24,6 +24,8 @@ import android.util.SizeF
 import android.util.TypedValue
 import android.view.Gravity
 import android.widget.RemoteViews
+import io.github.hyodotdev.crosstive.Crosstive
+import kotlin.math.sqrt
 
 /** From this width on a widget is `Medium`, and from this height on such a one is `Large`, in dp. */
 private const val MEDIUM_WIDTH = 250f
@@ -34,25 +36,24 @@ private const val LEAST = 40f
 
 /** The launcher draws the widgets, from descriptions of views that the app hands to it. */
 internal object WidgetDrawing {
+    /** One at a time, so the launcher ends with what was saved last. */
+    @Synchronized
     fun draw(context: Context, widget: String) {
         val provider = HomeWidget.all(context)[widget] ?: return
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(provider)
         val faces = StoredWidgets.load(context, widget)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            // Where people pick a widget. Android takes only a few of these an hour.
-            manager.setWidgetPreview(
-                provider,
-                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
-                views(context, widget, faces, null)
-            )
-        }
-        if (ids.isEmpty()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            manager.updateAppWidget(ids, views(context, widget, faces, null))
+            val views = views(context, widget, faces, null)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                // Where people pick a widget. Android takes only a few of these an hour.
+                manager.setWidgetPreview(provider, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, views)
+            }
+            if (ids.isNotEmpty()) manager.updateAppWidget(ids, views)
         } else {
             for (id in ids) manager.updateAppWidget(id, views(context, widget, faces, size(manager, id)))
         }
+        if (ids.isEmpty()) return
         faces?.nextChange(System.currentTimeMillis())
             ?.let { drawAgain(context, provider.className, ids, it) }
     }
@@ -123,6 +124,12 @@ internal object WidgetDrawing {
 }
 
 private class FaceDrawing(private val context: Context, private val now: Long) {
+    /** What the pictures of a widget may still take, in bytes: Android refuses more than 6 for a pixel of the screen. */
+    private var room = context.resources.displayMetrics.let { 6L * it.widthPixels * it.heightPixels }
+
+    /** By their names, because a picture that more than one size shows counts only once. */
+    private val pictures = mutableMapOf<String, Bitmap?>()
+
     private val light = context.inMode(Configuration.UI_MODE_NIGHT_NO)
     private val dark = context.inMode(Configuration.UI_MODE_NIGHT_YES)
     private val isDark = context.resources.configuration.uiMode and
@@ -152,7 +159,7 @@ private class FaceDrawing(private val context: Context, private val now: Long) {
         val views = views(R.layout.crosstive_widget)
         val background = Shade(face.background, face.backgroundDark, R.color.crosstive_widget_background)
         views.setColor(R.id.crosstive_widget_color, "setColorFilter", background)
-        val picture = face.backgroundUri?.let { StoredWidgets.picture(context, it) }
+        val picture = face.backgroundUri?.let(::load)
         // The launcher keeps the views of the last face, and changes only what this one says.
         views.setImageViewBitmap(R.id.crosstive_widget_picture, picture)
         views.setOnClickPendingIntent(android.R.id.background, opening(face.url))
@@ -200,7 +207,7 @@ private class FaceDrawing(private val context: Context, private val now: Long) {
             since != null -> time(item, since.toLong(), down = false)
             progress != null && item.ring == true -> ring(item, progress)
             progress != null -> bar(item, progress)
-            else -> item.imageUri?.let { StoredWidgets.picture(context, it) }?.let(::picture)
+            else -> item.imageUri?.let(::load)?.let(::picture)
         }
     }
 
@@ -230,6 +237,26 @@ private class FaceDrawing(private val context: Context, private val now: Long) {
         views.setTextViewTextSize(ITEM, TypedValue.COMPLEX_UNIT_SP, (item.size ?: 15.0).toFloat())
         views.setColor(ITEM, "setTextColor", item.shade(R.color.crosstive_widget_text))
         return views
+    }
+
+    private fun load(name: String): Bitmap? =
+        pictures.getOrPut(name) { StoredWidgets.picture(context, name)?.let(::fitted) }
+
+    /** Takes half of the room at most, so there is always some for the next one. */
+    private fun fitted(bitmap: Bitmap): Bitmap {
+        val scale = sqrt(room / 2.0 / bitmap.allocationByteCount)
+        val fitting = if (scale >= 1) {
+            bitmap
+        } else {
+            val width = (bitmap.width * scale).toInt().coerceAtLeast(1)
+            val height = (bitmap.height * scale).toInt().coerceAtLeast(1)
+            // The density keeps the size it is shown in.
+            Bitmap.createScaledBitmap(bitmap, width, height, true).also {
+                it.density = (bitmap.density * scale).toInt().coerceAtLeast(1)
+            }
+        }
+        room -= fitting.allocationByteCount
+        return fitting
     }
 
     private fun picture(picture: Bitmap): RemoteViews {
@@ -288,13 +315,13 @@ private class FaceDrawing(private val context: Context, private val now: Long) {
         if (progress > 0) {
             canvas.drawArc(start, start, end, end, -90f, (progress * 360).toFloat(), false, paint)
         }
-        return bitmap
+        return fitted(bitmap)
     }
 
     private fun views(layout: Int) = RemoteViews(context.packageName, layout)
 
     private fun opening(url: String?): PendingIntent? {
-        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+        val intent = Crosstive.launchIntent() ?: return null
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         if (url != null) intent.setAction(Intent.ACTION_VIEW).setData(Uri.parse(url))
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

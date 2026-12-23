@@ -84,7 +84,7 @@ final class Scheduler {
             }
             do {
                 try await Self.submit(
-                    kind, due: due, needsNetwork: waiting.allSatisfy(\.needsNetwork))
+                    kind, due: due, needsNetwork: waiting.contains(where: \.needsNetwork))
             } catch let error as BGTaskScheduler.Error where error.code == .unavailable {
                 // A simulator, or the user turned Background App Refresh off. The plan stays.
                 Self.log.info("iOS runs no background tasks here now.")

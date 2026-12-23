@@ -413,6 +413,118 @@
       ]
     },
     {
+      "name": "a UDP socket speaks IPv6 too",
+      "steps": [
+        {
+          "call": "openUdp",
+          "saves": "a",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "openUdp",
+          "saves": "b",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "send",
+          "args": [
+            {
+              "$saved": "a.id"
+            },
+            {
+              "$bytes": "68656c6c6f"
+            },
+            "::1",
+            {
+              "$saved": "b.port"
+            }
+          ]
+        },
+        {
+          "call": "receive",
+          "args": [
+            {
+              "$saved": "b.id"
+            }
+          ],
+          "saves": "message",
+          "returns": {
+            "data": {
+              "$bytes": "68656c6c6f"
+            },
+            "host": "::1",
+            "port": {
+              "$saved": "a.port"
+            }
+          }
+        },
+        {
+          "call": "send",
+          "args": [
+            {
+              "$saved": "b.id"
+            },
+            {
+              "$bytes": "07"
+            },
+            {
+              "$saved": "message.host"
+            },
+            {
+              "$saved": "message.port"
+            }
+          ]
+        },
+        {
+          "call": "receive",
+          "args": [
+            {
+              "$saved": "a.id"
+            }
+          ],
+          "returns": {
+            "data": {
+              "$bytes": "07"
+            },
+            "host": "::1",
+            "port": {
+              "$saved": "b.port"
+            }
+          }
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "a.id"
+            }
+          ]
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "b.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "TLS reaches a server on the internet",
       "needs": ["online"],
       "steps": [

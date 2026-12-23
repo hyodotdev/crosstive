@@ -1,6 +1,9 @@
 package io.github.hyodotdev.crosstive.textrecognition
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import com.google.android.gms.common.api.OptionalModuleApi
 import com.google.android.gms.common.moduleinstall.InstallStatusListener
 import com.google.android.gms.common.moduleinstall.ModuleInstall
@@ -31,17 +34,31 @@ internal object Models {
         val listener = InstallStatusListener { update ->
             when (update.installState) {
                 InstallState.STATE_COMPLETED -> installed.complete(true)
-                InstallState.STATE_CANCELED, InstallState.STATE_FAILED -> installed.complete(false)
+
+                // Without a connection Google Play services pauses until there is one again.
+                InstallState.STATE_CANCELED, InstallState.STATE_FAILED, InstallState.STATE_DOWNLOAD_PAUSED ->
+                    installed.complete(false)
             }
         }
+        val connection = object : ConnectivityManager.NetworkCallback() {
+            override fun onLost(network: Network) {
+                installed.complete(false)
+            }
+        }
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        manager.registerDefaultNetworkCallback(connection)
         val request = ModuleInstallRequest.newBuilder().addApi(reader).setListener(listener).build()
-        val answer = installer.installModules(request).finished()
         try {
+            val answer = installer.installModules(request).finished()
             if (!answer.isSuccessful) throw TextRecognitionError.Unavailable()
             if (answer.result.areModulesAlreadyInstalled()) return
-            if (!installed.await()) throw TextRecognitionError.Unavailable()
+            if (!manager.isOnline() || !installed.await()) throw TextRecognitionError.Unavailable()
         } finally {
+            manager.unregisterNetworkCallback(connection)
             installer.unregisterListener(listener)
         }
     }
+
+    private fun ConnectivityManager.isOnline() = getNetworkCapabilities(activeNetwork)
+        ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 }

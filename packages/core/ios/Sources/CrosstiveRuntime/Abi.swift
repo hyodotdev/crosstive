@@ -80,6 +80,13 @@ public enum Abi {
     }
 }
 
+/// Does `work` on the main thread and waits for it. A module that starts with the app is created
+/// there, but by its first call in an app that keeps its own `AppDelegate`.
+public func onMain<T: Sendable>(_ work: @MainActor () -> T) -> T {
+    if Thread.isMainThread { return MainActor.assumeIsolated(work) }
+    return DispatchQueue.main.sync { MainActor.assumeIsolated(work) }
+}
+
 /// A module's one instance, or why it could not start. Members reach it from
 /// any thread, so the module guards its own state.
 public final class Instance<M>: @unchecked Sendable {
@@ -109,9 +116,18 @@ public final class CallOrder: Sendable {
 
     private let queue = DispatchQueue(label: "crosstive.calls")
 
+    @TaskLocal private static var number: Int?
+
+    /// The place of the async call that runs among all calls, for `Stops`.
+    public static var current: Int { number ?? CallNumbers.next() }
+
     public init() {}
 
-    public func start(_ member: @escaping @Sendable () async -> Void) {
+    public func start(_ call: @escaping @Sendable () async -> Void) {
+        let number = CallNumbers.next()
+        let member: @Sendable () async -> Void = {
+            await Self.$number.withValue(number) { await call() }
+        }
         if #available(iOS 26.0, tvOS 26.0, macOS 26.0, *) {
             start(member, .immediate)
         } else if #available(iOS 18.0, tvOS 18.0, macOS 15.0, *) {
@@ -131,6 +147,39 @@ public final class CallOrder: Sendable {
             Task(operation: member)
         }
     }
+}
+
+/// Counts the calls of JavaScript, in its order.
+private enum CallNumbers {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var last = 0
+
+    static func next() -> Int {
+        lock.withLock {
+            last += 1
+            return last
+        }
+    }
+}
+
+/// When the app last ended something. A member such as `stop` can overtake an async one that still
+/// begins, which asks here before it goes on.
+public final class Stops: @unchecked Sendable {
+    private let lock = NSLock()
+    private var last = 0
+
+    public init() {}
+
+    /// Call it first in the member that stops. Returns its place among all calls.
+    @discardableResult
+    public func add() -> Int {
+        let call = CallOrder.current
+        lock.withLock { last = max(last, call) }
+        return call
+    }
+
+    /// Whether one came after `call`, which the member read from `CallOrder.current`.
+    public func came(after call: Int) -> Bool { lock.withLock { last > call } }
 }
 
 /// Runs a task's jobs on a serial queue, in the order they were queued.

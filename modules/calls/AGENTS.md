@@ -9,6 +9,8 @@ This file holds what is specific to Calls.
   after a few of those. A push without a call reports one and ends it at once.
 - **The app gets no event for what it did itself.** On iOS every change comes back
   through the provider's delegate, so the UUIDs of the app's own actions are kept.
+- **Ids go back as the app wrote them.** The systems know a call by its UUID, so
+  upper and lower case name the same call.
 - **The audio session is CallKit's.** The module sets its category, and never its
   activation.
 - **Android shows no screen of its own** for the call of an app: only the
@@ -17,5 +19,9 @@ This file holds what is specific to Calls.
   else Android throws. The intent spares the app a declaration in the Play Console.
 - **The notification's answer button opens the app directly.** Android 12 refuses an
   activity that a receiver starts.
-- **Verify** on a phone: the iOS simulator takes the calls but does not show them the
-  same way, and gives no push address.
+- **Verify** on a phone: the iOS simulator has no call screen (`facetime://` fails to
+  open there), so the system ends a call once it is answered or dialed. It also gives no
+  push address. The suite asks for `calls-stay` where a call has to go on.
+- **`addCall` can time out on a busy emulator** (`CallException` 6), and Telecom then
+  keeps the call it was adding. Every later `addCall` fails with 5, the limit of calls,
+  until the emulator restarts.

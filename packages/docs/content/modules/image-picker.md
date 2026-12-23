@@ -101,6 +101,22 @@ if (Platform.OS !== "web" && !Platform.isTV) {
 - The photo is not added to the photo library.
   [`MediaLibrary.save`](/modules/media-library) adds it.
 
+## Choose Live Photos
+
+`"live-photos"` offers photos that move: Live Photos on iOS, and Motion Photos on
+Android and the web. Each comes with its video in `videoUri`:
+
+```ts
+import { ImagePicker } from "@crosstive/image-picker";
+
+const [photo] = await ImagePicker.pick("live-photos", 1);
+if (photo?.videoUri) console.log(photo.uri, photo.videoUri);
+```
+
+Android and the web offer every photo, so `videoUri` can be missing. The other kinds
+never set it. [LivePhotoView](/modules/live-photos) shows the two and plays them
+while the user presses the photo.
+
 ## Get back what Android interrupted
 
 Android may end your app while the camera or a picker is open, most often on a

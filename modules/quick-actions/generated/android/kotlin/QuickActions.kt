@@ -45,7 +45,7 @@ sealed class QuickActionsError : Exception() {
     class IconUnreadable : QuickActionsError()
     /**
      * The system refused, such as when the app sets them too often in the
-     * background.
+     * background, or an `id` or a `title` is empty.
      */
     class Refused : QuickActionsError()
 }

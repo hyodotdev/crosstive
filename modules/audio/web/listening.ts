@@ -43,36 +43,30 @@ export const onHeard = heard.add;
 export const onListeningInterrupted = interruptions.add;
 
 let listening: {stream: MediaStream; context: AudioContext} | null = null;
-let isStarting = false;
+let starting: Promise<void> | null = null;
 
 export async function startListening(options?: ListeningOptions | null): Promise<void> {
-  if (listening !== null || isStarting) {
+  if (listening !== null || starting !== null) {
     throw error('busy');
   }
   const rate = options?.sampleRate ?? 16_000;
   if (!(rate >= 8_000 && rate <= 48_000)) {
     throw error('failed', {message: 'sampleRate must be from 8000 to 48000.'});
   }
-  isStarting = true;
+  starting = open(rate, options?.microphone);
   try {
-    const stream = await openMicrophone(options?.microphone);
-    const context = new AudioContext();
-    const url = URL.createObjectURL(new Blob([WORKLET], {type: 'text/javascript'}));
-    try {
-      await context.audioWorklet.addModule(url);
-    } catch (thrown) {
-      closeMicrophone(stream);
-      await context.close();
-      throw error('failed', {message: String(thrown)});
-    } finally {
-      URL.revokeObjectURL(url);
-    }
-    const node = new AudioWorkletNode(context, 'crosstive-listener', {
-      numberOfOutputs: 0,
-      channelCount: 1,
-      channelCountMode: 'explicit',
-      processorOptions: {rate},
-    });
+    await starting;
+  } finally {
+    starting = null;
+  }
+}
+
+async function open(rate: number, microphone?: string | null): Promise<void> {
+  const stream = await openMicrophone(microphone);
+  let context: AudioContext | undefined;
+  try {
+    context = new AudioContext();
+    const node = await worklet(context, rate);
     const session = {stream, context};
     node.port.onmessage = ({data}: MessageEvent<Float32Array>) => {
       if (listening === session) {
@@ -87,9 +81,26 @@ export async function startListening(options?: ListeningOptions | null): Promise
         interruptions.emit({message});
       }
     });
-  } finally {
-    isStarting = false;
+  } catch (thrown) {
+    closeMicrophone(stream);
+    await context?.close();
+    throw error('failed', {message: String(thrown)});
   }
+}
+
+async function worklet(context: AudioContext, rate: number): Promise<AudioWorkletNode> {
+  const url = URL.createObjectURL(new Blob([WORKLET], {type: 'text/javascript'}));
+  try {
+    await context.audioWorklet.addModule(url);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  return new AudioWorkletNode(context, 'crosstive-listener', {
+    numberOfOutputs: 0,
+    channelCount: 1,
+    channelCountMode: 'explicit',
+    processorOptions: {rate},
+  });
 }
 
 /** Signed 16-bit samples, low byte first. */
@@ -102,6 +113,8 @@ function pcm(samples: Float32Array): ArrayBuffer {
 }
 
 export async function stopListening(): Promise<void> {
+  // A call made while listening starts waits for it, as on a phone. Its failure is not this one's.
+  await starting?.catch(() => {});
   const session = listening;
   if (session !== null) {
     listening = null;

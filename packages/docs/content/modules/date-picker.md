@@ -185,6 +185,9 @@ To refuse a choice, keep the old `value`: when `onChanged` brings no new
 `value` within 250 ms, the view shows `value` again. It waits while the user
 still holds or flicks a wheel, so it never pulls one out of their hand.
 
+On the web the user can type a value outside `minimum` and `maximum`. It is moved
+into range, and reported, on Enter or when the field loses focus.
+
 ## Errors
 
 | Code            | When                                                                                                                                                                   |

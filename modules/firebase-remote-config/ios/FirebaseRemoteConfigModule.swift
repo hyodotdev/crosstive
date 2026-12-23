@@ -7,7 +7,7 @@ import Foundation
 final class FirebaseRemoteConfigModule: FirebaseRemoteConfigSpec {
     init() {
         // The app creates the module at launch on the main thread, where Firebase starts.
-        MainActor.assumeIsolated { Self.startFirebase() }
+        onMain { Self.startFirebase() }
     }
 
     func text(key: String) -> String? {
@@ -18,7 +18,14 @@ final class FirebaseRemoteConfigModule: FirebaseRemoteConfigSpec {
     }
 
     func number(key: String) -> Double? {
-        text(key: key).flatMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+        // Swift also reads words such as `nan`, which Android does not.
+        text(key: key)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            .range(
+                of: #"^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$"#,
+                options: .regularExpression
+            )
+            .flatMap { _ in text(key: key) }
+            .flatMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }
 
     func boolean(key: String) -> Bool? {

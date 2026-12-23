@@ -37,6 +37,14 @@ internal object AlarmSound {
         }
     }
 
+    /** Deletes the copies that none of [alarms] rings with. */
+    fun deleteUnused(alarms: List<StoredAlarm>) {
+        val used = alarms.map { it.sound }.toSet()
+        folder(Crosstive.applicationContext).listFiles().orEmpty().filter { it.name !in used }.forEach(
+            File::delete
+        )
+    }
+
     private fun open(context: Context, uri: Uri): InputStream? = when (uri.scheme) {
         // Also `http`, where a development build has its files.
         "http", "https" -> URL(uri.toString()).openStream()

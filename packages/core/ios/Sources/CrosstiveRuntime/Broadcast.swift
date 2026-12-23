@@ -17,6 +17,15 @@ public final class Broadcast<Value: Sendable>: @unchecked Sendable {
         for listener in all(orKeep: { .value(value) }) { listener.add(.value(value)) }
     }
 
+    /// Forgets the values that wait for a listener and are over.
+    public func forget(where isOver: (Value) -> Bool) {
+        lock.withLock {
+            waiting.removeAll { item in
+                if case .value(let value) = item { isOver(value) } else { false }
+            }
+        }
+    }
+
     /// Returns once JavaScript has every value sent before. Await it at the
     /// end of a member whose caller must not get an event after the result.
     /// One that waits returns after the first stream took what it kept.

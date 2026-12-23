@@ -129,8 +129,9 @@ export function CountryField() {
 }
 ```
 
-`display="wheel"` draws iOS's wheel, which needs about 200 points of height.
-Android and the web draw the menu.
+`display="wheel"` draws iOS's wheel, which needs about 200 points of height. While
+nothing is selected, it begins with a row that shows the `placeholder`. Android and
+the web draw the menu.
 
 ## MenuArea
 

@@ -1230,10 +1230,19 @@ receives them and a module subscribes
   allows none of gives way to that. The template's delegates return
   `supportedInterfaceOrientations(for:)`. One module owns the limit.
 - **Android:** `Crosstive.onIntent`, for the intent each activity starts with
-  and every later one. It keeps the newest eight and gives them to every
+  and every later one, but not the one an activity had when Android made it
+  again. It keeps the newest eight and gives them to every
   listener that comes later. A listener runs on the main thread, also one
   that subscribed from another thread. Services and receivers go in the module's
   `android/AndroidManifest.xml`.
+  A notification, a widget, or a shortcut opens the app with `Crosstive.launchIntent()`,
+  since the system's own launch intent names an icon that the app may turn off later.
+
+A member such as `stop`, and a reload, can overtake an async member that still
+begins. A module that has both keeps a `Stops` of the runtime: `stop` and
+`javaScriptStopped` call `add()` first, and the async member reads
+`CallOrder.current` first and asks `came(after:)` (Kotlin `cameAfter`) once its
+work has begun or right before.
 
 A subscriber receives each tap or intent once, and also ones that another
 module already saw, so it checks that the tap or intent is its own.

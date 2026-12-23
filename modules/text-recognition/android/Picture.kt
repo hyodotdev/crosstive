@@ -39,8 +39,8 @@ internal class Picture(private val bitmap: Bitmap, private val rotation: Int, va
                 }
             } catch (_: IOException) {
                 throw TextRecognitionError.ImageUnreadable()
-            } catch (_: SecurityException) {
-                // Another app's file, or one this app may no longer read.
+            } catch (_: RuntimeException) {
+                // No access, or whatever else the other app's provider throws.
                 throw TextRecognitionError.ImageUnreadable()
             }
         }
@@ -52,7 +52,10 @@ internal class Picture(private val bitmap: Bitmap, private val rotation: Int, va
             val source = ImageDecoder.createSource(context.contentResolver, uri)
             val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                 longest = max(info.size.width, info.size.height)
-                decoder.setTargetSampleSize(sample(longest))
+                if (longest > LONGEST_SIDE) {
+                    fun fit(side: Int) = max(1, (side.toLong() * LONGEST_SIDE / longest).toInt())
+                    decoder.setTargetSize(fit(info.size.width), fit(info.size.height))
+                }
                 // ML Kit reads the pixels, which a hardware bitmap keeps from it.
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
@@ -75,7 +78,10 @@ internal class Picture(private val bitmap: Bitmap, private val rotation: Int, va
             return Picture(bitmap, rotation, longest.toDouble() / max(bitmap.width, bitmap.height))
         }
 
-        /** The power of two that brings [longest] down to [LONGEST_SIDE]. */
+        /**
+         * The power of two that brings [longest] down to [LONGEST_SIDE]. `BitmapFactory` reads no
+         * size between, and scaling a larger bitmap could need more memory than the app has.
+         */
         private fun sample(longest: Int): Int {
             var sample = 1
             while (longest / sample > LONGEST_SIDE) sample *= 2

@@ -7,7 +7,6 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.graphics.ColorUtils
-import androidx.core.graphics.toColorInt
 import com.google.android.material.R
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
@@ -65,7 +64,7 @@ class SegmentedControl(context: Context) :
             insetTop = 0
             insetBottom = 0
             setPadding(0, 0, 0, 0)
-            color?.let { paint(this, it.toColorInt()) }
+            color?.let(::parseColor)?.let { paint(this, it) }
             layoutParams = LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
         }
 

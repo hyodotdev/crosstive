@@ -4,6 +4,10 @@ import UIKit
 
 /// The Swift implementation of the Pdf module.
 final class PdfModule: PdfSpec {
+    /// The longest side of a picture, as on the other platforms: a larger one takes more memory
+    /// than an app has.
+    private static let longestSide: UInt32 = 16_384
+
     init() {}
 
     func info(uri: String, password: String?) async throws(PdfError) -> PdfInfo {
@@ -21,7 +25,8 @@ final class PdfModule: PdfSpec {
         let page = try Self.page(page, of: document)
         let shown = page.shownSize
         guard shown.width > 0, shown.height > 0 else { throw .unreadable }
-        let scale = CGFloat(max(options?.maxSize ?? 2048, 1)) / max(shown.width, shown.height)
+        let longest = min(max(options?.maxSize ?? 2048, 1), Self.longestSide)
+        let scale = CGFloat(longest) / max(shown.width, shown.height)
         let size = CGSize(
             width: max((shown.width * scale).rounded(), 1),
             height: max((shown.height * scale).rounded(), 1))

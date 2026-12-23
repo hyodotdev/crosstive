@@ -9,8 +9,8 @@ This file holds what is specific to Translator.
   languages that are installed needs no view.
 - **iOS has no error for a user who refuses the download.** The module looks at the
   status again: a language still missing is `not-downloaded`.
-- **Android looks for a connection before a download**, since ML Kit waits for one
-  without an end.
+- **Android downloads only while there is a connection**, since ML Kit waits for one
+  without an end. ML Kit may still finish the download after the call failed.
 - **ML Kit names some languages with former or macro codes** (`iw`, `in`, `tl`, `no`);
   `Tongue` maps them and tells traditional Chinese, which ML Kit cannot write.
 - **A browser does not list its languages** and tells the size of nothing, so `languages`

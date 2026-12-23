@@ -109,8 +109,9 @@ sealed class CallsError : Exception() {
      */
     class Filtered : CallsError()
     /**
-     * The user or the system does not let the app show calls, such as without
-     * the permission for notifications on Android.
+     * The app is not set up for calls. On iOS it lacks the background mode
+     * `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module
+     * brings.
      */
     class NotAllowed : CallsError()
     /** The operating system reported a failure. */

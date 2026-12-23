@@ -250,8 +250,8 @@ internal data class PayButtonPressedEvent(
  */
 interface PaymentsSpec {
     /**
-     * Whether the user can pay so. Show a `PayButton` for `Ready` and
-     * `NeedsCard` only.
+     * Whether the user can pay with Apple Pay or Google Pay. Show a
+     * `PayButton` for `Ready` and `NeedsCard` only.
      */
     suspend fun readiness(options: ReadinessOptions?): PayReadiness
 

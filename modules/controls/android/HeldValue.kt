@@ -27,11 +27,13 @@ internal class HeldValue<T>(
     /** The app passed [value]. */
     fun take(value: T) {
         held = value
-        val report = reported ?: return settle()
+        val report = reported
         // Props sent before the app saw the report wait for the answer.
-        if (value != report.value) return
+        if (report != null && value != report.value) return
         reported = null
         view.removeCallbacks(answer)
+        // Also for the answer: the options may have changed with it.
+        settle()
     }
 
     /** The user chose [value]. */

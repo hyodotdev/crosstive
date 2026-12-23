@@ -37,7 +37,7 @@ export type QuickActionsErrorCode =
   | 'icon-unreadable'
   /**
    * The system refused, such as when the app sets them too often in the
-   * background.
+   * background, or an `id` or a `title` is empty.
    */
   | 'refused';
 

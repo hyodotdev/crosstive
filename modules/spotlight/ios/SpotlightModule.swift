@@ -7,6 +7,7 @@ final class SpotlightModule: SpotlightSpec {
     /// Both keep what started the app until JavaScript listens.
     private let openedItems = Broadcast<OpenedItem>(waits: true)
     private let searches = Broadcast<SearchedText>(waits: true)
+    private let latest = LatestCall()
 
     init() {
         DispatchQueue.main.async { [openedItems, searches] in
@@ -29,28 +30,50 @@ final class SpotlightModule: SpotlightSpec {
     func isAvailable() -> Bool { CSSearchableIndex.isIndexingAvailable() }
 
     func set(items: [SearchItem]) async throws(SpotlightError) {
+        let call = CallOrder.current
         var searchable: [CSSearchableItem] = []
         for item in items { searchable.append(try await Self.searchable(item)) }
         let ready = searchable
-        try await change { try await $0.indexSearchableItems(ready) }
+        try await change { index in
+            try await Self.finished { done in
+                latest.set(ready, call) {
+                    // A later call took them all.
+                    if $0.isEmpty { return done(nil) }
+                    index.indexSearchableItems($0, completionHandler: done)
+                }
+            }
+        }
     }
 
     func remove(ids: [String]) async throws(SpotlightError) {
-        try await change { try await $0.deleteSearchableItems(withIdentifiers: ids) }
+        let call = CallOrder.current
+        try await change { index in
+            try await Self.finished { done in
+                latest.remove(ids, call) {
+                    if $0.isEmpty { return done(nil) }
+                    index.deleteSearchableItems(withIdentifiers: $0, completionHandler: done)
+                }
+            }
+        }
     }
 
     func removeGroup(group: String) async throws(SpotlightError) {
+        let call = CallOrder.current
         try await change { index in
-            try await Self.handOver {
-                index.deleteSearchableItems(
-                    withDomainIdentifiers: [group], completionHandler: $0)
+            try await Self.handOver { done in
+                latest.removeGroup(group, call) {
+                    index.deleteSearchableItems(
+                        withDomainIdentifiers: [group], completionHandler: done)
+                }
             }
         }
     }
 
     func removeAll() async throws(SpotlightError) {
         try await change { index in
-            try await Self.handOver { index.deleteAllSearchableItems(completionHandler: $0) }
+            try await Self.handOver { done in
+                latest.removeAll { index.deleteAllSearchableItems(completionHandler: done) }
+            }
         }
     }
 
@@ -70,6 +93,17 @@ final class SpotlightModule: SpotlightSpec {
             throw .unavailable
         } catch {
             throw .failed(message: error.localizedDescription)
+        }
+    }
+
+    /// Waits for the answer of iOS.
+    private static func finished(
+        _ work: (@escaping @Sendable (Error?) -> Void) -> Void
+    ) async throws {
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, any Error>) in
+            work { error in
+                if let error { done.resume(throwing: error) } else { done.resume() }
+            }
         }
     }
 

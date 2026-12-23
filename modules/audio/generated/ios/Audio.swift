@@ -818,7 +818,7 @@ public protocol AudioSpec: AnyObject {
     func hideControls()
 
     /// Emits when a sound starts, pauses, waits, finishes, fails, or goes to
-    /// another track, and about four times a second while it plays.
+    /// another place or track, and about four times a second while it plays.
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.

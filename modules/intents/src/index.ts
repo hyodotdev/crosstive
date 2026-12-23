@@ -24,14 +24,15 @@ export interface Intent {
    * Android chooses unless set.
    */
   packageName?: string | null;
-  /** The full name of the screen's class in that app. */
+  /** The full name of the screen's class in that app. Needs `packageName`. */
   className?: string | null;
   /** Further categories, such as `"android.intent.category.HOME"`. */
   categories?: string[] | null;
   /**
    * More values, by their full names. A whole number goes as an `int`, or
    * as a `long` when it is too large for one, and a list of texts as a
-   * `String[]`.
+   * `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`,
+   * or a `double[]`. A mixed list is refused.
    */
   extras?: Record<string, Json> | null;
   /**

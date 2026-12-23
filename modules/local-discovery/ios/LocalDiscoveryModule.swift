@@ -6,6 +6,8 @@ import UIKit
 final class LocalDiscoveryModule: LocalDiscoverySpec {
     private let searches = Searches()
     private let announcements = Announcements()
+    /// For an `announce` that still begins while the JavaScript that asked for it ends.
+    private let reloads = Stops()
 
     init() {}
 
@@ -21,10 +23,14 @@ final class LocalDiscoveryModule: LocalDiscoverySpec {
     }
 
     func announce(options: Announcement) async throws(LocalDiscoveryError) -> Service {
+        let call = CallOrder.current
         let type = try ServiceType(options.serviceType)
         let name: String
         if let given = options.name { name = given } else { name = await UIDevice.current.name }
-        return try await announcements.add(name, type.text, options.port, options.details ?? [:])
+        let service = try await announcements.add(
+            name, type.text, options.port, options.details ?? [:])
+        if reloads.came(after: call) { await announcements.remove(service) }
+        return service
     }
 
     func stopAnnouncing(service: Service) async { await announcements.remove(service) }
@@ -34,6 +40,7 @@ final class LocalDiscoveryModule: LocalDiscoverySpec {
 
     /// The next JavaScript starts with nothing running.
     func javaScriptStopped() {
+        reloads.add()
         Task {
             await searches.stopAll()
             await announcements.removeAll()

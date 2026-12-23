@@ -13,6 +13,7 @@ import android.widget.FrameLayout
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import io.github.hyodotdev.crosstive.Crosstive
 import kotlin.math.min
 import org.maplibre.android.MapLibre
@@ -35,7 +36,7 @@ class MapView(context: Context) :
     override var events = MapViewEvents()
 
     private var props: MapViewProps? = null
-    private var host: Activity? = null
+    private var lifecycle: Lifecycle? = null
 
     /** Holds native memory, so it exists only while this is on a window. */
     private var drawn: org.maplibre.android.maps.MapView? = null
@@ -73,7 +74,9 @@ class MapView(context: Context) :
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         MapLibre.getInstance(context.applicationContext)
-        val activity = Crosstive.currentActivity
+        // Unlike the current activity, it is there under a permission prompt too.
+        val owner = findViewTreeLifecycleOwner()
+        val activity = Crosstive.currentActivity ?: owner as? Activity
         // The dialog with the sources of the map needs an activity. A texture scrolls and clips with the app's views.
         val drawn = org.maplibre.android.maps.MapView(
             activity ?: context,
@@ -87,8 +90,8 @@ class MapView(context: Context) :
         drawn.onCreate(null)
         drawn.addOnDidFailLoadingMapListener { events.failed(MapFailure(it.orEmpty())) }
         drawn.getMapAsync { map -> if (this.drawn === drawn) begin(map) }
-        host = activity
-        val lifecycle = (activity as? LifecycleOwner)?.lifecycle
+        val lifecycle = (owner ?: activity as? LifecycleOwner)?.lifecycle
+        this.lifecycle = lifecycle
         if (lifecycle == null) {
             drawn.onStart()
             drawn.onResume()
@@ -100,7 +103,7 @@ class MapView(context: Context) :
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        val lifecycle = (host as? LifecycleOwner)?.lifecycle
+        val lifecycle = lifecycle
         lifecycle?.removeObserver(this)
         val drawn = drawn ?: return
         camera = map?.cameraPosition ?: camera
@@ -110,7 +113,7 @@ class MapView(context: Context) :
         drawn.onDestroy()
         removeView(drawn)
         this.drawn = null
-        host = null
+        this.lifecycle = null
         map = null
         overlays = null
         styleUrl = null

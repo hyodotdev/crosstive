@@ -51,14 +51,15 @@ internal class Focus(context: Context, private val changed: (Change) -> Unit) {
             AudioMix.DUCK -> AudioManagerCompat.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
             AudioMix.MIX -> return true
         }
-        val new = AudioFocusRequestCompat.Builder(gain)
+        // After a loss, the same request again. Android would tell an older one that this one took over.
+        val asked = request ?: AudioFocusRequestCompat.Builder(gain)
             .setAudioAttributes(attributes)
             .setOnAudioFocusChangeListener(::onChange, PlayerThread.handler)
             .build()
         val isGranted =
-            AudioManagerCompat.requestAudioFocus(manager, new) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            AudioManagerCompat.requestAudioFocus(manager, asked) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         if (isGranted) {
-            request = new
+            request = asked
             isLost = false
         }
         return isGranted

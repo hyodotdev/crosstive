@@ -38,7 +38,7 @@ class CallsModule : CallsSpec {
             EndReason.UNANSWERED -> DisconnectCause.MISSED
             EndReason.REMOTE_HUNG_UP, EndReason.ELSEWHERE_HANDLED, EndReason.FAILED -> DisconnectCause.REMOTE
         }
-        CallCenter.find(name(id))?.end(cause, isOwn = true)
+        CallCenter.find(key(id))?.end(cause, isOwn = true)
     }
 
     override suspend fun setMuted(id: String, muted: Boolean) = find(id).mute(muted)
@@ -61,16 +61,16 @@ class CallsModule : CallsSpec {
     @RequiresApi(Build.VERSION_CODES.O)
     private fun find(id: String): CallSession {
         requireCalls()
-        return CallCenter.find(name(id)) ?: throw CallsError.NoSuchCall()
+        return CallCenter.find(key(id)) ?: throw CallsError.NoSuchCall()
     }
 
     private fun requireInput(call: Call) {
-        name(call.id)
+        key(call.id)
         if (call.name.isEmpty() || call.handle.isEmpty()) throw CallsError.InvalidInput()
     }
 
-    /** The ID as the module gives it back: in lower case. */
-    private fun name(id: String): String = try {
+    /** What a call is kept by, the same for an `id` in upper and in lower case. */
+    private fun key(id: String): String = try {
         UUID.fromString(id).toString()
     } catch (_: IllegalArgumentException) {
         throw CallsError.InvalidInput()

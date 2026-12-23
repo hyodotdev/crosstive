@@ -132,6 +132,7 @@ export function ReadPhoto({ photo }: { photo: Photo }) {
 - **Android** uses ML Kit through Google Play services. A device without them rejects with
   `unavailable`.
 - **A large picture** is made smaller before it is read, to 4,096 pixels on its longer
-  side. The frames are still in pixels of the picture you gave.
+  side. Android before 9 can only halve it, until it fits. The frames are still in pixels
+  of the picture you gave.
 - **The web** has no text reader: every member rejects with a `CrosstiveError` whose
   code is `unavailable`.

@@ -84,7 +84,7 @@
     },
     {
       "name": "an outgoing call from its start to its end",
-      "needs": ["calls", "calls-outgoing"],
+      "needs": ["calls", "calls-stay"],
       "steps": [
         {
           "call": "startOutgoing",
@@ -166,7 +166,7 @@
     },
     {
       "name": "an incoming call that the app answers, holds, and mutes",
-      "needs": ["calls"],
+      "needs": ["calls", "calls-stay"],
       "steps": [
         {
           "call": "showIncoming",

@@ -7,11 +7,19 @@ import android.os.Build
 import androidx.core.location.LocationManagerCompat
 import io.github.hyodotdev.crosstive.Crosstive
 import io.github.hyodotdev.crosstive.PermissionAccess
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The Kotlin implementation of the BackgroundLocation module. */
 class BackgroundLocationModule : BackgroundLocationSpec {
     private val context: Context get() = Crosstive.applicationContext
+
+    // Runs while the app launches, for areas a forced stop ended.
+    init {
+        Crosstive.scope.launch { Areas.resume(context, onlyIfLost = true) }
+    }
 
     override suspend fun requestPermission(): BackgroundLocationAccess {
         if (!context.isAllowed(FINE)) Crosstive.requestPermissions(COARSE, FINE)
@@ -47,12 +55,17 @@ class BackgroundLocationModule : BackgroundLocationSpec {
 
     override suspend fun stop() {
         Plan.clear(context)
-        TrackingService.stop(context)
+        withContext(Dispatchers.Main) { TrackingService.stop() }
     }
 
-    override suspend fun tracking(): Boolean = Plan.stored(context) != null
+    // A plan outlives a restart of the device and a forced stop, and the service does not.
+    override suspend fun tracking(): Boolean =
+        Plan.stored(context) != null && TrackingService.isAlive(context)
 
-    override fun moved(): Flow<List<TrackedPosition>> = TrackingService.moved.flow
+    override fun moved(): Flow<List<TrackedPosition>> {
+        Crosstive.scope.launch(Dispatchers.Main) { TrackingService.javaScriptStarted() }
+        return TrackingService.moved.flow
+    }
 
     override suspend fun setAreas(areas: List<Area>) {
         if (areas.isNotEmpty()) {

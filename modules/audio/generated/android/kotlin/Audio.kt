@@ -449,7 +449,7 @@ interface AudioSpec {
 
     /**
      * Emits when a sound starts, pauses, waits, finishes, fails, or goes to
-     * another track, and about four times a second while it plays.
+     * another place or track, and about four times a second while it plays.
      *
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.

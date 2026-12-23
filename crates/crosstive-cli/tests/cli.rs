@@ -1121,12 +1121,13 @@ fn build_renders_apple_tv_only_on_react_native_tvos() {
         "aps-environment": "development",
         "com.apple.developer.healthkit": true,
         "com.apple.developer.nfc.readersession.formats": ["TAG"],
+        "com.apple.developer.in-app-payments": ["merchant.com.example"],
     });
     fs::write(&config_path, pretty(&config)).unwrap();
     let run = build(&app, "tvos", &["--json"]);
     assert_eq!(run.code, 0, "{}", run.stdout);
     assert_eq!(run.data()["platform"], "tvos");
-    // Apple TV has no health data and no NFC, and refuses an app that asks for them.
+    // Apple TV has no health data, NFC, or Apple Pay, and refuses an app that asks for them.
     let entitlements = temp.read("my-app/tvos/MyApp/MyApp.entitlements");
     assert!(entitlements.contains("aps-environment"));
     assert!(!entitlements.contains("com.apple.developer"));
@@ -3141,6 +3142,10 @@ fn build_adds_the_intents_of_the_app() {
             "`summary`",
         ),
         (
+            intent(r#""parameters": [{ "name": "app", "title": "App", "type": "text" }]"#),
+            "not `app`",
+        ),
+        (
             intent(r#""parameters": [{ "name": "a", "title": "A", "type": "choice" }]"#),
             "needs a `list`",
         ),
@@ -3229,6 +3234,25 @@ fn updates_are_signed_for_the_native_code_of_the_app() {
     let refused = updates(&["export", "ios", "--built-in", "--runtime", &ios]);
     assert_eq!(refused.error_code(), "UPDATES_RUNTIME");
     install(&app, "@crosstive/updates", "0.0.0", &files);
+
+    // The app's own Swift files are native code too, whatever else they are named.
+    temp.write("my-app/native/ios/Greeting.swift", "let greeting = 1\n");
+    let own = runtime("ios");
+    assert_ne!(own, ios);
+    temp.write("my-app/native/ios/Greeting.swift", "let greeting = 2\n");
+    assert_ne!(runtime("ios"), own);
+    // Git writes other line ends on Windows, and no picture changes what JavaScript can call.
+    let edited = runtime("ios");
+    temp.write("my-app/native/ios/Greeting.swift", "let greeting = 2\r\n");
+    assert_eq!(runtime("ios"), edited);
+    let picture = "my-app/native/android/res/drawable/logo.png";
+    temp.write(picture, "a picture");
+    let drawn = runtime("android");
+    temp.write(picture, "another picture");
+    assert_eq!(runtime("android"), drawn);
+    fs::remove_dir_all(temp.path("my-app/native/android")).unwrap();
+    fs::remove_file(temp.path("my-app/native/ios/Greeting.swift")).unwrap();
+    assert_eq!(runtime("ios"), ios);
 
     let run = updates(&["export", "ios", "--built-in", "--message", "Goes \"back\""]);
     assert_eq!(run.code, 0, "{}", run.stdout);

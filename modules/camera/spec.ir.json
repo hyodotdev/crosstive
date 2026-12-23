@@ -304,7 +304,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether photos and videos of the front camera are mirrored, as the\nview shows them. Off unless set."
+          "docs": "Whether photos and videos of the front camera are mirrored, as the\nview shows them. On the web only photos. Off unless set."
         },
         {
           "name": "photo_quality",

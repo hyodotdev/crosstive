@@ -149,11 +149,12 @@ internal class UpdateStore(private val runtime: String) {
      */
     @Synchronized
     fun choose(isVisible: Boolean): String? {
-        canRun = true
-        if (isOnTrial) {
+        // JavaScript that starts again in the same process did not end the app.
+        if (isOnTrial && !canRun) {
             chosen?.let { failed = (failed + it.id).takeLast(20) }
             chosen = proven.takeIf { it != chosen }
         }
+        canRun = true
         if (goesBack) {
             chosen = null
             // It went back on purpose, so nothing earlier returns.

@@ -2,11 +2,11 @@ package io.github.hyodotdev.crosstive.alarms
 
 import android.Manifest
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.Crosstive
 import java.util.Calendar
 import kotlinx.coroutines.delay
@@ -17,6 +17,12 @@ class AlarmsModule : AlarmsSpec {
     private val context get() = Crosstive.applicationContext
     private val preferences get() = context.getSharedPreferences("crosstive.alarms.asked", 0)
 
+    init {
+        // A force stop clears the alarms, and Android tells nobody.
+        AlarmBook.restore()
+        AlarmSound.deleteUnused(AlarmBook.all())
+    }
+
     override fun isAvailable(): Boolean = true
 
     override suspend fun permission(): AlarmPermission = when {
@@ -26,6 +32,9 @@ class AlarmsModule : AlarmsSpec {
     }
 
     override suspend fun requestPermission(): AlarmPermission {
+        if (permission() == AlarmPermission.GRANTED) return AlarmPermission.GRANTED
+        // The user was not asked then, so it must not count as an answer.
+        if (!Crosstive.canAskPermissions) throw AlarmsError.Failed("The app is not on screen.")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !canNotify()) {
             Crosstive.requestPermissions(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -45,6 +54,7 @@ class AlarmsModule : AlarmsSpec {
     }
 
     override suspend fun setAlarm(alarm: Alarm, time: ClockTime) {
+        val call = CallOrder.current()
         val hour = time.hour.toInt()
         val minute = time.minute.toInt()
         if (hour > 23 || minute > 59) {
@@ -55,21 +65,21 @@ class AlarmsModule : AlarmsSpec {
             minute = minute,
             weekdays = time.weekdays.orEmpty().map(::calendarDay).distinct()
         )
-        AlarmBook.put(kept.copy(nextMs = kept.nextRing(System.currentTimeMillis())))
+        AlarmBook.put(kept.copy(nextMs = kept.nextRing(System.currentTimeMillis())), call)
     }
 
     override suspend fun setAlarmAt(alarm: Alarm, dateMs: Double) {
         if (!(dateMs > System.currentTimeMillis())) throw AlarmsError.InvalidInput("The date is over.")
-        AlarmBook.put(stored(alarm).copy(nextMs = dateMs.toLong()))
+        val call = CallOrder.current()
+        AlarmBook.put(stored(alarm).copy(nextMs = dateMs.toLong()), call)
     }
 
     override suspend fun startTimer(alarm: Alarm, seconds: Double) {
         if (!(seconds >= 1 && seconds.isFinite())) {
             throw AlarmsError.InvalidInput("A timer runs for 1 second or more.")
         }
-        val kept = stored(alarm)
-        val end = System.currentTimeMillis() + (seconds * 1000).toLong()
-        AlarmBook.put(kept.copy(state = AlarmState.COUNTING_DOWN, nextMs = end))
+        val call = CallOrder.current()
+        AlarmBook.run(stored(alarm), (seconds * 1000).toLong(), call)
     }
 
     override suspend fun pauseTimer(id: String) = found(AlarmBook.pause(id))
@@ -78,7 +88,7 @@ class AlarmsModule : AlarmsSpec {
 
     override suspend fun stop(id: String) = found(AlarmBook.stop(id))
 
-    override suspend fun remove(id: String) = AlarmBook.remove(id)
+    override suspend fun remove(id: String) = AlarmBook.remove(id, CallOrder.current())
 
     override suspend fun all(): List<SetAlarm> = AlarmBook.all().map {
         val isWaiting = it.state == AlarmState.SCHEDULED || it.state == AlarmState.COUNTING_DOWN
@@ -98,11 +108,7 @@ class AlarmsModule : AlarmsSpec {
         if (alarm.id.isEmpty()) throw AlarmsError.InvalidInput("The id is empty.")
         if (alarm.title.isEmpty()) throw AlarmsError.InvalidInput("The title is empty.")
         alarm.color?.let {
-            try {
-                Color.parseColor(it)
-            } catch (_: IllegalArgumentException) {
-                throw AlarmsError.InvalidInput("`$it` is no color such as #0A7A4B.")
-            }
+            if (!COLOR.matches(it)) throw AlarmsError.InvalidInput("`$it` is no color such as #0A7A4B.")
         }
         if (!AlarmBook.isExact() || !canNotify()) throw AlarmsError.NotAllowed()
         val sound = AlarmSound.file(alarm.soundUri)
@@ -135,6 +141,7 @@ class AlarmsModule : AlarmsSpec {
     }
 
     private companion object {
+        val COLOR = Regex("#[0-9A-Fa-f]{6}")
         const val ASKED = "asked"
         const val CHECK_MS = 250L
         const val COVER_CHECKS = 12

@@ -11,6 +11,11 @@ This file holds what is specific to SpeechRecognition.
   26, and where the device gets no model, such as the simulator, it is
   `SFSpeechRecognizer`. That one can start its text over after a pause:
   `Utterances` joins the parts.
+- **`stop` runs on the JavaScript thread and can come while `listen` still begins**, so
+  `stops` counts the calls and `listen` compares before it opens the microphone. The first
+  `listen` in a language downloads its model on iOS, which `Starting` lets `stop` end.
+- **iOS deactivates the audio session only when another app waits for it**, since that
+  stops the sounds of Audio and Video for good.
 - **Silence ends `listen` on iOS** by a timer in `Listening`, since neither
   recognizer does it. Android and browsers decide themselves.
 - **Android's recognizer ends at each pause.** A continuous `listen` starts it

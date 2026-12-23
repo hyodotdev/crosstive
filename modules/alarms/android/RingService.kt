@@ -26,10 +26,12 @@ class RingService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
     private var id: String? = null
+    private var newestStart = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        newestStart = startId
         val alarm = intent?.getStringExtra(ID)?.let(AlarmBook::find)
         val isRinging = alarm?.state == AlarmState.RINGING
         // Android wants a notification of every service it was asked to start, also when it is too late.
@@ -117,7 +119,14 @@ class RingService : Service() {
         @Volatile
         private var current: RingService? = null
 
+        /** The alarm that rings, which is none in an app that was ended meanwhile. */
+        @Volatile
+        private var ringing: String? = null
+
+        fun isRinging(id: String) = ringing == id
+
         fun ring(id: String) {
+            ringing = id
             val context: Context = Crosstive.applicationContext
             ContextCompat.startForegroundService(
                 context,
@@ -127,9 +136,11 @@ class RingService : Service() {
 
         /** Ends the sound and the screen of an alarm. */
         fun silence(id: String) {
+            if (ringing == id) ringing = null
             RingActivity.close(id)
             val service = current ?: return
-            service.handler.post { if (service.id == id) service.stopSelf() }
+            // Not the start of a newer alarm, whose notification Android waits for.
+            service.handler.post { if (service.id == id) service.stopSelf(service.newestStart) }
         }
     }
 }

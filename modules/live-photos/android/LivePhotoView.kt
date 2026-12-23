@@ -54,7 +54,7 @@ class LivePhotoView(context: Context) :
     private val gestures = GestureDetector(
         context,
         object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(event: MotionEvent) = props?.playsOnPress != false
+            override fun onDown(event: MotionEvent) = true
 
             override fun onLongPress(event: MotionEvent) {
                 // A list around the view must not scroll now.
@@ -161,6 +161,8 @@ class LivePhotoView(context: Context) :
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        // The detector counts a long press from any touch it sees, also one that `onDown` refuses.
+        if (props?.playsOnPress == false) return super.onTouchEvent(event)
         val isTaken = gestures.onTouchEvent(event)
         if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
             stop()

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 
 import {
@@ -34,8 +34,10 @@ export function HeartRate() {
   const [battery, setBattery] = useState<number>();
   const [beats, setBeats] = useState<number>();
   const [message, setMessage] = useState<string>();
+  const left = useRef(false);
 
   useEffect(() => {
+    left.current = false;
     const listeners = [
       Bluetooth.onFound((device) =>
         setDevices((all) =>
@@ -51,6 +53,7 @@ export function HeartRate() {
       }),
     ];
     return () => {
+      left.current = true;
       for (const listener of listeners) listener.remove();
       if (Platform.OS !== "web") Bluetooth.stopScan();
     };
@@ -85,6 +88,7 @@ export function HeartRate() {
       return Bluetooth.stopScan();
     }
     await Bluetooth.requestPermission();
+    if (left.current) return;
     setDevices([]);
     await Bluetooth.startScan();
     setSearching(true);
@@ -94,6 +98,7 @@ export function HeartRate() {
     setBeats(undefined);
     setBattery(undefined);
     const offered = await Bluetooth.connect(device);
+    if (left.current) return Bluetooth.disconnect(device);
     setConnected(device);
     setServices(offered.map(({ id }) => id));
     if (offered.some(({ id }) => id === "180f")) {

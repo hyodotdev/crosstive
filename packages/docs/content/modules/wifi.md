@@ -69,10 +69,14 @@ export async function setUpCamera(home: { name: string; password: string }) {
 }
 ```
 
+`leave` takes the same `name` as `join`, also when it is only the beginning. On Android it ends the
+question too while the user has not answered: `join` then fails with `not-joined`.
+
 Until `leave`, all traffic of the app goes to the device, so it has no internet. On Android the other apps
 keep theirs, and `join` needs Android 10.
 
-iOS refuses `http://` addresses. For the device's own, allow local ones in `crosstive.json`:
+Such a device seldom has HTTPS, and both systems refuse `http://` addresses in a release build. On iOS,
+allow those of the local network in `crosstive.json`:
 
 ```json
 {
@@ -83,6 +87,9 @@ iOS refuses `http://` addresses. For the device's own, allow local ones in `cros
   }
 }
 ```
+
+On Android, [allow the address of the device](/modules/transfer#allow-a-server-without-https), here
+`192.168.4.1`.
 
 Android tells you when the device goes away:
 

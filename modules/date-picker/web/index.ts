@@ -1,6 +1,6 @@
 // The DatePicker module on the web: the browser's own date and time fields.
 
-import {createElement} from 'react';
+import {createElement, useState} from 'react';
 import {moduleError, type WebView} from 'crosstive/src/web';
 
 import type {
@@ -203,17 +203,46 @@ export const DatePickerView: WebView<
   const bound = (text: string | null): string | null =>
     text !== null && isValue(text, kind) ? text : null;
   const setup: Setup = {mode: kind, value, minimum: bound(minimum), maximum: bound(maximum)};
+  /** What the user typed that the app has not heard of, and the app's value it began from. */
+  const [draft, setDraft] = useState<{text: string; from: string} | null>(null);
+  // A new value from the app replaces what the user typed.
+  if (draft !== null && draft.from !== value) {
+    setDraft(null);
+  }
+  const report = (next: string): void => {
+    setDraft(null);
+    if (next !== value) {
+      onChanged?.({value: next});
+    }
+  };
+  /** The user is done typing: a value outside the bounds moves into them. */
+  const commit = ({currentTarget}: {currentTarget: HTMLInputElement}): void => {
+    if (draft === null) {
+      return;
+    }
+    const typed = fieldValue(currentTarget, kind);
+    report(typed !== null && isValue(typed, kind) ? clamp(typed, setup) : value);
+  };
   return createElement('input', {
     type: TYPES[kind],
-    value: isValue(value, kind) ? value : '',
+    value: draft?.text ?? (isValue(value, kind) ? value : ''),
     min: setup.minimum ?? undefined,
     max: setup.maximum ?? undefined,
     step: kind === 'date' ? undefined : 60,
     disabled: enabled === false,
     onChange: (event: {currentTarget: HTMLInputElement}) => {
       const next = fieldValue(event.currentTarget, kind);
-      if (next !== null && isValue(next, kind) && clamp(next, setup) !== value) {
-        onChanged?.({value: clamp(next, setup)});
+      if (next !== null && isValue(next, kind) && clamp(next, setup) === next) {
+        report(next);
+      } else {
+        // The first digit of a year is a year too, so the rest may still come.
+        setDraft({text: event.currentTarget.value, from: value});
+      }
+    },
+    onBlur: commit,
+    onKeyDown: (event: {key: string; currentTarget: HTMLInputElement}) => {
+      if (event.key === 'Enter') {
+        commit(event);
       }
     },
     style: {

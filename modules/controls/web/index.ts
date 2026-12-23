@@ -1,6 +1,14 @@
 // The Controls module on the web: the browser's own fields, and a menu in a popover.
 
-import {createElement, useId, useRef, type CSSProperties, type MouseEvent} from 'react';
+import {
+  createElement,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type TouchEvent,
+} from 'react';
 import type {WebView} from 'crosstive/src/web';
 
 import type {
@@ -24,12 +32,18 @@ const FONT = '15px system-ui, sans-serif';
 const FILL: CSSProperties = {width: '100%', height: '100%', margin: 0, boxSizing: 'border-box'};
 const LINE = 'light-dark(rgb(0 0 0 / 0.15), rgb(255 255 255 / 0.2))';
 
+/** How long a touch opens a menu, in milliseconds, as on iOS. */
+const LONG_TOUCH = 500;
+
 type Field<T> = {currentTarget: T};
 
 export const Slider: WebView<SliderProps, SliderEvents, SliderHandle> = (props) => {
   const {value, minimum, maximum, step, color, enabled, label, onChanged, onFinished} = props;
-  const finish = ({currentTarget}: Field<HTMLInputElement>) =>
+  const isMoved = useRef(false);
+  const finish = ({currentTarget}: Field<HTMLInputElement>) => {
+    isMoved.current = false;
     onFinished?.({value: currentTarget.valueAsNumber});
+  };
   return createElement('input', {
     type: 'range',
     value,
@@ -38,10 +52,13 @@ export const Slider: WebView<SliderProps, SliderEvents, SliderHandle> = (props) 
     step: step ?? 'any',
     disabled: enabled === false,
     'aria-label': label ?? undefined,
-    onChange: ({currentTarget}: Field<HTMLInputElement>) =>
-      onChanged?.({value: currentTarget.valueAsNumber}),
+    onChange: ({currentTarget}: Field<HTMLInputElement>) => {
+      isMoved.current = true;
+      onChanged?.({value: currentTarget.valueAsNumber});
+    },
     onPointerUp: finish,
-    onKeyUp: finish,
+    // Tab and other keys do not move it.
+    onKeyUp: (field: Field<HTMLInputElement>) => isMoved.current && finish(field),
     style: {...FILL, accentColor: color ?? undefined},
   });
 };
@@ -52,6 +69,8 @@ export const SegmentedControl: WebView<
   SegmentedControlHandle
 > = ({options, selected, color, enabled, onChanged}) => {
   const name = useId();
+  /** The option the keyboard is on. */
+  const [focused, setFocused] = useState<string | null>(null);
   return createElement(
     'div',
     {
@@ -80,6 +99,7 @@ export const SegmentedControl: WebView<
             display: 'grid',
             placeItems: 'center',
             borderRadius: 7,
+            outline: id === focused ? 'auto' : 'none',
             cursor: enabled === false ? 'default' : 'pointer',
             background: on ? (color ?? 'light-dark(#fff, #636366)') : 'transparent',
             boxShadow: on ? '0 1px 3px rgb(0 0 0 / 0.2)' : 'none',
@@ -93,6 +113,9 @@ export const SegmentedControl: WebView<
           checked: on,
           disabled: enabled === false,
           onChange: () => onChanged?.({id}),
+          onFocus: ({currentTarget}: Field<HTMLInputElement>) =>
+            setFocused(currentTarget.matches(':focus-visible') ? id : null),
+          onBlur: () => setFocused(null),
           style: {...FILL, position: 'absolute', inset: 0, opacity: 0, cursor: 'inherit'},
         }),
         createElement(
@@ -142,11 +165,23 @@ export const MenuArea: WebView<MenuAreaProps, MenuAreaEvents, MenuAreaHandle> = 
   onChosen,
 }) => {
   const menu = useRef<HTMLDivElement>(null);
-  const open = (event: MouseEvent<HTMLElement>) => {
+  /** When the finger came down. */
+  const touched = useRef(0);
+  const open = (event: MouseEvent<HTMLElement> | TouchEvent<HTMLElement>) => {
     event.preventDefault();
-    const area = event.currentTarget.getBoundingClientRect();
+    show(event.currentTarget);
+  };
+  // macOS and Linux tell of the right button when it goes down. Letting it go would close the menu.
+  const openOnRelease = (event: MouseEvent<HTMLElement>) => {
+    event.preventDefault();
+    const target = event.currentTarget;
+    if (event.buttons === 0) show(target);
+    else addEventListener('pointerup', () => setTimeout(() => show(target)), {once: true});
+  };
+  const show = (target: HTMLElement) => {
+    const area = target.getBoundingClientRect();
     const list = menu.current;
-    if (list === null) return;
+    if (list === null || list.matches(':popover-open')) return;
     list.showPopover();
     const {width, height} = list.getBoundingClientRect();
     const below = area.bottom + 4;
@@ -163,9 +198,23 @@ export const MenuArea: WebView<MenuAreaProps, MenuAreaEvents, MenuAreaHandle> = 
       'aria-haspopup': 'menu',
       'aria-label': label ?? undefined,
       onClick: longPress ? undefined : open,
-      // A long touch and the right mouse button.
-      onContextMenu: longPress ? open : undefined,
-      style: {...FILL, padding: 0, border: 0, background: 'none', cursor: 'pointer'},
+      // The right mouse button, and a long touch everywhere but in Safari on iOS.
+      onContextMenu: longPress ? openOnRelease : undefined,
+      onTouchStart: () => (touched.current = performance.now()),
+      // The browser took the touch to scroll, and still tells when the finger leaves.
+      onPointerCancel: () => (touched.current = Infinity),
+      // The menu would close again if it opened before the finger leaves.
+      onTouchEnd: (event: TouchEvent<HTMLElement>) =>
+        longPress && performance.now() - touched.current >= LONG_TOUCH && open(event),
+      style: {
+        ...FILL,
+        padding: 0,
+        border: 0,
+        background: 'none',
+        cursor: 'pointer',
+        userSelect: 'none',
+        WebkitTouchCallout: 'none',
+      },
     }),
     createElement(
       'div',

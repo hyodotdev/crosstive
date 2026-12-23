@@ -6,12 +6,12 @@ private val COLOR = Regex("#[0-9A-Fa-f]{6}")
 
 /**
  * The face for a size at a time: the latest that names the size, or else the
- * latest that names none.
+ * latest that names none. Of two for the same time the later in the list counts.
  */
 internal fun List<WidgetFace>.faceFor(size: WidgetSize, now: Long): WidgetFace? {
     val come = filter { (it.fromMs ?: 0.0) <= now }
     val own = come.filter { it.sizes?.contains(size) == true }
-    return own.ifEmpty { come.filter { it.sizes == null } }.maxByOrNull { it.fromMs ?: 0.0 }
+    return own.ifEmpty { come.filter { it.sizes == null } }.asReversed().maxByOrNull { it.fromMs ?: 0.0 }
 }
 
 /** The next time that something other than a running time changes. */

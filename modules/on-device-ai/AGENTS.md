@@ -12,7 +12,8 @@ This file holds what is specific to OnDeviceAi.
   what Apple's `DynamicGenerationSchema` can express; every platform refuses
   the rest, also where it knows more.
 - **One answer at a time** on every platform. `running` (`Answers` in Swift)
-  holds it, and `cancel` and a reload stop it.
+  holds it, and `cancel` and a reload stop it. `cancels` counts, for a `cancel` that
+  comes before the answer began.
 - **iOS:** Foundation Models from iOS 26, weakly linked through availability
   checks. iOS 27 renamed the errors, so `Failure` reads both families. The helpers use
   the guardrails Apple offers for changing a text the user already has; `generate`

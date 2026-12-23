@@ -8,13 +8,13 @@ import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice as EngineVoice
+import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.Crosstive
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,11 +24,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** The Kotlin implementation of the Speech module. */
 class SpeechModule : SpeechSpec {
     private val context get() = Crosstive.applicationContext
-    private val startedEvents = MutableSharedFlow<Utterance>(extraBufferCapacity = 64)
-    private val wordEvents = MutableSharedFlow<SpokenWord>(extraBufferCapacity = 64)
-    private val finishedEvents = MutableSharedFlow<Utterance>(extraBufferCapacity = 64)
-    private val stoppedEvents = MutableSharedFlow<Utterance>(extraBufferCapacity = 64)
-    private val failedEvents = MutableSharedFlow<SpeechFailure>(extraBufferCapacity = 64)
+    private val startedEvents = Broadcast<Utterance>()
+    private val wordEvents = Broadcast<SpokenWord>()
+    private val finishedEvents = Broadcast<Utterance>()
+    private val stoppedEvents = Broadcast<Utterance>()
+    private val failedEvents = Broadcast<SpeechFailure>()
 
     /**
      * Held for every call to the engine. Voice, rate, and pitch are engine-wide settings that
@@ -59,7 +59,7 @@ class SpeechModule : SpeechSpec {
         tts.setSpeechRate((options.rate ?: 1.0).toFloat())
         tts.setPitch((options.pitch ?: 1.0).toFloat())
         val interrupt = options.interrupt == true
-        if (interrupt) drop().forEach { stoppedEvents.tryEmit(Utterance(it)) }
+        if (interrupt) drop().forEach { stoppedEvents.send(Utterance(it)) }
         val id = UUID.randomUUID().toString()
         val params = Bundle().apply {
             putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, (options.volume ?: 1.0).toFloat())
@@ -70,7 +70,7 @@ class SpeechModule : SpeechSpec {
             // The engine's process is gone with everything queued; the next call connects again.
             val gone = drop()
             discard()
-            gone.forEach { failedEvents.tryEmit(SpeechFailure(it, "The speech engine stopped working.")) }
+            gone.forEach { failedEvents.send(SpeechFailure(it, "The speech engine stopped working.")) }
         }
         return id
     }
@@ -104,7 +104,7 @@ class SpeechModule : SpeechSpec {
         engineLock.withLock {
             val gone = drop()
             withContext(Dispatchers.IO) { engine?.stop() }
-            gone.forEach { stoppedEvents.tryEmit(Utterance(it)) }
+            gone.forEach { stoppedEvents.send(Utterance(it)) }
         }
     }
 
@@ -140,15 +140,15 @@ class SpeechModule : SpeechSpec {
         }
     }
 
-    override fun started(): Flow<Utterance> = startedEvents
+    override fun started(): Flow<Utterance> = startedEvents.flow
 
-    override fun wordReached(): Flow<SpokenWord> = wordEvents
+    override fun wordReached(): Flow<SpokenWord> = wordEvents.flow
 
-    override fun finished(): Flow<Utterance> = finishedEvents
+    override fun finished(): Flow<Utterance> = finishedEvents.flow
 
-    override fun stopped(): Flow<Utterance> = stoppedEvents
+    override fun stopped(): Flow<Utterance> = stoppedEvents.flow
 
-    override fun failed(): Flow<SpeechFailure> = failedEvents
+    override fun failed(): Flow<SpeechFailure> = failedEvents.flow
 
     /** The next JavaScript starts with an empty queue and a fresh connection to the engine. */
     override fun javaScriptStopped() {
@@ -213,20 +213,20 @@ class SpeechModule : SpeechSpec {
     /** Runs on the engine's binder thread, in the order the engine reports. */
     private val progress = object : UtteranceProgressListener() {
         override fun onStart(utteranceId: String?) {
-            if (utteranceId != null && waiting(utteranceId)) startedEvents.tryEmit(Utterance(utteranceId))
+            if (utteranceId != null && waiting(utteranceId)) startedEvents.send(Utterance(utteranceId))
         }
 
         override fun onDone(utteranceId: String?) {
-            if (utteranceId != null && remove(utteranceId)) finishedEvents.tryEmit(Utterance(utteranceId))
+            if (utteranceId != null && remove(utteranceId)) finishedEvents.send(Utterance(utteranceId))
         }
 
         override fun onStop(utteranceId: String?, interrupted: Boolean) {
-            if (utteranceId != null && remove(utteranceId)) stoppedEvents.tryEmit(Utterance(utteranceId))
+            if (utteranceId != null && remove(utteranceId)) stoppedEvents.send(Utterance(utteranceId))
         }
 
         override fun onError(utteranceId: String?, errorCode: Int) {
             if (utteranceId != null && remove(utteranceId)) {
-                failedEvents.tryEmit(SpeechFailure(utteranceId, failure(errorCode)))
+                failedEvents.send(SpeechFailure(utteranceId, failure(errorCode)))
             }
         }
 
@@ -236,7 +236,7 @@ class SpeechModule : SpeechSpec {
         // Since Android 8. Java counts UTF-16 units, as JavaScript does; `end` is exclusive.
         override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
             if (utteranceId == null || end <= start || start < 0 || !waiting(utteranceId)) return
-            wordEvents.tryEmit(SpokenWord(utteranceId, start.toUInt(), (end - start).toUInt()))
+            wordEvents.send(SpokenWord(utteranceId, start.toUInt(), (end - start).toUInt()))
         }
     }
 

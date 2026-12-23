@@ -21,6 +21,11 @@ class PayButton(context: Context) :
         show()
     }
 
+    override fun onConfigurationChanged(configuration: Configuration) {
+        super.onConfigurationChanged(configuration)
+        if (props?.color == null) show()
+    }
+
     /** Google's button takes its look only once. */
     private fun show() {
         val props = props ?: return

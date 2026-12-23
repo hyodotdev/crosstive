@@ -1,10 +1,14 @@
 package io.github.hyodotdev.crosstive.intents
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent as AndroidIntent
+import android.content.IntentSender
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResult
@@ -49,16 +53,41 @@ class IntentsModule : IntentsSpec {
 
     override suspend fun openApp(packageName: String) = withContext(Dispatchers.Main) {
         val activity = Crosstive.currentActivity ?: throw IntentsError.Busy()
-        // Android 11 hides other apps, so asking for their first screen may find nothing.
-        val intent =
-            AndroidIntent(AndroidIntent.ACTION_MAIN)
-                .addCategory(AndroidIntent.CATEGORY_LAUNCHER)
-                .setPackage(packageName)
-                .addFlags(AndroidIntent.FLAG_ACTIVITY_NEW_TASK)
-        launching { activity.startActivity(intent) }
+        val packages = context.packageManager
+        val known = packages.getLaunchIntentForPackage(packageName)
+        launching {
+            if (known != null) {
+                activity.startActivity(known)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                // Opens also an app that Android hides from this one.
+                val sender = packages.getLaunchIntentSenderForPackage(packageName)
+                activity.startIntentSender(sender, null, 0, 0, 0, fromScreen())
+            } else {
+                // Finds a hidden app only when its first screen has the category `DEFAULT` too.
+                activity.startActivity(
+                    AndroidIntent(AndroidIntent.ACTION_MAIN)
+                        .addCategory(AndroidIntent.CATEGORY_LAUNCHER)
+                        .setPackage(packageName)
+                        .addFlags(AndroidIntent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+
+    /** Android 14 lets a sender open a screen only when the app that sends it says so. */
+    private fun fromScreen(): Bundle? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
+        } else {
+            @Suppress("DEPRECATION")
+            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+        }
+        return ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(mode).toBundle()
     }
 
     private fun Intent.toAndroid(): AndroidIntent {
+        require(className == null || packageName != null) { "`className` needs `packageName`." }
         val given = data?.let(Uri::parse)
         val uri = if (given?.scheme == "file") IntentsFileProvider.share(context, given.path) else given
         val type = mimeType ?: given?.takeIf { it.scheme == "file" }?.path?.let(::typeOf)
@@ -123,6 +152,8 @@ class IntentsModule : IntentsSpec {
     private fun launching(action: () -> Unit) = try {
         action()
     } catch (error: ActivityNotFoundException) {
+        throw IntentsError.NoApp()
+    } catch (error: IntentSender.SendIntentException) {
         throw IntentsError.NoApp()
     } catch (error: SecurityException) {
         throw IntentsError.NotAllowed(error.message ?: error.toString())

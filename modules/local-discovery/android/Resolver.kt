@@ -1,5 +1,6 @@
 package io.github.hyodotdev.crosstive.localdiscovery
 
+import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
@@ -13,23 +14,28 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Asks services where they are. */
-internal class Resolver(private val manager: NsdManager) {
+internal class Resolver(private val context: Context, private val manager: NsdManager) {
     /** Before Android 14 the system answers one question at a time. */
     private val one = Mutex()
 
+    /** Takes the next question before Android 14. Nothing while the last one still waits for its answer. */
+    private var free: NsdManager? = manager
+
+    /** Questions whose time was up. Android does not end them, so asking again waits for the same one. */
+    private val late = mutableMapOf<Service, CompletableDeferred<ServiceAddress>>()
+
     suspend fun resolve(service: Service): ServiceAddress {
-        val info = NsdServiceInfo().apply {
-            serviceName = service.name
-            serviceType = service.serviceType
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            return one.withLock { ask(service) }
         }
-        return withTimeoutOrNull(TIMEOUT) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                follow(info)
-            } else {
-                one.withLock { ask(info) }
-            }
-        } ?: throw LocalDiscoveryError.NotFound()
+        return withTimeoutOrNull(TIMEOUT) { follow(service.info) } ?: throw LocalDiscoveryError.NotFound()
     }
+
+    private val Service.info
+        get() = NsdServiceInfo().also {
+            it.serviceName = name
+            it.serviceType = serviceType
+        }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private suspend fun follow(info: NsdServiceInfo): ServiceAddress {
@@ -56,8 +62,19 @@ internal class Resolver(private val manager: NsdManager) {
         }
     }
 
+    private suspend fun ask(service: Service): ServiceAddress {
+        val running = late[service]?.takeIf { it.isActive }
+        val answer = running ?: begin(service)
+        withTimeoutOrNull(TIMEOUT) { answer.await() }?.let { return it }
+        if (running == null) {
+            late[service] = answer
+            free = null
+        }
+        throw LocalDiscoveryError.NotFound()
+    }
+
     @Suppress("DEPRECATION")
-    private suspend fun ask(info: NsdServiceInfo): ServiceAddress {
+    private fun begin(service: Service): CompletableDeferred<ServiceAddress> {
         val answer = CompletableDeferred<ServiceAddress>()
         val listener = object : NsdManager.ResolveListener {
             override fun onServiceResolved(info: NsdServiceInfo) {
@@ -70,8 +87,11 @@ internal class Resolver(private val manager: NsdManager) {
                 answer.completeExceptionally(if (isMissing) LocalDiscoveryError.NotFound() else reason(code))
             }
         }
-        allowed { manager.resolveService(info, listener) }
-        return answer.await()
+        // Each context has a manager of its own.
+        val manager = free ?: context.createConfigurationContext(context.resources.configuration)
+            .getSystemService(NsdManager::class.java).also { free = it }
+        allowed { manager.resolveService(service.info, listener) }
+        return answer
     }
 
     private fun address(info: NsdServiceInfo, hosts: List<InetAddress>): ServiceAddress? {
@@ -80,8 +100,10 @@ internal class Resolver(private val manager: NsdManager) {
             // A value that is no text holds the character for unreadable bytes.
             value.orEmpty().decodeToString().takeIf { '\uFFFD' !in it }?.let { name to it }
         }
+        val text = host.hostAddress.orEmpty()
         return ServiceAddress(
-            host.hostAddress.orEmpty().substringBefore('%'),
+            // A link-local address leads nowhere without the interface behind the `%`.
+            if (host.isLinkLocalAddress) text else text.substringBefore('%'),
             info.port.toUShort(),
             details.toMap()
         )

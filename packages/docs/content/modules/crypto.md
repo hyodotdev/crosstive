@@ -43,6 +43,40 @@ const encrypted = Crypto.encrypt(key, "Meet at noon");
 const text = Crypto.decryptText(key, encrypted);
 ```
 
+SecureStore keeps text, so write the bytes of the key as hexadecimal digits:
+
+```bash
+npx crosstive add secure-store
+```
+
+```ts
+import { Crypto } from "@crosstive/crypto";
+import { SecureStore } from "@crosstive/secure-store";
+
+let key: Promise<Uint8Array> | undefined;
+
+/** The key of this device. Two calls at once share it, so only one is ever made. */
+export const notesKey = () =>
+  (key ??= readKey().catch((error) => {
+    // SecureStore can be locked for now, so the next call tries again.
+    key = undefined;
+    throw error;
+  }));
+
+async function readKey(): Promise<Uint8Array> {
+  const kept = await SecureStore.get("notes-key");
+  if (kept !== null) {
+    return Uint8Array.from(kept.match(/../g) ?? [], (pair) =>
+      parseInt(pair, 16),
+    );
+  }
+  const made = new Uint8Array(Crypto.randomBytes(32));
+  const digits = [...made].map((byte) => byte.toString(16).padStart(2, "0"));
+  await SecureStore.set("notes-key", digits.join(""));
+  return made;
+}
+```
+
 The cipher is AES-GCM, with a key of 16 or 32 bytes. The result holds a fresh
 nonce of 12 bytes, the encrypted data, and a tag of 16 bytes, in this order, so
 CryptoKit reads it as `AES.GCM.SealedBox(combined:)`. `decrypt` throws

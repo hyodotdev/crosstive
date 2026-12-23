@@ -84,6 +84,8 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
     /** Returns once the first track can play, or why it cannot. */
     suspend fun open(): String? = ready.await()
 
+    val isPlayable get() = failure == null
+
     fun checkPlayable() {
         failure?.let { throw AudioError.Failed(it) }
     }
@@ -114,17 +116,35 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
         player.seekTo((position * 1000).toLong())
         // The player stops for good at its end, and would play on by itself after a seek.
         if (last?.finished == true) player.pause()
-        report()
+        // While the sound is paused, only the position changes.
+        report(isTick = true)
     }
 
     fun skip(track: UInt) {
         if (track.toInt() !in 0 until player.mediaItemCount) throw AudioError.NoSuchTrack()
+        begin(track.toInt())
+        report()
+    }
+
+    private fun begin(track: Int) {
         val isPlaying = status().playing
         failure = null
-        player.seekTo(track.toInt(), 0)
+        player.seekTo(track, 0)
         player.prepare()
         player.playWhenReady = isPlaying
-        report()
+    }
+
+    fun skipToNext() {
+        if (player.hasNextMediaItem()) skip(player.nextMediaItemIndex.toUInt())
+    }
+
+    /** Goes to the start of the track first, as every player does. */
+    fun skipToPrevious() {
+        if (player.currentPosition > player.maxSeekToPreviousPosition || !player.hasPreviousMediaItem()) {
+            seek(0.0)
+        } else {
+            skip(player.previousMediaItemIndex.toUInt())
+        }
     }
 
     fun add(context: Context, tracks: List<Track>, position: UInt?) {
@@ -137,9 +157,12 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
     fun remove(track: UInt) {
         if (track.toInt() !in 0 until player.mediaItemCount) throw AudioError.NoSuchTrack()
         if (player.mediaItemCount == 1) return
-        // The player would end after its last track, not go on with one before.
-        if (track.toInt() == player.currentMediaItemIndex) failure = null
-        player.removeMediaItem(track.toInt())
+        val removed = track.toInt()
+        if (removed == player.currentMediaItemIndex) {
+            // The player would end after its last track, not go on with the one before.
+            begin(if (removed == player.mediaItemCount - 1) removed - 1 else removed + 1)
+        }
+        player.removeMediaItem(removed)
         report()
     }
 
@@ -192,7 +215,7 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
         }
     }
 
-    /** Tells the status when more than the position changed, or at a tick. */
+    /** Tells the status when more than the position changed, or at a tick or a seek. */
     private fun report(isTick: Boolean = false) {
         if (!ready.isCompleted) return
         val status = status()
@@ -202,7 +225,8 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
-        if (player.playbackState == Player.STATE_READY) ready.complete(null)
+        // A file without any sound is at its end at once.
+        if (player.playbackState in setOf(Player.STATE_READY, Player.STATE_ENDED)) ready.complete(null)
         report()
         if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) && player.isPlaying) {
             PlayerThread.handler.removeCallbacks(tick)

@@ -1,12 +1,12 @@
 // The WebViews module on the web: an `<iframe>`, which tells its app little
 // about a page of another site.
 
-import {createElement, useEffect, useImperativeHandle, useMemo, useRef, useState} from 'react';
+import {createElement, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {Json} from 'crosstive';
 import {moduleError, type WebView as View} from 'crosstive/src/web';
 
 import type {WebPermission, WebViewEvents, WebViewHandle, WebViewProps} from '../src';
-import {isOwn, json, pageOf} from './page';
+import {type FromPage, json, pageOf, portIn, type ToPage} from './page';
 import {matches, siteOf} from './site';
 
 /** Addresses that name no other app, so a page has no business opening them. */
@@ -38,6 +38,8 @@ export const WebView: View<WebViewProps, WebViewEvents, WebViewHandle> = ({ref, 
   const latest = useRef<Props>(props);
   /** Commands from before the page was there. `null` once it is. */
   const waiting = useRef<(() => void)[] | null>([]);
+  /** The way to the page from `html`. A page the user goes to from it does not get one. */
+  const own = useRef<{readonly frame: MessageEventSource; readonly port: MessagePort} | null>(null);
   /** How often the app loaded the page again: a new frame each time. */
   const [turn, setTurn] = useState(0);
 
@@ -51,20 +53,47 @@ export const WebView: View<WebViewProps, WebViewEvents, WebViewHandle> = ({ref, 
     latest.current = props;
   });
 
+  // Commands are for the page the app asks for now.
+  useLayoutEffect(() => {
+    waiting.current ??= [];
+  }, [source, page]);
+
+  const flush = () => {
+    const commands = waiting.current ?? [];
+    waiting.current = null;
+    commands.forEach((command) => command());
+  };
+
   useEffect(() => {
+    const hear = ({data}: MessageEvent<FromPage>) => {
+      const {onMessage, onSized} = latest.current;
+      if (data.kind === 'loaded') {
+        flush();
+      } else if (data.kind === 'height') {
+        onSized?.({height: data.value});
+      } else if (mayTalk(latest.current, null)) {
+        onMessage?.({data: data.value as Json, origin: 'null'});
+      }
+    };
     const listen = ({source: sender, origin, data}: MessageEvent<unknown>) => {
-      const {html: own, onMessage, onSized} = latest.current;
       if (sender === null || sender !== frame.current?.contentWindow) {
         return;
       }
-      if (own == null || !isOwn(data)) {
+      if (latest.current.html == null) {
         if (mayTalk(latest.current, siteOf(origin))) {
-          onMessage?.({data: json(data) as Json, origin});
+          latest.current.onMessage?.({data: json(data) as Json, origin});
         }
-      } else if (data.crosstive.kind === 'height') {
-        onSized?.({height: data.crosstive.value});
-      } else if (mayTalk(latest.current, null)) {
-        onMessage?.({data: data.crosstive.value as Json, origin});
+        return;
+      }
+      // Only the first page of a frame is the app's own.
+      const port = own.current?.frame === sender ? null : portIn(data);
+      if (port) {
+        own.current = {frame: sender, port};
+        port.onmessage = (event: MessageEvent<FromPage>) => {
+          if (sender === frame.current?.contentWindow) {
+            hear(event);
+          }
+        };
       }
     };
     window.addEventListener('message', listen);
@@ -85,7 +114,11 @@ export const WebView: View<WebViewProps, WebViewEvents, WebViewHandle> = ({ref, 
         command();
       }
     };
-    const post = (data: unknown, target: string) => frame.current?.contentWindow?.postMessage(data, target);
+    const post = (data: ToPage) => {
+      if (own.current?.frame === frame.current?.contentWindow) {
+        own.current?.port.postMessage(data);
+      }
+    };
     return {
       reload: () => {
         waiting.current ??= [];
@@ -97,10 +130,17 @@ export const WebView: View<WebViewProps, WebViewEvents, WebViewHandle> = ({ref, 
       runScript: (value) =>
         run(() => {
           if (latest.current.html != null) {
-            post({crosstive: {kind: 'run', value}}, '*');
+            post({kind: 'run', value});
           }
         }),
-      postMessage: (data) => run(() => targets(latest.current).forEach((target) => post(data, target))),
+      postMessage: (value) =>
+        run(() => {
+          if (latest.current.html == null) {
+            targets(latest.current).forEach((target) => frame.current?.contentWindow?.postMessage(value, target));
+          } else if (mayTalk(latest.current, null)) {
+            post({kind: 'message', value});
+          }
+        }),
     };
   }, []);
 
@@ -118,10 +158,11 @@ export const WebView: View<WebViewProps, WebViewEvents, WebViewHandle> = ({ref, 
     sandbox: sandbox(page !== undefined, javaScript !== false),
     scrolling: scrolls === false ? 'no' : undefined,
     onLoad: () => {
-      const commands = waiting.current ?? [];
-      waiting.current = null;
       latest.current.onLoaded?.({url: source ?? ''});
-      commands.forEach((command) => command());
+      // A page from `html` says itself when it is there.
+      if (page === undefined) {
+        flush();
+      }
     },
     style: {
       display: 'block',
@@ -157,11 +198,8 @@ function mayTalk({url, html, baseUrl, messageOrigins}: Props, site: string | nul
   return site !== null && (messageOrigins ? matches(site, messageOrigins) : site === siteOf(url));
 }
 
-/** The sites a message goes to. The browser drops it when the page is of another. */
+/** The sites a message to a page from `url` goes to. The browser drops it when the page is of another. */
 function targets(props: Props): string[] {
-  if (props.html != null) {
-    return mayTalk(props, null) ? ['*'] : [];
-  }
   const own = siteOf(props.url);
   const rules = props.messageOrigins ?? ['*'];
   if (props.messageOrigins?.includes('*')) {

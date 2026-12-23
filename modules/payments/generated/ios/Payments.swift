@@ -597,8 +597,8 @@ public protocol PaymentsSpec: AnyObject {
     /// JavaScript from every member.
     init() throws
 
-    /// Whether the user can pay so. Show a `PayButton` for `Ready` and
-    /// `NeedsCard` only.
+    /// Whether the user can pay with Apple Pay or Google Pay. Show a
+    /// `PayButton` for `Ready` and `NeedsCard` only.
     func readiness(options: ReadinessOptions?) async -> PayReadiness
 
     /// Shows the payment sheet. Resolves with the card once the user agrees, or

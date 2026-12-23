@@ -113,7 +113,7 @@ How to save a page.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `maxSize` | `number \| null` | Longest side of the picture in pixels. `2048` unless set. |
+| `maxSize` | `number \| null` | Longest side of the picture in pixels, 16384 at most. `2048` unless set. |
 | `password` | `string \| null` | The password that opens the file. |
 
 #### `PdfPicture`

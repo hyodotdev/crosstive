@@ -14,6 +14,8 @@ import kotlinx.coroutines.CompletableDeferred
 internal class Listening(
     context: Context,
     private val options: ListenOptions?,
+    /** Its place among all calls. */
+    val call: Long,
     private val report: (String) -> Unit
 ) : RecognitionListener {
     private val recognizer = when {

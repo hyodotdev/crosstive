@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.Settings
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.Crosstive
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The Kotlin implementation of the Notifications module. */
@@ -28,8 +30,12 @@ class NotificationsModule : NotificationsSpec {
     private val tapSinks = mutableListOf<SendChannel<NotificationResponse>>()
     private val waitingTaps = mutableListOf<NotificationResponse>()
 
+    private val latest = LatestCall()
+
     init {
         Crosstive.onIntent { intent -> response(intent)?.let(::deliver) }
+        // A force stop clears the alarms, and Android before 15 tells nobody.
+        Crosstive.scope.launch { Notifier.restore(context) }
     }
 
     override suspend fun permission(): NotificationPermission = when {
@@ -73,31 +79,40 @@ class NotificationsModule : NotificationsSpec {
 
     override suspend fun show(content: NotificationContent): String {
         val id = content.id ?: UUID.randomUUID().toString()
-        Notifier.unschedule(context, id)
-        Notifier.post(context, id, content)
+        val call = CallOrder.current()
+        val post = Notifier.prepare(context, id, content)
+        latest.ifNewest(id, call) {
+            Notifier.unschedule(context, id)
+            post()
+        }
         return id
     }
 
     override suspend fun schedule(content: NotificationContent, atMs: Double): String {
         if (atMs <= System.currentTimeMillis()) return show(content)
         val id = content.id ?: UUID.randomUUID().toString()
+        val call = CallOrder.current()
         Notifier.check(context, content)
         // Fails now on a picture that cannot be read; the alarm reads it again.
         content.imageUri?.let { Notifier.picture(it) }
-        Notifier.schedule(context, id, content, atMs.toLong())
+        latest.ifNewest(id, call) { Notifier.schedule(context, id, content, atMs.toLong()) }
         return id
     }
 
     override suspend fun scheduled(): List<String> = Notifier.scheduledIds(context)
 
     override suspend fun cancel(id: String) {
-        Notifier.unschedule(context, id)
-        manager.cancel(id, 0)
+        latest.ifNewest(id, CallOrder.current()) {
+            Notifier.unschedule(context, id)
+            manager.cancel(id, 0)
+        }
     }
 
     override suspend fun cancelAll() {
-        Notifier.unscheduleAll(context)
-        manager.cancelAll()
+        latest.cancelAll(CallOrder.current()) {
+            Notifier.unscheduleAll(context)
+            manager.cancelAll()
+        }
     }
 
     override suspend fun badge(): UInt = Notifier.badge(context).toUInt()

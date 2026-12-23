@@ -15,8 +15,8 @@ final class UdpSocket: OpenSocket, @unchecked Sendable {
     private var isClosed = false
 
     init(_ options: UdpOptions?) throws(SocketsError) {
-        // IPv4 carries broadcasts and most groups; an IPv6 group needs a socket of its own kind.
-        let isIPv6 = options?.group?.contains(":") == true
+        // A socket of the newer kind speaks both, but IPv4 alone has broadcasts and its own groups.
+        let isIPv6 = options?.group.map { $0.contains(":") } ?? (options?.broadcast != true)
         let descriptor = socket(isIPv6 ? AF_INET6 : AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard descriptor >= 0 else { throw SocketsError(errno) }
         do throws(SocketsError) {
@@ -118,8 +118,12 @@ final class UdpSocket: OpenSocket, @unchecked Sendable {
             guard result == 0 else { throw SocketsError(errno) }
         }
         var on: Int32 = 1
+        var off: Int32 = 0
         let size = socklen_t(MemoryLayout<Int32>.size)
         try check(fcntl(descriptor, F_SETFL, O_NONBLOCK))
+        if isIPv6 {
+            try check(setsockopt(descriptor, Int32(IPPROTO_IPV6), IPV6_V6ONLY, &off, size))
+        }
         if options?.broadcast == true {
             try check(setsockopt(descriptor, SOL_SOCKET, SO_BROADCAST, &on, size))
         }
@@ -182,7 +186,8 @@ struct Address: Sendable {
             }
         }
         var hints = addrinfo()
-        hints.ai_family = Int32(own.ss_family)
+        let speaksBoth = Int32(own.ss_family) == AF_INET6
+        hints.ai_family = speaksBoth ? AF_UNSPEC : AF_INET
         hints.ai_socktype = SOCK_DGRAM
         var found: UnsafeMutablePointer<addrinfo>?
         let status = getaddrinfo(host, String(port), &hints, &found)
@@ -190,10 +195,29 @@ struct Address: Sendable {
         guard status == 0, let first = found?.pointee, let address = first.ai_addr else {
             throw .unreachable(message: String(cString: gai_strerror(status)))
         }
+        if speaksBoth, first.ai_family == AF_INET {
+            self = Self(mapping: address, port)
+            return
+        }
         storage = sockaddr_storage()
         length = first.ai_addrlen
         withUnsafeMutableBytes(of: &storage) {
             $0.copyMemory(from: UnsafeRawBufferPointer(start: address, count: Int(length)))
+        }
+    }
+
+    /// An IPv4 address the way a socket for both kinds wants it: `::ffff:192.168.0.2`.
+    private init(mapping address: UnsafePointer<sockaddr>, _ port: UInt16) {
+        let old = address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee }
+        var new = sockaddr_in6()
+        new.sin6_len = UInt8(MemoryLayout<sockaddr_in6>.size)
+        new.sin6_family = sa_family_t(AF_INET6)
+        new.sin6_port = port.bigEndian
+        new.sin6_addr.__u6_addr.__u6_addr32 = (0, 0, UInt32(0xffff).bigEndian, old.sin_addr.s_addr)
+        storage = sockaddr_storage()
+        length = socklen_t(MemoryLayout<sockaddr_in6>.size)
+        withUnsafeMutableBytes(of: &storage) { bytes in
+            withUnsafeBytes(of: new) { bytes.copyMemory(from: $0) }
         }
     }
 
@@ -212,7 +236,7 @@ struct Address: Sendable {
         guard status == 0 else { return "" }
         let host = String(
             decoding: text.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
-        return host.split(separator: "%").first.map(String.init) ?? host
+        return plain(host.hasPrefix("::ffff:") ? String(host.dropFirst(7)) : host)
     }
 
     func withPointer<T>(_ body: (UnsafePointer<sockaddr>, socklen_t) -> T) -> T {

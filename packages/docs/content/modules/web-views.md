@@ -68,7 +68,8 @@ export function Product({ add }: { add: (item: string) => number }) {
 
 Messages go only between the app and the site of `url`, or the page from `html`. To
 talk to more sites, name them in `messageOrigins`. `origin` in `onMessage` says
-which one it was. Check the value like any other input.
+which one it was. Check the value like any other input. A message from before the page
+is loaded waits for it, and is dropped when `url` led to another site.
 
 **On the web**, a page from `url` has no `crosstive`, because a browser does not let
 an app reach into another site. Such a page sends its message to the window around
@@ -124,7 +125,9 @@ export function Checkout({ url }: { url: string }) {
 
 - **Only your site**: `opens={["https://*.example.com"]}` keeps the user on these
   sites and the one of `url`. Links to others also go to `onLinkLeft`, with the
-  reason `site`, and `openLink` shows them in the browser.
+  reason `site`, and `openLink` shows them in the browser. Android does not tell the
+  view about a form that is sent with `POST`, so such a form can still lead to another
+  site there.
 - **New windows**: a link with `target="_blank"` opens in the same view. With
   `opensWindows={false}` it goes to `onLinkLeft` with the reason `window`. On the
   web it always opens a new tab.
@@ -145,7 +148,7 @@ import { Button, Text, View } from "react-native";
 export function Browser({ url }: { url: string }) {
   const view = useRef<WebViewHandle>(null);
   const [page, setPage] = useState<WebPage>();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string>();
 
   return (
     <View style={{ flex: 1 }}>
@@ -155,7 +158,7 @@ export function Browser({ url }: { url: string }) {
         disabled={!page?.canGoBack}
         onPress={() => view.current?.goBack()}
       />
-      {failed && (
+      {failed !== undefined && (
         <Button title="Try again" onPress={() => view.current?.reload()} />
       )}
       <WebView
@@ -166,9 +169,12 @@ export function Browser({ url }: { url: string }) {
         pullToRefresh
         onChanged={(next) => {
           setPage(next);
-          if (next.isLoading) setFailed(false);
+          // Going back can show the page before without loading it.
+          setFailed((address) =>
+            next.isLoading || next.url !== address ? undefined : address,
+          );
         }}
-        onFailed={({ reason }) => setFailed(reason !== "http")}
+        onFailed={({ reason, url }) => reason !== "http" && setFailed(url)}
       />
     </View>
   );
@@ -178,8 +184,9 @@ export function Browser({ url }: { url: string }) {
 - `goesBack` lets the system's own way back, the swipe on iOS and the back gesture
   or button on Android, go through the pages first. The swipe does not reach a page
   from `html`, but `goBack` does.
-- After `onFailed` the view is empty, so show your own words over it. With the
-  reason `http` the server did answer, and the view shows its page.
+- After `onFailed` the view is empty, so show your own words over it until `onChanged`
+  tells of another `url` or a new load. With the reason `http` the server did answer,
+  and the view shows its page.
 - `stopped` means the system ended the page to save memory. `reload` starts it
   again.
 
@@ -317,7 +324,8 @@ export function Invoices() {
       style={{ flex: 1 }}
       url="https://example.com/invoices"
       onDownload={async ({ url, fileName }) => {
-        const to = FileSystem.documentDirectory() + fileName;
+        const to =
+          FileSystem.documentDirectory() + encodeURIComponent(fileName);
         const file = await Transfer.download(fileName, url, to);
         console.log("Saved", file.uri);
       }}

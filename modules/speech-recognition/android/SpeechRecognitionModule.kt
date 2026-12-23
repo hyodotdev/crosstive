@@ -7,8 +7,10 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.SpeechRecognizer
 import io.github.hyodotdev.crosstive.Broadcast
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.Crosstive
 import io.github.hyodotdev.crosstive.PermissionAccess
+import io.github.hyodotdev.crosstive.Stops
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +25,9 @@ class SpeechRecognitionModule : SpeechRecognitionSpec {
 
     /** What listens now. Used on the main thread only. */
     private var current: Listening? = null
+
+    /** The calls of [stop], for a [listen] that still begins. */
+    private val stops = Stops()
 
     override suspend fun available(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
@@ -67,7 +72,13 @@ class SpeechRecognitionModule : SpeechRecognitionSpec {
             PermissionAccess.NOT_ASKED -> SpeechAccess.NOT_ASKED
         }
 
-    override suspend fun listen(options: ListenOptions?): String = withContext(Dispatchers.Main) {
+    override suspend fun listen(options: ListenOptions?): String {
+        val call = CallOrder.current()
+        return withContext(Dispatchers.Main) { listen(options, call) }
+    }
+
+    /** Does not begin when [stop] came after [call]. */
+    private suspend fun listen(options: ListenOptions?, call: Long): String {
         if (current != null || Crosstive.currentActivity == null) throw SpeechRecognitionError.Busy()
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
             PackageManager.PERMISSION_GRANTED
@@ -79,9 +90,10 @@ class SpeechRecognitionModule : SpeechRecognitionSpec {
                 "This device has no app that recognizes speech."
             )
         }
-        val listening = Listening(context, options, text::send)
+        if (stops.cameAfter(call)) return ""
+        val listening = Listening(context, options, call, text::send)
         current = listening
-        try {
+        return try {
             listening.run().also { text.delivered() }
         } finally {
             current = null
@@ -89,12 +101,15 @@ class SpeechRecognitionModule : SpeechRecognitionSpec {
     }
 
     override fun stop() {
-        Crosstive.scope.launch(Dispatchers.Main) { current?.stop() }
+        val stop = stops.add()
+        // Not one that began since.
+        Crosstive.scope.launch(Dispatchers.Main) { current?.takeIf { it.call < stop }?.stop() }
     }
 
     override fun heard(): Flow<String> = text.flow
 
     override fun javaScriptStopped() {
+        stops.add()
         Crosstive.scope.launch(Dispatchers.Main) { current?.cancel() }
     }
 

@@ -47,6 +47,28 @@ final class CallOrderTests: XCTestCase {
         }
     }
 
+    /// `start(); stop(); start()` in one turn of JavaScript ends only the first.
+    func testAStopEndsOnlyTheCallsBeforeIt() async {
+        let (calls, stops, recorder) = (CallOrder(), Stops(), Recorder())
+        let start = { (value: Int, group: DispatchGroup) in
+            group.enter()
+            calls.start {
+                let call = CallOrder.current
+                try? await Task.sleep(nanoseconds: 1_000)
+                if !stops.came(after: call) { await recorder.record(value) }
+                group.leave()
+            }
+        }
+        await withCheckedContinuation { finished in
+            let group = DispatchGroup()
+            start(1, group)
+            stops.add()
+            start(2, group)
+            group.notify(queue: .global()) { finished.resume() }
+        }
+        XCTAssertEqual(recorder.values, [2])
+    }
+
     func testMembersRunInCallOrderOnATaskExecutor() async throws {
         guard #available(macOS 15.0, iOS 18.0, tvOS 18.0, *) else {
             throw XCTSkip("needs task executors")

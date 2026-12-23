@@ -97,7 +97,7 @@
               "kind": "string"
             }
           },
-          "docs": "The full name of the screen's class in that app."
+          "docs": "The full name of the screen's class in that app. Needs `package_name`."
         },
         {
           "name": "categories",
@@ -123,7 +123,7 @@
               }
             }
           },
-          "docs": "More values, by their full names. A whole number goes as an `int`, or\nas a `long` when it is too large for one, and a list of texts as a\n`String[]`."
+          "docs": "More values, by their full names. A whole number goes as an `int`, or\nas a `long` when it is too large for one, and a list of texts as a\n`String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`,\nor a `double[]`. A mixed list is refused."
         },
         {
           "name": "flags",

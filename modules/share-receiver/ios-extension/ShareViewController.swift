@@ -1,5 +1,6 @@
 import UIKit
 import UniformTypeIdentifiers
+import notify
 
 /// What the share sheet shows for the app: a spinner while it copies what is
 /// shared to where the app finds it. Then it opens the app.
@@ -27,6 +28,7 @@ final class ShareViewController: UIViewController {
         Task {
             do {
                 try await store()
+                if let name = StoredShare.notification { notify_post(name) }
                 openApp()
                 extensionContext?.completeRequest(returningItems: nil)
             } catch {

@@ -10,6 +10,8 @@ This file holds what is specific to ShareReceiver.
   into both.
 - **The extension writes `share.json` last**, so the app never takes a share that
   is still being copied.
+- **The extension also posts a Darwin notification,** since the app beside another one on
+  an iPad is active already and gets no `didBecomeActive`.
 - **The extension opens the app through the application above it** in the
   responder chain. iOS has no call for this. When it stops working, the share
   still arrives at the next start of the app.

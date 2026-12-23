@@ -50,8 +50,9 @@ It does not change with the version of the app, its PNG files, or `updates` itse
 `--json`, `parts` lists everything the ID is made of. Compare two such lists to see why
 an ID changed.
 
-A package that your app links from a folder counts with its version only, so raise that
-version when you change its native code.
+A package counts with its version only. When you change the native code of one that your
+app links from a folder, raise its version, and release a new build in the store after you
+patch one in `node_modules`: the ID does not change then.
 
 ## When a step fails
 

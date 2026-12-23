@@ -49,8 +49,11 @@ class PdfModule : PdfSpec {
         val file = File(directory, "${UUID.randomUUID()}.png")
         try {
             directory.mkdirs()
-            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            // It tells of a full disk only with its answer.
+            val written = file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            if (!written) throw IOException("The picture could not be written.")
         } catch (error: IOException) {
+            file.delete()
             throw PdfError.Failed(error.toString())
         }
         return PdfPicture(Uri.fromFile(file).toString(), bitmap.width.toUInt(), bitmap.height.toUInt())

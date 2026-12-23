@@ -79,6 +79,7 @@ export function Speed() {
 
   useEffect(() => {
     if (Platform.isTV) return; // A TV stays where it is.
+    let left = false;
     const moved = Location.onMoved(({ speed }) =>
       setText(
         speed === null ? "Not moving" : `${Math.round(speed * 3.6)} km/h`,
@@ -87,6 +88,7 @@ export function Speed() {
     const lost = Location.onLost(({ message }) => setText(message));
     const start = async () => {
       await Location.requestPermission({ precise: true });
+      if (left) return; // The user left the screen before they answered.
       await Location.watch({ accuracy: "high", distance: 5 });
     };
     start().catch((error) => {
@@ -94,6 +96,7 @@ export function Speed() {
       setText(error.message);
     });
     return () => {
+      left = true;
       moved.remove();
       lost.remove();
       Location.unwatch();
@@ -105,7 +108,8 @@ export function Speed() {
 ```
 
 `onLost` reports that `watch` ended by itself, because the user turned location
-off or took the permission back. Call `watch` again once it is allowed.
+off or took the permission back. Call `watch` again once it is allowed. Browsers
+report only the permission.
 
 Reports pause while the app is in the background. An app has one `watch`: a
 second call replaces the options of the first.
@@ -144,6 +148,9 @@ export function compass(show: (degrees: number) => void) {
 
 `geographic` counts from the North Pole, as maps do. It is `null` until the
 system knows where the device is, since the magnetic pole is elsewhere.
+
+The top is the edge that is up in portrait, also when the screen turns to
+landscape.
 
 ## Addresses
 

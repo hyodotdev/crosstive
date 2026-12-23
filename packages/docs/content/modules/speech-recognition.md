@@ -99,6 +99,11 @@ nothing was said. For dictation that goes on over pauses, pass
 A phone call, a changed microphone, and leaving the app also end listening on
 iOS. `listen` then returns what was heard until there.
 
+While the app listens on iOS, its own sounds, such as those of
+[Audio](/modules/audio) and [Video](/modules/video), play quietly through the
+earpiece. They go on as before when `listen` returns. When another app played in
+the meantime, the app's sounds stop instead, and that app goes on.
+
 ## Options
 
 | Option       | What it does                                                             |

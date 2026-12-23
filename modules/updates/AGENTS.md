@@ -11,8 +11,9 @@ This file holds what is specific to Updates.
 - **`UpdateStore` has the same rules in Swift and Kotlin**; change both together. Its
   `state.json` outlives an update of the app too.
 - **An update is on trial** until its first screen stayed for ten seconds. Only an app
-  that ends while someone looks at it fails the trial. Leaving the app ends the trial
-  without a result, and the next start begins a new one.
+  that ends while someone looks at it fails the trial, not JavaScript that starts again in
+  the same process. Leaving the app ends the trial without a result, and the next start
+  begins a new one.
 - **The bundle is chosen before any JavaScript**, so the module starts at launch and gives
   the runtime a function: `JavaScriptBundle.chooser`. A debug build never calls it.
 - **Nothing runs unchecked**: the signature first, then the SHA-256 of every file, then

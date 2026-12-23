@@ -66,7 +66,7 @@
     {
       "name": "write",
       "kind": "async",
-      "docs": "Sends bytes, after those of earlier calls. Resolves once the system has\ntaken them, so awaiting it does not send faster than the network.",
+      "docs": "Sends bytes, after those of earlier calls. On iOS before 18 only when\nthe app awaited them. Resolves once the system has\ntaken them, so awaiting it does not send faster than the network.",
       "params": [
         {
           "name": "id",

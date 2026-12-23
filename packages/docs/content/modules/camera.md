@@ -108,12 +108,17 @@ export function CameraScreen({ onTaken }: { onTaken: (uri: string) => void }) {
       .catch(report);
 
   const record = async () => {
-    const sound = await Camera.requestMicrophonePermission();
-    setRecording(true);
-    await Camera.record({ muted: sound !== "granted", maxSeconds: 60 })
-      .then(({ uri }) => onTaken(uri))
-      .catch(report);
-    setRecording(false);
+    try {
+      const sound = await Camera.requestMicrophonePermission();
+      setRecording(true);
+      const muted = sound !== "granted";
+      const { uri } = await Camera.record({ muted, maxSeconds: 60 });
+      onTaken(uri);
+    } catch (error) {
+      report(error);
+    } finally {
+      setRecording(false);
+    }
   };
 
   if (!asked) return null;
@@ -187,7 +192,7 @@ too. `permission()` and `microphonePermission()` never ask.
 | `zoom`         | `1` is the normal lens. From `minZoom`, under `1` with an ultra wide lens, to `maxZoom` of `onStarted`                    |
 | `exposure`     | Brighter or darker than measured, in steps of exposure: `1` lets in twice the light                                       |
 | `fit`          | `"cover"` unless set, which fills the view and cuts off the edges, or `"contain"`, which shows all that a photo will have |
-| `mirrored`     | Mirrors the photos and videos of the front camera, as the view shows them                                                 |
+| `mirrored`     | Mirrors the photos and videos of the front camera, as the view shows them. On the web only the photos                     |
 | `photoQuality` | JPEG quality from `0` to `1`; `0.9` unless set                                                                            |
 | `videoQuality` | `"sd"`, `"hd"`, `"fhd"` unless set, or `"uhd"`. A camera without that size uses the next smaller one                      |
 | `paused`       | Turns the camera off and keeps the view                                                                                   |
@@ -200,8 +205,9 @@ The camera runs only while the view is on screen, the app is in front, and
 camera only.
 
 `side`, `cameraId`, `mode`, `photoQuality`, and `videoQuality` start the camera
-anew, so the picture stops for a moment, and `onStarted` comes again. During a
-recording that waits until it ends. The other props change at once.
+anew, so the picture stops for a moment, and `onStarted` comes again. On Android
+`mirrored` does so too in the `"video"` mode. During a recording that waits until it
+ends. The other props change at once.
 
 ### Events
 
@@ -244,8 +250,10 @@ const { uri, seconds } = await Camera.record({
 ```
 
 `record` returns when the recording ends: after `Camera.stopRecording()`, at a
-limit, or when the view or the app leaves the screen, with what was recorded so
-far. `muted: true` records no sound and needs no microphone.
+limit, when the storage is full, or when the view or the app leaves the screen,
+with what was recorded so far. `muted: true` records no sound and needs no microphone. A `stopRecording()`
+that comes before the first picture is recorded can make `record` reject with
+`failed`.
 
 `pauseRecording()` and `resumeRecording()` leave a gap out of the video. iOS has
 them from version 18; before it they do nothing.
@@ -276,7 +284,7 @@ zooms, so an app rarely needs `cameraId`.
 | `permission-denied` | `record` with sound, and the app may not use the microphone                    |
 | `busy`              | A photo or a recording is in progress, or a permission is asked for off screen |
 | `wrong-mode`        | `record` while the view's `mode` is not `"video"`                              |
-| `failed`            | The camera reported a failure; `message` holds it                              |
+| `failed`            | The camera or the microphone reported a failure; `message` holds it            |
 
 ## Platform notes
 
@@ -284,7 +292,7 @@ zooms, so an app rarely needs `cameraId`.
   the view draws nothing.
 - **The web** takes a photo from the picture, so it is as large as the picture.
   A recording is an MP4 or a WebM file, whichever the browser writes, and `uri`
-  is a `blob:` URL. There is no flash and no `focus`; `torch`, `zoom`, and
+  is a `blob:` URL. A recording is never mirrored. There is no flash and no `focus`; `torch`, `zoom`, and
   `exposure` work where the browser offers them, mostly Chrome on Android.
   `cameras()` is empty until the user allowed the camera.
 - **`focus`** holds until the picture changes on iOS, and for 5 seconds on

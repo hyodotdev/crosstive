@@ -125,7 +125,8 @@ class DocumentPickerModule : DocumentPickerSpec {
         work()
     } catch (error: IOException) {
         throw DocumentPickerError.Failed(error.toString())
-    } catch (error: SecurityException) {
+    } catch (error: RuntimeException) {
+        // No access, or whatever else the other app's provider throws.
         throw DocumentPickerError.Failed(error.toString())
     }
 
@@ -151,13 +152,13 @@ class DocumentPickerModule : DocumentPickerSpec {
         )
     }
 
-    /** Copies each file to its own folder, after removing what the previous pick copied. */
+    /** Copies each file to its own folder, then removes what the previous pick copied. */
     private fun copyAll(uris: List<Uri>): List<PickedDocument> {
         val root = File(context.cacheDir, "crosstive-document-picker")
-        root.listFiles()?.forEach { it.deleteRecursively() }
+        val previous = root.listFiles().orEmpty()
         val copied = mutableListOf<File>()
-        try {
-            return uris.map { uri ->
+        val documents = try {
+            uris.map { uri ->
                 val about = describe(uri)
                 val type = context.contentResolver.getType(uri)
                 val name = withExtension(safeName(about.name), type)
@@ -180,6 +181,8 @@ class DocumentPickerModule : DocumentPickerSpec {
             copied.forEach { it.parentFile?.deleteRecursively() }
             throw error
         }
+        previous.forEach { it.deleteRecursively() }
+        return documents
     }
 
     private class About(val name: String, val size: Double?, val modifiedAt: Double?)
@@ -215,10 +218,7 @@ class DocumentPickerModule : DocumentPickerSpec {
             } catch (_: Exception) {
                 // The provider keeps the empty document.
             }
-            when (error) {
-                is IOException, is SecurityException -> throw DocumentPickerError.Failed(error.toString())
-                else -> throw error
-            }
+            throw DocumentPickerError.Failed(error.toString())
         }
     }
 

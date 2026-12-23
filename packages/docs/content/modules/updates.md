@@ -34,7 +34,7 @@ npx crosstive updates export ios android --message "Fixes the checkout"
 ```
 
 ```bash
-aws s3 sync build/updates s3://updates.example.com
+aws s3 sync build/updates/files s3://updates.example.com/files && aws s3 sync build/updates s3://updates.example.com
 ```
 
 That is all. The app looks for an update when it opens, gets it while people use the app,
@@ -55,7 +55,8 @@ your app, and without it you cannot update the apps people have, so:
 An update holds JavaScript and the images it uses. Native code comes only from the store,
 so each update names the native code it was made for, its **runtime**, and only apps with
 that runtime get it. You do not manage it: the CLI works it out from your packages with
-native code and your native settings.
+native code and your native settings. Only a package whose native code you change yourself
+[needs your care](/cli/updates#updates-runtime).
 
 So a new module, a React Native upgrade, or a new permission text is a store release. If
 you export an update after such a change, the apps in the store do not get it. Let the
@@ -147,9 +148,10 @@ version at once:
 npx crosstive updates export ios android --built-in
 ```
 
-To go back to an earlier state of your code, check it out and export it again. Apps take
-only an update that was made after the one they have, so putting old files on the host
-does nothing.
+To go back to an earlier state of your code, check it out and export it again. Do not put
+old files on the host: an app takes only an update that was made after the last one it
+took. A new installation, or an app that just changed its channel, took none yet, and
+would run the old one.
 
 ## Channels
 
@@ -237,9 +239,15 @@ update is too broken to ask for one.
 ## Setup
 
 An app whose native projects you maintain by hand copies the bundle's choice from a new
-app: `SceneDelegate.swift` and `CrosstiveAppHooks.swift` on iOS, and
-`MainApplication.kt` and `CrosstiveAppHooks.kt` on Android, with the `updates` entries in
-`Info.plist` and `AndroidManifest.xml`.
+app with Updates in it:
+
+- On iOS `SceneDelegate.swift`, `CrosstiveAppHooks.swift`, and the `CrosstiveUpdates` entry
+  of `Info.plist`. From `AppDelegate.swift` it takes the lines with `cts_updates_launch`
+  and `JavaScriptBundle.reloader`, and `CrosstiveModules.h` as the bridging header.
+- On Android `MainApplication.kt`, `CrosstiveAppHooks.kt`, and the `<meta-data>` entries of
+  `AndroidManifest.xml` whose names begin with `io.github.hyodotdev.crosstive`.
+
+Without them the app keeps running the JavaScript it was built with.
 
 On the web there is nothing to do: a browser gets the newest version when the page loads.
 

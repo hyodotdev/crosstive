@@ -8,6 +8,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.telecom.CallControlResult
 import androidx.core.telecom.CallControlScope
 import io.github.hyodotdev.crosstive.Crosstive
+import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -15,14 +16,23 @@ import kotlinx.coroutines.launch
 /** One call, from its first ring to its end. */
 @RequiresApi(Build.VERSION_CODES.O)
 internal class CallSession(val call: Call, @Volatile private var state: CallState) {
-    val id: String = java.util.UUID.fromString(call.id).toString()
+    /** As the app wrote it, which its events give back. */
+    val id: String = call.id
+
+    /** The same for an `id` in upper and in lower case. */
+    val key: String = UUID.fromString(id).toString()
     val began = System.currentTimeMillis()
+
+    /** When somebody answered it, which `CallScreen` asks for first at that moment. */
+    val answeredAt by lazy(System::currentTimeMillis)
     val isAdded = CompletableDeferred<Unit>()
     val attributes = CallCenter.attributes(call, isIncoming = state == CallState.RINGING)
 
     @Volatile private var scope: CallControlScope? = null
 
     @Volatile private var muted = false
+
+    @Volatile private var cause = DisconnectCause.LOCAL
     private var isOver = false
     private var hasSound = false
 
@@ -31,8 +41,16 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
     /** Android has the call, and [scope] changes it from now on. */
     fun run(scope: CallControlScope) {
         this.scope = scope
-        CallScreen.show(this, state)
+        val isLate = synchronized(this) {
+            if (!isOver) CallScreen.show(this, state)
+            isOver
+        }
         isAdded.complete(Unit)
+        if (isLate) {
+            // It ended while Android was adding it, so Android has to hear of the end now.
+            scope.launch { scope.disconnect(DisconnectCause(cause)) }
+            return
+        }
         scope.launch {
             scope.isMuted.distinctUntilChanged().collect {
                 if (it != muted) {
@@ -83,9 +101,9 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
     suspend fun end(cause: Int, isOwn: Boolean) {
         // Android refuses `LOCAL` for a call that nobody answered.
         val isRefused = state == CallState.RINGING && cause == DisconnectCause.LOCAL
-        val scope = scope
+        this.cause = if (isRefused) DisconnectCause.REJECTED else cause
         didEnd(isOwn)
-        scope?.disconnect(DisconnectCause(if (isRefused) DisconnectCause.REJECTED else cause))
+        scope?.disconnect(DisconnectCause(this.cause))
     }
 
     @Synchronized

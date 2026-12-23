@@ -94,6 +94,7 @@ internal class PageFiles {
                 params.isCaptureEnabled -> Crosstive.requestPermissions(Manifest.permission.CAMERA)
                 else -> isGranted(Manifest.permission.CAMERA)
             }
+            forgetCaptures()
             withContext(Dispatchers.Main) { show(activity, answer, params, mayCapture) }
         }
     }
@@ -120,11 +121,13 @@ internal class PageFiles {
         ) { result ->
             launcher.unregister()
             val taken = captures.map { it.second }.filter { it.length() > 0 }.map(::shared)
-            val picked =
-                result.data?.clipData?.let { clip -> List(clip.itemCount) { clip.getItemAt(it).uri } }
-                    ?: listOfNotNull(result.data?.data)
-            // Another app must not name a file of this one, which the page could then read.
-            val uris = picked.filter { it?.scheme == "content" }.ifEmpty { taken }
+            val several = result.data?.clipData
+            val picked = if (several == null) {
+                listOfNotNull(result.data?.data)
+            } else {
+                (0 until several.itemCount).mapNotNull { several.getItemAt(it).uri }
+            }
+            val uris = picked.filterNot(::isOwn).ifEmpty { taken }
             answer.onReceiveValue(
                 uris.toTypedArray().takeIf { it.isNotEmpty() && result.resultCode == Activity.RESULT_OK }
             )
@@ -157,6 +160,21 @@ internal class PageFiles {
         }
     }
 
+    /** Whether [uri] names a file of this app. Another app must not hand the page one of those. */
+    private fun isOwn(uri: Uri): Boolean {
+        if (uri.scheme != "content") return true
+        // The authority may begin with a user, as in `10@com.example.files`.
+        val name = uri.authority.orEmpty().substringAfterLast('@')
+        val context = Crosstive.applicationContext
+        return context.packageManager.resolveContentProvider(name, 0)?.packageName == context.packageName
+    }
+
+    /** Deletes what the user took for pages before. A page may still send what is from today. */
+    private fun forgetCaptures() {
+        val yesterday = System.currentTimeMillis() - 24 * 60 * 60 * 1000
+        directory().listFiles().orEmpty().filter { it.lastModified() < yesterday }.forEach(File::delete)
+    }
+
     private fun directory() =
         File(Crosstive.applicationContext.cacheDir, "crosstive-web-views").apply { mkdirs() }
 
@@ -168,6 +186,7 @@ internal class PageFiles {
 /** Shows what a page wants on the whole screen, such as a video, over the app. */
 internal class PageFullscreen {
     private var shown: View? = null
+    val isShown get() = shown != null
     private var ended: WebChromeClient.CustomViewCallback? = null
     private val back = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() = leave()

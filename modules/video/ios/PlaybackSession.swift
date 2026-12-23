@@ -3,7 +3,7 @@ import AVFoundation
 /// The app's audio session as videos use it. Every video that starts sound sets
 /// the `playback` category with its `audioMix` and activates the session, so the
 /// last one to start decides. When the last video with sound stops after one
-/// of them ducked other apps, the session is given back so their sound returns.
+/// of them ducked other apps, the session ducks nobody any more.
 @MainActor
 enum PlaybackSession {
     private static let queue = DispatchQueue(label: "io.github.hyodotdev.crosstive.video.session")
@@ -34,8 +34,15 @@ enum PlaybackSession {
         guard holders == 0, ducked else { return }
         ducked = false
         queue.async {
-            try? AVAudioSession.sharedInstance().setActive(
-                false, options: .notifyOthersOnDeactivation)
+            let session = AVAudioSession.sharedInstance()
+            if session.isOtherAudioPlaying {
+                try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            } else if session.mode == .moviePlayback, session.categoryOptions.contains(.duckOthers)
+            {
+                // Deactivating would stop the app's other sounds; this spares music that starts later.
+                try? session.setCategory(
+                    .playback, mode: .moviePlayback, options: .mixWithOthers)
+            }
         }
     }
 }

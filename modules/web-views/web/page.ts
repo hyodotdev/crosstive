@@ -1,13 +1,19 @@
 // A page from `html`: what it and the view say to each other.
 
-/** What the view's script in the page sends, and what it takes. */
-export type Own =
+/** What the view's script in the page sends. */
+export type FromPage =
   | {readonly kind: 'message'; readonly value: unknown}
   | {readonly kind: 'height'; readonly value: number}
-  | {readonly kind: 'run'; readonly value: string};
+  | {readonly kind: 'loaded'};
 
-export const isOwn = (data: unknown): data is {readonly crosstive: Own} =>
-  typeof data === 'object' && data !== null && 'crosstive' in data;
+/** What the view sends to its script in the page. */
+export type ToPage = {readonly kind: 'message'; readonly value: unknown} | {readonly kind: 'run'; readonly value: string};
+
+/** The port to the page, which its script sends before anything else. It ends with the page. */
+export const portIn = (data: unknown): MessagePort | null =>
+  typeof data === 'object' && data !== null && 'crosstive' in data && data.crosstive instanceof MessagePort
+    ? data.crosstive
+    : null;
 
 /** The value as JSON holds it. */
 export function json(value: unknown): unknown {
@@ -16,20 +22,21 @@ export function json(value: unknown): unknown {
 
 // Runs in the page, which is why it uses nothing from here.
 const BRIDGE = `(() => {
-  const app = window.parent;
-  const post = (kind, value) => app.postMessage({crosstive: {kind, value}}, '*');
+  const {port1: port, port2} = new MessageChannel();
+  window.parent.postMessage({crosstive: port2}, '*', [port2]);
+  const post = (kind, value) => port.postMessage({kind, value});
   Object.defineProperty(window, 'crosstive', {
     value: Object.freeze({
       postMessage: (value) => post('message', JSON.parse(JSON.stringify(value) ?? 'null')),
     }),
   });
-  addEventListener('message', (event) => {
-    if (event.source !== app || event.data?.crosstive?.kind !== 'run') return;
-    event.stopImmediatePropagation();
+  port.onmessage = ({data: {kind, value}}) => {
+    if (kind === 'message') return window.dispatchEvent(new MessageEvent('message', {data: value}));
     const script = document.createElement('script');
-    script.text = event.data.crosstive.value;
+    script.text = value;
     document.documentElement.appendChild(script).remove();
-  });
+  };
+  addEventListener('load', () => post('loaded'));
   let last = -1;
   const measure = () => {
     const height = Math.ceil(document.documentElement.getBoundingClientRect().height);

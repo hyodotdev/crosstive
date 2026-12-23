@@ -37,7 +37,7 @@ export type QuickActionsErrorCode =
   | 'icon-unreadable'
   /**
    * The system refused, such as when the app sets them too often in the
-   * background.
+   * background, or an `id` or a `title` is empty.
    */
   | 'refused';
 
@@ -87,6 +87,6 @@ export const QuickActions: QuickActionsModule = requireModule<QuickActionsModule
   QuickActionsError: {
     "too-many": "The system takes no more than `limit` actions.",
     "icon-unreadable": "`iconAndroid` is not a picture the app can read.",
-    "refused": "The system refused, such as when the app sets them too often in the background.",
+    "refused": "The system refused, such as when the app sets them too often in the background, or an `id` or a `title` is empty.",
   },
 });

@@ -10,7 +10,6 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.edit
 import io.github.hyodotdev.crosstive.Crosstive
 import java.io.IOException
-import kotlin.math.abs
 
 /** What Android tells about how earlier processes of the app ended, from Android 11 on. */
 internal class ProcessExits(private val store: ReportStore) {
@@ -77,7 +76,7 @@ internal class ProcessExits(private val store: ReportStore) {
 
     /** Whether [CrashWatcher] saw this crash, and knows more about it. */
     private fun isStored(exit: ApplicationExitInfo) =
-        store.all().any { it.kind == DiagnosticKind.CRASH && abs(it.at - exit.timestamp) < SAME_CRASH }
+        store.all().any { it.kind == DiagnosticKind.CRASH && it.pid == exit.pid && it.at <= exit.timestamp }
 
     private companion object {
         // Android 37.2 has them; the SDK the app is built with does not name them.
@@ -86,8 +85,5 @@ internal class ProcessExits(private val store: ReportStore) {
 
         const val LAST = "last"
         const val VERSION = "version"
-
-        /** The system notes the end of the process after the user closed its message. */
-        const val SAME_CRASH = 30_000L
     }
 }

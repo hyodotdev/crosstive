@@ -16,6 +16,8 @@ internal class StoredReport(
     val version: String?,
     val message: String?,
     val stack: String?,
+    /** The process that [CrashWatcher] saw crash, or 0 for a report of the system. */
+    val pid: Int = 0,
     val id: String = UUID.randomUUID().toString()
 ) {
     val report get() = DiagnosticReport(id, kind, at.toDouble(), version, message, null, stack)
@@ -38,8 +40,11 @@ internal class ReportStore(private val context: Context) {
             .putOpt("version", report.version)
             .putOpt("message", report.message)
             .putOpt("stack", report.stack?.take(STACK_LIMIT))
+            .put("pid", report.pid)
         try {
             directory.mkdirs()
+            // Of a process that ended while it wrote one.
+            directory.listFiles { file -> file.extension == "part" }?.forEach(File::delete)
             // Renamed when complete, since the process may be ending.
             val part = File(directory, "${report.id}.part")
             part.writeText(json.toString())
@@ -72,6 +77,7 @@ internal class ReportStore(private val context: Context) {
             json.text("version"),
             json.text("message"),
             json.text("stack"),
+            json.optInt("pid"),
             file.nameWithoutExtension
         )
     } catch (_: IOException) {

@@ -68,10 +68,13 @@ internal object AlarmNotices {
                 .setShowWhen(true)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
-                .addAction(0, alarm.pauseText, AlarmBook.intent(AlarmReceiver.PAUSE, alarm.id))
+            // A pause would hold the later days too.
+            if (alarm.weekdays.isEmpty()) {
+                builder.addAction(0, alarm.pauseText, AlarmBook.intent(AlarmReceiver.PAUSE, alarm.id))
+            }
         }
         return builder
-            .addAction(0, alarm.stopText, AlarmBook.intent(AlarmReceiver.REMOVE, alarm.id))
+            .addAction(0, alarm.stopText, AlarmBook.intent(AlarmReceiver.END, alarm.id))
             .build()
     }
 
@@ -85,10 +88,9 @@ internal object AlarmNotices {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
     }
 
-    private fun app(): PendingIntent? =
-        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
-        }
+    private fun app(): PendingIntent? = Crosstive.launchIntent()?.let {
+        PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
+    }
 
     private fun createChannels() {
         // Silent: [RingService] plays the sound, until somebody stops it.

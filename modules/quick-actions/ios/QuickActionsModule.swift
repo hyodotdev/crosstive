@@ -17,6 +17,8 @@ final class QuickActionsModule: QuickActionsSpec {
 
     @MainActor
     func set(actions: [QuickAction]) async throws(QuickActionsError) {
+        // Android takes none without them.
+        guard actions.allSatisfy({ !$0.id.isEmpty && !$0.title.isEmpty }) else { throw .refused }
         UIApplication.shared.shortcutItems = actions.map { action in
             UIApplicationShortcutItem(
                 type: action.id, localizedTitle: action.title,

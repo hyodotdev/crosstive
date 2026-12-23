@@ -50,11 +50,12 @@ The build adds an app extension that shows the time a timer has left, with the a
 creates the ID and a provisioning profile for the extension.
 
 Alarms need iOS 26. On an older iPhone `Alarms.isAvailable()` is `false`, and the other members fail with
-`unavailable`.
+`unavailable`. Hide what needs an alarm there.
 
-**2. Android** lets the user decide in the settings, and `requestPermission` opens that screen. An app
-whose purpose is an alarm clock or a calendar gets the permission without asking. Google Play checks that
-it is one:
+**2. Android** asks for notifications first, from Android 13 on. Then `requestPermission` opens the
+settings screen for exact alarms, where the user decides. Without both, setting an alarm fails with
+`not-allowed`. An app whose purpose is an alarm clock or a calendar needs no settings screen, so only the
+question about notifications is left. Google Play checks that it is one:
 
 ```json
 {
@@ -63,6 +64,9 @@ it is one:
   }
 }
 ```
+
+Call `requestPermission` while the app is on the screen. In the background Android can ask nobody, and it
+fails with `failed`.
 
 ## The three kinds
 
@@ -76,7 +80,8 @@ A time of the day follows the phone: 6:30 stays 6:30 in another time zone. A mom
 same moment.
 
 The `id` is yours. Setting an alarm with an `id` that exists replaces it, so an app that lets the user
-change an alarm calls `setAlarm` again.
+change an alarm calls `setAlarm` again. When iOS refuses the new one, the old one is gone too, and
+`onChanged` tells so.
 
 ## A timer
 
@@ -96,6 +101,12 @@ export function TeaTimer() {
     return () => changed.remove();
   }, []);
 
+  const steep = async () => {
+    if ((await Alarms.requestPermission()) !== "granted") return;
+    await Alarms.startTimer({ id: "tea", title: "Tea" }, 180);
+  };
+
+  if (!Alarms.isAvailable()) return null;
   if (state === "counting-down") {
     return <Button title="Pause" onPress={() => Alarms.pauseTimer("tea")} />;
   }
@@ -105,17 +116,16 @@ export function TeaTimer() {
   if (state === "ringing") {
     return <Button title="Stop" onPress={() => Alarms.stop("tea")} />;
   }
-  return (
-    <Button
-      title="Steep for 3 minutes"
-      onPress={() => Alarms.startTimer({ id: "tea", title: "Tea" }, 180)}
-    />
-  );
+  return <Button title="Steep for 3 minutes" onPress={steep} />;
 }
 ```
 
 `onChanged` also tells what the user did outside the app, such as a snooze. `state` is `null` when the
 alarm is over. While the app is closed nobody tells it, so ask with `Alarms.all()` when it starts.
+
+A timer and a snooze last as long as you said, also when the clock of the phone changes meanwhile. On iOS,
+`ringsAtMs` is too early after the user paused a timer on the Lock Screen and went on while the app was
+closed. It still rings at the right time.
 
 ## Your own sound, color, and words
 
@@ -140,7 +150,7 @@ export const wakeGently = (dateMs: number) =>
 
 The sound is copied when you set the alarm, so it may be a file that the app deletes later. iOS
 plays WAV, AIFF, and CAF files of up to 30 seconds, again and again; Android plays whatever it can
-play elsewhere.
+play elsewhere. `color` is always `#RRGGBB`.
 
 `labels` are the words on the buttons, which are English unless set. iOS always shows its own word for
 stopping.
@@ -149,7 +159,12 @@ stopping.
 
 - An alarm that nobody stops falls silent after 10 minutes on Android.
 - After a restart of an Android phone the alarms come back once the user has unlocked it for the first
-  time.
+  time. One that should have rung while the phone was off does not ring late: it is over, or
+  waits for its next weekday.
+- "Force stop" in Android's settings clears the alarms of an app. They come back when the app next uses
+  `Alarms`, so call `Alarms.all()` at every start.
 - Android 14 shows the ringing screen over the lock screen only for apps that the user lets do so, which
   Google Play sets for alarm clocks. The others ring with a notification that has the same buttons.
+- `pauseTimer` on the snooze of a weekly alarm also holds its later days on Android, until `resumeTimer`.
+- Android takes 500 alarms of an app, scheduled notifications included. One more fails with `too-many`.
 - A user who takes the permission back also stops the alarms. `Alarms.permission()` tells.

@@ -219,8 +219,8 @@ export declare const PayButton: ViewComponent<PayButtonProps, PayButtonEvents, P
  */
 export interface PaymentsModule {
   /**
-   * Whether the user can pay so. Show a `PayButton` for `"ready"` and
-   * `"needs-card"` only.
+   * Whether the user can pay with Apple Pay or Google Pay. Show a
+   * `PayButton` for `"ready"` and `"needs-card"` only.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

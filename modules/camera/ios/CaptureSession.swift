@@ -50,6 +50,8 @@ final class CaptureSession: NSObject, @unchecked Sendable {
     private var microphone: AVCaptureDeviceInput?
     private var photo: PhotoCapture?
     private var recording: CheckedContinuation<Result<Recording, CameraError>, Never>?
+    /// Whether the recording ends as soon as it has begun.
+    private var endsAtStart = false
 
     init(report: @escaping @MainActor @Sendable (Report) -> Void) {
         self.report = report
@@ -108,9 +110,7 @@ final class CaptureSession: NSObject, @unchecked Sendable {
 
     private func stop() {
         // The output then hands over the file it has.
-        if movies.isRecording {
-            movies.stopRecording()
-        }
+        endRecording()
         guard session.isRunning else { return }
         session.stopRunning()
     }
@@ -262,7 +262,10 @@ final class CaptureSession: NSObject, @unchecked Sendable {
 
     // MARK: Recording
 
-    func record(_ options: RecordOptions?, turned: Turn) async -> Result<Recording, CameraError> {
+    /// `isStopped` tells whether the app no longer wants it.
+    func record(
+        _ options: RecordOptions?, turned: Turn, isStopped: @escaping @Sendable () -> Bool
+    ) async -> Result<Recording, CameraError> {
         await withCheckedContinuation { continuation in
             queue.async { [self] in
                 guard session.isRunning, let setup else {
@@ -273,6 +276,10 @@ final class CaptureSession: NSObject, @unchecked Sendable {
                 }
                 guard recording == nil else {
                     return continuation.resume(returning: .failure(.busy))
+                }
+                guard !isStopped() else {
+                    let message = "The recording was stopped before it began."
+                    return continuation.resume(returning: .failure(.failed(message: message)))
                 }
                 do {
                     try useMicrophone(options?.muted != true)
@@ -285,16 +292,24 @@ final class CaptureSession: NSObject, @unchecked Sendable {
                 movies.maxRecordedDuration =
                     seconds.map { CMTime(seconds: $0, preferredTimescale: 600) } ?? .invalid
                 // Values past `Int64` mean no limit, which is 0.
-                movies.maxRecordedFileSize = options?.maxBytes.flatMap(Int64.init(exactly:)) ?? 0
+                let bytes = options?.maxBytes.flatMap { Int64(exactly: $0.rounded(.down)) }
+                movies.maxRecordedFileSize = max(bytes ?? 0, 0)
                 recording = continuation
+                endsAtStart = false
                 movies.startRecording(to: .newCapture("mov"), recordingDelegate: self)
             }
         }
     }
 
     func stopRecording() {
-        queue.async { [self] in
-            if movies.isRecording { movies.stopRecording() }
+        queue.async { [self] in endRecording() }
+    }
+
+    private func endRecording() {
+        if movies.isRecording {
+            movies.stopRecording()
+        } else {
+            endsAtStart = recording != nil
         }
     }
 
@@ -377,6 +392,14 @@ final class CaptureSession: NSObject, @unchecked Sendable {
 
 extension CaptureSession: AVCaptureFileOutputRecordingDelegate {
     func fileOutput(
+        _: AVCaptureFileOutput, didStartRecordingTo _: URL, from _: [AVCaptureConnection]
+    ) {
+        queue.async { [self] in
+            if endsAtStart { movies.stopRecording() }
+        }
+    }
+
+    func fileOutput(
         _: AVCaptureFileOutput, didFinishRecordingTo url: URL, from _: [AVCaptureConnection],
         error: (any Error)?
     ) {
@@ -402,9 +425,10 @@ extension CaptureSession: AVCaptureFileOutputRecordingDelegate {
     }
 }
 
-/// Writes one photo and answers once.
-private final class PhotoCapture: NSObject, AVCapturePhotoCaptureDelegate, Sendable {
+/// Writes one photo and answers once. The output calls it on one queue.
+private final class PhotoCapture: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
     private let done: @Sendable (Result<Photo, CameraError>) -> Void
+    private var result: Result<Photo, CameraError>?
 
     init(done: @escaping @Sendable (Result<Photo, CameraError>) -> Void) {
         self.done = done
@@ -414,19 +438,32 @@ private final class PhotoCapture: NSObject, AVCapturePhotoCaptureDelegate, Senda
         _: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto,
         error: (any Error)?
     ) {
-        if let error {
-            return done(.failure(.failed(message: error.localizedDescription)))
-        }
+        result = error.map(failed) ?? write(photo)
+    }
+
+    /// The only call that always comes, and the last one: a capture can end without a photo.
+    func photoOutput(
+        _: AVCapturePhotoOutput, didFinishCaptureFor _: AVCaptureResolvedPhotoSettings,
+        error: (any Error)?
+    ) {
+        done(result ?? failed(error ?? AVError(.unknown)))
+    }
+
+    private func write(_ photo: AVCapturePhoto) -> Result<Photo, CameraError> {
         guard let data = photo.fileDataRepresentation(), let size = data.pictureSize else {
-            return done(.failure(.failed(message: "The camera returned no picture.")))
+            return .failure(.failed(message: "The camera returned no picture."))
         }
         let url = URL.newCapture("jpg")
         do {
             try data.write(to: url)
         } catch {
-            return done(.failure(.failed(message: error.localizedDescription)))
+            return failed(error)
         }
-        done(.success(Photo(uri: url.absoluteString, width: size.width, height: size.height)))
+        return .success(Photo(uri: url.absoluteString, width: size.width, height: size.height))
+    }
+
+    private func failed(_ error: any Error) -> Result<Photo, CameraError> {
+        .failure(.failed(message: error.localizedDescription))
     }
 }
 

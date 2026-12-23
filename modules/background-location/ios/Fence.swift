@@ -75,12 +75,13 @@ final class MonitorFence: Fence {
         StoredAreas.all = areas
         holdSession()
         let monitor = await running().value
+        let watched = await Set(monitor.identifiers)
         for (id, area) in before where !areas.contains(area) {
             await monitor.remove(id)
             StoredAreas.inside.remove(id)
         }
         // An area that stays keeps its state, so it is not reported again.
-        for area in areas where before[area.id] != area {
+        for area in areas where before[area.id] != area || !watched.contains(area.id) {
             let center = CLLocationCoordinate2D(latitude: area.latitude, longitude: area.longitude)
             await monitor.add(
                 CLMonitor.CircularGeographicCondition(center: center, radius: area.radius),
@@ -122,9 +123,16 @@ final class RegionFence: NSObject, Fence, CLLocationManagerDelegate {
     func resume() { manager.delegate = self }
 
     func watch(_ areas: [Area]) {
+        let before = StoredAreas.all
         StoredAreas.all = areas
-        for region in manager.monitoredRegions { manager.stopMonitoring(for: region) }
-        for area in areas {
+        // An area that stays keeps its state, so it is not reported again.
+        let staying = Set(areas.filter(before.contains).map(\.id))
+        let watched = manager.monitoredRegions
+        for region in watched where !staying.contains(region.identifier) {
+            manager.stopMonitoring(for: region)
+        }
+        let kept = staying.intersection(watched.map(\.identifier))
+        for area in areas where !kept.contains(area.id) {
             let center = CLLocationCoordinate2D(latitude: area.latitude, longitude: area.longitude)
             let region = CLCircularRegion(
                 center: center, radius: min(area.radius, manager.maximumRegionMonitoringDistance),

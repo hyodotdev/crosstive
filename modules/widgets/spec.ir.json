@@ -11,7 +11,7 @@
     {
       "name": "show",
       "kind": "async",
-      "docs": "Shows `faces` in every copy of a widget. They stay until the next call,\nalso after a restart of the device.\n\nOf the faces that fit a copy's size, the one with the latest `from_ms`\nthat has come shows. A face that names the size goes before one that\nnames none.",
+      "docs": "Shows `faces` in every copy of a widget. They stay until the next call,\nalso after a restart of the device.\n\nOf the faces that fit a copy's size, the one with the latest `from_ms`\nthat has come shows, and of two with the same one the later in the\nlist. A face that names the size goes before one that names none.",
       "params": [
         {
           "name": "widget",

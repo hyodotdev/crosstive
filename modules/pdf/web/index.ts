@@ -1,6 +1,7 @@
 // The Pdf module on the web: pdf.js, which loads with the first file.
 
 import {createElement, useEffect, useImperativeHandle, useRef} from 'react';
+import {CrosstiveError} from 'crosstive';
 import {moduleError, type WebView} from 'crosstive/src/web';
 
 import type {
@@ -63,6 +64,9 @@ async function read<T>(
   });
   try {
     return await use(file.document);
+  } catch (cause) {
+    // The file is there, so what pdf.js throws now is about a damaged page.
+    throw cause instanceof CrosstiveError ? cause : error('unreadable');
   } finally {
     file.close();
   }
@@ -128,7 +132,7 @@ export const PdfView: WebView<PdfViewProps, PdfViewEvents, PdfViewHandle> = ({re
     };
     open().catch((cause: unknown) => {
       if (!isOver) {
-        const reason = reasonOf(cause);
+        const reason = file ? 'unreadable' : reasonOf(cause);
         // A missing password is a question for the user, not a fault.
         if (reason !== 'wrong-password') {
           console.warn('Crosstive could not open the PDF file.', cause);

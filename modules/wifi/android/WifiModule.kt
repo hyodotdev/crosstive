@@ -17,6 +17,7 @@ class WifiModule : WifiSpec {
     /** Held while the system asks the user. */
     private val asking = Mutex()
 
+    /** The network of `join`, also while the user is asked for it. */
     @Volatile
     private var joined: JoinedNetwork? = null
 
@@ -36,9 +37,17 @@ class WifiModule : WifiSpec {
         if (Crosstive.currentActivity == null) throw WifiError.Busy()
         whileAsking {
             joined?.leave()
-            joined = JoinedNetwork.join(connectivity, network) {
+            val new = JoinedNetwork(connectivity, network) {
                 joined = null
                 lost.send(LostNetwork(network.name))
+            }
+            // Already now, so that a JavaScript reload also ends the question to the user.
+            joined = new
+            try {
+                new.join()
+            } catch (error: WifiError) {
+                joined = null
+                throw error
             }
         }
     }

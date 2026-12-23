@@ -1,5 +1,6 @@
 package io.github.hyodotdev.crosstive
 
+import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -18,6 +19,7 @@ import com.facebook.react.jstasks.HeadlessJsTaskContext
 import com.facebook.react.modules.core.PermissionAwareActivity
 import java.io.File
 import java.lang.ref.WeakReference
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -44,6 +46,17 @@ object Crosstive {
     /** The activity the user sees, or `null` while the app is in the background. */
     val currentActivity: Activity?
         get() = activity.get()
+
+    /**
+     * Opens the app, for a notification or a widget. The system's own launch intent names the icon that
+     * is on now, and opens nothing once the app has changed it.
+     */
+    fun launchIntent(): Intent? {
+        val packages = application.packageManager
+        val intent = packages.getLaunchIntentForPackage(application.packageName) ?: return null
+        val screen = intent.component?.let { packages.getActivityInfo(it, 0).targetActivity } ?: return intent
+        return intent.setClassName(application, screen)
+    }
 
     /** The small icon of a notification: the app's `ic_notification` drawable, or its launcher icon. */
     val notificationIcon: Int
@@ -74,6 +87,9 @@ object Crosstive {
     /** The newest intents, for a listener that subscribes after they arrived. */
     private val keptIntents = ArrayDeque<Intent>()
 
+    /** The intents modules already received, by identity. */
+    private val seenIntents = WeakHashMap<Intent, Unit>()
+
     /**
      * Receives the intent each activity starts with and every later one, on
      * the main thread, each once. A new listener first receives the newest
@@ -96,8 +112,17 @@ object Crosstive {
         }
     }
 
+    /**
+     * The app template calls this from `MainActivity.onCreate` when Android restores the
+     * activity, whose intent modules received before the process ended.
+     */
+    fun onRestored(activity: Activity) {
+        activity.intent?.let { seenIntents[it] = Unit }
+    }
+
     /** The app template calls this from `MainActivity.onNewIntent`. */
     fun onNewIntent(intent: Intent) = MainThread.run {
+        seenIntents[intent] = Unit
         keptIntents += intent
         if (keptIntents.size > KEPT_INTENTS) keptIntents.removeFirst()
         intentListeners.toList().forEach { it(intent) }
@@ -201,9 +226,16 @@ object Crosstive {
             val activity = currentActivity
             if (activity !is PermissionAwareActivity) return@withContext
             val code = requestCodes.incrementAndGet()
+            // Some releases of Android 12 ignore a request for the exact location alone.
+            val asked =
+                if (Manifest.permission.ACCESS_FINE_LOCATION in missing) {
+                    (missing + Manifest.permission.ACCESS_COARSE_LOCATION).distinct()
+                } else {
+                    missing
+                }
             suspendCancellableCoroutine { continuation ->
                 prompt = activity to continuation
-                activity.requestPermissions(missing.toTypedArray(), code) { answered, _, _ ->
+                activity.requestPermissions(asked.toTypedArray(), code) { answered, _, _ ->
                     if (answered == code) settlePrompt(activity)
                     answered == code
                 }
@@ -268,8 +300,11 @@ object Crosstive {
             }
 
             override fun onActivityCreated(created: Activity, state: Bundle?) {
-                // A restored activity repeats the intent it had before.
-                if (state == null) created.intent?.let(::onNewIntent)
+                val intent = created.intent ?: return
+                // An activity made anew, or opened from the recent apps, repeats an old intent.
+                val isOld = state != null || seenIntents.containsKey(intent) ||
+                    intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+                if (!isOld) onNewIntent(intent)
             }
 
             override fun onActivityStarted(started: Activity) = Unit

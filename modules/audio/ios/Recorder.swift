@@ -82,6 +82,8 @@
         }
 
         func resume() throws(AudioError) {
+            // Nothing to go on with, so other apps keep their sound.
+            guard lock.withLock({ isPaused && !isEnded }) else { return }
             // A sound may have changed the session in the meantime.
             try session.activate()
             let isRunning = lock.withLock {

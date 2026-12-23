@@ -28,6 +28,8 @@ public final class Video: UIView, VideoSpec {
     /// The item can play and its first position is applied.
     private var ready = false
     private var atEnd = false
+    /// Where the item ended.
+    private var endPosition = 0.0
     private var loadSent = false
     private var asset: (duration: CMTime, size: CGSize?)?
     /// A `seek` that came before the item could play.
@@ -36,6 +38,7 @@ public final class Video: UIView, VideoSpec {
     private var holdsSession = false
     private var pausedForBackground = false
     private var pausedForWindow = false
+    private var inBackground = UIApplication.shared.applicationState == .background
     private var hadSuperview = false
 
     /// The system's controls over the picture while `controls` is `true`.
@@ -82,9 +85,10 @@ public final class Video: UIView, VideoSpec {
         let old = self.props
         let first = old == nil
         self.props = props
-        if first || old?.source != props.source || old?.headers != props.headers
+        let fresh =
+            first || old?.source != props.source || old?.headers != props.headers
             || old?.kind != props.kind
-        {
+        if fresh {
             load(props.source, props.headers ?? [:], props.kind)
         }
         if first || old?.poster != props.poster {
@@ -94,7 +98,8 @@ public final class Video: UIView, VideoSpec {
         player.volume = Float(min(max(props.volume ?? 1, 0), 1))
         player.actionAtItemEnd = props.repeat == true ? .none : .pause
         player.preventsDisplaySleepDuringVideoPlayback = props.keepsAwake ?? true
-        if first || old?.rate != props.rate {
+        // A speed the user chose in the controls stays until `rate` or the source changes.
+        if fresh || old?.rate != props.rate {
             applyRate()
         }
         if first || old?.controls != props.controls {
@@ -193,13 +198,25 @@ public final class Video: UIView, VideoSpec {
         nowPlaying?.update()
     }
 
-    /// Plays or pauses as `paused` says, once the item can play.
+    /// Plays or pauses as `paused` says, once the item can play and the view and the app are shown.
     private func applyPlayback() {
         guard ready, let props else { return }
         guard props.paused != true else {
+            pausedForWindow = false
+            pausedForBackground = false
             player.pause()
             return
         }
+        resume()
+    }
+
+    /// Plays now, or once the view and the app are shown, which call this again.
+    private func resume() {
+        guard ready, let props else { return }
+        pausedForWindow = isOffWindow
+        pausedForBackground =
+            inBackground && props.playsInBackground != true && !pictureInPictureShown
+        guard !pausedForWindow, !pausedForBackground else { return }
         if atEnd {
             atEnd = false
             player.seek(to: .zero)
@@ -209,7 +226,7 @@ public final class Video: UIView, VideoSpec {
 
     private func play() {
         if #available(iOS 16.0, tvOS 16.0, *) {
-            player.defaultRate = rate
+            // Plays at `defaultRate`, where the system's controls keep the user's speed.
             player.play()
         } else {
             player.rate = rate
@@ -389,14 +406,22 @@ public final class Video: UIView, VideoSpec {
             installController()
             if pausedForWindow {
                 pausedForWindow = false
-                applyPlayback()
+                resume()
             }
-        } else if !isFullscreen, fullscreen == nil, !pictureInPictureShown,
-            player.timeControlStatus != .paused
-        {
-            pausedForWindow = true
-            player.pause()
+        } else {
+            pauseOffWindow()
         }
+    }
+
+    private func pauseOffWindow() {
+        guard isOffWindow, player.timeControlStatus != .paused else { return }
+        pausedForWindow = true
+        player.pause()
+    }
+
+    /// Whether the video shows nowhere: not in the view, full screen, or Picture in Picture.
+    private var isOffWindow: Bool {
+        window == nil && !isFullscreen && fullscreen == nil && !pictureInPictureShown
     }
 
     private var pictureInPictureShown: Bool {
@@ -527,9 +552,12 @@ public final class Video: UIView, VideoSpec {
         }
 
         private func setPip(_ active: Bool) {
+            let changed = pipActive != active
             pipStarting = false
-            guard pipActive != active else { return }
             pipActive = active
+            // The view may have left its screen while the small window showed.
+            pauseOffWindow()
+            guard changed else { return }
             events.pictureInPictureChanged(VideoPictureInPicture(active: active))
         }
     #endif
@@ -558,6 +586,15 @@ public final class Video: UIView, VideoSpec {
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.enterForeground() }
             })
+        notifications.append(
+            center.addObserver(
+                forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    // A view made while the app was on its way back missed the notification above.
+                    if self?.inBackground == true { self?.enterForeground() }
+                }
+            })
     }
 
     private func observe(_ item: AVPlayerItem) {
@@ -570,6 +607,12 @@ public final class Video: UIView, VideoSpec {
                 onMain { [self] in self?.sendLoad() }
             })
         let center = NotificationCenter.default
+        itemNotifications.append(
+            center.addObserver(
+                forName: AVPlayerItem.timeJumpedNotification, object: item, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.refreshState() }
+            })
         itemNotifications.append(
             center.addObserver(
                 forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: .main
@@ -626,7 +669,7 @@ public final class Video: UIView, VideoSpec {
             pendingSeek = nil
             seek(seconds: seconds)
         }
-        if props?.paused != true { play() }
+        applyPlayback()
         refreshState()
     }
 
@@ -671,10 +714,14 @@ public final class Video: UIView, VideoSpec {
 
     private func reachedEnd() {
         guard props?.repeat != true else {
-            player.seek(to: .zero)
+            player.seek(to: .zero) { [weak self] _ in
+                // The system's controls count on from the end otherwise.
+                onMain { [self] in self?.nowPlaying?.update() }
+            }
             return
         }
         atEnd = true
+        endPosition = position
         refreshState()
         events.ended(VideoPosition(position: position))
     }
@@ -686,6 +733,10 @@ public final class Video: UIView, VideoSpec {
     }
 
     private func refreshState() {
+        // The system's controls play an ended video again without telling this view.
+        if atEnd, player.timeControlStatus == .playing, position < endPosition - 0.1 {
+            atEnd = false
+        }
         let next: VideoState
         if item == nil || !ready || item?.status == .failed {
             next = .idle
@@ -701,14 +752,16 @@ public final class Video: UIView, VideoSpec {
         }
         syncSession()
         guard next != state else { return }
+        let starts = next.isStarted && !state.isStarted
         state = next
-        nowPlaying?.update()
+        nowPlaying?.update(starts: starts)
         events.stateChanged(VideoStateChange(state: next))
     }
 
     // MARK: Background
 
     private func enterBackground() {
+        inBackground = true
         if pictureInPictureShown { return }
         if props?.playsInBackground == true {
             // A player shown in a layer stops in the background; one without keeps its sound.
@@ -722,12 +775,13 @@ public final class Video: UIView, VideoSpec {
     }
 
     private func enterForeground() {
+        inBackground = false
         surface.playerLayer.player = player
         controller?.player = player
         fullscreen?.player = player
         if pausedForBackground {
             pausedForBackground = false
-            applyPlayback()
+            resume()
         }
     }
 
@@ -813,11 +867,16 @@ public final class Video: UIView, VideoSpec {
     }
 }
 
+extension VideoState {
+    /// Whether it plays or waits for more to load.
+    fileprivate var isStarted: Bool { self == .playing || self == .buffering }
+}
+
 extension Video: NowPlayingSource {
     var nowPlayingStatus: NowPlayingStatus {
         NowPlayingStatus(
             position: position, duration: Self.seconds(item?.duration), speed: Double(rate),
-            isPlaying: state == .playing, isStarted: state == .playing || state == .buffering)
+            isPlaying: state == .playing, isStarted: state.isStarted)
     }
 
     func playFromControls() {
@@ -874,7 +933,7 @@ extension Video: @MainActor AVPlayerViewControllerDelegate {
             _ playerViewController: AVPlayerViewController,
             failedToStartPictureInPictureWithError error: Error
         ) {
-            pipStarting = false
+            setPip(false)
         }
 
         public func playerViewControllerDidStopPictureInPicture(
@@ -919,7 +978,7 @@ extension Video: @MainActor AVPlayerViewControllerDelegate {
             _ pictureInPictureController: AVPictureInPictureController,
             failedToStartPictureInPictureWithError error: Error
         ) {
-            pipStarting = false
+            setPip(false)
         }
 
         public func pictureInPictureControllerDidStopPictureInPicture(

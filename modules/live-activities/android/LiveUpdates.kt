@@ -8,6 +8,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationChannelCompat
@@ -40,12 +42,14 @@ internal object LiveUpdates {
     private const val PICTURE_SIDE = 256
     private const val PICTURE_TIMEOUT_MS = 10_000
     private const val STEP_LENGTH = 100
-    private val COLOR = Regex("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")
+    private val COLOR = Regex("#[0-9A-Fa-f]{6}")
 
     val removals = Broadcast<RemovedLiveActivity>(waits = true)
 
     /** Take the time off when it has run out, which Android counts below zero. */
     private val clocks = ConcurrentHashMap<String, Job>()
+
+    private val order = LatestCall()
 
     private val context get() = Crosstive.applicationContext
     private val manager get() = NotificationManagerCompat.from(context)
@@ -61,35 +65,57 @@ internal object LiveUpdates {
         .activeNotifications
         .filter { it.id == NUMBER }
 
-    suspend fun show(id: String, content: LiveActivityContent, alert: Boolean) {
+    suspend fun show(id: String, content: LiveActivityContent, alert: Boolean, isNew: Boolean) {
+        if (!isNew && id !in running()) throw LiveActivitiesError.NotRunning()
         content.check()
+        val call = order.next()
         val picture = content.imageUri?.let { picture(it) }
+        // The picture took its time, and the app or the user may have ended it meanwhile.
+        if (order.isPassed(id, call)) return
+        if (!isNew && id !in running()) throw LiveActivitiesError.NotRunning()
         val now = System.currentTimeMillis()
         val endsAt = content.endsAtMs?.toLong()
-        post(id, build(id, content, picture, alert, runsOut = endsAt != null && endsAt <= now))
-        if (endsAt == null || endsAt <= now) return
+        val isOver = endsAt != null && endsAt <= now
+        if (!post(id, call, build(id, content, picture, alert, runsOut = isOver))) return
+        if (endsAt == null || isOver) return
         clocks[id] =
             Crosstive.scope.launch {
                 delay(endsAt - now)
-                if (id in running()) post(id, build(id, content, picture, alert = false, runsOut = true))
+                if (id !in running()) return@launch
+                post(id, call, build(id, content, picture, alert = false, runsOut = true))
             }
     }
 
     suspend fun end(id: String, content: LiveActivityContent?, keepSeconds: Double?) {
-        if (content == null) {
-            clocks.remove(id)?.cancel()
-            return manager.cancel(id, NUMBER)
+        val call = order.next()
+        if (content == null || id !in running()) {
+            // Also for one that is only about to start.
+            order.ifNewest(id, call) {
+                clocks.remove(id)?.cancel()
+                // One that ended with content stays as long as it was told to.
+                if (shown().none { it.tag == id && !it.isOngoing }) manager.cancel(id, NUMBER)
+            }
+            taken { id !in running() }
+            return
         }
         content.check()
         val picture = content.imageUri?.let { picture(it) }
+        // The user may have swiped it away meanwhile.
+        if (id !in running()) return
         val last = builder(id, content, picture, runsOut = true).setAutoCancel(true).setSilent(true)
         if (keepSeconds != null) last.setTimeoutAfter((keepSeconds * 1000).toLong().coerceAtLeast(1))
-        post(id, last.build())
+        if (post(id, call, last.build())) taken { id !in running() }
     }
 
-    // `allowed` confirmed the app may post.
+    /** Waits a moment for the system, which takes everything in later and which `running` asks. */
+    private suspend fun taken(isIn: () -> Boolean) {
+        withTimeoutOrNull(1_000) { while (!isIn()) delay(20) }
+    }
+
+    /** Shows it, unless a later call for [id] was faster. Returns whether it did. */
+    // `allowed` confirms that the app may post.
     @SuppressLint("MissingPermission")
-    private suspend fun post(id: String, notification: Notification) {
+    private suspend fun post(id: String, call: Int, notification: Notification): Boolean {
         if (!allowed()) throw LiveActivitiesError.NotPermitted()
         manager.createNotificationChannel(
             NotificationChannelCompat
@@ -98,15 +124,16 @@ internal object LiveUpdates {
                 .setShowBadge(false)
                 .build()
         )
-        val clock = clocks.remove(id)
-        try {
-            manager.notify(id, NUMBER, notification)
+        val isShown = try {
+            order.ifNewest(id, call) { manager.notify(id, NUMBER, notification) }
         } catch (error: SecurityException) {
             throw LiveActivitiesError.NotPermitted()
         }
-        // The system takes it in later, and `running` asks the system.
-        withTimeoutOrNull(1_000) { while (shown().none { it.tag == id }) delay(20) }
+        if (!isShown) return false
+        val clock = clocks.remove(id)
+        taken { shown().any { it.tag == id } }
         clock?.cancel()
+        return true
     }
 
     private fun build(
@@ -174,7 +201,7 @@ internal object LiveUpdates {
 
     /** Opens the app, with [url] for `Linking` when there is one. */
     private fun opening(id: String, place: Int, url: String?): PendingIntent? {
-        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+        val intent = Crosstive.launchIntent() ?: return null
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         if (url != null) intent.setAction(Intent.ACTION_VIEW).setData(Uri.parse(url))
         return PendingIntent.getActivity(
@@ -206,8 +233,25 @@ internal object LiveUpdates {
         var sample = 1
         while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= PICTURE_SIDE) sample *= 2
         val scaled = BitmapFactory.Options().apply { inSampleSize = sample }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, scaled)
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, scaled)?.upright(bytes)
             ?: throw LiveActivitiesError.ImageUnreadable()
+    }
+
+    /** Turns a picture the way the camera was held, which Android leaves to the app. */
+    private fun Bitmap.upright(bytes: ByteArray): Bitmap {
+        val orientation = try {
+            ExifInterface(bytes.inputStream())
+                .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        } catch (_: IOException) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+        val degrees = when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> return this
+        }
+        return Bitmap.createBitmap(this, 0, 0, width, height, Matrix().apply { postRotate(degrees) }, true)
     }
 
     private fun read(parsed: Uri, uri: String): ByteArray? = when (parsed.scheme?.lowercase()) {

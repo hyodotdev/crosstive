@@ -29,7 +29,21 @@ final class Scanner: NSObject, @preconcurrency VNDocumentCameraViewControllerDel
             let screen = VNDocumentCameraViewController()
             screen.delegate = scanner
             host.present(screen, animated: true)
+            scanner.watch(screen)
         }.get()
+    }
+
+    /// When the app dismisses a screen under the scanner, that one goes too and tells nobody.
+    private func watch(_ screen: UIViewController) {
+        Task {
+            while Self.current === self {
+                if screen.presentingViewController == nil {
+                    Self.current = nil
+                    answer.resume(returning: .success(nil))
+                }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+        }
     }
 
     private func finish(_ screen: UIViewController, _ outcome: Outcome) {

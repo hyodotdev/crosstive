@@ -356,6 +356,7 @@ export interface HealthModule {
 
   /**
    * Removes measurements that this app added.
+   * A workout goes with the distance and the energy it was added with.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

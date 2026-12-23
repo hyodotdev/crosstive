@@ -74,7 +74,8 @@ BackgroundLocation.setAreas(areas: Area[]): Promise<void>
 ```
 
 Watches these areas in place of the ones before, also after the app was
-closed or the device restarted. An empty list ends it. Needs `"always"`.
+closed or the device restarted. An empty list ends it. Needs `"always"`,
+and on Android the exact location.
 
 Throws [`BackgroundLocationError`](#backgroundlocationerror).
 

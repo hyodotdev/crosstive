@@ -120,7 +120,7 @@ run `pod install` and `npx crosstive doctor` instead; see
 Every module is maintained here, in one repository, so they share one API
 style and one release. When an app needs an API no module has, open an
 [issue](https://github.com/hyodotdev/crosstive/issues) or a pull request
-rather than writing a module of your own; what is planned is in
+rather than writing a module of your own. What is left out on purpose is in
 [`modules/README.md`](https://github.com/hyodotdev/crosstive/blob/main/modules/README.md).
 
 ## Reading a module page

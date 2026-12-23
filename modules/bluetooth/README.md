@@ -13,7 +13,11 @@ import { Bluetooth } from "@crosstive/bluetooth";
 export async function followHeartRate(device: string) {
   await Bluetooth.connect(device);
   Bluetooth.onValueChanged(({ bytes }) => {
-    console.log(`${new Uint8Array(bytes)[1]} beats a minute`);
+    const view = new DataView(bytes);
+    // The first bit tells whether the number takes one byte or two.
+    const isLong = view.getUint8(0) & 1;
+    const beats = isLong ? view.getUint16(1, true) : view.getUint8(1);
+    console.log(`${beats} beats a minute`);
   });
   await Bluetooth.watch({ device, service: "180d", value: "2a37" });
 }

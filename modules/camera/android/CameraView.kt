@@ -45,7 +45,8 @@ private data class Setup(
     val side: CameraSide,
     val cameraId: String?,
     val mode: CameraMode,
-    val quality: VideoQuality,
+    /** None for photos, which do not use it. */
+    val quality: VideoQuality?,
     val photoQuality: Int,
     /** Only a video is mirrored when it is bound. */
     val mirrored: Boolean
@@ -116,15 +117,23 @@ class CameraView(context: Context) :
     private val orientation = object : OrientationEventListener(context) {
         override fun onOrientationChanged(degrees: Int) {
             if (degrees == ORIENTATION_UNKNOWN) return
-            val rotation = when (degrees) {
+            rotation = when (degrees) {
                 in 45..134 -> Surface.ROTATION_270
                 in 135..224 -> Surface.ROTATION_180
                 in 225..314 -> Surface.ROTATION_90
                 else -> Surface.ROTATION_0
             }
-            session?.photos?.targetRotation = rotation
-            session?.videos?.targetRotation = rotation
+            session?.let(::turn)
         }
+    }
+
+    /** How the device is held, once it told. */
+    private var rotation: Int? = null
+
+    private fun turn(session: Session) {
+        val rotation = rotation ?: return
+        session.photos.targetRotation = rotation
+        session.videos?.targetRotation = rotation
     }
 
     init {
@@ -202,10 +211,11 @@ class CameraView(context: Context) :
                 .setResolutionSelector(setup.mode.shape)
                 .setJpegQuality(setup.photoQuality)
                 .build()
-            val videos = if (setup.mode == CameraMode.VIDEO) videos(setup) else null
+            val videos = setup.quality?.let { videos(it, setup.mirrored) }
             val useCases = listOfNotNull(preview, photos, videos).toTypedArray()
             val camera = cameras.bindToLifecycle(owner, selector, *useCases)
-            session = Session(cameras, setup, preview, photos, videos, camera)
+            // The device tells only when it turns, which can have been before.
+            session = Session(cameras, setup, preview, photos, videos, camera).also(::turn)
             camera.cameraInfo.cameraState.observeForever(stateObserver)
             adjust()
         } catch (error: ExecutionException) {
@@ -218,9 +228,9 @@ class CameraView(context: Context) :
         }
     }
 
-    private fun videos(setup: Setup): VideoCapture<Recorder> {
-        val recorder = Recorder.Builder().setQualitySelector(setup.quality.selector).build()
-        val mirror = if (setup.mirrored) MirrorMode.MIRROR_MODE_ON_FRONT_ONLY else MirrorMode.MIRROR_MODE_OFF
+    private fun videos(quality: VideoQuality, mirrored: Boolean): VideoCapture<Recorder> {
+        val recorder = Recorder.Builder().setQualitySelector(quality.selector).build()
+        val mirror = if (mirrored) MirrorMode.MIRROR_MODE_ON_FRONT_ONLY else MirrorMode.MIRROR_MODE_OFF
         return VideoCapture.Builder(recorder).setMirrorMode(mirror).build()
     }
 
@@ -362,7 +372,8 @@ class CameraView(context: Context) :
         recording = null
         // Makes the change that waited.
         apply()
-        if (end.error !in ENDS_WITH_A_FILE) {
+        // A disk that was full from the start leaves the file empty.
+        if (end.error !in ENDS_WITH_A_FILE || file.length() == 0L) {
             file.delete()
             throw CameraError.Failed(end.cause?.message ?: "The recording failed (${end.error}).")
         }
@@ -397,6 +408,7 @@ private val ENDS_WITH_A_FILE = setOf(
     VideoRecordEvent.Finalize.ERROR_NONE,
     VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED,
     VideoRecordEvent.Finalize.ERROR_FILE_SIZE_LIMIT_REACHED,
+    VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE,
     VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE
 )
 
@@ -420,7 +432,7 @@ private val CameraViewProps.setup: Setup
             side = side ?: CameraSide.BACK,
             cameraId = cameraId,
             mode = mode,
-            quality = videoQuality ?: VideoQuality.FHD,
+            quality = if (mode == CameraMode.VIDEO) videoQuality ?: VideoQuality.FHD else null,
             photoQuality = ((photoQuality?.takeIf { it.isFinite() } ?: 0.9) * 100).roundToInt().coerceIn(
                 1,
                 100

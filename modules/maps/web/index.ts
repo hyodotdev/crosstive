@@ -94,13 +94,14 @@ class DrawnMap {
   private readonly closing = new AbortController();
 
   /** The marker the user drags, and how far the pointer is from its place. */
-  private dragged: {marker: MapMarker; grip: Point} | null = null;
+  private dragged: {marker: MapMarker; from: MapMarker; grip: Point} | null = null;
   private hold: ReturnType<typeof setTimeout> | undefined;
   private touchedAt = -Infinity;
   /** The click that ends a drag or a long press is not a tap. */
   private skipsClick = false;
 
   private readonly night = matchMedia('(prefers-color-scheme: dark)');
+  private permission: Promise<PermissionStatus | null> | undefined;
   private watch: number | null = null;
   private user: LngLat | null = null;
 
@@ -150,7 +151,12 @@ class DrawnMap {
       this.drag(point);
     });
     map.on('touchend', () => this.drop());
-    map.on('touchcancel', () => this.drop());
+    map.on('touchcancel', () => {
+      const dragged = this.release();
+      if (dragged) {
+        this.overlays?.drag(dragged.from);
+      }
+    });
     // The button may come up outside the map.
     addEventListener('mouseup', () => this.drop(), {signal: this.closing.signal});
     this.night.addEventListener('change', () => this.show(), {signal: this.closing.signal});
@@ -189,7 +195,8 @@ class DrawnMap {
     for (const gesture of [map.scrollZoom, map.boxZoom, map.doubleClickZoom, map.touchZoomRotate]) {
       set(gesture, zooms);
     }
-    set(map.dragRotate, rotates);
+    set(map.dragRotate._mouseRotate, rotates);
+    set(map.dragRotate._mousePitch, tilts);
     if (rotates === false) {
       map.touchZoomRotate.disableRotation();
     } else {
@@ -236,15 +243,18 @@ class DrawnMap {
       return;
     }
     // Watching without permission would ask for it.
-    const permission = await navigator.permissions.query({name: 'geolocation'}).catch(() => null);
+    this.permission ??= navigator.permissions.query({name: 'geolocation'}).then(
+      (status) => {
+        status.addEventListener('change', () => void this.showUser(), {signal: this.closing.signal});
+        return status;
+      },
+      () => null,
+    );
+    const permission = await this.permission;
     if (this.closing.signal.aborted || this.watch !== null || !this.props.showsUser) {
       return;
     }
     if (permission?.state !== 'granted') {
-      permission?.addEventListener('change', () => void this.showUser(), {
-        signal: this.closing.signal,
-        once: true,
-      });
       return;
     }
     this.watch = navigator.geolocation.watchPosition(({coords}) => {
@@ -386,7 +396,7 @@ class DrawnMap {
       return false;
     }
     const at = this.map.project([marker.longitude, marker.latitude]);
-    this.dragged = {marker, grip: {x: at.x - point.x, y: at.y - point.y}};
+    this.dragged = {marker, from: marker, grip: {x: at.x - point.x, y: at.y - point.y}};
     return true;
   }
 
@@ -401,16 +411,22 @@ class DrawnMap {
   }
 
   private drop(): void {
+    const dragged = this.release();
+    if (dragged && this.skipsClick) {
+      const {id, latitude, longitude} = dragged.marker;
+      this.props.onMarkerMoved?.({id, latitude, longitude});
+    }
+  }
+
+  /** Ends the drag, and returns what it was. */
+  private release() {
     clearTimeout(this.hold);
     const {dragged} = this;
     this.dragged = null;
     if (dragged) {
       set(this.map.dragPan, this.props.scrolls);
     }
-    if (dragged && this.skipsClick) {
-      const {id, latitude, longitude} = dragged.marker;
-      this.props.onMarkerMoved?.({id, latitude, longitude});
-    }
+    return dragged;
   }
 }
 

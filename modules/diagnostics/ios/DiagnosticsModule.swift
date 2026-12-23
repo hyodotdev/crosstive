@@ -11,7 +11,7 @@ final class DiagnosticsModule: DiagnosticsSpec {
 
     /// Runs while the app launches, before JavaScript starts.
     init() {
-        start = MainActor.assumeIsolated { StartTimes() }
+        start = onMain { StartTimes() }
         #if os(iOS)
             received.begin()
         #endif

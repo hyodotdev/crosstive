@@ -43,7 +43,7 @@ data class PdfInfo(
 
 /** How to save a page. */
 data class PdfRenderOptions(
-    /** Longest side of the picture in pixels. `2048` unless set. */
+    /** Longest side of the picture in pixels, 16384 at most. `2048` unless set. */
     val maxSize: UInt?,
     /** The password that opens the file. */
     val password: String?,

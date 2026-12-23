@@ -203,8 +203,8 @@ export function OpenGallery({
 ```
 
 With `disk`, a remote picture's bytes are kept on disk and decoded when a view
-shows it. With `memory`, a picture is decoded at its own size into memory; a
-view that draws it smaller decodes it again at its size, so `disk` is the
+shows it. With `memory`, a picture is decoded into memory and shows at once in a
+view of any size. It takes the memory of its full size there, so `disk` is the
 better choice for most screens.
 
 ## Clearing the cache

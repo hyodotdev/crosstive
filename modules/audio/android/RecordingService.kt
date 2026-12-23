@@ -29,12 +29,18 @@ class RecordingService : Service() {
         }
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(intent), type)
+            settled(this, startId)
         } catch (error: RuntimeException) {
             // The app left the screen in the meantime.
             Log.w("CrosstiveAudio", error)
             stopSelf()
         }
         return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        settled(null, 0)
+        super.onDestroy()
     }
 
     private fun notification(intent: Intent?) = NotificationCompat.Builder(this, channel())
@@ -44,7 +50,7 @@ class RecordingService : Service() {
         .setOngoing(true)
         .setCategory(NotificationCompat.CATEGORY_SERVICE)
         .setContentIntent(
-            packageManager.getLaunchIntentForPackage(packageName)?.let {
+            Crosstive.launchIntent()?.let {
                 PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE)
             }
         )
@@ -65,15 +71,22 @@ class RecordingService : Service() {
         private const val TITLE = "title"
         private const val TEXT = "text"
 
-        /** Starts it before the microphone, while the app is on the screen. */
-        fun start(context: Context, notification: RecordingNotification) {
-            // Android ends an app whose service lacks it.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                val permission = Manifest.permission.FOREGROUND_SERVICE_MICROPHONE
-                if (context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
-                    throw AudioError.Failed("Add $permission to android.permissions in crosstive.json.")
-                }
+        /** The service once it shows its notification, and its last start. */
+        private var running: Pair<RecordingService, Int>? = null
+        private var isWanted = false
+
+        /** Android ends an app whose service lacks it. */
+        fun requirePermission(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+            val permission = Manifest.permission.FOREGROUND_SERVICE_MICROPHONE
+            if (context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+                throw AudioError.Failed("Add $permission to android.permissions in crosstive.json.")
             }
+        }
+
+        /** Works while the app is on the screen. */
+        @Synchronized
+        fun start(context: Context, notification: RecordingNotification) {
             val intent = Intent(context, RecordingService::class.java)
                 .putExtra(TITLE, notification.title)
                 .putExtra(TEXT, notification.text)
@@ -82,8 +95,21 @@ class RecordingService : Service() {
             } catch (error: IllegalStateException) {
                 throw AudioError.Failed(error.message ?: "Android starts no recording in the background.")
             }
+            isWanted = true
         }
 
-        fun stop(context: Context) = context.stopService(Intent(context, RecordingService::class.java))
+        /** Android ends an app that stops the service before its notification, so [settled] does it then. */
+        @Synchronized
+        fun stop() {
+            isWanted = false
+            // Does nothing when another start is on its way.
+            running?.let { (service, start) -> service.stopSelf(start) }
+        }
+
+        @Synchronized
+        private fun settled(service: RecordingService?, start: Int) {
+            running = service?.let { it to start }
+            if (!isWanted) stop()
+        }
     }
 }

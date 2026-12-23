@@ -6,18 +6,25 @@ import UIKit
 final class BackgroundLocationModule: BackgroundLocationSpec {
     private let follower: Follower
     private let fence: any Fence
+    private let changes = Changes()
 
     /// Runs while the app launches, so that what iOS started it for arrives.
     init() {
-        follower = MainActor.assumeIsolated { Follower() }
+        follower = onMain { Follower() }
         if #available(iOS 17, *) {
             fence = MonitorFence()
         } else {
-            fence = MainActor.assumeIsolated { RegionFence() }
+            fence = onMain { RegionFence() }
         }
-        MainActor.assumeIsolated { [follower, fence] in
+        onMain { [follower, fence] in
             follower.resume()
             fence.resume()
+        }
+        // Adds back the areas iOS lost, for example after an update to iOS 17.
+        Task { [changes, fence] in
+            await changes.run {
+                if !StoredAreas.all.isEmpty { await fence.watch(StoredAreas.all) }
+            }
         }
     }
 
@@ -35,13 +42,29 @@ final class BackgroundLocationModule: BackgroundLocationSpec {
     }
 
     func stop() async { await follower.stop() }
-    func tracking() async -> Bool { await follower.plan != nil }
+
+    // The plan stays when the user takes the permission back, for when they give it again.
+    func tracking() async -> Bool {
+        guard await follower.plan != nil else { return false }
+        return switch await permission() {
+        case .always, .whileInUse: true
+        case .denied, .notAsked: false
+        }
+    }
+
     func moved() -> AsyncStream<[TrackedPosition]> { follower.moved.stream() }
 
     func setAreas(areas: [Area]) async throws(BackgroundLocationError) {
-        if !areas.isEmpty { try await check(needsAlways: true) }
-        try Self.validate(areas)
-        await fence.watch(areas)
+        try await changes.run {
+            do throws(BackgroundLocationError) {
+                if !areas.isEmpty { try await self.check(needsAlways: true) }
+                try Self.validate(areas)
+                await self.fence.watch(areas)
+                return Result<Void, BackgroundLocationError>.success(())
+            } catch {
+                return .failure(error)
+            }
+        }.get()
     }
 
     func areas() async -> [Area] { StoredAreas.all }
@@ -75,6 +98,23 @@ final class BackgroundLocationModule: BackgroundLocationSpec {
         case .whileInUse where !needsAlways: return
         default: throw .permissionDenied
         }
+    }
+}
+
+/// Runs the changes of the areas one after the other, in the order the app asked for them.
+@MainActor
+private final class Changes {
+    private var last: Task<Void, Never>?
+
+    nonisolated init() {}
+
+    func run<T: Sendable>(_ change: @escaping @MainActor () async -> T) async -> T {
+        let task = Task { [last] in
+            await last?.value
+            return await change()
+        }
+        last = Task { _ = await task.value }
+        return await task.value
     }
 }
 

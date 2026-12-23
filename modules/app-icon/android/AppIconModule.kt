@@ -1,46 +1,40 @@
 package io.github.hyodotdev.crosstive.appicon
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.Application
-import android.content.ComponentName
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Bundle
 import io.github.hyodotdev.crosstive.Crosstive
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-/**
- * The Kotlin implementation of the AppIcon module. The build writes a second
- * entry for the launcher per icon, named `AppIcon_<name>`, and one of them is on.
- */
+/** The Kotlin implementation of the AppIcon module. */
 class AppIconModule : AppIconSpec {
     private val context: Context get() = Crosstive.applicationContext
+    private val entries = LauncherEntries(Crosstive.applicationContext)
 
     /** The entry to turn on once the user leaves the app. */
     @Volatile
-    private var next: Entry? = null
+    private var next: LauncherEntry? = null
 
-    private class Entry(val component: ComponentName, val name: String?, val isOnAtFirst: Boolean)
-
-    private val entries: List<Entry> by lazy {
-        val flags = PackageManager.GET_ACTIVITIES or PackageManager.MATCH_DISABLED_COMPONENTS
-        val activities = context.packageManager.getPackageInfo(context.packageName, flags).activities
-        activities.orEmpty().filter { it.name.substringAfterLast('.').startsWith(PREFIX) }.map {
-            val name = it.name.substringAfterLast(PREFIX).ifEmpty { null }
-            Entry(ComponentName(context, it.name), name, it.enabled)
-        }
-    }
+    /** The app's activities that the user may see. Main thread only. */
+    private val started = mutableSetOf<Activity>()
 
     init {
         // Android closes the app when the entry that started it goes away, so this waits until nobody sees it.
         (context as? Application)?.registerActivityLifecycleCallbacks(
             object : Application.ActivityLifecycleCallbacks {
+                override fun onActivityStarted(activity: Activity) {
+                    started += activity
+                }
+
                 override fun onActivityStopped(activity: Activity) {
-                    if (!activity.isChangingConfigurations) apply()
+                    started -= activity
+                    if (started.isEmpty() && !activity.isChangingConfigurations && !isCovered()) apply()
                 }
 
                 override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
-
-                override fun onActivityStarted(activity: Activity) = Unit
 
                 override fun onActivityResumed(activity: Activity) = Unit
 
@@ -53,45 +47,30 @@ class AppIconModule : AppIconSpec {
         )
     }
 
-    override fun names(): List<String> = entries.mapNotNull { it.name }.sorted()
+    override fun names(): List<String> = entries.all.mapNotNull { it.name }.sorted()
 
-    override suspend fun current(): String? = (next ?: entries.firstOrNull(::isOn))?.name
+    override suspend fun current(): String? = (next ?: entries.current())?.name
 
     override suspend fun set(name: String?) {
         // An app without other icons has the usual one already.
-        if (name == null && entries.isEmpty()) return
-        val entry = entries.firstOrNull { it.name == name } ?: throw AppIconError.NotFound()
-        if (Crosstive.currentActivity == null) throw AppIconError.NotVisible()
-        next = entry
+        if (name == null && entries.all.isEmpty()) return
+        val entry = entries.find(name) ?: throw AppIconError.NotFound()
+        withContext(Dispatchers.Main) {
+            // It started before the first call created this module.
+            started += Crosstive.currentActivity ?: throw AppIconError.NotVisible()
+            next = entry
+        }
     }
 
-    private fun isOn(entry: Entry) =
-        when (context.packageManager.getComponentEnabledSetting(entry.component)) {
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> entry.isOnAtFirst
-            else -> false
-        }
+    /** Whether the app opened a screen of another one, such as the camera, which would close with it. */
+    private fun isCovered(): Boolean = context.getSystemService(ActivityManager::class.java).appTasks.any {
+        val top = it.taskInfo?.topActivity
+        top != null && top.packageName != context.packageName
+    }
 
     private fun apply() {
-        val on = next ?: return
+        val entry = next ?: return
         next = null
-        // The new one first, so the launcher never sees an app without an icon.
-        for (entry in entries.sortedByDescending { it === on }) {
-            if (isOn(entry) == (entry === on)) continue
-            val state = if (entry === on) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } else {
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            }
-            context.packageManager.setComponentEnabledSetting(
-                entry.component,
-                state,
-                PackageManager.DONT_KILL_APP
-            )
-        }
-    }
-
-    private companion object {
-        const val PREFIX = "AppIcon_"
+        entries.turnOn(entry)
     }
 }

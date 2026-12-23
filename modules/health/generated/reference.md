@@ -122,6 +122,7 @@ Health.remove(kind: HealthKind, ids: string[]): Promise<void>
 ```
 
 Removes measurements that this app added.
+A workout goes with the distance and the energy it was added with.
 
 Throws [`HealthError`](#healtherror).
 

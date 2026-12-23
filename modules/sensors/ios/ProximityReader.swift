@@ -4,6 +4,8 @@ import UIKit
 @MainActor
 enum ProximityReader {
     private static var listeners = 0
+    /// Whether the app watches it by itself.
+    private static var wasOn = false
 
     /// A device without the sensor refuses to watch it.
     static var isAvailable: Bool {
@@ -20,11 +22,12 @@ enum ProximityReader {
         AsyncStream { continuation in
             let watching = Task { @MainActor in
                 guard isAvailable else { return }
+                if listeners == 0 { wasOn = UIDevice.current.isProximityMonitoringEnabled }
                 listeners += 1
                 UIDevice.current.isProximityMonitoringEnabled = true
                 defer {
                     listeners -= 1
-                    if listeners == 0 { UIDevice.current.isProximityMonitoringEnabled = false }
+                    if listeners == 0 { UIDevice.current.isProximityMonitoringEnabled = wasOn }
                 }
                 continuation.yield(now)
                 let changes = NotificationCenter.default.notifications(

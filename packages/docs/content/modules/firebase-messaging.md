@@ -83,9 +83,10 @@ Then build the app again.
 - **`aps-environment`** turns on the Push Notifications capability. Xcode signs
   TestFlight and App Store builds for the production environment.
 - **The module sets the rest itself:** registration by installation ID on both
-  platforms, the background mode `remote-notification`, and
-  `FirebaseAppDelegateProxyEnabled` set to `false` on iOS, so
-  Firebase replaces no method of the app delegate. Setting either key to
+  platforms, the background mode `remote-notification`, and three keys on iOS.
+  `FirebaseAppDelegateProxyEnabled` is `false`, so Firebase replaces no method
+  of the app delegate. `FirebaseMessagingAutoInitEnabled` is `false`, and
+  `FirebaseMessagingInstallationIdEnabled` is `true`. Setting one of them to
   another value in `crosstive.json` fails the build with `CONFIG_INVALID`.
 - **A build without the three `android.values`** fails with
   `ANDROID_VALUE_MISSING`. Without the four iOS keys, or with the Android
@@ -165,9 +166,12 @@ export function usePush(
     register().catch(report);
 
     return () => subscriptions.forEach((subscription) => subscription.remove());
-  }, [userId]);
+  }, [userId, open]);
 }
 ```
+
+Pass an `open` that stays the same, such as one from `useCallback`: a new one at
+every render would register every time.
 
 `register` needs no permission; a notification needs it, which
 `Notifications.requestPermission` asks for once.

@@ -8,7 +8,7 @@ final class BackgroundTasksModule: BackgroundTasksSpec {
 
     /// Runs while the app launches, the only time iOS accepts a handler.
     init() {
-        MainActor.assumeIsolated { scheduler.register() }
+        onMain { scheduler.register() }
     }
 
     func permission() async -> BackgroundPermission {

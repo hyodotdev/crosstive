@@ -32,12 +32,12 @@ pub fn of(
     for file in native_project::render(root, &config, modules, platform)? {
         let is_record = file.path.ends_with(native_project::RECORD);
         if !is_record && !file.path.ends_with(".png") {
-            parts.insert(
-                file.path,
-                hex(&Sha256::digest(&file.bytes))[..16].to_owned(),
-            );
+            parts.insert(file.path, digest(&file.bytes));
         }
     }
+    // tvOS builds the files of the iOS app.
+    let own = Path::new("native").join(if platform == "tvos" { "ios" } else { platform });
+    add_files(root, &own, &mut parts)?;
     for package in project::dependencies(root)? {
         let Some(directory) = project::resolve(root, &package) else {
             continue;
@@ -58,6 +58,49 @@ pub fn of(
         id: hex(&hash.finalize())[..16].to_owned(),
         parts,
     })
+}
+
+/// Adds each file in `directory` of the app, whose contents the project's own files do not name.
+/// Line ends do not count, because Git changes them on Windows.
+fn add_files(
+    root: &Path,
+    directory: &Path,
+    parts: &mut BTreeMap<String, String>,
+) -> Result<(), Failure> {
+    let Ok(entries) = root.join(directory).read_dir() else {
+        return Ok(());
+    };
+    for name in entries.flatten().map(|entry| entry.file_name()) {
+        // Such as `.DS_Store`, which no build reads, and pictures, which change nothing for JavaScript.
+        let text = name.to_string_lossy();
+        if text.starts_with('.') || text.ends_with(".png") {
+            continue;
+        }
+        let path = directory.join(name);
+        if root.join(&path).is_dir() {
+            add_files(root, &path, parts)?;
+        } else {
+            let bytes =
+                std::fs::read(root.join(&path)).map_err(|error| Failure::io(&path, &error))?;
+            let name = path.to_string_lossy().replace('\\', "/");
+            parts.insert(name, digest(&without_returns(&bytes)));
+        }
+    }
+    Ok(())
+}
+
+fn without_returns(bytes: &[u8]) -> Vec<u8> {
+    let mut kept = Vec::with_capacity(bytes.len());
+    for (index, byte) in bytes.iter().enumerate() {
+        if *byte != b'\r' || bytes.get(index + 1) != Some(&b'\n') {
+            kept.push(*byte);
+        }
+    }
+    kept
+}
+
+fn digest(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes))[..16].to_owned()
 }
 
 /// Whether React Native links native code from the package in `directory`.

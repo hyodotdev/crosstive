@@ -51,9 +51,13 @@ internal abstract class PdfFile(private val renderer: AutoCloseable) : AutoClose
 
     fun links(page: Int): List<PageLink> = open { readLinks(page) }.orEmpty()
 
-    /** `null` once the file is closed. */
+    /** `null` once the file is closed. Android throws one of many errors for a damaged page. */
     @Synchronized
-    private fun <T> open(read: () -> T): T? = if (isClosed) null else read()
+    private fun <T> open(read: () -> T): T? = try {
+        if (isClosed) null else read()
+    } catch (_: RuntimeException) {
+        throw PdfError.Unreadable()
+    }
 
     @Synchronized
     override fun close() {

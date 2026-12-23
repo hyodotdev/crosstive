@@ -11,9 +11,16 @@ This file holds what is specific to WebViews.
 - **Messages are checked where they arrive**, by the origin the browser names, never by
   what the page says. A frame without an origin is refused.
 - **Commands wait for the first page.** `runScript` and `postMessage` from before it
-  are kept until it is loaded.
+  are kept until it is loaded. A message is checked when it is sent, not when it is
+  kept: the page may have led to another site.
+- **Android reports a page as finished also when a link or a download stopped it**, so
+  the view ignores the finish of an address it did not go to.
+- **After the system ended a page on Android** the whole web view is gone, and only
+  `reload` or another page makes a new one. `SwipeRefreshLayout` lays out only its first
+  child, so it is made anew too.
 - **`onFailed` leaves the view empty on every platform.** iOS would keep the page
-  before, and Android would show a page of its own.
+  before, and Android would show a page of its own. The page before can still be there,
+  hidden: always on iOS, and on Android after a bad certificate. `goBack` then shows it.
 - **`openLink` opens what a page chose**, so an `intent:` link may name no component,
   no selector, and no flags, and must be browsable.
 - **Android's `WebView` is destroyed in `close()`**, not when it leaves the window: a
@@ -27,4 +34,6 @@ This file holds what is specific to WebViews.
 - **`keepsData: false` fails without profiles** instead of keeping data against the
   app's wish.
 - **On the web** a page from `html` is sandboxed without `allow-same-origin`, so it
-  cannot reach what the app keeps in the browser.
+  cannot reach what the app keeps in the browser. It talks through a `MessagePort`,
+  which ends with it, because a page the user goes to from it has the same frame and
+  no origin either.

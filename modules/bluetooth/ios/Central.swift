@@ -19,6 +19,10 @@ final class Central: NSObject {
     /// The system lets go of a device that nobody holds.
     private var devices: [UUID: CBPeripheral] = [:]
     private var connections: [UUID: Connection] = [:]
+    /// The calls that end a scan, a connection, or everything, for one that still waits for the system.
+    private let scanStops = Stops()
+    private var disconnects: [UUID: Stops] = [:]
+    nonisolated let reloads = Stops()
     /// What `found` told of a device, without its signal, and when.
     private var told: [UUID: (device: FoundDevice, time: TimeInterval)] = [:]
 
@@ -78,7 +82,9 @@ final class Central: NSObject {
         guard ids?.contains(nil) != true else {
             throw .failed(message: "A service is not a UUID.")
         }
+        let call = CallOrder.current
         let manager = try await ready()
+        guard !reloads.came(after: call), !scanStops.came(after: call) else { return }
         told = [:]
         manager.scanForPeripherals(
             withServices: ids?.compactMap { $0 },
@@ -86,6 +92,11 @@ final class Central: NSObject {
     }
 
     func stopScan() async {
+        scanStops.add()
+        await endScan()
+    }
+
+    private func endScan() async {
         if manager?.state == .poweredOn { manager?.stopScan() }
         await found.delivered()
     }
@@ -93,11 +104,15 @@ final class Central: NSObject {
     // MARK: Connecting
 
     func connect(_ device: String, timeout: Double) async throws(BluetoothError) -> [Service] {
+        let call = CallOrder.current
         let manager = try await ready()
         guard let id = UUID(uuidString: device),
             let peripheral = devices[id]
                 ?? manager.retrievePeripherals(withIdentifiers: [id]).first
         else { throw .noSuchDevice }
+        guard !reloads.came(after: call), disconnects[id]?.came(after: call) != true else {
+            throw .notConnected
+        }
         devices[id] = peripheral
         if let connection = connections[id], connection.isReady { return connection.services }
         return try await withCheckedContinuation { answer in
@@ -105,16 +120,21 @@ final class Central: NSObject {
             let connection = Connection(peripheral, changes: changes)
             connections[id] = connection
             connection.opening.append(answer)
+            connection.failed = { [weak self] error in
+                self?.end(id, .failed(message: error.localizedDescription))
+            }
             manager.connect(peripheral)
             connection.timer = Task { [weak self] in
-                try? await Task.sleep(nanoseconds: UInt64(max(timeout, 0) * 1_000_000_000))
+                try? await Task.sleep(nanoseconds: UInt64(min(max(timeout, 0), 1e9) * 1e9))
                 if !Task.isCancelled { self?.end(id, .timedOut) }
             }
         }.get()
     }
 
     func disconnect(_ device: String) {
-        if let id = UUID(uuidString: device) { end(id, .notConnected) }
+        guard let id = UUID(uuidString: device) else { return }
+        disconnects[id, default: Stops()].add()
+        end(id, .notConnected)
     }
 
     /// Ends a connection from this side, which `disconnected` does not tell.
@@ -125,7 +145,7 @@ final class Central: NSObject {
     }
 
     func stopEverything() async {
-        await stopScan()
+        await endScan()
         for id in Array(connections.keys) { end(id, .notConnected) }
     }
 
@@ -161,13 +181,16 @@ final class Central: NSObject {
 
 extension Central: @preconcurrency CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        guard central.state != .unknown, central.state != .resetting else { return }
-        for waiting in starting { waiting.resume() }
-        starting = []
-        states.send(central.state.told)
+        if central.state != .unknown, central.state != .resetting {
+            for waiting in starting { waiting.resume() }
+            starting = []
+            states.send(central.state.told)
+        }
         guard central.state != .poweredOn else { return }
         // The system forgets every connection without a word.
         for (id, connection) in connections { lost(id, connection, "Bluetooth was turned off.") }
+        // It keeps the devices only while Bluetooth is no more than off.
+        if central.state != .poweredOff { devices = [:] }
     }
 
     func centralManager(
@@ -233,6 +256,8 @@ private final class Connection: NSObject {
     let peripheral: CBPeripheral
     var opening: [Answer<[Service]>] = []
     var timer: Task<Void, Never>?
+    /// Called when the device does not tell what it has.
+    var failed: ((any Error) -> Void)?
     private(set) var isReady = false
 
     private let changes: Broadcast<ValueChange>
@@ -342,6 +367,10 @@ private final class Connection: NSObject {
 
 extension Connection: @preconcurrency CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: (any Error)?) {
+        if let error {
+            failed?(error)
+            return
+        }
         let services = peripheral.services ?? []
         undiscovered = services.count
         if services.isEmpty { return finishOpening() }
@@ -352,6 +381,10 @@ extension Connection: @preconcurrency CBPeripheralDelegate {
         _ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService,
         error: (any Error)?
     ) {
+        if let error {
+            failed?(error)
+            return
+        }
         undiscovered -= 1
         if undiscovered == 0 { finishOpening() }
     }

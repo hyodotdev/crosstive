@@ -25,7 +25,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `zoom?` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure?` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
 | `fit?` | `PreviewFit \| null` | How the picture fills the view. `"cover"` unless set. |
-| `mirrored?` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. Off unless set. |
+| `mirrored?` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. On the web only photos. Off unless set. |
 | `photoQuality?` | `number \| null` | The JPEG quality of photos, from `0` to `1`. `0.9` unless set. |
 | `videoQuality?` | `VideoQuality \| null` | The most pixels of a video's height. `"fhd"` unless set. |
 | `paused?` | `boolean \| null` | Whether the camera is off, for example while the app shows a photo. |
@@ -190,7 +190,7 @@ What a `CameraView` shows.
 | `zoom` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
 | `fit` | `PreviewFit \| null` | How the picture fills the view. `"cover"` unless set. |
-| `mirrored` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. Off unless set. |
+| `mirrored` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. On the web only photos. Off unless set. |
 | `photoQuality` | `number \| null` | The JPEG quality of photos, from `0` to `1`. `0.9` unless set. |
 | `videoQuality` | `VideoQuality \| null` | The most pixels of a video's height. `"fhd"` unless set. |
 | `paused` | `boolean \| null` | Whether the camera is off, for example while the app shows a photo. |

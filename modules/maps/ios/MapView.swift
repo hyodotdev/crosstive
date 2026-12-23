@@ -69,7 +69,11 @@ final class MapView: UIView, MapViewSpec, MKMapViewDelegate, UIGestureRecognizer
         guard !isLoaded, bounds.width > 0, bounds.height > 0 else { return }
         map.frame = bounds
         map.layoutIfNeeded()
-        if let first = first.flatMap(camera) { map.camera = first }
+        if let first = first.flatMap(camera) {
+            map.camera = first
+        } else {
+            map.visibleMapRect = .world
+        }
         // After React Native laid out the screen, so a handler can use the ref.
         DispatchQueue.main.async { [weak self] in
             guard let self, !isLoaded else { return }
@@ -201,7 +205,7 @@ final class MapView: UIView, MapViewSpec, MKMapViewDelegate, UIGestureRecognizer
         where kept[marker.id] == nil && CLLocationCoordinate2DIsValid(marker.coordinate) {
             if let shown = gone[marker.id], shown.looks(like: marker) {
                 gone[marker.id] = nil
-                if shown.coordinate != marker.coordinate { shown.move(to: marker) }
+                shown.move(to: marker)
                 kept[marker.id] = shown
             } else {
                 let annotation = MarkerAnnotation(marker)
@@ -326,11 +330,5 @@ extension MKMapRect {
             east = before + world
         }
         self.init(x: west, y: top, width: east - west, height: bottom - top)
-    }
-}
-
-extension CLLocationCoordinate2D {
-    static func != (one: Self, other: Self) -> Bool {
-        one.latitude != other.latitude || one.longitude != other.longitude
     }
 }

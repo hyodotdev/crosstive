@@ -10,10 +10,12 @@ npx crosstive add payments
 
 ```tsx
 import { useEffect, useState } from "react";
+import { Alert } from "react-native";
 
 import {
   PayButton,
   Payments,
+  PaymentsError,
   type CardNetwork,
   type PaymentRequest,
 } from "@crosstive/payments";
@@ -43,15 +45,22 @@ export function Checkout(props: {
   const [canPay, setCanPay] = useState(false);
 
   useEffect(() => {
-    Payments.readiness({ networks, testAndroid: true }).then((answer) =>
-      setCanPay(answer !== "unavailable"),
-    );
+    Payments.readiness({ networks, testAndroid: true })
+      .then((answer) => setCanPay(answer !== "unavailable"))
+      .catch(() => setCanPay(false)); // such as on the web
   }, []);
 
   const pay = async () => {
-    const payment = await Payments.pay(order);
-    if (!payment) return; // The user closed the sheet.
-    await Payments.finish(await props.charge(payment.token));
+    try {
+      const payment = await Payments.pay(order);
+      if (!payment) return; // The user closed the sheet.
+      // Apple's sheet waits for `finish`, also when the server does not answer.
+      const paid = await props.charge(payment.token).catch(() => false);
+      await Payments.finish(paid);
+    } catch (error) {
+      if (!(error instanceof PaymentsError)) throw error;
+      Alert.alert("The payment did not work", error.message);
+    }
   };
 
   if (!canPay) return null;
@@ -86,8 +95,10 @@ You need an account at a payment provider that takes Apple Pay and Google Pay.
 
 - **Android:** take `gateway` from the documents of your payment provider. With `test` no
   card is charged, and any app may try it. For real payments, ask for access in the
-  [Google Pay console](https://pay.google.com/business/console), then set `merchantId` and leave `test`
-  out.
+  [Google Pay console](https://pay.google.com/business/console). Then set `merchantId`, and leave out
+  `test` here and `testAndroid` in `readiness`.
+
+Not on the web: every call rejects with `unavailable` there.
 
 ## Charge the card
 

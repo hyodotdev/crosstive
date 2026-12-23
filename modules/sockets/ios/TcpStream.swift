@@ -4,6 +4,7 @@ import Network
 /// A TCP connection, with TLS or without.
 final class TcpStream: OpenSocket, @unchecked Sendable {
     private let connection: NWConnection
+    private let secure: Bool
     /// Everything about the connection happens here, one after the other.
     private let queue = DispatchQueue(label: "crosstive.sockets.tcp")
 
@@ -11,6 +12,7 @@ final class TcpStream: OpenSocket, @unchecked Sendable {
         guard !host.isEmpty, let port = NWEndpoint.Port(rawValue: port), port != .any else {
             throw .unreachable(message: "\(host):\(port) is no address.")
         }
+        self.secure = secure
         let tcp = NWProtocolTCP.Options()
         // Small messages go out at once.
         tcp.noDelay = true
@@ -20,7 +22,10 @@ final class TcpStream: OpenSocket, @unchecked Sendable {
     }
 
     /// A connection another device opened.
-    init(_ connection: NWConnection) { self.connection = connection }
+    init(_ connection: NWConnection) {
+        self.connection = connection
+        secure = false
+    }
 
     /// The IP address and the port of the other side.
     var remote: (host: String, port: UInt16) {
@@ -56,10 +61,13 @@ final class TcpStream: OpenSocket, @unchecked Sendable {
             connection.start(queue: queue)
         }
         connection.stateUpdateHandler = nil
-        if let failure {
-            connection.cancel()
-            throw failure
+        guard let failure else { return }
+        connection.cancel()
+        // A server without TLS may also just hang up.
+        if secure, case .closed = failure {
+            throw .notTrusted(message: "The server ended the connection during TLS.")
         }
+        throw failure
     }
 
     /// The next bytes, or `nil` when the other side has sent everything.
@@ -70,7 +78,7 @@ final class TcpStream: OpenSocket, @unchecked Sendable {
                 if let data, !data.isEmpty {
                     continuation.resume(returning: .success(data))
                 } else if let error, !isComplete {
-                    continuation.resume(returning: .failure(SocketsError(error)))
+                    continuation.resume(returning: .failure(.ofOpen(error)))
                 } else {
                     continuation.resume(returning: .success(nil))
                 }
@@ -97,7 +105,7 @@ final class TcpStream: OpenSocket, @unchecked Sendable {
             connection.send(
                 content: data, contentContext: context, isComplete: isComplete,
                 completion: .contentProcessed {
-                    continuation.resume(returning: $0.map(SocketsError.init))
+                    continuation.resume(returning: $0.map(SocketsError.ofOpen))
                 })
         }
         if let failure { throw failure }
@@ -116,7 +124,13 @@ final class Answer<T: Sendable>: @unchecked Sendable {
     }
 }
 
-/// An IP address as text, without the name of the interface.
+/// An address without the name of the interface, which only `fe80::…` cannot do without.
+func plain(_ address: String) -> String {
+    if address.lowercased().hasPrefix("fe80:") { return address }
+    return address.split(separator: "%").first.map(String.init) ?? address
+}
+
+/// An IP address as text.
 func text(_ host: NWEndpoint.Host) -> String {
     let text =
         switch host {
@@ -126,7 +140,7 @@ func text(_ host: NWEndpoint.Host) -> String {
         case .name(let name, _): name
         @unknown default: "\(host)"
         }
-    return text.split(separator: "%").first.map(String.init) ?? text
+    return plain(text)
 }
 
 extension SocketsError {
@@ -141,6 +155,11 @@ extension SocketsError {
             self = .notTrusted(message: reason ?? "TLS failed with \(status).")
         default: self = .failed(message: error.localizedDescription)
         }
+    }
+
+    /// What an error of an open connection means. TLS trusted the other side already.
+    static func ofOpen(_ error: NWError) -> SocketsError {
+        if case .tls = error { .closed } else { SocketsError(error) }
     }
 
     /// What an error number of the system means.

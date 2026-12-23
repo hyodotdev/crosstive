@@ -163,7 +163,9 @@ interrupted.remove();
 
 `sampleRate` is from `8000` to `48000`, and `16000` unless set, which is what
 speech models expect. The samples are 16-bit PCM, low byte first, ready to send
-over a WebSocket. Listening needs the same permission as a recording. To turn
+over a WebSocket. Listening needs the same permission as a recording, and only
+works while the app is on the screen. When a call or another app takes the
+microphone, listening ends, and `onListeningInterrupted` tells so. To turn
 speech into text on the device, use
 [SpeechRecognition](/modules/speech-recognition) instead.
 
@@ -186,10 +188,10 @@ Audio.pause(sound.id);
 Audio.unload(sound.id);
 ```
 
-`onPlaybackChanged` fires when a sound starts, pauses, or finishes, and about
-four times a second while it plays. `waiting` is `true` while a sound that
-plays waits for the network. After a sound finishes, `play` starts it from the
-beginning.
+`onPlaybackChanged` fires when a sound starts, pauses, or finishes, after a
+`seek`, and about four times a second while it plays. `waiting` is `true` while
+a sound that plays waits for the network. After a sound finishes, `play` starts
+it from the beginning.
 
 ### Volume, speed, and repeat
 
@@ -224,7 +226,9 @@ Audio.adjust(album.id, { repeats: "all" });
 ```
 
 `repeats` is `off`, `all` for the whole list, or `track` for the one that plays.
-A position the list does not have fails with `no-such-track`.
+A position the list does not have fails with `no-such-track`. When you remove
+the track that plays, the next one follows, or the one before it when it was the
+last.
 
 ### Controls on the lock screen
 
@@ -311,7 +315,9 @@ Audio.setMode({}); // as at the start
 | `duck` | Gets quieter until the app's sound has ended |
 
 A phone call pauses the app's sound, which goes on after the call when the
-system says so. In a browser `setMode` works only in Safari; others always
+system says so. On Android a sound with `mix: "mix"` plays on during a call,
+because Android tells only an app that asked for the sound of the device. In a
+browser `setMode` works only in Safari; others always
 play along, and none has the earpiece.
 
 ### A sound of the app
@@ -338,26 +344,28 @@ const failed = Audio.onPlaybackFailed(({ sound, message }) => {
 ```
 
 The sound has stopped, and `play` and `seek` on it fail with `failed`. `load`
-it again to retry. A sound that cannot be opened at all fails in `load`, with
+it again to retry. The play button on the lock screen does not start it either.
+A sound that cannot be opened at all fails in `load`, with
 `cannot-load`.
 
 ## Reloads
 
-Reloading the JavaScript ends a recording, discards its file, and releases
-every sound. Files that `stopRecording` returned stay.
+Reloading the JavaScript ends a recording, discards its file, releases every
+sound, and forgets `setMode`. Files that `stopRecording` returned stay.
 
 ## Platform notes
 
-- **Android 9 and older do not tell an app that a call silenced it**, so the
-  recording continues without sound and no `onRecordingInterrupted` fires.
-
+- **Android 9 and older do not tell an app that a call silenced it**, so a
+  recording or listening continues without sound, and neither
+  `onRecordingInterrupted` nor `onListeningInterrupted` fires.
 - **Recordings are temporary files**, in the cache directory on Android and
   the temporary directory on iOS. The system may clear them, and `load` then
   fails with `cannot-load`. Copy a recording you want to keep.
 - **iOS has one audio session for the whole app**, which
   [Video](/modules/video#sound-with-other-apps) shares.
   While the app records, sounds play through the speaker or the connected
-  headset.
+  headset. Music that the app's sound stopped goes on when the last sound and
+  the recording have ended.
 - **HLS streams** (`.m3u8`) play on iOS, Android, Apple TV, and in Safari.
 - **A file behind a sign-in** cannot be opened with your own HTTP headers. Use a
   URL that is signed, or download it with [Transfer](/modules/transfer) first.

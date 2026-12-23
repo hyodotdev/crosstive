@@ -25,13 +25,11 @@ final class HeldValue<Value: Equatable> {
     /// The app passed `value`.
     func take(_ value: Value) {
         held = value
-        if let reported {
-            // Props sent before the app saw the report wait for the answer.
-            guard value == reported else { return }
-            self.reported = nil
-            answer?.cancel()
-            return
-        }
+        // Props sent before the app saw the report wait for the answer.
+        if let reported, value != reported { return }
+        reported = nil
+        answer?.cancel()
+        // Also for the answer: the options may have changed with it.
         settle()
     }
 

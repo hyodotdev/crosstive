@@ -560,6 +560,12 @@ npx crosstive doctor
 and your project lacks, with the file to change. Add them by hand. See the
 [finding IDs](/cli/doctor#finding-ids) for the full list of checks.
 
+Some modules start with the app or hear of its events: those for push, links, calls,
+Firebase, updates, and work in the background. Your app has to do what Crosstive's
+`AppDelegate.swift`, `SceneDelegate.swift`, `MainApplication.kt`, and `MainActivity.kt` do
+for them. [Create an app](/getting-started) beside yours, build it once, and copy
+these lines from its `ios/` and `android/`.
+
 ## Let Crosstive write the native projects
 
 `crosstive build` and `crosstive run` refuse a native directory they did not
@@ -1550,7 +1556,7 @@ import { createServer } from "node:http";
 import path from "node:path";
 import app from "./web/server.mjs";
 
-createServer(async (request, response) => {
+async function answer(request, response) {
   const url = new URL(request.url, "http://localhost");
   const file = path.join("web/dist", path.normalize(url.pathname));
   if (path.extname(file)) {
@@ -1562,6 +1568,14 @@ createServer(async (request, response) => {
   const page = await app.fetch(new Request(url, { method: request.method }));
   response.writeHead(page.status, Object.fromEntries(page.headers));
   response.end(await page.text());
+}
+
+createServer((request, response) => {
+  answer(request, response).catch((error) => {
+    console.error(error);
+    if (!response.headersSent) response.writeHead(500);
+    response.end();
+  });
 }).listen(3000);
 ```
 
@@ -2409,7 +2423,7 @@ run `pod install` and `npx crosstive doctor` instead; see
 Every module is maintained here, in one repository, so they share one API
 style and one release. When an app needs an API no module has, open an
 [issue](https://github.com/hyodotdev/crosstive/issues) or a pull request
-rather than writing a module of your own; what is planned is in
+rather than writing a module of your own. What is left out on purpose is in
 [`modules/README.md`](https://github.com/hyodotdev/crosstive/blob/main/modules/README.md).
 
 ## Reading a module page
@@ -2819,6 +2833,9 @@ try {
 - **A whole file is in memory** while it is read or written. Download or upload a
   large file with [Transfer](/modules/transfer) instead.
 
+- **Save a file's name, not its whole URI.** iOS may move the app's directories when it
+  updates the app, so build the URI from `documentDirectory()` each time.
+
 ## Platform notes
 
 - **On the web** the browser stores the files of the document directory, and
@@ -3199,6 +3216,40 @@ const key = Crypto.randomBytes(32);
 const encrypted = Crypto.encrypt(key, "Meet at noon");
 
 const text = Crypto.decryptText(key, encrypted);
+```
+
+SecureStore keeps text, so write the bytes of the key as hexadecimal digits:
+
+```bash
+npx crosstive add secure-store
+```
+
+```ts
+import { Crypto } from "@crosstive/crypto";
+import { SecureStore } from "@crosstive/secure-store";
+
+let key: Promise<Uint8Array> | undefined;
+
+/** The key of this device. Two calls at once share it, so only one is ever made. */
+export const notesKey = () =>
+  (key ??= readKey().catch((error) => {
+    // SecureStore can be locked for now, so the next call tries again.
+    key = undefined;
+    throw error;
+  }));
+
+async function readKey(): Promise<Uint8Array> {
+  const kept = await SecureStore.get("notes-key");
+  if (kept !== null) {
+    return Uint8Array.from(kept.match(/../g) ?? [], (pair) =>
+      parseInt(pair, 16),
+    );
+  }
+  const made = new Uint8Array(Crypto.randomBytes(32));
+  const digits = [...made].map((byte) => byte.toString(16).padStart(2, "0"));
+  await SecureStore.set("notes-key", digits.join(""));
+  return made;
+}
 ```
 
 The cipher is AES-GCM, with a key of 16 or 32 bytes. The result holds a fresh
@@ -3994,7 +4045,7 @@ npx crosstive add kv
 ```
 
 ```ts
-import { AppIntegrity } from "@crosstive/app-integrity";
+import { AppIntegrity, AppIntegrityError } from "@crosstive/app-integrity";
 import { Kv } from "@crosstive/kv";
 import { Platform } from "react-native";
 
@@ -4007,14 +4058,26 @@ export async function registerDevice(): Promise<string | null> {
   if (known !== null) return known;
 
   const challenge = await fetch(`${server}/challenge`).then((r) => r.text());
-  const keyId = await AppIntegrity.createKeyIOS();
-  const attestation = await AppIntegrity.attestKeyIOS(keyId, challenge);
+  // Apple wants the same key again when a try fails, so keep it before anything can go wrong.
+  const keyId =
+    Kv.get("app-attest-pending") ?? (await AppIntegrity.createKeyIOS());
+  Kv.set("app-attest-pending", keyId);
+  const attestation = await AppIntegrity.attestKeyIOS(keyId, challenge).catch(
+    (error) => {
+      // Apple attests a key once. It did, but your server never heard of it: start over next time.
+      if (error instanceof AppIntegrityError && error.code === "invalid-key") {
+        Kv.remove("app-attest-pending");
+      }
+      throw error;
+    },
+  );
   const { ok } = await fetch(`${server}/devices`, {
     method: "POST",
     body: JSON.stringify({ keyId, attestation, challenge }),
   });
   if (!ok) throw new Error("The server refused this device.");
   Kv.set("app-attest-key", keyId);
+  Kv.remove("app-attest-pending");
   return keyId;
 }
 ```
@@ -4045,7 +4108,7 @@ check the certificates of the attestation once, keep the public key, and check
 the signature and the counter of each assertion with it.
 
 A key is gone when the user deletes the app or moves to another device. When
-`signIOS` fails with `invalid-key`, forget the ID and register again.
+`attestKeyIOS` or `signIOS` fails with `invalid-key`, forget both IDs and register again.
 
 ## Play Integrity on Android
 
@@ -4381,6 +4444,9 @@ if (first !== undefined) {
   console.log(first.name, bytes.byteLength);
 }
 ```
+
+`read` holds the whole file in memory. For a ZIP file from someone else, look at the entry's `size`
+first; a file that holds more than its `size` says is `invalid-zip`.
 
 ## Open a ZIP file from someone else
 
@@ -9170,8 +9236,9 @@ import { BackgroundTasks } from "@crosstive/background-tasks";
 await BackgroundTasks.schedule("sync-notes", { everyMinutes: 60 });
 ```
 
-From then on the system starts the app without a screen about once an hour,
-runs `index.js`, and reports the run to `onStarted`.
+From then on the system starts the app without a screen, at most once an hour
+and when it suits the battery, runs `index.js`, and reports the run to
+`onStarted`.
 
 ## Setup
 
@@ -9199,6 +9266,10 @@ between two runs, never a promise:
 - **The first run** is one interval after `schedule`.
 - **Calling `schedule` again** with the same options changes nothing, so call it
   at every start. Other options replace the ones before.
+- **On iOS, tasks with `needsCharging` run together.** When one of them needs the
+  network, all of them wait for it.
+- **`cancel` during a run** of the task ends that run on Android, which reports `onExpiring`. On iOS the
+  run goes on. Finish the work first, then cancel.
 - **After a restart of the device** the tasks go on.
 - **The user can stop it.** Swiping the app away in the iOS app switcher ends
   its background work until the next launch, and so does "Force stop" in
@@ -9474,10 +9545,18 @@ npx crosstive add intents
 ```
 
 ```ts
+import { Platform } from "react-native";
+
 import { Intents } from "@crosstive/intents";
 
-await Intents.start({ action: "android.settings.WIFI_SETTINGS" });
+export async function openWifiSettings() {
+  if (Platform.OS !== "android") return;
+  await Intents.start({ action: "android.settings.WIFI_SETTINGS" });
+}
 ```
+
+Only Android has intents. On iOS and the web every call rejects with `unavailable`, so
+check the platform first, as here.
 
 An intent is Android's way to say what should open: an action, what to do it
 with, and further values. `start` opens it and returns when the user is back.
@@ -9553,8 +9632,11 @@ Android gives each extra a type, and a screen ignores one of the wrong type:
 | A whole number          | `int`, or `long` when it is too large for an `int` |
 | Another number          | `double`                                           |
 | A list of texts         | `String[]`                                         |
-| A list of whole numbers | `ArrayList<Integer>`                               |
+| A list of whole numbers | `ArrayList<Integer>`, or `long[]` with a large one |
+| A list of other numbers | `double[]`                                         |
 | An object               | `Bundle`                                           |
+
+A list of anything else rejects the call.
 
 ## Errors
 
@@ -9566,7 +9648,10 @@ Android gives each extra a type, and a screen ignores one of the wrong type:
 | `file-unreadable` | `data` names a file that is not there                                           |
 
 Android 11 and later hide which apps are installed, so there is no call that
-asks first. Open the intent, and handle `no-app`.
+asks first. Open the intent, and handle `no-app`. On Android 11 and 12 `openApp` can
+fail with `no-app` for an app that is installed but hidden from yours.
+
+`className` names a screen of the app in `packageName`, so set both.
 
 A screen may need a permission of your app: `android.intent.action.SET_ALARM`
 needs `com.android.alarm.permission.SET_ALARM`. Add it under
@@ -9574,8 +9659,7 @@ needs `com.android.alarm.permission.SET_ALARM`. Add it under
 
 ## Platform notes
 
-- **iOS, Apple TV, and the web** have no intents: every call rejects with
-  `unavailable`. Use `Linking` there.
+- **iOS, Apple TV, and the web** have no intents. Use `Linking` there.
 - **When Android ends your app** while the other screen is open, the answer is
   lost and the app starts anew.
 
@@ -9639,9 +9723,9 @@ What to open. Android's documentation names what each screen takes.
 | `data` | `string \| null` | What to do it with: a URI such as `"geo:37.57,126.98"`. The other app may read a `file://` or `content://` one. |
 | `mimeType` | `string \| null` | The type of the data, such as `"application/pdf"`. Found out for a file unless set. |
 | `packageName` | `string \| null` | The app that has to open it, such as `"com.google.android.apps.maps"`. Android chooses unless set. |
-| `className` | `string \| null` | The full name of the screen's class in that app. |
+| `className` | `string \| null` | The full name of the screen's class in that app. Needs `packageName`. |
 | `categories` | `string[] \| null` | Further categories, such as `"android.intent.category.HOME"`. |
-| `extras` | `Record<string, Json> \| null` | More values, by their full names. A whole number goes as an `int`, or as a `long` when it is too large for one, and a list of texts as a `String[]`. |
+| `extras` | `Record<string, Json> \| null` | More values, by their full names. A whole number goes as an `int`, or as a `long` when it is too large for one, and a list of texts as a `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`, or a `double[]`. A mixed list is refused. |
 | `flags` | `number \| null` | Flags of `android.content.Intent`, added up. With `0x10000000`, a new task, there is no answer to wait for. |
 
 #### `IntentResult`
@@ -9754,6 +9838,7 @@ export const showRecentChats = (chats: Chat[]) =>
   own, such as removing the app, below yours.
 - **iOS** draws `iconIOS`, the name of an
   [SF Symbol](https://developer.apple.com/sf-symbols/).
+- **Android** shows actions from 7.1 on. On 7.0 `set` changes nothing.
 - **Android** draws `iconAndroid`, any picture of your app or a `file://` URI. A
   square of 192 × 192 pixels fits every screen. Users can also drag an action
   onto the home screen, where it stays until they remove it.
@@ -9764,6 +9849,7 @@ export const showRecentChats = (chats: Chat[]) =>
 | ----------------- | ----------------------------------------------------- | ----------------------------------- |
 | `too-many`        | Android takes no more than `limit` actions, mostly 15 | Set fewer                           |
 | `icon-unreadable` | `iconAndroid` is not a picture the app can read       | Check the URI                       |
+| `refused`         | An `id` or a `title` is empty                         | Give each action both               |
 | `refused`         | Android refuses frequent changes in the background    | Set them while the app is on screen |
 
 ## Platforms
@@ -9840,7 +9926,7 @@ Why the actions could not be set.
 | --- | --- | --- |
 | `too-many` | `limit: number` | The system takes no more than `limit` actions. |
 | `icon-unreadable` |  | `iconAndroid` is not a picture the app can read. |
-| `refused` |  | The system refused, such as when the app sets them too often in the background. |
+| `refused` |  | The system refused, such as when the app sets them too often in the background, or an `id` or a `title` is empty. |
 
 ---
 
@@ -9927,11 +10013,12 @@ export function IconPicker() {
 
 - **iOS** changes the icon at once and tells the user in an alert. Apple allows a
   change only when the user asked for it.
-- **Android** changes the icon when the user leaves the app, and some launchers
-  take a few seconds. An icon the user put on the home screen can disappear with
+- **Android** changes the icon when the user leaves the app, not while the app shows
+  a screen of another one, such as the camera. Some launchers take a few seconds. An icon the user put on the home screen can disappear with
   the change; it stays in the list of all apps. The change also removes the
   [quick actions](/modules/quick-actions) of the old icon, so set them each time
-  the app starts.
+  the app starts. When an update of the app no longer has the icon that the user
+  chose, the usual one comes back.
 
 ## Errors
 
@@ -10106,7 +10193,8 @@ if (state === "needs-install" && Platform.OS === "android") {
 ```
 
 iPhones always have it, and Android from version 14. On Android 9 to 13 the user
-installs Health Connect from Google Play. Everywhere else the state is
+installs Health Connect from Google Play. On a phone or iPad without health data the
+state is `unavailable`. On the web and Apple TV the call itself fails with
 `unavailable`.
 
 ## Ask the user
@@ -10145,6 +10233,9 @@ What adds up, such as steps and water, is summed. The rest, such as the heart ra
 and the weight, is averaged. A phone and a watch that counted the same steps
 count once, so do not add up `samples` yourself.
 
+The first and the last part cover only what lies in the time you ask for: from 15:00,
+the first `day` holds what came after 15:00.
+
 The unit of each kind is in the [reference](#types): meters, kilocalories,
 kilograms, degrees Celsius, beats a minute.
 
@@ -10169,7 +10260,9 @@ const [glass] = await Health.add("water", [
 await Health.remove("water", [glass]);
 ```
 
-Give an `end` to what adds up; Android refuses it without. An app removes only what
+Give an `end` to what adds up; Android refuses it without. iOS limits how long one
+measurement of some kinds may take, and `add` fails with `failed` for a longer one: add
+the steps of a month day by day. An app removes only what
 it added itself.
 
 ## Sleep
@@ -10205,7 +10298,8 @@ const runs = await Health.workouts({ start: Date.now() - 30 * 86_400_000 });
 ```
 
 The `distance` and `energy` of a workout need the permissions of `distance` and
-`active-energy`.
+`active-energy`. `addWorkout` returns an ID, and `Health.remove("workouts", [id])` removes
+the workout together with them.
 
 ## Platform notes
 
@@ -10353,6 +10447,7 @@ Health.remove(kind: HealthKind, ids: string[]): Promise<void>
 ```
 
 Removes measurements that this app added.
+A workout goes with the distance and the energy it was added with.
 
 Throws [`HealthError`](#healtherror).
 
@@ -10926,8 +11021,9 @@ them. The sound and the picture are yours, such as with a WebRTC library.
 
 ## Setup
 
-- **iOS** needs two background modes and a text for the microphone. Set them in
-  `crosstive.json` and build the app again:
+- **iOS** needs two background modes, a text for the microphone, and for calls that
+  ring a closed app the push entitlement. Set them in `crosstive.json` and build the
+  app again:
 
   ```json
   {
@@ -10935,10 +11031,14 @@ them. The sound and the picture are yours, such as with a WebRTC library.
       "infoPlist": {
         "UIBackgroundModes": ["voip", "audio"],
         "NSMicrophoneUsageDescription": "Your friends hear you in a call."
-      }
+      },
+      "entitlements": { "aps-environment": "development" }
     }
   }
   ```
+
+  Turn on Push Notifications for the App ID in the Apple Developer portal too. Xcode
+  signs App Store and TestFlight builds with `production`.
 
 - **Android** needs nothing from you: the build adds the permissions. It works from
   Android 8 on. Google Play asks you to declare the full screen notification, which
@@ -10947,7 +11047,7 @@ them. The sound and the picture are yours, such as with a WebRTC library.
 ## Someone calls
 
 Each call has an `id`, a UUID that your server gives it, so both sides name the same
-call.
+call. You get it back as you wrote it, and upper and lower case name the same call.
 
 ```ts
 import { Calls } from "@crosstive/calls";
@@ -10964,13 +11064,14 @@ export async function incoming(id: string, caller: string) {
 }
 ```
 
-- The phone rings and `answered` or `ended` tells what the user does.
+- The phone rings, and `onAnswered` or `onEnded` tells what the user does.
 - `showIncoming` fails with `filtered` when the user blocked the caller or turned on Do
   Not Disturb on iOS. Tell the other side that nobody answers.
 
 iOS shows its own screen for the call. Android shows a notification, and opens your
 app over the lock screen when the phone lies there: draw the screen for the call while
-`active` has one that rings, with buttons that call `answer` and `end`.
+`active` has one that rings, with buttons that call `answer` and `end`. Your app stays over the
+lock screen until the call ends, so show nothing private meanwhile.
 
 ## The app calls
 
@@ -11000,8 +11101,9 @@ app that shows it.
 
 ## Sound
 
-Start your sound when `audioChanged` says so, not when the user answers: iOS gives an app
-the microphone and the speaker only then.
+Start your sound when `onAudioChanged` says so, not when the user answers: iOS gives an app
+the microphone and the speaker only then. For a call of the app, iOS says so while it still
+dials, and Android only after `setConnected`, so a dialing tone cannot wait for it there.
 
 ```ts
 import { Calls } from "@crosstive/calls";
@@ -11024,9 +11126,24 @@ An event tells only what the user or the system did. For a button of your own, c
 
 ## Ring a closed app
 
-**iOS** has pushes for calls alone. Send your server the address from `pushTokenIOS`,
-and send it again when `pushTokenChangedIOS` tells another one. The push must hold the
-call:
+**iOS** has pushes for calls alone. Send your server the address of the device, also
+when Apple changes it:
+
+```ts
+import { Platform } from "react-native";
+
+import { Calls } from "@crosstive/calls";
+
+/** Call it once, when the app starts. */
+export function followPushToken(sendToServer: (token: string) => void) {
+  if (Platform.OS !== "ios") return;
+  const token = Calls.pushTokenIOS();
+  if (token) sendToServer(token);
+  Calls.onPushTokenChangedIOS(({ token }) => sendToServer(token));
+}
+```
+
+The push must hold the call:
 
 ```json
 {
@@ -11042,7 +11159,8 @@ call:
 Send it to Apple with the push type `voip` and the topic of your bundle ID with
 `.voip` at the end. The phone rings before your JavaScript starts, and events that came
 earlier wait for the first listener. iOS allows such a push only for a call, and rings
-for every one.
+for every one. The app may call `showIncoming` with the same `id` too: a call that the phone
+knows stays as it is.
 
 **Android** uses a data message of high priority. Handle it with
 [FirebaseMessaging](/modules/firebase-messaging#in-the-background), and call
@@ -11058,7 +11176,8 @@ After such a start, `active` tells which call the app was opened for.
   app.
 - **Android has one switch for the microphone**, so `setMuted` turns it off for every
   call.
-- **The iOS simulator** gives no push address.
+- **The iOS simulator** gives no push address, and it may end a call right after the user
+  answers, because it has no app that shows it. Try calls on a real iPhone.
 
 ## Platforms
 
@@ -11362,7 +11481,7 @@ Why a Calls operation failed.
 | `invalid-input` |  | The `id` is no UUID, or a text is empty. |
 | `no-such-call` |  | No call has this `id`, or it is over. |
 | `filtered` |  | The system did not let it ring: the user blocked the caller or turned on Do Not Disturb. |
-| `not-allowed` |  | The user or the system does not let the app show calls, such as without the permission for notifications on Android. |
+| `not-allowed` |  | The app is not set up for calls. On iOS it lacks the background mode `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module brings. |
 | `failed` | `message: string` | The operating system reported a failure. |
 
 ---
@@ -11402,12 +11521,19 @@ List what people can ask for in `crosstive.json`, and build the app again:
 }
 ```
 
-Then answer it, outside of your components, such as in `index.js`:
+Then fill the list of drinks and answer the intent, outside of your components, such as in `index.js`:
 
 ```ts
 import { AppIntents } from "@crosstive/app-intents";
 
 declare function placeOrder(drink: unknown): Promise<number>;
+
+if (AppIntents.isAvailable()) {
+  AppIntents.setChoices("drinks", [
+    { id: "tea", title: "Tea" },
+    { id: "lemonade", title: "Lemonade" },
+  ]).catch(console.warn);
+}
 
 AppIntents.onAsked(async ({ id, intent, values }) => {
   if (intent !== "OrderDrink") return;
@@ -11420,8 +11546,9 @@ AppIntents.onAsked(async ({ id, intent, values }) => {
 });
 ```
 
-People can now say "Order a drink with My App" to Siri, without setting anything up. The intent is
-also in Spotlight, in the Shortcuts app, and on the Action button of an iPhone.
+Once the app has run and filled the list, people can say "Order a drink with My App" to Siri, without
+setting anything up. The intent is also in Spotlight, in the Shortcuts app, and on the Action button of an
+iPhone.
 
 ## The app may be closed
 
@@ -11429,6 +11556,7 @@ iOS starts the app without a screen when it is closed, and your JavaScript with 
 file loads: a listener in a component is not there yet, because no component is on screen.
 
 The user waits for the answer. iOS allows 30 seconds, so after 25 the module says that it takes too long.
+An intent that no listener took by then is dropped, and does not run when the app opens later.
 
 An intent whose `opensApp` is `true` brings the app to the front instead, and expects no answer. Use one
 for what needs a screen, and listen for it where your app decides which screen to show:
@@ -11474,8 +11602,8 @@ Each entry of `parameters` is something the intent needs:
 | `question` | What Siri asks when it is missing                         |
 | `optional` | Whether the intent goes on without it. `false` unless set |
 
-A phrase can hold one parameter, which must be a `choice`: Siri has to know beforehand what people
-may say. For everything else it asks.
+A phrase can hold one parameter, which must be a `choice` that is not `optional`: Siri has to know
+beforehand what people may say. For everything else it asks.
 
 ## Let people choose
 
@@ -11484,10 +11612,12 @@ may say. For everything else it asks.
 ```ts
 import { AppIntents } from "@crosstive/app-intents";
 
-await AppIntents.setChoices("drinks", [
-  { id: "tea", title: "Tea", symbol: "cup.and.saucer" },
-  { id: "lemonade", title: "Lemonade", synonyms: ["lemon soda"] },
-]);
+if (AppIntents.isAvailable()) {
+  await AppIntents.setChoices("drinks", [
+    { id: "tea", title: "Tea", symbol: "cup.and.saucer" },
+    { id: "lemonade", title: "Lemonade", synonyms: ["lemon soda"] },
+  ]);
+}
 ```
 
 `values.drink` is then the `id` of one of them. Siri learns the titles and the synonyms, so "Order
@@ -11501,15 +11631,18 @@ intent on the Lock Screen and in Spotlight:
 ```ts
 import { AppIntents } from "@crosstive/app-intents";
 
-await AppIntents.donate("OrderDrink", { drink: "tea" });
+if (AppIntents.isAvailable()) {
+  await AppIntents.donate("OrderDrink", { drink: "tea" });
 
-// When the user signs out:
-await AppIntents.forgetDonations();
+  // When the user signs out:
+  await AppIntents.forgetDonations();
+}
 ```
 
 ## Things to know
 
-- App Intents need iOS 16. On an older system `isAvailable` is `false`, and nothing shows.
+- App Intents need iOS 16. On an older system `isAvailable()` is `false`, and nothing shows. On Android and
+  the web it is not `true` either, and the async calls reject with `unavailable`.
 - A new intent, a phrase, or a title needs a build. Lists and answers change at any time.
 - Siri takes the phrases in the language they are written in.
 - Android has no such thing for all apps yet. Its assistant opens your app with a link, and
@@ -11674,6 +11807,9 @@ What is in your app, in the search of the iPhone and iPad. Add notes, orders, or
 npx crosstive add spotlight
 ```
 
+It is for the iPhone and iPad only. Elsewhere `isAvailable()` is not `true`, and the other calls reject
+with `unavailable`.
+
 Add what people may look for, and open it when they find it:
 
 ```ts
@@ -11683,6 +11819,7 @@ type Note = { id: string; title: string; body: string };
 
 /** Call it whenever a note is saved. */
 export async function makeFindable(note: Note) {
+  if (!Spotlight.isAvailable()) return;
   await Spotlight.set([
     { id: note.id, title: note.title, text: note.body, group: "notes" },
   ]);
@@ -11690,6 +11827,7 @@ export async function makeFindable(note: Note) {
 
 /** Call it when a note is deleted. */
 export async function forget(note: Note) {
+  if (!Spotlight.isAvailable()) return;
   await Spotlight.remove([note.id]);
 }
 ```
@@ -11719,17 +11857,19 @@ Only `id` and `title` are required:
 ```ts
 import { Spotlight } from "@crosstive/spotlight";
 
-await Spotlight.set([
-  {
-    id: "order-1042",
-    title: "Order 1042",
-    text: "2 bags of green tea, arrives on Friday",
-    keywords: ["delivery", "parcel"],
-    pictureUri: "https://example.com/tea.png",
-    group: "orders.open",
-    expiresAtMs: Date.now() + 14 * 24 * 60 * 60 * 1000,
-  },
-]);
+if (Spotlight.isAvailable()) {
+  await Spotlight.set([
+    {
+      id: "order-1042",
+      title: "Order 1042",
+      text: "2 bags of green tea, arrives on Friday",
+      keywords: ["delivery", "parcel"],
+      pictureUri: "https://example.com/tea.png",
+      group: "orders.open",
+      expiresAtMs: Date.now() + 14 * 24 * 60 * 60 * 1000,
+    },
+  ]);
+}
 ```
 
 People find an item by its title, its text, and its keywords. An item with the same `id` replaces the old
@@ -11745,10 +11885,12 @@ A group removes many items at once. Dots put groups into groups, so `orders` als
 ```ts
 import { Spotlight } from "@crosstive/spotlight";
 
-await Spotlight.removeGroup("orders");
+if (Spotlight.isAvailable()) {
+  await Spotlight.removeGroup("orders");
 
-// When the user signs out:
-await Spotlight.removeAll();
+  // When the user signs out:
+  await Spotlight.removeAll();
+}
 ```
 
 Both return when iOS has the request. The items leave the search shortly after, also when the app is
@@ -11774,7 +11916,7 @@ Spotlight.onSearched(({ text }) => showSearch(text));
   simulator can take two minutes.
 - Do not add what must stay private, such as a password: whoever holds the unlocked phone can search.
 - People can turn an app off in the Settings app under Search. Nothing tells the app about it.
-- Android has no such search that all phones share. `@crosstive/quick-actions` puts actions on the app's
+- Android has no search that all apps share. `@crosstive/quick-actions` puts actions on the app's
   icon on both systems.
 
 ## Platforms
@@ -11999,10 +12141,14 @@ export async function setUpCamera(home: { name: string; password: string }) {
 }
 ```
 
+`leave` takes the same `name` as `join`, also when it is only the beginning. On Android it ends the
+question too while the user has not answered: `join` then fails with `not-joined`.
+
 Until `leave`, all traffic of the app goes to the device, so it has no internet. On Android the other apps
 keep theirs, and `join` needs Android 10.
 
-iOS refuses `http://` addresses. For the device's own, allow local ones in `crosstive.json`:
+Such a device seldom has HTTPS, and both systems refuse `http://` addresses in a release build. On iOS,
+allow those of the local network in `crosstive.json`:
 
 ```json
 {
@@ -12013,6 +12159,9 @@ iOS refuses `http://` addresses. For the device's own, allow local ones in `cros
   }
 }
 ```
+
+On Android, [allow the address of the device](/modules/transfer#allow-a-server-without-https), here
+`192.168.4.1`.
 
 Android tells you when the device goes away:
 
@@ -12102,7 +12251,9 @@ Wifi.join(network: WifiCredentials): Promise<void>
 Asks the user to connect to the Wi-Fi of a device nearby, such as a
 camera or a lamp that is not set up yet, and returns when the app can
 reach it. The app's traffic goes there until `leave`. It needs
-Android 10, and on iOS the entitlement of `save`.
+Android 10, and on iOS the entitlements
+`com.apple.developer.networking.HotspotConfiguration` and
+`com.apple.developer.networking.wifi-info`.
 
 Throws [`WifiError`](#wifierror).
 
@@ -12246,8 +12397,8 @@ Nothing. No permission is needed.
 | Android | The fold on every foldable. The angle from Android 11 on, on phones with a sensor in the hinge. |
 | Web     | Chrome and other Chromium browsers, while the device is bent or its screen has a gap. No angle. |
 
-Everywhere else, and on every device that does not fold, `state` is `null` and `onChanged` is never
-called. So write the layout for one screen first, and add the fold to it.
+On every other phone, tablet, and browser `state` is `null` and `onChanged` is never called. On Apple TV
+`state` rejects with `unavailable`. So write the layout for one screen first, and add the fold to it.
 
 ## Lay out both halves
 
@@ -12298,7 +12449,8 @@ where it starts: `ref.current.measureInWindow` tells it.
 
 ## Follow the hand
 
-`angle` runs from 0 to 180 while the user opens the phone, for an effect such as a page that turns. The
+`angle` runs from 0 to 180 while the user opens the phone, for an effect such as a page that turns. A
+phone that folds back goes on past 180, so limit it for such an effect: `Math.min(angle, 180) / 180`. The
 system decides how often it changes. For the layout use `posture` and `fold`, which change once.
 
 ## Things to know
@@ -12570,7 +12722,9 @@ interrupted.remove();
 
 `sampleRate` is from `8000` to `48000`, and `16000` unless set, which is what
 speech models expect. The samples are 16-bit PCM, low byte first, ready to send
-over a WebSocket. Listening needs the same permission as a recording. To turn
+over a WebSocket. Listening needs the same permission as a recording, and only
+works while the app is on the screen. When a call or another app takes the
+microphone, listening ends, and `onListeningInterrupted` tells so. To turn
 speech into text on the device, use
 [SpeechRecognition](/modules/speech-recognition) instead.
 
@@ -12593,10 +12747,10 @@ Audio.pause(sound.id);
 Audio.unload(sound.id);
 ```
 
-`onPlaybackChanged` fires when a sound starts, pauses, or finishes, and about
-four times a second while it plays. `waiting` is `true` while a sound that
-plays waits for the network. After a sound finishes, `play` starts it from the
-beginning.
+`onPlaybackChanged` fires when a sound starts, pauses, or finishes, after a
+`seek`, and about four times a second while it plays. `waiting` is `true` while
+a sound that plays waits for the network. After a sound finishes, `play` starts
+it from the beginning.
 
 ### Volume, speed, and repeat
 
@@ -12631,7 +12785,9 @@ Audio.adjust(album.id, { repeats: "all" });
 ```
 
 `repeats` is `off`, `all` for the whole list, or `track` for the one that plays.
-A position the list does not have fails with `no-such-track`.
+A position the list does not have fails with `no-such-track`. When you remove
+the track that plays, the next one follows, or the one before it when it was the
+last.
 
 ### Controls on the lock screen
 
@@ -12718,7 +12874,9 @@ Audio.setMode({}); // as at the start
 | `duck` | Gets quieter until the app's sound has ended |
 
 A phone call pauses the app's sound, which goes on after the call when the
-system says so. In a browser `setMode` works only in Safari; others always
+system says so. On Android a sound with `mix: "mix"` plays on during a call,
+because Android tells only an app that asked for the sound of the device. In a
+browser `setMode` works only in Safari; others always
 play along, and none has the earpiece.
 
 ### A sound of the app
@@ -12745,26 +12903,28 @@ const failed = Audio.onPlaybackFailed(({ sound, message }) => {
 ```
 
 The sound has stopped, and `play` and `seek` on it fail with `failed`. `load`
-it again to retry. A sound that cannot be opened at all fails in `load`, with
+it again to retry. The play button on the lock screen does not start it either.
+A sound that cannot be opened at all fails in `load`, with
 `cannot-load`.
 
 ## Reloads
 
-Reloading the JavaScript ends a recording, discards its file, and releases
-every sound. Files that `stopRecording` returned stay.
+Reloading the JavaScript ends a recording, discards its file, releases every
+sound, and forgets `setMode`. Files that `stopRecording` returned stay.
 
 ## Platform notes
 
-- **Android 9 and older do not tell an app that a call silenced it**, so the
-  recording continues without sound and no `onRecordingInterrupted` fires.
-
+- **Android 9 and older do not tell an app that a call silenced it**, so a
+  recording or listening continues without sound, and neither
+  `onRecordingInterrupted` nor `onListeningInterrupted` fires.
 - **Recordings are temporary files**, in the cache directory on Android and
   the temporary directory on iOS. The system may clear them, and `load` then
   fails with `cannot-load`. Copy a recording you want to keep.
 - **iOS has one audio session for the whole app**, which
   [Video](/modules/video#sound-with-other-apps) shares.
   While the app records, sounds play through the speaker or the connected
-  headset.
+  headset. Music that the app's sound stopped goes on when the last sound and
+  the recording have ended.
 - **HLS streams** (`.m3u8`) play on iOS, Android, Apple TV, and in Safari.
 - **A file behind a sign-in** cannot be opened with your own HTTP headers. Use a
   URL that is signed, or download it with [Transfer](/modules/transfer) first.
@@ -13126,7 +13286,7 @@ Audio.onPlaybackChanged(listener: (event: PlaybackStatus) => void): Subscription
 ```
 
 Emits when a sound starts, pauses, waits, finishes, fails, or goes to
-another track, and about four times a second while it plays.
+another place or track, and about four times a second while it plays.
 
 #### `onPlaybackFailed`
 
@@ -13456,6 +13616,22 @@ if (Platform.OS !== "web" && !Platform.isTV) {
 - The photo is not added to the photo library.
   [`MediaLibrary.save`](/modules/media-library) adds it.
 
+## Choose Live Photos
+
+`"live-photos"` offers photos that move: Live Photos on iOS, and Motion Photos on
+Android and the web. Each comes with its video in `videoUri`:
+
+```ts
+import { ImagePicker } from "@crosstive/image-picker";
+
+const [photo] = await ImagePicker.pick("live-photos", 1);
+if (photo?.videoUri) console.log(photo.uri, photo.videoUri);
+```
+
+Android and the web offer every photo, so `videoUri` can be missing. The other kinds
+never set it. [LivePhotoView](/modules/live-photos) shows the two and plays them
+while the user presses the photo.
+
 ## Get back what Android interrupted
 
 Android may end your app while the camera or a picker is open, most often on a
@@ -13747,12 +13923,12 @@ async function avatar(uri: string, width: number, height: number) {
 }
 ```
 
-| Step                                    | What it does                                                                                    |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `{ type: "crop", x, y, width, height }` | Keeps a part, which must lie inside the picture                                                 |
-| `{ type: "rotate", degrees }`           | Turns it clockwise. Other angles than 90, 180, and 270 make it larger, with transparent corners |
-| `{ type: "flip", direction }`           | Mirrors it, `"horizontal"` as in a mirror, or `"vertical"`                                      |
-| `{ type: "resize", width?, height? }`   | Makes it this size, also larger. One length keeps the shape; both stretch it                    |
+| Step                                    | What it does                                                                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `{ type: "crop", x, y, width, height }` | Keeps a part, which must lie inside the picture                                                                        |
+| `{ type: "rotate", degrees }`           | Turns it clockwise. Other angles than 90, 180, and 270 make it larger; its corners are transparent, or white in a JPEG |
+| `{ type: "flip", direction }`           | Mirrors it, `"horizontal"` as in a mirror, or `"vertical"`                                                             |
+| `{ type: "resize", width?, height? }`   | Makes it this size, also larger. One length keeps the shape; both stretch it                                           |
 
 `edit(uri, [])` changes only the format. A step that cannot be done fails with
 `invalid-step`, and the message says which one and why.
@@ -15321,12 +15497,17 @@ export function CameraScreen({ onTaken }: { onTaken: (uri: string) => void }) {
       .catch(report);
 
   const record = async () => {
-    const sound = await Camera.requestMicrophonePermission();
-    setRecording(true);
-    await Camera.record({ muted: sound !== "granted", maxSeconds: 60 })
-      .then(({ uri }) => onTaken(uri))
-      .catch(report);
-    setRecording(false);
+    try {
+      const sound = await Camera.requestMicrophonePermission();
+      setRecording(true);
+      const muted = sound !== "granted";
+      const { uri } = await Camera.record({ muted, maxSeconds: 60 });
+      onTaken(uri);
+    } catch (error) {
+      report(error);
+    } finally {
+      setRecording(false);
+    }
   };
 
   if (!asked) return null;
@@ -15400,7 +15581,7 @@ too. `permission()` and `microphonePermission()` never ask.
 | `zoom`         | `1` is the normal lens. From `minZoom`, under `1` with an ultra wide lens, to `maxZoom` of `onStarted`                    |
 | `exposure`     | Brighter or darker than measured, in steps of exposure: `1` lets in twice the light                                       |
 | `fit`          | `"cover"` unless set, which fills the view and cuts off the edges, or `"contain"`, which shows all that a photo will have |
-| `mirrored`     | Mirrors the photos and videos of the front camera, as the view shows them                                                 |
+| `mirrored`     | Mirrors the photos and videos of the front camera, as the view shows them. On the web only the photos                     |
 | `photoQuality` | JPEG quality from `0` to `1`; `0.9` unless set                                                                            |
 | `videoQuality` | `"sd"`, `"hd"`, `"fhd"` unless set, or `"uhd"`. A camera without that size uses the next smaller one                      |
 | `paused`       | Turns the camera off and keeps the view                                                                                   |
@@ -15413,8 +15594,9 @@ The camera runs only while the view is on screen, the app is in front, and
 camera only.
 
 `side`, `cameraId`, `mode`, `photoQuality`, and `videoQuality` start the camera
-anew, so the picture stops for a moment, and `onStarted` comes again. During a
-recording that waits until it ends. The other props change at once.
+anew, so the picture stops for a moment, and `onStarted` comes again. On Android
+`mirrored` does so too in the `"video"` mode. During a recording that waits until it
+ends. The other props change at once.
 
 ### Events
 
@@ -15457,8 +15639,10 @@ const { uri, seconds } = await Camera.record({
 ```
 
 `record` returns when the recording ends: after `Camera.stopRecording()`, at a
-limit, or when the view or the app leaves the screen, with what was recorded so
-far. `muted: true` records no sound and needs no microphone.
+limit, when the storage is full, or when the view or the app leaves the screen,
+with what was recorded so far. `muted: true` records no sound and needs no microphone. A `stopRecording()`
+that comes before the first picture is recorded can make `record` reject with
+`failed`.
 
 `pauseRecording()` and `resumeRecording()` leave a gap out of the video. iOS has
 them from version 18; before it they do nothing.
@@ -15489,7 +15673,7 @@ zooms, so an app rarely needs `cameraId`.
 | `permission-denied` | `record` with sound, and the app may not use the microphone                    |
 | `busy`              | A photo or a recording is in progress, or a permission is asked for off screen |
 | `wrong-mode`        | `record` while the view's `mode` is not `"video"`                              |
-| `failed`            | The camera reported a failure; `message` holds it                              |
+| `failed`            | The camera or the microphone reported a failure; `message` holds it            |
 
 ## Platform notes
 
@@ -15497,7 +15681,7 @@ zooms, so an app rarely needs `cameraId`.
   the view draws nothing.
 - **The web** takes a photo from the picture, so it is as large as the picture.
   A recording is an MP4 or a WebM file, whichever the browser writes, and `uri`
-  is a `blob:` URL. There is no flash and no `focus`; `torch`, `zoom`, and
+  is a `blob:` URL. A recording is never mirrored. There is no flash and no `focus`; `torch`, `zoom`, and
   `exposure` work where the browser offers them, mostly Chrome on Android.
   `cameras()` is empty until the user allowed the camera.
 - **`focus`** holds until the picture changes on iOS, and for 5 seconds on
@@ -15553,7 +15737,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `zoom?` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure?` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
 | `fit?` | `PreviewFit \| null` | How the picture fills the view. `"cover"` unless set. |
-| `mirrored?` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. Off unless set. |
+| `mirrored?` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. On the web only photos. Off unless set. |
 | `photoQuality?` | `number \| null` | The JPEG quality of photos, from `0` to `1`. `0.9` unless set. |
 | `videoQuality?` | `VideoQuality \| null` | The most pixels of a video's height. `"fhd"` unless set. |
 | `paused?` | `boolean \| null` | Whether the camera is off, for example while the app shows a photo. |
@@ -15718,7 +15902,7 @@ What a `CameraView` shows.
 | `zoom` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
 | `fit` | `PreviewFit \| null` | How the picture fills the view. `"cover"` unless set. |
-| `mirrored` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. Off unless set. |
+| `mirrored` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. On the web only photos. Off unless set. |
 | `photoQuality` | `number \| null` | The JPEG quality of photos, from `0` to `1`. `0.9` unless set. |
 | `videoQuality` | `VideoQuality \| null` | The most pixels of a video's height. `"fhd"` unless set. |
 | `paused` | `boolean \| null` | Whether the camera is off, for example while the app shows a photo. |
@@ -15975,6 +16159,11 @@ nothing was said. For dictation that goes on over pauses, pass
 
 A phone call, a changed microphone, and leaving the app also end listening on
 iOS. `listen` then returns what was heard until there.
+
+While the app listens on iOS, its own sounds, such as those of
+[Audio](/modules/audio) and [Video](/modules/video), play quietly through the
+earpiece. They go on as before when `listen` returns. When another app played in
+the meantime, the app's sounds stop instead, and that app goes on.
 
 ## Options
 
@@ -16527,6 +16716,9 @@ export function Memory(props: { photo: string; video: string }) {
 `onStarted` and `onEnded` tell when it plays, by `play` or by a press. Wait for `onLoaded`
 before you call `play`.
 
+A browser can refuse the sound, for example before the user has tapped the page. The video then
+plays without it.
+
 ## Keep the files as they are
 
 An iPhone writes the same ID into the photo and the video, and iOS plays them only when
@@ -16541,10 +16733,10 @@ iPhones.
 
 ## When it cannot play
 
-| `reason`     | When                                                                                         |
-| ------------ | -------------------------------------------------------------------------------------------- |
-| `not-found`  | A file is not there, or the browser cannot load it. The photo shows if only the video lacks. |
-| `unreadable` | A file is damaged, or on iOS the two are not of one Live Photo.                              |
+| `reason`     | When                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| `not-found`  | A file is not there, or the browser cannot load it. The photo still shows when only the video is missing. |
+| `unreadable` | A file is damaged, or on iOS the two are not of one Live Photo.                                           |
 
 On iOS and Android the files are on the device, as `file://` URIs. Download one from your
 server with [`Transfer`](/modules/transfer) first. A browser takes `https://` and `blob:`
@@ -16721,6 +16913,7 @@ export function Speed() {
 
   useEffect(() => {
     if (Platform.isTV) return; // A TV stays where it is.
+    let left = false;
     const moved = Location.onMoved(({ speed }) =>
       setText(
         speed === null ? "Not moving" : `${Math.round(speed * 3.6)} km/h`,
@@ -16729,6 +16922,7 @@ export function Speed() {
     const lost = Location.onLost(({ message }) => setText(message));
     const start = async () => {
       await Location.requestPermission({ precise: true });
+      if (left) return; // The user left the screen before they answered.
       await Location.watch({ accuracy: "high", distance: 5 });
     };
     start().catch((error) => {
@@ -16736,6 +16930,7 @@ export function Speed() {
       setText(error.message);
     });
     return () => {
+      left = true;
       moved.remove();
       lost.remove();
       Location.unwatch();
@@ -16747,7 +16942,8 @@ export function Speed() {
 ```
 
 `onLost` reports that `watch` ended by itself, because the user turned location
-off or took the permission back. Call `watch` again once it is allowed.
+off or took the permission back. Call `watch` again once it is allowed. Browsers
+report only the permission.
 
 Reports pause while the app is in the background. An app has one `watch`: a
 second call replaces the options of the first.
@@ -16786,6 +16982,9 @@ export function compass(show: (degrees: number) => void) {
 
 `geographic` counts from the North Pole, as maps do. It is `null` until the
 system knows where the device is, since the magnetic pole is elsewhere.
+
+The top is the edge that is up in portrait, also when the screen turns to
+landscape.
 
 ## Addresses
 
@@ -17203,13 +17402,16 @@ when the app does.
 | Access         | What works                                                                |
 | -------------- | ------------------------------------------------------------------------- |
 | `while-in-use` | `start` on a screen of the app. It goes on in the background until `stop` |
-| `always`       | That, and `setAreas`                                                      |
+| `always`       | That, and `setAreas`. On Android it also needs the exact location         |
 | `denied`       | Nothing. Only the user can change it, in the settings                     |
 | `not-asked`    | Nothing yet                                                               |
 
 `requestPermission` asks for the first and then for the second. Android 11 and
 later opens the settings for the second one. iOS asks for it once, and the user
 can also decide on it days later, when iOS shows where your app was.
+
+On Android the user can allow only the approximate location. `permission()` can then
+be `always` while `setAreas` rejects with `permission-denied`.
 
 ## Watch areas
 
@@ -17239,7 +17441,8 @@ export async function watchOffice(): Promise<void> {
 - Each call replaces the areas before it. `setAreas([])` ends it, and `areas()`
   returns what is watched.
 - When the device is inside an area at the start, `onCrossed` reports it as
-  entered. Android does so again after the device restarted.
+  entered. Android does so again after the device restarted, after an update of the
+  app, or after the user stopped the app in the settings and opened it again.
 - iOS watches up to 20 areas and Android up to 100. Watch the nearest ones when
   you have more.
 - Expect some minutes and about a hundred meters of delay. A radius under `100`
@@ -17256,12 +17459,17 @@ To show a notification for it, call
   13 on, the notification appears in the list only when the user allowed
   notifications; the tracking works either way.
 - **iOS** shows its own mark in the status bar.
-- **A closed app:** after iOS ended the app to free memory, it starts it again
-  when the device has moved some hundred meters, and `start` goes on. When the
-  user closes the app in the app switcher, iOS does not start it again for
-  `start`. Android goes on until `stop`.
-- `tracking()` tells whether `start` goes on, for example to show the right
-  button after the app was opened again.
+- **A closed app on iOS:** after iOS ended the app to free memory, it starts it
+  again when the device has moved some hundred meters, and `start` goes on. That
+  needs `always`: with `while-in-use` nothing is reported until the user opens the
+  app. When the user closes the app in the app switcher, iOS does not start it
+  again for `start`.
+- **A closed app on Android:** `start` goes on, also after the user closed the
+  app. It ends when the device restarts, when the user stops the app or takes the
+  permission back in the settings, or when Android cannot start it again.
+- `tracking()` tells whether `start` goes on. It is `false` once the user took the
+  permission back. Ask it when the app opens, to show
+  the right button or to call `start` again.
 
 ## Save battery
 
@@ -17363,7 +17571,8 @@ BackgroundLocation.setAreas(areas: Area[]): Promise<void>
 ```
 
 Watches these areas in place of the ones before, also after the app was
-closed or the device restarted. An empty list ends it. Needs `"always"`.
+closed or the device restarted. An empty list ends it. Needs `"always"`,
+and on Android the exact location.
 
 Throws [`BackgroundLocationError`](#backgroundlocationerror).
 
@@ -19734,7 +19943,8 @@ export function PasskeyButton({ signIn }: { signIn: () => Promise<boolean> }) {
 | `failed`          | Anything else, mostly a website that does not name the app  | Check the [setup](#setup) and read `message` |
 
 iOS and browsers show their own message when there is no passkey, and return
-`null`. iOS reports `exists` from iOS 18 on, and returns `null` before.
+`null`. iOS reports `exists` from iOS 18 on, and returns `null` before. Before iOS 17.4 it
+ignores `excludeCredentials` and offers another passkey, so check on your server too.
 
 ## Platforms
 
@@ -19817,10 +20027,12 @@ npx crosstive add payments
 
 ```tsx
 import { useEffect, useState } from "react";
+import { Alert } from "react-native";
 
 import {
   PayButton,
   Payments,
+  PaymentsError,
   type CardNetwork,
   type PaymentRequest,
 } from "@crosstive/payments";
@@ -19850,15 +20062,22 @@ export function Checkout(props: {
   const [canPay, setCanPay] = useState(false);
 
   useEffect(() => {
-    Payments.readiness({ networks, testAndroid: true }).then((answer) =>
-      setCanPay(answer !== "unavailable"),
-    );
+    Payments.readiness({ networks, testAndroid: true })
+      .then((answer) => setCanPay(answer !== "unavailable"))
+      .catch(() => setCanPay(false)); // such as on the web
   }, []);
 
   const pay = async () => {
-    const payment = await Payments.pay(order);
-    if (!payment) return; // The user closed the sheet.
-    await Payments.finish(await props.charge(payment.token));
+    try {
+      const payment = await Payments.pay(order);
+      if (!payment) return; // The user closed the sheet.
+      // Apple's sheet waits for `finish`, also when the server does not answer.
+      const paid = await props.charge(payment.token).catch(() => false);
+      await Payments.finish(paid);
+    } catch (error) {
+      if (!(error instanceof PaymentsError)) throw error;
+      Alert.alert("The payment did not work", error.message);
+    }
   };
 
   if (!canPay) return null;
@@ -19893,8 +20112,10 @@ You need an account at a payment provider that takes Apple Pay and Google Pay.
 
 - **Android:** take `gateway` from the documents of your payment provider. With `test` no
   card is charged, and any app may try it. For real payments, ask for access in the
-  [Google Pay console](https://pay.google.com/business/console), then set `merchantId` and leave `test`
-  out.
+  [Google Pay console](https://pay.google.com/business/console). Then set `merchantId`, and leave out
+  `test` here and `testAndroid` in `readiness`.
+
+Not on the web: every call rejects with `unavailable` there.
 
 ## Charge the card
 
@@ -19976,8 +20197,8 @@ It also takes the props of React Native's `View`, and its size comes from
 Payments.readiness(options?: ReadinessOptions | null): Promise<PayReadiness>
 ```
 
-Whether the user can pay so. Show a `PayButton` for `"ready"` and
-`"needs-card"` only.
+Whether the user can pay with Apple Pay or Google Pay. Show a
+`PayButton` for `"ready"` and `"needs-card"` only.
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -20238,7 +20459,8 @@ import { AddPassButton, WalletPasses } from "@crosstive/wallet-passes";
 export function AppleWalletButton({ url }: { url: string }) {
   const [canAdd, setCanAdd] = useState(false);
   useEffect(() => {
-    WalletPasses.canAdd().then(setCanAdd);
+    // Fails on a platform without the module.
+    WalletPasses.canAdd().then(setCanAdd, () => setCanAdd(false));
   }, []);
 
   if (!canAdd || Platform.OS !== "ios") return null;
@@ -20647,7 +20869,7 @@ npx crosstive updates export ios android --message "Fixes the checkout"
 ```
 
 ```bash
-aws s3 sync build/updates s3://updates.example.com
+aws s3 sync build/updates/files s3://updates.example.com/files && aws s3 sync build/updates s3://updates.example.com
 ```
 
 That is all. The app looks for an update when it opens, gets it while people use the app,
@@ -20668,7 +20890,8 @@ your app, and without it you cannot update the apps people have, so:
 An update holds JavaScript and the images it uses. Native code comes only from the store,
 so each update names the native code it was made for, its **runtime**, and only apps with
 that runtime get it. You do not manage it: the CLI works it out from your packages with
-native code and your native settings.
+native code and your native settings. Only a package whose native code you change yourself
+[needs your care](/cli/updates#updates-runtime).
 
 So a new module, a React Native upgrade, or a new permission text is a store release. If
 you export an update after such a change, the apps in the store do not get it. Let the
@@ -20760,9 +20983,10 @@ version at once:
 npx crosstive updates export ios android --built-in
 ```
 
-To go back to an earlier state of your code, check it out and export it again. Apps take
-only an update that was made after the one they have, so putting old files on the host
-does nothing.
+To go back to an earlier state of your code, check it out and export it again. Do not put
+old files on the host: an app takes only an update that was made after the last one it
+took. A new installation, or an app that just changed its channel, took none yet, and
+would run the old one.
 
 ## Channels
 
@@ -20850,9 +21074,15 @@ update is too broken to ask for one.
 ## Setup
 
 An app whose native projects you maintain by hand copies the bundle's choice from a new
-app: `SceneDelegate.swift` and `CrosstiveAppHooks.swift` on iOS, and
-`MainApplication.kt` and `CrosstiveAppHooks.kt` on Android, with the `updates` entries in
-`Info.plist` and `AndroidManifest.xml`.
+app with Updates in it:
+
+- On iOS `SceneDelegate.swift`, `CrosstiveAppHooks.swift`, and the `CrosstiveUpdates` entry
+  of `Info.plist`. From `AppDelegate.swift` it takes the lines with `cts_updates_launch`
+  and `JavaScriptBundle.reloader`, and `CrosstiveModules.h` as the bridging header.
+- On Android `MainApplication.kt`, `CrosstiveAppHooks.kt`, and the `<meta-data>` entries of
+  `AndroidManifest.xml` whose names begin with `io.github.hyodotdev.crosstive`.
+
+Without them the app keeps running the JavaScript it was built with.
 
 On the web there is nothing to do: a browser gets the newest version when the page loads.
 
@@ -21246,8 +21476,8 @@ export function OpenGallery({
 ```
 
 With `disk`, a remote picture's bytes are kept on disk and decoded when a view
-shows it. With `memory`, a picture is decoded at its own size into memory; a
-view that draws it smaller decodes it again at its size, so `disk` is the
+shows it. With `memory`, a picture is decoded into memory and shows at once in a
+view of any size. It takes the memory of its full size there, so `disk` is the
 better choice for most screens.
 
 ## Clearing the cache
@@ -21715,7 +21945,8 @@ export function Lesson({ uri }: { uri: string }) {
 }
 ```
 
-A user's pause or play in the controls stays until `paused` itself changes.
+A user's pause or play in the controls stays until `paused` itself changes or
+another `source` comes, and a speed they chose until `rate` or the `source` does.
 Setting `paused` to the value it already has changes nothing.
 
 ## A muted clip that loops in a feed
@@ -21961,7 +22192,8 @@ the device has no Picture in Picture, or before the video can play.
 
 `playsInBackground` keeps the sound going when the app leaves the screen or
 the screen turns off. Without it the video pauses there and plays again when
-the app comes back, unless `paused` was set meanwhile.
+the app comes back, unless `paused` was set meanwhile. A video that would start
+while the app is away waits until it is back.
 
 ```tsx
 <Video
@@ -21978,7 +22210,8 @@ the app comes back, unless `paused` was set meanwhile.
   may stop the app after a while, unless you show the
   [controls](#controls-on-the-lock-screen) below.
 - **The web** keeps playing in a background tab when the browser allows it.
-  Without `playsInBackground` the video pauses when the tab is hidden.
+  Without `playsInBackground` the video pauses when the tab is hidden, unless it
+  is in Picture in Picture.
 
 ### Controls on the lock screen
 
@@ -22032,9 +22265,9 @@ alone, unless it plays in the background or in Picture in Picture.
 
 On iOS the video and [Audio](/modules/audio) share the app's one audio session,
 and the last to start playing sets it. Recording while a video plays works, but
-the video's sound then follows the recording's route. A `duck` video that
-stops last releases the session, which lets other apps' sound come back and
-can stop a sound from Audio that is still playing.
+the video's sound then follows the recording's route. When a `duck` video stops
+while another app plays, that app gets its full sound back, and a sound from
+Audio that still plays stops.
 
 ## Formats
 
@@ -22062,9 +22295,8 @@ on the device; on the web, use an `https://` or `blob:` URI.
   not tied to the platform's time updates.
 - `onEnded` never comes while `repeat` is on, and a seek before the video is
   ready is kept for when it is.
-- No ads, no caching, no subtitles or track selection, no DRM, no lock-screen
-  controls, and no notification. A video that needs them is out of this
-  module's scope.
+- No ads, no caching, no subtitles or track selection, and no DRM. A video that
+  needs them is out of this module's scope.
 - Apple TV and the web are supported by the same component.
 
 ## Platform notes
@@ -22079,8 +22311,8 @@ on the device; on the web, use an `https://` or `blob:` URI.
 - **Leaving the screen.** A view that leaves the window, such as a screen
   under another in a stack, pauses its video unless it is in full screen or
   Picture in Picture, and plays again when it comes back. On Android the
-  player is released while the view is away and made again at the same
-  position.
+  player is released while the view is away and made again as it was. A video
+  that had ended stays ended, without another `onEnded`.
 - **Rotation.** `onLoaded` reports the size as the video is shown, after the
   rotation recorded in the file.
 - **Headphones.** Unplugging them pauses the video on iOS and Android.
@@ -22491,6 +22723,9 @@ On Android a `date-time` view shows the calendar and keeps the time of
 To refuse a choice, keep the old `value`: when `onChanged` brings no new
 `value` within 250 ms, the view shows `value` again. It waits while the user
 still holds or flicks a wheel, so it never pulls one out of their hand.
+
+On the web the user can type a value outside `minimum` and `maximum`. It is moved
+into range, and reported, on Enter or when the field loses focus.
 
 ## Errors
 
@@ -23943,8 +24178,9 @@ export function CountryField() {
 }
 ```
 
-`display="wheel"` draws iOS's wheel, which needs about 200 points of height.
-Android and the web draw the menu.
+`display="wheel"` draws iOS's wheel, which needs about 200 points of height. While
+nothing is selected, it begins with a row that shows the `placeholder`. Android and
+the web draw the menu.
 
 ## MenuArea
 
@@ -24263,7 +24499,8 @@ export function Product({ add }: { add: (item: string) => number }) {
 
 Messages go only between the app and the site of `url`, or the page from `html`. To
 talk to more sites, name them in `messageOrigins`. `origin` in `onMessage` says
-which one it was. Check the value like any other input.
+which one it was. Check the value like any other input. A message from before the page
+is loaded waits for it, and is dropped when `url` led to another site.
 
 **On the web**, a page from `url` has no `crosstive`, because a browser does not let
 an app reach into another site. Such a page sends its message to the window around
@@ -24319,7 +24556,9 @@ export function Checkout({ url }: { url: string }) {
 
 - **Only your site**: `opens={["https://*.example.com"]}` keeps the user on these
   sites and the one of `url`. Links to others also go to `onLinkLeft`, with the
-  reason `site`, and `openLink` shows them in the browser.
+  reason `site`, and `openLink` shows them in the browser. Android does not tell the
+  view about a form that is sent with `POST`, so such a form can still lead to another
+  site there.
 - **New windows**: a link with `target="_blank"` opens in the same view. With
   `opensWindows={false}` it goes to `onLinkLeft` with the reason `window`. On the
   web it always opens a new tab.
@@ -24340,7 +24579,7 @@ import { Button, Text, View } from "react-native";
 export function Browser({ url }: { url: string }) {
   const view = useRef<WebViewHandle>(null);
   const [page, setPage] = useState<WebPage>();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string>();
 
   return (
     <View style={{ flex: 1 }}>
@@ -24350,7 +24589,7 @@ export function Browser({ url }: { url: string }) {
         disabled={!page?.canGoBack}
         onPress={() => view.current?.goBack()}
       />
-      {failed && (
+      {failed !== undefined && (
         <Button title="Try again" onPress={() => view.current?.reload()} />
       )}
       <WebView
@@ -24361,9 +24600,12 @@ export function Browser({ url }: { url: string }) {
         pullToRefresh
         onChanged={(next) => {
           setPage(next);
-          if (next.isLoading) setFailed(false);
+          // Going back can show the page before without loading it.
+          setFailed((address) =>
+            next.isLoading || next.url !== address ? undefined : address,
+          );
         }}
-        onFailed={({ reason }) => setFailed(reason !== "http")}
+        onFailed={({ reason, url }) => reason !== "http" && setFailed(url)}
       />
     </View>
   );
@@ -24373,8 +24615,9 @@ export function Browser({ url }: { url: string }) {
 - `goesBack` lets the system's own way back, the swipe on iOS and the back gesture
   or button on Android, go through the pages first. The swipe does not reach a page
   from `html`, but `goBack` does.
-- After `onFailed` the view is empty, so show your own words over it. With the
-  reason `http` the server did answer, and the view shows its page.
+- After `onFailed` the view is empty, so show your own words over it until `onChanged`
+  tells of another `url` or a new load. With the reason `http` the server did answer,
+  and the view shows its page.
 - `stopped` means the system ended the page to save memory. `reload` starts it
   again.
 
@@ -24512,7 +24755,8 @@ export function Invoices() {
       style={{ flex: 1 }}
       url="https://example.com/invoices"
       onDownload={async ({ url, fileName }) => {
-        const to = FileSystem.documentDirectory() + fileName;
+        const to =
+          FileSystem.documentDirectory() + encodeURIComponent(fileName);
         const file = await Transfer.download(fileName, url, to);
         console.log("Saved", file.uri);
       }}
@@ -27520,8 +27764,8 @@ async function preview(uri: string) {
 }
 ```
 
-`render` saves the page as a PNG on white, whose longest side is `maxSize` pixels. It lies in the cache
-directory, which the system may empty.
+`render` saves the page as a PNG on white, whose longest side is `maxSize` pixels, 16384 at most. It lies
+in the cache directory, which the system may empty.
 
 `text` reads one page, for a search or a summary:
 
@@ -27560,7 +27804,7 @@ The three functions reject with a `PdfError`.
   to 14 with a current Google Play system update. Other versions show the pages only: `text` rejects
   with `unavailable`, and links do nothing.
 - **iOS and the web** let the user select text. Android does not. Its screen reader reads the page
-  that shows, where the version reads text.
+  that shows, where the version reads text, and scrolls page by page. It does not find the links.
 - **`title` and `author`** are `null` on Android, which does not tell them.
 - **The web** loads pdf.js with the first file, about 550 kB compressed. A file whose text needs
   characters or fonts it does not carry loads more.
@@ -27687,7 +27931,7 @@ How to save a page.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `maxSize` | `number \| null` | Longest side of the picture in pixels. `2048` unless set. |
+| `maxSize` | `number \| null` | Longest side of the picture in pixels, 16384 at most. `2048` unless set. |
 | `password` | `string \| null` | The password that opens the file. |
 
 #### `PdfPicture`
@@ -27857,6 +28101,9 @@ Notifications.setForegroundPresentation({
 Notifications.onReceived((notification) => showToast(notification.title));
 ```
 
+On Android a notification without `banner` does not show at all, so it makes no
+sound either.
+
 ## Remote notifications
 
 A tap on a push notification arrives in `onOpened` with `remote: true` and the
@@ -27896,6 +28143,11 @@ changes only its name and description, because the user owns the rest.
 
 - **Android may show a scheduled notification a few minutes late** to save
   battery; the module asks for no exact-alarm permission.
+- **iOS keeps 64 scheduled notifications**, the ones that come first, and drops
+  the rest without an error. Schedule the next ones when the app runs. Android
+  takes 500 and fails with `failed` after that.
+- **"Force stop" in Android's settings** clears the scheduled notifications.
+  Before Android 15 they come back only when the app next uses `Notifications`.
 - **The badge on Android** is a dot on most launchers. `setBadge` stores the
   number for the next notification, and `badge` returns the last number set.
 - **`subtitle`** is the second line on iOS; Android shows it in the
@@ -28317,9 +28569,10 @@ Then build the app again.
 - **`aps-environment`** turns on the Push Notifications capability. Xcode signs
   TestFlight and App Store builds for the production environment.
 - **The module sets the rest itself:** registration by installation ID on both
-  platforms, the background mode `remote-notification`, and
-  `FirebaseAppDelegateProxyEnabled` set to `false` on iOS, so
-  Firebase replaces no method of the app delegate. Setting either key to
+  platforms, the background mode `remote-notification`, and three keys on iOS.
+  `FirebaseAppDelegateProxyEnabled` is `false`, so Firebase replaces no method
+  of the app delegate. `FirebaseMessagingAutoInitEnabled` is `false`, and
+  `FirebaseMessagingInstallationIdEnabled` is `true`. Setting one of them to
   another value in `crosstive.json` fails the build with `CONFIG_INVALID`.
 - **A build without the three `android.values`** fails with
   `ANDROID_VALUE_MISSING`. Without the four iOS keys, or with the Android
@@ -28399,9 +28652,12 @@ export function usePush(
     register().catch(report);
 
     return () => subscriptions.forEach((subscription) => subscription.remove());
-  }, [userId]);
+  }, [userId, open]);
 }
 ```
+
+Pass an `open` that stays the same, such as one from `useCallback`: a new one at
+every render would register every time.
 
 `register` needs no permission; a notification needs it, which
 `Notifications.requestPermission` asks for once.
@@ -29844,6 +30100,8 @@ export async function arrive(order: Order) {
 }
 ```
 
+When calls for one `id` overlap, such as while an `imageUri` loads, the last call wins.
+
 `end` without `content` takes it off the screen at once. `alert` lights up the screen and plays a sound:
 keep it for what the user must not miss.
 
@@ -29965,7 +30223,7 @@ carries no picture.
   time. The user can swipe it away from Android 14.
 - **Android's status bar** shows `shortText` when it has up to 7 characters, and often shortens a longer one.
 - **When a countdown is over while Android has stopped the app**, the time runs on below zero until the app
-  runs again.
+  calls `update` or `end`.
 - **An app that keeps its native projects by hand** adds the extension to its Xcode project itself.
 - **Apple TV and the web** have nothing like it. There `start` rejects with `unavailable`.
 
@@ -30319,6 +30577,9 @@ await Widgets.show("Weather", [
 
 A face with `sizes` is for these sizes only. One without is for all others.
 
+People can only add the sizes that the widget comes in. For this example, set its `sizes` in
+`crosstive.json` to `["small", "medium", "lock-circle"]` and build the app again.
+
 ```ts
 import { Widgets } from "@crosstive/widgets";
 
@@ -30412,10 +30673,13 @@ so call `show` before it.
   widget at once while the app is in front. In the background it allows some 40 to 70 changes a day, so plan
   ahead where you can.
 - **Android** changes the face at the time of `fromMs`, or some minutes later when the phone sleeps. A
-  countdown can run below zero for as long. Before Android 12, a bar keeps the system's color and height.
+  countdown can run below zero for as long. Before Android 12, a bar keeps the system's color and height,
+  and a widget takes the colors for dark mode only when it is drawn next, such as at the next `show`.
 - **A widget runs no JavaScript.** A tap opens the app.
 - **Pictures are copied** when `show` is called, in the size they are shown in. Call `show` again when a
-  picture at an address has changed.
+  picture at an address has changed. Android limits what all pictures of a widget may take together, so
+  the module makes large ones smaller.
+- **When calls for one widget overlap**, such as while a picture loads, the last call wins.
 - **An app that keeps its native projects by hand** adds the extension, the receivers, and `CrosstiveWidgets`
   in `Info.plist`, a list of the names, itself.
 - **Apple TV and the web** have no widgets. There `show` rejects with `unavailable`.
@@ -30443,8 +30707,8 @@ Shows `faces` in every copy of a widget. They stay until the next call,
 also after a restart of the device.
 
 Of the faces that fit a copy's size, the one with the latest `fromMs`
-that has come shows. A face that names the size goes before one that
-names none.
+that has come shows, and of two with the same one the later in the
+list. A face that names the size goes before one that names none.
 
 Throws [`WidgetsError`](#widgetserror).
 
@@ -30626,7 +30890,8 @@ export const maxPhotos = () => FirebaseRemoteConfig.number("max_photos") ?? 10;
 
 Reading a value never waits and never fails: it is the one the app got last, also
 without a network. It is `null` when the app got none yet, when the parameter does not
-exist, or when it is set to **Use in-app default**, so `??` covers every case.
+exist, or when it is set to **Use in-app default**, so `??` covers every case. `number`
+reads numbers such as `10`, `-2.5`, and `1e3`, and is `null` for any other text.
 
 Everyone who has the app can read the values. Do not put a key or a secret in them.
 
@@ -30677,8 +30942,9 @@ reads it. Two ways avoid that:
 import { FirebaseRemoteConfig } from "@crosstive/firebase-remote-config";
 
 /** Call it before the first screen shows. It needs no network. */
-export async function useLastConfig() {
-  await FirebaseRemoteConfig.activate();
+export async function activateLastConfig() {
+  // Without values the app starts too.
+  await FirebaseRemoteConfig.activate().catch(console.warn);
   // For the next start.
   FirebaseRemoteConfig.fetch().catch(console.warn);
 }
@@ -30701,6 +30967,7 @@ import { useEffect, useState } from "react";
 export function useFeature(key: string) {
   const [isOn, setOn] = useState(FirebaseRemoteConfig.boolean(key) ?? false);
   useEffect(() => {
+    setOn(FirebaseRemoteConfig.boolean(key) ?? false);
     const listener = FirebaseRemoteConfig.onUpdated(async ({ keys }) => {
       if (!keys.includes(key)) return;
       await FirebaseRemoteConfig.activate();
@@ -30711,6 +30978,9 @@ export function useFeature(key: string) {
   return isOn;
 }
 ```
+
+Call `refresh()` before the component mounts: the hook does not see values that
+`refresh` brings later.
 
 The app holds a connection to Firebase while anyone listens and it is on the screen. It
 needs the **Firebase Remote Config Realtime API**, which new projects have on.
@@ -30925,11 +31195,12 @@ The build adds an app extension that shows the time a timer has left, with the a
 creates the ID and a provisioning profile for the extension.
 
 Alarms need iOS 26. On an older iPhone `Alarms.isAvailable()` is `false`, and the other members fail with
-`unavailable`.
+`unavailable`. Hide what needs an alarm there.
 
-**2. Android** lets the user decide in the settings, and `requestPermission` opens that screen. An app
-whose purpose is an alarm clock or a calendar gets the permission without asking. Google Play checks that
-it is one:
+**2. Android** asks for notifications first, from Android 13 on. Then `requestPermission` opens the
+settings screen for exact alarms, where the user decides. Without both, setting an alarm fails with
+`not-allowed`. An app whose purpose is an alarm clock or a calendar needs no settings screen, so only the
+question about notifications is left. Google Play checks that it is one:
 
 ```json
 {
@@ -30938,6 +31209,9 @@ it is one:
   }
 }
 ```
+
+Call `requestPermission` while the app is on the screen. In the background Android can ask nobody, and it
+fails with `failed`.
 
 ## The three kinds
 
@@ -30951,7 +31225,8 @@ A time of the day follows the phone: 6:30 stays 6:30 in another time zone. A mom
 same moment.
 
 The `id` is yours. Setting an alarm with an `id` that exists replaces it, so an app that lets the user
-change an alarm calls `setAlarm` again.
+change an alarm calls `setAlarm` again. When iOS refuses the new one, the old one is gone too, and
+`onChanged` tells so.
 
 ## A timer
 
@@ -30971,6 +31246,12 @@ export function TeaTimer() {
     return () => changed.remove();
   }, []);
 
+  const steep = async () => {
+    if ((await Alarms.requestPermission()) !== "granted") return;
+    await Alarms.startTimer({ id: "tea", title: "Tea" }, 180);
+  };
+
+  if (!Alarms.isAvailable()) return null;
   if (state === "counting-down") {
     return <Button title="Pause" onPress={() => Alarms.pauseTimer("tea")} />;
   }
@@ -30980,17 +31261,16 @@ export function TeaTimer() {
   if (state === "ringing") {
     return <Button title="Stop" onPress={() => Alarms.stop("tea")} />;
   }
-  return (
-    <Button
-      title="Steep for 3 minutes"
-      onPress={() => Alarms.startTimer({ id: "tea", title: "Tea" }, 180)}
-    />
-  );
+  return <Button title="Steep for 3 minutes" onPress={steep} />;
 }
 ```
 
 `onChanged` also tells what the user did outside the app, such as a snooze. `state` is `null` when the
 alarm is over. While the app is closed nobody tells it, so ask with `Alarms.all()` when it starts.
+
+A timer and a snooze last as long as you said, also when the clock of the phone changes meanwhile. On iOS,
+`ringsAtMs` is too early after the user paused a timer on the Lock Screen and went on while the app was
+closed. It still rings at the right time.
 
 ## Your own sound, color, and words
 
@@ -31015,7 +31295,7 @@ export const wakeGently = (dateMs: number) =>
 
 The sound is copied when you set the alarm, so it may be a file that the app deletes later. iOS
 plays WAV, AIFF, and CAF files of up to 30 seconds, again and again; Android plays whatever it can
-play elsewhere.
+play elsewhere. `color` is always `#RRGGBB`.
 
 `labels` are the words on the buttons, which are English unless set. iOS always shows its own word for
 stopping.
@@ -31024,9 +31304,14 @@ stopping.
 
 - An alarm that nobody stops falls silent after 10 minutes on Android.
 - After a restart of an Android phone the alarms come back once the user has unlocked it for the first
-  time.
+  time. One that should have rung while the phone was off does not ring late: it is over, or
+  waits for its next weekday.
+- "Force stop" in Android's settings clears the alarms of an app. They come back when the app next uses
+  `Alarms`, so call `Alarms.all()` at every start.
 - Android 14 shows the ringing screen over the lock screen only for apps that the user lets do so, which
   Google Play sets for alarm clocks. The others ring with a notification that has the same buttons.
+- `pauseTimer` on the snooze of a weekly alarm also holds its later days on Android, until `resumeTimer`.
+- Android takes 500 alarms of an app, scheduled notifications included. One more fails with `too-many`.
 - A user who takes the permission back also stops the alarms. `Alarms.permission()` tells.
 
 ## Platforms
@@ -33074,7 +33359,8 @@ export function ReadPhoto({ photo }: { photo: Photo }) {
 - **Android** uses ML Kit through Google Play services. A device without them rejects with
   `unavailable`.
 - **A large picture** is made smaller before it is read, to 4,096 pixels on its longer
-  side. The frames are still in pixels of the picture you gave.
+  side. Android before 9 can only halve it, until it fits. The frames are still in pixels
+  of the picture you gave.
 - **The web** has no text reader: every member rejects with a `CrosstiveError` whose
   code is `unavailable`.
 
@@ -33268,7 +33554,8 @@ export function KoreanDownload() {
 
 `prepare` downloads for as long as it takes. iOS shows its own sheet, where the user
 chooses to download. A browser downloads only when `prepare` or `translate` runs from
-something the user pressed.
+something the user pressed. Without `from` it may first download what tells languages
+apart, and then needs a second press, so pass `from` where you know it.
 
 On Android your app also deletes what it no longer needs:
 
@@ -33307,7 +33594,7 @@ Every member rejects with a `TranslatorError`.
 | `unsupported-languages` | The device cannot translate between the two: `availability` is `unsupported`                                                                            |
 | `not-downloaded`        | A language is missing and could not be downloaded: the user refused, there is no connection, the app is not on screen, or the browser waits for a press |
 | `unavailable`           | iOS before 18, or a browser without a translator                                                                                                        |
-| `failed`                | The system failed; `message` says what it reported                                                                                                      |
+| `failed`                | The system failed, or on iOS before 26 the app is not on screen; `message` says what happened                                                           |
 
 ## Platform notes
 
@@ -33495,24 +33782,41 @@ npx crosstive add bluetooth
 import { Platform } from "react-native";
 import { Bluetooth } from "@crosstive/bluetooth";
 
-/** Follows the first heart rate sensor nearby. */
+/** Follows the first heart rate sensor nearby. Returns a function that ends it. */
 export async function followHeartRate(show: (beats: number) => void) {
   if (Platform.OS === "web") return; // see "In a browser"
   if ((await Bluetooth.requestPermission()) !== "granted") return;
 
-  const search = Bluetooth.onFound(async ({ id: device }) => {
-    search.remove();
-    await Bluetooth.stopScan();
-    await Bluetooth.connect(device);
-    Bluetooth.onValueChanged(({ bytes }) => show(new Uint8Array(bytes)[1]));
-    await Bluetooth.watch({ device, service: "180d", value: "2a37" });
-  });
   await Bluetooth.startScan({ services: ["180d"] });
+  let sensor: string | undefined;
+  const found = Bluetooth.onFound(async ({ id: device }) => {
+    if (sensor) return;
+    sensor = device;
+    try {
+      await Bluetooth.stopScan();
+      await Bluetooth.connect(device);
+      await Bluetooth.watch({ device, service: "180d", value: "2a37" });
+    } catch (error) {
+      console.warn(error);
+    }
+  });
+  const changed = Bluetooth.onValueChanged(({ bytes }) => {
+    const view = new DataView(bytes);
+    // The first bit tells whether the number takes one byte or two.
+    show(view.getUint8(0) & 1 ? view.getUint16(1, true) : view.getUint8(1));
+  });
+
+  return async () => {
+    found.remove();
+    changed.remove();
+    await Bluetooth.stopScan();
+    if (sensor) await Bluetooth.disconnect(sensor);
+  };
 }
 ```
 
-The module is for Bluetooth Low Energy, which sensors, locks, lights, watches,
-and beacons use. Headphones and speakers use another kind of Bluetooth, which
+The module is for Bluetooth Low Energy, which sensors, locks, lights, and watches
+use. Headphones and speakers use another kind of Bluetooth, which
 the system connects itself.
 
 ## Setup
@@ -33573,14 +33877,20 @@ export function Nearby() {
 
   useEffect(() => {
     if (Platform.OS === "web") return;
+    let left = false;
     const found = Bluetooth.onFound((device) =>
       setDevices((all) => [
         ...all.filter(({ id }) => id !== device.id),
         device,
       ]),
     );
-    Bluetooth.startScan().catch(console.warn);
+    Bluetooth.requestPermission()
+      .then((access) =>
+        access === "granted" && !left ? Bluetooth.startScan() : undefined,
+      )
+      .catch(console.warn);
     return () => {
+      left = true;
       found.remove();
       Bluetooth.stopScan();
     };
@@ -33602,7 +33912,11 @@ export function Nearby() {
 
 A device is told again when it announces something new, and otherwise at most once
 a second, with its current `signal`: about `-40` beside the phone and `-90` at the
-edge of its reach. `manufacturerData` holds what a beacon announces.
+edge of its reach. `manufacturerData` holds what its maker put into the announcement.
+
+The module does not find beacons that tell a place: iOS leaves the data of an iBeacon
+out, and Android 12 and newer may leave out the whole beacon, because the app declares
+that it does not look for the user's place.
 
 Keep the `id` to connect again later without a search. It belongs to this phone:
 another phone knows the same device by another one.
@@ -33611,7 +33925,7 @@ another phone knows the same device by another one.
 
 `connect` resolves with everything the device offers. While the device does not
 answer, it keeps trying, and gives up after 15 seconds with `timed-out`;
-`timeout` changes that.
+`timeout` changes that, and `Infinity` tries until `disconnect`.
 
 ```ts
 const services = await Bluetooth.connect(device, { timeout: 5 });
@@ -33704,7 +34018,8 @@ and Firefox do not, and `state` is `unavailable` there.
   app is off the screen.
 - **Android in the background**: a connection lasts while the app's process does.
 - **Android ends a search without a word** when an app starts more than five of them
-  in half a minute.
+  in half a minute. When Android cannot start one for another reason, `startScan` fails
+  with `failed`.
 - **A device takes few connections**, often one. One that is connected to
   another phone does not announce itself, so a search does not find it.
 - **Pairing** is the system's: when a value is protected, the first call shows the
@@ -34133,18 +34448,24 @@ nothing: draw your own hint, with a button that calls `close`, which ends the wa
 with `cancelled`.
 
 ```tsx
-import { useState } from "react";
-import { Button, Text, View } from "react-native";
-import { Nfc } from "@crosstive/nfc";
+import { useEffect, useState } from "react";
+import { Alert, Button, Text, View } from "react-native";
+import { Nfc, NfcError } from "@crosstive/nfc";
 
 export function CheckIn({ onCard }: { onCard: (id: string) => void }) {
   const [waiting, setWaiting] = useState(false);
+
+  // Leaving the screen ends the wait.
+  useEffect(() => () => void Nfc.close(), []);
 
   const start = async () => {
     setWaiting(true);
     try {
       const { id } = await Nfc.read({ message: "Hold your card to the phone" });
       if (id !== null) onCard(id);
+    } catch (error) {
+      if (!(error instanceof NfcError)) throw error;
+      if (error.code !== "cancelled") Alert.alert(error.message);
     } finally {
       setWaiting(false);
     }
@@ -34221,13 +34542,13 @@ try {
 `technologies` tells the languages. `send` uses the highest one, in the order of
 this table:
 
-| Technology          | Command                                  |
-| ------------------- | ---------------------------------------- |
-| `iso7816`           | An APDU. The answer ends with its status |
-| `mifare-ultralight` | A MIFARE command. Also NTAG              |
-| `mifare-classic`    | Android only, on phones with an NXP chip |
-| `felica`            | A FeliCa command with its length first   |
-| `iso15693`          | Flags, command code, and parameters      |
+| Technology          | Command                                                  |
+| ------------------- | -------------------------------------------------------- |
+| `iso7816`           | An APDU. The answer ends with its status                 |
+| `mifare-ultralight` | A MIFARE command. Also NTAG                              |
+| `mifare-classic`    | Android only, on phones with an NXP chip                 |
+| `felica`            | A FeliCa command with its length first, as in the answer |
+| `iso15693`          | Flags, command code, and parameters                      |
 
 On iOS a card is found by the applications it may hold, and FeliCa by its systems.
 List them under `ios.infoPlist`:
@@ -34240,7 +34561,9 @@ app read payment cards.
 - **iOS ends a wait after a minute** with `timed-out`, and a connection after 20
   seconds.
 - **On Android the app must be on the screen.** While it waits, no other app opens
-  for a tag.
+  for a tag. A tag that stays at the phone after the call does nothing more, so a link
+  that you just wrote does not open. A `read` or `write` within 2 seconds finds it
+  again; for a later one, the user takes it away and holds it to the phone once more.
 - **The web** cannot tell whether a tag is locked or how much it holds, so
   `writable` is `true` and `capacity` is `0`. `write` returns no records there.
 
@@ -34545,7 +34868,16 @@ Bytes wait in the system until you read them, so a slow app slows the sender dow
 and loses nothing. Await one `read` before the next.
 
 `finish` tells the other side that nothing more comes, while you still read its
-answer. `close` ends both directions, and a `read` that waits returns `null`.
+answer. `close` ends both directions at once: a `read` that waits returns `null`, and
+a `write` that waits fails with `closed`.
+
+On Android and from iOS 18 on, several `write`s without `await` go out in the order of
+the calls, and a `finish` after them. An app that also runs on iOS 15 to 17
+[awaits each one](/concepts/js-boundary-and-threads).
+
+`timeoutMs` is the time for all of `connect`: looking up the name, trying each of its
+addresses, and setting up TLS. Without it, `connect` fails with `timed-out` after 30
+seconds.
 
 ## TLS
 
@@ -34561,7 +34893,8 @@ const broker = await Sockets.connect("broker.example.com", 8883, {
 ```
 
 A certificate that the phone does not trust, such as one the device made itself,
-fails with `not-trusted`.
+fails with `not-trusted`. A connection that breaks later fails with `closed`, with TLS or
+without.
 
 ## Let other devices connect
 
@@ -34637,7 +34970,8 @@ entitlement, and without it `send` fails with `unreachable` or nothing comes.
 - **When the user refuses the local network** on iOS, `connect` fails with
   `not-allowed` after `timeoutMs`. Until then the question may still be open, which
   iOS does not tell. The user changes the answer in the settings of the app.
-- **When the app's JavaScript starts again**, everything open is closed.
+- **When the app's JavaScript starts again**, everything open is closed, also a
+  connection that was only about to open.
 - **Text**: `TextEncoder` makes bytes of it. `String.fromCharCode` reads plain English
   text, as above. For every other language collect all bytes first, and use
   `TextDecoder`: Hermes has it, but the types of React Native do not know it yet.
@@ -34689,7 +35023,8 @@ Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 Sockets.write(id: string, data: ArrayBuffer | ArrayBufferView | string): Promise<void>
 ```
 
-Sends bytes, after those of earlier calls. Resolves once the system has
+Sends bytes, after those of earlier calls. On iOS before 18 only when
+the app awaited them. Resolves once the system has
 taken them, so awaiting it does not send faster than the network.
 
 Throws [`SocketsError`](#socketserror).
@@ -34966,7 +35301,11 @@ export async function join(game: Service) {
 ```
 
 [Sockets](/modules/sockets) is a module of its own: `npx crosstive add sockets`. A
-service that is gone fails with `not-found` after at most 10 seconds.
+service that is gone fails with `not-found` after 10 seconds. Before Android 14 the phone
+asks one service at a time, so several `resolve`s wait for each other.
+
+`host` is an IPv4 address where the service has one. An IPv6 address may end with the
+interface that leads to it, such as `fe80::1%wlan0`; pass it on as it is.
 
 ## Let others find the app
 
@@ -34991,6 +35330,10 @@ export async function host(name: string) {
   };
 }
 ```
+
+`announce` fails with `failed` for an empty name, port 0, and details that are too
+long: a detail and its name have at most 254 bytes, and all of them together 1300. The
+name of a detail is plain ASCII without `=`.
 
 A search in the same app finds its own announcement too. Compare the name that
 `announce` returned to leave it out.
@@ -35908,8 +36251,8 @@ npx crosstive add kv barcode-scanner
 ```
 
 ```text
-Added @crosstive/barcode-scanner 0.0.4
-Added @crosstive/kv 0.0.4
+Added @crosstive/barcode-scanner 0.1.0
+Added @crosstive/kv 0.1.0
 
 Set in crosstive.json before you build:
   ios.infoPlist.NSCameraUsageDescription  https://crosstive.hyo.dev/modules/barcode-scanner
@@ -35954,8 +36297,8 @@ lacks is [an issue or a pull request](/modules#missing-a-module).
 {
   "ok": true,
   "data": {
-    "version": "0.0.4",
-    "changes": [{ "package": "@crosstive/kv", "from": null, "to": "0.0.4" }],
+    "version": "0.1.0",
+    "changes": [{ "package": "@crosstive/kv", "from": null, "to": "0.1.0" }],
     "configure": [],
     "next": [
       "npm install",
@@ -36040,8 +36383,9 @@ It does not change with the version of the app, its PNG files, or `updates` itse
 `--json`, `parts` lists everything the ID is made of. Compare two such lists to see why
 an ID changed.
 
-A package that your app links from a folder counts with its version only, so raise that
-version when you change its native code.
+A package counts with its version only. When you change the native code of one that your
+app links from a folder, raise its version, and release a new build in the store after you
+patch one in `node_modules`: the ID does not change then.
 
 ## When a step fails
 
@@ -36975,8 +37319,8 @@ Build a module in Swift, Kotlin, and TypeScript from a short Rust spec.
 
 Every Crosstive module lives in the
 [Crosstive repository](https://github.com/hyodotdev/crosstive) and arrives by
-pull request, so this guide works in a clone of it. Pick a module from the
-planned catalog in `modules/README.md`, or open an issue first.
+pull request, so this guide works in a clone of it. Open an issue first, so
+that its API is agreed on before you write it.
 
 A thin module wraps a platform API. You declare its API once as a Rust trait
 and implement it in Swift and Kotlin, and in TypeScript for the web. You do
@@ -37358,8 +37702,8 @@ Implement a module once in Rust and ship it prebuilt for iOS, Android, and the w
 
 Every Crosstive module lives in the
 [Crosstive repository](https://github.com/hyodotdev/crosstive) and arrives by
-pull request, so this guide works in a clone of it. Pick a module from the
-planned catalog in `modules/README.md`, or open an issue first.
+pull request, so this guide works in a clone of it. Open an issue first, so
+that its API is agreed on before you write it.
 
 A thick module is implemented in Rust, once, for every platform. Choose it for
 logic that would otherwise be written twice: parsing, storage, cryptography.
@@ -37918,7 +38262,7 @@ latest code: a card can appear here shortly before its packages do.
 
 ## Sign-in, notifications, views, media, ads, and analytics (2026-12-21)
 
-More than thirty new modules, among them the language model built into the device, SQLite, sign-in with Google, Kakao, and Naver, notifications, Firebase, images and video as native views, sharing, and Google ads; and a module can now ship a native view.
+More than seventy new modules, among them the language model built into the device, SQLite, sign-in with Google, Kakao, and Naver, notifications, Firebase, images and video as native views, sharing, and Google ads; and a module can now ship a native view.
 
 ```ts
 import { KakaoLogin } from "@crosstive/kakao-login";
@@ -38062,7 +38406,7 @@ if (token) await signInOnServer(token.idToken);
 - Lists under `ios.infoPlist`, such as `UIBackgroundModes`, now add up with what modules put in them; one the app sets no longer stops the build.
 - Build the native projects once after updating: the app template changed.
 
-### [Package Releases 0.0.4](https://github.com/hyodotdev/crosstive/releases/tag/v0.0.4)
+### [Package Releases 0.1.0](https://github.com/hyodotdev/crosstive/releases/tag/v0.1.0)
 
 - `crosstive`
 - `@crosstive/google-sign-in`
@@ -38107,6 +38451,7 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/transfer`
 - `@crosstive/router`
 - `@crosstive/age-range`
+- `@crosstive/on-device-ai`
 - `@crosstive/app-integrity`
 - `@crosstive/apple-authentication`
 - `@crosstive/application`

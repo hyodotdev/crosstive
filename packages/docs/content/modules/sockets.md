@@ -72,7 +72,16 @@ Bytes wait in the system until you read them, so a slow app slows the sender dow
 and loses nothing. Await one `read` before the next.
 
 `finish` tells the other side that nothing more comes, while you still read its
-answer. `close` ends both directions, and a `read` that waits returns `null`.
+answer. `close` ends both directions at once: a `read` that waits returns `null`, and
+a `write` that waits fails with `closed`.
+
+On Android and from iOS 18 on, several `write`s without `await` go out in the order of
+the calls, and a `finish` after them. An app that also runs on iOS 15 to 17
+[awaits each one](/concepts/js-boundary-and-threads).
+
+`timeoutMs` is the time for all of `connect`: looking up the name, trying each of its
+addresses, and setting up TLS. Without it, `connect` fails with `timed-out` after 30
+seconds.
 
 ## TLS
 
@@ -88,7 +97,8 @@ const broker = await Sockets.connect("broker.example.com", 8883, {
 ```
 
 A certificate that the phone does not trust, such as one the device made itself,
-fails with `not-trusted`.
+fails with `not-trusted`. A connection that breaks later fails with `closed`, with TLS or
+without.
 
 ## Let other devices connect
 
@@ -164,7 +174,8 @@ entitlement, and without it `send` fails with `unreachable` or nothing comes.
 - **When the user refuses the local network** on iOS, `connect` fails with
   `not-allowed` after `timeoutMs`. Until then the question may still be open, which
   iOS does not tell. The user changes the answer in the settings of the app.
-- **When the app's JavaScript starts again**, everything open is closed.
+- **When the app's JavaScript starts again**, everything open is closed, also a
+  connection that was only about to open.
 - **Text**: `TextEncoder` makes bytes of it. `String.fromCharCode` reads plain English
   text, as above. For every other language collect all bytes first, and use
   `TextDecoder`: Hermes has it, but the types of React Native do not know it yet.

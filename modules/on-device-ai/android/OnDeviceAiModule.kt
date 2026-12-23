@@ -14,7 +14,9 @@ import com.google.mlkit.genai.prompt.ImagePart
 import com.google.mlkit.genai.prompt.SystemInstruction
 import com.google.mlkit.genai.prompt.content
 import io.github.hyodotdev.crosstive.Broadcast
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.Json
+import io.github.hyodotdev.crosstive.Stops
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -43,6 +45,9 @@ class OnDeviceAiModule : OnDeviceAiSpec {
 
     /** The answer that is being written. */
     private var running: Deferred<*>? = null
+
+    /** The calls of [cancel], for an answer that still begins. */
+    private val cancels = Stops()
 
     override suspend fun availability(): AiAvailability = try {
         when (client?.checkStatus()) {
@@ -95,9 +100,10 @@ class OnDeviceAiModule : OnDeviceAiSpec {
     override fun downloadProgress(): Flow<AiDownloadProgress> = downloads.flow
 
     override suspend fun generate(prompt: String, options: GenerateOptions): String {
+        val call = CallOrder.current()
         check(prompt, options)
         val model = requireModel()
-        return one {
+        return one(call) {
             val request = request(model, prompt, options)
             val answer = StringBuilder()
             model.generateContentStream(request).collect { part ->
@@ -115,6 +121,7 @@ class OnDeviceAiModule : OnDeviceAiSpec {
     override fun text(): Flow<AiText> = texts.flow
 
     override suspend fun generateJson(prompt: String, schema: Json, options: GenerateOptions): Json {
+        val call = CallOrder.current()
         check(prompt, options)
         val shape = AnswerShape.of(schema, "schema")
         val model = requireModel()
@@ -122,7 +129,7 @@ class OnDeviceAiModule : OnDeviceAiSpec {
         // one and the answer is checked.
         val asked = "$prompt\n\nAnswer with JSON only, without code fences, that fits this JSON Schema:\n" +
             JSONObject.wrap(schema.toAny())
-        return one {
+        return one(call) {
             val answer = model.generateContent(request(model, asked, options))
             parse(answer.candidates.firstOrNull()?.text.orEmpty())?.let(shape::fit)
                 ?: throw OnDeviceAiError.BadAnswer()
@@ -143,6 +150,7 @@ class OnDeviceAiModule : OnDeviceAiSpec {
     override suspend fun proofread(text: String): String = edit(text, Editor.PROOFREAD)
 
     override fun cancel() {
+        cancels.add()
         synchronized(this) { running }?.cancel()
     }
 
@@ -173,10 +181,11 @@ class OnDeviceAiModule : OnDeviceAiSpec {
 
     /** Has the model do [task] with [text]. */
     private suspend fun edit(text: String, task: String): String {
+        val call = CallOrder.current()
         checkFilled(text, "text")
         val model = requireModel()
         val options = GenerateOptions(Editor.INSTRUCTIONS, null, null, 0.0, null)
-        return one {
+        return one(call) {
             val answer = model.generateContent(request(model, Editor.prompt(task, text), options))
             Editor.edited(answer.candidates.firstOrNull()?.text.orEmpty())
         }
@@ -221,13 +230,14 @@ class OnDeviceAiModule : OnDeviceAiSpec {
         }
     }
 
-    /** Lets one answer be written at a time, which `cancel` stops. */
-    private suspend fun <T> one(write: suspend () -> T): T = supervisorScope {
+    /** Lets one answer be written at a time, which [cancel] stops, also when it came right after [call]. */
+    private suspend fun <T> one(call: Long, write: suspend () -> T): T = supervisorScope {
         val work = async(start = CoroutineStart.LAZY) { failing { write() } }
         synchronized(this@OnDeviceAiModule) {
-            if (running != null) {
+            val isCancelled = cancels.cameAfter(call)
+            if (isCancelled || running != null) {
                 work.cancel()
-                throw OnDeviceAiError.Busy()
+                throw if (isCancelled) OnDeviceAiError.Cancelled() else OnDeviceAiError.Busy()
             }
             running = work
         }
@@ -248,10 +258,10 @@ class OnDeviceAiModule : OnDeviceAiSpec {
         throw failure(error)
     }
 
-    private fun failure(error: GenAiException): Exception {
+    private fun failure(error: GenAiException): OnDeviceAiError {
         val message = error.message ?: "ML Kit error ${error.errorCode}"
         return when (error.errorCode) {
-            GenAiException.ErrorCode.CANCELLED -> CancellationException(message)
+            GenAiException.ErrorCode.CANCELLED -> OnDeviceAiError.Cancelled()
 
             GenAiException.ErrorCode.NOT_AVAILABLE,
             GenAiException.ErrorCode.NOT_SUPPORTED,
@@ -295,7 +305,11 @@ class OnDeviceAiModule : OnDeviceAiSpec {
         val bare = answer.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
         if (bare.isEmpty()) return null
         return try {
-            Json.from(plain(JSONTokener(bare).nextValue()))
+            val tokens = JSONTokener(bare)
+            val value = tokens.nextValue()
+            // It also takes a text without quotes, up to its first space.
+            val isJson = tokens.nextClean() == END && (value !is String || bare.startsWith('"'))
+            if (isJson) Json.from(plain(value)) else null
         } catch (_: JSONException) {
             null
         }
@@ -306,6 +320,11 @@ class OnDeviceAiModule : OnDeviceAiSpec {
         is JSONObject -> value.keys().asSequence().associateWith { plain(value.get(it)) }
         is JSONArray -> List(value.length()) { plain(value.get(it)) }
         else -> value
+    }
+
+    private companion object {
+        /** What `JSONTokener` gives after the last character. */
+        const val END = '\u0000'
     }
 }
 

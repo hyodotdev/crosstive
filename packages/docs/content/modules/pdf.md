@@ -144,8 +144,8 @@ async function preview(uri: string) {
 }
 ```
 
-`render` saves the page as a PNG on white, whose longest side is `maxSize` pixels. It lies in the cache
-directory, which the system may empty.
+`render` saves the page as a PNG on white, whose longest side is `maxSize` pixels, 16384 at most. It lies
+in the cache directory, which the system may empty.
 
 `text` reads one page, for a search or a summary:
 
@@ -184,7 +184,7 @@ The three functions reject with a `PdfError`.
   to 14 with a current Google Play system update. Other versions show the pages only: `text` rejects
   with `unavailable`, and links do nothing.
 - **iOS and the web** let the user select text. Android does not. Its screen reader reads the page
-  that shows, where the version reads text.
+  that shows, where the version reads text, and scrolls page by page. It does not find the links.
 - **`title` and `author`** are `null` on Android, which does not tell them.
 - **The web** loads pdf.js with the first file, about 550 kB compressed. A file whose text needs
   characters or fonts it does not carry loads more.

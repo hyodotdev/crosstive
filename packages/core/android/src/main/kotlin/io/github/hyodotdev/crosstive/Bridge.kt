@@ -1,10 +1,14 @@
 package io.github.hyodotdev.crosstive
 
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -59,11 +63,43 @@ class CallOrder {
         start { Native.settle(context, done, member) }
 
     internal fun start(member: suspend () -> Unit) {
+        val number = Number(numbers.incrementAndGet())
         entry.dispatch(EmptyCoroutineContext) {
             // Undispatched: the member starts here, in turn, and resumes on any thread.
-            Crosstive.scope.launch(start = CoroutineStart.UNDISPATCHED) { member() }
+            Crosstive.scope.launch(number, CoroutineStart.UNDISPATCHED) { member() }
         }
     }
+
+    private class Number(val value: Long) : AbstractCoroutineContextElement(Number) {
+        companion object : CoroutineContext.Key<Number>
+    }
+
+    companion object {
+        /** Counts the calls of JavaScript, in its order. */
+        internal val numbers = AtomicLong()
+
+        /** The place of the async call that runs among all calls, for [Stops]. */
+        suspend fun current(): Long = currentCoroutineContext()[Number]?.value ?: numbers.incrementAndGet()
+    }
+}
+
+/**
+ * When the app last ended something. A member such as `stop` can overtake an async one that still
+ * begins, which asks here before it goes on.
+ */
+class Stops {
+    private var last = 0L
+
+    /**
+     * Call it first in the member that stops. An async one passes [CallOrder.current]. Returns its
+     * place among all calls.
+     */
+    @Synchronized
+    fun add(call: Long = CallOrder.numbers.incrementAndGet()): Long = call.also { last = maxOf(last, it) }
+
+    /** Whether one came after [call], which the member read from [CallOrder.current]. */
+    @Synchronized
+    fun cameAfter(call: Long): Boolean = last > call
 }
 
 /** The running sources of one event, keyed by the host's context. */

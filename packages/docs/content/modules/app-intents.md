@@ -33,12 +33,19 @@ List what people can ask for in `crosstive.json`, and build the app again:
 }
 ```
 
-Then answer it, outside of your components, such as in `index.js`:
+Then fill the list of drinks and answer the intent, outside of your components, such as in `index.js`:
 
 ```ts
 import { AppIntents } from "@crosstive/app-intents";
 
 declare function placeOrder(drink: unknown): Promise<number>;
+
+if (AppIntents.isAvailable()) {
+  AppIntents.setChoices("drinks", [
+    { id: "tea", title: "Tea" },
+    { id: "lemonade", title: "Lemonade" },
+  ]).catch(console.warn);
+}
 
 AppIntents.onAsked(async ({ id, intent, values }) => {
   if (intent !== "OrderDrink") return;
@@ -51,8 +58,9 @@ AppIntents.onAsked(async ({ id, intent, values }) => {
 });
 ```
 
-People can now say "Order a drink with My App" to Siri, without setting anything up. The intent is
-also in Spotlight, in the Shortcuts app, and on the Action button of an iPhone.
+Once the app has run and filled the list, people can say "Order a drink with My App" to Siri, without
+setting anything up. The intent is also in Spotlight, in the Shortcuts app, and on the Action button of an
+iPhone.
 
 ## The app may be closed
 
@@ -60,6 +68,7 @@ iOS starts the app without a screen when it is closed, and your JavaScript with 
 file loads: a listener in a component is not there yet, because no component is on screen.
 
 The user waits for the answer. iOS allows 30 seconds, so after 25 the module says that it takes too long.
+An intent that no listener took by then is dropped, and does not run when the app opens later.
 
 An intent whose `opensApp` is `true` brings the app to the front instead, and expects no answer. Use one
 for what needs a screen, and listen for it where your app decides which screen to show:
@@ -105,8 +114,8 @@ Each entry of `parameters` is something the intent needs:
 | `question` | What Siri asks when it is missing                         |
 | `optional` | Whether the intent goes on without it. `false` unless set |
 
-A phrase can hold one parameter, which must be a `choice`: Siri has to know beforehand what people
-may say. For everything else it asks.
+A phrase can hold one parameter, which must be a `choice` that is not `optional`: Siri has to know
+beforehand what people may say. For everything else it asks.
 
 ## Let people choose
 
@@ -115,10 +124,12 @@ may say. For everything else it asks.
 ```ts
 import { AppIntents } from "@crosstive/app-intents";
 
-await AppIntents.setChoices("drinks", [
-  { id: "tea", title: "Tea", symbol: "cup.and.saucer" },
-  { id: "lemonade", title: "Lemonade", synonyms: ["lemon soda"] },
-]);
+if (AppIntents.isAvailable()) {
+  await AppIntents.setChoices("drinks", [
+    { id: "tea", title: "Tea", symbol: "cup.and.saucer" },
+    { id: "lemonade", title: "Lemonade", synonyms: ["lemon soda"] },
+  ]);
+}
 ```
 
 `values.drink` is then the `id` of one of them. Siri learns the titles and the synonyms, so "Order
@@ -132,15 +143,18 @@ intent on the Lock Screen and in Spotlight:
 ```ts
 import { AppIntents } from "@crosstive/app-intents";
 
-await AppIntents.donate("OrderDrink", { drink: "tea" });
+if (AppIntents.isAvailable()) {
+  await AppIntents.donate("OrderDrink", { drink: "tea" });
 
-// When the user signs out:
-await AppIntents.forgetDonations();
+  // When the user signs out:
+  await AppIntents.forgetDonations();
+}
 ```
 
 ## Things to know
 
-- App Intents need iOS 16. On an older system `isAvailable` is `false`, and nothing shows.
+- App Intents need iOS 16. On an older system `isAvailable()` is `false`, and nothing shows. On Android and
+  the web it is not `true` either, and the async calls reject with `unavailable`.
 - A new intent, a phrase, or a title needs a build. Lists and answers change at any time.
 - Siri takes the phrases in the language they are written in.
 - Android has no such thing for all apps yet. Its assistant opens your app with a link, and

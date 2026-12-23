@@ -11,9 +11,12 @@ final class TextRecognitionModule: TextRecognitionSpec {
         // Later calls of the module do not wait while the file is read.
         await Task.yield()
         let known = Reader.languages
-        var languages = Tongues.matching(options?.languages ?? Locale.preferredLanguages, in: known)
+        // An empty list names none, as if it were left out.
+        let asked = options?.languages ?? []
+        var languages = Tongues.matching(
+            asked.isEmpty ? Locale.preferredLanguages : asked, in: known)
         if languages.isEmpty {
-            guard options?.languages?.isEmpty != false else { throw .unknownLanguage }
+            guard asked.isEmpty else { throw .unknownLanguage }
             // None of the device's languages, so whatever the system starts with.
             languages = Array(known.prefix(1))
         }

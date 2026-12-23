@@ -45,14 +45,14 @@ final class LocationModule: LocationSpec {
 
     #if os(iOS)
         func watch(options: WatchOptions?) async throws(LocationError) {
+            let call = CallOrder.current
             try await check()
             await tracker.watch(
-                accuracy: options?.accuracy ?? .balanced, distance: options?.distance ?? 0)
+                accuracy: options?.accuracy ?? .balanced, distance: options?.distance ?? 0,
+                after: call)
         }
 
-        func unwatch() {
-            Task { @MainActor [tracker] in tracker.unwatch() }
-        }
+        func unwatch() { tracker.unwatch() }
 
         func moved() -> AsyncStream<Position> { tracker.moved.stream() }
         func lost() -> AsyncStream<LocationLoss> { tracker.lost.stream() }

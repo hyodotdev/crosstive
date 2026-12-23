@@ -11,6 +11,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
+import android.view.inspector.WindowInspector
 import android.webkit.MimeTypeMap
 import io.github.hyodotdev.crosstive.Crosstive
 import java.io.File
@@ -20,11 +21,13 @@ import java.util.UUID
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The Kotlin implementation of the Clipboard module, over `ClipboardManager`. */
 class ClipboardModule : ClipboardSpec {
@@ -151,11 +154,19 @@ class ClipboardModule : ClipboardSpec {
         clip?.let(read)
     }
 
-    /** From Android 10 the system gives the clip only to the app in front, and gives others `null`. */
-    private fun requireFront() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && Crosstive.currentActivity == null) {
-            throw ClipboardError.NotAllowed()
-        }
+    /**
+     * From Android 10 the system gives the clip only to the app whose window has the focus, and gives
+     * others `null`. The focus comes a moment after the app is in front.
+     */
+    private suspend fun requireFront() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        if (Crosstive.currentActivity == null) throw ClipboardError.NotAllowed()
+        withContext(Dispatchers.Main) {
+            withTimeoutOrNull(FOCUS_WAIT_MS) {
+                while (WindowInspector.getGlobalWindowViews().none { it.hasWindowFocus() }) delay(16)
+                true
+            }
+        } ?: throw ClipboardError.NotAllowed()
     }
 
     private fun copy(clip: ClipData, options: CopyOptions) {
@@ -255,6 +266,8 @@ class ClipboardModule : ClipboardSpec {
     private fun ClipData.items() = (0 until itemCount).map(::getItemAt)
 
     private companion object {
+        const val FOCUS_WAIT_MS = 1000L
+
         /** The longest side, in pixels, of a picture `image` returns; a larger one is scaled down. */
         const val MAX_SIDE = 4096
 

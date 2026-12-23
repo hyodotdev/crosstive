@@ -41,8 +41,8 @@ class SecureStoreModule : SecureStoreSpec {
         val value = read(key)
             ?: names.firstNotNullOfOrNull { name -> expo.getString(name, null)?.let(::decryptExpo) }
                 ?.also { write(key, it) }
-        // Only after the value is safe here, so an interrupted import loses nothing.
-        if (names.isNotEmpty()) expo.change { names.forEach(::remove) }
+        // Only after the value is safe here, so one that cannot be read is not lost.
+        if (value != null && names.isNotEmpty()) expo.change { names.forEach(::remove) }
         value
     }
 

@@ -23,9 +23,13 @@ class VideoThumbnailsModule : VideoThumbnailsSpec {
             try {
                 directory.mkdirs()
                 val percent = ((options.quality ?: 0.8).coerceIn(0.0, 1.0) * 100).roundToInt()
-                file.outputStream().use { frame.compress(Bitmap.CompressFormat.JPEG, percent, it) }
+                val isWritten =
+                    file.outputStream().use { frame.compress(Bitmap.CompressFormat.JPEG, percent, it) }
+                // `compress` returns `false` for a full disk instead of throwing.
+                if (!isWritten) throw IOException("Android could not write the picture.")
             } catch (error: IOException) {
-                throw VideoThumbnailsError.Failed(error.toString())
+                file.delete()
+                throw VideoThumbnailsError.Failed(error.message ?: error.toString())
             }
             Thumbnail(Uri.fromFile(file).toString(), frame.width.toUInt(), frame.height.toUInt())
         }
@@ -46,7 +50,9 @@ class VideoThumbnailsModule : VideoThumbnailsSpec {
             val option = MediaMetadataRetriever.OPTION_CLOSEST_SYNC
             // Decodes at the smaller size where the system can, so a 4K frame never fills the memory.
             val frame = if (maxSize != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                retriever.getScaledFrameAtTime(timeUs, option, maxSize, maxSize)
+                // It would also enlarge a video smaller than `maxSize`.
+                val size = minOf(maxSize, retriever.longestSide() ?: maxSize)
+                retriever.getScaledFrameAtTime(timeUs, option, size, size)
             } else {
                 retriever.getFrameAtTime(timeUs, option)
             } ?: throw VideoThumbnailsError.Unreadable()
@@ -65,4 +71,9 @@ class VideoThumbnailsModule : VideoThumbnailsSpec {
             retriever.release()
         }
     }
+
+    private fun MediaMetadataRetriever.longestSide(): Int? = listOfNotNull(
+        extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull(),
+        extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
+    ).maxOrNull()?.takeIf { it > 0 }
 }

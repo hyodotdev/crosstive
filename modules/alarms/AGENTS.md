@@ -15,7 +15,14 @@ This file holds what is specific to Alarms.
 - **`setAlarmClock` and nothing weaker:** the others may come minutes late.
 - **The service has the type `systemExempted`,** which Android allows an app that may
   set exact alarms, and which the Play Console asks no declaration for.
-- **A restart, an update, and the user's word for alarms clear them all.** `restore`
-  sets them again, and a new clock or time zone moves those with a time of the day.
+- **A restart, an update, a force stop, and the user's word for alarms clear them all.**
+  `restore` sets them again, also when the module starts, and a new clock or time zone
+  moves those with a time of the day.
+- **A timer and a snooze store their end on the clock that runs since the restart,**
+  with the number of that restart, so a changed wall clock does not move them.
+- **A weekly alarm that snoozes keeps its later days on Android:** the notification's
+  stop button ends the snooze only, and there is no pause button.
+- **The ringing service stops with its newest start,** or it would end an alarm that
+  began to ring in between.
 - **Verify** with the phone locked and the app closed, and on Android also after a
   restart.

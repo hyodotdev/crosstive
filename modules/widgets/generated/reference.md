@@ -14,8 +14,8 @@ Shows `faces` in every copy of a widget. They stay until the next call,
 also after a restart of the device.
 
 Of the faces that fit a copy's size, the one with the latest `fromMs`
-that has come shows. A face that names the size goes before one that
-names none.
+that has come shows, and of two with the same one the later in the
+list. A face that names the size goes before one that names none.
 
 Throws [`WidgetsError`](#widgetserror).
 

@@ -102,6 +102,9 @@ Notifications.setForegroundPresentation({
 Notifications.onReceived((notification) => showToast(notification.title));
 ```
 
+On Android a notification without `banner` does not show at all, so it makes no
+sound either.
+
 ## Remote notifications
 
 A tap on a push notification arrives in `onOpened` with `remote: true` and the
@@ -141,6 +144,11 @@ changes only its name and description, because the user owns the rest.
 
 - **Android may show a scheduled notification a few minutes late** to save
   battery; the module asks for no exact-alarm permission.
+- **iOS keeps 64 scheduled notifications**, the ones that come first, and drops
+  the rest without an error. Schedule the next ones when the app runs. Android
+  takes 500 and fails with `failed` after that.
+- **"Force stop" in Android's settings** clears the scheduled notifications.
+  Before Android 15 they come back only when the app next uses `Notifications`.
 - **The badge on Android** is a dot on most launchers. `setBadge` stores the
   number for the next notification, and `badge` returns the last number set.
 - **`subtitle`** is the second line on iOS; Android shows it in the

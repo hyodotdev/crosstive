@@ -31,13 +31,14 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
 
     func generate(prompt: String, options: GenerateOptions) async throws(OnDeviceAiError) -> String
     {
+        let call = CallOrder.current
         try Input.check(prompt: prompt, options: options)
         guard #available(iOS 26.0, *) else { throw .unavailable }
         try await requireModel()
         let model = SystemLanguageModel.default
         let pictures = try Pictures(options.images, for: model)
         let texts = texts
-        return try await answers.one {
+        return try await answers.one(for: call) {
             let session = Self.session(model, options)
             var answer = ""
             for try await part in session.streamResponse(
@@ -58,13 +59,14 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
     func generateJson(prompt: String, schema: Json, options: GenerateOptions)
         async throws(OnDeviceAiError) -> Json
     {
+        let call = CallOrder.current
         try Input.check(prompt: prompt, options: options)
         let shape = try AnswerShape(schema, at: "schema")
         guard #available(iOS 26.0, *) else { throw .unavailable }
         try await requireModel()
         let model = SystemLanguageModel.default
         let pictures = try Pictures(options.images, for: model)
-        return try await answers.one {
+        return try await answers.one(for: call) {
             let guide = try GenerationSchema(root: shape.dynamic(name: "Answer"), dependencies: [])
             let response = try await Self.session(model, options).respond(
                 to: pictures.prompt(with: prompt), schema: guide,
@@ -134,10 +136,11 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
     /// Has the model do `task` with `text`. The looser guardrails are Apple's for changing a text
     /// the user already has.
     private func edit(_ text: String, _ task: String) async throws(OnDeviceAiError) -> String {
+        let call = CallOrder.current
         try Input.check(filled: text, "text")
         guard #available(iOS 26.0, *) else { throw .unavailable }
         try await requireModel()
-        return try await answers.one {
+        return try await answers.one(for: call) {
             let session = LanguageModelSession(
                 model: SystemLanguageModel(guardrails: .permissiveContentTransformations),
                 instructions: Editor.instructions)
@@ -181,17 +184,21 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
 private final class Answers: @unchecked Sendable {
     private let lock = NSLock()
     private var stop: (@Sendable () -> Void)?
+    /// The calls of `cancel`, for an answer that still begins.
+    private let cancels = Stops()
 
-    func one<Value: Sendable>(_ write: @escaping @Sendable () async throws -> Value)
-        async throws(OnDeviceAiError) -> Value
-    {
-        let task: Task<Value, any Error>? = lock.withLock {
-            guard stop == nil else { return nil }
+    /// Does not begin when `cancel` came after `call`.
+    func one<Value: Sendable>(
+        for call: Int, _ write: @escaping @Sendable () async throws -> Value
+    ) async throws(OnDeviceAiError) -> Value {
+        let begun: Result<Task<Value, any Error>, OnDeviceAiError> = lock.withLock {
+            guard !cancels.came(after: call) else { return .failure(.cancelled) }
+            guard stop == nil else { return .failure(.busy) }
             let task = Task { try await write() }
             stop = { task.cancel() }
-            return task
+            return .success(task)
         }
-        guard let task else { throw .busy }
+        let task = try begun.get()
         defer { lock.withLock { stop = nil } }
         do {
             let value = try await task.value
@@ -202,7 +209,13 @@ private final class Answers: @unchecked Sendable {
         }
     }
 
-    func cancel() { lock.withLock { stop }?() }
+    func cancel() {
+        let stop = lock.withLock {
+            cancels.add()
+            return self.stop
+        }
+        stop?()
+    }
 }
 
 /// What is checked before the model is asked, alike on every platform.

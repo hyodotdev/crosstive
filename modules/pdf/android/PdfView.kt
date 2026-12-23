@@ -8,12 +8,15 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Bundle
 import android.util.LruCache
 import android.util.Size
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.widget.OverScroller
 import io.github.hyodotdev.crosstive.Crosstive
 import java.util.concurrent.CancellationException
@@ -23,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -52,7 +56,7 @@ class PdfView(context: Context) :
     private var offsetX = 0f
     private var offsetY = 0f
 
-    /** Pages at the size that fits the width, as many as fill about three screens. */
+    /** Pages at the size that fits the width, at least as many as are on screen. */
     private var pictures = LruCache<Int, Bitmap>(PICTURES)
     private val drawing = mutableSetOf<Int>()
 
@@ -142,7 +146,7 @@ class PdfView(context: Context) :
         drop()
         waiting = (props.initialPage ?: 0u).toInt()
         invalidate()
-        loading = Crosstive.scope.launch {
+        loading = Crosstive.scope.launch(Dispatchers.Main) {
             var opened: PdfFile? = null
             try {
                 val sizes = withContext(Dispatchers.IO) {
@@ -151,6 +155,9 @@ class PdfView(context: Context) :
                 }
                 begin(opened!!, sizes)
             } catch (error: PdfError) {
+                opened?.close()
+                // The app shows another file by now.
+                ensureActive()
                 events.failed(PdfFailure(error.reason))
             } catch (error: CancellationException) {
                 opened?.close()
@@ -248,10 +255,32 @@ class PdfView(context: Context) :
     private fun describe(page: Int) {
         val file = file ?: return
         describing?.cancel()
-        describing = Crosstive.scope.launch {
+        describing = Crosstive.scope.launch(Dispatchers.Main) {
             val text = withContext(worker) { file.text(page) }
             contentDescription = text
         }
+    }
+
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        if (canScrollVertically(1)) info.addAction(AccessibilityAction.ACTION_SCROLL_FORWARD)
+        if (canScrollVertically(-1)) info.addAction(AccessibilityAction.ACTION_SCROLL_BACKWARD)
+        info.isScrollable = canScrollVertically(1) || canScrollVertically(-1)
+    }
+
+    /** A screen reader scrolls page by page, because it reads the page in the middle. */
+    override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
+        val step = when (action) {
+            AccessibilityNodeInfo.ACTION_SCROLL_FORWARD -> 1
+            AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD -> -1
+            else -> return super.performAccessibilityAction(action, arguments)
+        }
+        if (!canScrollVertically(step)) return false
+        val place = places[((lastPage ?: 0) + step).coerceIn(places.indices)]
+        scroller.forceFinished(true)
+        moveTo(offsetX, place.centerY() * zoom - height / 2f)
+        sharpen()
+        return true
     }
 
     override fun computeScroll() {
@@ -282,6 +311,9 @@ class PdfView(context: Context) :
         canvas.translate(-offsetX, -offsetY)
         canvas.scale(zoom, zoom)
         val seen = seen()
+        // With less room than pages on screen, each picture would push out another one without end.
+        val room = maxOf(PICTURES, places.count { RectF.intersects(it, seen) } + 2)
+        if (pictures.maxSize() != room) pictures.resize(room)
         places.forEachIndexed { page, place ->
             if (!RectF.intersects(place, seen)) return@forEachIndexed
             canvas.drawRect(place, paper)
@@ -299,7 +331,7 @@ class PdfView(context: Context) :
         val place = places[page]
         if (place.height() < 1 || !drawing.add(page)) return
         val (cache, sizes) = pictures to sizes
-        Crosstive.scope.launch {
+        Crosstive.scope.launch(Dispatchers.Main) {
             val picture = withContext(worker) {
                 // A very long page is drawn smaller, so it fits into memory.
                 val scale = minOf(1f, MAX_HEIGHT / place.height())
@@ -327,14 +359,15 @@ class PdfView(context: Context) :
             invalidate()
             return
         }
-        sharpening = Crosstive.scope.launch {
+        sharpening = Crosstive.scope.launch(Dispatchers.Main) {
             delay(150)
             if (!scroller.isFinished) return@launch
             val (seen, zoom) = seen() to zoom
             val sizes = sizes
+            val screen = Size(width, height)
             val pages = places.withIndex().filter { RectF.intersects(it.value, seen) }
             val picture = withContext(worker) {
-                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                val bitmap = Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888)
                 for ((page, place) in pages) {
                     val matrix = fitting(sizes[page], place.width() * zoom, place.height() * zoom)
                     matrix.postTranslate((place.left - seen.left) * zoom, (place.top - seen.top) * zoom)
@@ -358,7 +391,7 @@ class PdfView(context: Context) :
         if (page < 0) return
         val scale = sizes[page].width / places[page].width()
         val (pointX, pointY) = atX * scale to (atY - places[page].top) * scale
-        Crosstive.scope.launch {
+        Crosstive.scope.launch(Dispatchers.Main) {
             val links = withContext(worker) { file.links(page) }
             if (file !== this@PdfView.file) return@launch
             val link = links.firstOrNull { link -> link.areas.any { it.contains(pointX, pointY) } }

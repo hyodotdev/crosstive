@@ -28,6 +28,9 @@ class AudioModule : AudioSpec {
     private val controls = Controls(context) { focus.take() }
     private val nextSound = AtomicInteger(1)
 
+    /** Counts the reloads: nobody could unload a sound that was still loading at one. */
+    private var reloads = 0
+
     override suspend fun requestRecordingPermission(): MicrophoneAccess =
         if (Crosstive.requestPermissions(Manifest.permission.RECORD_AUDIO)) {
             MicrophoneAccess.GRANTED
@@ -56,16 +59,20 @@ class AudioModule : AudioSpec {
         requirePermission()
         synchronized(this) {
             if (recorder != null) throw AudioError.Busy()
-            options?.backgroundNotification?.let { RecordingService.start(context, it) }
+            val notification = options?.backgroundNotification
+            if (notification != null) RecordingService.requirePermission(context)
+            val new = Recorder(context, options, progress) {
+                // Waits until the service was asked to start.
+                synchronized(this) { RecordingService.stop() }
+                interruptions.send(it)
+            }
             try {
-                recorder = Recorder(context, options, progress) {
-                    RecordingService.stop(context)
-                    interruptions.send(it)
-                }
+                notification?.let { RecordingService.start(context, it) }
             } catch (error: AudioError) {
-                RecordingService.stop(context)
+                new.discard()
                 throw error
             }
+            recorder = new
         }
     }
 
@@ -75,12 +82,15 @@ class AudioModule : AudioSpec {
 
     override suspend fun resumeRecording() = recording().resume()
 
-    private fun takeRecorder(): Recorder? = synchronized(this) { recorder.also { recorder = null } }
+    private fun takeRecorder(): Recorder? = synchronized(this) {
+        // In the same step, since the next recording may start its own service right after it.
+        RecordingService.stop()
+        recorder.also { recorder = null }
+    }
 
     override suspend fun stopRecording(): Recording {
         val current = takeRecorder() ?: throw AudioError.NotRecording()
         val file = current.stop()
-        RecordingService.stop(context)
         progress.delivered()
         return file ?: throw AudioError.Failed("The recording ended before it held any sound.")
     }
@@ -117,8 +127,8 @@ class AudioModule : AudioSpec {
 
     override suspend fun loadTracks(tracks: List<Track>): Sound {
         if (tracks.isEmpty()) throw AudioError.NoSuchTrack()
-        val sound = PlayerThread.run {
-            LoadedSound(context, nextSound.getAndIncrement().toUInt(), tracks, events)
+        val (sound, reload) = PlayerThread.run {
+            LoadedSound(context, nextSound.getAndIncrement().toUInt(), tracks, events) to reloads
         }
         val problem = try {
             sound.open()
@@ -130,6 +140,10 @@ class AudioModule : AudioSpec {
             if (problem != null) {
                 sound.close()
                 throw AudioError.CannotLoad(problem)
+            }
+            if (reload != reloads) {
+                sound.close()
+                throw AudioError.CannotLoad("The app reloaded.")
             }
             sound.use(focus.attributes)
             sounds[sound.id] = sound
@@ -201,6 +215,8 @@ class AudioModule : AudioSpec {
                 Focus.Change.MAY_RESUME -> if (sound.isInterrupted) sound.play()
             }
         }
+        // The app may have paused or unloaded the sound that waited.
+        restIfSilent()
     }
 
     private val events = object : LoadedSound.Events {
@@ -219,8 +235,11 @@ class AudioModule : AudioSpec {
     override fun javaScriptStopped() {
         // Only the JavaScript that is gone could ask for the file.
         takeRecorder()?.discard()
-        RecordingService.stop(context)
         takeListener()
-        PlayerThread.run { sounds.keys.toList() }.forEach(::unload)
+        PlayerThread.run {
+            reloads++
+            sounds.keys.toList().forEach(::unload)
+            setMode(AudioMode(null, null, null))
+        }
     }
 }

@@ -10,11 +10,7 @@ final class FirebaseAnalyticsModule: FirebaseAnalyticsSpec {
     init() {
         // Analytics starts inside Firebase's configure. The app creates the module at
         // launch on the main thread, so the first open and the session start are counted.
-        if Thread.isMainThread {
-            MainActor.assumeIsolated { _ = try? measurement.start() }
-        } else {
-            Task { @MainActor [measurement] in _ = try? measurement.start() }
-        }
+        onMain { _ = try? measurement.start() }
     }
 
     func logEvent(name: String, params: [String: Json]?) async throws(FirebaseAnalyticsError) {

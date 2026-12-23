@@ -8,15 +8,22 @@ final class WidgetsModule: WidgetsSpec {
     /// The names under `widgets` in `crosstive.json`, which the build writes.
     private let names = Set(
         Bundle.main.object(forInfoDictionaryKey: "CrosstiveWidgets") as? [String] ?? [])
+    private let order = CallOrder()
 
     func show(widget: String, faces: [WidgetFace]) async throws(WidgetsError) {
         let file = try file(of: widget)
         try faces.check()
+        let call = order.next()
         var stored = StoredWidget(faces: [])
         for face in faces { stored.faces.append(try await face.stored()) }
+        let content = stored
         do {
-            try JSONEncoder().encode(stored).write(
-                to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            // The pictures of an earlier call may arrive after those of a later one.
+            try order.ifNewest(call, of: widget) {
+                try JSONEncoder().encode(content).write(
+                    to: file,
+                    options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            }
         } catch {
             throw .failed(message: error.localizedDescription)
         }
@@ -26,7 +33,7 @@ final class WidgetsModule: WidgetsSpec {
 
     func clear(widget: String) async throws(WidgetsError) {
         let file = try file(of: widget)
-        try? FileManager.default.removeItem(at: file)
+        order.ifNewest(order.next(), of: widget) { try? FileManager.default.removeItem(at: file) }
         WidgetCenter.shared.reloadTimelines(ofKind: widget)
         WidgetPictures.deleteUnused(widgets: names)
     }
@@ -58,6 +65,28 @@ final class WidgetsModule: WidgetsSpec {
         else { throw .failed(message: "The app is not signed for its app group.") }
         try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
         return file
+    }
+}
+
+/// Lets the last call for a widget win, whichever ends first.
+private final class CallOrder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var last = 0
+    private var done: [String: Int] = [:]
+
+    func next() -> Int {
+        lock.withLock {
+            last += 1
+            return last
+        }
+    }
+
+    func ifNewest(_ call: Int, of widget: String, _ work: () throws -> Void) rethrows {
+        try lock.withLock {
+            guard call > done[widget] ?? 0 else { return }
+            try work()
+            done[widget] = call
+        }
     }
 }
 

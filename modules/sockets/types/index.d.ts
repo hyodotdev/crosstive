@@ -121,7 +121,8 @@ export interface SocketsModule {
   read(id: string): Promise<ArrayBuffer | null>;
 
   /**
-   * Sends bytes, after those of earlier calls. Resolves once the system has
+   * Sends bytes, after those of earlier calls. On iOS before 18 only when
+   * the app awaited them. Resolves once the system has
    * taken them, so awaiting it does not send faster than the network.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a

@@ -49,6 +49,9 @@ internal object Controls {
     private var skipSeconds: Double? = null
     private var service: ListenableFuture<MediaController>? = null
 
+    /** No video has the controls. */
+    val isFree get() = player == null
+
     fun has(player: Player) = player === this.player
 
     fun show(player: Player, skipSeconds: Double?) {
@@ -94,10 +97,9 @@ internal object Controls {
         return may
     }
 
-    private fun launchIntent(context: Context): PendingIntent? =
-        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
-        }
+    private fun launchIntent(context: Context): PendingIntent? = Crosstive.launchIntent()?.let {
+        PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
+    }
 
     private fun skipButtons(seconds: Double): List<CommandButton> {
         val (back, ahead) = when (seconds) {

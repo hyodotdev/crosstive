@@ -33,6 +33,12 @@ class Broadcast<T>(private val waits: Boolean = false) {
         for (listener in listeners) listener.trySend(Value(value))
     }
 
+    /** Forgets the values that wait for a collector and are over. */
+    fun forget(isOver: (T) -> Boolean) = synchronized(waiting) {
+        waiting.removeAll { it is Value && isOver(it.value) }
+        Unit
+    }
+
     /**
      * Returns once JavaScript has every value sent before. Call it at the end
      * of a member whose caller must not get an event after the result. One

@@ -8,6 +8,8 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
     private let lock = NSLock()
     private var sounds: [UInt32: LoadedSound] = [:]
     private var nextSound: UInt32 = 1
+    /// Counts the reloads: nobody could unload a sound that was still loading at one.
+    private var reloads = 0
     private let session = Session()
     private let controls: Controls
     private let playback = Broadcast<PlaybackStatus>()
@@ -25,6 +27,7 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
     init() {
         let session = session
         controls = Controls { sound in
+            guard (try? sound.requirePlayable()) != nil else { return }
             // The system already chose the app's sound.
             try? session.activate()
             sound.play()
@@ -48,7 +51,7 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
 
     /// Goes on with the sounds that the interruption paused.
     private func resume() {
-        let waiting = lock.withLock { sounds.values.filter(\.waitsForCall) }
+        let waiting = lock.withLock { Array(sounds.values) }.filter(\.waitsForCall)
         guard !waiting.isEmpty, (try? session.activate()) != nil else { return }
         for sound in waiting { sound.play() }
     }
@@ -86,7 +89,12 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
 
         func startRecording(options: RecordingOptions?) async throws(AudioError) {
             guard try await recordingPermission() == .granted else { throw .permissionDenied }
-            try record(options)
+            do throws(AudioError) {
+                try record(options)
+            } catch {
+                restIfSilent()
+                throw error
+            }
         }
 
         private func record(_ options: RecordingOptions?) throws(AudioError) {
@@ -94,7 +102,9 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
             defer { lock.unlock() }
             guard recorder == nil else { throw .busy }
             recorder = try Recorder(options, session: session, progress: progress) {
-                [interruptions] in interruptions.send($0)
+                [weak self, interruptions] in
+                interruptions.send($0)
+                self?.restIfSilent()
             }
         }
 
@@ -121,6 +131,7 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
         func stopRecording() async throws(AudioError) -> Recording {
             guard let recorder = takeRecorder() else { throw .notRecording }
             let recording = await recorder.stop()
+            restIfSilent()
             await progress.delivered()
             return recording
         }
@@ -135,7 +146,12 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
 
         func startListening(options: ListeningOptions?) async throws(AudioError) {
             guard try await recordingPermission() == .granted else { throw .permissionDenied }
-            try listen(options)
+            do throws(AudioError) {
+                try listen(options)
+            } catch {
+                restIfSilent()
+                throw error
+            }
         }
 
         private func listen(_ options: ListeningOptions?) throws(AudioError) {
@@ -157,8 +173,10 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
                 defer { self.listener = nil }
                 return self.listener
             }
-            listener?.stop()
-            return listener != nil
+            guard let listener else { return false }
+            listener.stop()
+            restIfSilent()
+            return true
         }
 
         private func endListening(_ message: String) {
@@ -182,6 +200,7 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
 
     func loadTracks(tracks: [Track]) async throws(AudioError) -> Sound {
         guard let first = tracks.first else { throw .noSuchTrack }
+        let reload = lock.withLock { reloads }
         let (asset, duration) = try await LoadedSound.open(first.uri)
         let id = lock.withLock {
             defer { nextSound += 1 }
@@ -193,7 +212,15 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
         } failed: { [failures] in
             failures.send($0)
         }
-        lock.withLock { sounds[id] = sound }
+        let isKept = lock.withLock {
+            guard reload == reloads else { return false }
+            sounds[id] = sound
+            return true
+        }
+        guard isKept else {
+            sound.close()
+            throw .cannotLoad(message: "The app reloaded.")
+        }
         return Sound(id: id, duration: duration)
     }
 
@@ -208,10 +235,12 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
     /// Lets other apps go on once no sound plays. A sound with controls keeps its place there
     /// while it is paused.
     private func restIfSilent() {
+        if isSilent { session.release { [weak self] in self?.isSilent ?? true } }
+    }
+
+    private var isSilent: Bool {
         let all = lock.withLock { Array(sounds.values) }
-        if controls.shown == nil, !all.contains(where: { $0.status().playing }) {
-            session.release()
-        }
+        return controls.shown == nil && !all.contains { $0.status().playing }
     }
 
     func addTracks(sound: UInt32, tracks: [Track], position: UInt32?) throws(AudioError) {
@@ -286,7 +315,13 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
             takeRecorder()?.discard()
             _ = takeListener()
         #endif
-        lock.withLock { Array(sounds.keys) }.forEach(unload)
+        let left = lock.withLock {
+            reloads += 1
+            return Array(sounds.keys)
+        }
+        left.forEach(unload)
+        setMode(mode: AudioMode(mix: nil, obeysSilentSwitch: nil, usesEarpiece: nil))
+        restIfSilent()
     }
 
     private func find(_ sound: UInt32) throws(AudioError) -> LoadedSound {

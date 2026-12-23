@@ -53,7 +53,9 @@ export function DrinkOrders() {
   const tap = async (drink: (typeof DRINKS)[number]) => {
     order(drink.title, 1, "You, here");
     // Siri suggests what people do often.
-    await AppIntents.donate("OrderDrink", { drink: drink.id });
+    await AppIntents.donate("OrderDrink", { drink: drink.id }).catch(
+      console.warn,
+    );
   };
 
   if (!AppIntents.isAvailable()) {

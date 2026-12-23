@@ -23,23 +23,37 @@ actor Searches {
             }
         }
         let states = AsyncStream<NWBrowser.State> { continuation in
-            browser.stateUpdateHandler = { continuation.yield($0) }
+            browser.stateUpdateHandler = { [weak self, weak browser] state in
+                continuation.yield(state)
+                // The app may start again.
+                guard case .failed = state, let browser else { return }
+                Task { await self?.forget(browser, type) }
+            }
         }
         browser.start(queue: DispatchQueue(label: "crosstive.local-discovery"))
         do {
             try await Self.wait(for: states)
         } catch {
-            browser.cancel()
-            if browsers[type] === browser { browsers[type] = nil }
+            forget(browser, type)
             throw error
         }
     }
 
-    func stop(_ type: String) { browsers.removeValue(forKey: type)?.cancel() }
+    private func forget(_ browser: NWBrowser, _ type: String) {
+        browser.cancel()
+        if browsers[type] === browser { browsers[type] = nil }
+    }
+
+    func stop(_ type: String) {
+        browsers.removeValue(forKey: type)?.cancel()
+        // The next listener wants the services of its own search.
+        for services in [found, lost] { services.forget { $0.serviceType == type } }
+    }
 
     func stopAll() {
         for browser in browsers.values { browser.cancel() }
         browsers = [:]
+        for services in [found, lost] { services.forget { _ in true } }
     }
 
     /// Returns when the search runs.

@@ -64,11 +64,21 @@ final class PasskeysModule: PasskeysSpec {
     private func json(_ credential: any ASPublicKeyCredential, response: [String: Json]) -> Json {
         let id = Json.string(credential.credentialID.base64URL)
         let client = Json.string(credential.rawClientDataJSON.base64URL)
-        return .object([
-            "id": id, "rawId": id, "type": "public-key", "authenticatorAttachment": "platform",
+        var answer: [String: Json] = [
+            "id": id, "rawId": id, "type": "public-key",
             "response": .object(response.merging(["clientDataJSON": client]) { $1 }),
             "clientExtensionResults": [:],
-        ])
+        ]
+        // A passkey of a phone nearby is `cross-platform`. Older systems do not tell, and it is optional.
+        if #available(iOS 16.6, *) {
+            let attachment =
+                (credential as? ASAuthorizationPlatformPublicKeyCredentialAssertion)?.attachment
+                ?? (credential as? ASAuthorizationPlatformPublicKeyCredentialRegistration)?
+                .attachment
+            answer["authenticatorAttachment"] =
+                attachment == .crossPlatform ? "cross-platform" : "platform"
+        }
+        return .object(answer)
     }
 
     private func provider(

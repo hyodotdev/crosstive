@@ -57,7 +57,7 @@ function readFolders(/** @type {readonly string[]} */ keys) {
     const parts = key.replace(/^\.\//, "").replace(SOURCE, "").split("/");
     const base = /** @type {string} */ (parts.pop());
     // `name.web.tsx` and `name.test.tsx` are not routes.
-    if (base.includes(".") && !base.startsWith("[")) continue;
+    if (base.replace(/^\[[^\]]*\]/, "").includes(".")) continue;
     let folder = root;
     for (const part of parts) {
       checkSegment(part, key);

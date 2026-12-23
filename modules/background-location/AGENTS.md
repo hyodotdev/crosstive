@@ -13,7 +13,13 @@ This file holds what is specific to BackgroundLocation.
 - **Areas on Android** are the geofences of Google Play services. A device that
   has none, or whose user turned off Google's location accuracy, gets the
   platform's proximity alerts, which look only every half an hour in the
-  background. A restart ends both, after which `RestartReceiver` adds them again.
+  background. A restart ends both, after which `RestartReceiver` adds them again. A
+  forced stop ends them too, and the next launch adds them: every `PendingIntent`,
+  the one of the geofences and those of the alerts, is gone then. Adding an area
+  again reports `entered` again, so nothing else may count as lost.
+- **Tracking on Android** is a foreground service that always shows its notification
+  first, since Android ends an app whose service does not. When it cannot go on, it
+  clears the stored plan, so that `tracking()` tells the truth.
 - **Events wait for JavaScript** (`Broadcast(waits: true)`): the event is what
   started it.
 - **Verify** with a moving position: `xcrun simctl location <device> start`

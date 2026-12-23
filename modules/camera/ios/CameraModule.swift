@@ -7,6 +7,8 @@ final class CameraModule: CameraSpec {
     /// The questions on the screen. A call made meanwhile waits for its answer.
     @MainActor private static var questions: [AVMediaType: Task<Bool, Never>] = [:]
 
+    private let stops = Stops()
+
     init() {}
 
     func cameras() async -> [CameraDevice] {
@@ -39,12 +41,16 @@ final class CameraModule: CameraSpec {
     }
 
     func record(options: RecordOptions?) async throws(CameraError) -> Recording {
+        let call = CallOrder.current
         guard let (session, turn) = await CameraView.running else { throw .notRunning }
         if options?.muted != true, Self.access(.audio) != .granted { throw .permissionDenied }
-        return try await session.record(options, turned: turn).get()
+        return try await session.record(options, turned: turn) { [stops] in
+            stops.came(after: call)
+        }.get()
     }
 
     func stopRecording() {
+        stops.add()
         Task { @MainActor in CameraView.running?.0.stopRecording() }
     }
 

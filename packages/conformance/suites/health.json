@@ -1309,22 +1309,23 @@
           "args": [
             {
               "kind": "running",
-              "start": 1740009600000,
-              "end": 1740013200000,
+              "start": 1740096000000,
+              "end": 1740099600000,
               "distance": 5000,
               "energy": 320
             }
           ],
           "returns": {
             "$type": "string"
-          }
+          },
+          "saves": "workout"
         },
         {
           "call": "workouts",
           "args": [
             {
-              "start": 1740009600000,
-              "end": 1740016800000
+              "start": 1740096000000,
+              "end": 1740103200000
             }
           ],
           "returns": {
@@ -1334,8 +1335,8 @@
                   "$type": "string"
                 },
                 "kind": "running",
-                "start": 1740009600000,
-                "end": 1740013200000,
+                "start": 1740096000000,
+                "end": 1740099600000,
                 "distance": 5000,
                 "energy": 320,
                 "source": {
@@ -1344,6 +1345,39 @@
               }
             ]
           }
+        },
+        {
+          "call": "remove",
+          "args": [
+            "workouts",
+            [
+              {
+                "$saved": "workout"
+              }
+            ]
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "distance",
+            {
+              "start": 1740096000000,
+              "end": 1740099600000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "total",
+          "args": [
+            "active-energy",
+            {
+              "start": 1740096000000,
+              "end": 1740099600000
+            }
+          ],
+          "returns": null
         }
       ]
     },

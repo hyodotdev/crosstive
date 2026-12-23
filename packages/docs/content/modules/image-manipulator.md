@@ -52,12 +52,12 @@ async function avatar(uri: string, width: number, height: number) {
 }
 ```
 
-| Step                                    | What it does                                                                                    |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `{ type: "crop", x, y, width, height }` | Keeps a part, which must lie inside the picture                                                 |
-| `{ type: "rotate", degrees }`           | Turns it clockwise. Other angles than 90, 180, and 270 make it larger, with transparent corners |
-| `{ type: "flip", direction }`           | Mirrors it, `"horizontal"` as in a mirror, or `"vertical"`                                      |
-| `{ type: "resize", width?, height? }`   | Makes it this size, also larger. One length keeps the shape; both stretch it                    |
+| Step                                    | What it does                                                                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `{ type: "crop", x, y, width, height }` | Keeps a part, which must lie inside the picture                                                                        |
+| `{ type: "rotate", degrees }`           | Turns it clockwise. Other angles than 90, 180, and 270 make it larger; its corners are transparent, or white in a JPEG |
+| `{ type: "flip", direction }`           | Mirrors it, `"horizontal"` as in a mirror, or `"vertical"`                                                             |
+| `{ type: "resize", width?, height? }`   | Makes it this size, also larger. One length keeps the shape; both stretch it                                           |
 
 `edit(uri, [])` changes only the format. A step that cannot be done fails with
 `invalid-step`, and the message says which one and why.

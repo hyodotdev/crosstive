@@ -6,9 +6,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import androidx.exifinterface.media.ExifInterface
 import io.github.hyodotdev.crosstive.Crosstive
 import java.io.File
 import java.io.IOException
@@ -23,23 +23,26 @@ import kotlinx.coroutines.withContext
 
 /** The Kotlin implementation of the ImageManipulator module. */
 class ImageManipulatorModule : ImageManipulatorSpec {
-    override suspend fun resize(uri: String, maxWidth: UInt, quality: Float): ImageFile =
-        withContext(Dispatchers.IO) {
-            val image = read(uri, maxWidth.coerceIn(1u, Int.MAX_VALUE.toUInt()).toInt())
-            write(image, ImageFormat.JPEG, quality)
-        }
+    override suspend fun resize(uri: String, maxWidth: UInt, quality: Float): ImageFile = inBackground {
+        val image = read(uri, maxWidth.coerceIn(1u, Int.MAX_VALUE.toUInt()).toInt())
+        write(image, ImageFormat.JPEG, quality)
+    }
 
     override suspend fun edit(uri: String, steps: List<EditStep>, options: EditOptions): ImageFile =
-        withContext(Dispatchers.IO) {
-            val image = try {
-                steps.foldIndexed(read(uri, Int.MAX_VALUE)) { index, image, step ->
-                    apply(step, image, index + 1)
-                }
-            } catch (_: OutOfMemoryError) {
-                throw ImageManipulatorError.Failed("There is not enough memory for the picture.")
+        inBackground {
+            val image = steps.foldIndexed(read(uri, Int.MAX_VALUE)) { index, image, step ->
+                apply(step, image, index + 1)
             }
             write(image, options.format ?: ImageFormat.JPEG, options.quality ?: 0.8f)
         }
+
+    private suspend fun inBackground(make: () -> ImageFile): ImageFile = withContext(Dispatchers.IO) {
+        try {
+            make()
+        } catch (_: OutOfMemoryError) {
+            throw ImageManipulatorError.Failed("There is not enough memory for the picture.")
+        }
+    }
 
     private fun apply(step: EditStep, image: Bitmap, number: Int): Bitmap {
         fun invalid(reason: String) = ImageManipulatorError.InvalidStep("Step $number: $reason")
@@ -140,9 +143,12 @@ class ImageManipulatorModule : ImageManipulatorSpec {
         try {
             directory.mkdirs()
             val opaque = if (format == ImageFormat.JPEG && image.hasAlpha()) onWhite(image) else image
-            file.outputStream().use { opaque.compress(encoder, percent, it) }
+            val isWritten = file.outputStream().use { opaque.compress(encoder, percent, it) }
+            // Such as a WebP with a side of more than 16383 pixels, or a full disk.
+            if (!isWritten) throw IOException("Android could not write the picture.")
         } catch (error: IOException) {
-            throw ImageManipulatorError.Failed(error.toString())
+            file.delete()
+            throw ImageManipulatorError.Failed(error.message ?: error.toString())
         }
         return ImageFile(Uri.fromFile(file).toString(), image.width.toUInt(), image.height.toUInt())
     }

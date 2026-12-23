@@ -123,8 +123,8 @@ internal fun messageOf(records: List<NewRecord>): NdefMessage {
 }
 
 private fun NewRecord.toNdef(): NdefRecord {
-    text?.let { return NdefRecord.createTextRecord(language ?: "en", it) }
     try {
+        text?.let { return NdefRecord.createTextRecord(language ?: "en", it) }
         url?.let { return NdefRecord.createUri(it) }
         val kind = kind ?: throw NfcError.Failed("A record needs a text, a url, or a kind.")
         val data = data ?: ByteArray(0)
@@ -139,10 +139,13 @@ private fun NewRecord.toNdef(): NdefRecord {
 }
 
 private fun NdefRecord.toRecord(): NfcRecord {
-    val isText = tnf == NdefRecord.TNF_WELL_KNOWN && type.contentEquals(NdefRecord.RTD_TEXT)
     // The first byte tells how long the language is, and whether the text is UTF-16.
     val head = payload.firstOrNull()?.toInt() ?: 0
-    val language = if (isText) String(payload, 1, head and 0x3F, Charsets.US_ASCII) else null
+    val length = head and 0x3F
+    // On a damaged tag it may be longer than what is there.
+    val isText = tnf == NdefRecord.TNF_WELL_KNOWN && type.contentEquals(NdefRecord.RTD_TEXT) &&
+        payload.size > length
+    val language = if (isText) String(payload, 1, length, Charsets.US_ASCII) else null
     val text = language?.let {
         val from = 1 + it.length
         val charset = if (head and 0x80 == 0) Charsets.UTF_8 else Charsets.UTF_16

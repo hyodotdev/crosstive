@@ -31,6 +31,7 @@ final class MeshGradientView: UIView, MeshGradientViewSpec {
     func update(_ props: MeshGradientViewProps) {
         let old = mesh
         let new = Mesh(props)
+        guard new != old else { return }
         mesh = new
         guard #available(iOS 18.0, tvOS 18.0, *), let model = model as? MeshModel else {
             layer.contents = new?.picture()
@@ -64,7 +65,7 @@ private struct MeshContent: View {
 }
 
 /// The points of a grid and their colors, row by row.
-private struct Mesh {
+private struct Mesh: Equatable {
     let columns: Int
     let points: [SIMD2<Float>]
     let colors: [UIColor]

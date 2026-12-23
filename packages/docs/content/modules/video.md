@@ -58,7 +58,8 @@ export function Lesson({ uri }: { uri: string }) {
 }
 ```
 
-A user's pause or play in the controls stays until `paused` itself changes.
+A user's pause or play in the controls stays until `paused` itself changes or
+another `source` comes, and a speed they chose until `rate` or the `source` does.
 Setting `paused` to the value it already has changes nothing.
 
 ## A muted clip that loops in a feed
@@ -304,7 +305,8 @@ the device has no Picture in Picture, or before the video can play.
 
 `playsInBackground` keeps the sound going when the app leaves the screen or
 the screen turns off. Without it the video pauses there and plays again when
-the app comes back, unless `paused` was set meanwhile.
+the app comes back, unless `paused` was set meanwhile. A video that would start
+while the app is away waits until it is back.
 
 ```tsx
 <Video
@@ -321,7 +323,8 @@ the app comes back, unless `paused` was set meanwhile.
   may stop the app after a while, unless you show the
   [controls](#controls-on-the-lock-screen) below.
 - **The web** keeps playing in a background tab when the browser allows it.
-  Without `playsInBackground` the video pauses when the tab is hidden.
+  Without `playsInBackground` the video pauses when the tab is hidden, unless it
+  is in Picture in Picture.
 
 ### Controls on the lock screen
 
@@ -375,9 +378,9 @@ alone, unless it plays in the background or in Picture in Picture.
 
 On iOS the video and [Audio](/modules/audio) share the app's one audio session,
 and the last to start playing sets it. Recording while a video plays works, but
-the video's sound then follows the recording's route. A `duck` video that
-stops last releases the session, which lets other apps' sound come back and
-can stop a sound from Audio that is still playing.
+the video's sound then follows the recording's route. When a `duck` video stops
+while another app plays, that app gets its full sound back, and a sound from
+Audio that still plays stops.
 
 ## Formats
 
@@ -405,9 +408,8 @@ on the device; on the web, use an `https://` or `blob:` URI.
   not tied to the platform's time updates.
 - `onEnded` never comes while `repeat` is on, and a seek before the video is
   ready is kept for when it is.
-- No ads, no caching, no subtitles or track selection, no DRM, no lock-screen
-  controls, and no notification. A video that needs them is out of this
-  module's scope.
+- No ads, no caching, no subtitles or track selection, and no DRM. A video that
+  needs them is out of this module's scope.
 - Apple TV and the web are supported by the same component.
 
 ## Platform notes
@@ -422,8 +424,8 @@ on the device; on the web, use an `https://` or `blob:` URI.
 - **Leaving the screen.** A view that leaves the window, such as a screen
   under another in a stack, pauses its video unless it is in full screen or
   Picture in Picture, and plays again when it comes back. On Android the
-  player is released while the view is away and made again at the same
-  position.
+  player is released while the view is away and made again as it was. A video
+  that had ended stays ended, without another `onEnded`.
 - **Rotation.** `onLoaded` reports the size as the video is shown, after the
   rotation recorded in the file.
 - **Headphones.** Unplugging them pauses the video on iOS and Android.

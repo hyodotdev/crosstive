@@ -96,7 +96,8 @@ export function KoreanDownload() {
 
 `prepare` downloads for as long as it takes. iOS shows its own sheet, where the user
 chooses to download. A browser downloads only when `prepare` or `translate` runs from
-something the user pressed.
+something the user pressed. Without `from` it may first download what tells languages
+apart, and then needs a second press, so pass `from` where you know it.
 
 On Android your app also deletes what it no longer needs:
 
@@ -135,7 +136,7 @@ Every member rejects with a `TranslatorError`.
 | `unsupported-languages` | The device cannot translate between the two: `availability` is `unsupported`                                                                            |
 | `not-downloaded`        | A language is missing and could not be downloaded: the user refused, there is no connection, the app is not on screen, or the browser waits for a press |
 | `unavailable`           | iOS before 18, or a browser without a translator                                                                                                        |
-| `failed`                | The system failed; `message` says what it reported                                                                                                      |
+| `failed`                | The system failed, or on iOS before 26 the app is not on screen; `message` says what happened                                                           |
 
 ## Platform notes
 

@@ -9,6 +9,7 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
     private let center = UNUserNotificationCenter.current()
     private let lock = NSLock()
     private var presentation = ForegroundPresentation(banner: true, sound: true, badge: true)
+    private let latest = LatestCall()
     private let arrivals = Broadcast<Notification>()
     /// Open streams of `opened`. Taps wait in `waitingTaps` while there is none.
     private var tapStreams: [UUID: AsyncStream<NotificationResponse>.Continuation] = [:]
@@ -52,17 +53,13 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
     }
 
     func show(content: NotificationContent) async throws(NotificationsError) -> String {
-        try await add(content, trigger: nil)
+        try await add(content)
     }
 
     func schedule(content: NotificationContent, atMs: Double) async throws(NotificationsError)
         -> String
     {
-        let seconds = atMs / 1000 - Date().timeIntervalSince1970
-        let trigger =
-            seconds > 0
-            ? UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false) : nil
-        return try await add(content, trigger: trigger)
+        try await add(content, atMs: atMs)
     }
 
     func scheduled() async -> [String] {
@@ -70,13 +67,19 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
     }
 
     func cancel(id: String) async {
+        latest.ifNewest(id, CallOrder.current, isCancel: true) { remove(id) }
+    }
+
+    private func remove(_ id: String) {
         center.removePendingNotificationRequests(withIdentifiers: [id])
         center.removeDeliveredNotifications(withIdentifiers: [id])
     }
 
     func cancelAll() async {
-        center.removeAllPendingNotificationRequests()
-        center.removeAllDeliveredNotifications()
+        latest.cancelAll {
+            center.removeAllPendingNotificationRequests()
+            center.removeAllDeliveredNotifications()
+        }
     }
 
     func badge() async -> UInt32 {
@@ -148,7 +151,7 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
         }
     }
 
-    private func add(_ content: NotificationContent, trigger: UNNotificationTrigger?)
+    private func add(_ content: NotificationContent, atMs: Double = 0)
         async throws(NotificationsError) -> String
     {
         switch await center.notificationSettings().authorizationStatus {
@@ -167,12 +170,25 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
             shown.attachments = [try await Self.attachment(uri)]
         }
         let id = content.id ?? UUID().uuidString
-        do {
-            try await center.add(
-                UNNotificationRequest(identifier: id, content: shown, trigger: trigger))
-        } catch {
-            throw .failed(message: error.localizedDescription)
+        let call = CallOrder.current
+        // The picture took its time, so the seconds count from here.
+        let seconds = atMs / 1000 - Date().timeIntervalSince1970
+        let trigger =
+            seconds > 0
+            ? UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false) : nil
+        let request = UNNotificationRequest(identifier: id, content: shown, trigger: trigger)
+        let error: (any Error)? = await withCheckedContinuation { added in
+            let isNewest = latest.ifNewest(id, call) {
+                center.add(request) { added.resume(returning: $0) }
+            }
+            if !isNewest {
+                for file in shown.attachments { try? FileManager.default.removeItem(at: file.url) }
+                added.resume(returning: nil)
+            }
         }
+        // iOS adds and removes on its own time, so a cancel from meanwhile may have come too early.
+        if latest.isCancelled(id, after: call) { remove(id) }
+        if let error { throw .failed(message: error.localizedDescription) }
         return id
     }
 

@@ -321,7 +321,8 @@ public protocol BackgroundLocationSpec: AnyObject {
     func moved() -> AsyncStream<[TrackedPosition]>
 
     /// Watches these areas in place of the ones before, also after the app was
-    /// closed or the device restarted. An empty list ends it. Needs `Always`.
+    /// closed or the device restarted. An empty list ends it. Needs `Always`,
+    /// and on Android the exact location.
     func setAreas(areas: [Area]) async throws(BackgroundLocationError)
 
     /// Returns the areas that are watched.

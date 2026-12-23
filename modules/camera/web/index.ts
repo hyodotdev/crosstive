@@ -21,6 +21,8 @@ type Kind = 'camera' | 'microphone';
 const questions: Partial<Record<Kind, Promise<CameraAccess>>> = {};
 
 let recorder: MediaRecorder | null = null;
+/** How often the app called `stopRecording`, so that a `record` that still waits sees it. */
+let stops = 0;
 let takesPhoto = false;
 
 const fail = (code: CameraErrorCode, fields?: {message: string}): Error =>
@@ -104,6 +106,7 @@ export async function takePhoto(_options: PhotoOptions | null): Promise<Photo> {
 }
 
 export async function record(options: RecordOptions | null): Promise<Recording> {
+  const before = stops;
   const camera = running();
   if (camera === null) throw fail('not-running');
   if (!camera.records) throw fail('wrong-mode');
@@ -114,14 +117,17 @@ export async function record(options: RecordOptions | null): Promise<Recording> 
     if ((await accessTo('microphone')) === 'denied') throw fail('permission-denied');
     try {
       sound = await navigator.mediaDevices.getUserMedia({audio: true});
-    } catch {
-      throw fail('permission-denied');
+    } catch (error) {
+      const isRefused = error instanceof DOMException && error.name === 'NotAllowedError';
+      // Such as a computer without a microphone.
+      throw isRefused ? fail('permission-denied') : fail('failed', {message: String(error)});
     }
     tracks.push(...sound.getAudioTracks());
   }
   // The user answered a question meanwhile.
-  if (running() !== camera || recorder !== null) {
+  if (running() !== camera || recorder !== null || stops !== before) {
     sound?.getTracks().forEach((track) => track.stop());
+    if (stops !== before) throw fail('failed', {message: 'The recording was stopped before it began.'});
     throw fail(recorder === null ? 'not-running' : 'busy');
   }
   const type = ['video/mp4', 'video/webm'].find((each) => MediaRecorder.isTypeSupported(each));
@@ -141,28 +147,28 @@ export async function record(options: RecordOptions | null): Promise<Recording> 
       let bytes = 0;
       // Without the time a recording was held.
       let recorded = 0;
-      let since = performance.now();
-      const seconds = () => (recorded + (active.state === 'recording' ? performance.now() - since : 0)) / 1000;
+      let since: number | null = performance.now();
+      const seconds = () => (recorded + (since === null ? 0 : performance.now() - since)) / 1000;
       const end = () => {
-        if (active.state !== 'inactive') {
-          recorded = seconds() * 1000;
-          active.stop();
-        }
+        if (active.state !== 'inactive') active.stop();
       };
       camera!.onStop = end;
-      active.onpause = () => (recorded += performance.now() - since);
+      active.onpause = () => {
+        recorded = seconds() * 1000;
+        since = null;
+      };
       active.onresume = () => (since = performance.now());
       active.ondataavailable = ({data}) => {
         parts.push(data);
         bytes += data.size;
-        const tooLong = limits?.maxSeconds != null && seconds() >= limits.maxSeconds;
-        const tooLarge = limits?.maxBytes != null && bytes >= limits.maxBytes;
-        if (tooLong || tooLarge) end();
+        // As on phones, a limit of 0 is none.
+        const isOver = (value: number, limit?: number | null) => limit != null && limit > 0 && value >= limit;
+        if (isOver(seconds(), limits?.maxSeconds) || isOver(bytes, limits?.maxBytes)) end();
       };
       active.onerror = (event) => reject(fail('failed', {message: String(event)}));
       active.onstop = () => {
         const uri = URL.createObjectURL(new Blob(parts, {type: active.mimeType}));
-        resolve({uri, seconds: recorded / 1000});
+        resolve({uri, seconds: seconds()});
       };
       // Four looks a second at the limits.
       active.start(250);
@@ -171,6 +177,7 @@ export async function record(options: RecordOptions | null): Promise<Recording> 
 }
 
 export function stopRecording(): void {
+  stops += 1;
   if (recorder !== null) running()?.onStop?.();
 }
 

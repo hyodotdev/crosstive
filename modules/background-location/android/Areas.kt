@@ -54,13 +54,28 @@ internal object Areas {
                 putString(area.id, JSONArray(listOf(area.latitude, area.longitude, area.radius)).toString())
             }
         }
+        val isLost = isLost(context, before)
         forget(context, before.map { it.id } - areas.map { it.id }.toSet())
         // One that stays keeps its state, so it is not reported again.
-        add(context, areas - before.toSet())
+        add(context, if (isLost) areas else areas - before.toSet())
     }
 
     /** After a restart, which neither kind of watch survives. */
-    suspend fun resume(context: Context) = changes.withLock { add(context, stored(context)) }
+    suspend fun resume(context: Context, onlyIfLost: Boolean = false) = changes.withLock {
+        val areas = stored(context)
+        if (!onlyIfLost || isLost(context, areas)) add(context, areas)
+    }
+
+    /**
+     * Whether Android forgot whom to tell, as it does when the user stops the app in the settings.
+     * It keeps the intent of the geofences or those of the alerts, whichever watches.
+     */
+    private fun isLost(context: Context, areas: List<Area>): Boolean {
+        val intents = listOf(geofencesIntent(context)) + areas.map { alertIntent(context, it.id) }
+        return intents.none {
+            PendingIntent.getBroadcast(context, 0, it, PendingIntent.FLAG_NO_CREATE or MUTABLE) != null
+        }
+    }
 
     @SuppressLint("MissingPermission")
     private suspend fun add(context: Context, areas: List<Area>) {
@@ -109,19 +124,22 @@ internal object Areas {
     }
 
     /** One for all areas, as Google Play services takes only five. */
-    private fun geofences(context: Context) = receiver(context, Intent(context, AreaReceiver::class.java))
+    private fun geofences(context: Context) = receiver(context, geofencesIntent(context))
+
+    private fun geofencesIntent(context: Context) = Intent(context, AreaReceiver::class.java)
+
+    private fun alert(context: Context, id: String) = receiver(context, alertIntent(context, id))
 
     /** Android tells the alerts apart by the address of their intent. */
-    private fun alert(context: Context, id: String) = receiver(
-        context,
+    private fun alertIntent(context: Context, id: String) =
         Intent(context, AreaReceiver::class.java).setData(Uri.fromParts("crosstive-area", id, null))
-    )
 
-    private fun receiver(context: Context, intent: Intent): PendingIntent {
-        // The system adds what happened.
-        val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-        return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
-    }
+    private fun receiver(context: Context, intent: Intent): PendingIntent =
+        PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or MUTABLE)
+
+    /** The system adds what happened. */
+    private val MUTABLE =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
 }
 
 /** The device crossed the edge of an area. */
@@ -148,7 +166,10 @@ class AreaReceiver : BroadcastReceiver() {
 
 /** The device restarted, or the app was updated. */
 class RestartReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = finishLater { Areas.resume(context) }
+    override fun onReceive(context: Context, intent: Intent) = finishLater {
+        // The module, which starts with the app, can be faster after a restart.
+        Areas.resume(context, onlyIfLost = intent.action == Intent.ACTION_BOOT_COMPLETED)
+    }
 }
 
 /** Keeps the app awake for [work], for which Android gives a receiver about ten seconds. */

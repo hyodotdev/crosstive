@@ -128,7 +128,7 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
                 let (data, first, second) = try await tag.sendMiFareISO7816Command(apdu)
                 return data + [first, second]
             case .miFare(let tag): return try await tag.sendMiFareCommand(commandPacket: command)
-            case .feliCa(let tag): return try await tag.sendFeliCaCommand(commandPacket: command)
+            case .feliCa(let tag): return try await tag.answer(to: command)
             case .iso15693(let tag):
                 guard command.count >= 2 else { throw NfcError.badCommand }
                 let bytes = [UInt8](command)
@@ -156,6 +156,20 @@ extension NFCISO7816Tag {
         guard let apdu = NFCISO7816APDU(data: command) else { throw NfcError.badCommand }
         let (data, first, second) = try await sendCommand(apdu: apdu)
         return data + [first, second]
+    }
+}
+
+extension NFCFeliCaTag {
+    /// The command and the answer start with their length, which iOS adds and may leave out.
+    fileprivate func answer(to command: Data) async throws -> Data {
+        let bytes = [UInt8](command)
+        guard bytes.count >= 2, Int(bytes[0]) == bytes.count else { throw NfcError.badCommand }
+        let answer = [UInt8](
+            try await sendFeliCaCommand(commandPacket: Data(bytes.dropFirst())))
+        // The code of an answer is one more than the command's.
+        let hasLength =
+            answer.count >= 2 && Int(answer[0]) == answer.count && answer[1] == bytes[1] &+ 1
+        return Data(hasLength ? answer : [UInt8(clamping: answer.count + 1)] + answer)
     }
 }
 

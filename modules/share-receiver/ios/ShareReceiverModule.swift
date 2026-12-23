@@ -1,9 +1,10 @@
 import CrosstiveRuntime
 import UIKit
+import notify
 
 /// The Swift implementation of the ShareReceiver module. The share extension
 /// leaves each share in the app group; this moves it into the app.
-final class ShareReceiverModule: ShareReceiverSpec {
+final class ShareReceiverModule: ShareReceiverSpec, @unchecked Sendable {
     /// Keeps the share that started the app until JavaScript listens.
     private let shares = Broadcast<ReceivedShare>(waits: true)
     private let queue = DispatchQueue(label: "crosstive.share-receiver")
@@ -13,6 +14,11 @@ final class ShareReceiverModule: ShareReceiverSpec {
         observer = NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil
         ) { [weak self] _ in self?.look() }
+        // Beside the other app on an iPad the app is active already.
+        if let name = StoredShare.notification {
+            var token = NOTIFY_TOKEN_INVALID
+            notify_register_dispatch(name, &token, queue) { [weak self] _ in self?.look() }
+        }
         look()
     }
 
@@ -49,6 +55,8 @@ private enum Inbox {
             } catch {
                 return nil
             }
+            // The app has a day from now on, however long the share waited.
+            try? files.setAttributes([.creationDate: Date()], ofItemAtPath: own.path)
             return received(share, in: own)
         }
     }

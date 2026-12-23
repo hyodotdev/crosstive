@@ -34,8 +34,8 @@ Nothing. No permission is needed.
 | Android | The fold on every foldable. The angle from Android 11 on, on phones with a sensor in the hinge. |
 | Web     | Chrome and other Chromium browsers, while the device is bent or its screen has a gap. No angle. |
 
-Everywhere else, and on every device that does not fold, `state` is `null` and `onChanged` is never
-called. So write the layout for one screen first, and add the fold to it.
+On every other phone, tablet, and browser `state` is `null` and `onChanged` is never called. On Apple TV
+`state` rejects with `unavailable`. So write the layout for one screen first, and add the fold to it.
 
 ## Lay out both halves
 
@@ -86,7 +86,8 @@ where it starts: `ref.current.measureInWindow` tells it.
 
 ## Follow the hand
 
-`angle` runs from 0 to 180 while the user opens the phone, for an effect such as a page that turns. The
+`angle` runs from 0 to 180 while the user opens the phone, for an effect such as a page that turns. A
+phone that folds back goes on past 180, so limit it for such an effect: `Math.min(angle, 180) / 180`. The
 system decides how often it changes. For the layout use `posture` and `fold`, which change once.
 
 ## Things to know

@@ -28,6 +28,14 @@ internal class StartWatcher(private val store: UpdateStore, private val onFront:
 
     @Volatile private var hasDrawn = false
     private val pass = Runnable { store.endTrial(passed = true) }
+    private val front = Runnable {
+        val now = SystemClock.elapsedRealtime()
+        val isDue = lastFront.let { it == null || now - it >= BETWEEN_CHECKS }
+        if (visible > 0 && store.canRun && isDue) {
+            lastFront = now
+            onFront()
+        }
+    }
 
     init {
         (Crosstive.applicationContext as Application).registerActivityLifecycleCallbacks(this)
@@ -38,8 +46,15 @@ internal class StartWatcher(private val store: UpdateStore, private val onFront:
         started = SystemClock.elapsedRealtime()
         hasDrawn = false
         main.removeCallbacks(pass)
+        // On a slow phone the first screen came long before this.
+        checkSoon()
         // Work in the background runs JavaScript without an activity.
         return store.choose(isVisible = alive > 0)
+    }
+
+    private fun checkSoon() {
+        main.removeCallbacks(front)
+        main.postDelayed(front, START)
     }
 
     private fun didDraw() {
@@ -67,13 +82,7 @@ internal class StartWatcher(private val store: UpdateStore, private val onFront:
         visible++
     }
 
-    override fun onActivityResumed(activity: Activity) {
-        val now = SystemClock.elapsedRealtime()
-        if (lastFront.let { it != null && now - it < BETWEEN_CHECKS }) return
-        lastFront = now
-        // JavaScript starts on another thread, which tells whether this app runs updates.
-        main.postDelayed(onFront, START)
-    }
+    override fun onActivityResumed(activity: Activity) = checkSoon()
 
     override fun onActivityStopped(activity: Activity) {
         visible--

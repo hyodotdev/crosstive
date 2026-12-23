@@ -11,17 +11,23 @@ import kotlinx.coroutines.withContext
 class WidgetsModule : WidgetsSpec {
     private val context get() = Crosstive.applicationContext
 
-    override suspend fun show(widget: String, faces: List<WidgetFace>) = withContext(Dispatchers.IO) {
-        requireWidget(widget)
-        faces.check()
-        StoredWidgets.save(context, widget, faces)
-        WidgetDrawing.draw(context, widget)
+    override suspend fun show(widget: String, faces: List<WidgetFace>) {
+        val call = StoredWidgets.nextCall()
+        withContext(Dispatchers.IO) {
+            requireWidget(widget)
+            faces.check()
+            StoredWidgets.save(context, widget, faces, call)
+            WidgetDrawing.draw(context, widget)
+        }
     }
 
-    override suspend fun clear(widget: String) = withContext(Dispatchers.IO) {
-        requireWidget(widget)
-        StoredWidgets.delete(context, widget)
-        WidgetDrawing.draw(context, widget)
+    override suspend fun clear(widget: String) {
+        val call = StoredWidgets.nextCall()
+        withContext(Dispatchers.IO) {
+            requireWidget(widget)
+            StoredWidgets.delete(context, widget, call)
+            WidgetDrawing.draw(context, widget)
+        }
     }
 
     override suspend fun placed(): List<PlacedWidget> {

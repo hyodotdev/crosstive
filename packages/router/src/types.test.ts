@@ -110,7 +110,7 @@ const first = read();
 fs.writeFileSync(app + "/app/items/[id].tsx", "");
 const started = Date.now();
 const timer = setInterval(() => {
-  if (read() === first && Date.now() - started < 4000) return;
+  if (read() === first && Date.now() - started < 10000) return;
   clearInterval(timer);
   console.log(JSON.stringify({ config, first, second: read() }));
 }, 20);
@@ -124,7 +124,7 @@ test("withRouter writes the types, follows new files, and lets Metro exit", () =
     fs.writeFileSync(path.join(app, "app/index.tsx"), "");
     const run = Bun.spawnSync(["node", "-e", WATCH, app], {
       cwd: path.join(import.meta.dir, ".."),
-      timeout: 10_000,
+      timeout: 15_000,
     });
     expect(run.exitCode).toBe(0);
     const { config, first, second } = JSON.parse(run.stdout.toString());

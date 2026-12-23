@@ -7,6 +7,8 @@ final class Microphone {
     private let engine = AVAudioEngine()
     private var before:
         (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
+    /// Another app played when listening began, which the session then stopped or made quieter.
+    private var othersWait = false
     private var observers: [any NSObjectProtocol] = []
 
     /// Starts, and gives each piece of sound on a thread of its own. Calls `lost` when a call, a
@@ -16,6 +18,12 @@ final class Microphone {
     ) throws {
         let session = AVAudioSession.sharedInstance()
         before = (session.category, session.mode, session.categoryOptions)
+        let options = session.categoryOptions
+        let mixes =
+            session.category == .ambient
+            || options.contains(.mixWithOthers) && !options.contains(.duckOthers)
+        // While another app plays, the app itself does so only in a session that mixes.
+        othersWait = session.isOtherAudioPlaying && !mixes
         try session.setCategory(.playAndRecord, mode: .measurement, options: .duckOthers)
         try session.setActive(true, options: .notifyOthersOnDeactivation)
         let input = engine.inputNode
@@ -23,27 +31,40 @@ final class Microphone {
         guard format.sampleRate > 0 else {
             throw SpeechRecognitionError.failed(message: "The device has no microphone.")
         }
-        if #available(iOS 27, *) {
-            try input.installAudioTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
-                use(AVAudioPCMBuffer(copying: buffer))
+        // Xcode 26 does not know the names of iOS 27.
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                try input.installAudioTap(onBus: 0, bufferSize: 4096, format: format) {
+                    buffer, _ in
+                    use(AVAudioPCMBuffer(copying: buffer))
+                }
+            } else {
+                input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
+                    use(buffer)
+                }
             }
-        } else {
-            input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in use(buffer)
+        #else
+            input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
+                use(buffer)
             }
-        }
+        #endif
         engine.prepare()
         try engine.start()
-        observers = [
-            AVAudioSession.interruptionNotification, .AVAudioEngineConfigurationChange,
-            UIApplication.didEnterBackgroundNotification,
-        ].map {
-            NotificationCenter.default.addObserver(forName: $0, object: nil, queue: nil) { _ in
+        let events: [(Notification.Name, AnyObject?)] = [
+            (AVAudioSession.interruptionNotification, nil),
+            // Other engines of the app tell this too.
+            (.AVAudioEngineConfigurationChange, engine),
+            (UIApplication.didEnterBackgroundNotification, nil),
+        ]
+        observers = events.map { name, sender in
+            NotificationCenter.default.addObserver(forName: name, object: sender, queue: nil) { _ in
                 lost()
             }
         }
     }
 
-    /// Stops, and leaves the session as the app had it.
+    /// Stops, and leaves the session as the app had it. Deactivating it would stop the app's own
+    /// sound for good, so that happens only when another app waits for it.
     func stop() {
         guard let before else { return }
         self.before = nil
@@ -51,7 +72,9 @@ final class Microphone {
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         let session = AVAudioSession.sharedInstance()
-        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        if othersWait { try? session.setActive(false, options: .notifyOthersOnDeactivation) }
         try? session.setCategory(before.0, mode: before.1, options: before.2)
+        // Lets the options apply, so that sounds in a session that mixes are not kept quiet.
+        if !othersWait { try? session.setActive(true) }
     }
 }

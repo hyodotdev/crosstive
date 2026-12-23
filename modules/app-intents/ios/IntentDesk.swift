@@ -35,6 +35,8 @@ final class IntentDesk: @unchecked Sendable {
     }
 
     func end(_ id: String, _ result: Result<String, any Error>) {
+        // One that nobody heard yet must not run when the app opens later.
+        asked.forget { $0.id == id }
         lock.withLock { waiting.removeValue(forKey: id) }?.resume(with: result)
     }
 }

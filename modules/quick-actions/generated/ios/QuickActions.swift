@@ -83,7 +83,7 @@ public enum QuickActionsError: Error, Equatable, Sendable {
     /// `iconAndroid` is not a picture the app can read.
     case iconUnreadable
     /// The system refused, such as when the app sets them too often in the
-    /// background.
+    /// background, or an `id` or a `title` is empty.
     case refused
 }
 

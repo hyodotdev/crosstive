@@ -48,8 +48,8 @@ final class LiveActivitiesModule: LiveActivitiesSpec {
     }
 
     func running() async throws(LiveActivitiesError) -> [String] {
-        guard #available(iOS 16.2, *) else { throw .unsupported }
-        return Activities.running().map(\.attributes.id)
+        guard #available(iOS 16.2, *), let store = store as? Activities else { throw .unsupported }
+        return store.running().map(\.attributes.id)
     }
 
     func removed() -> AsyncStream<RemovedLiveActivity> { removals.stream() }

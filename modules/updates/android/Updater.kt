@@ -99,7 +99,7 @@ internal class Updater(
             val first = File(place, files.first().path)
             val found = answer(address) { response ->
                 expect(response, address)
-                first.outputStream().use { output ->
+                storing { first.outputStream() }.use { output ->
                     hash(response.body!!.byteStream()) { buffer, count ->
                         storing { output.write(buffer, 0, count) }
                         received += count

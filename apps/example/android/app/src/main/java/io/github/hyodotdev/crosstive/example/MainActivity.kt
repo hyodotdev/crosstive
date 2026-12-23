@@ -14,6 +14,7 @@ class MainActivity : ReactActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     setTheme(R.style.AppTheme)
+    if (savedInstanceState != null) Crosstive.onRestored(this)
     // Native screen libraries cannot restore their fragments from a saved state.
     super.onCreate(null)
     keepStartScreenUntilFirstRender()

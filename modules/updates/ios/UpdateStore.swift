@@ -110,11 +110,12 @@ final class UpdateStore: @unchecked Sendable {
     /// JavaScript; `isVisible` tells that a screen waits for it.
     func choose(isVisible: Bool) -> URL? {
         lock.withLock {
-            wasChosen = true
-            if state.isOnTrial, let running = state.running {
+            // JavaScript that starts again in the same app did not end it.
+            if state.isOnTrial, !wasChosen, let running = state.running {
                 state.failed = Array((state.failed + [running.id]).suffix(20))
                 state.running = running == state.proven ? nil : state.proven
             }
+            wasChosen = true
             if let next = state.next, !state.failed.contains(next.id) {
                 state.running = next.bundle == nil ? nil : next
                 // It went back on purpose, so nothing earlier returns.
@@ -207,18 +208,18 @@ final class UpdateStore: @unchecked Sendable {
 
     /// Makes a complete update the next to run, unless the channel changed after `turn`.
     func accept(_ update: Manifest, turn: Int) throws -> Bool {
-        if update.bundle != nil {
-            let place = place(of: update)
-            try? FileManager.default.removeItem(at: place)
-            try FileManager.default.moveItem(at: partial(update), to: place)
-        }
-        // Parts of updates that a newer one took over from.
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-        for name in names where name.hasSuffix(".partial") {
-            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
-        }
-        return lock.withLock {
+        try lock.withLock {
             guard turn == channelChanges else { return false }
+            if update.bundle != nil {
+                let place = place(of: update)
+                try? FileManager.default.removeItem(at: place)
+                try FileManager.default.moveItem(at: partial(update), to: place)
+            }
+            // Parts of updates that a newer one took over from.
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+            for name in names where name.hasSuffix(".partial") {
+                try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+            }
             state.next = update
             state.newest = update.created
             save()
