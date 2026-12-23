@@ -70,6 +70,8 @@ import translator from "../suites/translator.json";
 import zip from "../suites/zip.json";
 import shareReceiver from "../suites/share-receiver.json";
 import pdf from "../suites/pdf.json";
+import bluetooth from "../suites/bluetooth.json";
+import nfc from "../suites/nfc.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -143,4 +145,6 @@ export const suites = {
   Zip: zip as Suite,
   ShareReceiver: shareReceiver as Suite,
   Pdf: pdf as Suite,
+  Bluetooth: bluetooth as Suite,
+  Nfc: nfc as Suite,
 };

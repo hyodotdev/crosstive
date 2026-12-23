@@ -24,6 +24,7 @@ public func cts_visual_effects_javascript_stopped() {
     instance.module?.javaScriptStopped()
     blurViewViews.reset()
     glassViewViews.reset()
+    meshGradientViewViews.reset()
 }
 
 @_cdecl("cts_visual_effects_glass_available")
@@ -84,11 +85,34 @@ public func cts_visual_effects_glass_view_view_drop(_ a0: Int32, _ errorOut: Abi
     return Abi.ok
 }
 
+private let meshGradientViewViews = ViewHost<MeshGradientView, MeshGradientViewProps>(
+    make: { id in
+        let view = MeshGradientView()
+        let spec: any MeshGradientViewSpec = view
+        spec.events = MeshGradientViewEvents(viewId: id)
+        return view
+    },
+    update: { view, props in view.update(props) })
+
+@_cdecl("cts_visual_effects_mesh_gradient_view_view_props")
+public func cts_visual_effects_mesh_gradient_view_view_props(_ a0: Int32, _ a1: UnsafePointer<UInt8>?, _ a1Len: Int, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let v1: MeshGradientViewProps = Abi.decode(a1, a1Len, errorOut, errorLen) else { return Abi.internalError }
+    meshGradientViewViews.update(a0, v1)
+    return Abi.ok
+}
+
+@_cdecl("cts_visual_effects_mesh_gradient_view_view_drop")
+public func cts_visual_effects_mesh_gradient_view_view_drop(_ a0: Int32, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    meshGradientViewViews.drop(a0)
+    return Abi.ok
+}
+
 /// The host of the views of one type, for the container React Native mounts.
 private func viewHost(_ type: UnsafePointer<CChar>) -> (any ViewAttaching)? {
     switch String(cString: type) {
     case "BlurView": return blurViewViews
     case "GlassView": return glassViewViews
+    case "MeshGradientView": return meshGradientViewViews
     default: return nil
     }
 }

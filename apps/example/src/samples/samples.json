@@ -143,6 +143,17 @@
     "platforms": ["android", "ios", "web"]
   },
   {
+    "id": "sky",
+    "screen": "Sky",
+    "title": "Sky",
+    "summary": "Colors that flow into each other, and change with the time of day.",
+    "group": "Media",
+    "modules": ["visual-effects"],
+    "icon": "sparkle",
+    "tint": "violet",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
     "id": "symbols",
     "screen": "SymbolBoard",
     "title": "Symbols",
@@ -537,6 +548,28 @@
     "icon": "sparkle",
     "tint": "amber",
     "platforms": ["android", "ios"]
+  },
+  {
+    "id": "heart-rate",
+    "screen": "HeartRate",
+    "title": "Heart Rate",
+    "summary": "Find Bluetooth devices nearby, and follow a heart rate sensor.",
+    "group": "Device",
+    "modules": ["bluetooth"],
+    "icon": "wifi",
+    "tint": "red",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
+    "id": "tag-writer",
+    "screen": "TagWriter",
+    "title": "Tag Writer",
+    "summary": "Put a link on an NFC tag, and read what is on one.",
+    "group": "Device",
+    "modules": ["nfc"],
+    "icon": "phone",
+    "tint": "green",
+    "platforms": ["android", "ios", "web"]
   },
   {
     "id": "date-and-time",

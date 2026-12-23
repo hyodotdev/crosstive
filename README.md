@@ -148,7 +148,7 @@ framework and when Expo fits better.
 | [`@crosstive/video`](https://crosstive.hyo.dev/modules/video)                     | A video player view for files and streams                     |
 | [`@crosstive/date-picker`](https://crosstive.hyo.dev/modules/date-picker)         | The system's date and time pickers                            |
 | [`@crosstive/barcode-scanner`](https://crosstive.hyo.dev/modules/barcode-scanner) | QR codes and barcodes from the camera or a picture            |
-| [`@crosstive/visual-effects`](https://crosstive.hyo.dev/modules/visual-effects)   | Blur and Liquid Glass behind a part of the screen             |
+| [`@crosstive/visual-effects`](https://crosstive.hyo.dev/modules/visual-effects)   | Blur, Liquid Glass, and colors that flow into each other      |
 | [`@crosstive/symbols`](https://crosstive.hyo.dev/modules/symbols)                 | Apple's SF Symbols as a view, with their colors and movements |
 | [`@crosstive/controls`](https://crosstive.hyo.dev/modules/controls)               | The system's slider, segmented control, picker, and menu      |
 | [`@crosstive/web-views`](https://crosstive.hyo.dev/modules/web-views)             | Web pages inside the app, with messages both ways and cookies |
@@ -180,6 +180,11 @@ framework and when Expo fits better.
 | --------------------------------------------------------------------------- | -------------------------------------------------- |
 | [`@crosstive/on-device-ai`](https://crosstive.hyo.dev/modules/on-device-ai) | Text from the language model built into the device |
 | [`@crosstive/translator`](https://crosstive.hyo.dev/modules/translator)     | Translation and language detection on the device   |
+
+| Nearby devices                                                        |                                                                     |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [`@crosstive/bluetooth`](https://crosstive.hyo.dev/modules/bluetooth) | Bluetooth Low Energy devices: find, connect, read, write, and watch |
+| [`@crosstive/nfc`](https://crosstive.hyo.dev/modules/nfc)             | NFC tags: read, write, and send commands                            |
 
 Other React Native libraries work too; see
 [Use other libraries](https://crosstive.hyo.dev/guides/libraries).

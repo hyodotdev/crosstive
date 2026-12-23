@@ -56,7 +56,7 @@ generated: platforms
 | [Print](/modules/print)                                | `@crosstive/print`                 | Swift, Kotlin, and TypeScript | Printing, and PDF files from HTML                                         |
 | [Transfer](/modules/transfer)                          | `@crosstive/transfer`              | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel                   |
 | [OnDeviceAi](/modules/on-device-ai)                    | `@crosstive/on-device-ai`          | Swift, Kotlin, and TypeScript | Text from the language model built into the device                        |
-| [VisualEffects](/modules/visual-effects)               | `@crosstive/visual-effects`        | Swift, Kotlin, and TypeScript | Blur and Liquid Glass behind a part of the screen                         |
+| [VisualEffects](/modules/visual-effects)               | `@crosstive/visual-effects`        | Swift, Kotlin, and TypeScript | Blur, Liquid Glass, and colors that flow into each other                  |
 | [BackgroundTasks](/modules/background-tasks)           | `@crosstive/background-tasks`      | Swift and Kotlin              | JavaScript that runs while the app is closed                              |
 | [Camera](/modules/camera)                              | `@crosstive/camera`                | Swift, Kotlin, TypeScript     | Shows the camera inside the app, takes photos, and records videos         |
 | [AppIntegrity](/modules/app-integrity)                 | `@crosstive/app-integrity`         | Swift, Kotlin                 | Proves to your server that a request comes from your app on a real device |
@@ -77,6 +77,8 @@ generated: platforms
 | [Zip](/modules/zip)                                    | `@crosstive/zip`                   | Rust                          | Make, open, and read ZIP files, with a password or without                |
 | [ShareReceiver](/modules/share-receiver)               | `@crosstive/share-receiver`        | Swift, Kotlin                 | The app in the share sheet of other apps                                  |
 | [Pdf](/modules/pdf)                                    | `@crosstive/pdf`                   | Swift, Kotlin, and TypeScript | PDF files shown in the app, read as text, and saved as pictures           |
+| [Bluetooth](/modules/bluetooth)                        | `@crosstive/bluetooth`             | Swift, Kotlin, and TypeScript | Bluetooth Low Energy devices: find, connect, read, write, and watch       |
+| [Nfc](/modules/nfc)                                    | `@crosstive/nfc`                   | Swift, Kotlin, and TypeScript | NFC tags: read, write, and send commands                                  |
 
 [Where each one works](#platforms) is the last table on this page.
 

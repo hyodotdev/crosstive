@@ -37,6 +37,10 @@ int32_t cts_visual_effects_glass_view_view_props(int32_t view_id, const uint8_t 
 
 int32_t cts_visual_effects_glass_view_view_drop(int32_t view_id, uint8_t **cts_error, size_t *cts_error_len);
 
+int32_t cts_visual_effects_mesh_gradient_view_view_props(int32_t view_id, const uint8_t *props, size_t props_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_visual_effects_mesh_gradient_view_view_drop(int32_t view_id, uint8_t **cts_error, size_t *cts_error_len);
+
 #ifdef __cplusplus
 }
 #endif

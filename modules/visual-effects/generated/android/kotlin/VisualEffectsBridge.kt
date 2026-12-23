@@ -29,6 +29,7 @@ internal object VisualEffectsBridge {
         module.javaScriptStopped()
         blurViewViews.reset()
         glassViewViews.reset()
+        meshGradientViewViews.reset()
     }
 
     @JvmStatic
@@ -79,6 +80,26 @@ internal object VisualEffectsBridge {
         glassViewViews.drop(a0)
     }
 
+    private val meshGradientViewViews = ViewHost<MeshGradientView, MeshGradientViewProps>(
+        { context, id ->
+            MeshGradientView(context).also {
+                val spec: MeshGradientViewSpec = it
+                spec.events = MeshGradientViewEvents(id)
+            }
+        },
+        { view, props -> view.update(props) },
+    )
+
+    @JvmStatic
+    fun meshGradientViewViewProps(a0: Int, a1: ByteArray) {
+        meshGradientViewViews.update(a0, decode(a1) { meshGradientViewProps() })
+    }
+
+    @JvmStatic
+    fun meshGradientViewViewDrop(a0: Int) {
+        meshGradientViewViews.drop(a0)
+    }
+
     /** The host of the views of each type, for the container React Native mounts. */
-    val views: Map<String, ViewHost<*, *>> = mapOf("BlurView" to blurViewViews, "GlassView" to glassViewViews)
+    val views: Map<String, ViewHost<*, *>> = mapOf("BlurView" to blurViewViews, "GlassView" to glassViewViews, "MeshGradientView" to meshGradientViewViews)
 }

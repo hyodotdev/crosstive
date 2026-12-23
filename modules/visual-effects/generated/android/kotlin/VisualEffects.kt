@@ -38,6 +38,33 @@ data class GlassViewProps(
     val tint: EffectTint?,
 )
 
+/** How a `MeshGradientView` looks. */
+data class MeshGradientViewProps(
+    /** How many colors are in a row of the grid, from `2`. */
+    val columns: UInt,
+    /**
+     * The colors of the grid as `#RRGGBB` or `#RRGGBBAA`, row by row from the
+     * top left. At least two full rows; anything else draws nothing.
+     */
+    val colors: List<String>,
+    /** Where each color is, in the same order. Evenly spread unless set. */
+    val points: List<MeshPoint>?,
+    /**
+     * Milliseconds in which new colors and points of the same grid move in.
+     * They change at once unless set, on iOS 17 and older, and when the user
+     * asked for less motion.
+     */
+    val transition: UInt?,
+)
+
+/** A place in a view. */
+data class MeshPoint(
+    /** From `0.0`, the left edge, to `1.0`, the right edge. */
+    val x: Float,
+    /** From `0.0`, the top edge, to `1.0`, the bottom edge. */
+    val y: Float,
+)
+
 /** A light or dark shade. */
 enum class EffectTint {
     /** As the app's appearance. */
@@ -106,6 +133,31 @@ class GlassViewEvents internal constructor(private val viewId: Int?) {
 }
 
 /**
+ * Draws a gradient between the colors at the points of a grid, which bends
+ * with the points. It has no children: lay it under the content that goes on
+ * top.
+ *
+ * Implement this interface in an `android.view.View` subclass named `MeshGradientView`
+ * whose constructor takes a `Context`. Every member runs on the main thread,
+ * and React sizes the view.
+ */
+interface MeshGradientViewSpec {
+    /** Emits the view's events. Declare it as `override var events = MeshGradientViewEvents()`. */
+    var events: MeshGradientViewEvents
+
+    /** Shows [props]: the first ones right after the constructor, then every change. */
+    fun update(props: MeshGradientViewProps)
+}
+
+/**
+ * Emits the events of one `MeshGradientView`. A new one emits nothing; the view gets the
+ * one that does when it appears.
+ */
+class MeshGradientViewEvents internal constructor(private val viewId: Int?) {
+    constructor() : this(null)
+}
+
+/**
  * Blurs what lies behind a part of the screen, and draws it as glass.
  * Implemented in Swift and Kotlin, and in TypeScript on the web.
  *
@@ -157,6 +209,30 @@ internal fun WireReader.glassViewProps(): GlassViewProps = GlassViewProps(
     color = option { string() },
     interactive = option { bool() },
     tint = option { effectTint() },
+)
+
+internal fun WireWriter.meshGradientViewProps(value: MeshGradientViewProps) {
+    u32(value.columns)
+    list(value.colors) { string(it) }
+    option(value.points) { list(it) { meshPoint(it) } }
+    option(value.transition) { u32(it) }
+}
+
+internal fun WireReader.meshGradientViewProps(): MeshGradientViewProps = MeshGradientViewProps(
+    columns = u32(),
+    colors = list { string() },
+    points = option { list { meshPoint() } },
+    transition = option { u32() },
+)
+
+internal fun WireWriter.meshPoint(value: MeshPoint) {
+    f32(value.x)
+    f32(value.y)
+}
+
+internal fun WireReader.meshPoint(): MeshPoint = MeshPoint(
+    x = f32(),
+    y = f32(),
 )
 
 internal fun WireWriter.effectTint(value: EffectTint) = i32(value.ordinal)

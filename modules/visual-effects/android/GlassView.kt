@@ -16,7 +16,7 @@ class GlassView(context: Context) :
         val shade = if (isDark(props.tint)) BlurView.DARK else BlurView.LIGHT
         val clear = props.variant == GlassVariant.CLEAR
         val alpha = if (canBlur) (if (clear) 0.15f else 0.45f) else (if (clear) 0.6f else 0.9f)
-        val color = props.color?.let(::parse)
+        val color = props.color?.let(::parseColor)
         show(
             radius = if (clear) 8f else 20f,
             colors = listOfNotNull(
@@ -30,15 +30,15 @@ class GlassView(context: Context) :
         super.onConfigurationChanged(newConfig)
         props?.let(::update)
     }
+}
 
-    /** `#RRGGBB` or `#RRGGBBAA`. */
-    private fun parse(color: String): Int? {
-        val digits = color.removePrefix("#").takeIf { it.length == color.length - 1 } ?: return null
-        val value = digits.toLongOrNull(16) ?: return null
-        return when (digits.length) {
-            6 -> (value or 0xFF000000).toInt()
-            8 -> ((value shr 8) or ((value and 0xFF) shl 24)).toInt()
-            else -> null
-        }
+/** `#RRGGBB` or `#RRGGBBAA`. */
+internal fun parseColor(color: String): Int? {
+    val digits = color.removePrefix("#").takeIf { it.length == color.length - 1 } ?: return null
+    val value = digits.toLongOrNull(16) ?: return null
+    return when (digits.length) {
+        6 -> (value or 0xFF000000).toInt()
+        8 -> ((value shr 8) or ((value and 0xFF) shl 24)).toInt()
+        else -> null
     }
 }

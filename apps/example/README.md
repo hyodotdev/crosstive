@@ -15,6 +15,8 @@ the modules working. The menu opens each sample inside the app:
 | Gallery             | `media-library`                                                        | Grid of the photo library, a photo full screen                                        |
 | Smaller Video       | `video-compressor`, `image-picker`                                     | Compress a video, stop it, compare the sizes                                          |
 | Camera              | `image-picker`, `media-library`, `video`                               | Take a photo and a video, save each to the photo library                              |
+| Blur and glass      | `visual-effects`                                                       | Scroll the photos behind the bar                                                      |
+| Sky                 | `visual-effects`                                                       | Watch the colors drift, and change the hour                                           |
 | Notes               | `kv`                                                                   | Notes that survive a restart; compact the store                                       |
 | Files               | `file-system`, `document-picker`, `sharing`                            | Write, add, open, share, and delete files                                             |
 | Backup              | `zip`, `file-system`, `sharing`                                        | Pack files into a locked ZIP file and open it again                                   |
@@ -35,6 +37,8 @@ the modules working. The menu opens each sample inside the app:
 | Ticket              | `brightness`, `screen-capture`, `keep-awake`                           | Full brightness, and no copy in a screenshot                                          |
 | Scanner             | `barcode-scanner`, `image-picker`, `clipboard`                         | Point it at a code, or read a picture of one                                          |
 | Level               | `sensors`                                                              | Lay the device flat; count steps on a phone                                           |
+| Heart Rate          | `bluetooth`                                                            | Find what is near; a heart rate sensor shows its beats                                |
+| Tag Writer          | `nfc`                                                                  | Put a link on a tag, then hold it to any phone                                        |
 | Date and Time       | `date-picker`                                                          | A day in the screen, a time in a dialog                                               |
 | Web Page            | `web-browser`                                                          | A page over the app; a stand-in sign-in that returns                                  |
 | Reminders           | `notifications`, `date-picker`, `kv`                                   | Schedule one in a minute, close the app, wait                                         |

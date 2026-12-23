@@ -1,8 +1,8 @@
 # @crosstive/visual-effects
 
-Blurs what lies behind a part of the screen, and draws it as Liquid Glass on
-iOS 26 and Apple TV 26. Implemented in Swift and Kotlin, and in TypeScript on
-the web.
+Blurs what lies behind a part of the screen, draws it as Liquid Glass on
+iOS 26 and Apple TV 26, and draws colors that flow into each other. Implemented
+in Swift and Kotlin, and in TypeScript on the web.
 
 **Works on:** iOS, Android, Apple TV, Web.
 
@@ -25,7 +25,7 @@ const styles = StyleSheet.create({
 ```
 
 `GlassView` works the same way, and draws a blur where the system has no
-Liquid Glass.
+Liquid Glass. `MeshGradientView` draws a grid of colors as one soft picture.
 
 ## Install
 

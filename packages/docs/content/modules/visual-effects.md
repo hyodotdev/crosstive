@@ -1,6 +1,6 @@
 ---
 title: VisualEffects
-description: Blurs what lies behind a part of the screen, and draws it as Liquid Glass on iOS 26 and Apple TV, implemented in Swift and Kotlin, and in TypeScript on the web.
+description: Blurs what lies behind a part of the screen, draws it as Liquid Glass on iOS 26 and Apple TV, and draws colors that flow into each other, implemented in Swift and Kotlin, and in TypeScript on the web.
 generated: api visual-effects
 ---
 
@@ -117,7 +117,74 @@ const styles = StyleSheet.create({
 `VisualEffects.glassAvailable()` tells whether the system has Liquid Glass, for
 a screen that should look different without it.
 
-## Gradients need no module
+## Colors that flow
+
+`MeshGradientView` lays colors on a grid and lets them flow into each other, for a
+background or a cover. Name the colors row by row:
+
+```tsx
+import { MeshGradientView } from "@crosstive/visual-effects";
+import { StyleSheet, Text, View } from "react-native";
+
+export function Welcome() {
+  return (
+    <View style={{ flex: 1, justifyContent: "flex-end", padding: 24 }}>
+      <MeshGradientView
+        style={StyleSheet.absoluteFill}
+        columns={2}
+        colors={["#1B1B4B", "#3A2468", "#E4572E", "#FFB347"]}
+      />
+      <Text style={{ color: "white", fontSize: 40 }}>Good evening</Text>
+    </View>
+  );
+}
+```
+
+`points` moves the colors off the even grid: one point for each color, from
+`{ x: 0, y: 0 }` in the top left corner to `{ x: 1, y: 1 }` in the bottom right
+one. With `transition`, new colors and points take that many milliseconds to
+arrive, so a timer that changes them makes the picture drift:
+
+```tsx
+import { useEffect, useState } from "react";
+import { MeshGradientView } from "@crosstive/visual-effects";
+
+export function Drift() {
+  const [x, setX] = useState(0.3);
+  useEffect(() => {
+    const drift = setInterval(() => setX((last) => 1 - last), 4000);
+    return () => clearInterval(drift);
+  }, []);
+
+  return (
+    <MeshGradientView
+      style={{ height: 240, borderRadius: 24 }}
+      columns={3}
+      colors={"#2F80ED #3F92F5 #2F80ED #6FB7FF #FFFFFF #6FB7FF #CDE9FF #EAF6FF #D6EEFF".split(
+        " ",
+      )}
+      points={[
+        { x: 0, y: 0 },
+        { x: 0.5, y: 0 },
+        { x: 1, y: 0 },
+        { x: 0, y: 0.5 },
+        { x, y: 0.5 },
+        { x: 1, y: 0.5 },
+        { x: 0, y: 1 },
+        { x: 0.5, y: 1 },
+        { x: 1, y: 1 },
+      ]}
+      transition={4000}
+    />
+  );
+}
+```
+
+Colors are `#RRGGBB` or `#RRGGBBAA`. The view draws nothing when the colors do not
+fill at least two rows of at least two columns, or when the points are not as
+many as the colors.
+
+## Plain gradients need no module
 
 React Native draws CSS gradients itself, on every platform, through the
 `backgroundImage` style. A shade that keeps a title readable over a photo:

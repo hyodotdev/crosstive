@@ -61,6 +61,9 @@ import { Vault } from "./Vault";
 import { Viewfinder } from "./Viewfinder";
 import { VoiceMemos } from "./VoiceMemos";
 import { Mixtape } from "./Mixtape";
+import { HeartRate } from "./HeartRate";
+import { Sky } from "./Sky";
+import { TagWriter } from "./TagWriter";
 import { Tuner } from "./Tuner";
 import { WebPage } from "./WebPage";
 import { Writer } from "./Writer";
@@ -142,6 +145,9 @@ const screens: Record<string, ComponentType> = {
   VoiceMemos,
   Mixtape,
   Tuner,
+  TagWriter,
+  Sky,
+  HeartRate,
   WebPage,
   Writer,
 };

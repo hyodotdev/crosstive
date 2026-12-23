@@ -68,6 +68,69 @@ extension GlassViewProps: Wire {
     }
 }
 
+/// How a `MeshGradientView` looks.
+public struct MeshGradientViewProps: Equatable, Sendable {
+    /// How many colors are in a row of the grid, from `2`.
+    public var columns: UInt32
+    /// The colors of the grid as `#RRGGBB` or `#RRGGBBAA`, row by row from the
+    /// top left. At least two full rows; anything else draws nothing.
+    public var colors: [String]
+    /// Where each color is, in the same order. Evenly spread unless set.
+    public var points: [MeshPoint]?
+    /// Milliseconds in which new colors and points of the same grid move in.
+    /// They change at once unless set, on iOS 17 and older, and when the user
+    /// asked for less motion.
+    public var transition: UInt32?
+
+    public init(columns: UInt32, colors: [String], points: [MeshPoint]?, transition: UInt32?) {
+        self.columns = columns
+        self.colors = colors
+        self.points = points
+        self.transition = transition
+    }
+}
+
+extension MeshGradientViewProps: Wire {
+    public init(from reader: inout WireReader) throws {
+        columns = try UInt32(from: &reader)
+        colors = try Array<String>(from: &reader)
+        points = try Optional<Array<MeshPoint>>(from: &reader)
+        transition = try Optional<UInt32>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        columns.write(to: &writer)
+        colors.write(to: &writer)
+        points.write(to: &writer)
+        transition.write(to: &writer)
+    }
+}
+
+/// A place in a view.
+public struct MeshPoint: Equatable, Sendable {
+    /// From `0.0`, the left edge, to `1.0`, the right edge.
+    public var x: Float
+    /// From `0.0`, the top edge, to `1.0`, the bottom edge.
+    public var y: Float
+
+    public init(x: Float, y: Float) {
+        self.x = x
+        self.y = y
+    }
+}
+
+extension MeshPoint: Wire {
+    public init(from reader: inout WireReader) throws {
+        x = try Float(from: &reader)
+        y = try Float(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        x.write(to: &writer)
+        y.write(to: &writer)
+    }
+}
+
 /// A light or dark shade.
 public enum EffectTint: Equatable, Sendable {
     /// As the app's appearance.
@@ -177,6 +240,37 @@ public protocol GlassViewSpec: UIView {
 /// Emits the events of one `GlassView`. A new one emits nothing; the view gets
 /// the one that does when it appears.
 public struct GlassViewEvents {
+    let viewId: Int32?
+
+    public init() {
+        viewId = nil
+    }
+
+    init(viewId: Int32) {
+        self.viewId = viewId
+    }
+}
+
+/// Draws a gradient between the colors at the points of a grid, which bends
+/// with the points. It has no children: lay it under the content that goes on
+/// top.
+///
+/// Implement this protocol in a `UIView` subclass named `MeshGradientView`. Every
+/// requirement runs on the main thread, and React sizes the view.
+public protocol MeshGradientViewSpec: UIView {
+    /// Runs when the view first appears.
+    init()
+
+    /// Emits the view's events. Declare it as `var events = MeshGradientViewEvents()`.
+    var events: MeshGradientViewEvents { get set }
+
+    /// Shows `props`: the first ones right after `init`, then every change.
+    func update(_ props: MeshGradientViewProps)
+}
+
+/// Emits the events of one `MeshGradientView`. A new one emits nothing; the view gets
+/// the one that does when it appears.
+public struct MeshGradientViewEvents {
     let viewId: Int32?
 
     public init() {

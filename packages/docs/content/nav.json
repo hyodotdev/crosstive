@@ -177,6 +177,11 @@
     ]
   },
   {
+    "tab": "Modules",
+    "title": "Nearby devices",
+    "pages": ["modules/bluetooth", "modules/nfc"]
+  },
+  {
     "tab": "CLI",
     "title": "Command line",
     "pages": ["cli/index"]

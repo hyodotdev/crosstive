@@ -5,6 +5,7 @@ import { AppIcon } from "@crosstive/app-icon";
 import { AppIntegrity } from "@crosstive/app-integrity";
 import { BackgroundLocation } from "@crosstive/background-location";
 import { BackgroundTasks } from "@crosstive/background-tasks";
+import { Bluetooth } from "@crosstive/bluetooth";
 import { Camera } from "@crosstive/camera";
 import { type Result, runSuite, suites } from "@crosstive/conformance";
 import { AppleAuthentication } from "@crosstive/apple-authentication";
@@ -42,6 +43,7 @@ import { Maps } from "@crosstive/maps";
 import { MediaLibrary } from "@crosstive/media-library";
 import { NaverLogin } from "@crosstive/naver-login";
 import { Network } from "@crosstive/network";
+import { Nfc } from "@crosstive/nfc";
 import { Notifications } from "@crosstive/notifications";
 import { OnDeviceAi } from "@crosstive/on-device-ai";
 import { Passkeys } from "@crosstive/passkeys";
@@ -311,6 +313,8 @@ export async function runConformance(
     ...(await runSuite(suites.Zip, Zip, host)),
     ...(await runSuite(suites.ShareReceiver, ShareReceiver, host)),
     ...(await runSuite(suites.Pdf, Pdf, host)),
+    ...(await runSuite(suites.Bluetooth, Bluetooth, host)),
+    ...(await runSuite(suites.Nfc, Nfc, host)),
   ];
 }
 

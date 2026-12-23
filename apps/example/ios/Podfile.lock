@@ -217,6 +217,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveBluetooth (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveBrightness (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -1028,6 +1052,30 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - CrosstiveNetwork (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveNfc (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -3598,6 +3646,7 @@ DEPENDENCIES:
   - "CrosstiveBackgroundLocation (from `../node_modules/@crosstive/background-location`)"
   - "CrosstiveBackgroundTasks (from `../node_modules/@crosstive/background-tasks`)"
   - "CrosstiveBarcodeScanner (from `../node_modules/@crosstive/barcode-scanner`)"
+  - "CrosstiveBluetooth (from `../node_modules/@crosstive/bluetooth`)"
   - "CrosstiveBrightness (from `../node_modules/@crosstive/brightness`)"
   - "CrosstiveCalendar (from `../node_modules/@crosstive/calendar`)"
   - "CrosstiveCamera (from `../node_modules/@crosstive/camera`)"
@@ -3633,6 +3682,7 @@ DEPENDENCIES:
   - "CrosstiveMediaLibrary (from `../node_modules/@crosstive/media-library`)"
   - "CrosstiveNaverLogin (from `../node_modules/@crosstive/naver-login`)"
   - "CrosstiveNetwork (from `../node_modules/@crosstive/network`)"
+  - "CrosstiveNfc (from `../node_modules/@crosstive/nfc`)"
   - "CrosstiveNotifications (from `../node_modules/@crosstive/notifications`)"
   - "CrosstiveOnDeviceAi (from `../node_modules/@crosstive/on-device-ai`)"
   - "CrosstivePasskeys (from `../node_modules/@crosstive/passkeys`)"
@@ -3773,6 +3823,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/background-tasks"
   CrosstiveBarcodeScanner:
     :path: "../node_modules/@crosstive/barcode-scanner"
+  CrosstiveBluetooth:
+    :path: "../node_modules/@crosstive/bluetooth"
   CrosstiveBrightness:
     :path: "../node_modules/@crosstive/brightness"
   CrosstiveCalendar:
@@ -3843,6 +3895,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/naver-login"
   CrosstiveNetwork:
     :path: "../node_modules/@crosstive/network"
+  CrosstiveNfc:
+    :path: "../node_modules/@crosstive/nfc"
   CrosstiveNotifications:
     :path: "../node_modules/@crosstive/notifications"
   CrosstiveOnDeviceAi:
@@ -4090,6 +4144,7 @@ SPEC CHECKSUMS:
   CrosstiveBackgroundLocation: 55a9dfe909575b585219def41e03a2f55bbe8ea7
   CrosstiveBackgroundTasks: 9e86de8aa34111cd09deee66958bc400baaf8b18
   CrosstiveBarcodeScanner: 81331dd36a021eaccb4ea0240f190bbbd80cdfad
+  CrosstiveBluetooth: fa0f54ca886109cfec74f35bc4d321565aa7aa34
   CrosstiveBrightness: f7c04ee98f9b1d8a17819d1340e29ff1b591e759
   CrosstiveCalendar: fa3f3cf2703d831113a52e9adcd3e9c41dba28a2
   CrosstiveCamera: d303aa39a1aa0274a8743f6aa6eedcc7946a3cb8
@@ -4125,6 +4180,7 @@ SPEC CHECKSUMS:
   CrosstiveMediaLibrary: 3788c99d76aa237f77e6e181a24cb2294101ccc0
   CrosstiveNaverLogin: 7dbb0e490901680484567bf6b6c65ceef9e3cdac
   CrosstiveNetwork: 76411e39104eab1f02d003017b2762638ad7d77f
+  CrosstiveNfc: 72286f79fc6f0481d0fb9f9ef328c13b2f8900ce
   CrosstiveNotifications: 98436aa5b007a04ee6e9d9355528d8d7b9bb16b7
   CrosstiveOnDeviceAi: 68e1a7c601ba4f4277e378512c0ac158ebbbf7a2
   CrosstivePasskeys: 37cebcc156a03e08dc49aa3815c1136e8fc8b84e

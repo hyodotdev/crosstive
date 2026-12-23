@@ -4,14 +4,14 @@
 
 import {c, type PlatformModule, type WebView} from 'crosstive/src/web';
 
-import type {BlurViewEvents, BlurViewHandle, BlurViewProps, GlassViewEvents, GlassViewHandle, GlassViewProps, VisualEffectsModule} from '../../src';
+import type {BlurViewEvents, BlurViewHandle, BlurViewProps, GlassViewEvents, GlassViewHandle, GlassViewProps, MeshGradientViewEvents, MeshGradientViewHandle, MeshGradientViewProps, VisualEffectsModule} from '../../src';
 import * as web from '../../web';
 
 const module: PlatformModule = {
   kind: 'platform',
   name: 'VisualEffects',
   implementation: web satisfies Pick<VisualEffectsModule, 'glassAvailable' | 'blurAvailable'>,
-  views: {BlurView: web.BlurView satisfies WebView<BlurViewProps, BlurViewEvents, BlurViewHandle>, GlassView: web.GlassView satisfies WebView<GlassViewProps, GlassViewEvents, GlassViewHandle>},
+  views: {BlurView: web.BlurView satisfies WebView<BlurViewProps, BlurViewEvents, BlurViewHandle>, GlassView: web.GlassView satisfies WebView<GlassViewProps, GlassViewEvents, GlassViewHandle>, MeshGradientView: web.MeshGradientView satisfies WebView<MeshGradientViewProps, MeshGradientViewEvents, MeshGradientViewHandle>},
   members: [
     {
       kind: 'sync',

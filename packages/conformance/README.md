@@ -97,6 +97,12 @@ A case can be limited with two fields:
 | `battery-changes`           | The battery level changes while the case runs                                              |
 | `biometric-match`           | A biometric is enrolled and matches when the prompt shows                                  |
 | `biometric-none-enrolled`   | The device has a biometric sensor and nothing enrolled                                     |
+| `bluetooth`                 | The device has Bluetooth, turned on, and the user allows it                                |
+| `bluetooth-cancelled`       | The user closes the browser's list of devices                                              |
+| `bluetooth-device`          | A Bluetooth Low Energy device announces itself nearby                                      |
+| `bluetooth-missing`         | The device or browser has no Bluetooth                                                     |
+| `bluetooth-sensor`          | `values["bluetooth-sensor"]` is the ID of a heart rate sensor nearby, which goes away      |
+| `bluetooth-switched`        | The host turns Bluetooth off while the case waits                                          |
 | `brightness-change`         | The host changes the brightness while the case waits                                       |
 | `broken-picture`            | `values["broken-picture"]` is the `file://` URI of the first half of a JPEG                |
 | `calendar`                  | The app may change the calendars, and one is writable. Not a person's device               |
@@ -148,6 +154,9 @@ A case can be limited with two fields:
 | `naver-client-id`           | The Naver client ID is set                                                                 |
 | `naver-client-id-missing`   | The Android app sets an empty Naver client ID                                              |
 | `network-change`            | The host turns the network off or on while the case waits                                  |
+| `nfc-card`                  | The user holds a card with ISO 7816 commands to the device                                 |
+| `nfc-missing`               | The device or browser cannot read NFC tags                                                 |
+| `nfc-settings`              | Android: a device with NFC, whose settings may open over the app                           |
 | `no-user-activation`        | Web: the case runs before anyone taps the page                                             |
 | `notification-arrival`      | A notification arrives while the app is open                                               |
 | `notification-settings`     | The user returns from the notification settings                                            |

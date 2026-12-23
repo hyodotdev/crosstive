@@ -1,0 +1,708 @@
+{
+  "irVersion": 1,
+  "name": "Bluetooth",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Finds Bluetooth Low Energy devices, connects to them, and reads and writes\ntheir values. Implemented in Swift and Kotlin, and in TypeScript on the\nweb.",
+  "members": [
+    {
+      "name": "state",
+      "kind": "async",
+      "docs": "Whether Bluetooth can be used now. It never asks the user.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "BluetoothState"
+      },
+      "error": "BluetoothError"
+    },
+    {
+      "name": "state_changed",
+      "kind": "event",
+      "docs": "Emits when Bluetooth is turned on or off.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "BluetoothState"
+      }
+    },
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks for Bluetooth the first time and returns the user's answer. Later\ncalls return it without asking. A browser asks in `choose_web` instead, so\nthis returns `Granted` there.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "BluetoothAccess"
+      },
+      "error": "BluetoothError",
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "NSBluetoothAlwaysUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "start_scan",
+      "kind": "async",
+      "docs": "Looks for devices until `stop_scan`, and gives them to `found`. A\nsecond call takes the place of the first.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ScanOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "BluetoothError",
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "name": "stop_scan",
+      "kind": "async",
+      "docs": "Ends the search. Without one, nothing happens.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "BluetoothError",
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "name": "found",
+      "kind": "event",
+      "docs": "Emits a device that the search found, and again when it is heard again\nor tells something new.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "FoundDevice"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "name": "choose_web",
+      "kind": "async",
+      "docs": "Shows the browser's list of devices, of which the user chooses one. Call\nit from a tap.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "ChooseOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "ChosenDevice"
+      },
+      "error": "BluetoothError",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "name": "connect",
+      "kind": "async",
+      "docs": "Connects to a device and returns what it offers. A connected device\nreturns it again.",
+      "params": [
+        {
+          "name": "device",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ConnectOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Service"
+        }
+      },
+      "error": "BluetoothError"
+    },
+    {
+      "name": "disconnect",
+      "kind": "async",
+      "docs": "Ends the connection. `disconnected` does not emit for it.",
+      "params": [
+        {
+          "name": "device",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "BluetoothError"
+    },
+    {
+      "name": "disconnected",
+      "kind": "event",
+      "docs": "Emits when a connection ends without `disconnect`, such as when the\ndevice is out of reach.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Disconnection"
+      }
+    },
+    {
+      "name": "read",
+      "kind": "async",
+      "docs": "Reads a value of a connected device.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "record",
+            "name": "ValueId"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bytes"
+      },
+      "error": "BluetoothError"
+    },
+    {
+      "name": "write",
+      "kind": "async",
+      "docs": "Writes a value of a connected device, and resolves once the device\nconfirmed it, or once it is sent when the value takes no confirmation.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "record",
+            "name": "ValueId"
+          }
+        },
+        {
+          "name": "bytes",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "BluetoothError"
+    },
+    {
+      "name": "watch",
+      "kind": "async",
+      "docs": "Gives each change of a value to `value_changed`, until `unwatch` or the\nend of the connection.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "record",
+            "name": "ValueId"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "BluetoothError"
+    },
+    {
+      "name": "unwatch",
+      "kind": "async",
+      "docs": "Ends `watch`.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "record",
+            "name": "ValueId"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "BluetoothError"
+    },
+    {
+      "name": "value_changed",
+      "kind": "event",
+      "docs": "Emits when a device tells a new content of a value in `watch`.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "ValueChange"
+      }
+    },
+    {
+      "name": "max_write_length",
+      "kind": "async",
+      "docs": "How many bytes one `write` carries without being split.",
+      "params": [
+        {
+          "name": "device",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "u32"
+      },
+      "error": "BluetoothError"
+    },
+    {
+      "name": "signal",
+      "kind": "async",
+      "docs": "How strong the device's signal is, in dBm: about `-40` beside it and\n`-90` at the edge.",
+      "params": [
+        {
+          "name": "device",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "i32"
+      },
+      "error": "BluetoothError",
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "ScanOptions",
+      "docs": "Which devices to look for.",
+      "fields": [
+        {
+          "name": "services",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Only devices that announce one of these services, as a UUID or its\nshort form such as `180d`. All devices unless set. iOS needs them to\nsearch in the background."
+        }
+      ]
+    },
+    {
+      "name": "FoundDevice",
+      "docs": "A device that is near.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the device in the other calls. The same device has another\none on another phone."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The name it announces."
+        },
+        {
+          "name": "signal",
+          "type": {
+            "kind": "i32"
+          },
+          "docs": "How strong its signal is, in dBm: about `-40` beside it and `-90` at the\nedge."
+        },
+        {
+          "name": "services",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The services it announces, as UUIDs in lower case, short for\nstandard ones such as `180d`."
+        },
+        {
+          "name": "manufacturer_data",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bytes"
+            }
+          },
+          "docs": "What its maker put into the announcement, after two bytes that name the\nmaker."
+        },
+        {
+          "name": "connectable",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it takes connections."
+        }
+      ]
+    },
+    {
+      "name": "ChooseOptions",
+      "docs": "Which devices the browser's list shows.",
+      "fields": [
+        {
+          "name": "services",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Only devices that announce one of these services. All devices unless\nset."
+        },
+        {
+          "name": "name_prefix",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Only devices whose name starts with this."
+        },
+        {
+          "name": "optional_services",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Services the app uses besides those. A browser refuses the others."
+        }
+      ]
+    },
+    {
+      "name": "ChosenDevice",
+      "docs": "The device that the user chose.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the device in the other calls."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Its name."
+        }
+      ]
+    },
+    {
+      "name": "ConnectOptions",
+      "docs": "How to connect.",
+      "fields": [
+        {
+          "name": "timeout",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Gives up after this many seconds. `15` unless set."
+        }
+      ]
+    },
+    {
+      "name": "Service",
+      "docs": "A group of values of a device.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its UUID in lower case, short for a standard one such as `180d`."
+        },
+        {
+          "name": "values",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "ValueInfo"
+            }
+          },
+          "docs": "Its values."
+        }
+      ]
+    },
+    {
+      "name": "ValueInfo",
+      "docs": "A value of a service, which Bluetooth calls a characteristic.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its UUID in lower case, short for a standard one such as `2a37`."
+        },
+        {
+          "name": "readable",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether `read` works."
+        },
+        {
+          "name": "writable",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether `write` works."
+        },
+        {
+          "name": "watchable",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether `watch` works."
+        }
+      ]
+    },
+    {
+      "name": "ValueId",
+      "docs": "Names a value of a connected device.",
+      "fields": [
+        {
+          "name": "device",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `id` of the device."
+        },
+        {
+          "name": "service",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The service, as a UUID or its short form such as `180d`."
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The value, as a UUID or its short form such as `2a37`."
+        }
+      ]
+    },
+    {
+      "name": "ValueChange",
+      "docs": "A new content of a value.",
+      "fields": [
+        {
+          "name": "device",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `id` of the device."
+        },
+        {
+          "name": "service",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The UUID of the service in lower case."
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The UUID of the value in lower case."
+        },
+        {
+          "name": "bytes",
+          "type": {
+            "kind": "bytes"
+          },
+          "docs": "The content."
+        }
+      ]
+    },
+    {
+      "name": "Disconnection",
+      "docs": "A connection that ended.",
+      "fields": [
+        {
+          "name": "device",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `id` of the device."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Why, for logs. The text differs between platforms."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "BluetoothState",
+      "docs": "Whether Bluetooth can be used.",
+      "variants": [
+        {
+          "name": "On",
+          "docs": "It can."
+        },
+        {
+          "name": "Off",
+          "docs": "The user turned it off."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user did not allow it to the app."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The user was not asked yet."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device or browser has none."
+        }
+      ]
+    },
+    {
+      "name": "BluetoothAccess",
+      "docs": "Whether the app may use Bluetooth.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "It may."
+        },
+        {
+          "name": "Denied",
+          "docs": "It may not."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "BluetoothError",
+      "docs": "Why a Bluetooth operation failed.",
+      "variants": [
+        {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow Bluetooth."
+        },
+        {
+          "name": "Off",
+          "docs": "Bluetooth is off."
+        },
+        {
+          "name": "Unsupported",
+          "docs": "The device or browser has no Bluetooth Low Energy."
+        },
+        {
+          "name": "Cancelled",
+          "docs": "The user closed the list without a choice."
+        },
+        {
+          "name": "NoSuchDevice",
+          "docs": "No device with this `id` was found or chosen."
+        },
+        {
+          "name": "NotConnected",
+          "docs": "The device is not connected."
+        },
+        {
+          "name": "NoSuchValue",
+          "docs": "The device has no such value, or it does not allow this."
+        },
+        {
+          "name": "TimedOut",
+          "docs": "The device did not answer in time."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

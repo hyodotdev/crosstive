@@ -33,6 +33,22 @@ It also takes the props of React Native's `View`, and its size comes from
 | `interactive?` | `boolean \| null` | Whether the glass answers a touch by growing and shining, as a button does. `false` unless set. Only Liquid Glass does. |
 | `tint?` | `EffectTint \| null` | Light or dark glass. `System` unless set. |
 
+#### `MeshGradientView`
+
+Draws a gradient between the colors at the points of a grid, which bends
+with the points. It has no children: lay it under the content that goes on
+top.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `columns` | `number` | How many colors are in a row of the grid, from `2`. |
+| `colors` | `string[]` | The colors of the grid as `#RRGGBB` or `#RRGGBBAA`, row by row from the top left. At least two full rows; anything else draws nothing. |
+| `points?` | `MeshPoint[] \| null` | Where each color is, in the same order. Evenly spread unless set. |
+| `transition?` | `number \| null` | Milliseconds in which new colors and points of the same grid move in. They change at once unless set, on iOS 17 and older, and when the user asked for less motion. |
+
 ### Methods
 
 #### `glassAvailable`
@@ -75,6 +91,26 @@ How a `GlassView` looks.
 | `color` | `string \| null` | A color for the glass, as `#RRGGBB` or `#RRGGBBAA`, for the one button that matters most. |
 | `interactive` | `boolean \| null` | Whether the glass answers a touch by growing and shining, as a button does. `false` unless set. Only Liquid Glass does. |
 | `tint` | `EffectTint \| null` | Light or dark glass. `System` unless set. |
+
+#### `MeshGradientViewProps`
+
+How a `MeshGradientView` looks.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `columns` | `number` | How many colors are in a row of the grid, from `2`. |
+| `colors` | `string[]` | The colors of the grid as `#RRGGBB` or `#RRGGBBAA`, row by row from the top left. At least two full rows; anything else draws nothing. |
+| `points` | `MeshPoint[] \| null` | Where each color is, in the same order. Evenly spread unless set. |
+| `transition` | `number \| null` | Milliseconds in which new colors and points of the same grid move in. They change at once unless set, on iOS 17 and older, and when the user asked for less motion. |
+
+#### `MeshPoint`
+
+A place in a view.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `x` | `number` | From `0.0`, the left edge, to `1.0`, the right edge. |
+| `y` | `number` | From `0.0`, the top edge, to `1.0`, the bottom edge. |
 
 #### `EffectTint`
 

@@ -71,6 +71,10 @@
 		<string>naversearchapp</string>
 		<string>naversearchthirdlogin</string>
 	</array>
+	<key>NFCReaderUsageDescription</key>
+	<string>Tag Writer reads and writes the tag you hold to the phone.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Heart Rate finds the sensors near you.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Agenda shows the week ahead.</string>
 	<key>NSCalendarsUsageDescription</key>

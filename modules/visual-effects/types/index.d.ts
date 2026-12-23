@@ -34,6 +34,33 @@ export interface GlassViewProps {
   tint?: EffectTint | null;
 }
 
+/** How a `MeshGradientView` looks. */
+export interface MeshGradientViewProps {
+  /** How many colors are in a row of the grid, from `2`. */
+  columns: number;
+  /**
+   * The colors of the grid as `#RRGGBB` or `#RRGGBBAA`, row by row from the
+   * top left. At least two full rows; anything else draws nothing.
+   */
+  colors: string[];
+  /** Where each color is, in the same order. Evenly spread unless set. */
+  points?: MeshPoint[] | null;
+  /**
+   * Milliseconds in which new colors and points of the same grid move in.
+   * They change at once unless set, on iOS 17 and older, and when the user
+   * asked for less motion.
+   */
+  transition?: number | null;
+}
+
+/** A place in a view. */
+export interface MeshPoint {
+  /** From `0.0`, the left edge, to `1.0`, the right edge. */
+  x: number;
+  /** From `0.0`, the top edge, to `1.0`, the bottom edge. */
+  y: number;
+}
+
 /** A light or dark shade. */
 export type EffectTint =
   /** As the app's appearance. */
@@ -84,6 +111,24 @@ export interface GlassViewHandle {
  * props of React Native's `View`. Its size comes from `style`.
  */
 export declare const GlassView: ViewComponent<GlassViewProps, GlassViewEvents, GlassViewHandle>;
+
+/** The events of a {@link MeshGradientView}, as the props that take their handlers. */
+export interface MeshGradientViewEvents {
+}
+
+/** What a `ref` to a {@link MeshGradientView} holds. */
+export interface MeshGradientViewHandle {
+}
+
+/**
+ * Draws a gradient between the colors at the points of a grid, which bends
+ * with the points. It has no children: lay it under the content that goes on
+ * top.
+ *
+ * Takes the fields of {@link MeshGradientViewProps}, the handlers of {@link MeshGradientViewEvents}, and the
+ * props of React Native's `View`. Its size comes from `style`.
+ */
+export declare const MeshGradientView: ViewComponent<MeshGradientViewProps, MeshGradientViewEvents, MeshGradientViewHandle>;
 
 /**
  * Blurs what lies behind a part of the screen, and draws it as glass.

@@ -1,0 +1,532 @@
+{
+  "irVersion": 1,
+  "name": "Nfc",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Reads and writes NFC tags held to the phone. Implemented in Swift and\nKotlin, and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "state",
+      "kind": "async",
+      "docs": "Whether tags can be read now.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "NfcState"
+      },
+      "error": "NfcError"
+    },
+    {
+      "name": "open_settings_android",
+      "kind": "sync",
+      "docs": "Opens the settings where the user turns NFC on.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "NfcError",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "read",
+      "kind": "async",
+      "docs": "Waits for a tag and returns what is on it. iOS shows its own sheet\nmeanwhile, on the other platforms the app tells the user what to do.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "NfcOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "NfcTag"
+      },
+      "error": "NfcError",
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "NFCReaderUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "write",
+      "kind": "async",
+      "docs": "Waits for a tag and puts these records on it, in place of what was\nthere. Returns the tag as it was before; in a browser, without its\nrecords.",
+      "params": [
+        {
+          "name": "records",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "NewRecord"
+            }
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "WriteOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "NfcTag"
+      },
+      "error": "NfcError",
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "NFCReaderUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "open",
+      "kind": "async",
+      "docs": "Waits for a tag and keeps the connection to it, for `send`, until\n`close`.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "NfcOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "NfcTag"
+      },
+      "error": "NfcError",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "NFCReaderUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "send",
+      "kind": "async",
+      "docs": "Sends a command to the tag of `open` in the tag's own language, and\nreturns its answer.",
+      "params": [
+        {
+          "name": "command",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bytes"
+      },
+      "error": "NfcError",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "name": "close",
+      "kind": "async",
+      "docs": "Ends `open`, and also a `read` or `write` that waits for a tag, which\nthen fails with `cancelled`. Without one, nothing happens.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "CloseOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "NfcError"
+    }
+  ],
+  "records": [
+    {
+      "name": "NfcOptions",
+      "docs": "What to show while waiting for a tag.",
+      "fields": [
+        {
+          "name": "message",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The text in the sheet of iOS. A plain one unless set."
+        },
+        {
+          "name": "done_message",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The text in the sheet of iOS once the tag was read. The first text\nstays unless set."
+        }
+      ]
+    },
+    {
+      "name": "WriteOptions",
+      "docs": "How to write.",
+      "fields": [
+        {
+          "name": "message",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The text in the sheet of iOS. A plain one unless set."
+        },
+        {
+          "name": "done_message",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The text in the sheet of iOS once the tag was written. The first text\nstays unless set."
+        },
+        {
+          "name": "locks",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Locks the tag, so nobody can ever write it again. This cannot be undone.\n`false` unless set."
+        }
+      ]
+    },
+    {
+      "name": "CloseOptions",
+      "docs": "How to end.",
+      "fields": [
+        {
+          "name": "message",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The text in the sheet of iOS as it closes."
+        },
+        {
+          "name": "failed",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Shows the text as a failure. `false` unless set."
+        }
+      ]
+    },
+    {
+      "name": "NfcTag",
+      "docs": "A tag.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The number the maker gave it, as hexadecimal digits. Some tags tell\nanother one each time."
+        },
+        {
+          "name": "technologies",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "enum",
+              "name": "NfcTechnology"
+            }
+          },
+          "docs": "The languages it speaks, for `send`."
+        },
+        {
+          "name": "records",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "NfcRecord"
+            }
+          },
+          "docs": "What is on it. Empty for a tag without records."
+        },
+        {
+          "name": "writable",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether records can be put on it."
+        },
+        {
+          "name": "capacity",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "How many bytes of records it holds. `0` when the tag does not tell."
+        }
+      ]
+    },
+    {
+      "name": "NfcRecord",
+      "docs": "Something on a tag.",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The text of a text record."
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The link of a link record."
+        },
+        {
+          "name": "language",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The language of a text record, such as `en`."
+        },
+        {
+          "name": "kind",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What kind it is: `text`, `url`, a media type such as `image/png`, or a\nname such as `example.com:ticket`. Empty for an empty record."
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "bytes"
+          },
+          "docs": "Its content as it is on the tag."
+        }
+      ]
+    },
+    {
+      "name": "NewRecord",
+      "docs": "Something to put on a tag: a `text`, a `url`, or a `kind` with `data`.",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A text."
+        },
+        {
+          "name": "language",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The language of the text, such as `en`, which is also the default."
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A link, which a phone opens when it is held to the tag."
+        },
+        {
+          "name": "kind",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A media type such as `image/png`, or a name with your domain such as\n`example.com:ticket`."
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bytes"
+            }
+          },
+          "docs": "The content of a `kind`."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "NfcState",
+      "docs": "Whether tags can be read.",
+      "variants": [
+        {
+          "name": "On",
+          "docs": "They can."
+        },
+        {
+          "name": "Off",
+          "docs": "The user turned NFC off."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device or browser cannot read tags."
+        }
+      ]
+    },
+    {
+      "name": "NfcTechnology",
+      "docs": "A language that a tag speaks.",
+      "variants": [
+        {
+          "name": "Iso7816",
+          "docs": "ISO 7816 commands (APDUs), as of bank cards and passports."
+        },
+        {
+          "name": "MifareUltralight",
+          "docs": "MIFARE Ultralight and NTAG."
+        },
+        {
+          "name": "MifareClassic",
+          "docs": "MIFARE Classic, which an iPhone cannot read."
+        },
+        {
+          "name": "Felica",
+          "docs": "FeliCa, as of transit cards in Japan."
+        },
+        {
+          "name": "Iso15693",
+          "docs": "ISO 15693, which reaches further."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "NfcError",
+      "docs": "Why an NFC operation failed.",
+      "variants": [
+        {
+          "name": "Off",
+          "docs": "NFC is off."
+        },
+        {
+          "name": "Unsupported",
+          "docs": "The device or browser cannot read tags."
+        },
+        {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow it to the page."
+        },
+        {
+          "name": "Cancelled",
+          "docs": "The user closed the sheet, or `close` ended the wait."
+        },
+        {
+          "name": "Busy",
+          "docs": "Another call waits for a tag, or holds one."
+        },
+        {
+          "name": "NotOpen",
+          "docs": "No tag is open."
+        },
+        {
+          "name": "TagLost",
+          "docs": "The tag was taken away too early."
+        },
+        {
+          "name": "ReadOnly",
+          "docs": "The tag cannot be written."
+        },
+        {
+          "name": "TooLong",
+          "docs": "The records do not fit on the tag."
+        },
+        {
+          "name": "TimedOut",
+          "docs": "The user held no tag to the phone in the time that iOS gives."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

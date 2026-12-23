@@ -21,7 +21,8 @@
     "bundleIdentifier": "io.github.hyodotdev.crosstive.example",
     "entitlements": {
       "com.apple.developer.applesignin": ["Default"],
-      "com.apple.developer.declared-age-range": true
+      "com.apple.developer.declared-age-range": true,
+      "com.apple.developer.nfc.readersession.formats": ["TAG"]
     },
     "infoPlist": {
       "GADApplicationIdentifier": "ca-app-pub-3940256099942544~1458002511",
@@ -46,7 +47,9 @@
         {
           "SKAdNetworkIdentifier": "cstr6suwn9.skadnetwork"
         }
-      ]
+      ],
+      "NSBluetoothAlwaysUsageDescription": "Heart Rate finds the sensors near you.",
+      "NFCReaderUsageDescription": "Tag Writer reads and writes the tag you hold to the phone."
     }
   },
   "android": {

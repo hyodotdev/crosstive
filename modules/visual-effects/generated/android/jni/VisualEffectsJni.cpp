@@ -21,6 +21,8 @@ struct Bridge {
   jmethodID blurViewViewDrop_;
   jmethodID glassViewViewProps_;
   jmethodID glassViewViewDrop_;
+  jmethodID meshGradientViewViewProps_;
+  jmethodID meshGradientViewViewDrop_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -38,6 +40,8 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "blurViewViewDrop", "(I)V"),
         env->GetStaticMethodID(cls, "glassViewViewProps", "(I[B)V"),
         env->GetStaticMethodID(cls, "glassViewViewDrop", "(I)V"),
+        env->GetStaticMethodID(cls, "meshGradientViewViewProps", "(I[B)V"),
+        env->GetStaticMethodID(cls, "meshGradientViewViewDrop", "(I)V"),
     };
     jni::throwPending(env);
     return found;
@@ -123,6 +127,29 @@ int32_t cts_visual_effects_glass_view_view_drop(int32_t a0, uint8_t **cts_error,
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   env->CallStaticVoidMethod(b.cls, b.glassViewViewDrop_, static_cast<jint>(a0));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_visual_effects_mesh_gradient_view_view_props(int32_t a0, const uint8_t *a1, size_t a1_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v1 = jni::toBytes(env, a1, a1_len);
+  env->CallStaticVoidMethod(b.cls, b.meshGradientViewViewProps_, static_cast<jint>(a0), v1);
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_visual_effects_mesh_gradient_view_view_drop(int32_t a0, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.meshGradientViewViewDrop_, static_cast<jint>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

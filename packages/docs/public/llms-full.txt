@@ -2285,7 +2285,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Print](/modules/print)                                | `@crosstive/print`                 | Swift, Kotlin, and TypeScript | Printing, and PDF files from HTML                                         |
 | [Transfer](/modules/transfer)                          | `@crosstive/transfer`              | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel                   |
 | [OnDeviceAi](/modules/on-device-ai)                    | `@crosstive/on-device-ai`          | Swift, Kotlin, and TypeScript | Text from the language model built into the device                        |
-| [VisualEffects](/modules/visual-effects)               | `@crosstive/visual-effects`        | Swift, Kotlin, and TypeScript | Blur and Liquid Glass behind a part of the screen                         |
+| [VisualEffects](/modules/visual-effects)               | `@crosstive/visual-effects`        | Swift, Kotlin, and TypeScript | Blur, Liquid Glass, and colors that flow into each other                  |
 | [BackgroundTasks](/modules/background-tasks)           | `@crosstive/background-tasks`      | Swift and Kotlin              | JavaScript that runs while the app is closed                              |
 | [Camera](/modules/camera)                              | `@crosstive/camera`                | Swift, Kotlin, TypeScript     | Shows the camera inside the app, takes photos, and records videos         |
 | [AppIntegrity](/modules/app-integrity)                 | `@crosstive/app-integrity`         | Swift, Kotlin                 | Proves to your server that a request comes from your app on a real device |
@@ -2306,6 +2306,8 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Zip](/modules/zip)                                    | `@crosstive/zip`                   | Rust                          | Make, open, and read ZIP files, with a password or without                |
 | [ShareReceiver](/modules/share-receiver)               | `@crosstive/share-receiver`        | Swift, Kotlin                 | The app in the share sheet of other apps                                  |
 | [Pdf](/modules/pdf)                                    | `@crosstive/pdf`                   | Swift, Kotlin, and TypeScript | PDF files shown in the app, read as text, and saved as pictures           |
+| [Bluetooth](/modules/bluetooth)                        | `@crosstive/bluetooth`             | Swift, Kotlin, and TypeScript | Bluetooth Low Energy devices: find, connect, read, write, and watch       |
+| [Nfc](/modules/nfc)                                    | `@crosstive/nfc`                   | Swift, Kotlin, and TypeScript | NFC tags: read, write, and send commands                                  |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2436,6 +2438,8 @@ has the reasons.
 | [OnDeviceAi](/modules/on-device-ai#platforms) | ✓ | ✓ | – | ✓ |
 | [TextRecognition](/modules/text-recognition#platforms) | ✓ | ✓ | ✓ | – |
 | [Translator](/modules/translator#platforms) | ✓ | ✓ | – | ✓ |
+| [Bluetooth](/modules/bluetooth#platforms) | ✓ | ✓ | ✓ | In part |
+| [Nfc](/modules/nfc#platforms) | ✓ | ✓ | – | In part |
 
 **In part** means that some members do not work there; the module's page names them. Importing a module is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
 
@@ -19364,7 +19368,7 @@ Why a BarcodeScanner operation failed.
 
 Page: https://crosstive.hyo.dev/modules/visual-effects
 
-Blurs what lies behind a part of the screen, and draws it as Liquid Glass on iOS 26 and Apple TV, implemented in Swift and Kotlin, and in TypeScript on the web.
+Blurs what lies behind a part of the screen, draws it as Liquid Glass on iOS 26 and Apple TV, and draws colors that flow into each other, implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ```bash
 npx crosstive add visual-effects
@@ -19479,7 +19483,74 @@ const styles = StyleSheet.create({
 `VisualEffects.glassAvailable()` tells whether the system has Liquid Glass, for
 a screen that should look different without it.
 
-## Gradients need no module
+## Colors that flow
+
+`MeshGradientView` lays colors on a grid and lets them flow into each other, for a
+background or a cover. Name the colors row by row:
+
+```tsx
+import { MeshGradientView } from "@crosstive/visual-effects";
+import { StyleSheet, Text, View } from "react-native";
+
+export function Welcome() {
+  return (
+    <View style={{ flex: 1, justifyContent: "flex-end", padding: 24 }}>
+      <MeshGradientView
+        style={StyleSheet.absoluteFill}
+        columns={2}
+        colors={["#1B1B4B", "#3A2468", "#E4572E", "#FFB347"]}
+      />
+      <Text style={{ color: "white", fontSize: 40 }}>Good evening</Text>
+    </View>
+  );
+}
+```
+
+`points` moves the colors off the even grid: one point for each color, from
+`{ x: 0, y: 0 }` in the top left corner to `{ x: 1, y: 1 }` in the bottom right
+one. With `transition`, new colors and points take that many milliseconds to
+arrive, so a timer that changes them makes the picture drift:
+
+```tsx
+import { useEffect, useState } from "react";
+import { MeshGradientView } from "@crosstive/visual-effects";
+
+export function Drift() {
+  const [x, setX] = useState(0.3);
+  useEffect(() => {
+    const drift = setInterval(() => setX((last) => 1 - last), 4000);
+    return () => clearInterval(drift);
+  }, []);
+
+  return (
+    <MeshGradientView
+      style={{ height: 240, borderRadius: 24 }}
+      columns={3}
+      colors={"#2F80ED #3F92F5 #2F80ED #6FB7FF #FFFFFF #6FB7FF #CDE9FF #EAF6FF #D6EEFF".split(
+        " ",
+      )}
+      points={[
+        { x: 0, y: 0 },
+        { x: 0.5, y: 0 },
+        { x: 1, y: 0 },
+        { x: 0, y: 0.5 },
+        { x, y: 0.5 },
+        { x: 1, y: 0.5 },
+        { x: 0, y: 1 },
+        { x: 0.5, y: 1 },
+        { x: 1, y: 1 },
+      ]}
+      transition={4000}
+    />
+  );
+}
+```
+
+Colors are `#RRGGBB` or `#RRGGBBAA`. The view draws nothing when the colors do not
+fill at least two rows of at least two columns, or when the points are not as
+many as the colors.
+
+## Plain gradients need no module
 
 React Native draws CSS gradients itself, on every platform, through the
 `backgroundImage` style. A shade that keeps a title readable over a photo:
@@ -19565,6 +19636,22 @@ It also takes the props of React Native's `View`, and its size comes from
 | `interactive?` | `boolean \| null` | Whether the glass answers a touch by growing and shining, as a button does. `false` unless set. Only Liquid Glass does. |
 | `tint?` | `EffectTint \| null` | Light or dark glass. `System` unless set. |
 
+#### `MeshGradientView`
+
+Draws a gradient between the colors at the points of a grid, which bends
+with the points. It has no children: lay it under the content that goes on
+top.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `columns` | `number` | How many colors are in a row of the grid, from `2`. |
+| `colors` | `string[]` | The colors of the grid as `#RRGGBB` or `#RRGGBBAA`, row by row from the top left. At least two full rows; anything else draws nothing. |
+| `points?` | `MeshPoint[] \| null` | Where each color is, in the same order. Evenly spread unless set. |
+| `transition?` | `number \| null` | Milliseconds in which new colors and points of the same grid move in. They change at once unless set, on iOS 17 and older, and when the user asked for less motion. |
+
 ### Methods
 
 #### `glassAvailable`
@@ -19607,6 +19694,26 @@ How a `GlassView` looks.
 | `color` | `string \| null` | A color for the glass, as `#RRGGBB` or `#RRGGBBAA`, for the one button that matters most. |
 | `interactive` | `boolean \| null` | Whether the glass answers a touch by growing and shining, as a button does. `false` unless set. Only Liquid Glass does. |
 | `tint` | `EffectTint \| null` | Light or dark glass. `System` unless set. |
+
+#### `MeshGradientViewProps`
+
+How a `MeshGradientView` looks.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `columns` | `number` | How many colors are in a row of the grid, from `2`. |
+| `colors` | `string[]` | The colors of the grid as `#RRGGBB` or `#RRGGBBAA`, row by row from the top left. At least two full rows; anything else draws nothing. |
+| `points` | `MeshPoint[] \| null` | Where each color is, in the same order. Evenly spread unless set. |
+| `transition` | `number \| null` | Milliseconds in which new colors and points of the same grid move in. They change at once unless set, on iOS 17 and older, and when the user asked for less motion. |
+
+#### `MeshPoint`
+
+A place in a view.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `x` | `number` | From `0.0`, the left edge, to `1.0`, the right edge. |
+| `y` | `number` | From `0.0`, the top edge, to `1.0`, the bottom edge. |
 
 #### `EffectTint`
 
@@ -27977,6 +28084,996 @@ Why a translation failed.
 
 ---
 
+# Bluetooth
+
+Page: https://crosstive.hyo.dev/modules/bluetooth
+
+Finds Bluetooth Low Energy devices, connects to them, and reads, writes, and watches their values. Implemented in Swift and Kotlin, and in TypeScript on the web.
+
+```bash
+npx crosstive add bluetooth
+```
+
+```ts
+import { Platform } from "react-native";
+import { Bluetooth } from "@crosstive/bluetooth";
+
+/** Follows the first heart rate sensor nearby. */
+export async function followHeartRate(show: (beats: number) => void) {
+  if (Platform.OS === "web") return; // see "In a browser"
+  if ((await Bluetooth.requestPermission()) !== "granted") return;
+
+  const search = Bluetooth.onFound(async ({ id: device }) => {
+    search.remove();
+    await Bluetooth.stopScan();
+    await Bluetooth.connect(device);
+    Bluetooth.onValueChanged(({ bytes }) => show(new Uint8Array(bytes)[1]));
+    await Bluetooth.watch({ device, service: "180d", value: "2a37" });
+  });
+  await Bluetooth.startScan({ services: ["180d"] });
+}
+```
+
+The module is for Bluetooth Low Energy, which sensors, locks, lights, watches,
+and beacons use. Headphones and speakers use another kind of Bluetooth, which
+the system connects itself.
+
+## Setup
+
+- **iOS and Apple TV** need a text that tells the user why the app uses
+  Bluetooth. Set it in `crosstive.json` and build the app again:
+
+  ```json
+  {
+    "ios": {
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "Your heart rate comes from your chest strap."
+      }
+    }
+  }
+  ```
+
+- **Android** needs nothing from you: the build adds the permissions. The user is
+  asked about devices nearby; on Android 11 and older, about the location, which
+  must also be on for a search there.
+- **The web** needs a page on `https://` or `localhost`.
+
+## Before anything else
+
+`state` tells whether Bluetooth can be used, and never asks:
+
+| `state()`     | Meaning                                                      |
+| ------------- | ------------------------------------------------------------ |
+| `on`          | Ready                                                        |
+| `off`         | The user turned it off. Ask them to turn it on               |
+| `not-asked`   | Call `requestPermission`                                     |
+| `denied`      | The user said no. Only the settings change that              |
+| `unavailable` | The device or browser has none, such as the simulator of iOS |
+
+```ts
+const subscription = Bluetooth.onStateChanged((state) => {
+  if (state === "off") console.log("Turn on Bluetooth to go on.");
+});
+// When the screen closes: subscription.remove();
+```
+
+`requestPermission` returns `granted` or `denied`. Every other call fails with
+`permission-denied` or `off` when Bluetooth is not ready.
+
+## Find devices
+
+`startScan` looks for devices until `stopScan`. Name the services you need: the
+list is shorter, the battery lasts longer, and iOS requires it in the
+background.
+
+```ts
+import { useEffect, useState } from "react";
+import { FlatList, Platform, Text } from "react-native";
+import { Bluetooth, type FoundDevice } from "@crosstive/bluetooth";
+
+export function Nearby() {
+  const [devices, setDevices] = useState<FoundDevice[]>([]);
+
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const found = Bluetooth.onFound((device) =>
+      setDevices((all) => [
+        ...all.filter(({ id }) => id !== device.id),
+        device,
+      ]),
+    );
+    Bluetooth.startScan().catch(console.warn);
+    return () => {
+      found.remove();
+      Bluetooth.stopScan();
+    };
+  }, []);
+
+  return (
+    <FlatList
+      data={devices}
+      keyExtractor={({ id }) => id}
+      renderItem={({ item }) => (
+        <Text>
+          {item.name ?? "No name"}, {item.signal} dBm
+        </Text>
+      )}
+    />
+  );
+}
+```
+
+A device is told again when it announces something new, and otherwise at most once
+a second, with its current `signal`: about `-40` beside the phone and `-90` at the
+edge of its reach. `manufacturerData` holds what a beacon announces.
+
+Keep the `id` to connect again later without a search. It belongs to this phone:
+another phone knows the same device by another one.
+
+## Connect
+
+`connect` resolves with everything the device offers. While the device does not
+answer, it keeps trying, and gives up after 15 seconds with `timed-out`;
+`timeout` changes that.
+
+```ts
+const services = await Bluetooth.connect(device, { timeout: 5 });
+for (const { id, values } of services) {
+  console.log(id, values); // "180f" [{ id: "2a19", readable: true, ... }]
+}
+```
+
+`onDisconnected` tells when the connection ends by itself, such as when the user
+walks away. The device does not come back by itself; `connect` again:
+
+```ts
+const lost = Bluetooth.onDisconnected(({ device }) => {
+  Bluetooth.connect(device, { timeout: 60 }).catch(console.warn);
+});
+```
+
+`disconnect` ends the connection, and lets the device save its battery. Reloading
+the JavaScript ends every connection too.
+
+## Read, write, and watch
+
+A device keeps its data in values, which Bluetooth calls characteristics, and
+groups them in services. Both have a UUID: a short one from the
+[Bluetooth standard](https://www.bluetooth.com/specifications/assigned-numbers/),
+or a long one that the maker chose. Name a value by its device, service, and
+own UUID:
+
+```ts
+const battery = { device, service: "180f", value: "2a19" };
+const percent = new Uint8Array(await Bluetooth.read(battery))[0];
+
+const light = {
+  device,
+  service: "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+  value: "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+};
+await Bluetooth.write(light, new Uint8Array([1, 255, 180, 0]));
+```
+
+The bytes mean what the device's maker says. Calls to one device wait for each
+other, so you can start several at once. `write` resolves once the device
+confirmed it, where the value has a confirmation.
+
+`watch` gives you each change as the device tells it:
+
+```ts
+const changed = Bluetooth.onValueChanged(({ value, bytes }) => {
+  if (value === "2a19") console.log(new Uint8Array(bytes)[0], "%");
+});
+await Bluetooth.watch(battery);
+// Later:
+await Bluetooth.unwatch(battery);
+changed.remove();
+```
+
+A value that the device does not have, or that does not allow the call, fails with
+`no-such-value`. The `readable`, `writable`, and `watchable` of `connect` tell
+what each one allows.
+
+To send more than one `write` carries, cut it into pieces of
+`maxWriteLength(device)` bytes.
+
+## In a browser
+
+A browser does not let a page search. `chooseWeb` shows its own list, and the user
+picks one device. Call it from a tap, and name every service that you will use:
+
+```ts
+import { Platform } from "react-native";
+
+export async function chooseSensor() {
+  if (Platform.OS !== "web") return;
+  const { id } = await Bluetooth.chooseWeb({
+    services: ["180d"],
+    optionalServices: ["180f"],
+  });
+  return Bluetooth.connect(id);
+}
+```
+
+Closing the list fails with `cancelled`. After `chooseWeb`, every call is the same
+as on a phone. Chrome and Edge have Bluetooth, on computers and on Android; Safari
+and Firefox do not, and `state` is `unavailable` there.
+
+## Platform notes
+
+- **iOS in the background**: add `bluetooth-central` to `UIBackgroundModes` under
+  `ios.infoPlist`, and the connected devices keep telling their changes while the
+  app is off the screen.
+- **Android in the background**: a connection lasts while the app's process does.
+- **Android ends a search without a word** when an app starts more than five of them
+  in half a minute.
+- **A device takes few connections**, often one. One that is connected to
+  another phone does not announce itself, so a search does not find it.
+- **Pairing** is the system's: when a value is protected, the first call shows the
+  system's question.
+- **The phone as the device**, which other phones connect to, is not part of the
+  module.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Bluetooth` | ✓ | ✓ | ✓ | In part |
+| `Bluetooth.startScan` | ✓ | ✓ | ✓ | – |
+| `Bluetooth.stopScan` | ✓ | ✓ | ✓ | – |
+| `Bluetooth.onFound` | ✓ | ✓ | ✓ | – |
+| `Bluetooth.chooseWeb` | – | – | – | ✓ |
+| `Bluetooth.signal` | ✓ | ✓ | ✓ | – |
+
+Importing `Bluetooth` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `state`
+
+```ts
+Bluetooth.state(): Promise<BluetoothState>
+```
+
+Whether Bluetooth can be used now. It never asks the user.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+#### `requestPermission`
+
+```ts
+Bluetooth.requestPermission(): Promise<BluetoothAccess>
+```
+
+Asks for Bluetooth the first time and returns the user's answer. Later
+calls return it without asking. A browser asks in `choose_web` instead, so
+this returns `Granted` there.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+Requires `NSBluetoothAlwaysUsageDescription` on iOS.
+
+#### `startScan`
+
+```ts
+Bluetooth.startScan(options?: ScanOptions | null): Promise<void>
+```
+
+Looks for devices until `stop_scan`, and gives them to `found`. A
+second call takes the place of the first.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `stopScan`
+
+```ts
+Bluetooth.stopScan(): Promise<void>
+```
+
+Ends the search. Without one, nothing happens.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `chooseWeb`
+
+```ts
+Bluetooth.chooseWeb(options?: ChooseOptions): Promise<ChosenDevice>
+```
+
+Shows the browser's list of devices, of which the user chooses one. Call
+it from a tap.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+Available on Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `connect`
+
+```ts
+Bluetooth.connect(device: string, options?: ConnectOptions | null): Promise<Service[]>
+```
+
+Connects to a device and returns what it offers. A connected device
+returns it again.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+#### `disconnect`
+
+```ts
+Bluetooth.disconnect(device: string): Promise<void>
+```
+
+Ends the connection. `disconnected` does not emit for it.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+#### `read`
+
+```ts
+Bluetooth.read(value: ValueId): Promise<ArrayBuffer>
+```
+
+Reads a value of a connected device.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+#### `write`
+
+```ts
+Bluetooth.write(value: ValueId, bytes: ArrayBuffer | ArrayBufferView | string): Promise<void>
+```
+
+Writes a value of a connected device, and resolves once the device
+confirmed it, or once it is sent when the value takes no confirmation.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+#### `watch`
+
+```ts
+Bluetooth.watch(value: ValueId): Promise<void>
+```
+
+Gives each change of a value to `value_changed`, until `unwatch` or the
+end of the connection.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+#### `unwatch`
+
+```ts
+Bluetooth.unwatch(value: ValueId): Promise<void>
+```
+
+Ends `watch`.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+#### `maxWriteLength`
+
+```ts
+Bluetooth.maxWriteLength(device: string): Promise<number>
+```
+
+How many bytes one `write` carries without being split.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+#### `signal`
+
+```ts
+Bluetooth.signal(device: string): Promise<number>
+```
+
+How strong the device's signal is, in dBm: about `-40` beside it and
+`-90` at the edge.
+
+Throws [`BluetoothError`](#bluetootherror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onStateChanged`
+
+```ts
+Bluetooth.onStateChanged(listener: (event: BluetoothState) => void): Subscription
+```
+
+Emits when Bluetooth is turned on or off.
+
+#### `onFound`
+
+```ts
+Bluetooth.onFound(listener: (event: FoundDevice) => void): Subscription
+```
+
+Emits a device that the search found, and again when it is heard again
+or tells something new.
+
+Available on Android, iOS, and tvOS only. On other platforms the listener is
+never called.
+
+#### `onDisconnected`
+
+```ts
+Bluetooth.onDisconnected(listener: (event: Disconnection) => void): Subscription
+```
+
+Emits when a connection ends without `disconnect`, such as when the
+device is out of reach.
+
+#### `onValueChanged`
+
+```ts
+Bluetooth.onValueChanged(listener: (event: ValueChange) => void): Subscription
+```
+
+Emits when a device tells a new content of a value in `watch`.
+
+### Types
+
+#### `ScanOptions`
+
+Which devices to look for.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `services` | `string[] \| null` | Only devices that announce one of these services, as a UUID or its short form such as `180d`. All devices unless set. iOS needs them to search in the background. |
+
+#### `FoundDevice`
+
+A device that is near.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Identifies the device in the other calls. The same device has another one on another phone. |
+| `name` | `string \| null` | The name it announces. |
+| `signal` | `number` | How strong its signal is, in dBm: about `-40` beside it and `-90` at the edge. |
+| `services` | `string[]` | The services it announces, as UUIDs in lower case, short for standard ones such as `180d`. |
+| `manufacturerData` | `ArrayBuffer \| null` | What its maker put into the announcement, after two bytes that name the maker. |
+| `connectable` | `boolean` | Whether it takes connections. |
+
+#### `ChooseOptions`
+
+Which devices the browser's list shows.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `services` | `string[] \| null` | Only devices that announce one of these services. All devices unless set. |
+| `namePrefix` | `string \| null` | Only devices whose name starts with this. |
+| `optionalServices` | `string[] \| null` | Services the app uses besides those. A browser refuses the others. |
+
+#### `ChosenDevice`
+
+The device that the user chose.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Identifies the device in the other calls. |
+| `name` | `string \| null` | Its name. |
+
+#### `ConnectOptions`
+
+How to connect.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `timeout` | `number \| null` | Gives up after this many seconds. `15` unless set. |
+
+#### `Service`
+
+A group of values of a device.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Its UUID in lower case, short for a standard one such as `180d`. |
+| `values` | `ValueInfo[]` | Its values. |
+
+#### `ValueInfo`
+
+A value of a service, which Bluetooth calls a characteristic.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Its UUID in lower case, short for a standard one such as `2a37`. |
+| `readable` | `boolean` | Whether `read` works. |
+| `writable` | `boolean` | Whether `write` works. |
+| `watchable` | `boolean` | Whether `watch` works. |
+
+#### `ValueId`
+
+Names a value of a connected device.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `device` | `string` | The `id` of the device. |
+| `service` | `string` | The service, as a UUID or its short form such as `180d`. |
+| `value` | `string` | The value, as a UUID or its short form such as `2a37`. |
+
+#### `ValueChange`
+
+A new content of a value.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `device` | `string` | The `id` of the device. |
+| `service` | `string` | The UUID of the service in lower case. |
+| `value` | `string` | The UUID of the value in lower case. |
+| `bytes` | `ArrayBuffer` | The content. |
+
+#### `Disconnection`
+
+A connection that ended.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `device` | `string` | The `id` of the device. |
+| `message` | `string` | Why, for logs. The text differs between platforms. |
+
+#### `BluetoothState`
+
+Whether Bluetooth can be used.
+
+| Value | Description |
+| --- | --- |
+| `on` | It can. |
+| `off` | The user turned it off. |
+| `denied` | The user did not allow it to the app. |
+| `not-asked` | The user was not asked yet. |
+| `unavailable` | The device or browser has none. |
+
+#### `BluetoothAccess`
+
+Whether the app may use Bluetooth.
+
+| Value | Description |
+| --- | --- |
+| `granted` | It may. |
+| `denied` | It may not. |
+
+### Errors
+
+#### `BluetoothError`
+
+Why a Bluetooth operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `permission-denied` |  | The user did not allow Bluetooth. |
+| `off` |  | Bluetooth is off. |
+| `unsupported` |  | The device or browser has no Bluetooth Low Energy. |
+| `cancelled` |  | The user closed the list without a choice. |
+| `no-such-device` |  | No device with this `id` was found or chosen. |
+| `not-connected` |  | The device is not connected. |
+| `no-such-value` |  | The device has no such value, or it does not allow this. |
+| `timed-out` |  | The device did not answer in time. |
+| `failed` | `message: string` | The system reported a failure. |
+
+---
+
+# Nfc
+
+Page: https://crosstive.hyo.dev/modules/nfc
+
+Reads and writes NFC tags held to the phone, and sends commands to cards. Implemented in Swift and Kotlin, and in TypeScript on the web.
+
+```bash
+npx crosstive add nfc
+```
+
+```ts
+import { Nfc, NfcError } from "@crosstive/nfc";
+
+export async function readTag() {
+  try {
+    const { records } = await Nfc.read({
+      message: "Hold the tag to the top of the phone",
+      doneMessage: "Got it",
+    });
+    for (const { text, url } of records) console.log(text ?? url);
+  } catch (error) {
+    if (error instanceof NfcError && error.code === "cancelled") return;
+    throw error;
+  }
+}
+```
+
+## Setup
+
+- **iOS** needs the capability to read tags and a text that tells the user why.
+  Set both in `crosstive.json` and build the app again:
+
+  ```json
+  {
+    "ios": {
+      "entitlements": {
+        "com.apple.developer.nfc.readersession.formats": ["TAG"]
+      },
+      "infoPlist": {
+        "NFCReaderUsageDescription": "Hold a card to the phone to check in."
+      }
+    }
+  }
+  ```
+
+  Apple gives the capability to paid developer accounts only.
+
+- **Android** needs nothing from you, and asks the user nothing. The app stays
+  visible in Google Play on devices without NFC.
+- **The web** asks the user the first time. Only Chrome on Android has NFC, on
+  `https://` pages.
+
+## Can this device read tags?
+
+```ts
+const state = await Nfc.state(); // "on", "off", or "unavailable"
+if (state === "off" && Platform.OS === "android") {
+  Nfc.openSettingsAndroid();
+}
+```
+
+An iPhone has no switch for NFC, so its state is `on` or `unavailable`. iPads
+have no reader. `unavailable` is also what every simulator tells.
+
+## Read a tag
+
+`read` waits until the user holds a tag to the phone, and returns what is on it.
+iOS shows its own sheet with your `message` meanwhile. Android and the web show
+nothing: draw your own hint, with a button that calls `close`, which ends the wait
+with `cancelled`.
+
+```tsx
+import { useState } from "react";
+import { Button, Text, View } from "react-native";
+import { Nfc } from "@crosstive/nfc";
+
+export function CheckIn({ onCard }: { onCard: (id: string) => void }) {
+  const [waiting, setWaiting] = useState(false);
+
+  const start = async () => {
+    setWaiting(true);
+    try {
+      const { id } = await Nfc.read({ message: "Hold your card to the phone" });
+      if (id !== null) onCard(id);
+    } finally {
+      setWaiting(false);
+    }
+  };
+  const stop = () => {
+    Nfc.close();
+  };
+
+  if (!waiting) return <Button title="Check in" onPress={start} />;
+  return (
+    <View>
+      <Text>Hold your card to the back of the phone.</Text>
+      <Button title="Cancel" onPress={stop} />
+    </View>
+  );
+}
+```
+
+A record is one of these:
+
+| `kind`                                    | Filled in          |
+| ----------------------------------------- | ------------------ |
+| `text`                                    | `text`, `language` |
+| `url`                                     | `url`              |
+| A media type, such as `image/png`         | `data`             |
+| A name of an app, such as `acme.com:seat` | `data`             |
+
+`id` is the number that the maker gave the tag. It is easy to copy, so it
+identifies a card but proves nothing.
+
+## Write a tag
+
+```ts
+await Nfc.write([{ url: "https://example.com/table/12" }], {
+  message: "Hold a new tag to the phone",
+  doneMessage: "Table 12 is ready",
+});
+```
+
+The records take the place of what was on the tag. A phone that is held to it later
+opens the first link by itself, without your app. A text or data of your own
+goes in the same way:
+
+```ts
+await Nfc.write([
+  { text: "Bonjour", language: "fr" },
+  { kind: "example.com:seat", data: new Uint8Array([12, 4]) },
+]);
+```
+
+With `locks`, nobody can ever change the tag again, also not you. It cannot be
+undone, so write tags that you hand out with it, and your own without.
+
+`too-long` means that the tag is too small, `read-only` that it is locked, and
+`tag-lost` that it was taken away before the end; ask the user to hold it longer.
+
+## Talk to a card
+
+`open` keeps the connection to the tag, and `send` gives it commands in its own
+language, such as the ISO 7816 commands (APDUs) of access cards:
+
+```ts
+if (Platform.OS === "web") return;
+await Nfc.open({ message: "Hold your card to the phone" });
+try {
+  const command = new Uint8Array([0x00, 0xa4, 0x04, 0x00, 0x00]);
+  const answer = new Uint8Array(await Nfc.send(command));
+  console.log(answer.slice(-2)); // [0x90, 0x00]: the card agreed
+} finally {
+  await Nfc.close({ message: "Done" });
+}
+```
+
+`technologies` tells the languages. `send` uses the highest one, in the order of
+this table:
+
+| Technology          | Command                                  |
+| ------------------- | ---------------------------------------- |
+| `iso7816`           | An APDU. The answer ends with its status |
+| `mifare-ultralight` | A MIFARE command. Also NTAG              |
+| `mifare-classic`    | Android only, on phones with an NXP chip |
+| `felica`            | A FeliCa command with its length first   |
+| `iso15693`          | Flags, command code, and parameters      |
+
+On iOS a card is found by the applications it may hold, and FeliCa by its systems.
+List them under `ios.infoPlist`:
+`com.apple.developer.nfc.readersession.iso7816.select-identifiers` and
+`com.apple.developer.nfc.readersession.felica.systemcodes`. Apple does not let an
+app read payment cards.
+
+## Platform notes
+
+- **iOS ends a wait after a minute** with `timed-out`, and a connection after 20
+  seconds.
+- **On Android the app must be on the screen.** While it waits, no other app opens
+  for a tag.
+- **The web** cannot tell whether a tag is locked or how much it holds, so
+  `writable` is `true` and `capacity` is `0`. `write` returns no records there.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Nfc` | ✓ | ✓ | – | In part |
+| `Nfc.openSettingsAndroid` | – | ✓ | – | – |
+| `Nfc.open` | ✓ | ✓ | – | – |
+| `Nfc.send` | ✓ | ✓ | – | – |
+
+Importing `Nfc` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `state`
+
+```ts
+Nfc.state(): Promise<NfcState>
+```
+
+Whether tags can be read now.
+
+Throws [`NfcError`](#nfcerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `openSettingsAndroid`
+
+```ts
+Nfc.openSettingsAndroid(): void
+```
+
+Opens the settings where the user turns NFC on.
+
+Throws [`NfcError`](#nfcerror).
+
+Available on Android only. On other platforms it does nothing.
+
+#### `read`
+
+```ts
+Nfc.read(options?: NfcOptions | null): Promise<NfcTag>
+```
+
+Waits for a tag and returns what is on it. iOS shows its own sheet
+meanwhile, on the other platforms the app tells the user what to do.
+
+Throws [`NfcError`](#nfcerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `NFCReaderUsageDescription` on iOS.
+
+#### `write`
+
+```ts
+Nfc.write(records: NewRecord[], options?: WriteOptions | null): Promise<NfcTag>
+```
+
+Waits for a tag and puts these records on it, in place of what was
+there. Returns the tag as it was before; in a browser, without its
+records.
+
+Throws [`NfcError`](#nfcerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `NFCReaderUsageDescription` on iOS.
+
+#### `open`
+
+```ts
+Nfc.open(options?: NfcOptions | null): Promise<NfcTag>
+```
+
+Waits for a tag and keeps the connection to it, for `send`, until
+`close`.
+
+Throws [`NfcError`](#nfcerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `NFCReaderUsageDescription` on iOS.
+
+#### `send`
+
+```ts
+Nfc.send(command: ArrayBuffer | ArrayBufferView | string): Promise<ArrayBuffer>
+```
+
+Sends a command to the tag of `open` in the tag's own language, and
+returns its answer.
+
+Throws [`NfcError`](#nfcerror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `close`
+
+```ts
+Nfc.close(options?: CloseOptions | null): Promise<void>
+```
+
+Ends `open`, and also a `read` or `write` that waits for a tag, which
+then fails with `cancelled`. Without one, nothing happens.
+
+Throws [`NfcError`](#nfcerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `NfcOptions`
+
+What to show while waiting for a tag.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `message` | `string \| null` | The text in the sheet of iOS. A plain one unless set. |
+| `doneMessage` | `string \| null` | The text in the sheet of iOS once the tag was read. The first text stays unless set. |
+
+#### `WriteOptions`
+
+How to write.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `message` | `string \| null` | The text in the sheet of iOS. A plain one unless set. |
+| `doneMessage` | `string \| null` | The text in the sheet of iOS once the tag was written. The first text stays unless set. |
+| `locks` | `boolean \| null` | Locks the tag, so nobody can ever write it again. This cannot be undone. `false` unless set. |
+
+#### `CloseOptions`
+
+How to end.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `message` | `string \| null` | The text in the sheet of iOS as it closes. |
+| `failed` | `boolean \| null` | Shows the text as a failure. `false` unless set. |
+
+#### `NfcTag`
+
+A tag.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string \| null` | The number the maker gave it, as hexadecimal digits. Some tags tell another one each time. |
+| `technologies` | `NfcTechnology[]` | The languages it speaks, for `send`. |
+| `records` | `NfcRecord[]` | What is on it. Empty for a tag without records. |
+| `writable` | `boolean` | Whether records can be put on it. |
+| `capacity` | `number` | How many bytes of records it holds. `0` when the tag does not tell. |
+
+#### `NfcRecord`
+
+Something on a tag.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `text` | `string \| null` | The text of a text record. |
+| `url` | `string \| null` | The link of a link record. |
+| `language` | `string \| null` | The language of a text record, such as `en`. |
+| `kind` | `string` | What kind it is: `text`, `url`, a media type such as `image/png`, or a name such as `example.com:ticket`. Empty for an empty record. |
+| `data` | `ArrayBuffer` | Its content as it is on the tag. |
+
+#### `NewRecord`
+
+Something to put on a tag: a `text`, a `url`, or a `kind` with `data`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `text` | `string \| null` | A text. |
+| `language` | `string \| null` | The language of the text, such as `en`, which is also the default. |
+| `url` | `string \| null` | A link, which a phone opens when it is held to the tag. |
+| `kind` | `string \| null` | A media type such as `image/png`, or a name with your domain such as `example.com:ticket`. |
+| `data` | `ArrayBuffer \| null` | The content of a `kind`. |
+
+#### `NfcState`
+
+Whether tags can be read.
+
+| Value | Description |
+| --- | --- |
+| `on` | They can. |
+| `off` | The user turned NFC off. |
+| `unavailable` | The device or browser cannot read tags. |
+
+#### `NfcTechnology`
+
+A language that a tag speaks.
+
+| Value | Description |
+| --- | --- |
+| `iso7816` | ISO 7816 commands (APDUs), as of bank cards and passports. |
+| `mifare-ultralight` | MIFARE Ultralight and NTAG. |
+| `mifare-classic` | MIFARE Classic, which an iPhone cannot read. |
+| `felica` | FeliCa, as of transit cards in Japan. |
+| `iso15693` | ISO 15693, which reaches further. |
+
+### Errors
+
+#### `NfcError`
+
+Why an NFC operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `off` |  | NFC is off. |
+| `unsupported` |  | The device or browser cannot read tags. |
+| `permission-denied` |  | The user did not allow it to the page. |
+| `cancelled` |  | The user closed the sheet, or `close` ended the wait. |
+| `busy` |  | Another call waits for a tag, or holds one. |
+| `not-open` |  | No tag is open. |
+| `tag-lost` |  | The tag was taken away too early. |
+| `read-only` |  | The tag cannot be written. |
+| `too-long` |  | The records do not fit on the tag. |
+| `timed-out` |  | The user held no tag to the phone in the time that iOS gives. |
+| `failed` | `message: string` | The system reported a failure. |
+
+---
+
 # The crosstive command
 
 Page: https://crosstive.hyo.dev/cli
@@ -30632,7 +31729,7 @@ if (token) await signInOnServer(token.idToken);
 - [ImageManipulator](/modules/image-manipulator#crop-turn-and-mirror) crops, turns, mirrors, and resizes a picture with `edit`, and writes JPEG, PNG, or WebP.
 - [Network](/modules/network) reports whether the device is online and over which connection, tells when that changes, and names the mobile network's generation and carrier.
 - [Speech](/modules/speech) reads text aloud with the system's voices and reports each word as it is spoken.
-- [VisualEffects](/modules/visual-effects) blurs what lies behind a view, and draws it as Liquid Glass on iOS 26.
+- [VisualEffects](/modules/visual-effects) blurs what lies behind a view, and draws it as Liquid Glass on iOS 26. Its `MeshGradientView` lets [colors flow into each other](/modules/visual-effects#colors-that-flow).
 - [ScreenOrientation](/modules/screen-orientation) reads and locks the orientation, and [ScreenCapture](/modules/screen-capture) hides the app from screenshots and recordings on Android and from the app switcher and recordings on iOS, and [draws a view into a picture](/modules/screen-capture#turning-a-view-into-a-picture).
 - [Brightness](/modules/brightness) and [KeepAwake](/modules/keep-awake) set the screen's brightness and keep it on, and [StoreReview](/modules/store-review) asks for a rating in the app.
 - Every official module now has a sample in the [playground](/playground), and each module's page links to its own.
@@ -30650,6 +31747,8 @@ if (token) await signInOnServer(token.idToken);
 - [Translator](/modules/translator) translates text and tells its language on the device, with the browser's own translator on the web.
 - [Pdf](/modules/pdf) shows PDF files from the device or the web in a view that zooms, reads their text, and saves pages as pictures.
 - [ShareReceiver](/modules/share-receiver) puts the app in the share sheet of other apps and hands it the photos, links, text, and files they share. The build adds the iOS share extension, and `shareReceiver` in `crosstive.json` chooses what the app takes.
+- [Bluetooth](/modules/bluetooth) finds Bluetooth Low Energy devices, such as sensors and locks, connects to them, and reads, writes, and watches their values, also in Chrome and Edge.
+- [Nfc](/modules/nfc) reads and writes NFC tags, and sends commands to cards.
 - [Zip](/modules/zip) makes, opens, and reads ZIP files, with passwords and progress, from one Rust implementation on every platform.
 - [Symbols](/modules/symbols) draws Apple's SF Symbols with their weights, colors, levels, and movements on iOS and Apple TV.
 - [Intents](/modules/intents) opens screens of the system and of other apps on Android, and returns what they answer.
@@ -30702,6 +31801,8 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/screen-orientation`
 - `@crosstive/screen-capture`
 - `@crosstive/visual-effects`
+- `@crosstive/bluetooth`
+- `@crosstive/nfc`
 - `@crosstive/background-tasks`
 - `@crosstive/camera`
 - `@crosstive/image`

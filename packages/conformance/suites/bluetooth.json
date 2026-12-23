@@ -1,0 +1,260 @@
+{
+  "module": "Bluetooth",
+  "cases": [
+    {
+      "name": "the state is told without asking",
+      "steps": [
+        {
+          "call": "state",
+          "returns": {
+            "$oneOf": ["on", "off", "denied", "not-asked", "unavailable"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device without Bluetooth says so",
+      "needs": ["bluetooth-missing"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "throws": {
+            "code": "unsupported"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a device that was never found is refused",
+      "needs": ["bluetooth"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": "granted"
+        },
+        {
+          "call": "state",
+          "returns": "on"
+        },
+        {
+          "call": "connect",
+          "args": ["nowhere"],
+          "throws": {
+            "code": "no-such-device"
+          }
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "device": "nowhere",
+              "service": "180f",
+              "value": "2a19"
+            }
+          ],
+          "throws": {
+            "code": "not-connected"
+          }
+        },
+        {
+          "call": "write",
+          "args": [
+            {
+              "device": "nowhere",
+              "service": "180f",
+              "value": "2a19"
+            },
+            {
+              "$bytes": "01"
+            }
+          ],
+          "throws": {
+            "code": "not-connected"
+          }
+        },
+        {
+          "call": "watch",
+          "args": [
+            {
+              "device": "nowhere",
+              "service": "180f",
+              "value": "2a19"
+            }
+          ],
+          "throws": {
+            "code": "not-connected"
+          }
+        },
+        {
+          "call": "unwatch",
+          "args": [
+            {
+              "device": "nowhere",
+              "service": "180f",
+              "value": "2a19"
+            }
+          ],
+          "throws": {
+            "code": "not-connected"
+          }
+        },
+        {
+          "call": "maxWriteLength",
+          "args": ["nowhere"],
+          "throws": {
+            "code": "not-connected"
+          }
+        },
+        {
+          "call": "disconnect",
+          "args": ["nowhere"]
+        }
+      ]
+    },
+    {
+      "name": "a search finds a device nearby",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["bluetooth", "bluetooth-device"],
+      "steps": [
+        {
+          "call": "startScan"
+        },
+        {
+          "event": "found",
+          "within": 15000,
+          "emits": {
+            "$contains": {
+              "id": {
+                "$type": "string"
+              },
+              "signal": {
+                "$type": "number"
+              },
+              "connectable": {
+                "$type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "call": "stopScan"
+        },
+        {
+          "call": "stopScan"
+        },
+        {
+          "call": "startScan",
+          "args": [
+            {
+              "services": ["no UUID"]
+            }
+          ],
+          "throws": {
+            "code": "failed",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "signal",
+          "args": ["nowhere"],
+          "throws": {
+            "code": "not-connected"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the browser's list is only in a browser",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "chooseWeb",
+          "args": [{}],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the user closes the browser's list",
+      "platforms": ["web"],
+      "needs": ["bluetooth", "bluetooth-cancelled"],
+      "steps": [
+        {
+          "call": "chooseWeb",
+          "args": [{}],
+          "throws": {
+            "code": "cancelled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bluetooth is turned off",
+      "needs": ["bluetooth", "bluetooth-switched"],
+      "steps": [
+        {
+          "event": "stateChanged",
+          "within": 20000,
+          "emits": "off"
+        },
+        {
+          "call": "state",
+          "returns": "off"
+        }
+      ]
+    },
+    {
+      "name": "a watched value changes until the device goes away",
+      "needs": ["bluetooth", "bluetooth-sensor"],
+      "steps": [
+        {
+          "call": "connect",
+          "args": [
+            {
+              "$saved": "sensor"
+            },
+            {
+              "timeout": 10
+            }
+          ]
+        },
+        {
+          "call": "watch",
+          "args": [
+            {
+              "device": {
+                "$saved": "sensor"
+              },
+              "service": "180d",
+              "value": "2a37"
+            }
+          ]
+        },
+        {
+          "event": "valueChanged",
+          "within": 10000,
+          "emits": {
+            "service": "180d",
+            "value": "2a37",
+            "bytes": {
+              "$type": "bytes"
+            }
+          }
+        },
+        {
+          "event": "disconnected",
+          "within": 20000,
+          "emits": {
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

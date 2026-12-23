@@ -41,6 +41,12 @@
       "docs": "Draws what lies behind it as the system's Liquid Glass, and as a blur\nwhere the system has none. It has no children: lay it under the content\nthat goes on top.",
       "props": "GlassViewProps",
       "members": []
+    },
+    {
+      "name": "MeshGradientView",
+      "docs": "Draws a gradient between the colors at the points of a grid, which bends\nwith the points. It has no children: lay it under the content that goes on\ntop.",
+      "props": "MeshGradientViewProps",
+      "members": []
     }
   ],
   "records": [
@@ -116,6 +122,73 @@
             }
           },
           "docs": "Light or dark glass. `System` unless set."
+        }
+      ]
+    },
+    {
+      "name": "MeshGradientViewProps",
+      "docs": "How a `MeshGradientView` looks.",
+      "fields": [
+        {
+          "name": "columns",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "How many colors are in a row of the grid, from `2`."
+        },
+        {
+          "name": "colors",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The colors of the grid as `#RRGGBB` or `#RRGGBBAA`, row by row from the\ntop left. At least two full rows; anything else draws nothing."
+        },
+        {
+          "name": "points",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "record",
+                "name": "MeshPoint"
+              }
+            }
+          },
+          "docs": "Where each color is, in the same order. Evenly spread unless set."
+        },
+        {
+          "name": "transition",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Milliseconds in which new colors and points of the same grid move in.\nThey change at once unless set, on iOS 17 and older, and when the user\nasked for less motion."
+        }
+      ]
+    },
+    {
+      "name": "MeshPoint",
+      "docs": "A place in a view.",
+      "fields": [
+        {
+          "name": "x",
+          "type": {
+            "kind": "f32"
+          },
+          "docs": "From `0.0`, the left edge, to `1.0`, the right edge."
+        },
+        {
+          "name": "y",
+          "type": {
+            "kind": "f32"
+          },
+          "docs": "From `0.0`, the top edge, to `1.0`, the bottom edge."
         }
       ]
     }

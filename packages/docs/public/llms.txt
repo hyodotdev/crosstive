@@ -111,7 +111,7 @@ Versions: crosstive 0.0.3.
 - [Video](https://crosstive.hyo.dev/modules/video): A video player view, implemented in Swift with AVPlayer, in Kotlin with Media3 ExoPlayer, and with a video element on the web.
 - [DatePicker](https://crosstive.hyo.dev/modules/date-picker): The system's date and time pickers, as a modal picker and as a view in the screen, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [BarcodeScanner](https://crosstive.hyo.dev/modules/barcode-scanner): Reads QR codes and barcodes on the device, from the camera in a view and from a picture. Implemented in Swift and Kotlin, and in TypeScript on the web, in browsers that can detect barcodes.
-- [VisualEffects](https://crosstive.hyo.dev/modules/visual-effects): Blurs what lies behind a part of the screen, and draws it as Liquid Glass on iOS 26 and Apple TV, implemented in Swift and Kotlin, and in TypeScript on the web.
+- [VisualEffects](https://crosstive.hyo.dev/modules/visual-effects): Blurs what lies behind a part of the screen, draws it as Liquid Glass on iOS 26 and Apple TV, and draws colors that flow into each other, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Symbols](https://crosstive.hyo.dev/modules/symbols): Draws Apple's SF Symbols, with their weights, colors, and animations. Implemented in Swift.
 - [Controls](https://crosstive.hyo.dev/modules/controls): The system's own slider, segmented control, picker, and menu as views. Implemented in Swift and Kotlin, and in TypeScript on the web.
 - [WebViews](https://crosstive.hyo.dev/modules/web-views): Web pages inside the app, with messages both ways, on iOS, Android, and the web.
@@ -144,6 +144,11 @@ Versions: crosstive 0.0.3.
 - [OnDeviceAi](https://crosstive.hyo.dev/modules/on-device-ai): Text from the language model built into the device, implemented in Swift with Foundation Models, in Kotlin with Gemini Nano, and in TypeScript on the web with the Prompt API.
 - [Text recognition](https://crosstive.hyo.dev/modules/text-recognition): Reading the text in photos and scans on the device, line by line with its place, implemented in Swift and Kotlin.
 - [Translator](https://crosstive.hyo.dev/modules/translator): Translation and language detection on the device, implemented in Swift and Kotlin, and in TypeScript on the web.
+
+## Nearby devices
+
+- [Bluetooth](https://crosstive.hyo.dev/modules/bluetooth): Finds Bluetooth Low Energy devices, connects to them, and reads, writes, and watches their values. Implemented in Swift and Kotlin, and in TypeScript on the web.
+- [Nfc](https://crosstive.hyo.dev/modules/nfc): Reads and writes NFC tags held to the phone, and sends commands to cards. Implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ## Command line
 

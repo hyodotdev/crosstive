@@ -13,6 +13,7 @@ import Audio from "@crosstive/audio/generated/web/Audio";
 import BackgroundLocation from "@crosstive/background-location/generated/web/BackgroundLocation";
 import BackgroundTasks from "@crosstive/background-tasks/generated/web/BackgroundTasks";
 import BarcodeScanner from "@crosstive/barcode-scanner/generated/web/BarcodeScanner";
+import Bluetooth from "@crosstive/bluetooth/generated/web/Bluetooth";
 import Brightness from "@crosstive/brightness/generated/web/Brightness";
 import Calendar from "@crosstive/calendar/generated/web/Calendar";
 import Camera from "@crosstive/camera/generated/web/Camera";
@@ -49,6 +50,7 @@ import Maps from "@crosstive/maps/generated/web/Maps";
 import MediaLibrary from "@crosstive/media-library/generated/web/MediaLibrary";
 import NaverLogin from "@crosstive/naver-login/generated/web/NaverLogin";
 import Network from "@crosstive/network/generated/web/Network";
+import Nfc from "@crosstive/nfc/generated/web/Nfc";
 import Notifications from "@crosstive/notifications/generated/web/Notifications";
 import OnDeviceAi from "@crosstive/on-device-ai/generated/web/OnDeviceAi";
 import Passkeys from "@crosstive/passkeys/generated/web/Passkeys";
@@ -79,7 +81,7 @@ import WebBrowser from "@crosstive/web-browser/generated/web/WebBrowser";
 import WebViews from "@crosstive/web-views/generated/web/WebViews";
 import Zip from "@crosstive/zip/generated/web/Zip";
 ;
-startOnServer([AgeRange, AppIcon, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundLocation, BackgroundTasks, BarcodeScanner, Brightness, Calendar, Camera, Clipboard, Composer, Contacts, Controls, Crypto, DatePicker, Device, DocumentPicker, DocumentScanner, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, Localization, Location, Maps, MediaLibrary, NaverLogin, Network, Notifications, OnDeviceAi, Passkeys, Pdf, Print, QuickActions, ScreenCapture, ScreenOrientation, SecureStore, Sensors, ShareReceiver, Sharing, Speech, SpeechRecognition, Sqlite, StoreReview, Symbols, SystemUi, TextRecognition, TrackingTransparency, Transfer, Translator, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser, WebViews, Zip]);
+startOnServer([AgeRange, AppIcon, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundLocation, BackgroundTasks, BarcodeScanner, Bluetooth, Brightness, Calendar, Camera, Clipboard, Composer, Contacts, Controls, Crypto, DatePicker, Device, DocumentPicker, DocumentScanner, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, Localization, Location, Maps, MediaLibrary, NaverLogin, Network, Nfc, Notifications, OnDeviceAi, Passkeys, Pdf, Print, QuickActions, ScreenCapture, ScreenOrientation, SecureStore, Sensors, ShareReceiver, Sharing, Speech, SpeechRecognition, Sqlite, StoreReview, Symbols, SystemUi, TextRecognition, TrackingTransparency, Transfer, Translator, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser, WebViews, Zip]);
 require("../index");
 
 globalThis.crosstiveWebServer = createWebServer(() =>

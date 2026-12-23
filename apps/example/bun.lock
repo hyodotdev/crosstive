@@ -14,6 +14,7 @@
         "@crosstive/background-location": "link:../../modules/background-location",
         "@crosstive/background-tasks": "link:../../modules/background-tasks",
         "@crosstive/barcode-scanner": "link:../../modules/barcode-scanner",
+        "@crosstive/bluetooth": "link:../../modules/bluetooth",
         "@crosstive/brightness": "link:../../modules/brightness",
         "@crosstive/calendar": "link:../../modules/calendar",
         "@crosstive/camera": "link:../../modules/camera",
@@ -51,6 +52,7 @@
         "@crosstive/media-library": "link:../../modules/media-library",
         "@crosstive/naver-login": "link:../../modules/naver-login",
         "@crosstive/network": "link:../../modules/network",
+        "@crosstive/nfc": "link:../../modules/nfc",
         "@crosstive/notifications": "link:../../modules/notifications",
         "@crosstive/on-device-ai": "link:../../modules/on-device-ai",
         "@crosstive/passkeys": "link:../../modules/passkeys",
@@ -239,6 +241,8 @@
 
     "@crosstive/barcode-scanner": ["@crosstive/barcode-scanner@link:../../modules/barcode-scanner", {}],
 
+    "@crosstive/bluetooth": ["@crosstive/bluetooth@link:../../modules/bluetooth", {}],
+
     "@crosstive/brightness": ["@crosstive/brightness@link:../../modules/brightness", {}],
 
     "@crosstive/calendar": ["@crosstive/calendar@link:../../modules/calendar", {}],
@@ -312,6 +316,8 @@
     "@crosstive/naver-login": ["@crosstive/naver-login@link:../../modules/naver-login", {}],
 
     "@crosstive/network": ["@crosstive/network@link:../../modules/network", {}],
+
+    "@crosstive/nfc": ["@crosstive/nfc@link:../../modules/nfc", {}],
 
     "@crosstive/notifications": ["@crosstive/notifications@link:../../modules/notifications", {}],
 

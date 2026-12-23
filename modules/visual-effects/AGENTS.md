@@ -19,5 +19,9 @@ This file holds what is specific to VisualEffects.
   list, so nothing is rendered twice on the CPU. The node is recorded again in
   `onPreDraw`: a change in a referred view alone does not redraw the blurred
   layer, and recording asks for no further frame, so an idle screen stays idle.
-- **Verify** by eye on each platform with the Frosted sample: the bar blurs the
+- **Mesh gradient.** SwiftUI draws it from iOS 18. Everywhere else the module
+  draws the same Catmull-Rom surface: Android as triangles with
+  `drawVertices`, which its hardware canvas takes from Android 10, and older iOS
+  and the web as a small picture that the system scales up.
+- **Verify** the gradient with the Sky sample, and the others with the Frosted sample: the bar blurs the
   photos while they scroll, and its own text stays sharp.

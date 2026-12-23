@@ -85,6 +85,8 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/zip": "folder",
   "modules/share-receiver": "download",
   "modules/pdf": "file-text",
+  "modules/bluetooth": "phone",
+  "modules/nfc": "phone",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */

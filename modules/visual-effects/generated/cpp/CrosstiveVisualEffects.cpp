@@ -38,6 +38,16 @@ struct GlassViewPropsCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
+struct MeshGradientViewPropsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct MeshPointCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
 void BlurViewPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::F32>::write(rt, object.getProperty(rt, "intensity"), w, "intensity");
@@ -65,6 +75,36 @@ jsi::Value GlassViewPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "color", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "interactive", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "tint", crosstive::Opt<EffectTintCodec>::read(rt, r));
+  return object;
+}
+
+void MeshGradientViewPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::U32::write(rt, object.getProperty(rt, "columns"), w, "columns");
+  crosstive::List<crosstive::Str>::write(rt, object.getProperty(rt, "colors"), w, "colors");
+  crosstive::Opt<crosstive::List<MeshPointCodec>>::write(rt, object.getProperty(rt, "points"), w, "points");
+  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "transition"), w, "transition");
+}
+
+jsi::Value MeshGradientViewPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "columns", crosstive::U32::read(rt, r));
+  object.setProperty(rt, "colors", crosstive::List<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "points", crosstive::Opt<crosstive::List<MeshPointCodec>>::read(rt, r));
+  object.setProperty(rt, "transition", crosstive::Opt<crosstive::U32>::read(rt, r));
+  return object;
+}
+
+void MeshPointCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::F32::write(rt, object.getProperty(rt, "x"), w, "x");
+  crosstive::F32::write(rt, object.getProperty(rt, "y"), w, "y");
+}
+
+jsi::Value MeshPointCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "x", crosstive::F32::read(rt, r));
+  object.setProperty(rt, "y", crosstive::F32::read(rt, r));
   return object;
 }
 
@@ -142,6 +182,30 @@ jsi::Value glassViewViewDrop_(jsi::Runtime &rt, react::TurboModule &turboModule,
   return jsi::Value::undefined();
 }
 
+jsi::Value meshGradientViewViewProps_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 2, "VisualEffects.meshGradientViewViewProps");
+  auto a0 = crosstive::I32::fromJs(rt, args[0], "viewId");
+  crosstive::Writer a1;
+  MeshGradientViewPropsCodec::write(rt, args[1], a1, "props");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_visual_effects_mesh_gradient_view_view_props(a0, a1.data(), a1.size(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+}
+
+jsi::Value meshGradientViewViewDrop_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "VisualEffects.meshGradientViewViewDrop");
+  auto a0 = crosstive::I32::fromJs(rt, args[0], "viewId");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_visual_effects_mesh_gradient_view_view_drop(a0, error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+}
+
 } // namespace crosstive::generated::visual_effects
 
 CrosstiveVisualEffects::CrosstiveVisualEffects(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
@@ -153,4 +217,6 @@ CrosstiveVisualEffects::CrosstiveVisualEffects(std::shared_ptr<facebook::react::
   methodMap_["blurViewViewDrop"] = MethodMetadata{1, crosstive::generated::visual_effects::blurViewViewDrop_};
   methodMap_["glassViewViewProps"] = MethodMetadata{2, crosstive::generated::visual_effects::glassViewViewProps_};
   methodMap_["glassViewViewDrop"] = MethodMetadata{1, crosstive::generated::visual_effects::glassViewViewDrop_};
+  methodMap_["meshGradientViewViewProps"] = MethodMetadata{2, crosstive::generated::visual_effects::meshGradientViewViewProps_};
+  methodMap_["meshGradientViewViewDrop"] = MethodMetadata{1, crosstive::generated::visual_effects::meshGradientViewViewDrop_};
 }

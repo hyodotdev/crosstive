@@ -67,3 +67,5 @@ export const GlassView: WebView<GlassViewProps, GlassViewEvents, GlassViewHandle
   }
   return backdrop(clear ? 8 : 20, layers);
 };
+
+export {MeshGradientView} from './mesh';
