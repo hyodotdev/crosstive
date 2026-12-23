@@ -251,6 +251,9 @@ listener then has about ten seconds, enough for a request or two.
   device wakes up. Firebase lowers the priority of an app whose high-priority
   messages show no notification. A force-stopped app gets none.
 - **A message is not a promise.** Fetch what is new when the app opens too.
+- **After an iPhone restarts**, a message can come
+  [before the first unlock](/modules/background-tasks#before-the-first-unlock), when
+  stored data cannot be read. Catch the error, so the listener goes on.
 
 ## Errors
 

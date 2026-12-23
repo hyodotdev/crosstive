@@ -156,6 +156,15 @@ permission prompt or a picker, rejects.
 Keep `index.js` and the files it imports light, since each start in the
 background runs them.
 
+### Before the first unlock
+
+After an iPhone restarts, iOS can start the app before the user unlocked the phone
+once. The app's files are closed until then: [Kv](/modules/kv),
+[Sqlite](/modules/sqlite), [FileSystem](/modules/file-system), and
+[SecureStore](/modules/secure-store) fail, and nothing they hold is lost. Catch the
+error, and do the work at the next run. Android starts the app only after the
+unlock.
+
 ## Errors
 
 | Code            | When                                                                          |

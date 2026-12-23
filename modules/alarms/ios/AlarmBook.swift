@@ -24,7 +24,6 @@ final class AlarmBook: Sendable {
         var sound: String?
     }
 
-    private static let key = "crosstive.alarms"
     private let changes: Broadcast<AlarmChange>
     private let lock = NSLock()
     /// The alarms that `set` puts in place of others with their ID.
@@ -212,13 +211,24 @@ final class AlarmBook: Sendable {
         lock.withLock {
             var entries = Self.read()
             change(&entries)
-            UserDefaults.standard.set(try? JSONEncoder().encode(entries), forKey: Self.key)
+            guard let file = try? Self.file(), let data = try? JSONEncoder().encode(entries)
+            else { return }
+            try? data.write(to: file, options: [.atomic, .noFileProtection])
         }
     }
 
     private static func read() -> [String: Entry] {
-        UserDefaults.standard.data(forKey: key)
+        (try? Data(contentsOf: file()))
             .flatMap { try? JSONDecoder().decode([String: Entry].self, from: $0) } ?? [:]
+    }
+
+    /// Without protection: a push can start the app after a restart before the first unlock,
+    /// when `UserDefaults` is empty.
+    private static func file() throws -> URL {
+        try FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil,
+            create: true
+        ).appendingPathComponent("crosstive-alarms.json")
     }
 }
 

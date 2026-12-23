@@ -99,6 +99,9 @@ try {
   fails with `not-found`.
 - **`remove` deletes a directory with everything in it** and does nothing when
   nothing is there.
+- **After an iPhone restarts**, an app that iOS starts in the background
+  [before the first unlock](/modules/background-tasks#before-the-first-unlock)
+  gets `permission-denied`.
 - **`readText` reads UTF-8.** Another encoding fails with `not-text`; read it
   with `readBytes`.
 - **A whole file is in memory** while it is read or written. Download or upload a

@@ -2628,6 +2628,11 @@ Apple TV gives an app no persistent storage, so there the file lives in the
 app's caches, which tvOS may clear while the app is not running. Keep only
 what the app can fetch or rebuild.
 
+An iPhone that restarted can start the app in the background
+[before the first unlock](/modules/background-tasks#before-the-first-unlock),
+where every member throws `io`. If your app runs there, such as for a push, catch
+the error, also around a read at the top of a file.
+
 On the web the file is kept in the browser's IndexedDB and stored shortly after
 each write. The tab opened last holds it; an earlier tab loads again when the
 user returns to it. A browser that allows no storage, as some private windows
@@ -2831,6 +2836,9 @@ try {
   fails with `not-found`.
 - **`remove` deletes a directory with everything in it** and does nothing when
   nothing is there.
+- **After an iPhone restarts**, an app that iOS starts in the background
+  [before the first unlock](/modules/background-tasks#before-the-first-unlock)
+  gets `permission-denied`.
 - **`readText` reads UTF-8.** Another encoding fails with `not-text`; read it
   with `readBytes`.
 - **A whole file is in memory** while it is read or written. Download or upload a
@@ -3756,7 +3764,9 @@ export async function restoreBackup(): Promise<boolean> {
 ## Where the data is
 
 - **iOS** keeps the databases in Application Support, which iCloud and
-  computer backups include.
+  computer backups include. An app that iOS starts in the background
+  [before the first unlock](/modules/background-tasks#before-the-first-unlock)
+  gets `failed`.
 - **Android** keeps them in the app's files. A Crosstive app has Android's
   backup off (`android:allowBackup` in the manifest). An app that turns it on
   backs up to 25 MB, these files included, unless its backup rules leave out
@@ -9386,6 +9396,15 @@ permission prompt or a picker, rejects.
 
 Keep `index.js` and the files it imports light, since each start in the
 background runs them.
+
+### Before the first unlock
+
+After an iPhone restarts, iOS can start the app before the user unlocked the phone
+once. The app's files are closed until then: [Kv](/modules/kv),
+[Sqlite](/modules/sqlite), [FileSystem](/modules/file-system), and
+[SecureStore](/modules/secure-store) fail, and nothing they hold is lost. Catch the
+error, and do the work at the next run. Android starts the app only after the
+unlock.
 
 ## Errors
 
@@ -28791,6 +28810,9 @@ listener then has about ten seconds, enough for a request or two.
   device wakes up. Firebase lowers the priority of an app whose high-priority
   messages show no notification. A force-stopped app gets none.
 - **A message is not a promise.** Fetch what is new when the app opens too.
+- **After an iPhone restarts**, a message can come
+  [before the first unlock](/modules/background-tasks#before-the-first-unlock), when
+  stored data cannot be read. Catch the error, so the listener goes on.
 
 ## Errors
 
@@ -31850,7 +31872,11 @@ that the [app open example](#an-app-open-ad) relies on:
 
 ```ts
 // ads.ts
-import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
+import {
+  type AdRequest,
+  type FullScreenFormat,
+  GoogleMobileAds,
+} from "@crosstive/google-mobile-ads";
 import { Platform } from "react-native";
 
 const unit = (ios: string, android: string) =>
@@ -31869,6 +31895,21 @@ const hasAds = Platform.OS !== "web" && !Platform.isTV;
 /** Whether `load` holds an ad for `unitId`; never on the web and Apple TV. */
 export const adReady = async (unitId: string) =>
   hasAds && (await GoogleMobileAds.loaded(unitId));
+
+/** Loads the next ad if consent allows ads. After a failure, call it again later. */
+export async function preload(
+  format: FullScreenFormat,
+  unitId: string,
+  request?: AdRequest,
+) {
+  if (!hasAds) return;
+  try {
+    const { canRequestAds } = await GoogleMobileAds.consent();
+    if (canRequestAds) await GoogleMobileAds.load(format, unitId, request);
+  } catch {
+    // Offline or no ad to show: `adReady` stays false.
+  }
+}
 
 let showing = false;
 
@@ -31948,28 +31989,23 @@ export function InlineBanner() {
 
 ## An interstitial between levels
 
-Load the next ad as soon as one closes, so it is ready when you need it:
+Load the next ad after each level, also when none was ready, so one failed load
+does not end the ads:
 
 ```tsx
-import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect } from "react";
 import { Button } from "react-native";
 
-import { adReady, showAd, units } from "./ads";
-
-const preload = () =>
-  GoogleMobileAds.load("interstitial", units.interstitial).catch(() => {});
+import { adReady, preload, showAd, units } from "./ads";
 
 export function NextLevelButton({ onNext }: { onNext: () => void }) {
   useEffect(() => {
-    preload();
+    preload("interstitial", units.interstitial);
   }, []);
 
   const next = async () => {
-    if (await adReady(units.interstitial)) {
-      await showAd(units.interstitial);
-      preload();
-    }
+    if (await adReady(units.interstitial)) await showAd(units.interstitial);
+    preload("interstitial", units.interstitial);
     onNext(); // the game goes on with or without an ad
   };
 
@@ -31987,32 +32023,29 @@ unit and replaces the one it kept. An ad expires an hour after it loads; then
 they closed it before earning it:
 
 ```tsx
-import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect, useState } from "react";
 import { Button } from "react-native";
 
-import { adReady, showAd, units } from "./ads";
+import { adReady, preload, showAd, units } from "./ads";
 
 export function ExtraLifeButton({ userId }: { userId: string }) {
   const [ready, setReady] = useState(false);
 
-  const preload = async () => {
+  const loadNext = async () => {
     setReady(false);
     // Google sends the user ID to your server when the reward is earned.
-    await GoogleMobileAds.load("rewarded", units.rewarded, {
-      rewardUserId: userId,
-    }).catch(() => {});
+    await preload("rewarded", units.rewarded, { rewardUserId: userId });
     setReady(await adReady(units.rewarded));
   };
 
   useEffect(() => {
-    preload();
+    loadNext();
   }, []);
 
   const watch = async () => {
     const reward = await showAd(units.rewarded);
     if (reward) addLives(reward.amount); // `reward.kind` is the name set in AdMob
-    preload();
+    loadNext();
   };
 
   return (
@@ -32033,29 +32066,23 @@ callback, which carries `rewardUserId` and `rewardCustomData`.
 Show it when the user comes back to the app. It stays valid for four hours:
 
 ```tsx
-import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
-import { adReady, showAd, showingAd, units } from "./ads";
-
-const preload = () =>
-  GoogleMobileAds.load("app-open", units.appOpen).catch(() => {});
+import { adReady, preload, showAd, showingAd, units } from "./ads";
 
 /** Shows an app open ad each time the app returns from the background. */
 export function useAppOpenAd() {
   useEffect(() => {
-    preload();
+    preload("app-open", units.appOpen);
     let away = false;
     const subscription = AppState.addEventListener("change", async (state) => {
       // On Android a full-screen ad sends the app to `background` too.
       if (state === "background" && !showingAd()) away = true;
       if (state !== "active" || !away) return;
       away = false;
-      if (await adReady(units.appOpen)) {
-        await showAd(units.appOpen);
-        preload();
-      }
+      if (await adReady(units.appOpen)) await showAd(units.appOpen);
+      preload("app-open", units.appOpen); // also after a failed load or an expired ad
     });
     return () => subscription.remove();
   }, []);
@@ -36654,7 +36681,7 @@ exist yet. Read that list even when the exit code is `0`.
 
 - **Node.js and the JDK** are read from the React Native your app installs, so
   they follow a React Native upgrade.
-- **Xcode** must be 26 or newer, which the Swift code of Crosstive needs, or
+- **Xcode** must be 26.4 or newer, which the Swift code of Crosstive needs, or
   newer than that when your React Native asks for it.
 - **CocoaPods** must be 1.13 or newer, and not 1.15.0 or 1.15.1, as React
   Native's own template requires. An app that builds with SwiftPM skips this

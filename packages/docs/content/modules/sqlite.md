@@ -317,7 +317,9 @@ export async function restoreBackup(): Promise<boolean> {
 ## Where the data is
 
 - **iOS** keeps the databases in Application Support, which iCloud and
-  computer backups include.
+  computer backups include. An app that iOS starts in the background
+  [before the first unlock](/modules/background-tasks#before-the-first-unlock)
+  gets `failed`.
 - **Android** keeps them in the app's files. A Crosstive app has Android's
   backup off (`android:allowBackup` in the manifest). An app that turns it on
   backs up to 25 MB, these files included, unless its backup rules leave out

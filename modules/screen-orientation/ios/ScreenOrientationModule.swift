@@ -71,13 +71,13 @@ private final class Screen {
     }
 
     func lock(_ lock: OrientationLock) async throws(ScreenOrientationError) {
-        let (scene, mask) = try Self.target(of: lock)
+        let (scene, limit, mask) = try Self.target(of: lock)
         let events = AppEvents.shared
         let before = (held, events.interfaceOrientationLimit)
         generation += 1
         let request = generation
         held = lock
-        events.interfaceOrientationLimit = mask
+        events.interfaceOrientationLimit = limit
         do {
             try await Self.turn(scene, to: mask)
         } catch {
@@ -158,9 +158,10 @@ private final class Screen {
         }
     }
 
-    /// The scene to lock and the orientations it may take, or why `lock` refuses; changes nothing.
+    /// The scene to lock, the limit to keep, and the orientations of it that the screen shown now
+    /// allows, or why `lock` refuses; changes nothing.
     private static func target(of lock: OrientationLock) throws(ScreenOrientationError)
-        -> (UIWindowScene, UIInterfaceOrientationMask)
+        -> (UIWindowScene, limit: UIInterfaceOrientationMask, now: UIInterfaceOrientationMask)
     {
         guard let scene = foregroundScene() else { throw .busy }
         // An iPad that shows apps side by side or in windows turns them as the device turns.
@@ -170,10 +171,10 @@ private final class Screen {
             throw .unsupported
         }
         let shown = controllers(of: scene).last?.supportedInterfaceOrientations ?? .all
-        let mask = lock.mask.intersection(AppEvents.shared.declaredInterfaceOrientations)
-            .intersection(shown)
+        let limit = lock.mask.intersection(AppEvents.shared.declaredInterfaceOrientations)
+        let mask = limit.intersection(shown)
         guard !mask.isEmpty else { throw .unsupported }
-        return (scene, mask)
+        return (scene, limit, mask)
     }
 
     /// Asks iOS to apply the new limit, and on iOS 16 and later waits until the screen turned into it.

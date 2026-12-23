@@ -19,5 +19,7 @@ This file holds what is specific to SystemUi.
   the first activity has resumed, or while a prompt covers it. The last wish of
   each kind then waits until the app's own screen resumes. `hideLaunchScreen`
   works without an activity.
+- **On iOS JavaScript can run without a window**, such as after a push. The color and
+  the launch screen then wait for the window to become key.
 - **Only an activity that React Native can run in counts as the app's own screen.** An ad
   or a sign-in brings an activity of its own, which must keep its colors.

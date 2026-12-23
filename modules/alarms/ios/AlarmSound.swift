@@ -23,7 +23,10 @@ enum AlarmSound {
                 .map { String(format: "%02x", $0) }.joined()
             let name = "\(prefix)\(hash).\(url.pathExtension.isEmpty ? "wav" : url.pathExtension)"
             let file = folder.appendingPathComponent(name)
-            if !FileManager.default.fileExists(atPath: file.path) { try sound.write(to: file) }
+            if !FileManager.default.fileExists(atPath: file.path) {
+                // The alarm may ring after a restart, before the first unlock.
+                try sound.write(to: file, options: [.atomic, .noFileProtection])
+            }
             return name
         } catch {
             throw .soundUnreadable

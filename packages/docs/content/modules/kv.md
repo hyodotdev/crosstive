@@ -73,6 +73,11 @@ Apple TV gives an app no persistent storage, so there the file lives in the
 app's caches, which tvOS may clear while the app is not running. Keep only
 what the app can fetch or rebuild.
 
+An iPhone that restarted can start the app in the background
+[before the first unlock](/modules/background-tasks#before-the-first-unlock),
+where every member throws `io`. If your app runs there, such as for a push, catch
+the error, also around a read at the top of a file.
+
 On the web the file is kept in the browser's IndexedDB and stored shortly after
 each write. The tab opened last holds it; an earlier tab loads again when the
 user returns to it. A browser that allows no storage, as some private windows

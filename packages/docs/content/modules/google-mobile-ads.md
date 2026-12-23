@@ -195,7 +195,11 @@ that the [app open example](#an-app-open-ad) relies on:
 
 ```ts
 // ads.ts
-import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
+import {
+  type AdRequest,
+  type FullScreenFormat,
+  GoogleMobileAds,
+} from "@crosstive/google-mobile-ads";
 import { Platform } from "react-native";
 
 const unit = (ios: string, android: string) =>
@@ -214,6 +218,21 @@ const hasAds = Platform.OS !== "web" && !Platform.isTV;
 /** Whether `load` holds an ad for `unitId`; never on the web and Apple TV. */
 export const adReady = async (unitId: string) =>
   hasAds && (await GoogleMobileAds.loaded(unitId));
+
+/** Loads the next ad if consent allows ads. After a failure, call it again later. */
+export async function preload(
+  format: FullScreenFormat,
+  unitId: string,
+  request?: AdRequest,
+) {
+  if (!hasAds) return;
+  try {
+    const { canRequestAds } = await GoogleMobileAds.consent();
+    if (canRequestAds) await GoogleMobileAds.load(format, unitId, request);
+  } catch {
+    // Offline or no ad to show: `adReady` stays false.
+  }
+}
 
 let showing = false;
 
@@ -293,28 +312,23 @@ export function InlineBanner() {
 
 ## An interstitial between levels
 
-Load the next ad as soon as one closes, so it is ready when you need it:
+Load the next ad after each level, also when none was ready, so one failed load
+does not end the ads:
 
 ```tsx
-import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect } from "react";
 import { Button } from "react-native";
 
-import { adReady, showAd, units } from "./ads";
-
-const preload = () =>
-  GoogleMobileAds.load("interstitial", units.interstitial).catch(() => {});
+import { adReady, preload, showAd, units } from "./ads";
 
 export function NextLevelButton({ onNext }: { onNext: () => void }) {
   useEffect(() => {
-    preload();
+    preload("interstitial", units.interstitial);
   }, []);
 
   const next = async () => {
-    if (await adReady(units.interstitial)) {
-      await showAd(units.interstitial);
-      preload();
-    }
+    if (await adReady(units.interstitial)) await showAd(units.interstitial);
+    preload("interstitial", units.interstitial);
     onNext(); // the game goes on with or without an ad
   };
 
@@ -332,32 +346,29 @@ unit and replaces the one it kept. An ad expires an hour after it loads; then
 they closed it before earning it:
 
 ```tsx
-import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect, useState } from "react";
 import { Button } from "react-native";
 
-import { adReady, showAd, units } from "./ads";
+import { adReady, preload, showAd, units } from "./ads";
 
 export function ExtraLifeButton({ userId }: { userId: string }) {
   const [ready, setReady] = useState(false);
 
-  const preload = async () => {
+  const loadNext = async () => {
     setReady(false);
     // Google sends the user ID to your server when the reward is earned.
-    await GoogleMobileAds.load("rewarded", units.rewarded, {
-      rewardUserId: userId,
-    }).catch(() => {});
+    await preload("rewarded", units.rewarded, { rewardUserId: userId });
     setReady(await adReady(units.rewarded));
   };
 
   useEffect(() => {
-    preload();
+    loadNext();
   }, []);
 
   const watch = async () => {
     const reward = await showAd(units.rewarded);
     if (reward) addLives(reward.amount); // `reward.kind` is the name set in AdMob
-    preload();
+    loadNext();
   };
 
   return (
@@ -378,29 +389,23 @@ callback, which carries `rewardUserId` and `rewardCustomData`.
 Show it when the user comes back to the app. It stays valid for four hours:
 
 ```tsx
-import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
-import { adReady, showAd, showingAd, units } from "./ads";
-
-const preload = () =>
-  GoogleMobileAds.load("app-open", units.appOpen).catch(() => {});
+import { adReady, preload, showAd, showingAd, units } from "./ads";
 
 /** Shows an app open ad each time the app returns from the background. */
 export function useAppOpenAd() {
   useEffect(() => {
-    preload();
+    preload("app-open", units.appOpen);
     let away = false;
     const subscription = AppState.addEventListener("change", async (state) => {
       // On Android a full-screen ad sends the app to `background` too.
       if (state === "background" && !showingAd()) away = true;
       if (state !== "active" || !away) return;
       away = false;
-      if (await adReady(units.appOpen)) {
-        await showAd(units.appOpen);
-        preload();
-      }
+      if (await adReady(units.appOpen)) await showAd(units.appOpen);
+      preload("app-open", units.appOpen); // also after a failed load or an expired ad
     });
     return () => subscription.remove();
   }, []);
