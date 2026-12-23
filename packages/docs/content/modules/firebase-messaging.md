@@ -126,7 +126,8 @@ import "./messages";
 
 Then register at every start, send the ID to your server, and send it again
 when Firebase reports a new one. Open the right screen when the user taps a
-notification.
+notification. This `onOpened` replaces the one that the Notifications page shows:
+the first listener takes the tap that started the app, so have only one.
 
 ```tsx
 import { FirebaseMessaging } from "@crosstive/firebase-messaging";

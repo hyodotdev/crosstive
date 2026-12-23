@@ -59,15 +59,27 @@ export async function setUpCamera(home: { name: string; password: string }) {
   // Every camera ends its name with its own number.
   await Wifi.join({ name: "Camera-", isPrefix: true, password: "12345678" });
   try {
-    await fetch("http://192.168.4.1/setup", {
-      method: "POST",
-      body: JSON.stringify(home),
-    });
+    await send("http://192.168.4.1/setup", JSON.stringify(home));
   } finally {
     await Wifi.leave("Camera-");
   }
 }
+
+/** Tries for half a minute: iOS refuses while it still asks about the local network. */
+async function send(url: string, body: string) {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await fetch(url, { method: "POST", body });
+    } catch (error) {
+      if (tries === 30) throw error;
+      await new Promise<void>((done) => setTimeout(done, 1000));
+    }
+  }
+}
 ```
+
+The first request to a device makes iOS ask whether the app may use the local network, and fails until
+the user allows it.
 
 `leave` takes the same `name` as `join`, also when it is only the beginning. On Android it ends the
 question too while the user has not answered: `join` then fails with `not-joined`.
@@ -80,13 +92,14 @@ Until `leave`, all traffic of the app goes to the device, so it has no internet.
 keep theirs, and `join` needs Android 10.
 
 Such a device seldom has HTTPS, and both systems refuse `http://` addresses in a release build. On iOS,
-allow those of the local network in `crosstive.json`:
+allow those of the local network in `crosstive.json`, and say what the question about it is for:
 
 ```json
 {
   "ios": {
     "infoPlist": {
-      "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
+      "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true },
+      "NSLocalNetworkUsageDescription": "The app sets up your camera."
     }
   }
 }

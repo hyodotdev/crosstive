@@ -44,6 +44,8 @@ final class WebView: UIView, WebViewSpec {
     /// What the app asked for and WebKit has not started to load. When it is only another place in
     /// the page that is there, WebKit goes there without a load.
     private var unstarted: (request: URLRequest, load: WKNavigation?)?
+    /// What comes after the empty page that replaces one from `html`.
+    private var successor: URLRequest?
     private var waiting: [() -> Void] = []
 
     func update(_ props: WebViewProps) {
@@ -97,6 +99,7 @@ final class WebView: UIView, WebViewSpec {
 
     func stop() {
         unstarted = nil
+        successor = nil
         web?.stopLoading()
         web?.scrollView.refreshControl?.endRefreshing()
     }
@@ -230,6 +233,7 @@ final class WebView: UIView, WebViewSpec {
         isReady = false
         asked = nil
         unstarted = nil
+        successor = nil
         ownBase = nil
         if props.html != nil { isOwnPage = true }
         reveal()
@@ -475,8 +479,14 @@ extension WebView: WKNavigationDelegate {
         let place = unstarted?.request
         unstarted = nil
         if let place, isOwnPage, let web {
-            // It is the page from `html` with this address. Asked again, WebKit loads the real one.
-            open(place, in: web)
+            // It is the page from `html` with this address. WebKit loads the real one only after another.
+            successor = place
+            ownLoad = web.loadHTMLString("", baseURL: nil)
+            return
+        }
+        if let successor, let web {
+            self.successor = nil
+            open(successor, in: web)
             return
         }
         isReady = true
