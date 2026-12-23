@@ -1,0 +1,267 @@
+{
+  "irVersion": 1,
+  "name": "Diagnostics",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Tells why the app crashed or froze for a user, how long it takes to start,\nand how much memory it uses. It sends nothing anywhere: the app decides what\nto do with it. Implemented in Swift with MetricKit, in Kotlin, and in\nTypeScript on the web.",
+  "members": [
+    {
+      "name": "startup",
+      "kind": "sync",
+      "docs": "How long this start of the app took, as far as it got.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Startup"
+      }
+    },
+    {
+      "name": "mark_ready",
+      "kind": "sync",
+      "docs": "Notes that the user can use the app now, which ends the measurement of\n`ready_ms`. Call it when the first screen has its content. Only the first\ncall counts. Android tells Google Play too.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "memory",
+      "kind": "async",
+      "docs": "How much memory the app uses now.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "MemoryUse"
+      },
+      "error": "DiagnosticsError",
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "name": "reports",
+      "kind": "async",
+      "docs": "What went wrong in earlier runs of the app, the oldest first. A report\nstays until `remove`, so one that the app could not send is not lost.\niOS hands over a report within moments of a later start, so ask again\nwhen the app comes back to the screen.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "DiagnosticReport"
+        }
+      },
+      "error": "DiagnosticsError",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "name": "remove",
+      "kind": "async",
+      "docs": "Forgets reports, such as those the app sent.",
+      "params": [
+        {
+          "name": "ids",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "DiagnosticsError",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "Startup",
+      "docs": "How long the app took to start, in milliseconds since the user opened it.",
+      "fields": [
+        {
+          "name": "first_screen_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "When the first screen showed. Missing until then, and in an app that\nstarted without a screen, such as for a notification."
+        },
+        {
+          "name": "ready_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "When the app called `mark_ready`. Missing until then, and in an app that\nstarted without a screen."
+        }
+      ]
+    },
+    {
+      "name": "MemoryUse",
+      "docs": "How much memory the app uses.",
+      "fields": [
+        {
+          "name": "used_bytes",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The memory that counts against the app, in bytes."
+        },
+        {
+          "name": "available_bytes",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How much more it can use before the system may end it, in bytes. Missing\nwhere the system does not tell, such as in the iOS Simulator."
+        }
+      ]
+    },
+    {
+      "name": "DiagnosticReport",
+      "docs": "One thing that went wrong.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Names the report for `remove`."
+        },
+        {
+          "name": "kind",
+          "type": {
+            "kind": "enum",
+            "name": "DiagnosticKind"
+          },
+          "docs": "What went wrong."
+        },
+        {
+          "name": "at_ms",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When, in milliseconds since 1970. iOS before 27 tells only the day."
+        },
+        {
+          "name": "app_version",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The version of the app that had the problem, where the system tells it."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What the system says about it, such as the message of an exception."
+        },
+        {
+          "name": "duration_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How long it took, for a freeze or a slow start, in milliseconds."
+        },
+        {
+          "name": "stack",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Where in the code it happened: Apple's call stacks as JSON, or Android's\ntext. The names are not in there for a release build; see the\nmodule's page."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "DiagnosticKind",
+      "docs": "What went wrong.",
+      "variants": [
+        {
+          "name": "Crash",
+          "docs": "The app crashed."
+        },
+        {
+          "name": "Hang",
+          "docs": "The app did not react to the user for a while. Android ended it for\nthat."
+        },
+        {
+          "name": "Memory",
+          "docs": "The system ended the app because it used too much memory."
+        },
+        {
+          "name": "SlowStart",
+          "docs": "The app took very long to start."
+        },
+        {
+          "name": "Resources",
+          "docs": "The app used too much of the processor, or on Android of something else\nthat `message` names."
+        },
+        {
+          "name": "DiskWrites",
+          "docs": "The app wrote too much to the storage."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "DiagnosticsError",
+      "docs": "Why a Diagnostics operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "This device does not tell."
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

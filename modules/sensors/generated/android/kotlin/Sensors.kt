@@ -7,6 +7,14 @@ import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
 import kotlinx.coroutines.flow.Flow
 
+/** Whether something is close to the front of the device. */
+data class Proximity(
+    /** Whether it is, within a few centimeters. */
+    val isNear: Boolean,
+    /** When it changed, in milliseconds since 1970. */
+    val at: Double,
+)
+
 /** A value for each axis. */
 data class Reading(
     /** Along or around the axis to the right. */
@@ -86,6 +94,8 @@ enum class Sensor {
     STEP_COUNTER,
     /** Behind `light_changed_android`. Android only. */
     LIGHT,
+    /** Behind `proximity_changed`. No browser has it. */
+    PROXIMITY,
 }
 
 /** Whether the app may read a sensor. */
@@ -153,7 +163,8 @@ interface SensorsSpec {
      * Sets how many milliseconds pass between two readings of a sensor,
      * from `10`. `100` unless set. The system may send them more slowly,
      * and a browser chooses its own pace, of which every reading that
-     * comes too early is left out. The steps have no interval.
+     * comes too early is left out. The steps and the proximity have no
+     * interval.
      */
     @Throws(SensorsError::class)
     fun setInterval(sensor: Sensor, milliseconds: UInt)
@@ -225,12 +236,32 @@ interface SensorsSpec {
     fun lightChangedAndroid(): Flow<Light>
 
     /**
+     * Something came close to the front of the device, such as an ear, or
+     * went away. Tells how it is now first. iOS turns the screen off while it
+     * is near, and Android leaves it on. iPads and many tablets cannot tell.
+     *
+     * Collected while at least one listener is subscribed, and cancelled when
+     * the last one leaves.
+     */
+    fun proximityChanged(): Flow<Proximity>
+
+    /**
      * Runs when the JavaScript that used the module is gone, such as on a
      * reload. Stop what it started; the next JavaScript gets the same instance.
      * Does nothing unless the module implements it.
      */
     fun javaScriptStopped() = Unit
 }
+
+internal fun WireWriter.proximity(value: Proximity) {
+    bool(value.isNear)
+    f64(value.at)
+}
+
+internal fun WireReader.proximity(): Proximity = Proximity(
+    isNear = bool(),
+    at = f64(),
+)
 
 internal fun WireWriter.reading(value: Reading) {
     f64(value.x)

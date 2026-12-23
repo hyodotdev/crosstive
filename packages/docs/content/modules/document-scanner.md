@@ -1,5 +1,5 @@
 ---
-title: Document scanner
+title: DocumentScanner
 description: The system's document scanner, with pages as pictures and a PDF, implemented in Swift and Kotlin.
 generated: api document-scanner
 ---

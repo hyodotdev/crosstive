@@ -1,0 +1,254 @@
+{
+  "irVersion": 1,
+  "name": "LocalDiscovery",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos"
+  ],
+  "docs": "Finds printers, speakers, and other phones on the same network, and lets\nthem find this app, without typing an address. It speaks Bonjour, which is\nalso called mDNS or zero configuration. Implemented in Swift and Kotlin.",
+  "members": [
+    {
+      "name": "start_search",
+      "kind": "async",
+      "docs": "Looks for services of a type, such as `_ipp._tcp` for printers, until\n`stop_search`. `found` tells each one. Resolves once the search runs;\niOS asks the user about the local network at the first search. A type\nthat is searched already goes on.",
+      "params": [
+        {
+          "name": "service_type",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "LocalDiscoveryError"
+    },
+    {
+      "name": "stop_search",
+      "kind": "async",
+      "docs": "Ends the search for a type. Does nothing when none runs.",
+      "params": [
+        {
+          "name": "service_type",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "resolve",
+      "kind": "async",
+      "docs": "Asks a service where it is now. Addresses change, so ask right before\nyou connect. It tries for 10 seconds.",
+      "params": [
+        {
+          "name": "service",
+          "type": {
+            "kind": "record",
+            "name": "Service"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "ServiceAddress"
+      },
+      "error": "LocalDiscoveryError"
+    },
+    {
+      "name": "announce",
+      "kind": "async",
+      "docs": "Lets others find this app under a name, until `stop_announcing`, while\nthe app is on the screen. Returns the service with the name it got: the\nsystem changes one that another device has already, to `Name (2)`.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "Announcement"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Service"
+      },
+      "error": "LocalDiscoveryError"
+    },
+    {
+      "name": "stop_announcing",
+      "kind": "async",
+      "docs": "Nobody finds the service any more. Does nothing when it is not announced.",
+      "params": [
+        {
+          "name": "service",
+          "type": {
+            "kind": "record",
+            "name": "Service"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "found",
+      "kind": "event",
+      "docs": "A service of a searched type is there.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Service"
+      }
+    },
+    {
+      "name": "lost",
+      "kind": "event",
+      "docs": "A service that was found is gone.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Service"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "Service",
+      "docs": "Something on the network that has a name.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What its owner calls it, such as `Kitchen printer`."
+        },
+        {
+          "name": "service_type",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What it speaks, such as `_ipp._tcp`."
+        }
+      ]
+    },
+    {
+      "name": "ServiceAddress",
+      "docs": "Where a service is.",
+      "fields": [
+        {
+          "name": "host",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its IP address: IPv4 where it has one, otherwise IPv6."
+        },
+        {
+          "name": "port",
+          "type": {
+            "kind": "u16"
+          },
+          "docs": "The port it listens on."
+        },
+        {
+          "name": "details",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What else it tells about itself, by name. Values that are no text are\nleft out."
+        }
+      ]
+    },
+    {
+      "name": "Announcement",
+      "docs": "What others find.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What they see. The name of the device when left out, for which newer\nsystems give only the model."
+        },
+        {
+          "name": "service_type",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the app speaks, such as `_my-game._tcp`: an underscore, at most 15\nletters, digits, and hyphens, and `._tcp` or `._udp`."
+        },
+        {
+          "name": "port",
+          "type": {
+            "kind": "u16"
+          },
+          "docs": "The port the app listens on, such as that of `Sockets.listen`."
+        },
+        {
+          "name": "details",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "map",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "More to tell, by name. Together at most a few hundred bytes."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "LocalDiscoveryError",
+      "docs": "Why a LocalDiscovery operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "This platform cannot look for services."
+        },
+        {
+          "name": "InvalidType",
+          "docs": "The type is not one such as `_ipp._tcp`."
+        },
+        {
+          "name": "NotAllowed",
+          "docs": "The app may not do this: the user said no to the local network, or on\niOS the type is missing from `NSBonjourServices`."
+        },
+        {
+          "name": "NotFound",
+          "docs": "The service does not answer."
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -111,7 +111,11 @@
           "[Passkeys](/modules/passkeys) creates a passkey and signs in with it, in the JSON your WebAuthn server library reads.",
           "[Crypto](/modules/crypto) encrypts with AES-GCM, signs with HMAC, makes UUIDs, and knows SHA-1 and MD5 for a service that asks for them.",
           "[`FirebaseMessaging.onMessage`](/modules/firebase-messaging#in-the-background) also reports a data message that arrives while the app is closed.",
-          "[Updates](/modules/updates) brings new JavaScript and images to the apps people have, from files on your own host. Each update is signed, runs only on the native code it was made for, and is taken back when it fails to start."
+          "[Updates](/modules/updates) brings new JavaScript and images to the apps people have, from files on your own host. Each update is signed, runs only on the native code it was made for, and is taken back when it fails to start.",
+          "[Diagnostics](/modules/diagnostics) tells why the app crashed or froze for a user, how long it takes to start, and how much memory it uses. It sends nothing anywhere: the app decides.",
+          "[Sockets](/modules/sockets) speaks TCP, TLS, and UDP with printers, sensors, MQTT brokers, and other phones.",
+          "[`Sensors.onProximityChanged`](/modules/sensors#held-to-the-ear) tells when the user holds the phone to the ear.",
+          "[LocalDiscovery](/modules/local-discovery) finds printers, speakers, and other phones on the same Wi-Fi by name, and lets them find your app."
         ]
       },
       {
@@ -209,7 +213,10 @@
       "@crosstive/share-receiver",
       "@crosstive/zip",
       "@crosstive/widgets",
-      "@crosstive/updates"
+      "@crosstive/updates",
+      "@crosstive/diagnostics",
+      "@crosstive/sockets",
+      "@crosstive/local-discovery"
     ],
     "example": "```ts\nimport { KakaoLogin } from \"@crosstive/kakao-login\";\n\n// The app key comes from crosstive.json\nconst token = await KakaoLogin.signIn();\nif (token) await signInOnServer(token.idToken);\n```"
   },

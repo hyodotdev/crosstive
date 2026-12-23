@@ -126,4 +126,13 @@ internal object SensorsBridge {
 
     @JvmStatic
     fun lightChangedAndroidUnsubscribe(context: Long) = lightChangedAndroidSources.unsubscribe(context)
+
+    private val proximityChangedSources = EventSources()
+
+    @JvmStatic
+    fun proximityChangedSubscribe(context: Long, emit: Long) =
+        proximityChangedSources.subscribe(context, emit, module.proximityChanged()) { proximity(it) }
+
+    @JvmStatic
+    fun proximityChangedUnsubscribe(context: Long) = proximityChangedSources.unsubscribe(context)
 }

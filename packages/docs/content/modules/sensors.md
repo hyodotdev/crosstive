@@ -54,6 +54,7 @@ subscription.remove();
 | `barometer`           | `onPressureChanged`           | Air pressure in hectopascals, and the change of altitude in meters since the event started | No  |
 | `step-counter`        | `onStepped`                   | Steps since the event started                                                              | No  |
 | `light`               | `onLightChangedAndroid`       | Light on the screen, in lux. Android only                                                  | No  |
+| `proximity`           | `onProximityChanged`          | Whether something is close to the front of the phone                                       | No  |
 
 A sensor runs while its event has a listener and stops with the last one, so
 remove the listener when the screen goes away. `at` in a reading is when it was
@@ -221,6 +222,38 @@ export function useDarkRoom() {
 About `1` lux is a full moon, `300` an office, and more than `10000` daylight.
 Many sensors report only when the light changes.
 
+## Held to the ear
+
+A phone knows whether something is a few centimeters from its front, so a voice
+message can move from the speaker to the earpiece when the user lifts it to the
+ear. The first event tells how it is now.
+
+```tsx
+import { Sensors } from "@crosstive/sensors";
+import { useEffect, useState } from "react";
+import { Platform } from "react-native";
+
+/** Whether the phone is at the ear. Listen only while something plays. */
+export function useAtEar(isPlaying: boolean) {
+  const [atEar, setAtEar] = useState(false);
+  useEffect(() => {
+    if (!isPlaying || Platform.OS === "web") return;
+    const subscription = Sensors.onProximityChanged(({ isNear }) =>
+      setAtEar(isNear),
+    );
+    return () => {
+      subscription.remove();
+      setAtEar(false);
+    };
+  }, [isPlaying]);
+  return atEar;
+}
+```
+
+iOS turns the screen off while something is near and anyone listens. Android leaves it
+on. An iPad and most tablets have no such sensor: `available("proximity")` is `false`
+there, and no event comes.
+
 ## Permission
 
 | Sensor                                                          | iOS app          | Android app                        | Safari on iPhone and iPad | Other browsers |
@@ -230,6 +263,7 @@ Many sensors report only when the light changes.
 | `barometer`                                                     | Motion & Fitness | No question                        | -                         | -              |
 | `step-counter`                                                  | Motion & Fitness | Physical activity, from Android 10 | -                         | -              |
 | `light`                                                         | -                | No question                        | -                         | -              |
+| `proximity`                                                     | No question      | No question                        | -                         | -              |
 
 `requestPermission(sensor)` returns the access, and asks when the user can still
 answer. The answer is a text, so compare it: `if ("denied")` is true too. A call

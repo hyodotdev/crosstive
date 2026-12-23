@@ -480,6 +480,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveDiagnostics (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveDocumentPicker (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -979,6 +1003,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveLocalDiscovery (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveLocalization (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -1413,6 +1461,30 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - CrosstiveSharing (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveSockets (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -3753,6 +3825,7 @@ DEPENDENCIES:
   - "CrosstiveCrypto (from `../node_modules/@crosstive/crypto`)"
   - "CrosstiveDatePicker (from `../node_modules/@crosstive/date-picker`)"
   - "CrosstiveDevice (from `../node_modules/@crosstive/device`)"
+  - "CrosstiveDiagnostics (from `../node_modules/@crosstive/diagnostics`)"
   - "CrosstiveDocumentPicker (from `../node_modules/@crosstive/document-picker`)"
   - "CrosstiveDocumentScanner (from `../node_modules/@crosstive/document-scanner`)"
   - "CrosstiveEcho (from `../node_modules/@crosstive/fixture-echo`)"
@@ -3774,6 +3847,7 @@ DEPENDENCIES:
   - "CrosstiveKeepAwake (from `../node_modules/@crosstive/keep-awake`)"
   - "CrosstiveKv (from `../node_modules/@crosstive/kv`)"
   - "CrosstiveLiveActivities (from `../node_modules/@crosstive/live-activities`)"
+  - "CrosstiveLocalDiscovery (from `../node_modules/@crosstive/local-discovery`)"
   - "CrosstiveLocalization (from `../node_modules/@crosstive/localization`)"
   - "CrosstiveLocation (from `../node_modules/@crosstive/location`)"
   - "CrosstiveMaps (from `../node_modules/@crosstive/maps`)"
@@ -3794,6 +3868,7 @@ DEPENDENCIES:
   - "CrosstiveSensors (from `../node_modules/@crosstive/sensors`)"
   - "CrosstiveShareReceiver (from `../node_modules/@crosstive/share-receiver`)"
   - "CrosstiveSharing (from `../node_modules/@crosstive/sharing`)"
+  - "CrosstiveSockets (from `../node_modules/@crosstive/sockets`)"
   - "CrosstiveSpeech (from `../node_modules/@crosstive/speech`)"
   - "CrosstiveSpeechRecognition (from `../node_modules/@crosstive/speech-recognition`)"
   - "CrosstiveSqlite (from `../node_modules/@crosstive/sqlite`)"
@@ -3945,6 +4020,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/date-picker"
   CrosstiveDevice:
     :path: "../node_modules/@crosstive/device"
+  CrosstiveDiagnostics:
+    :path: "../node_modules/@crosstive/diagnostics"
   CrosstiveDocumentPicker:
     :path: "../node_modules/@crosstive/document-picker"
   CrosstiveDocumentScanner:
@@ -3987,6 +4064,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/kv"
   CrosstiveLiveActivities:
     :path: "../node_modules/@crosstive/live-activities"
+  CrosstiveLocalDiscovery:
+    :path: "../node_modules/@crosstive/local-discovery"
   CrosstiveLocalization:
     :path: "../node_modules/@crosstive/localization"
   CrosstiveLocation:
@@ -4027,6 +4106,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/share-receiver"
   CrosstiveSharing:
     :path: "../node_modules/@crosstive/sharing"
+  CrosstiveSockets:
+    :path: "../node_modules/@crosstive/sockets"
   CrosstiveSpeech:
     :path: "../node_modules/@crosstive/speech"
   CrosstiveSpeechRecognition:
@@ -4263,6 +4344,7 @@ SPEC CHECKSUMS:
   CrosstiveCrypto: 799f3d576ad3136b5e3a5f4d897288fef9436e4a
   CrosstiveDatePicker: 284db7e3c55317bec895df21a911300494afa77e
   CrosstiveDevice: c3b799e7c2fcb9610022068c0dc847c67e16e756
+  CrosstiveDiagnostics: 007e2111206676ad148544b46b6edb381b4031b5
   CrosstiveDocumentPicker: 33d706e0b27e1d39d513e05e4778212e77c73c55
   CrosstiveDocumentScanner: 02706da6c344cf4a566c26393dcebaf5a63daea1
   CrosstiveEcho: b12aca8b2697aa59b666d376c644a6743df2be91
@@ -4284,6 +4366,7 @@ SPEC CHECKSUMS:
   CrosstiveKeepAwake: 1163241ecc4a23ec17242eebdcb51003f0bfe910
   CrosstiveKv: dac1b5ac1546bfdaf289236d59cd5f2511320694
   CrosstiveLiveActivities: ebd591b86e9d7f5440542ccc1d718363e727b1ff
+  CrosstiveLocalDiscovery: 3fd83192fabd485bb580c082f58cf20a553c3968
   CrosstiveLocalization: 32ab17df1067b06e3820f931e962186bfe52f363
   CrosstiveLocation: 680b5cc6a224458081f965a92070fe6df19cd086
   CrosstiveMaps: 427241ef6779e88a2c1e0b41c88a3fcfcd5fd649
@@ -4304,6 +4387,7 @@ SPEC CHECKSUMS:
   CrosstiveSensors: 87b88fae0a759e18b82153bdaf449cf0324314a1
   CrosstiveShareReceiver: 9d0db093ede779543f08a12e9dd383a857487f25
   CrosstiveSharing: 50fbdc27a265861060eac3023bc3a425bc6335f1
+  CrosstiveSockets: e08ed9f2582fb0ab585cdd2e1b913d6af593b5a4
   CrosstiveSpeech: bba601f1e2b355a5971f8e10556ca4275e3b52f7
   CrosstiveSpeechRecognition: ed58f4d7d1cf299a00059189adcadc57a8cffacb
   CrosstiveSqlite: 80f4dc8c0c73d0fb4cf24499cbd014cbc9175abe

@@ -3,6 +3,31 @@
 import CrosstiveRuntime
 import Foundation
 
+/// Whether something is close to the front of the device.
+public struct Proximity: Equatable, Sendable {
+    /// Whether it is, within a few centimeters.
+    public var isNear: Bool
+    /// When it changed, in milliseconds since 1970.
+    public var at: Double
+
+    public init(isNear: Bool, at: Double) {
+        self.isNear = isNear
+        self.at = at
+    }
+}
+
+extension Proximity: Wire {
+    public init(from reader: inout WireReader) throws {
+        isNear = try Bool(from: &reader)
+        at = try Double(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        isNear.write(to: &writer)
+        at.write(to: &writer)
+    }
+}
+
 /// A value for each axis.
 public struct Reading: Equatable, Sendable {
     /// Along or around the axis to the right.
@@ -171,6 +196,8 @@ public enum Sensor: Equatable, Sendable {
     case stepCounter
     /// Behind `light_changed_android`. Android only.
     case light
+    /// Behind `proximity_changed`. No browser has it.
+    case proximity
 }
 
 extension Sensor: Wire {
@@ -184,6 +211,7 @@ extension Sensor: Wire {
         case 5: self = .barometer
         case 6: self = .stepCounter
         case 7: self = .light
+        case 8: self = .proximity
         default: throw WireError("unknown `Sensor` variant")
         }
     }
@@ -206,6 +234,8 @@ extension Sensor: Wire {
             UInt32(6).write(to: &writer)
         case .light:
             UInt32(7).write(to: &writer)
+        case .proximity:
+            UInt32(8).write(to: &writer)
         }
     }
 }
@@ -320,7 +350,8 @@ public protocol SensorsSpec: AnyObject {
     /// Sets how many milliseconds pass between two readings of a sensor,
     /// from `10`. `100` unless set. The system may send them more slowly,
     /// and a browser chooses its own pace, of which every reading that
-    /// comes too early is left out. The steps have no interval.
+    /// comes too early is left out. The steps and the proximity have no
+    /// interval.
     func setInterval(sensor: Sensor, milliseconds: UInt32) throws(SensorsError)
 
     /// Acceleration of the device with gravity, in units of gravity: a
@@ -366,6 +397,14 @@ public protocol SensorsSpec: AnyObject {
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.
     func stepped() -> AsyncStream<Steps>
+
+    /// Something came close to the front of the device, such as an ear, or
+    /// went away. Tells how it is now first. iOS turns the screen off while it
+    /// is near, and Android leaves it on. iPads and many tablets cannot tell.
+    ///
+    /// Called when the first listener subscribes. The stream ends when the
+    /// last one leaves; stop the source in the stream's `onTermination`.
+    func proximityChanged() -> AsyncStream<Proximity>
 
     /// The steps between two moments of the last seven days, in
     /// milliseconds since 1970.

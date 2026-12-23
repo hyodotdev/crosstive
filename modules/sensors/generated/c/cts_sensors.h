@@ -61,6 +61,10 @@ void cts_sensors_stepped_unsubscribe(void *cts_context);
 int32_t cts_sensors_light_changed_android_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_sensors_light_changed_android_unsubscribe(void *cts_context);
 
+// Defined on android, ios only.
+int32_t cts_sensors_proximity_changed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_sensors_proximity_changed_unsubscribe(void *cts_context);
+
 // Defined on ios only.
 void cts_sensors_steps_between_ios(double from, double to, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 

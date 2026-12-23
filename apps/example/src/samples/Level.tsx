@@ -96,6 +96,43 @@ function RoomLight() {
   );
 }
 
+/** Whether something is close to the front of the phone. Listens on request: iOS turns the screen off. */
+function Nearness() {
+  const [on, setOn] = useState(false);
+  const [near, setNear] = useState<boolean | null>(null);
+  const [message, setMessage] = useState(
+    "A phone knows when you hold it to your ear.",
+  );
+  useEffect(() => {
+    if (!on) {
+      return;
+    }
+    const subscription = Sensors.onProximityChanged(({ isNear }) =>
+      setNear(isNear),
+    );
+    return () => subscription.remove();
+  }, [on]);
+
+  const toggle = async () => {
+    if (await Sensors.available("proximity")) {
+      setOn(!on);
+      setNear(null);
+    } else {
+      setMessage("This device cannot tell. A phone can.");
+    }
+  };
+  return (
+    <Card>
+      <Row
+        label="Close to the screen"
+        value={near === null ? "Not listening" : near ? "Yes" : "No"}
+      />
+      <Label kind="muted">{message}</Label>
+      <Button quiet title={on ? "Stop" : "Listen"} onPress={toggle} />
+    </Card>
+  );
+}
+
 /** A spirit level: lay the device on a table and see how flat it is. */
 export function Level() {
   const colors = useColors();
@@ -169,6 +206,7 @@ export function Level() {
       </Card>
       {platform !== "web" && <StepCounter />}
       {platform === "android" && <RoomLight />}
+      {platform !== "web" && <Nearness />}
     </Screen>
   );
 }

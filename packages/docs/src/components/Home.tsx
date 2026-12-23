@@ -91,6 +91,9 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/live-activities": "bell",
   "modules/widgets": "window",
   "modules/updates": "refresh",
+  "modules/diagnostics": "check",
+  "modules/sockets": "wifi",
+  "modules/local-discovery": "wifi",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */

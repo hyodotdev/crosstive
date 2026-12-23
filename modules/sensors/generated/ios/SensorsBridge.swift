@@ -180,6 +180,21 @@ public func cts_sensors_stepped_unsubscribe(_ context: UnsafeMutableRawPointer?)
 }
 
 
+private let proximityChangedSources = EventSources()
+
+@_cdecl("cts_sensors_proximity_changed_subscribe")
+public func cts_sensors_proximity_changed_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    proximityChangedSources.subscribe(context, emit, module.proximityChanged())
+    return Abi.ok
+}
+
+@_cdecl("cts_sensors_proximity_changed_unsubscribe")
+public func cts_sensors_proximity_changed_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    proximityChangedSources.unsubscribe(context)
+}
+
+
 @_cdecl("cts_sensors_steps_between_ios")
 public func cts_sensors_steps_between_ios(_ a0: Double, _ a1: Double, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)

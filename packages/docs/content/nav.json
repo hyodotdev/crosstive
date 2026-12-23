@@ -82,7 +82,8 @@
       "modules/intents",
       "modules/quick-actions",
       "modules/app-icon",
-      "modules/health"
+      "modules/health",
+      "modules/diagnostics"
     ]
   },
   {
@@ -182,7 +183,12 @@
   {
     "tab": "Modules",
     "title": "Nearby devices",
-    "pages": ["modules/bluetooth", "modules/nfc"]
+    "pages": [
+      "modules/bluetooth",
+      "modules/nfc",
+      "modules/sockets",
+      "modules/local-discovery"
+    ]
   },
   {
     "tab": "CLI",

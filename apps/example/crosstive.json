@@ -64,7 +64,14 @@
       "NSBluetoothAlwaysUsageDescription": "Heart Rate finds the sensors near you.",
       "NFCReaderUsageDescription": "Tag Writer reads and writes the tag you hold to the phone.",
       "NSHealthShareUsageDescription": "Health Diary shows your steps, water, heart rate, and sleep.",
-      "NSHealthUpdateUsageDescription": "Health Diary notes the water you drink."
+      "NSHealthUpdateUsageDescription": "Health Diary notes the water you drink.",
+      "NSLocalNetworkUsageDescription": "The samples find printers and players on your Wi-Fi.",
+      "NSBonjourServices": [
+        "_ipp._tcp",
+        "_airplay._tcp",
+        "_googlecast._tcp",
+        "_crosstive-test._tcp"
+      ]
     }
   },
   "android": {

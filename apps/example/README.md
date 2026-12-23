@@ -42,6 +42,9 @@ the modules working. The menu opens each sample inside the app:
 | Order Tracker       | `live-activities`                                                      | An order on the Lock Screen and in the Dynamic Island, and a timer that runs by itself      |
 | Water Widget        | `widgets`                                                              | Glasses of water, counted in the app and in a widget on the Home Screen and the Lock Screen |
 | Live Update         | `updates`                                                              | Which JavaScript runs, and a newer one without the store                                    |
+| App Checkup         | `diagnostics`                                                          | How fast the app started, its memory, and what ended it before                              |
+| Clock Check         | `sockets`                                                              | A time server's answer over UDP                                                             |
+| On This Wi-Fi       | `local-discovery`                                                      | Printers, AirPlay speakers, and Chromecasts, found by name                                  |
 | Tag Writer          | `nfc`                                                                  | Put a link on a tag, then hold it to any phone                                              |
 | Date and Time       | `date-picker`                                                          | A day in the screen, a time in a dialog                                                     |
 | Web Page            | `web-browser`                                                          | A page over the app; a stand-in sign-in that returns                                        |

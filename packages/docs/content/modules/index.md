@@ -83,6 +83,9 @@ generated: platforms
 | [LiveActivities](/modules/live-activities)             | `@crosstive/live-activities`       | Swift, Kotlin                 | Live Activities, the Dynamic Island, and Android Live Updates             |
 | [Widgets](/modules/widgets)                            | `@crosstive/widgets`               | Swift, Kotlin                 | Widgets on the Home Screen and the Lock Screen, filled from TypeScript    |
 | [Updates](/modules/updates)                            | `@crosstive/updates`               | Swift, Kotlin                 | New JavaScript and images without a store release, from your own host     |
+| [Diagnostics](/modules/diagnostics)                    | `@crosstive/diagnostics`           | Swift, Kotlin, TypeScript     | Crashes, freezes, start times, and memory of the app people use           |
+| [Sockets](/modules/sockets)                            | `@crosstive/sockets`               | Swift, Kotlin                 | TCP, TLS, and UDP for printers, sensors, and other devices                |
+| [LocalDiscovery](/modules/local-discovery)             | `@crosstive/local-discovery`       | Swift, Kotlin                 | Printers, speakers, and other phones on the same network, found by name   |
 
 [Where each one works](#platforms) is the last table on this page.
 

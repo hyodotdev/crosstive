@@ -1,5 +1,5 @@
 ---
-title: Text recognition
+title: TextRecognition
 description: Reading the text in photos and scans on the device, line by line with its place, implemented in Swift and Kotlin.
 generated: api text-recognition
 ---

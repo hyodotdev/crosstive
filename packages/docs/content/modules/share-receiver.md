@@ -1,5 +1,5 @@
 ---
-title: Share receiver
+title: ShareReceiver
 description: The app in the share sheet of other apps, receiving photos, videos, links, text, and files, implemented in Swift and Kotlin.
 generated: api share-receiver
 ---

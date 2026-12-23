@@ -2,6 +2,14 @@
 
 import {CrosstiveError, type Subscription} from 'crosstive';
 
+/** Whether something is close to the front of the device. */
+export interface Proximity {
+  /** Whether it is, within a few centimeters. */
+  isNear: boolean;
+  /** When it changed, in milliseconds since 1970. */
+  at: number;
+}
+
 /** A value for each axis. */
 export interface Reading {
   /** Along or around the axis to the right. */
@@ -80,7 +88,9 @@ export type Sensor =
   /** Behind `stepped`. No browser has it. */
   | 'step-counter'
   /** Behind `light_changed_android`. Android only. */
-  | 'light';
+  | 'light'
+  /** Behind `proximity_changed`. No browser has it. */
+  | 'proximity';
 
 /** Whether the app may read a sensor. */
 export type SensorAccess =
@@ -155,7 +165,8 @@ export interface SensorsModule {
    * Sets how many milliseconds pass between two readings of a sensor,
    * from `10`. `100` unless set. The system may send them more slowly,
    * and a browser chooses its own pace, of which every reading that
-   * comes too early is left out. The steps have no interval.
+   * comes too early is left out. The steps and the proximity have no
+   * interval.
    *
    * Available on Android, iOS, and Web only. On other platforms it does nothing.
    *
@@ -228,6 +239,16 @@ export interface SensorsModule {
    * never called.
    */
   onLightChangedAndroid(listener: (event: Light) => void): Subscription;
+
+  /**
+   * Something came close to the front of the device, such as an ear, or
+   * went away. Tells how it is now first. iOS turns the screen off while it
+   * is near, and Android leaves it on. iPads and many tablets cannot tell.
+   *
+   * Available on Android and iOS only. On other platforms the listener is
+   * never called.
+   */
+  onProximityChanged(listener: (event: Proximity) => void): Subscription;
 
   /**
    * The steps between two moments of the last seven days, in

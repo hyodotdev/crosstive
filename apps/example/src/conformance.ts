@@ -20,6 +20,7 @@ import { Contacts } from "@crosstive/contacts";
 import { Crypto } from "@crosstive/crypto";
 import { DatePicker } from "@crosstive/date-picker";
 import { Device } from "@crosstive/device";
+import { Diagnostics } from "@crosstive/diagnostics";
 import { DocumentPicker } from "@crosstive/document-picker";
 import { DocumentScanner } from "@crosstive/document-scanner";
 import { FileSystem } from "@crosstive/file-system";
@@ -39,6 +40,7 @@ import { KakaoLogin } from "@crosstive/kakao-login";
 import { KeepAwake } from "@crosstive/keep-awake";
 import { Kv } from "@crosstive/kv";
 import { LiveActivities } from "@crosstive/live-activities";
+import { LocalDiscovery } from "@crosstive/local-discovery";
 import { Localization } from "@crosstive/localization";
 import { Location } from "@crosstive/location";
 import { Maps } from "@crosstive/maps";
@@ -58,6 +60,7 @@ import { SecureStore } from "@crosstive/secure-store";
 import { Sensors } from "@crosstive/sensors";
 import { ShareReceiver } from "@crosstive/share-receiver";
 import { Sharing } from "@crosstive/sharing";
+import { Sockets } from "@crosstive/sockets";
 import { Speech } from "@crosstive/speech";
 import { SpeechRecognition } from "@crosstive/speech-recognition";
 import { Sqlite } from "@crosstive/sqlite";
@@ -323,6 +326,9 @@ export async function runConformance(
     ...(await runSuite(suites.LiveActivities, LiveActivities, host)),
     ...(await runSuite(suites.Widgets, Widgets, host)),
     ...(await runSuite(suites.Updates, Updates, host)),
+    ...(await runSuite(suites.Diagnostics, Diagnostics, host)),
+    ...(await runSuite(suites.Sockets, Sockets, host)),
+    ...(await runSuite(suites.LocalDiscovery, LocalDiscovery, host)),
   ];
 }
 

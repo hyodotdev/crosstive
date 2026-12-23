@@ -153,6 +153,7 @@ A case can be limited with two fields:
 | `live-activities-push`      | iOS: the app is signed for push, on a device that reaches Apple                            |
 | `live-activities-removed`   | A person swipes the live activity away while the case waits                                |
 | `live-activities-system`    | The device is new enough for live activities, from iOS 16.2                                |
+| `local-network`             | The app may look around a network that carries multicast                                   |
 | `location`                  | The app may read the location, and the device has one                                      |
 | `mail-closed`               | The user closes the email without sending it                                               |
 | `mail-unavailable`          | The device has no app or account for email                                                 |
@@ -194,6 +195,7 @@ A case can be limited with two fields:
 | `play-update`               | Google Play installed the app and has a newer version                                      |
 | `print-closed`              | The user closes the print screen                                                           |
 | `print-saved`               | The user saves the page as a PDF                                                           |
+| `proximity-sensor`          | The device tells when something is close to its front                                      |
 | `recording-interruption`    | A call or similar ends the recording while the case runs                                   |
 | `redirect-page`             | `values["redirect-page"]` is a page that redirects to the app at once                      |
 | `returns-to-app`            | The host brings the user back to the app from another screen                               |

@@ -24,6 +24,7 @@ import Controls from "@crosstive/controls/generated/web/Controls";
 import Crypto from "@crosstive/crypto/generated/web/Crypto";
 import DatePicker from "@crosstive/date-picker/generated/web/DatePicker";
 import Device from "@crosstive/device/generated/web/Device";
+import Diagnostics from "@crosstive/diagnostics/generated/web/Diagnostics";
 import DocumentPicker from "@crosstive/document-picker/generated/web/DocumentPicker";
 import DocumentScanner from "@crosstive/document-scanner/generated/web/DocumentScanner";
 import FileSystem from "@crosstive/file-system/generated/web/FileSystem";
@@ -46,6 +47,7 @@ import KakaoLogin from "@crosstive/kakao-login/generated/web/KakaoLogin";
 import KeepAwake from "@crosstive/keep-awake/generated/web/KeepAwake";
 import Kv from "@crosstive/kv/generated/web/Kv";
 import LiveActivities from "@crosstive/live-activities/generated/web/LiveActivities";
+import LocalDiscovery from "@crosstive/local-discovery/generated/web/LocalDiscovery";
 import Localization from "@crosstive/localization/generated/web/Localization";
 import Location from "@crosstive/location/generated/web/Location";
 import Maps from "@crosstive/maps/generated/web/Maps";
@@ -65,6 +67,7 @@ import SecureStore from "@crosstive/secure-store/generated/web/SecureStore";
 import Sensors from "@crosstive/sensors/generated/web/Sensors";
 import ShareReceiver from "@crosstive/share-receiver/generated/web/ShareReceiver";
 import Sharing from "@crosstive/sharing/generated/web/Sharing";
+import Sockets from "@crosstive/sockets/generated/web/Sockets";
 import Speech from "@crosstive/speech/generated/web/Speech";
 import SpeechRecognition from "@crosstive/speech-recognition/generated/web/SpeechRecognition";
 import Sqlite from "@crosstive/sqlite/generated/web/Sqlite";
@@ -88,7 +91,7 @@ import Zip from "@crosstive/zip/generated/web/Zip";
 start({
   storage: "CrosstiveExample",
   application: { id: "io.github.hyodotdev.crosstive.example", version: "1.0.0", build: "1" },
-  modules: [AgeRange, AppIcon, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundLocation, BackgroundTasks, BarcodeScanner, Bluetooth, Brightness, Calendar, Camera, Clipboard, Composer, Contacts, Controls, Crypto, DatePicker, Device, DocumentPicker, DocumentScanner, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Health, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, LiveActivities, Localization, Location, Maps, MediaLibrary, NaverLogin, Network, Nfc, Notifications, OnDeviceAi, Passkeys, Pdf, Print, QuickActions, ScreenCapture, ScreenOrientation, SecureStore, Sensors, ShareReceiver, Sharing, Speech, SpeechRecognition, Sqlite, StoreReview, Symbols, SystemUi, TextRecognition, TrackingTransparency, Transfer, Translator, Updates, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser, WebViews, Widgets, Zip],
+  modules: [AgeRange, AppIcon, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundLocation, BackgroundTasks, BarcodeScanner, Bluetooth, Brightness, Calendar, Camera, Clipboard, Composer, Contacts, Controls, Crypto, DatePicker, Device, Diagnostics, DocumentPicker, DocumentScanner, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Health, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, LiveActivities, LocalDiscovery, Localization, Location, Maps, MediaLibrary, NaverLogin, Network, Nfc, Notifications, OnDeviceAi, Passkeys, Pdf, Print, QuickActions, ScreenCapture, ScreenOrientation, SecureStore, Sensors, ShareReceiver, Sharing, Sockets, Speech, SpeechRecognition, Sqlite, StoreReview, Symbols, SystemUi, TextRecognition, TrackingTransparency, Transfer, Translator, Updates, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser, WebViews, Widgets, Zip],
   wasmUrl(asset) {
     const { httpServerLocation, name, type } = getAssetByID(asset);
     return `${httpServerLocation}/${name}.${type}`;

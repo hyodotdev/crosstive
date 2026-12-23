@@ -1,0 +1,183 @@
+{
+  "module": "LocalDiscovery",
+  "cases": [
+    {
+      "name": "a type that is none is refused",
+      "steps": [
+        {
+          "call": "startSearch",
+          "args": ["printers"],
+          "throws": {
+            "code": "invalid-type"
+          }
+        },
+        {
+          "call": "startSearch",
+          "args": ["_ipp._udp2"],
+          "throws": {
+            "code": "invalid-type"
+          }
+        },
+        {
+          "call": "announce",
+          "args": [
+            {
+              "serviceType": "_a_b._tcp",
+              "port": 80
+            }
+          ],
+          "throws": {
+            "code": "invalid-type"
+          }
+        }
+      ]
+    },
+    {
+      "name": "what does not run stops quietly",
+      "steps": [
+        {
+          "call": "stopSearch",
+          "args": ["_crosstive-test._tcp"]
+        },
+        {
+          "call": "stopAnnouncing",
+          "args": [
+            {
+              "name": "Nobody",
+              "serviceType": "_crosstive-test._tcp"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "an announced service has an address",
+      "needs": ["local-network"],
+      "steps": [
+        {
+          "call": "announce",
+          "args": [
+            {
+              "name": "Crosstive test",
+              "serviceType": "_crosstive-test._tcp",
+              "port": 4040,
+              "details": {
+                "level": "3",
+                "motto": "a=b"
+              }
+            }
+          ],
+          "saves": "me",
+          "returns": {
+            "name": {
+              "$type": "string"
+            },
+            "serviceType": "_crosstive-test._tcp"
+          }
+        },
+        {
+          "call": "resolve",
+          "args": [
+            {
+              "$saved": "me"
+            }
+          ],
+          "returns": {
+            "host": {
+              "$type": "string"
+            },
+            "port": 4040,
+            "details": {
+              "level": "3",
+              "motto": "a=b"
+            }
+          }
+        },
+        {
+          "call": "stopAnnouncing",
+          "args": [
+            {
+              "$saved": "me"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a search finds a service and tells when it is gone",
+      "needs": ["local-network"],
+      "steps": [
+        {
+          "call": "announce",
+          "args": [
+            {
+              "name": "Crosstive gone",
+              "serviceType": "_crosstive-test._tcp",
+              "port": 4041
+            }
+          ],
+          "saves": "me",
+          "returns": {
+            "$contains": {
+              "serviceType": "_crosstive-test._tcp"
+            }
+          }
+        },
+        {
+          "call": "startSearch",
+          "args": ["_crosstive-test._tcp"]
+        },
+        {
+          "event": "found",
+          "within": 10000,
+          "emits": {
+            "name": {
+              "$type": "string"
+            },
+            "serviceType": "_crosstive-test._tcp"
+          }
+        },
+        {
+          "call": "stopAnnouncing",
+          "args": [
+            {
+              "$saved": "me"
+            }
+          ]
+        },
+        {
+          "event": "lost",
+          "within": 20000,
+          "emits": {
+            "name": {
+              "$type": "string"
+            },
+            "serviceType": "_crosstive-test._tcp"
+          }
+        },
+        {
+          "call": "stopSearch",
+          "args": ["_crosstive-test._tcp"]
+        }
+      ]
+    },
+    {
+      "name": "a service that nobody announces is not found",
+      "needs": ["local-network"],
+      "steps": [
+        {
+          "call": "resolve",
+          "args": [
+            {
+              "name": "Nobody here",
+              "serviceType": "_crosstive-test._tcp"
+            }
+          ],
+          "throws": {
+            "code": "not-found"
+          }
+        }
+      ]
+    }
+  ]
+}

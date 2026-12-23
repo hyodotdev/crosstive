@@ -17,8 +17,8 @@ struct Abi {
 };
 
 struct SensorNames {
-  static constexpr const char *names[] = {"accelerometer", "linear-acceleration", "gyroscope", "magnetometer", "attitude", "barometer", "step-counter", "light"};
-  static constexpr const char *expected = "'accelerometer', 'linear-acceleration', 'gyroscope', 'magnetometer', 'attitude', 'barometer', 'step-counter', or 'light'";
+  static constexpr const char *names[] = {"accelerometer", "linear-acceleration", "gyroscope", "magnetometer", "attitude", "barometer", "step-counter", "light", "proximity"};
+  static constexpr const char *expected = "'accelerometer', 'linear-acceleration', 'gyroscope', 'magnetometer', 'attitude', 'barometer', 'step-counter', 'light', or 'proximity'";
 };
 using SensorCodec = crosstive::PlainEnum<SensorNames>;
 
@@ -27,6 +27,11 @@ struct SensorAccessNames {
   static constexpr const char *expected = "'granted', 'denied', or 'not-asked'";
 };
 using SensorAccessCodec = crosstive::PlainEnum<SensorAccessNames>;
+
+struct ProximityCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
 
 struct ReadingCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
@@ -52,6 +57,19 @@ struct StepsCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
+
+void ProximityCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Bool::write(rt, object.getProperty(rt, "isNear"), w, "isNear");
+  crosstive::F64::write(rt, object.getProperty(rt, "at"), w, "at");
+}
+
+jsi::Value ProximityCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "isNear", crosstive::Bool::read(rt, r));
+  object.setProperty(rt, "at", crosstive::F64::read(rt, r));
+  return object;
+}
 
 void ReadingCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
@@ -155,6 +173,7 @@ using AttitudeChangedEvent = crosstive::Event<Abi, AttitudeCodec>;
 using PressureChangedEvent = crosstive::Event<Abi, PressureCodec>;
 using SteppedEvent = crosstive::Event<Abi, StepsCodec>;
 using LightChangedAndroidEvent = crosstive::Event<Abi, LightCodec>;
+using ProximityChangedEvent = crosstive::Event<Abi, ProximityCodec>;
 
 } // namespace crosstive::generated::sensors
 
@@ -182,6 +201,9 @@ struct CrosstiveSensors::Events {
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID
   crosstive::generated::sensors::LightChangedAndroidEvent lightChangedAndroid{&cts_sensors_light_changed_android_subscribe, &cts_sensors_light_changed_android_unsubscribe};
+#endif
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
+  crosstive::generated::sensors::ProximityChangedEvent proximityChanged{&cts_sensors_proximity_changed_subscribe, &cts_sensors_proximity_changed_unsubscribe};
 #endif
 };
 
@@ -326,6 +348,16 @@ jsi::Value onLightChangedAndroid_(jsi::Runtime &rt, react::TurboModule &turboMod
 #endif
 }
 
+jsi::Value onProximityChanged_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS
+  crosstive::requireArgs(rt, count, 1, "Sensors.onProximityChanged");
+  auto &module = static_cast<CrosstiveSensors &>(turboModule);
+  return module.events->proximityChanged.add(rt, module.invoker(), args[0]);
+#else
+  return crosstive::silentSubscription(rt);
+#endif
+}
+
 jsi::Value stepsBetweenIOS_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_IOS
   crosstive::requireArgs(rt, count, 2, "Sensors.stepsBetweenIOS");
@@ -359,5 +391,6 @@ CrosstiveSensors::CrosstiveSensors(std::shared_ptr<facebook::react::CallInvoker>
   methodMap_["onPressureChanged"] = MethodMetadata{1, crosstive::generated::sensors::onPressureChanged_};
   methodMap_["onStepped"] = MethodMetadata{1, crosstive::generated::sensors::onStepped_};
   methodMap_["onLightChangedAndroid"] = MethodMetadata{1, crosstive::generated::sensors::onLightChangedAndroid_};
+  methodMap_["onProximityChanged"] = MethodMetadata{1, crosstive::generated::sensors::onProximityChanged_};
   methodMap_["stepsBetweenIOS"] = MethodMetadata{2, crosstive::generated::sensors::stepsBetweenIOS_};
 }

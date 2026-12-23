@@ -59,7 +59,7 @@
 		<key>publicKey</key>
 		<string>MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA==</string>
 		<key>runtime</key>
-		<string>15a8ffd8e95c05b6</string>
+		<string>7e3e8e5f034def75</string>
 		<key>url</key>
 		<string>https://crosstive.hyo.dev/app-updates</string>
 	</dict>
@@ -88,6 +88,13 @@
 	<string>Tag Writer reads and writes the tag you hold to the phone.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Heart Rate finds the sensors near you.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_ipp._tcp</string>
+		<string>_airplay._tcp</string>
+		<string>_googlecast._tcp</string>
+		<string>_crosstive-test._tcp</string>
+	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Agenda shows the week ahead.</string>
 	<key>NSCalendarsUsageDescription</key>
@@ -102,6 +109,8 @@
 	<string>Health Diary shows your steps, water, heart rate, and sleep.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Health Diary notes the water you drink.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>The samples find printers and players on your Wi-Fi.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Run Tracker records your run while the phone is locked, and tells when you come back to a place.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

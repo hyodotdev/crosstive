@@ -616,6 +616,39 @@
     "platforms": ["android", "ios"]
   },
   {
+    "id": "app-checkup",
+    "screen": "AppCheckup",
+    "title": "App Checkup",
+    "summary": "How fast this app started, its memory, and what ended it before.",
+    "group": "Device",
+    "modules": ["diagnostics"],
+    "icon": "check",
+    "tint": "green",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
+    "id": "clock-check",
+    "screen": "ClockCheck",
+    "title": "Clock Check",
+    "summary": "Ask a time server over UDP whether the clock is right.",
+    "group": "Device",
+    "modules": ["sockets"],
+    "icon": "clock",
+    "tint": "violet",
+    "platforms": ["android", "ios"]
+  },
+  {
+    "id": "on-this-wifi",
+    "screen": "OnThisWifi",
+    "title": "On This Wi-Fi",
+    "summary": "Printers, AirPlay speakers, and Chromecasts, found by name.",
+    "group": "Device",
+    "modules": ["local-discovery"],
+    "icon": "wifi",
+    "tint": "blue",
+    "platforms": ["android", "ios"]
+  },
+  {
     "id": "date-and-time",
     "screen": "DateAndTime",
     "title": "Date and Time",

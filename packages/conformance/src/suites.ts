@@ -76,6 +76,9 @@ import health from "../suites/health.json";
 import liveActivities from "../suites/live-activities.json";
 import widgets from "../suites/widgets.json";
 import updates from "../suites/updates.json";
+import diagnostics from "../suites/diagnostics.json";
+import sockets from "../suites/sockets.json";
+import localDiscovery from "../suites/local-discovery.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -155,4 +158,7 @@ export const suites = {
   LiveActivities: liveActivities as Suite,
   Widgets: widgets as Suite,
   Updates: updates as Suite,
+  Diagnostics: diagnostics as Suite,
+  Sockets: sockets as Suite,
+  LocalDiscovery: localDiscovery as Suite,
 };

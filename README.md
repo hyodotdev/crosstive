@@ -143,6 +143,7 @@ framework and when Expo fits better.
 | [`@crosstive/passkeys`](https://crosstive.hyo.dev/modules/passkeys)                           | Sign in with a passkey instead of a password                              |
 | [`@crosstive/health`](https://crosstive.hyo.dev/modules/health)                               | Steps, sleep, workouts, and other data of Apple Health and Health Connect |
 | [`@crosstive/updates`](https://crosstive.hyo.dev/modules/updates)                             | New JavaScript and images without a store release, from your own host     |
+| [`@crosstive/diagnostics`](https://crosstive.hyo.dev/modules/diagnostics)                     | Crashes, freezes, start times, and memory of the app people use           |
 
 | Views                                                                             |                                                               |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -185,10 +186,12 @@ framework and when Expo fits better.
 | [`@crosstive/on-device-ai`](https://crosstive.hyo.dev/modules/on-device-ai) | Text from the language model built into the device |
 | [`@crosstive/translator`](https://crosstive.hyo.dev/modules/translator)     | Translation and language detection on the device   |
 
-| Nearby devices                                                        |                                                                     |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [`@crosstive/bluetooth`](https://crosstive.hyo.dev/modules/bluetooth) | Bluetooth Low Energy devices: find, connect, read, write, and watch |
-| [`@crosstive/nfc`](https://crosstive.hyo.dev/modules/nfc)             | NFC tags: read, write, and send commands                            |
+| Nearby devices                                                                    |                                                                         |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [`@crosstive/bluetooth`](https://crosstive.hyo.dev/modules/bluetooth)             | Bluetooth Low Energy devices: find, connect, read, write, and watch     |
+| [`@crosstive/nfc`](https://crosstive.hyo.dev/modules/nfc)                         | NFC tags: read, write, and send commands                                |
+| [`@crosstive/sockets`](https://crosstive.hyo.dev/modules/sockets)                 | TCP, TLS, and UDP for printers, sensors, and other devices              |
+| [`@crosstive/local-discovery`](https://crosstive.hyo.dev/modules/local-discovery) | Printers, speakers, and other phones on the same network, found by name |
 
 Other React Native libraries work too; see
 [Use other libraries](https://crosstive.hyo.dev/guides/libraries).

@@ -12,21 +12,22 @@ final class SensorsModule: SensorsSpec {
     }
 
     func available(sensor: Sensor) async -> Bool {
-        Self.has(sensor, motion)
+        await Self.has(sensor, motion)
     }
 
     func requestPermission(sensor: Sensor) async throws(SensorsError) -> SensorAccess {
-        guard Self.has(sensor, motion) else { throw .unavailable }
+        guard await Self.has(sensor, motion) else { throw .unavailable }
         switch sensor {
         case .barometer, .stepCounter:
             return try await motionPermission.request(sensor)
-        case .accelerometer, .linearAcceleration, .gyroscope, .magnetometer, .attitude, .light:
+        case .accelerometer, .linearAcceleration, .gyroscope, .magnetometer, .attitude, .light,
+            .proximity:
             return .granted
         }
     }
 
     func permission(sensor: Sensor) async throws(SensorsError) -> SensorAccess {
-        guard Self.has(sensor, motion) else { throw .unavailable }
+        guard await Self.has(sensor, motion) else { throw .unavailable }
         return MotionPermission.access(sensor)
     }
 
@@ -64,6 +65,10 @@ final class SensorsModule: SensorsSpec {
         StepReader.steps(motionPermission)
     }
 
+    func proximityChanged() -> AsyncStream<Proximity> {
+        ProximityReader.changes()
+    }
+
     func stepsBetweenIOS(from: Double, to: Double) async throws(SensorsError) -> UInt32 {
         guard from.isFinite, to.isFinite, from <= to else { throw .invalidInput }
         guard CMPedometer.isStepCountingAvailable() else { throw .unavailable }
@@ -79,12 +84,13 @@ final class SensorsModule: SensorsSpec {
         motion.intervalsChanged()
     }
 
-    private static func has(_ sensor: Sensor, _ motion: MotionReader) -> Bool {
+    private static func has(_ sensor: Sensor, _ motion: MotionReader) async -> Bool {
         switch sensor {
         case .barometer: CMAltimeter.isRelativeAltitudeAvailable()
         case .stepCounter: CMPedometer.isStepCountingAvailable()
         // iOS keeps its light sensor to itself.
         case .light: false
+        case .proximity: await ProximityReader.isAvailable
         case .accelerometer, .linearAcceleration, .gyroscope, .magnetometer, .attitude:
             motion.has(sensor)
         }

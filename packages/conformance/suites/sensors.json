@@ -470,6 +470,46 @@
           }
         }
       ]
+    },
+    {
+      "name": "no browser tells the proximity",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "available",
+          "args": ["proximity"],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "proximityChanged tells how it is now",
+      "platforms": ["ios", "android"],
+      "needs": ["proximity-sensor"],
+      "steps": [
+        {
+          "call": "available",
+          "args": ["proximity"],
+          "returns": true
+        },
+        {
+          "call": "requestPermission",
+          "args": ["proximity"],
+          "returns": "granted"
+        },
+        {
+          "event": "proximityChanged",
+          "within": 5000,
+          "emits": {
+            "isNear": {
+              "$type": "boolean"
+            },
+            "at": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
     }
   ]
 }

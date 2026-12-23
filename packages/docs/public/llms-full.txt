@@ -2318,6 +2318,9 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [LiveActivities](/modules/live-activities)             | `@crosstive/live-activities`       | Swift, Kotlin                 | Live Activities, the Dynamic Island, and Android Live Updates             |
 | [Widgets](/modules/widgets)                            | `@crosstive/widgets`               | Swift, Kotlin                 | Widgets on the Home Screen and the Lock Screen, filled from TypeScript    |
 | [Updates](/modules/updates)                            | `@crosstive/updates`               | Swift, Kotlin                 | New JavaScript and images without a store release, from your own host     |
+| [Diagnostics](/modules/diagnostics)                    | `@crosstive/diagnostics`           | Swift, Kotlin, TypeScript     | Crashes, freezes, start times, and memory of the app people use           |
+| [Sockets](/modules/sockets)                            | `@crosstive/sockets`               | Swift, Kotlin                 | TCP, TLS, and UDP for printers, sensors, and other devices                |
+| [LocalDiscovery](/modules/local-discovery)             | `@crosstive/local-discovery`       | Swift, Kotlin                 | Printers, speakers, and other phones on the same network, found by name   |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2403,6 +2406,7 @@ has the reasons.
 | [QuickActions](/modules/quick-actions#platforms) | ✓ | ✓ | – | – |
 | [AppIcon](/modules/app-icon#platforms) | ✓ | ✓ | – | – |
 | [Health](/modules/health#platforms) | ✓ | ✓ | – | – |
+| [Diagnostics](/modules/diagnostics#platforms) | ✓ | ✓ | In part | In part |
 | [Audio](/modules/audio#platforms) | ✓ | ✓ | In part | ✓ |
 | [ImagePicker](/modules/image-picker#platforms) | ✓ | ✓ | – | In part |
 | [ImageManipulator](/modules/image-manipulator#platforms) | ✓ | ✓ | ✓ | ✓ |
@@ -2454,6 +2458,8 @@ has the reasons.
 | [Translator](/modules/translator#platforms) | ✓ | ✓ | – | ✓ |
 | [Bluetooth](/modules/bluetooth#platforms) | ✓ | ✓ | ✓ | In part |
 | [Nfc](/modules/nfc#platforms) | ✓ | ✓ | – | In part |
+| [Sockets](/modules/sockets#platforms) | ✓ | ✓ | ✓ | – |
+| [LocalDiscovery](/modules/local-discovery#platforms) | ✓ | ✓ | ✓ | – |
 
 **In part** means that some members do not work there; the module's page names them. Importing a module is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
 
@@ -7078,6 +7084,7 @@ subscription.remove();
 | `barometer`           | `onPressureChanged`           | Air pressure in hectopascals, and the change of altitude in meters since the event started | No  |
 | `step-counter`        | `onStepped`                   | Steps since the event started                                                              | No  |
 | `light`               | `onLightChangedAndroid`       | Light on the screen, in lux. Android only                                                  | No  |
+| `proximity`           | `onProximityChanged`          | Whether something is close to the front of the phone                                       | No  |
 
 A sensor runs while its event has a listener and stops with the last one, so
 remove the listener when the screen goes away. `at` in a reading is when it was
@@ -7245,6 +7252,38 @@ export function useDarkRoom() {
 About `1` lux is a full moon, `300` an office, and more than `10000` daylight.
 Many sensors report only when the light changes.
 
+## Held to the ear
+
+A phone knows whether something is a few centimeters from its front, so a voice
+message can move from the speaker to the earpiece when the user lifts it to the
+ear. The first event tells how it is now.
+
+```tsx
+import { Sensors } from "@crosstive/sensors";
+import { useEffect, useState } from "react";
+import { Platform } from "react-native";
+
+/** Whether the phone is at the ear. Listen only while something plays. */
+export function useAtEar(isPlaying: boolean) {
+  const [atEar, setAtEar] = useState(false);
+  useEffect(() => {
+    if (!isPlaying || Platform.OS === "web") return;
+    const subscription = Sensors.onProximityChanged(({ isNear }) =>
+      setAtEar(isNear),
+    );
+    return () => {
+      subscription.remove();
+      setAtEar(false);
+    };
+  }, [isPlaying]);
+  return atEar;
+}
+```
+
+iOS turns the screen off while something is near and anyone listens. Android leaves it
+on. An iPad and most tablets have no such sensor: `available("proximity")` is `false`
+there, and no event comes.
+
 ## Permission
 
 | Sensor                                                          | iOS app          | Android app                        | Safari on iPhone and iPad | Other browsers |
@@ -7254,6 +7293,7 @@ Many sensors report only when the light changes.
 | `barometer`                                                     | Motion & Fitness | No question                        | -                         | -              |
 | `step-counter`                                                  | Motion & Fitness | Physical activity, from Android 10 | -                         | -              |
 | `light`                                                         | -                | No question                        | -                         | -              |
+| `proximity`                                                     | No question      | No question                        | -                         | -              |
 
 `requestPermission(sensor)` returns the access, and asks when the user can still
 answer. The answer is a text, so compare it: `if ("denied")` is true too. A call
@@ -7414,6 +7454,7 @@ counter. Android keeps no history an app can read without Health Connect.
 | `Sensors.onPressureChanged` | ✓ | ✓ | – | – |
 | `Sensors.onStepped` | ✓ | ✓ | – | – |
 | `Sensors.onLightChangedAndroid` | – | ✓ | – | – |
+| `Sensors.onProximityChanged` | ✓ | ✓ | – | – |
 | `Sensors.stepsBetweenIOS` | ✓ | – | – | – |
 
 Importing `Sensors` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
@@ -7477,7 +7518,8 @@ Sensors.setInterval(sensor: Sensor, milliseconds: number): void
 Sets how many milliseconds pass between two readings of a sensor,
 from `10`. `100` unless set. The system may send them more slowly,
 and a browser chooses its own pace, of which every reading that
-comes too early is left out. The steps have no interval.
+comes too early is left out. The steps and the proximity have no
+interval.
 
 Throws [`SensorsError`](#sensorserror).
 
@@ -7589,7 +7631,29 @@ The brightness of the light on the screen. iOS does not tell it.
 Available on Android only. On other platforms the listener is
 never called.
 
+#### `onProximityChanged`
+
+```ts
+Sensors.onProximityChanged(listener: (event: Proximity) => void): Subscription
+```
+
+Something came close to the front of the device, such as an ear, or
+went away. Tells how it is now first. iOS turns the screen off while it
+is near, and Android leaves it on. iPads and many tablets cannot tell.
+
+Available on Android and iOS only. On other platforms the listener is
+never called.
+
 ### Types
+
+#### `Proximity`
+
+Whether something is close to the front of the device.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `isNear` | `boolean` | Whether it is, within a few centimeters. |
+| `at` | `number` | When it changed, in milliseconds since 1970. |
 
 #### `Reading`
 
@@ -7654,6 +7718,7 @@ A sensor of the device.
 | `barometer` | Behind `pressure_changed`. No browser has it. |
 | `step-counter` | Behind `stepped`. No browser has it. |
 | `light` | Behind `light_changed_android`. Android only. |
+| `proximity` | Behind `proximity_changed`. No browser has it. |
 
 #### `SensorAccess`
 
@@ -10489,6 +10554,270 @@ Why a health operation failed.
 | `not-configured` | `message: string` | The app is not set up for this kind of data. |
 | `locked` |  | The system locks the data while the phone is locked. |
 | `failed` | `message: string` | The system reported a failure. |
+
+---
+
+# Diagnostics
+
+Page: https://crosstive.hyo.dev/modules/diagnostics
+
+Tells why the app crashed or froze for a user, how long it takes to start, and how much memory it uses, without any service. Implemented in Swift with MetricKit, in Kotlin, and in TypeScript on the web.
+
+```bash
+npx crosstive add diagnostics
+```
+
+```ts
+import { Diagnostics } from "@crosstive/diagnostics";
+import { Platform } from "react-native";
+
+/** Sends what went wrong in earlier runs to your own server. */
+export async function sendReports() {
+  if (Platform.OS !== "ios" && Platform.OS !== "android") return;
+  for (const report of await Diagnostics.reports()) {
+    const { ok } = await fetch("https://example.com/reports", {
+      method: "POST",
+      body: JSON.stringify({ platform: Platform.OS, ...report }),
+    });
+    if (ok) await Diagnostics.remove([report.id]);
+  }
+}
+```
+
+The system already knows why an app ended. This module hands that knowledge to
+your app and **sends nothing anywhere**: you choose where it goes, and what you
+tell your users about it. For charts, alerts, and reports grouped by cause
+without a server of your own, use
+[FirebaseCrashlytics](/modules/firebase-crashlytics) or Sentry. Diagnostics works
+beside them, because it also knows what they cannot see, such as an app that ran
+out of memory.
+
+## What went wrong
+
+A report stays on the device until you `remove` it, so one that could not be sent
+is there again at the next start. The newest 50 are kept.
+
+| `kind`        | iOS                                     | Android                                                                      |
+| ------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
+| `crash`       | Yes                                     | Yes, on Android 10 and older only for errors in Kotlin, Java, and JavaScript |
+| `hang`        | A freeze, with how long it took         | Android 11 and newer, when the system ended the app for it                   |
+| `memory`      | iOS 27 and newer                        | Android 11 and newer, when the user was looking at the app                   |
+| `slow-start`  | iOS 16 and newer, with how long it took | Android 11 and newer, when the app never came up                             |
+| `resources`   | Too much processor time                 | Android 11 and newer                                                         |
+| `disk-writes` | Yes                                     | No                                                                           |
+
+**When they come:** Android has all reports at the next start. iOS hands them over
+within moments of a later start, so call `reports` when the app starts and again
+when it comes back to the screen:
+
+```tsx
+import { useEffect } from "react";
+import { AppState } from "react-native";
+
+export function useReports(send: () => Promise<void>) {
+  useEffect(() => {
+    // A report that could not be sent waits for the next time.
+    const sendQuietly = () => void send().catch(() => {});
+    sendQuietly();
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "active") sendQuietly();
+    });
+    return () => listener.remove();
+  }, [send]);
+}
+```
+
+iOS makes no reports in the simulator, and none for an app that ran under Xcode's
+debugger. To see one, start a build on an iPhone from its Home Screen.
+
+## Reading a stack
+
+`message` says what happened, and `stack` where. A release build has addresses and
+short names instead of your own names, so keep three files of each release:
+
+| The stack has                    | Keep                                                                                            | Read it with                                                 |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `index.android.bundle:1:48213`   | The [source map](/modules/firebase-crashlytics#reading-the-javascript-frames) of the JavaScript | `npx metro-symbolicate index.android.bundle.map < stack.txt` |
+| Short names of Kotlin and Java   | `mapping.txt`, if your app turns on R8                                                          | `retrace mapping.txt stack.txt`                              |
+| Addresses in a library or in iOS | The library with its symbols, or the dSYM file                                                  | `ndk-stack` or `atos`                                        |
+
+- **iOS** gives Apple's call stacks as JSON: each frame has the ID of its program and
+  the place inside it, which `atos` takes.
+- **Android** gives text: the stack of an exception, the thread that crashed in native
+  code, or for a freeze what every thread did. The main thread comes first there.
+
+## How long a start takes
+
+```tsx
+import { Diagnostics } from "@crosstive/diagnostics";
+import { useEffect } from "react";
+
+/** Call it in the screen that has loaded what the user came for. */
+export function useReady(isLoaded: boolean) {
+  useEffect(() => {
+    if (!isLoaded) return;
+    Diagnostics.markReady();
+    const { firstScreenMs, readyMs } = Diagnostics.startup();
+    console.log(`First screen: ${firstScreenMs} ms, ready: ${readyMs} ms`);
+  }, [isLoaded]);
+}
+```
+
+Both times count from the moment the user opened the app or the page. They are `null`
+when the app started without a screen, such as for a notification. Measure a release
+build: a development build loads its JavaScript over the network. On Android,
+`markReady` also tells the system, so the Play Console shows the same time.
+
+## How much memory the app uses
+
+```ts
+import { Diagnostics } from "@crosstive/diagnostics";
+import { Platform } from "react-native";
+
+/** Whether to keep fewer pictures in memory. */
+export async function isMemoryShort() {
+  if (Platform.OS === "web") return false;
+  const { availableBytes } = await Diagnostics.memory();
+  return availableBytes !== null && availableBytes < 200 * 1024 * 1024;
+}
+```
+
+On iOS, `availableBytes` is what is left until the system ends the app. Android does
+not tell a limit for one app: there it is what the whole device has left before it
+starts to end apps.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Diagnostics` | ✓ | ✓ | In part | In part |
+| `Diagnostics.memory` | ✓ | ✓ | ✓ | – |
+| `Diagnostics.reports` | ✓ | ✓ | – | – |
+| `Diagnostics.remove` | ✓ | ✓ | – | – |
+
+Importing `Diagnostics` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `startup`
+
+```ts
+Diagnostics.startup(): Startup
+```
+
+How long this start of the app took, as far as it got.
+
+#### `markReady`
+
+```ts
+Diagnostics.markReady(): void
+```
+
+Notes that the user can use the app now, which ends the measurement of
+`ready_ms`. Call it when the first screen has its content. Only the first
+call counts. Android tells Google Play too.
+
+#### `memory`
+
+```ts
+Diagnostics.memory(): Promise<MemoryUse>
+```
+
+How much memory the app uses now.
+
+Throws [`DiagnosticsError`](#diagnosticserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `reports`
+
+```ts
+Diagnostics.reports(): Promise<DiagnosticReport[]>
+```
+
+What went wrong in earlier runs of the app, the oldest first. A report
+stays until `remove`, so one that the app could not send is not lost.
+iOS hands over a report within moments of a later start, so ask again
+when the app comes back to the screen.
+
+Throws [`DiagnosticsError`](#diagnosticserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `remove`
+
+```ts
+Diagnostics.remove(ids: string[]): Promise<void>
+```
+
+Forgets reports, such as those the app sent.
+
+Throws [`DiagnosticsError`](#diagnosticserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `Startup`
+
+How long the app took to start, in milliseconds since the user opened it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `firstScreenMs` | `number \| null` | When the first screen showed. Missing until then, and in an app that started without a screen, such as for a notification. |
+| `readyMs` | `number \| null` | When the app called `mark_ready`. Missing until then, and in an app that started without a screen. |
+
+#### `MemoryUse`
+
+How much memory the app uses.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `usedBytes` | `number` | The memory that counts against the app, in bytes. |
+| `availableBytes` | `number \| null` | How much more it can use before the system may end it, in bytes. Missing where the system does not tell, such as in the iOS Simulator. |
+
+#### `DiagnosticReport`
+
+One thing that went wrong.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Names the report for `remove`. |
+| `kind` | `DiagnosticKind` | What went wrong. |
+| `atMs` | `number` | When, in milliseconds since 1970. iOS before 27 tells only the day. |
+| `appVersion` | `string \| null` | The version of the app that had the problem, where the system tells it. |
+| `message` | `string \| null` | What the system says about it, such as the message of an exception. |
+| `durationMs` | `number \| null` | How long it took, for a freeze or a slow start, in milliseconds. |
+| `stack` | `string \| null` | Where in the code it happened: Apple's call stacks as JSON, or Android's text. The names are not in there for a release build; see the module's page. |
+
+#### `DiagnosticKind`
+
+What went wrong.
+
+| Value | Description |
+| --- | --- |
+| `crash` | The app crashed. |
+| `hang` | The app did not react to the user for a while. Android ended it for that. |
+| `memory` | The system ended the app because it used too much memory. |
+| `slow-start` | The app took very long to start. |
+| `resources` | The app used too much of the processor, or on Android of something else that `message` names. |
+| `disk-writes` | The app wrote too much to the storage. |
+
+### Errors
+
+#### `DiagnosticsError`
+
+Why a Diagnostics operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unavailable` |  | This device does not tell. |
+| `failed` | `message: string` | The operating system reported a failure. |
 
 ---
 
@@ -14309,7 +14638,7 @@ Why a SpeechRecognition operation failed.
 
 ---
 
-# Document scanner
+# DocumentScanner
 
 Page: https://crosstive.hyo.dev/modules/document-scanner
 
@@ -24442,7 +24771,7 @@ Why a Transfer operation failed.
 
 ---
 
-# Share receiver
+# ShareReceiver
 
 Page: https://crosstive.hyo.dev/modules/share-receiver
 
@@ -26988,7 +27317,7 @@ Why a FirebaseAnalytics operation failed.
 
 ---
 
-# Live activities
+# LiveActivities
 
 Page: https://crosstive.hyo.dev/modules/live-activities
 
@@ -29467,7 +29796,7 @@ Why an OnDeviceAi operation failed.
 
 ---
 
-# Text recognition
+# TextRecognition
 
 Page: https://crosstive.hyo.dev/modules/text-recognition
 
@@ -30995,6 +31324,690 @@ Why an NFC operation failed.
 | `too-long` |  | The records do not fit on the tag. |
 | `timed-out` |  | The user held no tag to the phone in the time that iOS gives. |
 | `failed` | `message: string` | The system reported a failure. |
+
+---
+
+# Sockets
+
+Page: https://crosstive.hyo.dev/modules/sockets
+
+TCP, TLS, and UDP for everything that does not speak HTTP, such as printers, sensors, and MQTT brokers. Implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add sockets
+```
+
+```ts
+import { Sockets } from "@crosstive/sockets";
+
+/** Prints a line on a receipt printer of the network. */
+export async function print(host: string, line: string) {
+  const { id } = await Sockets.connect(host, 9100);
+  await Sockets.write(id, new TextEncoder().encode(`${line}\n`).buffer);
+  await Sockets.close(id);
+}
+```
+
+For a web server use React Native's `fetch` and `WebSocket`. This module is for the
+devices and servers that speak something else.
+
+## Setup
+
+- **Android** needs nothing from you: the build adds the permissions.
+- **iOS and Apple TV** ask the user before an app reaches another device of the
+  same network. Tell them why in `crosstive.json`, and build the app again. A server
+  on the internet needs no question.
+
+  ```json
+  {
+    "ios": {
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "The app finds your receipt printer."
+      }
+    }
+  }
+  ```
+
+- **The web** has no sockets, so every call fails with `unavailable` there.
+
+## Read what comes
+
+`read` waits for the next bytes and returns `null` once the other side has sent
+everything. TCP carries a stream, not messages: one `write` may come out of two
+`read`s, or two of one. Collect the bytes until a whole message is there.
+
+```ts
+import { Sockets } from "@crosstive/sockets";
+
+/** Asks a device for one line, such as `STATUS`. */
+export async function ask(host: string, port: number, question: string) {
+  const { id } = await Sockets.connect(host, port, { timeoutMs: 5000 });
+  try {
+    await Sockets.write(id, new TextEncoder().encode(`${question}\r\n`).buffer);
+    let answer = "";
+    while (!answer.includes("\n")) {
+      const bytes = await Sockets.read(id);
+      if (bytes === null) break;
+      answer += String.fromCharCode(...new Uint8Array(bytes));
+    }
+    return answer.trim();
+  } finally {
+    await Sockets.close(id);
+  }
+}
+```
+
+Bytes wait in the system until you read them, so a slow app slows the sender down
+and loses nothing. Await one `read` before the next.
+
+`finish` tells the other side that nothing more comes, while you still read its
+answer. `close` ends both directions, and a `read` that waits returns `null`.
+
+## TLS
+
+`secure` encrypts the connection and checks the certificate as a browser does. The
+name in the certificate must be the `host` you connect to.
+
+```ts
+import { Sockets } from "@crosstive/sockets";
+
+const broker = await Sockets.connect("broker.example.com", 8883, {
+  secure: true,
+});
+```
+
+A certificate that the phone does not trust, such as one the device made itself,
+fails with `not-trusted`.
+
+## Let other devices connect
+
+`listen` opens a port, and `accept` waits for the next device:
+
+```ts
+import { Sockets } from "@crosstive/sockets";
+
+/** Sends the score to everyone who connects. `stop` ends it. */
+export async function shareScore(score: () => string) {
+  const server = await Sockets.listen(4040);
+  const run = async () => {
+    for (;;) {
+      const device = await Sockets.accept(server.id);
+      if (device === null) return;
+      await Sockets.write(
+        device.id,
+        new TextEncoder().encode(score()).buffer,
+      ).catch(() => {});
+      await Sockets.close(device.id);
+    }
+  };
+  void run();
+  return { stop: () => Sockets.close(server.id) };
+}
+```
+
+Without a port, the system picks a free one and `listen` returns it. A port that is
+taken fails with `port-in-use`.
+
+## UDP
+
+UDP sends single messages without a connection. They come whole or not at all, and
+nobody tells when one is lost.
+
+```ts
+import { Sockets } from "@crosstive/sockets";
+
+/** Asks a time server for the time, in milliseconds since 1970. */
+export async function networkTime(host: string) {
+  const { id } = await Sockets.openUdp();
+  const timer = setTimeout(() => Sockets.close(id), 3000);
+  try {
+    const question = new Uint8Array(48);
+    question[0] = 0x1b;
+    await Sockets.send(id, question.buffer, host, 123);
+    const answer = await Sockets.receive(id);
+    if (answer === null) return null;
+    const seconds = new DataView(answer.data).getUint32(40);
+    return (seconds - 2_208_988_800) * 1000;
+  } finally {
+    clearTimeout(timer);
+    await Sockets.close(id);
+  }
+}
+```
+
+`receive` waits until a message comes, so close the socket when you no longer want
+to wait: it then returns `null`.
+
+- `broadcast: true` lets the socket send to `255.255.255.255`, which every device of
+  the network hears.
+- `group` receives what is sent to a multicast group, such as `239.255.255.250`.
+
+Both want Apple's permission on a real iPhone: ask Apple for the multicast
+entitlement, and without it `send` fails with `unreachable` or nothing comes.
+
+## Platform notes
+
+- **In the background** iOS ends the connections of an app a few seconds after it
+  leaves the screen, and Android when it needs the memory. Connect again when the
+  app comes back.
+- **When the user refuses the local network** on iOS, `connect` fails with
+  `not-allowed` after `timeoutMs`. Until then the question may still be open, which
+  iOS does not tell. The user changes the answer in the settings of the app.
+- **When the app's JavaScript starts again**, everything open is closed.
+- **Text**: `TextEncoder` makes bytes of it. `String.fromCharCode` reads plain English
+  text, as above. For every other language collect all bytes first, and use
+  `TextDecoder`: Hermes has it, but the types of React Native do not know it yet.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Sockets` | ✓ | ✓ | ✓ | – |
+
+Importing `Sockets` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `connect`
+
+```ts
+Sockets.connect(host: string, port: number, options?: ConnectOptions | null): Promise<Connection>
+```
+
+Opens a TCP connection.
+
+Throws [`SocketsError`](#socketserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `read`
+
+```ts
+Sockets.read(id: string): Promise<ArrayBuffer | null>
+```
+
+The next bytes that came over a connection, as many as are there. Waits
+for them, and returns `None` once the other side has sent everything, or
+after `close`. Bytes wait in the system until you read them. Await one
+`read` before the next.
+
+Throws [`SocketsError`](#socketserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `write`
+
+```ts
+Sockets.write(id: string, data: ArrayBuffer | ArrayBufferView | string): Promise<void>
+```
+
+Sends bytes, after those of earlier calls. Resolves once the system has
+taken them, so awaiting it does not send faster than the network.
+
+Throws [`SocketsError`](#socketserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `finish`
+
+```ts
+Sockets.finish(id: string): Promise<void>
+```
+
+Tells the other side that nothing more comes. Reading goes on.
+
+Throws [`SocketsError`](#socketserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `listen`
+
+```ts
+Sockets.listen(port?: number | null): Promise<Endpoint>
+```
+
+Waits for TCP connections from other devices. `port` is free to choose
+from `1024`; when left out, the system picks one.
+
+Throws [`SocketsError`](#socketserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `accept`
+
+```ts
+Sockets.accept(id: string): Promise<Connection | null>
+```
+
+The next device that connected to what `listen` opened. Waits for it,
+and returns `None` once `close` ended the listening.
+
+Throws [`SocketsError`](#socketserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `openUdp`
+
+```ts
+Sockets.openUdp(options?: UdpOptions | null): Promise<Endpoint>
+```
+
+Opens a UDP socket, to send and receive single messages.
+
+Throws [`SocketsError`](#socketserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `send`
+
+```ts
+Sockets.send(id: string, data: ArrayBuffer | ArrayBufferView | string, host: string, port: number): Promise<void>
+```
+
+Sends one message over UDP. It may get lost on its way, which nobody
+tells. More than about 1400 bytes often do.
+
+Throws [`SocketsError`](#socketserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `receive`
+
+```ts
+Sockets.receive(id: string): Promise<Datagram | null>
+```
+
+The next message that came over UDP. Waits for it, and returns `None`
+once `close` ended the socket.
+
+Throws [`SocketsError`](#socketserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `close`
+
+```ts
+Sockets.close(id: string): Promise<void>
+```
+
+Closes a connection, a listener, or a UDP socket, and ends the calls that
+wait for it. Closing one that is closed does nothing.
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `ConnectOptions`
+
+How to open a connection.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `secure` | `boolean \| null` | Encrypts with TLS, and checks the server's certificate as a browser does. Not unless set. |
+| `timeoutMs` | `number \| null` | How long to try, in milliseconds. `30000` unless set. |
+
+#### `Connection`
+
+An open TCP connection.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Names the connection for the other members. |
+| `host` | `string` | The IP address of the other side. |
+| `port` | `number` | The port of the other side. |
+
+#### `Endpoint`
+
+Something that waits for other devices.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Names it for the other members. |
+| `port` | `number` | The port of this device that others send to. |
+
+#### `UdpOptions`
+
+How to open a UDP socket.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `port` | `number \| null` | The port to receive on. The system picks one when left out, which is right for an app that sends first. |
+| `broadcast` | `boolean \| null` | Whether it may send to every device of the network, such as to `255.255.255.255`. Not unless set. iOS also wants Apple's multicast entitlement. |
+| `group` | `string \| null` | The address of a multicast group to receive from, such as `239.255.255.250`. iOS also wants Apple's multicast entitlement. |
+
+#### `Datagram`
+
+One message that came over UDP.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | `ArrayBuffer` | The message. |
+| `host` | `string` | The IP address of the sender. |
+| `port` | `number` | The port of the sender, to answer to. |
+
+### Errors
+
+#### `SocketsError`
+
+Why a Sockets operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unavailable` |  | This platform has no sockets. |
+| `unreachable` | `message: string` | There is no device with this name or address, or no network. |
+| `refused` |  | The device is there, but nothing listens on the port. |
+| `timed-out` |  | The other side did not answer in time. |
+| `not-trusted` | `message: string` | The server's certificate is not trusted, or it speaks no TLS. |
+| `port-in-use` |  | Another app, or this one, uses the port. |
+| `not-allowed` | `message: string` | The system or the user does not let the app do this, such as when the user said no to the local network on iOS. |
+| `closed` |  | The connection broke, or `close` was called before. |
+| `failed` | `message: string` | The operating system reported another failure. |
+
+---
+
+# LocalDiscovery
+
+Page: https://crosstive.hyo.dev/modules/local-discovery
+
+Finds printers, speakers, and other phones on the same network by name, and lets them find your app. Implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add local-discovery
+```
+
+```tsx
+import { useEffect, useState } from "react";
+import { FlatList, Text } from "react-native";
+import { LocalDiscovery, type Service } from "@crosstive/local-discovery";
+
+const PRINTERS = "_ipp._tcp";
+
+export function Printers() {
+  const [printers, setPrinters] = useState<Service[]>([]);
+
+  useEffect(() => {
+    const without = (all: Service[], gone: Service) =>
+      all.filter(({ name }) => name !== gone.name);
+    const found = LocalDiscovery.onFound((service) =>
+      setPrinters((all) => [...without(all, service), service]),
+    );
+    const lost = LocalDiscovery.onLost((service) =>
+      setPrinters((all) => without(all, service)),
+    );
+    LocalDiscovery.startSearch(PRINTERS).catch(console.warn);
+    return () => {
+      found.remove();
+      lost.remove();
+      LocalDiscovery.stopSearch(PRINTERS);
+    };
+  }, []);
+
+  return (
+    <FlatList
+      data={printers}
+      keyExtractor={({ name }) => name}
+      renderItem={({ item }) => <Text>{item.name}</Text>}
+    />
+  );
+}
+```
+
+Devices announce themselves on their network with a name and a type. The system calls
+it Bonjour on iOS and network service discovery on Android, and both find each other.
+
+## Setup
+
+- **iOS and Apple TV** want every type you search or announce in the app, and a text
+  that tells the user why. Set both in `crosstive.json` and build the app again:
+
+  ```json
+  {
+    "ios": {
+      "infoPlist": {
+        "NSBonjourServices": ["_ipp._tcp", "_my-game._tcp"],
+        "NSLocalNetworkUsageDescription": "The app finds your printer and other players."
+      }
+    }
+  }
+  ```
+
+  The user is asked at the first search. A type that is not in the list fails with
+  `not-allowed`, and so does every search after the user said no.
+
+- **Android** needs nothing from you: the build adds the permissions.
+- **The web** cannot look around the network, so every call fails with `unavailable`
+  there.
+
+## Types
+
+A type is an underscore, a short name, and `._tcp` or `._udp`:
+
+| Type               | Who announces it               |
+| ------------------ | ------------------------------ |
+| `_ipp._tcp`        | Printers                       |
+| `_airplay._tcp`    | Apple TVs and AirPlay speakers |
+| `_googlecast._tcp` | Chromecasts and Android TVs    |
+| `_hap._tcp`        | HomeKit devices                |
+| `_http._tcp`       | Devices with a web page        |
+
+For your own app, choose a name of at most 15 letters, digits, and hyphens.
+
+## Connect
+
+`resolve` tells where a service is. Addresses change, so ask right before you
+connect, not when it is found. `details` holds what else it tells, such as the model
+of a printer.
+
+```ts
+import { LocalDiscovery, type Service } from "@crosstive/local-discovery";
+import { Sockets } from "@crosstive/sockets";
+
+export async function join(game: Service) {
+  const { host, port, details } = await LocalDiscovery.resolve(game);
+  console.log(`Level ${details.level}`);
+  return Sockets.connect(host, port);
+}
+```
+
+[Sockets](/modules/sockets) is a module of its own: `npx crosstive add sockets`. A
+service that is gone fails with `not-found` after at most 10 seconds.
+
+## Let others find the app
+
+```ts
+import { LocalDiscovery } from "@crosstive/local-discovery";
+import { Sockets } from "@crosstive/sockets";
+
+/** Opens a game that other phones on the Wi-Fi can join. */
+export async function host(name: string) {
+  const { id, port } = await Sockets.listen();
+  const game = await LocalDiscovery.announce({
+    name,
+    serviceType: "_my-game._tcp",
+    port,
+    details: { level: "3" },
+  });
+  return {
+    id,
+    // Another device may have the name already.
+    name: game.name,
+    stop: () => LocalDiscovery.stopAnnouncing(game),
+  };
+}
+```
+
+A search in the same app finds its own announcement too. Compare the name that
+`announce` returned to leave it out.
+
+## Platform notes
+
+- **In the background** iOS stops both: others lose the service, and a search tells
+  nothing. Start again when the app comes back.
+- **A guest Wi-Fi** often keeps its devices from each other, and then nothing is found.
+- **When the app's JavaScript starts again**, searches and announcements end.
+- **Without a `name`**, `announce` uses the name of the device. From iOS 16 on apps see
+  only `iPhone`, so give one that the user knows.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `LocalDiscovery` | ✓ | ✓ | ✓ | – |
+
+Importing `LocalDiscovery` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `startSearch`
+
+```ts
+LocalDiscovery.startSearch(serviceType: string): Promise<void>
+```
+
+Looks for services of a type, such as `_ipp._tcp` for printers, until
+`stop_search`. `found` tells each one. Resolves once the search runs;
+iOS asks the user about the local network at the first search. A type
+that is searched already goes on.
+
+Throws [`LocalDiscoveryError`](#localdiscoveryerror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `stopSearch`
+
+```ts
+LocalDiscovery.stopSearch(serviceType: string): Promise<void>
+```
+
+Ends the search for a type. Does nothing when none runs.
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `resolve`
+
+```ts
+LocalDiscovery.resolve(service: Service): Promise<ServiceAddress>
+```
+
+Asks a service where it is now. Addresses change, so ask right before
+you connect. It tries for 10 seconds.
+
+Throws [`LocalDiscoveryError`](#localdiscoveryerror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `announce`
+
+```ts
+LocalDiscovery.announce(options: Announcement): Promise<Service>
+```
+
+Lets others find this app under a name, until `stop_announcing`, while
+the app is on the screen. Returns the service with the name it got: the
+system changes one that another device has already, to `Name (2)`.
+
+Throws [`LocalDiscoveryError`](#localdiscoveryerror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `stopAnnouncing`
+
+```ts
+LocalDiscovery.stopAnnouncing(service: Service): Promise<void>
+```
+
+Nobody finds the service any more. Does nothing when it is not announced.
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onFound`
+
+```ts
+LocalDiscovery.onFound(listener: (event: Service) => void): Subscription
+```
+
+A service of a searched type is there.
+
+Available on Android, iOS, and tvOS only. On other platforms the listener is
+never called.
+
+#### `onLost`
+
+```ts
+LocalDiscovery.onLost(listener: (event: Service) => void): Subscription
+```
+
+A service that was found is gone.
+
+Available on Android, iOS, and tvOS only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `Service`
+
+Something on the network that has a name.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | What its owner calls it, such as `Kitchen printer`. |
+| `serviceType` | `string` | What it speaks, such as `_ipp._tcp`. |
+
+#### `ServiceAddress`
+
+Where a service is.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `host` | `string` | Its IP address: IPv4 where it has one, otherwise IPv6. |
+| `port` | `number` | The port it listens on. |
+| `details` | `Record<string, string>` | What else it tells about itself, by name. Values that are no text are left out. |
+
+#### `Announcement`
+
+What others find.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string \| null` | What they see. The name of the device when left out, for which newer systems give only the model. |
+| `serviceType` | `string` | What the app speaks, such as `_my-game._tcp`: an underscore, at most 15 letters, digits, and hyphens, and `._tcp` or `._udp`. |
+| `port` | `number` | The port the app listens on, such as that of `Sockets.listen`. |
+| `details` | `Record<string, string> \| null` | More to tell, by name. Together at most a few hundred bytes. |
+
+### Errors
+
+#### `LocalDiscoveryError`
+
+Why a LocalDiscovery operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unavailable` |  | This platform cannot look for services. |
+| `invalid-type` |  | The type is not one such as `_ipp._tcp`. |
+| `not-allowed` |  | The app may not do this: the user said no to the local network, or on iOS the type is missing from `NSBonjourServices`. |
+| `not-found` |  | The service does not answer. |
+| `failed` | `message: string` | The operating system reported a failure. |
 
 ---
 
@@ -33866,6 +34879,10 @@ if (token) await signInOnServer(token.idToken);
 - [Crypto](/modules/crypto) encrypts with AES-GCM, signs with HMAC, makes UUIDs, and knows SHA-1 and MD5 for a service that asks for them.
 - [`FirebaseMessaging.onMessage`](/modules/firebase-messaging#in-the-background) also reports a data message that arrives while the app is closed.
 - [Updates](/modules/updates) brings new JavaScript and images to the apps people have, from files on your own host. Each update is signed, runs only on the native code it was made for, and is taken back when it fails to start.
+- [Diagnostics](/modules/diagnostics) tells why the app crashed or froze for a user, how long it takes to start, and how much memory it uses. It sends nothing anywhere: the app decides.
+- [Sockets](/modules/sockets) speaks TCP, TLS, and UDP with printers, sensors, MQTT brokers, and other phones.
+- [`Sensors.onProximityChanged`](/modules/sensors#held-to-the-ear) tells when the user holds the phone to the ear.
+- [LocalDiscovery](/modules/local-discovery) finds printers, speakers, and other phones on the same Wi-Fi by name, and lets them find your app.
 
 ### Integration notes
 
@@ -33960,6 +34977,9 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/zip`
 - `@crosstive/widgets`
 - `@crosstive/updates`
+- `@crosstive/diagnostics`
+- `@crosstive/sockets`
+- `@crosstive/local-discovery`
 
 ## Modules on more platforms, and no crash where one is missing (2026-12-20)
 

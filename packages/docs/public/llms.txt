@@ -72,6 +72,7 @@ Versions: crosstive 0.0.3.
 - [QuickActions](https://crosstive.hyo.dev/modules/quick-actions): The actions that a long press on the app's icon shows, and which one the user chose. Implemented in Swift and Kotlin.
 - [AppIcon](https://crosstive.hyo.dev/modules/app-icon): Changes the app's icon to another one that came with the app. Implemented in Swift and Kotlin.
 - [Health](https://crosstive.hyo.dev/modules/health): Reads and writes the health data that the user keeps on the phone, in Apple Health and Health Connect. Implemented in Swift and Kotlin.
+- [Diagnostics](https://crosstive.hyo.dev/modules/diagnostics): Tells why the app crashed or froze for a user, how long it takes to start, and how much memory it uses, without any service. Implemented in Swift with MetricKit, in Kotlin, and in TypeScript on the web.
 
 ## Media
 
@@ -84,7 +85,7 @@ Versions: crosstive 0.0.3.
 - [Speech](https://crosstive.hyo.dev/modules/speech): Text read aloud with the device's voices, implemented in Swift and Kotlin, and in TypeScript on the web with the Web Speech API.
 - [Camera](https://crosstive.hyo.dev/modules/camera): Shows the camera inside the app, takes photos, and records videos, with zoom, flash, and focus. Implemented in Swift and Kotlin, and in TypeScript on the web.
 - [SpeechRecognition](https://crosstive.hyo.dev/modules/speech-recognition): Turns speech into text, from the microphone or a recording. Implemented in Swift and Kotlin, and in TypeScript on the web with the Web Speech API.
-- [Document scanner](https://crosstive.hyo.dev/modules/document-scanner): The system's document scanner, with pages as pictures and a PDF, implemented in Swift and Kotlin.
+- [DocumentScanner](https://crosstive.hyo.dev/modules/document-scanner): The system's document scanner, with pages as pictures and a PDF, implemented in Swift and Kotlin.
 
 ## Location
 
@@ -127,7 +128,7 @@ Versions: crosstive 0.0.3.
 - [Composer](https://crosstive.hyo.dev/modules/composer): The system's screens for an email and a text message, filled in by the app and sent by the user, implemented in Swift and Kotlin.
 - [Print](https://crosstive.hyo.dev/modules/print): Printing HTML, PDFs, and pictures, and making PDFs from HTML, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Transfer](https://crosstive.hyo.dev/modules/transfer): File downloads and uploads with progress and cancel on iOS, Android, Apple TV, and the web.
-- [Share receiver](https://crosstive.hyo.dev/modules/share-receiver): The app in the share sheet of other apps, receiving photos, videos, links, text, and files, implemented in Swift and Kotlin.
+- [ShareReceiver](https://crosstive.hyo.dev/modules/share-receiver): The app in the share sheet of other apps, receiving photos, videos, links, text, and files, implemented in Swift and Kotlin.
 - [Pdf](https://crosstive.hyo.dev/modules/pdf): PDF files shown in the app, read as text, and saved as pictures, on iOS, Android, and the web.
 
 ## Notifications and Firebase
@@ -136,7 +137,7 @@ Versions: crosstive 0.0.3.
 - [FirebaseMessaging](https://crosstive.hyo.dev/modules/firebase-messaging): Firebase Cloud Messaging on iOS and Android with Firebase installation IDs, implemented in Swift and Kotlin on Firebase's SDK and configured from crosstive.json without Google's config files.
 - [FirebaseCrashlytics](https://crosstive.hyo.dev/modules/firebase-crashlytics): Firebase Crashlytics on iOS and Android, implemented in Swift and Kotlin on Firebase's SDK and configured from crosstive.json without Google's config files. Native crashes, JavaScript errors with their stacks, logs, user IDs, and keys.
 - [FirebaseAnalytics](https://crosstive.hyo.dev/modules/firebase-analytics): Google Analytics for Firebase on iOS and Android, implemented in Swift and Kotlin on Firebase's SDK and configured from crosstive.json without Google's config files. Events with ecommerce items, screen views, user IDs and properties, and consent mode, with an error for every value Analytics would drop.
-- [Live activities](https://crosstive.hyo.dev/modules/live-activities): A delivery, a ride, or a timer in view outside the app, as a Live Activity on iOS and a Live Update on Android. Implemented in Swift and Kotlin.
+- [LiveActivities](https://crosstive.hyo.dev/modules/live-activities): A delivery, a ride, or a timer in view outside the app, as a Live Activity on iOS and a Live Update on Android. Implemented in Swift and Kotlin.
 - [Widgets](https://crosstive.hyo.dev/modules/widgets): Widgets on the Home Screen and the Lock Screen that the app fills from TypeScript, without SwiftUI or Android layouts. Implemented in Swift and Kotlin.
 
 ## Ads
@@ -146,13 +147,15 @@ Versions: crosstive 0.0.3.
 ## On-device AI
 
 - [OnDeviceAi](https://crosstive.hyo.dev/modules/on-device-ai): Text from the language model built into the device, implemented in Swift with Foundation Models, in Kotlin with Gemini Nano, and in TypeScript on the web with the Prompt API.
-- [Text recognition](https://crosstive.hyo.dev/modules/text-recognition): Reading the text in photos and scans on the device, line by line with its place, implemented in Swift and Kotlin.
+- [TextRecognition](https://crosstive.hyo.dev/modules/text-recognition): Reading the text in photos and scans on the device, line by line with its place, implemented in Swift and Kotlin.
 - [Translator](https://crosstive.hyo.dev/modules/translator): Translation and language detection on the device, implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ## Nearby devices
 
 - [Bluetooth](https://crosstive.hyo.dev/modules/bluetooth): Finds Bluetooth Low Energy devices, connects to them, and reads, writes, and watches their values. Implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Nfc](https://crosstive.hyo.dev/modules/nfc): Reads and writes NFC tags held to the phone, and sends commands to cards. Implemented in Swift and Kotlin, and in TypeScript on the web.
+- [Sockets](https://crosstive.hyo.dev/modules/sockets): TCP, TLS, and UDP for everything that does not speak HTTP, such as printers, sensors, and MQTT brokers. Implemented in Swift and Kotlin.
+- [LocalDiscovery](https://crosstive.hyo.dev/modules/local-discovery): Finds printers, speakers, and other phones on the same network by name, and lets them find your app. Implemented in Swift and Kotlin.
 
 ## Command line
 

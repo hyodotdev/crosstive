@@ -63,6 +63,9 @@ import { VoiceMemos } from "./VoiceMemos";
 import { Mixtape } from "./Mixtape";
 import { HealthDiary } from "./HealthDiary";
 import { HeartRate } from "./HeartRate";
+import { AppCheckup } from "./AppCheckup";
+import { ClockCheck } from "./ClockCheck";
+import { OnThisWifi } from "./OnThisWifi";
 import { LiveUpdate } from "./LiveUpdate";
 import { OrderTracker } from "./OrderTracker";
 import { Sky } from "./Sky";
@@ -156,6 +159,9 @@ const screens: Record<string, ComponentType> = {
   OrderTracker,
   WaterWidget,
   LiveUpdate,
+  AppCheckup,
+  ClockCheck,
+  OnThisWifi,
   WebPage,
   Writer,
 };

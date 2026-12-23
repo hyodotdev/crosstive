@@ -77,7 +77,7 @@
     {
       "name": "set_interval",
       "kind": "sync",
-      "docs": "Sets how many milliseconds pass between two readings of a sensor,\nfrom `10`. `100` unless set. The system may send them more slowly,\nand a browser chooses its own pace, of which every reading that\ncomes too early is left out. The steps have no interval.",
+      "docs": "Sets how many milliseconds pass between two readings of a sensor,\nfrom `10`. `100` unless set. The system may send them more slowly,\nand a browser chooses its own pace, of which every reading that\ncomes too early is left out. The steps and the proximity have no\ninterval.",
       "params": [
         {
           "name": "sensor",
@@ -194,6 +194,20 @@
       ]
     },
     {
+      "name": "proximity_changed",
+      "kind": "event",
+      "docs": "Something came close to the front of the device, such as an ear, or\nwent away. Tells how it is now first. iOS turns the screen off while it\nis near, and Android leaves it on. iPads and many tablets cannot tell.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Proximity"
+      },
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
       "name": "steps_between_ios",
       "kind": "async",
       "docs": "The steps between two moments of the last seven days, in\nmilliseconds since 1970.",
@@ -221,6 +235,26 @@
     }
   ],
   "records": [
+    {
+      "name": "Proximity",
+      "docs": "Whether something is close to the front of the device.",
+      "fields": [
+        {
+          "name": "is_near",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it is, within a few centimeters."
+        },
+        {
+          "name": "at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it changed, in milliseconds since 1970."
+        }
+      ]
+    },
     {
       "name": "Reading",
       "docs": "A value for each axis.",
@@ -386,6 +420,10 @@
         {
           "name": "Light",
           "docs": "Behind `light_changed_android`. Android only."
+        },
+        {
+          "name": "Proximity",
+          "docs": "Behind `proximity_changed`. No browser has it."
         }
       ]
     },

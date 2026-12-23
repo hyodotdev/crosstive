@@ -1,5 +1,5 @@
 ---
-title: Live activities
+title: LiveActivities
 description: A delivery, a ride, or a timer in view outside the app, as a Live Activity on iOS and a Live Update on Android. Implemented in Swift and Kotlin.
 generated: api live-activities
 ---

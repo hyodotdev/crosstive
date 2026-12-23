@@ -28,7 +28,7 @@ promise: open an issue before you start one. Each module goes through its own
 spec review ([Workflow](../knowledge/internal/04-modules.md#workflow)) before any
 implementation, and a capability the runtime lacks is designed and built first.
 
-- expo-gl, expo-live-photo, expo-app-intents, expo-observe, and expo-hinge.
+- expo-gl, expo-live-photo, expo-app-intents, and expo-hinge.
 
 Covered under another name:
 
@@ -41,6 +41,7 @@ Covered under another name:
   expo-splash-screen (icon, start screen, schemes, entitlements).
 - `updates` covers expo-updates, expo-manifests, and expo-fingerprint, with a web
   host of the app's own instead of a service.
+- `diagnostics` covers what expo-observe measures, without sending it anywhere.
 
 `@crosstive/router` takes the place of expo-router, and React Native's `Linking`
 and `StatusBar` that of expo-linking and expo-status-bar.

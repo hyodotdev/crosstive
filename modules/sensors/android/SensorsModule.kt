@@ -23,11 +23,15 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** Centimeters within which something is near, as Android's own calls count it. */
+private const val NEAR = 5f
 
 private const val STEPS = Manifest.permission.ACTIVITY_RECOGNITION
 
@@ -98,6 +102,16 @@ class SensorsModule : SensorsSpec {
 
     override fun lightChangedAndroid(): Flow<Light> = readings(Sensor.LIGHT) {
         Light(lux = it.values[0].toDouble(), at = it.epochMilliseconds())
+    }
+
+    override fun proximityChanged(): Flow<Proximity> {
+        val source = find(Sensor.PROXIMITY) ?: return emptyFlow()
+        // Most sensors know only `0` and their range.
+        val reach = source.maximumRange.coerceAtMost(NEAR)
+        return events(source, SensorManager.SENSOR_DELAY_NORMAL)
+            .map { it < reach }
+            .distinctUntilChanged()
+            .map { Proximity(isNear = it, at = System.currentTimeMillis().toDouble()) }
     }
 
     override fun pressureChanged(): Flow<Pressure> = flow {
@@ -196,6 +210,8 @@ class SensorsModule : SensorsSpec {
         Sensor.STEP_COUNTER -> listOf(SystemSensor.TYPE_STEP_COUNTER)
 
         Sensor.LIGHT -> listOf(SystemSensor.TYPE_LIGHT)
+
+        Sensor.PROXIMITY -> listOf(SystemSensor.TYPE_PROXIMITY)
     }
 
     /** What [read] makes of the sensor's events, at the interval the app set, also when it changes. */

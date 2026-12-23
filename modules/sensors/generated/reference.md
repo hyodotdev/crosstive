@@ -59,7 +59,8 @@ Sensors.setInterval(sensor: Sensor, milliseconds: number): void
 Sets how many milliseconds pass between two readings of a sensor,
 from `10`. `100` unless set. The system may send them more slowly,
 and a browser chooses its own pace, of which every reading that
-comes too early is left out. The steps have no interval.
+comes too early is left out. The steps and the proximity have no
+interval.
 
 Throws [`SensorsError`](#sensorserror).
 
@@ -171,7 +172,29 @@ The brightness of the light on the screen. iOS does not tell it.
 Available on Android only. On other platforms the listener is
 never called.
 
+#### `onProximityChanged`
+
+```ts
+Sensors.onProximityChanged(listener: (event: Proximity) => void): Subscription
+```
+
+Something came close to the front of the device, such as an ear, or
+went away. Tells how it is now first. iOS turns the screen off while it
+is near, and Android leaves it on. iPads and many tablets cannot tell.
+
+Available on Android and iOS only. On other platforms the listener is
+never called.
+
 ### Types
+
+#### `Proximity`
+
+Whether something is close to the front of the device.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `isNear` | `boolean` | Whether it is, within a few centimeters. |
+| `at` | `number` | When it changed, in milliseconds since 1970. |
 
 #### `Reading`
 
@@ -236,6 +259,7 @@ A sensor of the device.
 | `barometer` | Behind `pressure_changed`. No browser has it. |
 | `step-counter` | Behind `stepped`. No browser has it. |
 | `light` | Behind `light_changed_android`. Android only. |
+| `proximity` | Behind `proximity_changed`. No browser has it. |
 
 #### `SensorAccess`
 
