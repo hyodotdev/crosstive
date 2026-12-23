@@ -31,7 +31,8 @@ pub trait Sensors {
     /// Sets how many milliseconds pass between two readings of a sensor,
     /// from `10`. `100` unless set. The system may send them more slowly,
     /// and a browser chooses its own pace, of which every reading that
-    /// comes too early is left out. The steps have no interval.
+    /// comes too early is left out. The steps and the proximity have no
+    /// interval.
     fn set_interval(&self, sensor: Sensor, milliseconds: u32) -> Result<(), SensorsError>;
 
     /// Acceleration of the device with gravity, in units of gravity: a
@@ -72,6 +73,13 @@ pub trait Sensors {
     #[crosstive::platforms(android)]
     fn light_changed_android(&self) -> Light;
 
+    /// Something came close to the front of the device, such as an ear, or
+    /// went away. Tells how it is now first. iOS turns the screen off while it
+    /// is near, and Android leaves it on. iPads and many tablets cannot tell.
+    #[crosstive::event]
+    #[crosstive::platforms(android, ios)]
+    fn proximity_changed(&self) -> Proximity;
+
     /// The steps between two moments of the last seven days, in
     /// milliseconds since 1970.
     #[crosstive::platforms(ios)]
@@ -97,6 +105,17 @@ pub enum Sensor {
     StepCounter,
     /// Behind `light_changed_android`. Android only.
     Light,
+    /// Behind `proximity_changed`. No browser has it.
+    Proximity,
+}
+
+/// Whether something is close to the front of the device.
+#[crosstive::record]
+pub struct Proximity {
+    /// Whether it is, within a few centimeters.
+    pub is_near: bool,
+    /// When it changed, in milliseconds since 1970.
+    pub at: f64,
 }
 
 /// Whether the app may read a sensor.

@@ -361,6 +361,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-diagnostics-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-document-picker-spec"
 version = "0.0.0"
 dependencies = [
@@ -548,6 +555,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-local-discovery-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-localization-spec"
 version = "0.0.0"
 dependencies = [
@@ -688,6 +702,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-sharing-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-sockets-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
