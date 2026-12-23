@@ -5,8 +5,8 @@ import {CrosstiveError, createView, requireModule, type ViewComponent} from 'cro
 /** What `pick` shows. */
 export interface PickOptions {
   /**
-   * What the user chooses. `Date` unless set. Android asks for the date
-   * and then the time for `DateTime`.
+   * What the user chooses. `"date"` unless set. Android asks for the date
+   * and then the time for `"date-time"`.
    */
   mode?: DateMode | null;
   /** The value shown first. Now unless set. */
@@ -45,15 +45,15 @@ export interface PickOptions {
 export interface DatePickerViewProps {
   /**
    * The value shown. The view shows what the app passes: pass the
-   * value `changed` reports to keep the user's choice.
+   * value `onChanged` reports to keep the user's choice.
    */
   value: string;
   /**
-   * What the user chooses. `Date` unless set. Android has no view for
-   * `DateTime` and shows the date.
+   * What the user chooses. `"date"` unless set. Android has no view for
+   * `"date-time"` and shows the date.
    */
   mode?: DateMode | null;
-  /** How iOS draws the picker. `Wheels` unless set. */
+  /** How iOS draws the picker. `"wheels"` unless set. */
   display?: PickerDisplay | null;
   /** The earliest value the user can choose. */
   minimum?: string | null;
@@ -127,7 +127,7 @@ export type DatePickerErrorCode =
   | 'not-allowed'
   /**
    * A value is not in the form of its mode, `minimum` is after
-   * `maximum`, or `minute_interval` is not a divisor of 60 up to `30`.
+   * `maximum`, or `minuteInterval` is not a divisor of 60 up to `30`.
    */
   | 'invalid-value';
 
@@ -173,7 +173,7 @@ export const DatePickerView: ViewComponent<DatePickerViewProps, DatePickerViewEv
 export interface DatePickerModule {
   /**
    * Shows a picker over the app and waits for the user. Returns the
-   * value they confirmed, or `None` when they cancelled. Android shows
+   * value they confirmed, or `null` when they cancelled. Android shows
    * the system's dialog, iOS a sheet with wheels, and a browser its own
    * picker.
    *

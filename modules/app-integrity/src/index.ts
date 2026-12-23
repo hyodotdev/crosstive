@@ -94,7 +94,7 @@ export interface AppIntegrityModule {
 
   /**
    * Returns an integrity token, which your server has Google decode. It
-   * holds `request_hash`, a hash of the request it is for, of up to 500
+   * holds `requestHash`, a hash of the request it is for, of up to 500
    * characters.
    *
    * Available on Android only. On other platforms it rejects with a

@@ -63,7 +63,7 @@ SpeechRecognition.listen(options?: ListenOptions | null): Promise<string>
 
 Listens to the microphone, and returns the text when the user stops
 speaking, or when `stop` is called. The text is empty when nothing was
-said. `heard` reports it as it grows.
+said. `onHeard` reports it as it grows.
 
 Throws [`SpeechRecognitionError`](#speechrecognitionerror).
 

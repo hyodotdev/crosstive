@@ -293,6 +293,17 @@
           "docs": "Whether the sound goes on when the app leaves the screen. `false`\nunless set. iOS also needs the `audio` background mode."
         },
         {
+          "name": "now_playing",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "VideoDetails"
+            }
+          },
+          "docs": "What the system's controls show of the video: on the lock screen,\nin the notifications, on a headset, and in a car. They belong to the\nvideo that started last. Needs `plays_in_background`, and on Android\nthe permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`."
+        },
+        {
           "name": "audio_mix",
           "type": {
             "kind": "option",
@@ -322,6 +333,59 @@
             }
           },
           "docs": "Seconds from the start where playback begins."
+        }
+      ]
+    },
+    {
+      "name": "VideoDetails",
+      "docs": "A video as the system's controls show it.",
+      "fields": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The title."
+        },
+        {
+          "name": "artist",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Who made it."
+        },
+        {
+          "name": "album",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What it is part of, such as a show."
+        },
+        {
+          "name": "artwork",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The picture: a `file://` URI or an `https://` URL."
+        },
+        {
+          "name": "skip_seconds",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Shows buttons that go back and ahead by this many seconds."
         }
       ]
     },

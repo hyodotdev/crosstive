@@ -43,6 +43,7 @@ public final class Video: UIView, VideoSpec {
     /// The full-screen player `enterFullscreen` presented.
     private var fullscreen: AVPlayerViewController?
     private var isFullscreen = false
+    private var nowPlaying: NowPlaying?
 
     #if os(iOS)
         private var pip: AVPictureInPictureController?
@@ -106,6 +107,7 @@ public final class Video: UIView, VideoSpec {
             applyTicker()
         }
         applyPictureInPicture()
+        applyNowPlaying()
         if holdsSession, old?.audioMix != props.audioMix {
             PlaybackSession.release()
             PlaybackSession.hold(props.audioMix ?? .solo)
@@ -188,6 +190,7 @@ public final class Video: UIView, VideoSpec {
         if player.rate != 0 {
             player.rate = rate
         }
+        nowPlaying?.update()
     }
 
     /// Plays or pauses as `paused` says, once the item can play.
@@ -310,6 +313,27 @@ public final class Video: UIView, VideoSpec {
         poster.isHidden = poster.image == nil || surface.playerLayer.isReadyForDisplay
     }
 
+    // MARK: Controls of the system
+
+    private func applyNowPlaying() {
+        if let details = props?.nowPlaying, props?.playsInBackground == true {
+            if let nowPlaying {
+                nowPlaying.show(details)
+            } else {
+                nowPlaying = NowPlaying(player: player, details: details, source: self)
+                nowPlaying?.update()
+            }
+        } else {
+            nowPlaying?.hide()
+            nowPlaying = nil
+        }
+        #if os(iOS)
+            // Two of them would answer each button twice.
+            controller?.updatesNowPlayingInfoCenter = nowPlaying == nil
+            fullscreen?.updatesNowPlayingInfoCenter = nowPlaying == nil
+        #endif
+    }
+
     // MARK: Controls
 
     private func applyControls() {
@@ -346,6 +370,7 @@ public final class Video: UIView, VideoSpec {
         self.controller = controller
         applyFit()
         applyPictureInPicture()
+        applyNowPlaying()
     }
 
     private var parentController: UIViewController? {
@@ -410,6 +435,7 @@ public final class Video: UIView, VideoSpec {
             onMain { [self] in
                 guard let self, let item = self.item, ObjectIdentifier(item) == id else { return }
                 self.events.seeked(VideoPosition(position: self.position))
+                self.nowPlaying?.update()
                 if resume { self.applyPlayback() }
                 self.refreshState()
             }
@@ -424,6 +450,7 @@ public final class Video: UIView, VideoSpec {
         full.modalPresentationStyle = .fullScreen
         #if os(iOS)
             full.allowsPictureInPicturePlayback = props?.pictureInPicture == true
+            full.updatesNowPlayingInfoCenter = nowPlaying == nil
         #endif
         fullscreen = full
         presenter.present(full, animated: true) { [weak self] in
@@ -675,6 +702,7 @@ public final class Video: UIView, VideoSpec {
         syncSession()
         guard next != state else { return }
         state = next
+        nowPlaying?.update()
         events.stateChanged(VideoStateChange(state: next))
     }
 
@@ -713,6 +741,8 @@ public final class Video: UIView, VideoSpec {
             pip = nil
             pipObserver = nil
         #endif
+        nowPlaying?.hide()
+        nowPlaying = nil
         fullscreen?.dismiss(animated: false)
         fullscreen = nil
         props?.controls = false
@@ -781,6 +811,25 @@ public final class Video: UIView, VideoSpec {
             ])
         }
     }
+}
+
+extension Video: NowPlayingSource {
+    var nowPlayingStatus: NowPlayingStatus {
+        NowPlayingStatus(
+            position: position, duration: Self.seconds(item?.duration), speed: Double(rate),
+            isPlaying: state == .playing, isStarted: state == .playing || state == .buffering)
+    }
+
+    func playFromControls() {
+        guard ready else { return }
+        if atEnd {
+            atEnd = false
+            player.seek(to: .zero)
+        }
+        play()
+    }
+
+    func pauseFromControls() { player.pause() }
 }
 
 // MARK: - Delegates

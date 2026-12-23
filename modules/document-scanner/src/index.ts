@@ -73,7 +73,7 @@ export interface DocumentScannerModule {
   available(): Promise<boolean>;
 
   /**
-   * Opens the scanner and returns the pages, or `None` when the user left
+   * Opens the scanner and returns the pages, or `null` when the user left
    * it. Asks for the camera itself. The files are in the app's cache, so
    * move what the app keeps.
    *

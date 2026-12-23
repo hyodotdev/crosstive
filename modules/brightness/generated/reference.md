@@ -40,7 +40,7 @@ Brightness.restore(): Promise<void>
 ```
 
 Gives the brightness back to the system: the value the screen had
-before the first `set_brightness`.
+before the first `setBrightness`.
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.

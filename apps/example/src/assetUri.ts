@@ -7,11 +7,11 @@ export function pictureUri(picture: number): string {
   return Image.resolveAssetSource(picture)?.uri ?? "";
 }
 
-/** URI of a sound or a video bundled with the app. */
-export function mediaUri(media: number): string {
+/** URI of a sound, a video, or a photo's file bundled with the app. */
+export function mediaUri(media: number, folder = "raw"): string {
   const uri = pictureUri(media);
   // A release build for Android reports the name of a resource.
   return uri.includes("://")
     ? uri
-    : `android.resource://${android.package}/raw/${uri}`;
+    : `android.resource://${android.package}/${folder}/${uri}`;
 }

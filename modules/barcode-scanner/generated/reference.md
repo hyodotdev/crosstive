@@ -8,7 +8,7 @@
 
 The picture of the camera, which reads the codes in it. It runs while it
 is in the screen, the app is in front, and `paused` is not set. The app
-asks for the camera first, with `request_permission`.
+asks for the camera first, with `requestPermission`.
 
 Available on Android, iOS, and Web only. On other platforms it draws nothing.
 
@@ -18,7 +18,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | Prop | Type | Description |
 | --- | --- | --- |
 | `formats?` | `BarcodeFormat[] \| null` | The formats to look for. Every one unless set; a short list is faster. |
-| `camera?` | `CameraSide \| null` | The camera to use. `Back` unless set. |
+| `camera?` | `CameraSide \| null` | The camera to use. `"back"` unless set. |
 | `torch?` | `boolean \| null` | Whether the light is on. Off unless set. Ignored without one. |
 | `zoom?` | `number \| null` | How far the camera zooms in, from `1`. Limited to what it can. |
 | `paused?` | `boolean \| null` | Whether the camera is off, for example while the app shows a result. |
@@ -92,7 +92,7 @@ What a `BarcodeScannerView` looks for, and how.
 | Field | Type | Description |
 | --- | --- | --- |
 | `formats` | `BarcodeFormat[] \| null` | The formats to look for. Every one unless set; a short list is faster. |
-| `camera` | `CameraSide \| null` | The camera to use. `Back` unless set. |
+| `camera` | `CameraSide \| null` | The camera to use. `"back"` unless set. |
 | `torch` | `boolean \| null` | Whether the light is on. Off unless set. Ignored without one. |
 | `zoom` | `number \| null` | How far the camera zooms in, from `1`. Limited to what it can. |
 | `paused` | `boolean \| null` | Whether the camera is off, for example while the app shows a result. |

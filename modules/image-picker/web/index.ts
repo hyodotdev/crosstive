@@ -5,6 +5,7 @@ import {moduleError} from 'crosstive/src/web';
 
 import type {Aspect, Asset, PickedMedia} from '../src';
 import {crop} from './crop';
+import {videoOf} from './motionPhoto';
 
 const error = (code: string, fields: Record<string, unknown> = {}) =>
   moduleError('ImagePicker', 'ImagePickerError', code, fields);
@@ -13,6 +14,7 @@ const ACCEPT: Record<PickedMedia, string> = {
   images: 'image/*',
   videos: 'video/*',
   'images-and-videos': 'image/*,video/*',
+  'live-photos': 'image/*',
 };
 
 let busy = false;
@@ -48,11 +50,19 @@ function choose(accept: string, multiple: boolean): Promise<File[]> {
   });
 }
 
-async function photo(blob: Blob): Promise<Asset> {
+async function photo(blob: Blob, withVideo = false): Promise<Asset> {
   const picture = await createImageBitmap(blob);
   const {width, height} = picture;
   picture.close();
-  return {uri: URL.createObjectURL(blob), kind: 'image', width, height, durationMs: null};
+  const motion = withVideo ? await videoOf(blob) : null;
+  return {
+    uri: URL.createObjectURL(blob),
+    kind: 'image',
+    width,
+    height,
+    durationMs: null,
+    videoUri: motion && URL.createObjectURL(motion),
+  };
 }
 
 function video(blob: Blob): Promise<Asset> {
@@ -67,6 +77,7 @@ function video(blob: Blob): Promise<Asset> {
         width: element.videoWidth,
         height: element.videoHeight,
         durationMs: Number.isFinite(element.duration) ? element.duration * 1000 : null,
+        videoUri: null,
       });
     element.onerror = () => {
       URL.revokeObjectURL(uri);
@@ -81,7 +92,9 @@ export function pick(media: PickedMedia, limit: number): Promise<Asset[]> {
     const files = await choose(ACCEPT[media], limit !== 1);
     const chosen = limit === 0 ? files : files.slice(0, limit);
     return Promise.all(
-      chosen.map((file) => (file.type.startsWith('video/') ? video(file) : photo(file))),
+      chosen.map((file) =>
+        file.type.startsWith('video/') ? video(file) : photo(file, media === 'live-photos'),
+      ),
     );
   });
 }

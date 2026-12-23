@@ -49,16 +49,16 @@ export interface LocationPermissionOptions {
 
 /** How to find the device once. */
 export interface CurrentOptions {
-  /** `Balanced` unless set. */
+  /** `"balanced"` unless set. */
   accuracy?: LocationAccuracy | null;
 }
 
 /** How to follow the device. */
 export interface WatchOptions {
-  /** `Balanced` unless set. */
+  /** `"balanced"` unless set. */
   accuracy?: LocationAccuracy | null;
   /**
-   * Meters the device moves before `moved` reports it again. `0` unless
+   * Meters the device moves before `onMoved` reports it again. `0` unless
    * set, which reports every change.
    */
   distance?: number | null;
@@ -184,7 +184,7 @@ export interface LocationModule {
   lastKnown(): Promise<Position | null>;
 
   /**
-   * Follows the device until `unwatch`, and reports it with `moved`.
+   * Follows the device until `unwatch`, and reports it with `onMoved`.
    * Calling it again changes the options. It pauses while the app is in
    * the background.
    *

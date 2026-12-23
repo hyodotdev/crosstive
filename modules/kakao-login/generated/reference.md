@@ -69,7 +69,7 @@ KakaoLogin.shippingAddress(): Promise<KakaoShippingAddress | null>
 ```
 
 The user's default shipping address in Kakao, or nothing when they
-saved none. Needs the `shipping_address` scope.
+saved none. Needs the `shippingAddress` scope.
 
 Throws [`KakaoLoginError`](#kakaologinerror).
 

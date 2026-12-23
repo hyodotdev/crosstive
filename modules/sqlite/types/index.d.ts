@@ -10,7 +10,7 @@ export interface Statement {
   parameters?: Json[] | null;
 }
 
-/** How `import_file` treats a database that is there. */
+/** How `importFile` treats a database that is there. */
 export interface ImportOptions {
   /**
    * Replaces the database of this name at once, after the file turned

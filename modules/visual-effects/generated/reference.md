@@ -15,7 +15,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | Prop | Type | Description |
 | --- | --- | --- |
 | `intensity?` | `number \| null` | How strong the blur is, from `0.0` for none to `1.0`. `0.5` unless set. |
-| `tint?` | `EffectTint \| null` | The shade laid over the blur, which keeps text on it readable. `System` unless set. |
+| `tint?` | `EffectTint \| null` | The shade laid over the blur, which keeps text on it readable. `"system"` unless set. |
 
 #### `GlassView`
 
@@ -28,10 +28,10 @@ It also takes the props of React Native's `View`, and its size comes from
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `variant?` | `GlassVariant \| null` | `Regular` unless set. |
+| `variant?` | `GlassVariant \| null` | `"regular"` unless set. |
 | `color?` | `string \| null` | A color for the glass, as `#RRGGBB` or `#RRGGBBAA`, for the one button that matters most. |
 | `interactive?` | `boolean \| null` | Whether the glass answers a touch by growing and shining, as a button does. `false` unless set. Only Liquid Glass does. |
-| `tint?` | `EffectTint \| null` | Light or dark glass. `System` unless set. |
+| `tint?` | `EffectTint \| null` | Light or dark glass. `"system"` unless set. |
 
 #### `MeshGradientView`
 
@@ -79,7 +79,7 @@ How a `BlurView` looks.
 | Field | Type | Description |
 | --- | --- | --- |
 | `intensity` | `number \| null` | How strong the blur is, from `0.0` for none to `1.0`. `0.5` unless set. |
-| `tint` | `EffectTint \| null` | The shade laid over the blur, which keeps text on it readable. `System` unless set. |
+| `tint` | `EffectTint \| null` | The shade laid over the blur, which keeps text on it readable. `"system"` unless set. |
 
 #### `GlassViewProps`
 
@@ -87,10 +87,10 @@ How a `GlassView` looks.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `variant` | `GlassVariant \| null` | `Regular` unless set. |
+| `variant` | `GlassVariant \| null` | `"regular"` unless set. |
 | `color` | `string \| null` | A color for the glass, as `#RRGGBB` or `#RRGGBBAA`, for the one button that matters most. |
 | `interactive` | `boolean \| null` | Whether the glass answers a touch by growing and shining, as a button does. `false` unless set. Only Liquid Glass does. |
-| `tint` | `EffectTint \| null` | Light or dark glass. `System` unless set. |
+| `tint` | `EffectTint \| null` | Light or dark glass. `"system"` unless set. |
 
 #### `MeshGradientViewProps`
 

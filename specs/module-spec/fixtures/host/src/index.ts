@@ -34,7 +34,7 @@ export interface Point {
   y: number;
 }
 
-/** Payload of the `tick` event. */
+/** Payload of the `onTick` event. */
 export interface Tick {
   /** Number of ticks since the first listener subscribed, starting at 1. */
   count: number;
@@ -192,14 +192,14 @@ export interface HostModule {
   sampleJson(): Json;
 
   /**
-   * Fails with `NotReady` for `1` and `Rejected` for `2`, and returns any
+   * Fails with `"not-ready"` for `1` and `"rejected"` for `2`, and returns any
    * other `code`.
    *
    * @throws {HostError}
    */
   fail(code: number): number;
 
-  /** Returns `a + b` after `delay_ms` milliseconds. */
+  /** Returns `a + b` after `delayMs` milliseconds. */
   delayedAdd(a: number, b: number, delayMs: number): Promise<number>;
 
   /** Returns `value` from another thread. */

@@ -37,7 +37,7 @@ BackgroundLocation.start(options: TrackingOptions): Promise<void>
 ```
 
 Follows the device until `stop`, also in the background, and reports it
-with `moved`. Call it while the app is on screen: `WhileInUse` is enough
+with `onMoved`. Call it while the app is on screen: `"while-in-use"` is enough
 then. Calling it again changes the options.
 
 Throws [`BackgroundLocationError`](#backgroundlocationerror).
@@ -74,7 +74,7 @@ BackgroundLocation.setAreas(areas: Area[]): Promise<void>
 ```
 
 Watches these areas in place of the ones before, also after the app was
-closed or the device restarted. An empty list ends it. Needs `Always`.
+closed or the device restarted. An empty list ends it. Needs `"always"`.
 
 Throws [`BackgroundLocationError`](#backgroundlocationerror).
 
@@ -129,8 +129,8 @@ How to follow the device.
 | --- | --- | --- |
 | `notificationTitle` | `string` | The title of the notification that Android shows while it goes on. |
 | `notificationText` | `string \| null` | Its text. |
-| `accuracy` | `TrackingAccuracy \| null` | How exact the positions are. `Balanced` unless set. |
-| `distance` | `number \| null` | Meters the device moves before `moved` reports it again. `10` unless set. |
+| `accuracy` | `TrackingAccuracy \| null` | How exact the positions are. `"balanced"` unless set. |
+| `distance` | `number \| null` | Meters the device moves before `onMoved` reports it again. `10` unless set. |
 
 #### `TrackedPosition`
 
@@ -152,7 +152,7 @@ A circle on the map.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | `string` | Your name for it, which `crossed` returns: up to 100 characters. Each area has its own. |
+| `id` | `string` | Your name for it, which `onCrossed` returns: up to 100 characters. Each area has its own. |
 | `latitude` | `number` | Degrees north of the equator. |
 | `longitude` | `number` | Degrees east of Greenwich. |
 | `radius` | `number` | Its radius in meters. Under `100` the system often misses it. |

@@ -65,7 +65,7 @@ internal abstract class PdfFile(private val renderer: AutoCloseable) : AutoClose
         /** Opens a file from wherever it is, or throws a [PdfError]. It blocks. */
         fun open(uri: String, password: String?): PdfFile {
             val descriptor = try {
-                descriptor(Uri.parse(uri))
+                descriptor(Crosstive.uri(uri, "raw"))
             } catch (_: IOException) {
                 throw PdfError.NotFound()
             } catch (_: SecurityException) {
@@ -87,21 +87,12 @@ internal abstract class PdfFile(private val renderer: AutoCloseable) : AutoClose
 
         private fun descriptor(uri: Uri): ParcelFileDescriptor = when (uri.scheme?.lowercase()) {
             "file" -> read(File(uri.path.orEmpty()))
-
             "https", "http" -> copy { file -> download(URL(uri.toString()), file) }
-
             "content", "android.resource" -> copy { file -> write(resolver.openInputStream(uri), file) }
-
-            // What a release build calls a file bundled with the app.
-            null -> copy { file -> write(resolver.openInputStream(bundled(uri.toString())), file) }
-
             else -> throw FileNotFoundException()
         }
 
         private val resolver get() = Crosstive.applicationContext.contentResolver
-
-        private fun bundled(name: String): Uri =
-            Uri.parse("android.resource://${Crosstive.applicationContext.packageName}/raw/$name")
 
         /** The renderer needs a file it can jump around in. */
         private fun copy(write: (File) -> Unit): ParcelFileDescriptor {

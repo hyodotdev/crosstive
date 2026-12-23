@@ -7,7 +7,7 @@ export interface VideoProps {
   /**
    * The video: an `https://` or `file://` URI. A progressive file such
    * as MP4, or an HLS stream; Android and browsers that support it also
-   * play DASH. Nothing plays while it is `None`.
+   * play DASH. Nothing plays while it is `null`.
    */
   source?: string | null;
   /**
@@ -43,15 +43,15 @@ export interface VideoProps {
    * set.
    */
   controls?: boolean | null;
-  /** How the picture fits the view. `Contain` unless set. */
+  /** How the picture fits the view. `"contain"` unless set. */
   contentFit?: VideoFit | null;
   /**
-   * Milliseconds between `progressed` events. `250` unless set; `0`
+   * Milliseconds between `onProgressed` events. `250` unless set; `0`
    * sends none.
    */
   progressIntervalMs?: number | null;
   /**
-   * Whether the user and `enter_picture_in_picture` can start Picture
+   * Whether the user and `enterPictureInPicture` can start Picture
    * in Picture. `false` unless set.
    */
   pictureInPicture?: boolean | null;
@@ -61,7 +61,14 @@ export interface VideoProps {
    */
   playsInBackground?: boolean | null;
   /**
-   * How the sound mixes with other apps'. `Solo` unless set. No effect
+   * What the system's controls show of the video: on the lock screen,
+   * in the notifications, on a headset, and in a car. They belong to the
+   * video that started last. Needs `playsInBackground`, and on Android
+   * the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`.
+   */
+  nowPlaying?: VideoDetails | null;
+  /**
+   * How the sound mixes with other apps'. `"solo"` unless set. No effect
    * on the web.
    */
   audioMix?: VideoAudioMix | null;
@@ -72,6 +79,20 @@ export interface VideoProps {
   keepsAwake?: boolean | null;
   /** Seconds from the start where playback begins. */
   startAt?: number | null;
+}
+
+/** A video as the system's controls show it. */
+export interface VideoDetails {
+  /** The title. */
+  title: string;
+  /** Who made it. */
+  artist?: string | null;
+  /** What it is part of, such as a show. */
+  album?: string | null;
+  /** The picture: a `file://` URI or an `https://` URL. */
+  artwork?: string | null;
+  /** Shows buttons that go back and ahead by this many seconds. */
+  skipSeconds?: number | null;
 }
 
 /** A video that can play. */
@@ -176,7 +197,7 @@ export type VideoState =
 export interface VideoEvents {
   /** The video can play: its length and size are known. */
   onLoaded?: (event: VideoLoad) => void;
-  /** Playback moved on. Sent every `progress_interval_ms` while playing. */
+  /** Playback moved on. Sent every `progressIntervalMs` while playing. */
   onProgressed?: (event: VideoProgress) => void;
   /** What the player is doing changed. */
   onStateChanged?: (event: VideoStateChange) => void;
@@ -194,7 +215,7 @@ export interface VideoEvents {
 
 /** What a `ref` to a {@link Video} holds. */
 export interface VideoHandle {
-  /** Moves to `seconds` from the start. `seeked` follows. */
+  /** Moves to `seconds` from the start. `onSeeked` follows. */
   seek(seconds: number): void;
   /** Shows the video over the whole screen with the system's controls. */
   enterFullscreen(): void;
@@ -202,7 +223,7 @@ export interface VideoHandle {
   exitFullscreen(): void;
   /**
    * Starts Picture in Picture, where the device has it and
-   * `picture_in_picture` is `true`. Apple TV has none, so it does
+   * `pictureInPicture` is `true`. Apple TV has none, so it does
    * nothing there.
    */
   enterPictureInPicture(): void;
@@ -216,7 +237,7 @@ export interface VideoHandle {
  */
 export const Video: ViewComponent<VideoProps, VideoEvents, VideoHandle> = createView('VideoPlayer', {
   name: 'Video',
-  props: ['source', 'headers', 'kind', 'poster', 'paused', 'muted', 'volume', 'rate', 'repeat', 'controls', 'contentFit', 'progressIntervalMs', 'pictureInPicture', 'playsInBackground', 'audioMix', 'keepsAwake', 'startAt'],
+  props: ['source', 'headers', 'kind', 'poster', 'paused', 'muted', 'volume', 'rate', 'repeat', 'controls', 'contentFit', 'progressIntervalMs', 'pictureInPicture', 'playsInBackground', 'nowPlaying', 'audioMix', 'keepsAwake', 'startAt'],
   update: 'videoViewProps',
   drop: 'videoViewDrop',
   commands: {seek: 'videoViewCallSeek', enterFullscreen: 'videoViewCallEnterFullscreen', exitFullscreen: 'videoViewCallExitFullscreen', enterPictureInPicture: 'videoViewCallEnterPictureInPicture'},

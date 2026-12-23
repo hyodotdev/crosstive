@@ -203,8 +203,8 @@ implementation.
 Echo.fail(code: number): number
 ```
 
-Returns `code` when it is `0`, fails with `NotReady` for `1` and
-`Rejected` for `2`, and breaks an internal invariant for any other
+Returns `code` when it is `0`, fails with `"not-ready"` for `1` and
+`"rejected"` for `2`, and breaks an internal invariant for any other
 value.
 
 Throws [`EchoError`](#echoerror).
@@ -215,7 +215,7 @@ Throws [`EchoError`](#echoerror).
 Echo.delayedAdd(a: number, b: number, delayMs: number): Promise<number>
 ```
 
-Returns `a + b` after `delay_ms` milliseconds.
+Returns `a + b` after `delayMs` milliseconds.
 
 #### `delayedProfile`
 
@@ -284,7 +284,7 @@ A point in two dimensions.
 
 #### `Tick`
 
-Payload of the `tick` event.
+Payload of the `onTick` event.
 
 | Field | Type | Description |
 | --- | --- | --- |

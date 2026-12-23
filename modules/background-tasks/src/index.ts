@@ -11,7 +11,7 @@ export interface TaskOptions {
   everyMinutes?: number | null;
   /**
    * Whether to run only with a network connection. iOS keeps to it only
-   * together with `needs_charging`.
+   * together with `needsCharging`.
    */
   needsNetwork?: boolean | null;
   /**

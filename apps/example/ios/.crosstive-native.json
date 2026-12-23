@@ -20,6 +20,10 @@
     "CrosstiveExample/LaunchScreen.storyboard",
     "CrosstiveExample/PrivacyInfo.xcprivacy",
     "CrosstiveExample/SceneDelegate.swift",
+    "CrosstiveExampleAlarms/AlarmWidget.swift",
+    "CrosstiveExampleAlarms/CrosstiveAlarm.swift",
+    "CrosstiveExampleAlarms/CrosstiveExampleAlarms.entitlements",
+    "CrosstiveExampleAlarms/Info.plist",
     "CrosstiveExampleLiveActivity/CrosstiveActivity.swift",
     "CrosstiveExampleLiveActivity/CrosstiveExampleLiveActivity.entitlements",
     "CrosstiveExampleLiveActivity/Info.plist",
@@ -36,7 +40,7 @@
     "Podfile"
   ],
   "hashes": {
-    "CrosstiveExample.xcodeproj/project.pbxproj": "5D63622DBF132D1AC0C74EE5",
+    "CrosstiveExample.xcodeproj/project.pbxproj": "A9B80104DB08B11BFE6918E8",
     "CrosstiveExample/PrivacyInfo.xcprivacy": "1B1AB7A15D50ED5D974C0190"
   }
 }

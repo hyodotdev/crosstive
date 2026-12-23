@@ -121,7 +121,7 @@ One statement of a transaction.
 
 #### `ImportOptions`
 
-How `import_file` treats a database that is there.
+How `importFile` treats a database that is there.
 
 | Field | Type | Description |
 | --- | --- | --- |

@@ -96,6 +96,11 @@ TypeScript. Of a typed array or a `DataView` only the bytes it shows cross, and
 a string crosses as its UTF-8 bytes, so the implementation always receives
 bytes. A `Vec<u8>` result or field is always an `ArrayBuffer`.
 
+Write names in doc comments as the spec spells them, in backticks: `from_ms`,
+`changed`, `NotAsked`, `None`. TypeScript, the error messages, and the API
+reference show them as JavaScript spells them: `fromMs`, `onChanged`,
+`"not-asked"`, `null`.
+
 **JavaScript may leave out the optional arguments at the end of a call**: an
 `Option`, and a record parameter named `options` whose fields are all
 `Option`s. The implementation gets no value, or the record with no field set.

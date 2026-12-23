@@ -113,6 +113,7 @@ framework and when Expo fits better.
 | [`@crosstive/maps`](https://crosstive.hyo.dev/modules/maps)                               | Maps with markers, routes, and areas, without an API key                 |
 | [`@crosstive/document-scanner`](https://crosstive.hyo.dev/modules/document-scanner)       | The system's document scanner, with pages as pictures and a PDF          |
 | [`@crosstive/text-recognition`](https://crosstive.hyo.dev/modules/text-recognition)       | The text in photos and scans, line by line, read on the device           |
+| [`@crosstive/live-photos`](https://crosstive.hyo.dev/modules/live-photos)                 | Live Photos and Motion Photos, which play while the user presses them    |
 
 | Device and app                                                                                |                                                                           |
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -144,6 +145,8 @@ framework and when Expo fits better.
 | [`@crosstive/health`](https://crosstive.hyo.dev/modules/health)                               | Steps, sleep, workouts, and other data of Apple Health and Health Connect |
 | [`@crosstive/updates`](https://crosstive.hyo.dev/modules/updates)                             | New JavaScript and images without a store release, from your own host     |
 | [`@crosstive/diagnostics`](https://crosstive.hyo.dev/modules/diagnostics)                     | Crashes, freezes, start times, and memory of the app people use           |
+| [`@crosstive/calls`](https://crosstive.hyo.dev/modules/calls)                                 | Calls of your app that look like the phone's own                          |
+| [`@crosstive/payments`](https://crosstive.hyo.dev/modules/payments)                           | Apple Pay and Google Pay, with their sheets and buttons                   |
 
 | Views                                                                             |                                                               |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -168,14 +171,16 @@ framework and when Expo fits better.
 | [`@crosstive/share-receiver`](https://crosstive.hyo.dev/modules/share-receiver)   | The app in the share sheet of other apps                        |
 | [`@crosstive/pdf`](https://crosstive.hyo.dev/modules/pdf)                         | PDF files shown in the app, read as text, and saved as pictures |
 
-| Notifications and Firebase                                                                  |                                                                        |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`@crosstive/notifications`](https://crosstive.hyo.dev/modules/notifications)               | Local notifications, permission, and push tokens                       |
-| [`@crosstive/firebase-messaging`](https://crosstive.hyo.dev/modules/firebase-messaging)     | Push messages from Firebase Cloud Messaging                            |
-| [`@crosstive/firebase-crashlytics`](https://crosstive.hyo.dev/modules/firebase-crashlytics) | Crash and error reports in Firebase Crashlytics                        |
-| [`@crosstive/firebase-analytics`](https://crosstive.hyo.dev/modules/firebase-analytics)     | Events and user properties in Google Analytics for Firebase            |
-| [`@crosstive/live-activities`](https://crosstive.hyo.dev/modules/live-activities)           | Live Activities, the Dynamic Island, and Android Live Updates          |
-| [`@crosstive/widgets`](https://crosstive.hyo.dev/modules/widgets)                           | Widgets on the Home Screen and the Lock Screen, filled from TypeScript |
+| Notifications and Firebase                                                                      |                                                                        |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`@crosstive/notifications`](https://crosstive.hyo.dev/modules/notifications)                   | Local notifications, permission, and push tokens                       |
+| [`@crosstive/firebase-messaging`](https://crosstive.hyo.dev/modules/firebase-messaging)         | Push messages from Firebase Cloud Messaging                            |
+| [`@crosstive/firebase-crashlytics`](https://crosstive.hyo.dev/modules/firebase-crashlytics)     | Crash and error reports in Firebase Crashlytics                        |
+| [`@crosstive/firebase-analytics`](https://crosstive.hyo.dev/modules/firebase-analytics)         | Events and user properties in Google Analytics for Firebase            |
+| [`@crosstive/live-activities`](https://crosstive.hyo.dev/modules/live-activities)               | Live Activities, the Dynamic Island, and Android Live Updates          |
+| [`@crosstive/widgets`](https://crosstive.hyo.dev/modules/widgets)                               | Widgets on the Home Screen and the Lock Screen, filled from TypeScript |
+| [`@crosstive/firebase-remote-config`](https://crosstive.hyo.dev/modules/firebase-remote-config) | Values from the Firebase console, without a new version of the app     |
+| [`@crosstive/alarms`](https://crosstive.hyo.dev/modules/alarms)                                 | Alarms and timers that ring like the phone's own clock                 |
 
 | Ads                                                                                   |                                                   |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------- |

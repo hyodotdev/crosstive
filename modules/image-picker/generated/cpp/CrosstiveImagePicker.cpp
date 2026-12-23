@@ -17,8 +17,8 @@ struct Abi {
 };
 
 struct PickedMediaNames {
-  static constexpr const char *names[] = {"images", "videos", "images-and-videos"};
-  static constexpr const char *expected = "'images', 'videos', or 'images-and-videos'";
+  static constexpr const char *names[] = {"images", "videos", "images-and-videos", "live-photos"};
+  static constexpr const char *expected = "'images', 'videos', 'images-and-videos', or 'live-photos'";
 };
 using PickedMediaCodec = crosstive::PlainEnum<PickedMediaNames>;
 
@@ -78,6 +78,7 @@ void AssetCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Wri
   crosstive::U32::write(rt, object.getProperty(rt, "width"), w, "width");
   crosstive::U32::write(rt, object.getProperty(rt, "height"), w, "height");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "durationMs"), w, "durationMs");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "videoUri"), w, "videoUri");
 }
 
 jsi::Value AssetCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -87,6 +88,7 @@ jsi::Value AssetCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "width", crosstive::U32::read(rt, r));
   object.setProperty(rt, "height", crosstive::U32::read(rt, r));
   object.setProperty(rt, "durationMs", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "videoUri", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
 }
 

@@ -9,7 +9,7 @@ export interface CaptureOptions {
    * of the screen is drawn too. Without it, the app's whole window.
    */
   view?: string | null;
-  /** The format of the file. `Png` unless set. */
+  /** The format of the file. `"png"` unless set. */
   format?: CaptureFormat | null;
   /** Quality of a JPEG from `0.0` to `1.0`. `0.9` unless set. */
   quality?: number | null;

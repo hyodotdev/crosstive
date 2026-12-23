@@ -80,7 +80,7 @@ AppIntegrity.tokenAndroid(requestHash: string): Promise<string>
 ```
 
 Returns an integrity token, which your server has Google decode. It
-holds `request_hash`, a hash of the request it is for, of up to 500
+holds `requestHash`, a hash of the request it is for, of up to 500
 characters.
 
 Throws [`AppIntegrityError`](#appintegrityerror).

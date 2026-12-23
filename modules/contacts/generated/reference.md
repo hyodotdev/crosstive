@@ -56,8 +56,8 @@ Contacts.showAccessPickerIOS(): Promise<string[]>
 ```
 
 Shows the system's screen in which the user chooses the contacts the
-app may read, while the access is `Limited`. Returns the IDs of those
-they added, which are none when they closed it. With `Granted`, the
+app may read, while the access is `"limited"`. Returns the IDs of those
+they added, which are none when they closed it. With `"granted"`, the
 only access to read before iOS 18, it returns none at once.
 
 Throws [`ContactsError`](#contactserror).

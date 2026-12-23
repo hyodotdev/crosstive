@@ -100,11 +100,11 @@ export interface NewWorkout {
   start: number;
   /** When it ended. */
   end: number;
-  /** The way, in meters. Needs the write permission of `Distance`. */
+  /** The way, in meters. Needs the write permission of `"distance"`. */
   distance?: number | null;
   /**
    * The energy, in kilocalories. Needs the write permission of
-   * `ActiveEnergy`.
+   * `"active-energy"`.
    */
   energy?: number | null;
 }
@@ -153,9 +153,9 @@ export type HealthKind =
   | 'body-fat'
   /** Water drunk, in liters. */
   | 'water'
-  /** Sleep, for `sleep` and `add_sleep`, and for permissions. */
+  /** Sleep, for `sleep` and `addSleep`, and for permissions. */
   | 'sleep'
-  /** Workouts, for `workouts` and `add_workout`, and for permissions. */
+  /** Workouts, for `workouts` and `addWorkout`, and for permissions. */
   | 'workouts';
 
 /** What the app does with a kind of data. */
@@ -169,7 +169,7 @@ export type HealthAccessKind =
 export type HealthPermission =
   /** The app may. */
   | 'granted'
-  /** The app may not. Android does not tell this from `NotAsked`. */
+  /** The app may not. Android does not tell this from `"not-asked"`. */
   | 'denied'
   /** The user was not asked yet. */
   | 'not-asked'
@@ -281,7 +281,7 @@ export interface HealthModule {
 
   /**
    * Opens Health Connect, where the user sees and removes what apps may do.
-   * While the state is `NeedsInstall`, opens Google Play to install it.
+   * While the state is `"needs-install"`, opens Google Play to install it.
    *
    * Available on Android only. On other platforms it does nothing.
    *
@@ -302,7 +302,7 @@ export interface HealthModule {
 
   /**
    * What the user answered for one kind of data. iOS never tells an app
-   * that it may not read: it answers `Unknown`, and a read finds nothing.
+   * that it may not read: it answers `"unknown"`, and a read finds nothing.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

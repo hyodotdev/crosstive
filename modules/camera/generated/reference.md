@@ -8,7 +8,7 @@
 
 The picture of the camera. It runs while it is in the screen, the app is
 in front, and `paused` is not set. The app asks for the camera first, with
-`request_permission`.
+`requestPermission`.
 
 Available on Android, iOS, and Web only. On other platforms it draws nothing.
 
@@ -17,17 +17,17 @@ It also takes the props of React Native's `View`, and its size comes from
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `side?` | `CameraSide \| null` | The side to look at. `Back` unless set. |
+| `side?` | `CameraSide \| null` | The side to look at. `"back"` unless set. |
 | `cameraId?` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
-| `mode?` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `Video` records. |
-| `flash?` | `FlashMode \| null` | The flash for photos. `Off` unless set. |
+| `mode?` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `"video"` records. |
+| `flash?` | `FlashMode \| null` | The flash for photos. `"off"` unless set. |
 | `torch?` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom?` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure?` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
-| `fit?` | `PreviewFit \| null` | How the picture fills the view. `Cover` unless set. |
+| `fit?` | `PreviewFit \| null` | How the picture fills the view. `"cover"` unless set. |
 | `mirrored?` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. Off unless set. |
 | `photoQuality?` | `number \| null` | The JPEG quality of photos, from `0` to `1`. `0.9` unless set. |
-| `videoQuality?` | `VideoQuality \| null` | The most pixels of a video's height. `Fhd` unless set. |
+| `videoQuality?` | `VideoQuality \| null` | The most pixels of a video's height. `"fhd"` unless set. |
 | `paused?` | `boolean \| null` | Whether the camera is off, for example while the app shows a photo. |
 | `onStarted?` | `(event: CameraInfo) => void` | The camera shows its picture, and photos can be taken. |
 | `onFailed?` | `(event: CameraFailure) => void` | The camera could not start or stopped. |
@@ -121,9 +121,9 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 Camera.record(options?: RecordOptions | null): Promise<Recording>
 ```
 
-Records until `stop_recording`, or a limit of `options`, and returns
+Records until `stopRecording`, or a limit of `options`, and returns
 the file. A recording that ends because the app or the view goes away
-returns what it has. The view needs the mode `Video`.
+returns what it has. The view needs the mode `"video"`.
 
 Throws [`CameraError`](#cameraerror).
 
@@ -147,7 +147,7 @@ Available on Android, iOS, and Web only. On other platforms it does nothing.
 Camera.pauseRecording(): void
 ```
 
-Holds the recording, which goes on with `resume_recording`. Does
+Holds the recording, which goes on with `resumeRecording`. Does
 nothing without one, and before iOS 18.
 
 Available on Android, iOS, and Web only. On other platforms it does nothing.
@@ -182,17 +182,17 @@ What a `CameraView` shows.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `side` | `CameraSide \| null` | The side to look at. `Back` unless set. |
+| `side` | `CameraSide \| null` | The side to look at. `"back"` unless set. |
 | `cameraId` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
-| `mode` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `Video` records. |
-| `flash` | `FlashMode \| null` | The flash for photos. `Off` unless set. |
+| `mode` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `"video"` records. |
+| `flash` | `FlashMode \| null` | The flash for photos. `"off"` unless set. |
 | `torch` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
-| `fit` | `PreviewFit \| null` | How the picture fills the view. `Cover` unless set. |
+| `fit` | `PreviewFit \| null` | How the picture fills the view. `"cover"` unless set. |
 | `mirrored` | `boolean \| null` | Whether photos and videos of the front camera are mirrored, as the view shows them. Off unless set. |
 | `photoQuality` | `number \| null` | The JPEG quality of photos, from `0` to `1`. `0.9` unless set. |
-| `videoQuality` | `VideoQuality \| null` | The most pixels of a video's height. `Fhd` unless set. |
+| `videoQuality` | `VideoQuality \| null` | The most pixels of a video's height. `"fhd"` unless set. |
 | `paused` | `boolean \| null` | Whether the camera is off, for example while the app shows a photo. |
 
 #### `CameraDevice`
@@ -339,8 +339,8 @@ Why a Camera operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-running` |  | No `CameraView` runs. Wait for its `started`. |
-| `permission-denied` |  | The app may not use the microphone. Ask with `request_microphone_permission`, or record with `muted`. |
+| `not-running` |  | No `CameraView` runs. Wait for its `onStarted`. |
+| `permission-denied` |  | The app may not use the microphone. Ask with `requestMicrophonePermission`, or record with `muted`. |
 | `busy` |  | A photo or a recording is in progress, or the app is not on screen. |
-| `wrong-mode` |  | `record` needs the mode `Video`. |
+| `wrong-mode` |  | `record` needs the mode `"video"`. |
 | `failed` | `message: string` | The camera reported a failure. Try again. |

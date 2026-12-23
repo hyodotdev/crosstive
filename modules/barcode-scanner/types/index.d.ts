@@ -9,7 +9,7 @@ export interface BarcodeScannerViewProps {
    * faster.
    */
   formats?: BarcodeFormat[] | null;
-  /** The camera to use. `Back` unless set. */
+  /** The camera to use. `"back"` unless set. */
   camera?: CameraSide | null;
   /** Whether the light is on. Off unless set. Ignored without one. */
   torch?: boolean | null;
@@ -151,7 +151,7 @@ export interface BarcodeScannerViewHandle {
 /**
  * The picture of the camera, which reads the codes in it. It runs while it
  * is in the screen, the app is in front, and `paused` is not set. The app
- * asks for the camera first, with `request_permission`.
+ * asks for the camera first, with `requestPermission`.
  *
  * Takes the fields of {@link BarcodeScannerViewProps}, the handlers of {@link BarcodeScannerViewEvents}, and the
  * props of React Native's `View`. Its size comes from `style`.

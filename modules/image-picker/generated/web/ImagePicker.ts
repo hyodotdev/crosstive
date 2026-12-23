@@ -9,9 +9,9 @@ import * as web from '../../web';
 
 const Aspect: c.Codec = c.record([['width', () => c.u32], ['height', () => c.u32]]);
 
-const Asset: c.Codec = c.record([['uri', () => c.string], ['kind', () => AssetKind], ['width', () => c.u32], ['height', () => c.u32], ['durationMs', () => c.option(c.f64)]]);
+const Asset: c.Codec = c.record([['uri', () => c.string], ['kind', () => AssetKind], ['width', () => c.u32], ['height', () => c.u32], ['durationMs', () => c.option(c.f64)], ['videoUri', () => c.option(c.string)]]);
 
-const PickedMedia: c.Codec = c.plainEnum(['images', 'videos', 'images-and-videos']);
+const PickedMedia: c.Codec = c.plainEnum(['images', 'videos', 'images-and-videos', 'live-photos']);
 
 const AssetKind: c.Codec = c.plainEnum(['image', 'video']);
 

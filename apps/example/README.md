@@ -45,10 +45,14 @@ the modules working. The menu opens each sample inside the app:
 | App Checkup         | `diagnostics`                                                          | How fast the app started, its memory, and what ended it before                              |
 | Clock Check         | `sockets`                                                              | A time server's answer over UDP                                                             |
 | On This Wi-Fi       | `local-discovery`                                                      | Printers, AirPlay speakers, and Chromecasts, found by name                                  |
+| Call from a Friend  | `calls`, `crypto`                                                      | The phone rings for the app, also when it is locked                                         |
+| Live Photo          | `live-photos`, `image-picker`                                          | A photo that moves while you press it                                                       |
+| Tea Shop            | `payments`                                                             | One tea, paid with Apple Pay or Google Pay and a test card                                  |
 | Tag Writer          | `nfc`                                                                  | Put a link on a tag, then hold it to any phone                                              |
 | Date and Time       | `date-picker`                                                          | A day in the screen, a time in a dialog                                                     |
 | Web Page            | `web-browser`                                                          | A page over the app; a stand-in sign-in that returns                                        |
 | Reminders           | `notifications`, `date-picker`, `kv`                                   | Schedule one in a minute, close the app, wait                                               |
+| Wake Up             | `alarms`, `date-picker`                                                | An alarm for the morning and a timer for tea                                                |
 | Invite a Friend     | `contacts`, `composer`                                                 | Choose a contact without a permission, write to them                                        |
 | Agenda              | `calendar`                                                             | Save an event in the system's form, then list the week                                      |
 | Sign In             | `apple-authentication`, `google-sign-in`, `kakao-login`, `naver-login` | Each provider's own button; placeholder keys, so each says why                              |

@@ -104,7 +104,7 @@ What `capture` draws, and how it writes the file.
 | Field | Type | Description |
 | --- | --- | --- |
 | `view` | `string \| null` | The `nativeID` of the view to draw. A part of it that is scrolled out of the screen is drawn too. Without it, the app's whole window. |
-| `format` | `CaptureFormat \| null` | The format of the file. `Png` unless set. |
+| `format` | `CaptureFormat \| null` | The format of the file. `"png"` unless set. |
 | `quality` | `number \| null` | Quality of a JPEG from `0.0` to `1.0`. `0.9` unless set. |
 
 #### `CapturedImage`

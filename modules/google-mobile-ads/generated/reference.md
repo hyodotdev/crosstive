@@ -6,7 +6,7 @@
 
 #### `BannerAd`
 
-A banner. It loads when `unit_id` is set and again when it changes.
+A banner. It loads when `unitId` is set and again when it changes.
 
 Available on Android and iOS only. On other platforms it draws nothing.
 
@@ -15,9 +15,9 @@ It also takes the props of React Native's `View`, and its size comes from
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `unitId?` | `string \| null` | The ad unit id from AdMob. Nothing loads while it is `None`. |
-| `size?` | `BannerSize \| null` | The shape of the banner. `AnchoredAdaptive` unless set. |
-| `maxHeight?` | `number \| null` | The most height an `InlineAdaptive` banner takes, in points. The screen's height unless set. |
+| `unitId?` | `string \| null` | The ad unit id from AdMob. Nothing loads while it is `null`. |
+| `size?` | `BannerSize \| null` | The shape of the banner. `"anchored-adaptive"` unless set. |
+| `maxHeight?` | `number \| null` | The most height an `"inline-adaptive"` banner takes, in points. The screen's height unless set. |
 | `request?` | `AdRequest \| null` | What the request says. |
 | `onLoaded?` | `(event: AdSize) => void` | An ad arrived. Give the view this height. |
 | `onFailed?` | `(event: AdFailure) => void` | No ad arrived. |
@@ -36,7 +36,7 @@ Loads another ad into the banner.
 #### `NativeAd`
 
 A native ad drawn in the app's own colors: icon, headline, text, a
-picture or video, and a button. It loads when `unit_id` is set.
+picture or video, and a button. It loads when `unitId` is set.
 
 Available on Android and iOS only. On other platforms it draws nothing.
 
@@ -45,8 +45,8 @@ It also takes the props of React Native's `View`, and its size comes from
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `unitId?` | `string \| null` | The ad unit id from AdMob. Nothing loads while it is `None`. |
-| `layout?` | `NativeAdLayout \| null` | How the parts are laid out. `Medium` unless set. |
+| `unitId?` | `string \| null` | The ad unit id from AdMob. Nothing loads while it is `null`. |
+| `layout?` | `NativeAdLayout \| null` | How the parts are laid out. `"medium"` unless set. |
 | `request?` | `AdRequest \| null` | What the request says. |
 | `backgroundColor?` | `string \| null` | Color behind the ad, as `#RRGGBB` or `#RRGGBBAA`. |
 | `headlineColor?` | `string \| null` | Color of the headline. |
@@ -54,9 +54,9 @@ It also takes the props of React Native's `View`, and its size comes from
 | `buttonColor?` | `string \| null` | Color of the button. |
 | `buttonTextColor?` | `string \| null` | Color of the button's text. |
 | `badgeText?` | `string \| null` | The word that marks the ad as one, in the user's language. `Ad` unless set. |
-| `badgeColor?` | `string \| null` | Color of the badge. Yellow in `Small` and `Medium`, and the color of the text in `Row` and `Card`, unless set. |
+| `badgeColor?` | `string \| null` | Color of the badge. Yellow in `"small"` and `"medium"`, and the color of the text in `"row"` and `"card"`, unless set. |
 | `fontFamily?` | `string \| null` | The font of every text, by the name `fontFamily` has in a React Native style. The system's unless set. |
-| `headlineFontFamily?` | `string \| null` | The font of the headline and the button. `font_family` in bold unless set. |
+| `headlineFontFamily?` | `string \| null` | The font of the headline and the button. `fontFamily` in bold unless set. |
 | `cornerRadius?` | `number \| null` | Radius of the button's and the picture's corners, in points. |
 | `videoMuted?` | `boolean \| null` | Whether a video starts without sound. `true` unless set. |
 | `onLoaded?` | `(event: NativeAdContent) => void` | An ad arrived and is drawn. |
@@ -122,7 +122,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 GoogleMobileAds.showConsentForm(): Promise<ConsentState>
 ```
 
-Shows the consent form when `update_consent` found one is required,
+Shows the consent form when `updateConsent` found one is required,
 and waits until the user answers. Returns at once otherwise.
 
 Throws [`AdsError`](#adserror).
@@ -137,7 +137,7 @@ GoogleMobileAds.showPrivacyOptions(): Promise<ConsentState>
 ```
 
 Shows the form where the user changes their answer, for a "Privacy
-settings" button. Offer it when `privacy_options_required` is
+settings" button. Offer it when `privacyOptionsRequired` is
 `true`.
 
 Throws [`AdsError`](#adserror).
@@ -200,7 +200,7 @@ GoogleMobileAds.show(unitId: string): Promise<AdReward | null>
 
 Shows the ad `load` holds for this unit over the app and waits
 until the user closes it. Returns what a rewarded ad earned, or
-`None`.
+`null`.
 
 Throws [`AdsError`](#adserror).
 
@@ -258,7 +258,7 @@ What applies to every ad request.
 | `childDirected` | `boolean \| null` | Whether the app is directed at children, under COPPA. Not said unless set. |
 | `underAgeOfConsent` | `boolean \| null` | Whether the user is under the age of consent, under the GDPR. Not said unless set. |
 | `muted` | `boolean \| null` | Whether the sound of every ad is off. `false` unless set. |
-| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. `configure` rejects another value with `failed`. |
+| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. `configure` rejects another value with `onFailed`. |
 
 #### `ConsentOptions`
 
@@ -268,7 +268,7 @@ How consent is asked.
 | --- | --- | --- |
 | `underAgeOfConsent` | `boolean \| null` | Whether the user is under the age of consent. `false` unless set. |
 | `debugGeography` | `DebugGeography \| null` | Pretends the device is in this region, on a test device. |
-| `testDeviceIds` | `string[] \| null` | Devices `debug_geography` applies to: the ids the SDK prints in the log. A simulator is always one. |
+| `testDeviceIds` | `string[] \| null` | Devices `debugGeography` applies to: the ids the SDK prints in the log. A simulator is always one. |
 
 #### `ConsentState`
 
@@ -278,7 +278,7 @@ What is known about the user's consent.
 | --- | --- | --- |
 | `status` | `ConsentStatus` | Whether the user must be asked. |
 | `canRequestAds` | `boolean` | Whether the app may load ads now. |
-| `privacyOptionsRequired` | `boolean` | Whether the app must offer a way to `show_privacy_options`. |
+| `privacyOptionsRequired` | `boolean` | Whether the app must offer a way to `showPrivacyOptions`. |
 | `formAvailable` | `boolean` | Whether a form is ready to show. |
 
 #### `AdRequest`
@@ -327,9 +327,9 @@ What a banner shows.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `unitId` | `string \| null` | The ad unit id from AdMob. Nothing loads while it is `None`. |
-| `size` | `BannerSize \| null` | The shape of the banner. `AnchoredAdaptive` unless set. |
-| `maxHeight` | `number \| null` | The most height an `InlineAdaptive` banner takes, in points. The screen's height unless set. |
+| `unitId` | `string \| null` | The ad unit id from AdMob. Nothing loads while it is `null`. |
+| `size` | `BannerSize \| null` | The shape of the banner. `"anchored-adaptive"` unless set. |
+| `maxHeight` | `number \| null` | The most height an `"inline-adaptive"` banner takes, in points. The screen's height unless set. |
 | `request` | `AdRequest \| null` | What the request says. |
 
 #### `AdSize`
@@ -347,8 +347,8 @@ What a native ad view shows.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `unitId` | `string \| null` | The ad unit id from AdMob. Nothing loads while it is `None`. |
-| `layout` | `NativeAdLayout \| null` | How the parts are laid out. `Medium` unless set. |
+| `unitId` | `string \| null` | The ad unit id from AdMob. Nothing loads while it is `null`. |
+| `layout` | `NativeAdLayout \| null` | How the parts are laid out. `"medium"` unless set. |
 | `request` | `AdRequest \| null` | What the request says. |
 | `backgroundColor` | `string \| null` | Color behind the ad, as `#RRGGBB` or `#RRGGBBAA`. |
 | `headlineColor` | `string \| null` | Color of the headline. |
@@ -356,9 +356,9 @@ What a native ad view shows.
 | `buttonColor` | `string \| null` | Color of the button. |
 | `buttonTextColor` | `string \| null` | Color of the button's text. |
 | `badgeText` | `string \| null` | The word that marks the ad as one, in the user's language. `Ad` unless set. |
-| `badgeColor` | `string \| null` | Color of the badge. Yellow in `Small` and `Medium`, and the color of the text in `Row` and `Card`, unless set. |
+| `badgeColor` | `string \| null` | Color of the badge. Yellow in `"small"` and `"medium"`, and the color of the text in `"row"` and `"card"`, unless set. |
 | `fontFamily` | `string \| null` | The font of every text, by the name `fontFamily` has in a React Native style. The system's unless set. |
-| `headlineFontFamily` | `string \| null` | The font of the headline and the button. `font_family` in bold unless set. |
+| `headlineFontFamily` | `string \| null` | The font of the headline and the button. `fontFamily` in bold unless set. |
 | `cornerRadius` | `number \| null` | Radius of the button's and the picture's corners, in points. |
 | `videoMuted` | `boolean \| null` | Whether a video starts without sound. `true` unless set. |
 
@@ -411,7 +411,7 @@ Whether the user must be asked for consent.
 
 | Value | Description |
 | --- | --- |
-| `unknown` | `update_consent` has not answered yet. |
+| `unknown` | `updateConsent` has not answered yet. |
 | `required` | The user must be asked and has not answered. |
 | `not-required` | No consent is needed where the user is. |
 | `obtained` | The user answered. |

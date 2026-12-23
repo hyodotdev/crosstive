@@ -203,7 +203,7 @@ implementation.
 Host.fail(code: number): number
 ```
 
-Fails with `NotReady` for `1` and `Rejected` for `2`, and returns any
+Fails with `"not-ready"` for `1` and `"rejected"` for `2`, and returns any
 other `code`.
 
 Throws [`HostError`](#hosterror).
@@ -214,7 +214,7 @@ Throws [`HostError`](#hosterror).
 Host.delayedAdd(a: number, b: number, delayMs: number): Promise<number>
 ```
 
-Returns `a + b` after `delay_ms` milliseconds.
+Returns `a + b` after `delayMs` milliseconds.
 
 #### `delayedProfile`
 
@@ -365,7 +365,7 @@ A point in two dimensions.
 
 #### `Tick`
 
-Payload of the `tick` event.
+Payload of the `onTick` event.
 
 | Field | Type | Description |
 | --- | --- | --- |

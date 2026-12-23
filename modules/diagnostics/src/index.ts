@@ -10,7 +10,7 @@ export interface Startup {
    */
   firstScreenMs: number | null;
   /**
-   * When the app called `mark_ready`. Missing until then, and in an app that
+   * When the app called `markReady`. Missing until then, and in an app that
    * started without a screen.
    */
   readyMs: number | null;
@@ -95,7 +95,7 @@ export interface DiagnosticsModule {
 
   /**
    * Notes that the user can use the app now, which ends the measurement of
-   * `ready_ms`. Call it when the first screen has its content. Only the first
+   * `readyMs`. Call it when the first screen has its content. Only the first
    * call counts. Android tells Google Play too.
    */
   markReady(): void;

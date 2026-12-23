@@ -28,7 +28,7 @@ promise: open an issue before you start one. Each module goes through its own
 spec review ([Workflow](../knowledge/internal/04-modules.md#workflow)) before any
 implementation, and a capability the runtime lacks is designed and built first.
 
-- expo-gl, expo-live-photo, expo-app-intents, and expo-hinge.
+- expo-gl, expo-app-intents, and expo-hinge.
 
 Covered under another name:
 

@@ -16,7 +16,11 @@ final class ImagePickerModule: ImagePickerSpec {
             try await withThrowingTaskGroup(of: (Int, Asset).self) { group in
                 for (index, result) in results.enumerated() {
                     let provider = result.itemProvider
-                    group.addTask { (index, try await Self.copy(provider)) }
+                    group.addTask {
+                        media == .livePhotos
+                            ? (index, try await Self.copyLivePhoto(provider))
+                            : (index, try await Self.copy(provider))
+                    }
                 }
                 var assets: [(Int, Asset)] = []
                 for try await asset in group { assets.append(asset) }
@@ -107,6 +111,37 @@ final class ImagePickerModule: ImagePickerSpec {
         }
     }
 
+    /// The two files of a Live Photo, unchanged, so they still belong together.
+    private static func copyLivePhoto(_ provider: NSItemProvider) async throws -> Asset {
+        let parts = try await withCheckedThrowingContinuation {
+            (continuation: CheckedContinuation<LivePhotoParts, Error>) in
+            _ = provider.loadObject(ofClass: PHLivePhoto.self) { object, error in
+                continuation.resume(
+                    with: Result {
+                        guard let object = object as? PHLivePhoto,
+                            let parts = LivePhotoParts(object)
+                        else { throw error ?? CocoaError(.fileReadUnknown) }
+                        return parts
+                    })
+            }
+        }
+        let photo = try await write(parts.photo)
+        let video = try await write(parts.video)
+        return asset(photo, kind: .image, size: try imageSize(photo), video: video)
+    }
+
+    private static func write(_ part: PHAssetResource) async throws -> URL {
+        let type: UTType?
+        if #available(iOS 26, *) {
+            type = part.contentType
+        } else {
+            type = UTType(part.uniformTypeIdentifier)
+        }
+        let file = try newFile(extension: type?.preferredFilenameExtension ?? "")
+        try await PHAssetResourceManager.default().writeData(for: part, toFile: file, options: nil)
+        return file
+    }
+
     private static func video(_ file: URL) async throws -> Asset {
         let video = AVURLAsset(url: file)
         let duration = try await video.load(.duration)
@@ -118,15 +153,16 @@ final class ImagePickerModule: ImagePickerSpec {
         return asset(file, kind: .video, size: size, durationMs: duration.seconds * 1000)
     }
 
-    private static func asset(_ file: URL, kind: AssetKind, size: CGSize, durationMs: Double? = nil)
-        -> Asset
-    {
+    private static func asset(
+        _ file: URL, kind: AssetKind, size: CGSize, durationMs: Double? = nil, video: URL? = nil
+    ) -> Asset {
         Asset(
             uri: file.absoluteString,
             kind: kind,
             width: UInt32(abs(size.width).rounded()),
             height: UInt32(abs(size.height).rounded()),
-            durationMs: durationMs
+            durationMs: durationMs,
+            videoUri: video?.absoluteString
         )
     }
 
@@ -156,7 +192,23 @@ extension PickedMedia {
         case .images: .images
         case .videos: .videos
         case .imagesAndVideos: .any(of: [.images, .videos])
+        case .livePhotos: .livePhotos
         }
+    }
+}
+
+/// The photo and the video of a Live Photo.
+private struct LivePhotoParts: @unchecked Sendable {
+    let photo: PHAssetResource
+    let video: PHAssetResource
+
+    init?(_ livePhoto: PHLivePhoto) {
+        let parts = PHAssetResource.assetResources(for: livePhoto)
+        guard let photo = parts.first(where: { $0.type == .photo }),
+            let video = parts.first(where: { $0.type == .pairedVideo })
+        else { return nil }
+        self.photo = photo
+        self.video = video
     }
 }
 

@@ -57,7 +57,7 @@ export interface WebViewProps {
    * Whether the system's way back, a swipe from the edge on iOS and the
    * back button or gesture on Android, goes to the page before while there
    * is one. The swipe does not go back to a page from `html`, which
-   * `go_back` does. `false` unless set.
+   * `goBack` does. `false` unless set.
    */
   goesBack?: boolean | null;
   /**
@@ -121,9 +121,9 @@ export interface WebPage {
   isLoading: boolean;
   /** How much of it is loaded, from `0` to `1`. */
   progress: number;
-  /** Whether `go_back` has a page to go to. */
+  /** Whether `goBack` has a page to go to. */
   canGoBack: boolean;
-  /** Whether `go_forward` has a page to go to. */
+  /** Whether `goForward` has a page to go to. */
   canGoForward: boolean;
 }
 
@@ -142,7 +142,7 @@ export interface WebFailure {
   url: string;
   /** What went wrong. */
   reason: WebFailureReason;
-  /** The HTTP status, for `Http`. */
+  /** The HTTP status, for `"http"`. */
   status: number | null;
   /** What the system says about it, for a log. */
   message: string;
@@ -221,14 +221,14 @@ export interface WebCookie {
   /** Its value. */
   value: string;
   /**
-   * The site it is for, with all below it. `None` when it is only for its
+   * The site it is for, with all below it. `null` when it is only for its
    * host.
    */
   domain: string | null;
   /** The part of the site it is for. */
   path: string | null;
   /**
-   * When it ends, in milliseconds since 1970. `None` when it ends with the
+   * When it ends, in milliseconds since 1970. `null` when it ends with the
    * app.
    */
   expiresAt: number | null;
@@ -331,7 +331,7 @@ export interface WebViewEvents {
   onLoaded?: (event: WebLoad) => void;
   /**
    * A page did not load, or its process ended. The view is empty then,
-   * except for `Http`, where it shows what the server sent. Not sent on the
+   * except for `"http"`, where it shows what the server sent. Not sent on the
    * web.
    */
   onFailed?: (event: WebFailure) => void;

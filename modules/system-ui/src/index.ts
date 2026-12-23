@@ -36,14 +36,14 @@ export interface SystemUiModule {
 
   /**
    * Keeps the launch screen up after the first render, until
-   * `hide_launch_screen`. Call it outside of any component, so it runs
+   * `hideLaunchScreen`. Call it outside of any component, so it runs
    * before the first render. A page on the web has no launch screen, and
    * nothing happens there.
    */
   keepLaunchScreen(): void;
 
   /**
-   * Shows the app after `keep_launch_screen`. Does nothing when the launch
+   * Shows the app after `keepLaunchScreen`. Does nothing when the launch
    * screen is gone.
    */
   hideLaunchScreen(): void;

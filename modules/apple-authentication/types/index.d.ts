@@ -2,7 +2,7 @@
 
 import {CrosstiveError, type ViewComponent} from 'crosstive';
 
-/** Options of `sign_in`. */
+/** Options of `signIn`. */
 export interface AppleSignInOptions {
   /**
    * Text that comes back inside the identity token, which proves the token
@@ -13,10 +13,10 @@ export interface AppleSignInOptions {
 
 /** How an `AppleButton` looks. */
 export interface AppleButtonProps {
-  /** What the button says. `SignIn` unless set. */
+  /** What the button says. `"sign-in"` unless set. */
   title?: AppleButtonTitle | null;
   /**
-   * Its colors. `Black` in the light appearance and `White` in the dark
+   * Its colors. `"black"` in the light appearance and `"white"` in the dark
    * one unless set.
    */
   color?: AppleButtonColor | null;
@@ -125,7 +125,7 @@ export interface AppleAuthenticationModule {
   /**
    * Whether a user who signed in still lets the app sign them in. `user` is
    * the one of their credential. Ask when the app starts, and sign the
-   * user out unless the answer is `Authorized`.
+   * user out unless the answer is `"authorized"`.
    *
    * Available on iOS and tvOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

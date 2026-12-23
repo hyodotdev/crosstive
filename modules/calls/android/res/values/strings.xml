@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crosstive_calls_ringing">Incoming calls</string>
+    <string name="crosstive_calls_running">Calls in progress</string>
+</resources>

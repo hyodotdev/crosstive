@@ -110,6 +110,17 @@
     "platforms": ["android", "ios"]
   },
   {
+    "id": "live-photo",
+    "screen": "LivePhoto",
+    "title": "Live Photo",
+    "summary": "A photo that moves while you press it.",
+    "group": "Media",
+    "modules": ["live-photos", "image-picker"],
+    "icon": "photos",
+    "tint": "violet",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
     "id": "camera",
     "screen": "Camera",
     "title": "Camera",
@@ -649,6 +660,17 @@
     "platforms": ["android", "ios"]
   },
   {
+    "id": "call-from-a-friend",
+    "screen": "CallFromFriend",
+    "title": "Call from a Friend",
+    "summary": "The phone rings for your app, also when it is locked.",
+    "group": "Device",
+    "modules": ["calls", "crypto"],
+    "icon": "phone",
+    "tint": "green",
+    "platforms": ["android", "ios"]
+  },
+  {
     "id": "date-and-time",
     "screen": "DateAndTime",
     "title": "Date and Time",
@@ -678,6 +700,17 @@
     "group": "People, dates, and the web",
     "modules": ["notifications", "date-picker", "kv"],
     "icon": "bell",
+    "tint": "amber",
+    "platforms": ["android", "ios"]
+  },
+  {
+    "id": "wake-up",
+    "screen": "WakeUp",
+    "title": "Wake Up",
+    "summary": "An alarm for the morning and a timer for tea.",
+    "group": "People, dates, and the web",
+    "modules": ["alarms", "date-picker"],
+    "icon": "clock",
     "tint": "amber",
     "platforms": ["android", "ios"]
   },
@@ -731,6 +764,17 @@
     "platforms": ["ios", "tvos"]
   },
   {
+    "id": "tea-shop",
+    "screen": "TeaShop",
+    "title": "Tea Shop",
+    "summary": "One tea, paid with Apple Pay or Google Pay and a test card.",
+    "group": "Accounts and services",
+    "modules": ["payments"],
+    "icon": "receipt",
+    "tint": "amber",
+    "platforms": ["android", "ios"]
+  },
+  {
     "id": "firebase",
     "screen": "Firebase",
     "title": "Firebase",
@@ -739,7 +783,8 @@
     "modules": [
       "firebase-messaging",
       "firebase-analytics",
-      "firebase-crashlytics"
+      "firebase-crashlytics",
+      "firebase-remote-config"
     ],
     "icon": "flame",
     "tint": "amber",

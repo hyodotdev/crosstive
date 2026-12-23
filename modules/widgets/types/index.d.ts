@@ -27,7 +27,7 @@ export interface WidgetFace {
 export interface WidgetRow {
   /** From left to right, or from right to left in a language that reads so. */
   items: WidgetItem[];
-  /** Where the items stand. `Start` when missing. */
+  /** Where the items stand. `"start"` when missing. */
   align?: WidgetAlign | null;
   /**
    * Takes the height that is left, and stands in its middle. `false` when
@@ -38,8 +38,8 @@ export interface WidgetRow {
 
 /**
  * One text, symbol, picture, time, or progress: set exactly one of `text`,
- * `symbol`, `image_uri`, `until_ms`, `since_ms`, and `progress`, or `symbol`
- * with `image_uri` for Android.
+ * `symbol`, `imageUri`, `untilMs`, `sinceMs`, and `progress`, or `symbol`
+ * with `imageUri` for Android.
  */
 export interface WidgetItem {
   /** A text. */
@@ -65,7 +65,7 @@ export interface WidgetItem {
    * and `6` for a bar when missing.
    */
   size?: number | null;
-  /** How thick the letters are. `Regular` when missing. */
+  /** How thick the letters are. `"regular"` when missing. */
   weight?: WidgetWeight | null;
   /**
    * `#RRGGBB`. The system's text color when missing, or its accent color
@@ -78,7 +78,7 @@ export interface WidgetItem {
   lines?: number | null;
   /**
    * The link that a tap on this item opens the app with. iOS has it from
-   * `Medium` on; in smaller sizes the tap is one on the widget.
+   * `"medium"` on; in smaller sizes the tap is one on the widget.
    */
   url?: string | null;
 }
@@ -95,11 +95,11 @@ export interface PlacedWidget {
 export type WidgetSize =
   /** A square of the Home Screen. */
   | 'small'
-  /** As high as `Small`, and twice as wide. */
+  /** As high as `"small"`, and twice as wide. */
   | 'medium'
-  /** As wide as `Medium`, and twice as high. */
+  /** As wide as `"medium"`, and twice as high. */
   | 'large'
-  /** Twice as wide as `Large`, on an iPad. */
+  /** Twice as wide as `"large"`, on an iPad. */
   | 'extra-large'
   /** A small circle on the Lock Screen of iOS. */
   | 'lock-circle'
@@ -160,7 +160,7 @@ export interface WidgetsModule {
    * Shows `faces` in every copy of a widget. They stay until the next call,
    * also after a restart of the device.
    *
-   * Of the faces that fit a copy's size, the one with the latest `from_ms`
+   * Of the faces that fit a copy's size, the one with the latest `fromMs`
    * that has come shows. A face that names the size goes before one that
    * names none.
    *

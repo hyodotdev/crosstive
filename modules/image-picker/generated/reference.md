@@ -101,6 +101,7 @@ the page's memory on the web.
 | `width` | `number` | Width in pixels as shown, after rotation. |
 | `height` | `number` | Height in pixels as shown, after rotation. |
 | `durationMs` | `number \| null` | Length of a video in milliseconds. |
+| `videoUri` | `string \| null` | URI of the video of a photo that moves, for `@crosstive/live-photos`. Only `"live-photos"` looks for it. |
 
 #### `PickedMedia`
 
@@ -111,6 +112,7 @@ What the picker offers.
 | `images` | Photos only. |
 | `videos` | Videos only. |
 | `images-and-videos` | Photos and videos. |
+| `live-photos` | Photos that move, each with its video in `videoUri`: Live Photos on iOS. Android and the web offer every photo, and find the video in a Motion Photo. |
 
 #### `AssetKind`
 

@@ -8,10 +8,10 @@ export interface TrackingOptions {
   notificationTitle: string;
   /** Its text. */
   notificationText?: string | null;
-  /** How exact the positions are. `Balanced` unless set. */
+  /** How exact the positions are. `"balanced"` unless set. */
   accuracy?: TrackingAccuracy | null;
   /**
-   * Meters the device moves before `moved` reports it again. `10` unless
+   * Meters the device moves before `onMoved` reports it again. `10` unless
    * set.
    */
   distance?: number | null;
@@ -41,7 +41,7 @@ export interface TrackedPosition {
 /** A circle on the map. */
 export interface Area {
   /**
-   * Your name for it, which `crossed` returns: up to 100 characters. Each area
+   * Your name for it, which `onCrossed` returns: up to 100 characters. Each area
    * has its own.
    */
   id: string;
@@ -133,7 +133,7 @@ export interface BackgroundLocationModule {
 
   /**
    * Follows the device until `stop`, also in the background, and reports it
-   * with `moved`. Call it while the app is on screen: `WhileInUse` is enough
+   * with `onMoved`. Call it while the app is on screen: `"while-in-use"` is enough
    * then. Calling it again changes the options.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
@@ -171,7 +171,7 @@ export interface BackgroundLocationModule {
 
   /**
    * Watches these areas in place of the ones before, also after the app was
-   * closed or the device restarted. An empty list ends it. Needs `Always`.
+   * closed or the device restarted. An empty list ends it. Needs `"always"`.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

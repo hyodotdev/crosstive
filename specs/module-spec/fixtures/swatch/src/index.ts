@@ -51,7 +51,7 @@ export interface SwatchEvents {
 
 /** What a `ref` to a {@link Swatch} holds. */
 export interface SwatchHandle {
-  /** Blinks the box `times` times, then emits `flashed`. */
+  /** Blinks the box `times` times, then emits `onFlashed`. */
   flash(times: number): void;
 }
 

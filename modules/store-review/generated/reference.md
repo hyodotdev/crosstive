@@ -27,7 +27,7 @@ StoreReview.openStorePage(options?: StorePageOptions): Promise<void>
 ```
 
 Opens the app's page in the store app, where a button can send the
-user. With `write_review` the App Store opens its review form; Google
+user. With `writeReview` the App Store opens its review form; Google
 Play has none, so it opens the page.
 
 Throws [`StoreReviewError`](#storereviewerror).
@@ -55,5 +55,5 @@ Why a StoreReview operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen. |
-| `unavailable` |  | The device has no store that can do it: no Google Play, or `app_store_id` is missing or not a number on iOS. |
+| `unavailable` |  | The device has no store that can do it: no Google Play, or `appStoreId` is missing or not a number on iOS. |
 | `failed` | `message: string` | The store reported a failure. |

@@ -71,7 +71,7 @@ export interface LocalDiscoveryError {
 export interface LocalDiscoveryModule {
   /**
    * Looks for services of a type, such as `_ipp._tcp` for printers, until
-   * `stop_search`. `found` tells each one. Resolves once the search runs;
+   * `stopSearch`. `onFound` tells each one. Resolves once the search runs;
    * iOS asks the user about the local network at the first search. A type
    * that is searched already goes on.
    *
@@ -102,7 +102,7 @@ export interface LocalDiscoveryModule {
   resolve(service: Service): Promise<ServiceAddress>;
 
   /**
-   * Lets others find this app under a name, until `stop_announcing`, while
+   * Lets others find this app under a name, until `stopAnnouncing`, while
    * the app is on the screen. Returns the service with the name it got: the
    * system changes one that another device has already, to `Name (2)`.
    *

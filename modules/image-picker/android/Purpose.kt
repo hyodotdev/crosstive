@@ -5,8 +5,8 @@ import java.io.File
 
 /** What a screen was opened for: enough to use its result in a later process. */
 internal sealed interface Purpose {
-    /** At most [limit] photos or videos; `0` means no limit. */
-    class Pick(val limit: Int) : Purpose
+    /** At most [limit] photos or videos; `0` means no limit. [withVideo] takes a Motion Photo apart. */
+    class Pick(val limit: Int, val withVideo: Boolean) : Purpose
 
     /** One photo, to crop to [width] by [height] next. */
     class ChooseToCrop(val width: Int, val height: Int) : Purpose
@@ -20,6 +20,7 @@ internal sealed interface Purpose {
         is Pick -> {
             parcel.writeString("pick")
             parcel.writeInt(limit)
+            parcel.writeInt(if (withVideo) 1 else 0)
         }
 
         is ChooseToCrop -> {
@@ -38,7 +39,7 @@ internal sealed interface Purpose {
 
     companion object {
         fun read(parcel: Parcel): Purpose = when (val kind = parcel.readString()) {
-            "pick" -> Pick(parcel.readInt())
+            "pick" -> Pick(parcel.readInt(), parcel.readInt() == 1)
             "choose-to-crop" -> ChooseToCrop(parcel.readInt(), parcel.readInt())
             "crop" -> Crop
             "photo", "video" -> Capture(File(checkNotNull(parcel.readString())), kind == "video")

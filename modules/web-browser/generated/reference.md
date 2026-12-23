@@ -27,7 +27,7 @@ WebBrowser.dismiss(): Promise<void>
 ```
 
 Closes the page `open` shows, and ends a running `authenticate`,
-which then returns `None`. Does nothing when neither runs. Android
+which then returns `null`. Does nothing when neither runs. Android
 cannot close a Custom Tab, so it brings the app back in front of it.
 
 Throws [`WebBrowserError`](#webbrowsererror).
@@ -41,9 +41,9 @@ Available on Android and iOS only. On other platforms it rejects with a
 WebBrowser.authenticate(url: string, redirectUrl: string, options?: AuthOptions): Promise<string | null>
 ```
 
-Opens a sign-in page and waits until it goes to `redirect_url`,
-then returns that URL with its query. `None` means the user closed
-the page. `redirect_url` is a URL of the app's own scheme, such as
+Opens a sign-in page and waits until it goes to `redirectUrl`,
+then returns that URL with its query. `null` means the user closed
+the page. `redirectUrl` is a URL of the app's own scheme, such as
 `myapp://auth`, or an `https://` link the app owns.
 
 Throws [`WebBrowserError`](#webbrowsererror).
@@ -78,7 +78,7 @@ How the page looks.
 | `readerMode` | `boolean \| null` | Whether Reader shows at once when the page has it. iOS only. |
 | `barCollapsing` | `boolean \| null` | Whether the bars shrink while the page scrolls. `true` unless set. |
 | `showTitle` | `boolean \| null` | Whether Android shows the page's title. `true` unless set. |
-| `presentation` | `BrowserPresentation \| null` | How iOS shows the page. `Sheet` unless set. |
+| `presentation` | `BrowserPresentation \| null` | How iOS shows the page. `"sheet"` unless set. |
 
 #### `AuthOptions`
 

@@ -13,7 +13,7 @@ Widgets.show(widget: string, faces: WidgetFace[]): Promise<void>
 Shows `faces` in every copy of a widget. They stay until the next call,
 also after a restart of the device.
 
-Of the faces that fit a copy's size, the one with the latest `from_ms`
+Of the faces that fit a copy's size, the one with the latest `fromMs`
 that has come shows. A face that names the size goes before one that
 names none.
 
@@ -86,14 +86,14 @@ Items beside each other.
 | Field | Type | Description |
 | --- | --- | --- |
 | `items` | `WidgetItem[]` | From left to right, or from right to left in a language that reads so. |
-| `align` | `WidgetAlign \| null` | Where the items stand. `Start` when missing. |
+| `align` | `WidgetAlign \| null` | Where the items stand. `"start"` when missing. |
 | `fill` | `boolean \| null` | Takes the height that is left, and stands in its middle. `false` when missing. |
 
 #### `WidgetItem`
 
 One text, symbol, picture, time, or progress: set exactly one of `text`,
-`symbol`, `image_uri`, `until_ms`, `since_ms`, and `progress`, or `symbol`
-with `image_uri` for Android.
+`symbol`, `imageUri`, `untilMs`, `sinceMs`, and `progress`, or `symbol`
+with `imageUri` for Android.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -105,11 +105,11 @@ with `image_uri` for Android.
 | `progress` | `number \| null` | How much is done, from `0` to `1`: a bar as wide as the row allows. |
 | `ring` | `boolean \| null` | Draws `progress` as a ring. `false` when missing. |
 | `size` | `number \| null` | The size of the letters, or the height of anything else, in points or dp. `15` for text, `24` for a symbol, `40` for a picture and a ring, and `6` for a bar when missing. |
-| `weight` | `WidgetWeight \| null` | How thick the letters are. `Regular` when missing. |
+| `weight` | `WidgetWeight \| null` | How thick the letters are. `"regular"` when missing. |
 | `color` | `string \| null` | `#RRGGBB`. The system's text color when missing, or its accent color for progress. |
 | `colorDark` | `string \| null` | `color` while the device is in dark mode. `color` when missing. |
 | `lines` | `number \| null` | How many lines a text may take. `1` when missing. |
-| `url` | `string \| null` | The link that a tap on this item opens the app with. iOS has it from `Medium` on; in smaller sizes the tap is one on the widget. |
+| `url` | `string \| null` | The link that a tap on this item opens the app with. iOS has it from `"medium"` on; in smaller sizes the tap is one on the widget. |
 
 #### `PlacedWidget`
 
@@ -127,9 +127,9 @@ The place a widget takes.
 | Value | Description |
 | --- | --- |
 | `small` | A square of the Home Screen. |
-| `medium` | As high as `Small`, and twice as wide. |
-| `large` | As wide as `Medium`, and twice as high. |
-| `extra-large` | Twice as wide as `Large`, on an iPad. |
+| `medium` | As high as `"small"`, and twice as wide. |
+| `large` | As wide as `"medium"`, and twice as high. |
+| `extra-large` | Twice as wide as `"large"`, on an iPad. |
 | `lock-circle` | A small circle on the Lock Screen of iOS. |
 | `lock-rectangle` | Up to three short lines on the Lock Screen of iOS. |
 | `lock-line` | One line above the clock on the Lock Screen of iOS. |

@@ -82,6 +82,7 @@ export function Player() {
   const [duration, setDuration] = useState(0);
   const [rate, setRate] = useState(1);
   const [controls, setControls] = useState(false);
+  const [goesOn, setGoesOn] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const frames = useFrames(source, duration);
 
@@ -116,6 +117,10 @@ export function Player() {
           rate={rate}
           controls={controls}
           pictureInPicture
+          playsInBackground={goesOn}
+          nowPlaying={
+            goesOn ? { title: "Your video", skipSeconds: STEP } : null
+          }
           onLoaded={(load) => setDuration(load.duration)}
           onProgressed={(progress) => setPosition(progress.position)}
           onSeeked={(sought) => setPosition(sought.position)}
@@ -212,6 +217,11 @@ export function Player() {
           label="Show the system's controls"
           value={controls}
           onChange={setControls}
+        />
+        <Toggle
+          label="Go on when the app is away"
+          value={goesOn}
+          onChange={setGoesOn}
         />
       </Card>
       {!isTv && (

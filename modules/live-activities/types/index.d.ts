@@ -10,8 +10,8 @@ export interface LiveActivityContent {
   text?: string | null;
   /**
    * The state in a few characters, such as "8 min", for the Dynamic Island
-   * and Android's status bar. Up to 7 always fit. The time of `ends_at_ms`
-   * or `started_at_ms` when missing.
+   * and Android's status bar. Up to 7 always fit. The time of `endsAtMs`
+   * or `startedAtMs` when missing.
    */
   shortText?: string | null;
   /**
@@ -29,7 +29,7 @@ export interface LiveActivityContent {
   startedAtMs?: number | null;
   /**
    * Counts down to this time, in milliseconds since 1970. Wins over
-   * `started_at_ms`; with both and without `progress`, iOS fills the bar
+   * `startedAtMs`; with both and without `progress`, iOS fills the bar
    * as time passes.
    */
   endsAtMs?: number | null;
@@ -57,7 +57,7 @@ export interface StartOptions {
    */
   id?: string | null;
   /**
-   * iOS: gets a token for a server to update it, in `push_token_ios`.
+   * iOS: gets a token for a server to update it, in `onPushTokenIOS`.
    * `false` when missing.
    */
   push?: boolean | null;

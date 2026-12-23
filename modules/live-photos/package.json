@@ -1,0 +1,57 @@
+{
+  "name": "@crosstive/live-photos",
+  "version": "0.0.3",
+  "description": "Live Photos and Motion Photos in a React Native app on iOS, Android, and the web: a photo that plays while you press it.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/live-photos",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/live-photos"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "live-photo",
+    "motion-photo",
+    "photo",
+    "photosui",
+    "ios",
+    "android",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveLivePhotosSpec",
+    "type": "all",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveLivePhotos": "CrosstiveLivePhotosProvider"
+      },
+      "componentProvider": {
+        "CrosstiveLivePhotosView": "CrosstiveLivePhotosViewComponentView"
+      }
+    }
+  }
+}

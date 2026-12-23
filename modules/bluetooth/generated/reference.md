@@ -21,8 +21,8 @@ Bluetooth.requestPermission(): Promise<BluetoothAccess>
 ```
 
 Asks for Bluetooth the first time and returns the user's answer. Later
-calls return it without asking. A browser asks in `choose_web` instead, so
-this returns `Granted` there.
+calls return it without asking. A browser asks in `chooseWeb` instead, so
+this returns `"granted"` there.
 
 Throws [`BluetoothError`](#bluetootherror).
 
@@ -34,7 +34,7 @@ Requires `NSBluetoothAlwaysUsageDescription` on iOS.
 Bluetooth.startScan(options?: ScanOptions | null): Promise<void>
 ```
 
-Looks for devices until `stop_scan`, and gives them to `found`. A
+Looks for devices until `stopScan`, and gives them to `onFound`. A
 second call takes the place of the first.
 
 Throws [`BluetoothError`](#bluetootherror).
@@ -86,7 +86,7 @@ Throws [`BluetoothError`](#bluetootherror).
 Bluetooth.disconnect(device: string): Promise<void>
 ```
 
-Ends the connection. `disconnected` does not emit for it.
+Ends the connection. `onDisconnected` does not emit for it.
 
 Throws [`BluetoothError`](#bluetootherror).
 
@@ -117,7 +117,7 @@ Throws [`BluetoothError`](#bluetootherror).
 Bluetooth.watch(value: ValueId): Promise<void>
 ```
 
-Gives each change of a value to `value_changed`, until `unwatch` or the
+Gives each change of a value to `onValueChanged`, until `unwatch` or the
 end of the connection.
 
 Throws [`BluetoothError`](#bluetootherror).

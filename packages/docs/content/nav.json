@@ -83,7 +83,8 @@
       "modules/quick-actions",
       "modules/app-icon",
       "modules/health",
-      "modules/diagnostics"
+      "modules/diagnostics",
+      "modules/calls"
     ]
   },
   {
@@ -99,7 +100,8 @@
       "modules/speech",
       "modules/camera",
       "modules/speech-recognition",
-      "modules/document-scanner"
+      "modules/document-scanner",
+      "modules/live-photos"
     ]
   },
   {
@@ -109,7 +111,7 @@
   },
   {
     "tab": "Modules",
-    "title": "Sign-in and privacy",
+    "title": "Accounts, payments, and privacy",
     "pages": [
       "modules/apple-authentication",
       "modules/google-sign-in",
@@ -117,7 +119,8 @@
       "modules/naver-login",
       "modules/tracking-transparency",
       "modules/age-range",
-      "modules/passkeys"
+      "modules/passkeys",
+      "modules/payments"
     ]
   },
   {
@@ -163,7 +166,9 @@
       "modules/firebase-crashlytics",
       "modules/firebase-analytics",
       "modules/live-activities",
-      "modules/widgets"
+      "modules/widgets",
+      "modules/firebase-remote-config",
+      "modules/alarms"
     ]
   },
   {

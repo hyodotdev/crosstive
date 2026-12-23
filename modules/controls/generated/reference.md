@@ -37,7 +37,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | Prop | Type | Description |
 | --- | --- | --- |
 | `options` | `ControlOption[]` | The options, from first to last. Up to five fit a phone. |
-| `selected?` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `changed` reports. |
+| `selected?` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `onChanged` reports. |
 | `color?` | `string \| null` | Color of the option that is on, as `#RRGGBB`. The system's unless set. |
 | `enabled?` | `boolean \| null` | Whether the user can change it. `true` unless set. |
 | `onChanged?` | `(event: ControlChoice) => void` | The user chose another option. |
@@ -54,9 +54,9 @@ It also takes the props of React Native's `View`, and its size comes from
 | Prop | Type | Description |
 | --- | --- | --- |
 | `options` | `ControlOption[]` | The options, from first to last. |
-| `selected?` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `changed` reports. |
+| `selected?` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `onChanged` reports. |
 | `placeholder?` | `string \| null` | Text while no option is on. |
-| `display?` | `PickerDisplay \| null` | How iOS draws it. `Menu` unless set. |
+| `display?` | `PickerDisplay \| null` | How iOS draws it. `"menu"` unless set. |
 | `enabled?` | `boolean \| null` | Whether the user can change it. `true` unless set. |
 | `label?` | `string \| null` | What a screen reader calls it, such as "Country". |
 | `onChanged?` | `(event: ControlChoice) => void` | The user chose another option. |
@@ -110,7 +110,7 @@ What a `SegmentedControl` shows.
 | Field | Type | Description |
 | --- | --- | --- |
 | `options` | `ControlOption[]` | The options, from first to last. Up to five fit a phone. |
-| `selected` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `changed` reports. |
+| `selected` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `onChanged` reports. |
 | `color` | `string \| null` | Color of the option that is on, as `#RRGGBB`. The system's unless set. |
 | `enabled` | `boolean \| null` | Whether the user can change it. `true` unless set. |
 
@@ -121,9 +121,9 @@ What a `Picker` shows.
 | Field | Type | Description |
 | --- | --- | --- |
 | `options` | `ControlOption[]` | The options, from first to last. |
-| `selected` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `changed` reports. |
+| `selected` | `string \| null` | The `id` of the option that is on. None unless set. The view shows what the app passes: pass the `id` that `onChanged` reports. |
 | `placeholder` | `string \| null` | Text while no option is on. |
-| `display` | `PickerDisplay \| null` | How iOS draws it. `Menu` unless set. |
+| `display` | `PickerDisplay \| null` | How iOS draws it. `"menu"` unless set. |
 | `enabled` | `boolean \| null` | Whether the user can change it. `true` unless set. |
 | `label` | `string \| null` | What a screen reader calls it, such as "Country". |
 

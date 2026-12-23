@@ -15,10 +15,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     JavaScriptBundle.reloader = { RCTTriggerReloadCommandListeners("The app asked for it") }
     cts_background_location_launch()
     cts_background_tasks_launch()
+    cts_calls_launch()
     cts_diagnostics_launch()
     cts_firebase_analytics_launch()
     cts_firebase_crashlytics_launch()
     cts_firebase_messaging_launch()
+    cts_firebase_remote_config_launch()
     cts_host_launch()
     cts_image_picker_launch()
     cts_updates_launch()

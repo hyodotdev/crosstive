@@ -73,23 +73,23 @@ export interface Steps {
 
 /** A sensor of the device. */
 export type Sensor =
-  /** Behind `acceleration_changed`. */
+  /** Behind `onAccelerationChanged`. */
   | 'accelerometer'
-  /** Behind `linear_acceleration_changed`. */
+  /** Behind `onLinearAccelerationChanged`. */
   | 'linear-acceleration'
-  /** Behind `rotation_changed`. */
+  /** Behind `onRotationChanged`. */
   | 'gyroscope'
-  /** Behind `magnetic_field_changed`. No browser has it. */
+  /** Behind `onMagneticFieldChanged`. No browser has it. */
   | 'magnetometer'
-  /** Behind `attitude_changed`. */
+  /** Behind `onAttitudeChanged`. */
   | 'attitude'
-  /** Behind `pressure_changed`. No browser has it. */
+  /** Behind `onPressureChanged`. No browser has it. */
   | 'barometer'
-  /** Behind `stepped`. No browser has it. */
+  /** Behind `onStepped`. No browser has it. */
   | 'step-counter'
-  /** Behind `light_changed_android`. Android only. */
+  /** Behind `onLightChangedAndroid`. Android only. */
   | 'light'
-  /** Behind `proximity_changed`. No browser has it. */
+  /** Behind `onProximityChanged`. No browser has it. */
   | 'proximity';
 
 /** Whether the app may read a sensor. */
@@ -138,7 +138,7 @@ export interface SensorsModule {
 
   /**
    * Asks the user where the platform wants permission, and returns the
-   * answer: `Granted` where it wants none. It wants one for the step
+   * answer: `"granted"` where it wants none. It wants one for the step
    * counter on iOS and Android, for the barometer on iOS, and for every
    * sensor in Safari, only from the user's tap. Once the answer is final it
    * returns without asking. Android asks a second time after a refusal.
@@ -151,7 +151,7 @@ export interface SensorsModule {
   requestPermission(sensor: Sensor): Promise<SensorAccess>;
 
   /**
-   * Whether the app may read the sensor, without asking. `Granted` where
+   * Whether the app may read the sensor, without asking. `"granted"` where
    * the platform wants no permission.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
@@ -185,7 +185,7 @@ export interface SensorsModule {
 
   /**
    * Acceleration of the device without gravity, with the axes, signs, and
-   * units of `acceleration_changed`. A device at rest reads about `0`.
+   * units of `onAccelerationChanged`. A device at rest reads about `0`.
    *
    * Available on Android, iOS, and Web only. On other platforms the listener is
    * never called.

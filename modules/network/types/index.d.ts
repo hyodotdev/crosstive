@@ -7,12 +7,12 @@ export interface NetworkState {
   /**
    * Whether the device has a network. On iOS a network that must first
    * be brought up, as a VPN on demand, counts as none. A network can
-   * still fail to reach the internet: see `internet_reachable`.
+   * still fail to reach the internet: see `internetReachable`.
    */
   connected: boolean;
   /**
    * Whether the system found that the network reaches the internet.
-   * `None` where the system does not say: iOS, Apple TV, and the web
+   * `null` where the system does not say: iOS, Apple TV, and the web
    * only know that a network is there.
    */
   internetReachable: boolean | null;
@@ -20,12 +20,12 @@ export interface NetworkState {
   kind: NetworkKind;
   /**
    * Whether data on it costs money or is limited, as on a mobile network
-   * or a personal hotspot. `None` on the web.
+   * or a personal hotspot. `null` on the web.
    */
   expensive: boolean | null;
   /**
    * Whether the user turned on a mode that saves data: Low Data Mode on
-   * iOS, Data Saver on Android and in a browser. `None` where unknown.
+   * iOS, Data Saver on Android and in a browser. `null` where unknown.
    */
   constrained: boolean | null;
 }
@@ -34,23 +34,23 @@ export interface NetworkState {
 export interface CellularNetwork {
   /**
    * The generation of its radio. Android says 4G for a 5G connection
-   * that runs over a 4G network, and tells it from Android 13. `None`
+   * that runs over a 4G network, and tells it from Android 13. `null`
    * where unknown.
    */
   generation: CellularGeneration | null;
   /**
-   * The carrier's name, such as `SKTelecom`. `None` on iOS, which no
+   * The carrier's name, such as `SKTelecom`. `null` on iOS, which no
    * longer tells it.
    */
   carrier: string | null;
   /**
    * The country of the network, not of the SIM, as a two-letter ISO 3166
-   * code such as `KR`. `None` on iOS.
+   * code such as `KR`. `null` on iOS.
    */
   country: string | null;
   /**
    * The mobile country code and network code together, such as `45005`.
-   * `None` on iOS.
+   * `null` on iOS.
    */
   operatorCode: string | null;
 }
@@ -91,7 +91,7 @@ export interface NetworkModule {
 
   /**
    * The device's address on the network the app's traffic uses: IPv4
-   * when it has one, else IPv6. `None` without a network. It is the
+   * when it has one, else IPv6. `null` without a network. It is the
    * address inside the local network, not the one a server sees.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
@@ -110,7 +110,7 @@ export interface NetworkModule {
 
   /**
    * The mobile network the device is registered in, whether or not the
-   * app's traffic uses it. `None` without one: no SIM, no signal, or
+   * app's traffic uses it. `null` without one: no SIM, no signal, or
    * airplane mode. With two SIMs, it is the one that carries data.
    *
    * Available on Android and iOS only. On other platforms it rejects with a

@@ -126,7 +126,7 @@ export interface SpeechRecognitionModule {
   /**
    * Listens to the microphone, and returns the text when the user stops
    * speaking, or when `stop` is called. The text is empty when nothing was
-   * said. `heard` reports it as it grows.
+   * said. `onHeard` reports it as it grows.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

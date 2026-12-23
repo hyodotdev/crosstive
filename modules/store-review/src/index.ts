@@ -20,7 +20,7 @@ export type StoreReviewErrorCode =
   | 'busy'
   /**
    * The device has no store that can do it: no Google Play, or
-   * `app_store_id` is missing or not a number on iOS.
+   * `appStoreId` is missing or not a number on iOS.
    */
   | 'unavailable'
   /** The store reported a failure. */
@@ -53,7 +53,7 @@ export interface StoreReviewModule {
 
   /**
    * Opens the app's page in the store app, where a button can send the
-   * user. With `write_review` the App Store opens its review form; Google
+   * user. With `writeReview` the App Store opens its review form; Google
    * Play has none, so it opens the page.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
@@ -72,6 +72,6 @@ export interface StoreReviewModule {
 export const StoreReview: StoreReviewModule = requireModule<StoreReviewModule>('StoreReview', {StoreReviewError}, {
   StoreReviewError: {
     "busy": "The app is not on screen.",
-    "unavailable": "The device has no store that can do it: no Google Play, or `app_store_id` is missing or not a number on iOS.",
+    "unavailable": "The device has no store that can do it: no Google Play, or `appStoreId` is missing or not a number on iOS.",
   },
 });

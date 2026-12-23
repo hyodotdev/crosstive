@@ -9,7 +9,6 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
@@ -21,6 +20,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.core.content.FileProvider
+import androidx.exifinterface.media.ExifInterface
 import com.canhub.cropper.CropImage
 import com.canhub.cropper.CropImageContract
 import com.canhub.cropper.CropImageContractOptions
@@ -48,7 +48,7 @@ class ImagePickerModule : ImagePickerSpec {
         val request = PickVisualMediaRequest.Builder()
             .setMediaType(
                 when (media) {
-                    PickedMedia.IMAGES -> PickVisualMedia.ImageOnly
+                    PickedMedia.IMAGES, PickedMedia.LIVE_PHOTOS -> PickVisualMedia.ImageOnly
                     PickedMedia.VIDEOS -> PickVisualMedia.VideoOnly
                     PickedMedia.IMAGES_AND_VIDEOS -> PickVisualMedia.ImageAndVideo
                 }
@@ -60,7 +60,9 @@ class ImagePickerModule : ImagePickerSpec {
             in 2u..mostAtOnce() -> PickMultipleVisualMedia(limit.toInt())
             else -> PickMultipleVisualMedia()
         }
-        show(Purpose.Pick(limit.toInt())) { contract.createIntent(it, request) }
+        show(Purpose.Pick(limit.toInt(), media == PickedMedia.LIVE_PHOTOS)) {
+            contract.createIntent(it, request)
+        }
     }
 
     /** The system's picker refuses a higher limit. */
@@ -124,7 +126,17 @@ class ImagePickerModule : ImagePickerSpec {
     private suspend fun finish(purpose: Purpose, answer: ActivityResult): List<Asset> = when (purpose) {
         is Purpose.Pick -> {
             val chosen = PickMultipleVisualMedia().parseResult(answer.resultCode, answer.data)
-            reading { (if (purpose.limit > 0) chosen.take(purpose.limit) else chosen).map(::copy) }
+            reading {
+                (
+                    if (purpose.limit >
+                        0
+                    ) {
+                        chosen.take(purpose.limit)
+                    } else {
+                        chosen
+                    }
+                    ).map { copy(it, purpose.withVideo) }
+            }
         }
 
         is Purpose.ChooseToCrop -> {
@@ -210,14 +222,22 @@ class ImagePickerModule : ImagePickerSpec {
     }
 
     /** Copies the file, because the app may read the original only until it restarts. */
-    private fun copy(uri: Uri): Asset {
+    private fun copy(uri: Uri, withVideo: Boolean): Asset {
         val resolver = context.contentResolver
         val type = resolver.getType(uri).orEmpty()
         val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "jpg"
         val file = newFile(extension)
         val source = resolver.openInputStream(uri) ?: throw IOException("$uri did not open.")
         source.use { input -> file.outputStream().use(input::copyTo) }
-        return if (type.startsWith("video/")) video(file) else image(file)
+        if (type.startsWith("video/")) return video(file)
+        val photo = image(file)
+        if (!withVideo) return photo
+        val target = newFile("mp4")
+        return if (MotionPhoto.copyVideo(file, target)) {
+            photo.copy(videoUri = Uri.fromFile(target).toString())
+        } else {
+            photo
+        }
     }
 
     private fun newFile(extension: String) = File(directory(), "${UUID.randomUUID()}.$extension")
@@ -270,6 +290,7 @@ class ImagePickerModule : ImagePickerSpec {
             kind = kind,
             width = width.coerceAtLeast(0).toUInt(),
             height = height.coerceAtLeast(0).toUInt(),
-            durationMs = durationMs
+            durationMs = durationMs,
+            videoUri = null
         )
 }

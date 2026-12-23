@@ -1,11 +1,13 @@
 import { Platform } from "react-native";
 
 import { AgeRange } from "@crosstive/age-range";
+import { Alarms } from "@crosstive/alarms";
 import { AppIcon } from "@crosstive/app-icon";
 import { AppIntegrity } from "@crosstive/app-integrity";
 import { BackgroundLocation } from "@crosstive/background-location";
 import { BackgroundTasks } from "@crosstive/background-tasks";
 import { Bluetooth } from "@crosstive/bluetooth";
+import { Calls } from "@crosstive/calls";
 import { Camera } from "@crosstive/camera";
 import { type Result, runSuite, suites } from "@crosstive/conformance";
 import { AppleAuthentication } from "@crosstive/apple-authentication";
@@ -27,6 +29,7 @@ import { FileSystem } from "@crosstive/file-system";
 import { FirebaseAnalytics } from "@crosstive/firebase-analytics";
 import { FirebaseCrashlytics } from "@crosstive/firebase-crashlytics";
 import { FirebaseMessaging } from "@crosstive/firebase-messaging";
+import { FirebaseRemoteConfig } from "@crosstive/firebase-remote-config";
 import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { GoogleSignIn } from "@crosstive/google-sign-in";
 import { Haptics } from "@crosstive/haptics";
@@ -51,6 +54,7 @@ import { Nfc } from "@crosstive/nfc";
 import { Notifications } from "@crosstive/notifications";
 import { OnDeviceAi } from "@crosstive/on-device-ai";
 import { Passkeys } from "@crosstive/passkeys";
+import { Payments } from "@crosstive/payments";
 import { Pdf } from "@crosstive/pdf";
 import { Print } from "@crosstive/print";
 import { QuickActions } from "@crosstive/quick-actions";
@@ -329,6 +333,14 @@ export async function runConformance(
     ...(await runSuite(suites.Diagnostics, Diagnostics, host)),
     ...(await runSuite(suites.Sockets, Sockets, host)),
     ...(await runSuite(suites.LocalDiscovery, LocalDiscovery, host)),
+    ...(await runSuite(
+      suites.FirebaseRemoteConfig,
+      FirebaseRemoteConfig,
+      host,
+    )),
+    ...(await runSuite(suites.Calls, Calls, host)),
+    ...(await runSuite(suites.Payments, Payments, host)),
+    ...(await runSuite(suites.Alarms, Alarms, host)),
   ];
 }
 

@@ -17,9 +17,9 @@ It also takes the props of React Native's `View`, and its size comes from
 | --- | --- | --- |
 | `name` | `string` | The name from Apple's SF Symbols app, such as `"heart.fill"`. |
 | `size?` | `number \| null` | The height of the text it fits beside, in points. `24` unless set. |
-| `weight?` | `SymbolWeight \| null` | How thick its lines are. `Regular` unless set. |
+| `weight?` | `SymbolWeight \| null` | How thick its lines are. `"regular"` unless set. |
 | `colors?` | `string[] \| null` | Its colors, as `#RRGGBB` or `#RRGGBBAA`: one, or one for each of up to three layers. The system's label color unless set. |
-| `rendering?` | `SymbolRendering \| null` | How the colors are used. `Monochrome` unless set. |
+| `rendering?` | `SymbolRendering \| null` | How the colors are used. `"monochrome"` unless set. |
 | `level?` | `number \| null` | How much of a symbol with levels is filled, such as `"wifi"`, from `0.0` to `1.0`. From iOS 16 on. |
 | `animation?` | `SymbolAnimation \| null` | A movement that goes on until it is unset. From iOS 17 on, and some from iOS 18 on. |
 
@@ -46,9 +46,9 @@ What a `SymbolView` draws.
 | --- | --- | --- |
 | `name` | `string` | The name from Apple's SF Symbols app, such as `"heart.fill"`. |
 | `size` | `number \| null` | The height of the text it fits beside, in points. `24` unless set. |
-| `weight` | `SymbolWeight \| null` | How thick its lines are. `Regular` unless set. |
+| `weight` | `SymbolWeight \| null` | How thick its lines are. `"regular"` unless set. |
 | `colors` | `string[] \| null` | Its colors, as `#RRGGBB` or `#RRGGBBAA`: one, or one for each of up to three layers. The system's label color unless set. |
-| `rendering` | `SymbolRendering \| null` | How the colors are used. `Monochrome` unless set. |
+| `rendering` | `SymbolRendering \| null` | How the colors are used. `"monochrome"` unless set. |
 | `level` | `number \| null` | How much of a symbol with levels is filled, such as `"wifi"`, from `0.0` to `1.0`. From iOS 16 on. |
 | `animation` | `SymbolAnimation \| null` | A movement that goes on until it is unset. From iOS 17 on, and some from iOS 18 on. |
 
@@ -59,13 +59,13 @@ How thick the lines of a symbol are.
 | Value | Description |
 | --- | --- |
 | `ultra-light` | The thinnest. |
-| `thin` | Thinner than `Light`. |
-| `light` | Thinner than `Regular`. |
+| `thin` | Thinner than `"light"`. |
+| `light` | Thinner than `"regular"`. |
 | `regular` | As normal text. |
-| `medium` | A little thicker than `Regular`. |
-| `semibold` | Between `Medium` and `Bold`. |
+| `medium` | A little thicker than `"regular"`. |
+| `semibold` | Between `"medium"` and `"bold"`. |
 | `bold` | As bold text. |
-| `heavy` | Thicker than `Bold`. |
+| `heavy` | Thicker than `"bold"`. |
 | `black` | The thickest. |
 
 #### `SymbolRendering`

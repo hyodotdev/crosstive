@@ -64,7 +64,7 @@ How the share sheet closed.
 | Field | Type | Description |
 | --- | --- | --- |
 | `completed` | `boolean` | Whether the user chose a target and it finished. Android reports that a target was chosen, not that it finished. |
-| `target` | `string \| null` | The target the user chose: an activity type on iOS, such as `com.apple.UIKit.activity.Message`, and a component name on Android. `None` when they closed the sheet without choosing, and on the web. iOS also names a target the user opened and then cancelled. |
+| `target` | `string \| null` | The target the user chose: an activity type on iOS, such as `com.apple.UIKit.activity.Message`, and a component name on Android. `null` when they closed the sheet without choosing, and on the web. iOS also names a target the user opened and then cancelled. |
 
 ### Errors
 
@@ -75,6 +75,6 @@ Why a Sharing operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a share sheet is already open. |
-| `invalid-content` | `message: string` | The content is empty, a file is missing, or `url` or `mime_type` is not in its form. |
+| `invalid-content` | `message: string` | The content is empty, a file is missing, or `url` or `mimeType` is not in its form. |
 | `unavailable` |  | The browser cannot share this content. |
 | `failed` | `message: string` | The system reported a failure. |

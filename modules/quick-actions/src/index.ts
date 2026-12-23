@@ -4,7 +4,7 @@ import {CrosstiveError, requireModule, type Subscription} from 'crosstive';
 
 /** An action on the app's icon. */
 export interface QuickAction {
-  /** Names the action in `chosen`. */
+  /** Names the action in `onChosen`. */
   id: string;
   /** What the user reads. */
   title: string;
@@ -17,7 +17,7 @@ export interface QuickAction {
    * `Image.resolveAssetSource(require("./new.png")).uri`.
    */
   iconAndroid?: string | null;
-  /** Values of your own that `chosen` gives back. */
+  /** Values of your own that `onChosen` gives back. */
   data?: Record<string, string> | null;
 }
 

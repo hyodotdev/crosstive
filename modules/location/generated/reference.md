@@ -68,7 +68,7 @@ Throws [`LocationError`](#locationerror).
 Location.watch(options?: WatchOptions | null): Promise<void>
 ```
 
-Follows the device until `unwatch`, and reports it with `moved`.
+Follows the device until `unwatch`, and reports it with `onMoved`.
 Calling it again changes the options. It pauses while the app is in
 the background.
 
@@ -196,7 +196,7 @@ How to find the device once.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `accuracy` | `LocationAccuracy \| null` | `Balanced` unless set. |
+| `accuracy` | `LocationAccuracy \| null` | `"balanced"` unless set. |
 
 #### `WatchOptions`
 
@@ -204,8 +204,8 @@ How to follow the device.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `accuracy` | `LocationAccuracy \| null` | `Balanced` unless set. |
-| `distance` | `number \| null` | Meters the device moves before `moved` reports it again. `0` unless set, which reports every change. |
+| `accuracy` | `LocationAccuracy \| null` | `"balanced"` unless set. |
+| `distance` | `number \| null` | Meters the device moves before `onMoved` reports it again. `0` unless set, which reports every change. |
 
 #### `Coordinates`
 

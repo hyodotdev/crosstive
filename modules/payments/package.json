@@ -1,0 +1,56 @@
+{
+  "name": "@crosstive/payments",
+  "version": "0.0.3",
+  "description": "Apple Pay and Google Pay for React Native: the payment sheet, the encrypted card for your server, and the official buttons.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/payments",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/payments"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "payments",
+    "apple-pay",
+    "google-pay",
+    "passkit",
+    "checkout",
+    "ios",
+    "android"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstivePaymentsSpec",
+    "type": "all",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstivePayments": "CrosstivePaymentsProvider"
+      },
+      "componentProvider": {
+        "CrosstivePaymentsView": "CrosstivePaymentsViewComponentView"
+      }
+    }
+  }
+}

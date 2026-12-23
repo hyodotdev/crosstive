@@ -13,16 +13,16 @@ It also takes the props of React Native's `View`, and its size comes from
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `source?` | `string \| null` | The picture: an `https://`, `file://`, or `data:` URI, or the `uri` React Native's `Image.resolveAssetSource` gives for a picture of the app. Nothing shows while it is `None`. |
+| `source?` | `string \| null` | The picture: an `https://`, `file://`, or `data:` URI, or the `uri` React Native's `Image.resolveAssetSource` gives for a picture of the app. Nothing shows while it is `null`. |
 | `headers?` | `Record<string, string> \| null` | HTTP headers sent with the request, such as `Authorization`. |
 | `placeholder?` | `string \| null` | A picture shown until `source` has loaded, as for `source`. It should be one that loads at once: of the app, or cached. |
 | `blurhash?` | `string \| null` | A BlurHash shown until `source` has loaded, when `placeholder` is not set. |
-| `contentFit?` | `ContentFit \| null` | How the picture fits the view. `Cover` unless set. |
-| `contentPosition?` | `ContentPosition \| null` | Which part of the picture stays in view when it is cropped, and where it sits when it is smaller. `Center` unless set. |
+| `contentFit?` | `ContentFit \| null` | How the picture fits the view. `"cover"` unless set. |
+| `contentPosition?` | `ContentPosition \| null` | Which part of the picture stays in view when it is cropped, and where it sits when it is smaller. `"center"` unless set. |
 | `transitionMs?` | `number \| null` | Milliseconds the picture takes to fade in over the placeholder. `0` unless set. A picture from the memory cache does not fade. |
 | `recyclingKey?` | `string \| null` | A list item shown again for another picture starts empty when this differs from before, and keeps the old picture until the new one loads when it is the same. |
-| `priority?` | `ImagePriority \| null` | How soon this picture loads among others. `Normal` unless set. |
-| `cachePolicy?` | `CachePolicy \| null` | Where the picture is kept. `Disk` unless set. |
+| `priority?` | `ImagePriority \| null` | How soon this picture loads among others. `"normal"` unless set. |
+| `cachePolicy?` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. |
 | `tintColor?` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. A still picture only on iOS. |
 | `blurRadius?` | `number \| null` | Blurs the picture by this radius, in points. A still picture only on iOS, and on Android before 12. |
 | `autoplay?` | `boolean \| null` | Whether an animated picture plays when it loads. `true` unless set. |
@@ -64,7 +64,7 @@ whether every one arrived.
 Images.cachePath(source: string): Promise<string | null>
 ```
 
-The `file://` URI of a picture in the disk cache. `None` when it is
+The `file://` URI of a picture in the disk cache. `null` when it is
 not there.
 
 Available on Android, iOS, and tvOS only. On other platforms it rejects with a
@@ -112,16 +112,16 @@ What an image shows.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `source` | `string \| null` | The picture: an `https://`, `file://`, or `data:` URI, or the `uri` React Native's `Image.resolveAssetSource` gives for a picture of the app. Nothing shows while it is `None`. |
+| `source` | `string \| null` | The picture: an `https://`, `file://`, or `data:` URI, or the `uri` React Native's `Image.resolveAssetSource` gives for a picture of the app. Nothing shows while it is `null`. |
 | `headers` | `Record<string, string> \| null` | HTTP headers sent with the request, such as `Authorization`. |
 | `placeholder` | `string \| null` | A picture shown until `source` has loaded, as for `source`. It should be one that loads at once: of the app, or cached. |
 | `blurhash` | `string \| null` | A BlurHash shown until `source` has loaded, when `placeholder` is not set. |
-| `contentFit` | `ContentFit \| null` | How the picture fits the view. `Cover` unless set. |
-| `contentPosition` | `ContentPosition \| null` | Which part of the picture stays in view when it is cropped, and where it sits when it is smaller. `Center` unless set. |
+| `contentFit` | `ContentFit \| null` | How the picture fits the view. `"cover"` unless set. |
+| `contentPosition` | `ContentPosition \| null` | Which part of the picture stays in view when it is cropped, and where it sits when it is smaller. `"center"` unless set. |
 | `transitionMs` | `number \| null` | Milliseconds the picture takes to fade in over the placeholder. `0` unless set. A picture from the memory cache does not fade. |
 | `recyclingKey` | `string \| null` | A list item shown again for another picture starts empty when this differs from before, and keeps the old picture until the new one loads when it is the same. |
-| `priority` | `ImagePriority \| null` | How soon this picture loads among others. `Normal` unless set. |
-| `cachePolicy` | `CachePolicy \| null` | Where the picture is kept. `Disk` unless set. |
+| `priority` | `ImagePriority \| null` | How soon this picture loads among others. `"normal"` unless set. |
+| `cachePolicy` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. |
 | `tintColor` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. A still picture only on iOS. |
 | `blurRadius` | `number \| null` | Blurs the picture by this radius, in points. A still picture only on iOS, and on Android before 12. |
 | `autoplay` | `boolean \| null` | Whether an animated picture plays when it loads. `true` unless set. |
@@ -135,7 +135,7 @@ How `prefetch` loads.
 | Field | Type | Description |
 | --- | --- | --- |
 | `headers` | `Record<string, string> \| null` | HTTP headers sent with each request. |
-| `cachePolicy` | `CachePolicy \| null` | Where the pictures are kept. `Disk` unless set. |
+| `cachePolicy` | `CachePolicy \| null` | Where the pictures are kept. `"disk"` unless set. |
 
 #### `ImageRequest`
 
@@ -186,7 +186,7 @@ How a picture fits its view.
 | `contain` | Shows the whole picture, with empty space beside it. |
 | `fill` | Stretches to the view's size. |
 | `none` | Keeps the picture's own size: one pixel of it for each point. |
-| `scale-down` | As `Contain`, and never larger than the picture's own size. |
+| `scale-down` | As `"contain"`, and never larger than the picture's own size. |
 
 #### `ContentPosition`
 

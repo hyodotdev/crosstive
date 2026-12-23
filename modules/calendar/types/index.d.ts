@@ -40,9 +40,9 @@ export interface EventQuery {
 /** Which times of a repeating event to change or delete. */
 export interface OccurrenceOptions {
   /**
-   * The `starts_at` of one time, as `events` returned it. Every time
+   * The `startsAt` of one time, as `events` returned it. Every time
    * unless set. A moment at which the event does not start fails with
-   * `NotFound`. With it an update takes no `calendar_id`, and takes
+   * `"not-found"`. With it an update takes no `calendarId`, and takes
    * `repeats` only together with `following`.
    */
   at?: number | null;
@@ -54,8 +54,8 @@ export interface OccurrenceOptions {
 }
 
 /**
- * The fields of an event to write. An event has `starts_at` and `ends_at`,
- * or, when it lasts all day, `first_day` and `last_day`.
+ * The fields of an event to write. An event has `startsAt` and `endsAt`,
+ * or, when it lasts all day, `firstDay` and `lastDay`.
  */
 export interface EventDetails {
   /** What the event is. */
@@ -157,7 +157,7 @@ export interface CalendarEvent {
    */
   repeats: Recurrence | null;
   /**
-   * When a repeating event starts for the first time. `starts_at` for an
+   * When a repeating event starts for the first time. `startsAt` for an
    * event that happens once.
    */
   seriesStartsAt: number;
@@ -226,7 +226,7 @@ export interface CalendarModule {
    * Opens the system's screen for a new event, filled in, for the user
    * to save. Needs no permission, except on iOS 15 and 16, which ask for
    * it. Returns whether they saved it; Android does not tell and returns
-   * `None`, and does not take `reminders`.
+   * `null`, and does not take `reminders`.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -277,8 +277,8 @@ export interface CalendarModule {
   addCalendar(calendar: NewCalendar): Promise<string>;
 
   /**
-   * Deletes a calendar that `add_calendar` added, with its events. Any
-   * other one fails with `ReadOnly`.
+   * Deletes a calendar that `addCalendar` added, with its events. Any
+   * other one fails with `"read-only"`.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -315,7 +315,7 @@ export interface CalendarModule {
    * time it happens, and its times are those of the first one, unless
    * `options` names one with `at`; its times are then the ones to change.
    * Returns the ID the changed event has now. It is another one when
-   * `calendar_id` moved the event, or `following` made a new series.
+   * `calendarId` moved the event, or `following` made a new series.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

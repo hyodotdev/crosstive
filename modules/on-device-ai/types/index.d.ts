@@ -30,7 +30,7 @@ export interface GenerateOptions {
   history?: AiMessage[] | null;
   /**
    * Pictures the prompt is about, as `file://` URIs. On the web, any address
-   * the page can load. `supports_images` tells where they work.
+   * the page can load. `supportsImages` tells where they work.
    */
   images?: string[] | null;
   /**
@@ -143,7 +143,7 @@ export interface OnDeviceAiModule {
   /**
    * Gets the model ready, so the next call answers sooner. Downloads it
    * when `availability` is `downloadable`, which can take minutes, and
-   * emits `download_progress`. Call it when the user opens the screen
+   * emits `onDownloadProgress`. Call it when the user opens the screen
    * that needs it. A browser downloads only after the user pressed
    * something. iOS downloads its model by itself, so there it fails with
    * `not-ready` until that is done.

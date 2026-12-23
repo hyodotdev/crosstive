@@ -25,7 +25,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `opensWindows?` | `boolean \| null` | Whether a link that wants a window of its own opens in this view. With `false` it goes to `onLinkLeft`. `true` unless set. On the web such a link always opens a new tab. |
 | `messageOrigins?` | `string[] \| null` | The sites that may send messages to the app and get them from it, written as in `opens`. The site of `url`, or the page from `html`, unless set. |
 | `allows?` | `WebPermission[] \| null` | What pages may use once the user allowed the app to. Nothing unless set. The app also declares the permission in `crosstive.json`. |
-| `goesBack?` | `boolean \| null` | Whether the system's way back, a swipe from the edge on iOS and the back button or gesture on Android, goes to the page before while there is one. The swipe does not go back to a page from `html`, which `go_back` does. `false` unless set. |
+| `goesBack?` | `boolean \| null` | Whether the system's way back, a swipe from the edge on iOS and the back button or gesture on Android, goes to the page before while there is one. The swipe does not go back to a page from `html`, which `goBack` does. `false` unless set. |
 | `pullToRefresh?` | `boolean \| null` | Whether pulling the page down loads it again. `false` unless set. Not on the web. |
 | `autoplays?` | `boolean \| null` | Whether media with sound may start without a tap. `false` unless set. Later values do nothing on iOS. |
 | `zooms?` | `boolean \| null` | Whether the user can zoom, where the page allows it. `true` unless set. Not on the web. |
@@ -38,7 +38,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `inspectable?` | `boolean \| null` | Whether Safari's or Chrome's developer tools can open the page. On Android it counts for every web view of the app. `true` in a debug build unless set. Not on the web. |
 | `onChanged?` | `(event: WebPage) => void` | Something about the page changed, such as its address or how much of it is loaded. Not sent on the web. |
 | `onLoaded?` | `(event: WebLoad) => void` | A page is loaded, with its pictures. |
-| `onFailed?` | `(event: WebFailure) => void` | A page did not load, or its process ended. The view is empty then, except for `Http`, where it shows what the server sent. Not sent on the web. |
+| `onFailed?` | `(event: WebFailure) => void` | A page did not load, or its process ended. The view is empty then, except for `"http"`, where it shows what the server sent. Not sent on the web. |
 | `onMessage?` | `(event: WebMessage) => void` | The page called `crosstive.postMessage(value)`. |
 | `onLinkLeft?` | `(event: WebLink) => void` | The page wants to go somewhere the view does not: another app, a site that is not in `opens`, or a window of its own. The app decides what happens. |
 | `onDownload?` | `(event: WebDownload) => void` | The page offers a file. Save it with `@crosstive/transfer`. Not sent on the web, where the browser saves it. |
@@ -161,7 +161,7 @@ What a web view shows, and what its pages may do.
 | `opensWindows` | `boolean \| null` | Whether a link that wants a window of its own opens in this view. With `false` it goes to `onLinkLeft`. `true` unless set. On the web such a link always opens a new tab. |
 | `messageOrigins` | `string[] \| null` | The sites that may send messages to the app and get them from it, written as in `opens`. The site of `url`, or the page from `html`, unless set. |
 | `allows` | `WebPermission[] \| null` | What pages may use once the user allowed the app to. Nothing unless set. The app also declares the permission in `crosstive.json`. |
-| `goesBack` | `boolean \| null` | Whether the system's way back, a swipe from the edge on iOS and the back button or gesture on Android, goes to the page before while there is one. The swipe does not go back to a page from `html`, which `go_back` does. `false` unless set. |
+| `goesBack` | `boolean \| null` | Whether the system's way back, a swipe from the edge on iOS and the back button or gesture on Android, goes to the page before while there is one. The swipe does not go back to a page from `html`, which `goBack` does. `false` unless set. |
 | `pullToRefresh` | `boolean \| null` | Whether pulling the page down loads it again. `false` unless set. Not on the web. |
 | `autoplays` | `boolean \| null` | Whether media with sound may start without a tap. `false` unless set. Later values do nothing on iOS. |
 | `zooms` | `boolean \| null` | Whether the user can zoom, where the page allows it. `true` unless set. Not on the web. |
@@ -183,8 +183,8 @@ The page a view shows.
 | `title` | `string` | Its title, or empty. |
 | `isLoading` | `boolean` | Whether it is loading. |
 | `progress` | `number` | How much of it is loaded, from `0` to `1`. |
-| `canGoBack` | `boolean` | Whether `go_back` has a page to go to. |
-| `canGoForward` | `boolean` | Whether `go_forward` has a page to go to. |
+| `canGoBack` | `boolean` | Whether `goBack` has a page to go to. |
+| `canGoForward` | `boolean` | Whether `goForward` has a page to go to. |
 
 #### `WebLoad`
 
@@ -202,7 +202,7 @@ A page that is not there.
 | --- | --- | --- |
 | `url` | `string` | The address that failed. |
 | `reason` | `WebFailureReason` | What went wrong. |
-| `status` | `number \| null` | The HTTP status, for `Http`. |
+| `status` | `number \| null` | The HTTP status, for `"http"`. |
 | `message` | `string` | What the system says about it, for a log. |
 
 #### `WebMessage`
@@ -266,9 +266,9 @@ and value.
 | --- | --- | --- |
 | `name` | `string` | Its name. |
 | `value` | `string` | Its value. |
-| `domain` | `string \| null` | The site it is for, with all below it. `None` when it is only for its host. |
+| `domain` | `string \| null` | The site it is for, with all below it. `null` when it is only for its host. |
 | `path` | `string \| null` | The part of the site it is for. |
-| `expiresAt` | `number \| null` | When it ends, in milliseconds since 1970. `None` when it ends with the app. |
+| `expiresAt` | `number \| null` | When it ends, in milliseconds since 1970. `null` when it ends with the app. |
 | `secure` | `boolean \| null` | Whether only `https://` pages get it. |
 | `httpOnly` | `boolean \| null` | Whether scripts in the page cannot read it. |
 

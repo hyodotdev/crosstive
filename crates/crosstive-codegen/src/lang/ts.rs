@@ -9,7 +9,7 @@ use super::{Generate, Language, block_comment, uses_json};
 use crate::abi::{js_name, limited_to, required_params};
 use crate::names::{camel, kebab};
 use crate::views::{self, Role, handler_name};
-use crate::{GENERATED_NOTICE, Output, manifest};
+use crate::{GENERATED_NOTICE, Output, doc_names, manifest};
 
 pub struct TypeScript;
 
@@ -81,14 +81,15 @@ impl Generate for TypeScript {
     }
 
     fn generate(&self, module: &Module) -> Vec<Output> {
+        let spelled = doc_names::for_javascript(module);
         vec![
             Output {
                 path: manifest::TS_FACADE.to_owned(),
-                content: self.render(module, false),
+                content: self.render(&spelled, false),
             },
             Output {
                 path: manifest::TS_DECLARATIONS.to_owned(),
-                content: self.render(module, true),
+                content: self.render(&spelled, true),
             },
         ]
     }

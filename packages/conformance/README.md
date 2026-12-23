@@ -99,6 +99,8 @@ A case can be limited with two fields:
 | `biometric-none-enrolled`   | The device has a biometric sensor and nothing enrolled                                     |
 | `bluetooth`                 | The device has Bluetooth, turned on, and the user allows it                                |
 | `bluetooth-cancelled`       | The user closes the browser's list of devices                                              |
+| `alarms`                    | The device has alarms for apps, and the user allowed them                                  |
+| `alarms-missing`            | The device has none, such as an iPhone before iOS 26                                       |
 | `bluetooth-device`          | A Bluetooth Low Energy device announces itself nearby                                      |
 | `bluetooth-missing`         | The device or browser has no Bluetooth                                                     |
 | `bluetooth-sensor`          | `values["bluetooth-sensor"]` is the ID of a heart rate sensor nearby, which goes away      |
@@ -107,6 +109,14 @@ A case can be limited with two fields:
 | `broken-picture`            | `values["broken-picture"]` is the `file://` URI of the first half of a JPEG                |
 | `calendar`                  | The app may change the calendars, and one is writable. Not a person's device               |
 | `calendar-denied`           | The user refused the calendars                                                             |
+| `call-answer`               | The user answers a call that rings while the case waits, from the phone's own screen       |
+| `call-hang-up`              | The user ends or refuses a call while the case waits                                       |
+| `call-hold`                 | The system puts a call on hold while the case waits, such as for a phone call              |
+| `call-mute`                 | The user turns the microphone off on the phone's own call screen                           |
+| `call-push`                 | iOS: the app is signed for push and has the `voip` background mode                         |
+| `call-sound`                | A call connects while the case waits                                                       |
+| `calls`                     | The device shows calls of apps                                                             |
+| `calls-outgoing`            | Calls that the app makes stay: not in the iOS simulator, which ends them                   |
 | `camera-allowed`            | The user allows the camera                                                                 |
 | `camera-closed`             | The user closes the camera without a picture                                               |
 | `camera-missing`            | The device has no camera                                                                   |
@@ -133,6 +143,8 @@ A case can be limited with two fields:
 | `fcm-message`               | The host sends a Firebase message to the registered installation                           |
 | `firebase`                  | The Firebase keys are set                                                                  |
 | `firebase-missing`          | The app sets no Firebase keys                                                              |
+| `firebase-parameters`       | The Firebase project has the parameters that the suite names                               |
+| `firebase-publish-in-case`  | Somebody publishes a change in the Firebase console while the case waits                   |
 | `firebase-register-in-case` | The Firebase keys are set and the device reaches Firebase                                  |
 | `google-account`            | The Google client IDs are set, and a person signs in                                       |
 | `google-client-id-missing`  | The Android app sets an empty Google client ID                                             |
@@ -184,6 +196,7 @@ A case can be limited with two fields:
 | `orientation-lock`          | The device applies a lock: not an iPad that shows apps side by side                        |
 | `page-close`                | The user closes the page the case opens                                                    |
 | `page-without-interaction`  | Web: the case runs before anyone taps the page                                             |
+| `payment-closed`            | The user closes the payment sheet without paying                                           |
 | `pdf-files`                 | `values` has `pdf-file`, five pages, and `pdf-locked`, its fourth with the password `tide` |
 | `pdf-text`                  | The device reads the text of a PDF and opens a locked one                                  |
 | `photo-choice`              | The user chooses a photo, and accepts the crop                                             |
@@ -236,6 +249,9 @@ A case can be limited with two fields:
 | `video-cancel`              | The host calls `VideoCompressor.cancel()` at the first `progress`                          |
 | `video-compression`         | The host starts compressing `values.video` in `onStart`                                    |
 | `walking`                   | The user allows the motion data and walks                                                  |
+| `wallet`                    | The device has Apple Pay or Google Pay                                                     |
+| `wallet-card`               | The user pays with a test card                                                             |
+| `wallet-setup`              | iOS: Apple Wallet may open over the app                                                    |
 | `widgets`                   | The app lists a widget `Water` in `crosstive.json`, from iOS 16                            |
 | `widgets-screen`            | The launcher's question may cover the app                                                  |
 | `zip-files`                 | `values` has `zip-folder`, a folder `conformance-zip` with `letter.txt`, and paths to use  |

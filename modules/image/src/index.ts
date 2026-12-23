@@ -7,7 +7,7 @@ export interface ImageProps {
   /**
    * The picture: an `https://`, `file://`, or `data:` URI, or the `uri`
    * React Native's `Image.resolveAssetSource` gives for a picture of the
-   * app. Nothing shows while it is `None`.
+   * app. Nothing shows while it is `null`.
    */
   source?: string | null;
   /** HTTP headers sent with the request, such as `Authorization`. */
@@ -22,11 +22,11 @@ export interface ImageProps {
    * not set.
    */
   blurhash?: string | null;
-  /** How the picture fits the view. `Cover` unless set. */
+  /** How the picture fits the view. `"cover"` unless set. */
   contentFit?: ContentFit | null;
   /**
    * Which part of the picture stays in view when it is cropped, and
-   * where it sits when it is smaller. `Center` unless set.
+   * where it sits when it is smaller. `"center"` unless set.
    */
   contentPosition?: ContentPosition | null;
   /**
@@ -40,9 +40,9 @@ export interface ImageProps {
    * loads when it is the same.
    */
   recyclingKey?: string | null;
-  /** How soon this picture loads among others. `Normal` unless set. */
+  /** How soon this picture loads among others. `"normal"` unless set. */
   priority?: ImagePriority | null;
-  /** Where the picture is kept. `Disk` unless set. */
+  /** Where the picture is kept. `"disk"` unless set. */
   cachePolicy?: CachePolicy | null;
   /**
    * Draws every opaque pixel in this color, as `#RRGGBB` or
@@ -69,7 +69,7 @@ export interface ImageProps {
 export interface PrefetchOptions {
   /** HTTP headers sent with each request. */
   headers?: Record<string, string> | null;
-  /** Where the pictures are kept. `Disk` unless set. */
+  /** Where the pictures are kept. `"disk"` unless set. */
   cachePolicy?: CachePolicy | null;
 }
 
@@ -121,7 +121,7 @@ export type ContentFit =
   | 'fill'
   /** Keeps the picture's own size: one pixel of it for each point. */
   | 'none'
-  /** As `Contain`, and never larger than the picture's own size. */
+  /** As `"contain"`, and never larger than the picture's own size. */
   | 'scale-down';
 
 /** A place in the view. */
@@ -224,7 +224,7 @@ export interface ImagesModule {
   prefetch(sources: string[], options?: PrefetchOptions): Promise<boolean>;
 
   /**
-   * The `file://` URI of a picture in the disk cache. `None` when it is
+   * The `file://` URI of a picture in the disk cache. `null` when it is
    * not there.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a

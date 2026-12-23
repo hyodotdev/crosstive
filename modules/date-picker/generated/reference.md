@@ -16,9 +16,9 @@ It also takes the props of React Native's `View`, and its size comes from
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `value` | `string` | The value shown. The view shows what the app passes: pass the value `changed` reports to keep the user's choice. |
-| `mode?` | `DateMode \| null` | What the user chooses. `Date` unless set. Android has no view for `DateTime` and shows the date. |
-| `display?` | `PickerDisplay \| null` | How iOS draws the picker. `Wheels` unless set. |
+| `value` | `string` | The value shown. The view shows what the app passes: pass the value `onChanged` reports to keep the user's choice. |
+| `mode?` | `DateMode \| null` | What the user chooses. `"date"` unless set. Android has no view for `"date-time"` and shows the date. |
+| `display?` | `PickerDisplay \| null` | How iOS draws the picker. `"wheels"` unless set. |
 | `minimum?` | `string \| null` | The earliest value the user can choose. |
 | `maximum?` | `string \| null` | The latest value the user can choose. |
 | `locale?` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. |
@@ -38,7 +38,7 @@ DatePicker.pick(options?: PickOptions): Promise<string | null>
 ```
 
 Shows a picker over the app and waits for the user. Returns the
-value they confirmed, or `None` when they cancelled. Android shows
+value they confirmed, or `null` when they cancelled. Android shows
 the system's dialog, iOS a sheet with wheels, and a browser its own
 picker.
 
@@ -55,7 +55,7 @@ What `pick` shows.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `mode` | `DateMode \| null` | What the user chooses. `Date` unless set. Android asks for the date and then the time for `DateTime`. |
+| `mode` | `DateMode \| null` | What the user chooses. `"date"` unless set. Android asks for the date and then the time for `"date-time"`. |
 | `value` | `string \| null` | The value shown first. Now unless set. |
 | `minimum` | `string \| null` | The earliest value the user can choose. |
 | `maximum` | `string \| null` | The latest value the user can choose. |
@@ -73,9 +73,9 @@ What a `DatePickerView` shows.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `value` | `string` | The value shown. The view shows what the app passes: pass the value `changed` reports to keep the user's choice. |
-| `mode` | `DateMode \| null` | What the user chooses. `Date` unless set. Android has no view for `DateTime` and shows the date. |
-| `display` | `PickerDisplay \| null` | How iOS draws the picker. `Wheels` unless set. |
+| `value` | `string` | The value shown. The view shows what the app passes: pass the value `onChanged` reports to keep the user's choice. |
+| `mode` | `DateMode \| null` | What the user chooses. `"date"` unless set. Android has no view for `"date-time"` and shows the date. |
+| `display` | `PickerDisplay \| null` | How iOS draws the picker. `"wheels"` unless set. |
 | `minimum` | `string \| null` | The earliest value the user can choose. |
 | `maximum` | `string \| null` | The latest value the user can choose. |
 | `locale` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. |
@@ -132,4 +132,4 @@ Why a DatePicker operation failed.
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a picker is already open. |
 | `not-allowed` |  | The browser opens a picker only from the user's tap or key press, and `pick` was called outside one. |
-| `invalid-value` | `message: string` | A value is not in the form of its mode, `minimum` is after `maximum`, or `minute_interval` is not a divisor of 60 up to `30`. |
+| `invalid-value` | `message: string` | A value is not in the form of its mode, `minimum` is after `maximum`, or `minuteInterval` is not a divisor of 60 up to `30`. |

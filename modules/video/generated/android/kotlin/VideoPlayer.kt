@@ -66,6 +66,13 @@ data class VideoProps(
      */
     val playsInBackground: Boolean?,
     /**
+     * What the system's controls show of the video: on the lock screen,
+     * in the notifications, on a headset, and in a car. They belong to the
+     * video that started last. Needs `plays_in_background`, and on Android
+     * the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`.
+     */
+    val nowPlaying: VideoDetails?,
+    /**
      * How the sound mixes with other apps'. `Solo` unless set. No effect
      * on the web.
      */
@@ -77,6 +84,20 @@ data class VideoProps(
     val keepsAwake: Boolean?,
     /** Seconds from the start where playback begins. */
     val startAt: Double?,
+)
+
+/** A video as the system's controls show it. */
+data class VideoDetails(
+    /** The title. */
+    val title: String,
+    /** Who made it. */
+    val artist: String?,
+    /** What it is part of, such as a show. */
+    val album: String?,
+    /** The picture: a `file://` URI or an `https://` URL. */
+    val artwork: String?,
+    /** Shows buttons that go back and ahead by this many seconds. */
+    val skipSeconds: Double?,
 )
 
 /** A video that can play. */
@@ -327,6 +348,7 @@ internal fun WireWriter.videoProps(value: VideoProps) {
     option(value.progressIntervalMs) { u32(it) }
     option(value.pictureInPicture) { bool(it) }
     option(value.playsInBackground) { bool(it) }
+    option(value.nowPlaying) { videoDetails(it) }
     option(value.audioMix) { videoAudioMix(it) }
     option(value.keepsAwake) { bool(it) }
     option(value.startAt) { f64(it) }
@@ -347,9 +369,26 @@ internal fun WireReader.videoProps(): VideoProps = VideoProps(
     progressIntervalMs = option { u32() },
     pictureInPicture = option { bool() },
     playsInBackground = option { bool() },
+    nowPlaying = option { videoDetails() },
     audioMix = option { videoAudioMix() },
     keepsAwake = option { bool() },
     startAt = option { f64() },
+)
+
+internal fun WireWriter.videoDetails(value: VideoDetails) {
+    string(value.title)
+    option(value.artist) { string(it) }
+    option(value.album) { string(it) }
+    option(value.artwork) { string(it) }
+    option(value.skipSeconds) { f64(it) }
+}
+
+internal fun WireReader.videoDetails(): VideoDetails = VideoDetails(
+    title = string(),
+    artist = option { string() },
+    album = option { string() },
+    artwork = option { string() },
+    skipSeconds = option { f64() },
 )
 
 internal fun WireWriter.videoLoad(value: VideoLoad) {

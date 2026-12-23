@@ -34,6 +34,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -49,7 +50,6 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.facebook.react.bridge.ReactContext
 import io.github.hyodotdev.crosstive.Crosstive
-import java.io.File
 import java.lang.ref.WeakReference
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -167,8 +167,27 @@ class Video(context: Context) :
         }
         applyControls()
         applyFit(props.contentFit ?: VideoFit.CONTAIN)
+        if (old != null && old.nowPlaying != props.nowPlaying) showDetails(props)
         applyAudio()
         refresh()
+    }
+
+    /** New details of the same source, which goes on playing. */
+    private fun showDetails(props: VideoProps) {
+        val player = player ?: return
+        val item = player.currentMediaItem ?: return
+        val shown = item.buildUpon().setMediaMetadata(metadata(props)).build()
+        player.replaceMediaItem(player.currentMediaItemIndex, shown)
+    }
+
+    private fun applyNowPlaying() {
+        val player = player ?: return
+        val details = props?.nowPlaying
+        if (details == null || props?.playsInBackground != true) {
+            Controls.hide(player)
+        } else if (player.isPlaying || Controls.has(player)) {
+            Controls.show(player, details.skipSeconds)
+        }
     }
 
     /** Loads the source; after the view came back to a window, the same one goes on where it was. */
@@ -188,7 +207,7 @@ class Video(context: Context) :
         showPosterIfDue()
         val start = resumeAtMs ?: props.startAt?.let { (it * 1000).toLong().coerceAtLeast(0) } ?: 0
         resumeAtMs = null
-        val item = MediaItem.Builder().setUri(Uri.parse(source))
+        val item = MediaItem.Builder().setUri(Crosstive.uri(source, "raw")).setMediaMetadata(metadata(props))
         // Without a kind, Media3 tells the format from the URL and the content.
         when (props.kind) {
             VideoKind.HLS -> item.setMimeType(MimeTypes.APPLICATION_M3U8)
@@ -483,6 +502,7 @@ class Video(context: Context) :
         }
         applyAudio()
         updateAutoPip()
+        applyNowPlaying()
     }
 
     private fun keepLastFrame() {
@@ -535,14 +555,15 @@ class Video(context: Context) :
         poster.visibility = if (poster.drawable != null && !firstFrame) VISIBLE else GONE
     }
 
-    /** Reads a picture from a `file://` or `https://` URI, scaled down to at most [POSTER_SIZE] pixels. */
+    /** Reads a picture of the app or from an `https://` URI, scaled down to at most [POSTER_SIZE] pixels. */
     private fun decode(uri: String): Bitmap? {
-        val parsed = Uri.parse(uri)
-        val bytes = if (parsed.scheme == "file") {
-            File(parsed.path ?: return null).readBytes()
+        val parsed = Crosstive.uri(uri, "drawable")
+        val stream = if (parsed.scheme == "http" || parsed.scheme == "https") {
+            URL(uri).openStream()
         } else {
-            URL(uri).openStream().use { it.readBytes() }
+            context.contentResolver.openInputStream(parsed) ?: return null
         }
+        val bytes = stream.use { it.readBytes() }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         var sample = 1
@@ -617,6 +638,7 @@ class Video(context: Context) :
         autoPipSent = null
         posterJob?.cancel()
         if (autoPip?.get() === this) autoPip = null
+        Controls.hide(player)
         player.removeListener(this)
         playerView.player = null
         player.release()
@@ -639,6 +661,13 @@ class Video(context: Context) :
 
         /** The video that asked the system to start Picture in Picture when the user leaves the app. */
         var autoPip: WeakReference<Video>? = null
+
+        fun metadata(props: VideoProps): MediaMetadata = MediaMetadata.Builder()
+            .setTitle(props.nowPlaying?.title)
+            .setArtist(props.nowPlaying?.artist)
+            .setAlbumTitle(props.nowPlaying?.album)
+            .setArtworkUri(props.nowPlaying?.artwork?.let { Crosstive.uri(it, "drawable") })
+            .build()
 
         fun newSource(old: VideoProps?, props: VideoProps) = old == null ||
             old.source != props.source ||

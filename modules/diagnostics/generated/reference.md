@@ -19,7 +19,7 @@ Diagnostics.markReady(): void
 ```
 
 Notes that the user can use the app now, which ends the measurement of
-`ready_ms`. Call it when the first screen has its content. Only the first
+`readyMs`. Call it when the first screen has its content. Only the first
 call counts. Android tells Google Play too.
 
 #### `memory`
@@ -73,7 +73,7 @@ How long the app took to start, in milliseconds since the user opened it.
 | Field | Type | Description |
 | --- | --- | --- |
 | `firstScreenMs` | `number \| null` | When the first screen showed. Missing until then, and in an app that started without a screen, such as for a notification. |
-| `readyMs` | `number \| null` | When the app called `mark_ready`. Missing until then, and in an app that started without a screen. |
+| `readyMs` | `number \| null` | When the app called `markReady`. Missing until then, and in an app that started without a screen. |
 
 #### `MemoryUse`
 

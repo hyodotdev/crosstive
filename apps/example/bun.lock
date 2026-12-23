@@ -6,6 +6,7 @@
       "name": "crosstive-example",
       "dependencies": {
         "@crosstive/age-range": "link:../../modules/age-range",
+        "@crosstive/alarms": "link:../../modules/alarms",
         "@crosstive/app-icon": "link:../../modules/app-icon",
         "@crosstive/app-integrity": "link:../../modules/app-integrity",
         "@crosstive/apple-authentication": "link:../../modules/apple-authentication",
@@ -17,6 +18,7 @@
         "@crosstive/bluetooth": "link:../../modules/bluetooth",
         "@crosstive/brightness": "link:../../modules/brightness",
         "@crosstive/calendar": "link:../../modules/calendar",
+        "@crosstive/calls": "link:../../modules/calls",
         "@crosstive/camera": "link:../../modules/camera",
         "@crosstive/clipboard": "link:../../modules/clipboard",
         "@crosstive/composer": "link:../../modules/composer",
@@ -33,6 +35,7 @@
         "@crosstive/firebase-analytics": "link:../../modules/firebase-analytics",
         "@crosstive/firebase-crashlytics": "link:../../modules/firebase-crashlytics",
         "@crosstive/firebase-messaging": "link:../../modules/firebase-messaging",
+        "@crosstive/firebase-remote-config": "link:../../modules/firebase-remote-config",
         "@crosstive/fixture-echo": "link:../../specs/module-spec/fixtures/echo",
         "@crosstive/fixture-host": "link:../../specs/module-spec/fixtures/host",
         "@crosstive/fixture-swatch": "link:../../specs/module-spec/fixtures/swatch",
@@ -49,6 +52,7 @@
         "@crosstive/keep-awake": "link:../../modules/keep-awake",
         "@crosstive/kv": "link:../../modules/kv",
         "@crosstive/live-activities": "link:../../modules/live-activities",
+        "@crosstive/live-photos": "link:../../modules/live-photos",
         "@crosstive/local-discovery": "link:../../modules/local-discovery",
         "@crosstive/localization": "link:../../modules/localization",
         "@crosstive/location": "link:../../modules/location",
@@ -60,6 +64,7 @@
         "@crosstive/notifications": "link:../../modules/notifications",
         "@crosstive/on-device-ai": "link:../../modules/on-device-ai",
         "@crosstive/passkeys": "link:../../modules/passkeys",
+        "@crosstive/payments": "link:../../modules/payments",
         "@crosstive/pdf": "link:../../modules/pdf",
         "@crosstive/print": "link:../../modules/print",
         "@crosstive/quick-actions": "link:../../modules/quick-actions",
@@ -232,6 +237,8 @@
 
     "@crosstive/age-range": ["@crosstive/age-range@link:../../modules/age-range", {}],
 
+    "@crosstive/alarms": ["@crosstive/alarms@link:../../modules/alarms", {}],
+
     "@crosstive/app-icon": ["@crosstive/app-icon@link:../../modules/app-icon", {}],
 
     "@crosstive/app-integrity": ["@crosstive/app-integrity@link:../../modules/app-integrity", {}],
@@ -253,6 +260,8 @@
     "@crosstive/brightness": ["@crosstive/brightness@link:../../modules/brightness", {}],
 
     "@crosstive/calendar": ["@crosstive/calendar@link:../../modules/calendar", {}],
+
+    "@crosstive/calls": ["@crosstive/calls@link:../../modules/calls", {}],
 
     "@crosstive/camera": ["@crosstive/camera@link:../../modules/camera", {}],
 
@@ -286,6 +295,8 @@
 
     "@crosstive/firebase-messaging": ["@crosstive/firebase-messaging@link:../../modules/firebase-messaging", {}],
 
+    "@crosstive/firebase-remote-config": ["@crosstive/firebase-remote-config@link:../../modules/firebase-remote-config", {}],
+
     "@crosstive/fixture-echo": ["@crosstive/fixture-echo@link:../../specs/module-spec/fixtures/echo", {}],
 
     "@crosstive/fixture-host": ["@crosstive/fixture-host@link:../../specs/module-spec/fixtures/host", {}],
@@ -318,6 +329,8 @@
 
     "@crosstive/live-activities": ["@crosstive/live-activities@link:../../modules/live-activities", {}],
 
+    "@crosstive/live-photos": ["@crosstive/live-photos@link:../../modules/live-photos", {}],
+
     "@crosstive/local-discovery": ["@crosstive/local-discovery@link:../../modules/local-discovery", {}],
 
     "@crosstive/localization": ["@crosstive/localization@link:../../modules/localization", {}],
@@ -339,6 +352,8 @@
     "@crosstive/on-device-ai": ["@crosstive/on-device-ai@link:../../modules/on-device-ai", {}],
 
     "@crosstive/passkeys": ["@crosstive/passkeys@link:../../modules/passkeys", {}],
+
+    "@crosstive/payments": ["@crosstive/payments@link:../../modules/payments", {}],
 
     "@crosstive/pdf": ["@crosstive/pdf@link:../../modules/pdf", {}],
 

@@ -22,7 +22,7 @@ export interface AdSettings {
   muted?: boolean | null;
   /**
    * Loudness of every ad from `0` to `1`. `1` unless set. `configure`
-   * rejects another value with `failed`.
+   * rejects another value with `onFailed`.
    */
   volume?: number | null;
 }
@@ -34,7 +34,7 @@ export interface ConsentOptions {
   /** Pretends the device is in this region, on a test device. */
   debugGeography?: DebugGeography | null;
   /**
-   * Devices `debug_geography` applies to: the ids the SDK prints in
+   * Devices `debugGeography` applies to: the ids the SDK prints in
    * the log. A simulator is always one.
    */
   testDeviceIds?: string[] | null;
@@ -46,7 +46,7 @@ export interface ConsentState {
   status: ConsentStatus;
   /** Whether the app may load ads now. */
   canRequestAds: boolean;
-  /** Whether the app must offer a way to `show_privacy_options`. */
+  /** Whether the app must offer a way to `showPrivacyOptions`. */
   privacyOptionsRequired: boolean;
   /** Whether a form is ready to show. */
   formAvailable: boolean;
@@ -100,12 +100,12 @@ export interface AdRevenue {
 
 /** What a banner shows. */
 export interface BannerAdProps {
-  /** The ad unit id from AdMob. Nothing loads while it is `None`. */
+  /** The ad unit id from AdMob. Nothing loads while it is `null`. */
   unitId?: string | null;
-  /** The shape of the banner. `AnchoredAdaptive` unless set. */
+  /** The shape of the banner. `"anchored-adaptive"` unless set. */
   size?: BannerSize | null;
   /**
-   * The most height an `InlineAdaptive` banner takes, in points. The
+   * The most height an `"inline-adaptive"` banner takes, in points. The
    * screen's height unless set.
    */
   maxHeight?: number | null;
@@ -123,9 +123,9 @@ export interface AdSize {
 
 /** What a native ad view shows. */
 export interface NativeAdProps {
-  /** The ad unit id from AdMob. Nothing loads while it is `None`. */
+  /** The ad unit id from AdMob. Nothing loads while it is `null`. */
   unitId?: string | null;
-  /** How the parts are laid out. `Medium` unless set. */
+  /** How the parts are laid out. `"medium"` unless set. */
   layout?: NativeAdLayout | null;
   /** What the request says. */
   request?: AdRequest | null;
@@ -145,8 +145,8 @@ export interface NativeAdProps {
    */
   badgeText?: string | null;
   /**
-   * Color of the badge. Yellow in `Small` and `Medium`, and the color of
-   * the text in `Row` and `Card`, unless set.
+   * Color of the badge. Yellow in `"small"` and `"medium"`, and the color of
+   * the text in `"row"` and `"card"`, unless set.
    */
   badgeColor?: string | null;
   /**
@@ -155,7 +155,7 @@ export interface NativeAdProps {
    */
   fontFamily?: string | null;
   /**
-   * The font of the headline and the button. `font_family` in bold unless
+   * The font of the headline and the button. `fontFamily` in bold unless
    * set.
    */
   headlineFontFamily?: string | null;
@@ -214,7 +214,7 @@ export type DebugGeography =
 
 /** Whether the user must be asked for consent. */
 export type ConsentStatus =
-  /** `update_consent` has not answered yet. */
+  /** `updateConsent` has not answered yet. */
   | 'unknown'
   /** The user must be asked and has not answered. */
   | 'required'
@@ -338,7 +338,7 @@ export interface BannerAdHandle {
 }
 
 /**
- * A banner. It loads when `unit_id` is set and again when it changes.
+ * A banner. It loads when `unitId` is set and again when it changes.
  *
  * Takes the fields of {@link BannerAdProps}, the handlers of {@link BannerAdEvents}, and the
  * props of React Native's `View`. Its size comes from `style`.
@@ -369,7 +369,7 @@ export interface NativeAdHandle {
 
 /**
  * A native ad drawn in the app's own colors: icon, headline, text, a
- * picture or video, and a button. It loads when `unit_id` is set.
+ * picture or video, and a button. It loads when `unitId` is set.
  *
  * Takes the fields of {@link NativeAdProps}, the handlers of {@link NativeAdEvents}, and the
  * props of React Native's `View`. Its size comes from `style`.
@@ -416,7 +416,7 @@ export interface GoogleMobileAdsModule {
   updateConsent(options?: ConsentOptions): Promise<ConsentState>;
 
   /**
-   * Shows the consent form when `update_consent` found one is required,
+   * Shows the consent form when `updateConsent` found one is required,
    * and waits until the user answers. Returns at once otherwise.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
@@ -428,7 +428,7 @@ export interface GoogleMobileAdsModule {
 
   /**
    * Shows the form where the user changes their answer, for a "Privacy
-   * settings" button. Offer it when `privacy_options_required` is
+   * settings" button. Offer it when `privacyOptionsRequired` is
    * `true`.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
@@ -476,7 +476,7 @@ export interface GoogleMobileAdsModule {
   /**
    * Shows the ad `load` holds for this unit over the app and waits
    * until the user closes it. Returns what a rewarded ad earned, or
-   * `None`.
+   * `null`.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

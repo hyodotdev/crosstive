@@ -317,15 +317,48 @@ the app comes back, unless `paused` was set meanwhile.
 
 - **iOS** needs the `audio` background mode, as for Picture in Picture above.
   The picture stops while the app is away, and the sound goes on.
-- **Android** needs nothing. The sound goes on while the app is away, and the
-  device stays awake for it. The module has no media notification and no
-  foreground service, so Android may stop the app after a while in the
-  background. For a long playback without a picture, use
-  [Audio](/modules/audio#in-the-background), which has both.
+- **Android** plays on while the app is away, and the device stays awake for it. Android
+  may stop the app after a while, unless you show the
+  [controls](#controls-on-the-lock-screen) below.
 - **The web** keeps playing in a background tab when the browser allows it.
   Without `playsInBackground` the video pauses when the tab is hidden.
 
-No platform shows lock-screen controls for the video.
+### Controls on the lock screen
+
+`nowPlaying` shows the video in the system's own controls: on the lock screen, in the
+notifications, on a headset, and in a car. The user plays, pauses, and moves through the video
+there.
+
+```tsx
+<Video
+  source={episode.uri}
+  playsInBackground
+  nowPlaying={{
+    title: episode.title,
+    artist: episode.show,
+    artwork: episode.cover,
+    skipSeconds: 10,
+  }}
+  style={{ height: 220 }}
+/>
+```
+
+They appear when the video starts and go when its view does. With several videos they belong to
+the one that started last. `onStateChanged` tells when the user paused there.
+
+- **iOS and the web** need nothing more than `playsInBackground` does.
+- **Android** keeps your app alive while they show. From Android 14 it wants a permission for
+  that, and Google Play asks you to declare what it is for:
+
+  ```json
+  {
+    "android": {
+      "permissions": ["android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"]
+    }
+  }
+  ```
+
+  Without it the video plays, no controls show, and the log names the permission.
 
 ### Sound with other apps
 

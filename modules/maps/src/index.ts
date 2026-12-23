@@ -5,7 +5,7 @@ import {CrosstiveError, createView, requireModule, type ViewComponent} from 'cro
 /** What a map shows. A marker or a point that is not on the globe is left out. */
 export interface MapViewProps {
   /**
-   * What the map shows first. Later values do nothing: use `move_to`. The
+   * What the map shows first. Later values do nothing: use `moveTo`. The
    * whole world unless set.
    */
   initialCamera?: MapCamera | null;
@@ -29,7 +29,7 @@ export interface MapViewProps {
   showsUser?: boolean | null;
   /** Whether the map is dark. Follows the system unless set. */
   dark?: boolean | null;
-  /** The kind of map. `Standard` unless set. */
+  /** The kind of map. `"standard"` unless set. */
   kindIOS?: MapKindIOS | null;
   /**
    * Address of a MapLibre style, for your own tiles or look on Android and

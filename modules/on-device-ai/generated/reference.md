@@ -23,7 +23,7 @@ OnDeviceAi.prepare(): Promise<void>
 
 Gets the model ready, so the next call answers sooner. Downloads it
 when `availability` is `downloadable`, which can take minutes, and
-emits `download_progress`. Call it when the user opens the screen
+emits `onDownloadProgress`. Call it when the user opens the screen
 that needs it. A browser downloads only after the user pressed
 something. iOS downloads its model by itself, so there it fails with
 `not-ready` until that is done.
@@ -207,7 +207,7 @@ How to answer.
 | --- | --- | --- |
 | `instructions` | `string \| null` | Who the model is and how it should answer. The model follows it over the prompt, so never put the user's text here. |
 | `history` | `AiMessage[] \| null` | What was said before, oldest first. The module keeps nothing between calls: for a chat, pass the messages each time. |
-| `images` | `string[] \| null` | Pictures the prompt is about, as `file://` URIs. On the web, any address the page can load. `supports_images` tells where they work. |
+| `images` | `string[] \| null` | Pictures the prompt is about, as `file://` URIs. On the web, any address the page can load. `supportsImages` tells where they work. |
 | `temperature` | `number \| null` | How much the answers to one prompt differ, from `0` to `1`. The model's own unless set. Browsers ignore it. |
 | `maxTokens` | `number \| null` | The answer stops after this many tokens. Browsers ignore it. |
 

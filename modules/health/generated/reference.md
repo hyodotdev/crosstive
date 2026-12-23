@@ -24,7 +24,7 @@ Health.openSettingsAndroid(): void
 ```
 
 Opens Health Connect, where the user sees and removes what apps may do.
-While the state is `NeedsInstall`, opens Google Play to install it.
+While the state is `"needs-install"`, opens Google Play to install it.
 
 Throws [`HealthError`](#healtherror).
 
@@ -53,7 +53,7 @@ Health.permission(kind: HealthKind, access: HealthAccessKind): Promise<HealthPer
 ```
 
 What the user answered for one kind of data. iOS never tells an app
-that it may not read: it answers `Unknown`, and a read finds nothing.
+that it may not read: it answers `"unknown"`, and a read finds nothing.
 
 Throws [`HealthError`](#healtherror).
 
@@ -276,8 +276,8 @@ A workout to add.
 | `kind` | `WorkoutKind` | What the user did. |
 | `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
 | `end` | `number` | When it ended. |
-| `distance` | `number \| null` | The way, in meters. Needs the write permission of `Distance`. |
-| `energy` | `number \| null` | The energy, in kilocalories. Needs the write permission of `ActiveEnergy`. |
+| `distance` | `number \| null` | The way, in meters. Needs the write permission of `"distance"`. |
+| `energy` | `number \| null` | The energy, in kilocalories. Needs the write permission of `"active-energy"`. |
 
 #### `HealthState`
 
@@ -310,8 +310,8 @@ A kind of data, with the unit of its values.
 | `height` | Height, in meters. |
 | `body-fat` | Body fat, in percent. |
 | `water` | Water drunk, in liters. |
-| `sleep` | Sleep, for `sleep` and `add_sleep`, and for permissions. |
-| `workouts` | Workouts, for `workouts` and `add_workout`, and for permissions. |
+| `sleep` | Sleep, for `sleep` and `addSleep`, and for permissions. |
+| `workouts` | Workouts, for `workouts` and `addWorkout`, and for permissions. |
 
 #### `HealthAccessKind`
 
@@ -329,7 +329,7 @@ What the user answered.
 | Value | Description |
 | --- | --- |
 | `granted` | The app may. |
-| `denied` | The app may not. Android does not tell this from `NotAsked`. |
+| `denied` | The app may not. Android does not tell this from `"not-asked"`. |
 | `not-asked` | The user was not asked yet. |
 | `unknown` | The user was asked, and iOS does not tell the answer. |
 

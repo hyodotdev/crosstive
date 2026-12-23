@@ -94,6 +94,11 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/diagnostics": "check",
   "modules/sockets": "wifi",
   "modules/local-discovery": "wifi",
+  "modules/live-photos": "photos",
+  "modules/firebase-remote-config": "download",
+  "modules/calls": "phone",
+  "modules/payments": "receipt",
+  "modules/alarms": "clock",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */

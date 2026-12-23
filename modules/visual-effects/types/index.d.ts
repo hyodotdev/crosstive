@@ -11,14 +11,14 @@ export interface BlurViewProps {
   intensity?: number | null;
   /**
    * The shade laid over the blur, which keeps text on it readable.
-   * `System` unless set.
+   * `"system"` unless set.
    */
   tint?: EffectTint | null;
 }
 
 /** How a `GlassView` looks. */
 export interface GlassViewProps {
-  /** `Regular` unless set. */
+  /** `"regular"` unless set. */
   variant?: GlassVariant | null;
   /**
    * A color for the glass, as `#RRGGBB` or `#RRGGBBAA`, for the one
@@ -30,7 +30,7 @@ export interface GlassViewProps {
    * button does. `false` unless set. Only Liquid Glass does.
    */
   interactive?: boolean | null;
-  /** Light or dark glass. `System` unless set. */
+  /** Light or dark glass. `"system"` unless set. */
   tint?: EffectTint | null;
 }
 

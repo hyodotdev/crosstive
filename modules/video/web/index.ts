@@ -318,6 +318,66 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
     };
   }, [keepsAwake]);
 
+  // The browser's controls: on the keyboard, on the lock screen, and on a headset.
+  const details = (props.playsInBackground === true && props.nowPlaying) || null;
+  const detailsKey = details === null ? '' : JSON.stringify(details);
+  useEffect(() => {
+    const element = video.current;
+    if (element === null || details === null || !('mediaSession' in navigator)) return;
+    const {mediaSession} = navigator;
+    let shown = false;
+    const skip = details.skipSeconds ?? 0;
+    const move = (seconds: number) => {
+      element.currentTime = Math.max(0, element.currentTime + seconds);
+    };
+    const handlers: [MediaSessionAction, MediaSessionActionHandler | null][] = [
+      ['play', () => play()],
+      ['pause', () => element.pause()],
+      ['seekto', ({seekTime}) => seekTime != null && move(seekTime - element.currentTime)],
+      ['seekbackward', skip > 0 ? () => move(-skip) : null],
+      ['seekforward', skip > 0 ? () => move(skip) : null],
+    ];
+    const handle = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        mediaSession.setActionHandler(action, handler);
+      } catch {
+        // A browser without this button.
+      }
+    };
+    const sync = () => {
+      const playing = !element.paused && !element.ended;
+      if (!shown) {
+        if (!playing) return;
+        shown = true;
+        for (const [action, handler] of handlers) handle(action, handler);
+        mediaSession.metadata = new MediaMetadata({
+          title: details.title,
+          artist: details.artist ?? '',
+          album: details.album ?? '',
+          artwork: details.artwork ? [{src: details.artwork}] : [],
+        });
+      }
+      mediaSession.playbackState = playing ? 'playing' : 'paused';
+      const {duration, currentTime, playbackRate} = element;
+      mediaSession.setPositionState?.(
+        Number.isFinite(duration)
+          ? {duration, position: Math.min(currentTime, duration), playbackRate}
+          : undefined,
+      );
+    };
+    const events = ['playing', 'pause', 'ended', 'seeked', 'ratechange'];
+    for (const name of events) element.addEventListener(name, sync);
+    sync();
+    return () => {
+      for (const name of events) element.removeEventListener(name, sync);
+      if (!shown) return;
+      for (const [action] of handlers) handle(action, null);
+      mediaSession.metadata = null;
+      mediaSession.playbackState = 'none';
+    };
+    // `detailsKey` stands for `details`, which may be a new object with the same entries.
+  }, [detailsKey, source]);
+
   useImperativeHandle(
     ref,
     () => ({

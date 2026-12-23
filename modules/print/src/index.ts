@@ -68,7 +68,7 @@ export interface PrintError {
 export interface PrintModule {
   /**
    * Opens the print screen for HTML. Returns whether the user printed it
-   * or saved it; a browser does not tell and returns `None`. Scripts in
+   * or saved it; a browser does not tell and returns `null`. Scripts in
    * the HTML do not run.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a

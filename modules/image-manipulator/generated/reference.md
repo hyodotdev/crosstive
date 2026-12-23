@@ -11,7 +11,7 @@ ImageManipulator.resize(uri: string, maxWidth: number, quality: number): Promise
 ```
 
 Writes the picture at `uri` as a JPEG into the cache directory, or the
-page's memory on the web, at most `max_width` pixels wide and never
+page's memory on the web, at most `maxWidth` pixels wide and never
 enlarged. `quality` is from `0.0` to
 `1.0`. The picture is turned upright, and what the original says about
 itself, such as where it was taken, is left out.

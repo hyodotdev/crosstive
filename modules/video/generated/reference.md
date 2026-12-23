@@ -13,7 +13,7 @@ It also takes the props of React Native's `View`, and its size comes from
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `source?` | `string \| null` | The video: an `https://` or `file://` URI. A progressive file such as MP4, or an HLS stream; Android and browsers that support it also play DASH. Nothing plays while it is `None`. |
+| `source?` | `string \| null` | The video: an `https://` or `file://` URI. A progressive file such as MP4, or an HLS stream; Android and browsers that support it also play DASH. Nothing plays while it is `null`. |
 | `headers?` | `Record<string, string> \| null` | HTTP headers sent with each request, such as `Authorization`. For an HLS stream iOS sends only `Cookie` and `User-Agent`. |
 | `kind?` | `VideoKind \| null` | What `source` holds, for a URL whose ending does not tell. Told from the URL unless set. |
 | `poster?` | `string \| null` | A picture shown until the first frame, as an `https://` or `file://` URI. |
@@ -23,15 +23,16 @@ It also takes the props of React Native's `View`, and its size comes from
 | `rate?` | `number \| null` | Speed, where `1` is normal. `1` unless set. |
 | `repeat?` | `boolean \| null` | Whether the video starts again when it ends. `false` unless set. |
 | `controls?` | `boolean \| null` | Whether the system's controls show over the video. `false` unless set. |
-| `contentFit?` | `VideoFit \| null` | How the picture fits the view. `Contain` unless set. |
-| `progressIntervalMs?` | `number \| null` | Milliseconds between `progressed` events. `250` unless set; `0` sends none. |
-| `pictureInPicture?` | `boolean \| null` | Whether the user and `enter_picture_in_picture` can start Picture in Picture. `false` unless set. |
+| `contentFit?` | `VideoFit \| null` | How the picture fits the view. `"contain"` unless set. |
+| `progressIntervalMs?` | `number \| null` | Milliseconds between `onProgressed` events. `250` unless set; `0` sends none. |
+| `pictureInPicture?` | `boolean \| null` | Whether the user and `enterPictureInPicture` can start Picture in Picture. `false` unless set. |
 | `playsInBackground?` | `boolean \| null` | Whether the sound goes on when the app leaves the screen. `false` unless set. iOS also needs the `audio` background mode. |
-| `audioMix?` | `VideoAudioMix \| null` | How the sound mixes with other apps'. `Solo` unless set. No effect on the web. |
+| `nowPlaying?` | `VideoDetails \| null` | What the system's controls show of the video: on the lock screen, in the notifications, on a headset, and in a car. They belong to the video that started last. Needs `playsInBackground`, and on Android the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`. |
+| `audioMix?` | `VideoAudioMix \| null` | How the sound mixes with other apps'. `"solo"` unless set. No effect on the web. |
 | `keepsAwake?` | `boolean \| null` | Whether the screen stays on while the video plays. `true` unless set. |
 | `startAt?` | `number \| null` | Seconds from the start where playback begins. |
 | `onLoaded?` | `(event: VideoLoad) => void` | The video can play: its length and size are known. |
-| `onProgressed?` | `(event: VideoProgress) => void` | Playback moved on. Sent every `progress_interval_ms` while playing. |
+| `onProgressed?` | `(event: VideoProgress) => void` | Playback moved on. Sent every `progressIntervalMs` while playing. |
 | `onStateChanged?` | `(event: VideoStateChange) => void` | What the player is doing changed. |
 | `onSeeked?` | `(event: VideoPosition) => void` | A `seek` landed. |
 | `onEnded?` | `(event: VideoPosition) => void` | The video reached its end. Not sent while `repeat` is `true`. |
@@ -45,7 +46,7 @@ A `ref` to it holds:
 ref.current.seek(seconds: number): void
 ```
 
-Moves to `seconds` from the start. `seeked` follows.
+Moves to `seconds` from the start. `onSeeked` follows.
 
 ```ts
 ref.current.enterFullscreen(): void
@@ -64,7 +65,7 @@ ref.current.enterPictureInPicture(): void
 ```
 
 Starts Picture in Picture, where the device has it and
-`picture_in_picture` is `true`. Apple TV has none, so it does
+`pictureInPicture` is `true`. Apple TV has none, so it does
 nothing there.
 
 ### Types
@@ -75,7 +76,7 @@ What a video shows and how it plays.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `source` | `string \| null` | The video: an `https://` or `file://` URI. A progressive file such as MP4, or an HLS stream; Android and browsers that support it also play DASH. Nothing plays while it is `None`. |
+| `source` | `string \| null` | The video: an `https://` or `file://` URI. A progressive file such as MP4, or an HLS stream; Android and browsers that support it also play DASH. Nothing plays while it is `null`. |
 | `headers` | `Record<string, string> \| null` | HTTP headers sent with each request, such as `Authorization`. For an HLS stream iOS sends only `Cookie` and `User-Agent`. |
 | `kind` | `VideoKind \| null` | What `source` holds, for a URL whose ending does not tell. Told from the URL unless set. |
 | `poster` | `string \| null` | A picture shown until the first frame, as an `https://` or `file://` URI. |
@@ -85,13 +86,26 @@ What a video shows and how it plays.
 | `rate` | `number \| null` | Speed, where `1` is normal. `1` unless set. |
 | `repeat` | `boolean \| null` | Whether the video starts again when it ends. `false` unless set. |
 | `controls` | `boolean \| null` | Whether the system's controls show over the video. `false` unless set. |
-| `contentFit` | `VideoFit \| null` | How the picture fits the view. `Contain` unless set. |
-| `progressIntervalMs` | `number \| null` | Milliseconds between `progressed` events. `250` unless set; `0` sends none. |
-| `pictureInPicture` | `boolean \| null` | Whether the user and `enter_picture_in_picture` can start Picture in Picture. `false` unless set. |
+| `contentFit` | `VideoFit \| null` | How the picture fits the view. `"contain"` unless set. |
+| `progressIntervalMs` | `number \| null` | Milliseconds between `onProgressed` events. `250` unless set; `0` sends none. |
+| `pictureInPicture` | `boolean \| null` | Whether the user and `enterPictureInPicture` can start Picture in Picture. `false` unless set. |
 | `playsInBackground` | `boolean \| null` | Whether the sound goes on when the app leaves the screen. `false` unless set. iOS also needs the `audio` background mode. |
-| `audioMix` | `VideoAudioMix \| null` | How the sound mixes with other apps'. `Solo` unless set. No effect on the web. |
+| `nowPlaying` | `VideoDetails \| null` | What the system's controls show of the video: on the lock screen, in the notifications, on a headset, and in a car. They belong to the video that started last. Needs `playsInBackground`, and on Android the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`. |
+| `audioMix` | `VideoAudioMix \| null` | How the sound mixes with other apps'. `"solo"` unless set. No effect on the web. |
 | `keepsAwake` | `boolean \| null` | Whether the screen stays on while the video plays. `true` unless set. |
 | `startAt` | `number \| null` | Seconds from the start where playback begins. |
+
+#### `VideoDetails`
+
+A video as the system's controls show it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `title` | `string` | The title. |
+| `artist` | `string \| null` | Who made it. |
+| `album` | `string \| null` | What it is part of, such as a show. |
+| `artwork` | `string \| null` | The picture: a `file://` URI or an `https://` URL. |
+| `skipSeconds` | `number \| null` | Shows buttons that go back and ahead by this many seconds. |
 
 #### `VideoLoad`
 

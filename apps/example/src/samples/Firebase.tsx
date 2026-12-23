@@ -12,6 +12,10 @@ import {
   FirebaseMessaging,
   FirebaseMessagingError,
 } from "@crosstive/firebase-messaging";
+import {
+  FirebaseRemoteConfig,
+  FirebaseRemoteConfigError,
+} from "@crosstive/firebase-remote-config";
 
 import {
   Button,
@@ -28,7 +32,8 @@ function explain(error: unknown): string {
   if (
     !(error instanceof FirebaseMessagingError) &&
     !(error instanceof FirebaseAnalyticsError) &&
-    !(error instanceof FirebaseCrashlyticsError)
+    !(error instanceof FirebaseCrashlyticsError) &&
+    !(error instanceof FirebaseRemoteConfigError)
   ) {
     throw error;
   }
@@ -39,6 +44,10 @@ function explain(error: unknown): string {
       return "Not done: this device has no push service.";
     case "invalid-input":
       return `Not done: Firebase takes no such event. ${error.message}`;
+    case "throttled":
+      return "Not done: the app asked too often. Try again later.";
+    case "network":
+      return "Not done: Firebase could not be reached.";
     case "failed":
       return `Firebase reported: ${error.message}`;
   }
@@ -150,6 +159,18 @@ export function Firebase() {
         }}
       >
         An error with its JavaScript stack, listed in Crashlytics.
+      </Action>
+      <Action
+        title="Remote config"
+        icon="download"
+        button="Get the values"
+        run={async () => {
+          await FirebaseRemoteConfig.refresh();
+          const names = Object.keys(FirebaseRemoteConfig.all() ?? {});
+          return names.length > 0 ? names.join(", ") : "The project has none.";
+        }}
+      >
+        Values that change in the Firebase console, without a new version.
       </Action>
     </Screen>
   );

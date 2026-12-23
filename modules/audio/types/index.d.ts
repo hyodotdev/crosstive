@@ -16,13 +16,13 @@ export interface Microphone {
 /** How to record. */
 export interface RecordingOptions {
   /**
-   * How the sound is kept. `Standard` unless set. A browser records in its
+   * How the sound is kept. `"standard"` unless set. A browser records in its
    * own way.
    */
   quality?: RecordingQuality | null;
   /**
    * Ends the recording after this many seconds, which
-   * `recording_interrupted` tells.
+   * `onRecordingInterrupted` tells.
    */
   maxDuration?: number | null;
   /**
@@ -49,7 +49,7 @@ export interface RecordingNotification {
 /** How to listen. */
 export interface ListeningOptions {
   /**
-   * Samples a second of `heard`. `16000` unless set, which is what speech
+   * Samples a second of `onHeard`. `16000` unless set, which is what speech
    * models expect.
    */
   sampleRate?: number | null;
@@ -146,7 +146,7 @@ export interface PlaybackOptions {
 
 /** How the app's sounds go with the device's. */
 export interface AudioMode {
-  /** What happens to the sound of other apps. `Solo` unless set. */
+  /** What happens to the sound of other apps. `"solo"` unless set. */
   mix?: AudioMix | null;
   /**
    * Whether the silent switch of an iPhone silences the app. Recording and
@@ -206,7 +206,7 @@ export type MicrophoneAccess =
   /** It may not. The user said no, or closed the question. */
   | 'denied'
   /**
-   * The user was not asked yet. `request_recording_permission` never
+   * The user was not asked yet. `requestRecordingPermission` never
    * returns it.
    */
   | 'not-asked';
@@ -314,7 +314,7 @@ export interface AudioModule {
   startRecording(options?: RecordingOptions | null): Promise<void>;
 
   /**
-   * Pauses the recording. What is said until `resume_recording` is left
+   * Pauses the recording. What is said until `resumeRecording` is left
    * out.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
@@ -353,9 +353,9 @@ export interface AudioModule {
   onRecordingProgress(listener: (event: RecordingProgress) => void): Subscription;
 
   /**
-   * Emits when a recording ends before `stop_recording`, such as when a
-   * phone call or another app takes the microphone, or at `max_duration`.
-   * `stop_recording` then returns what was recorded.
+   * Emits when a recording ends before `stopRecording`, such as when a
+   * phone call or another app takes the microphone, or at `maxDuration`.
+   * `stopRecording` then returns what was recorded.
    *
    * Available on Android, iOS, and Web only. On other platforms the listener is
    * never called.
@@ -363,7 +363,7 @@ export interface AudioModule {
   onRecordingInterrupted(listener: (event: RecordingInterruption) => void): Subscription;
 
   /**
-   * Starts to give what the microphone hears to `heard`, without a file.
+   * Starts to give what the microphone hears to `onHeard`, without a file.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -373,7 +373,7 @@ export interface AudioModule {
   startListening(options?: ListeningOptions | null): Promise<void>;
 
   /**
-   * Stops what `start_listening` started. Without it, nothing happens.
+   * Stops what `startListening` started. Without it, nothing happens.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -383,8 +383,8 @@ export interface AudioModule {
   stopListening(): Promise<void>;
 
   /**
-   * Emits about ten times a second between `start_listening` and
-   * `stop_listening`.
+   * Emits about ten times a second between `startListening` and
+   * `stopListening`.
    *
    * Available on Android, iOS, and Web only. On other platforms the listener is
    * never called.
@@ -392,7 +392,7 @@ export interface AudioModule {
   onHeard(listener: (event: HeardSound) => void): Subscription;
 
   /**
-   * Emits when listening ends before `stop_listening`, such as when a phone
+   * Emits when listening ends before `stopListening`, such as when a phone
    * call takes the microphone.
    *
    * Available on Android, iOS, and Web only. On other platforms the listener is

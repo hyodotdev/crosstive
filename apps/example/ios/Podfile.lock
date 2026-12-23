@@ -25,6 +25,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveAlarms (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveAppIcon (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -266,6 +290,30 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - CrosstiveCalendar (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveCalls (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -670,6 +718,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveFirebaseRemoteConfig (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveGoogleMobileAds (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -1003,6 +1075,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveLivePhotos (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveLocalDiscovery (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -1244,6 +1340,30 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - CrosstivePasskeys (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstivePayments (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -3806,6 +3926,7 @@ PODS:
 DEPENDENCIES:
   - boost (from `build/rndeps-facades/boost`)
   - "CrosstiveAgeRange (from `../node_modules/@crosstive/age-range`)"
+  - "CrosstiveAlarms (from `../node_modules/@crosstive/alarms`)"
   - "CrosstiveAppIcon (from `../node_modules/@crosstive/app-icon`)"
   - "CrosstiveAppIntegrity (from `../node_modules/@crosstive/app-integrity`)"
   - "CrosstiveAppleAuthentication (from `../node_modules/@crosstive/apple-authentication`)"
@@ -3817,6 +3938,7 @@ DEPENDENCIES:
   - "CrosstiveBluetooth (from `../node_modules/@crosstive/bluetooth`)"
   - "CrosstiveBrightness (from `../node_modules/@crosstive/brightness`)"
   - "CrosstiveCalendar (from `../node_modules/@crosstive/calendar`)"
+  - "CrosstiveCalls (from `../node_modules/@crosstive/calls`)"
   - "CrosstiveCamera (from `../node_modules/@crosstive/camera`)"
   - "CrosstiveClipboard (from `../node_modules/@crosstive/clipboard`)"
   - "CrosstiveComposer (from `../node_modules/@crosstive/composer`)"
@@ -3833,6 +3955,7 @@ DEPENDENCIES:
   - "CrosstiveFirebaseAnalytics (from `../node_modules/@crosstive/firebase-analytics`)"
   - "CrosstiveFirebaseCrashlytics (from `../node_modules/@crosstive/firebase-crashlytics`)"
   - "CrosstiveFirebaseMessaging (from `../node_modules/@crosstive/firebase-messaging`)"
+  - "CrosstiveFirebaseRemoteConfig (from `../node_modules/@crosstive/firebase-remote-config`)"
   - "CrosstiveGoogleMobileAds (from `../node_modules/@crosstive/google-mobile-ads`)"
   - "CrosstiveGoogleSignIn (from `../node_modules/@crosstive/google-sign-in`)"
   - "CrosstiveHaptics (from `../node_modules/@crosstive/haptics`)"
@@ -3847,6 +3970,7 @@ DEPENDENCIES:
   - "CrosstiveKeepAwake (from `../node_modules/@crosstive/keep-awake`)"
   - "CrosstiveKv (from `../node_modules/@crosstive/kv`)"
   - "CrosstiveLiveActivities (from `../node_modules/@crosstive/live-activities`)"
+  - "CrosstiveLivePhotos (from `../node_modules/@crosstive/live-photos`)"
   - "CrosstiveLocalDiscovery (from `../node_modules/@crosstive/local-discovery`)"
   - "CrosstiveLocalization (from `../node_modules/@crosstive/localization`)"
   - "CrosstiveLocation (from `../node_modules/@crosstive/location`)"
@@ -3858,6 +3982,7 @@ DEPENDENCIES:
   - "CrosstiveNotifications (from `../node_modules/@crosstive/notifications`)"
   - "CrosstiveOnDeviceAi (from `../node_modules/@crosstive/on-device-ai`)"
   - "CrosstivePasskeys (from `../node_modules/@crosstive/passkeys`)"
+  - "CrosstivePayments (from `../node_modules/@crosstive/payments`)"
   - "CrosstivePdf (from `../node_modules/@crosstive/pdf`)"
   - "CrosstivePrint (from `../node_modules/@crosstive/print`)"
   - "CrosstiveQuickActions (from `../node_modules/@crosstive/quick-actions`)"
@@ -3982,6 +4107,8 @@ EXTERNAL SOURCES:
     :path: build/rndeps-facades/boost
   CrosstiveAgeRange:
     :path: "../node_modules/@crosstive/age-range"
+  CrosstiveAlarms:
+    :path: "../node_modules/@crosstive/alarms"
   CrosstiveAppIcon:
     :path: "../node_modules/@crosstive/app-icon"
   CrosstiveAppIntegrity:
@@ -4004,6 +4131,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/brightness"
   CrosstiveCalendar:
     :path: "../node_modules/@crosstive/calendar"
+  CrosstiveCalls:
+    :path: "../node_modules/@crosstive/calls"
   CrosstiveCamera:
     :path: "../node_modules/@crosstive/camera"
   CrosstiveClipboard:
@@ -4036,6 +4165,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/firebase-crashlytics"
   CrosstiveFirebaseMessaging:
     :path: "../node_modules/@crosstive/firebase-messaging"
+  CrosstiveFirebaseRemoteConfig:
+    :path: "../node_modules/@crosstive/firebase-remote-config"
   CrosstiveGoogleMobileAds:
     :path: "../node_modules/@crosstive/google-mobile-ads"
   CrosstiveGoogleSignIn:
@@ -4064,6 +4195,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/kv"
   CrosstiveLiveActivities:
     :path: "../node_modules/@crosstive/live-activities"
+  CrosstiveLivePhotos:
+    :path: "../node_modules/@crosstive/live-photos"
   CrosstiveLocalDiscovery:
     :path: "../node_modules/@crosstive/local-discovery"
   CrosstiveLocalization:
@@ -4086,6 +4219,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/on-device-ai"
   CrosstivePasskeys:
     :path: "../node_modules/@crosstive/passkeys"
+  CrosstivePayments:
+    :path: "../node_modules/@crosstive/payments"
   CrosstivePdf:
     :path: "../node_modules/@crosstive/pdf"
   CrosstivePrint:
@@ -4325,6 +4460,7 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   boost: ef372953b7741c4a7630aa1cd31a35a42d019d76
   CrosstiveAgeRange: 640253be040b587216a71bc4be74ddbfa86bc4d1
+  CrosstiveAlarms: fed4f9a8cb5a6cb1a07f7f025f970dce697054ca
   CrosstiveAppIcon: c02d0cd8eee78af84f5755665f1986dd1fbd5225
   CrosstiveAppIntegrity: 1ce36aad4738f8064ba9128aa0818e67998989b2
   CrosstiveAppleAuthentication: b89420727f67bff63a199e04a375be3572cfd59f
@@ -4336,6 +4472,7 @@ SPEC CHECKSUMS:
   CrosstiveBluetooth: fa0f54ca886109cfec74f35bc4d321565aa7aa34
   CrosstiveBrightness: f7c04ee98f9b1d8a17819d1340e29ff1b591e759
   CrosstiveCalendar: fa3f3cf2703d831113a52e9adcd3e9c41dba28a2
+  CrosstiveCalls: 5aafa46ab436e9fdd36f6d32a5f2e1680854b3f8
   CrosstiveCamera: d303aa39a1aa0274a8743f6aa6eedcc7946a3cb8
   CrosstiveClipboard: 604b99294bea24c7c297232db36c88f3ef0dab18
   CrosstiveComposer: b40933eb89003707a220b98d454d109b9cd9fa9d
@@ -4352,6 +4489,7 @@ SPEC CHECKSUMS:
   CrosstiveFirebaseAnalytics: a648ab2b99f9f2f3e1864946f61222282e961eb3
   CrosstiveFirebaseCrashlytics: b03b258ddc2b6f0b3c9fdd3fcc2cc69268a9ef63
   CrosstiveFirebaseMessaging: c33607f50c61540003532749d4f818752489b12d
+  CrosstiveFirebaseRemoteConfig: 17f1ebc0bb0a6ea44cbaa742561d5eaf3fea11a5
   CrosstiveGoogleMobileAds: e4395a6e49d4a72cccca1fa1f395c93f5e78fc57
   CrosstiveGoogleSignIn: e12ccb0b27ec686e768131658a9e40ef264e2aeb
   CrosstiveHaptics: 6162d820c0113fc31cc5be766487d5ff3726d7d5
@@ -4366,6 +4504,7 @@ SPEC CHECKSUMS:
   CrosstiveKeepAwake: 1163241ecc4a23ec17242eebdcb51003f0bfe910
   CrosstiveKv: dac1b5ac1546bfdaf289236d59cd5f2511320694
   CrosstiveLiveActivities: ebd591b86e9d7f5440542ccc1d718363e727b1ff
+  CrosstiveLivePhotos: 1a4b1a5861890dbe235bf41a584033f16707a854
   CrosstiveLocalDiscovery: 3fd83192fabd485bb580c082f58cf20a553c3968
   CrosstiveLocalization: 32ab17df1067b06e3820f931e962186bfe52f363
   CrosstiveLocation: 680b5cc6a224458081f965a92070fe6df19cd086
@@ -4377,6 +4516,7 @@ SPEC CHECKSUMS:
   CrosstiveNotifications: 98436aa5b007a04ee6e9d9355528d8d7b9bb16b7
   CrosstiveOnDeviceAi: 68e1a7c601ba4f4277e378512c0ac158ebbbf7a2
   CrosstivePasskeys: 37cebcc156a03e08dc49aa3815c1136e8fc8b84e
+  CrosstivePayments: e423be826a35587f49982398ceb27dc229a68d9f
   CrosstivePdf: 4abe13b31c4d851dcde7df367767fdffc2d8af97
   CrosstivePrint: 81c9a5bff608bdff7151313f4ed1d30d5a706c1f
   CrosstiveQuickActions: 112a3066676ee2fbd6993db4ee32ef1a274733ac

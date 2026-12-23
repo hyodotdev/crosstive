@@ -35,7 +35,10 @@
       "com.apple.developer.applesignin": ["Default"],
       "com.apple.developer.declared-age-range": true,
       "com.apple.developer.nfc.readersession.formats": ["TAG"],
-      "com.apple.developer.healthkit": true
+      "com.apple.developer.healthkit": true,
+      "com.apple.developer.in-app-payments": [
+        "merchant.io.github.hyodotdev.crosstive.example"
+      ]
     },
     "infoPlist": {
       "GADApplicationIdentifier": "ca-app-pub-3940256099942544~1458002511",
@@ -55,7 +58,7 @@
       "NSPhotoLibraryUsageDescription": "Gallery shows the photos in your library.",
       "NSUserTrackingUsageDescription": "Google's test ads may use this device's advertising ID. Nothing else here tracks you.",
       "NidClientID": "example-client-id",
-      "UIBackgroundModes": ["audio"],
+      "UIBackgroundModes": ["audio", "voip"],
       "SKAdNetworkItems": [
         {
           "SKAdNetworkIdentifier": "cstr6suwn9.skadnetwork"
@@ -71,7 +74,8 @@
         "_airplay._tcp",
         "_googlecast._tcp",
         "_crosstive-test._tcp"
-      ]
+      ],
+      "NSAlarmKitUsageDescription": "Rings when it is time to get up or the tea is ready."
     }
   },
   "android": {

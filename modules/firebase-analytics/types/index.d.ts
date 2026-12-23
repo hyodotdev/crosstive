@@ -63,7 +63,7 @@ export interface FirebaseAnalyticsModule {
   logScreenView(screenName: string, screenClass?: string | null): Promise<void>;
 
   /**
-   * Sets the id of the signed-in user, or clears it with `None`. It
+   * Sets the id of the signed-in user, or clears it with `null`. It
    * must not be something that names the person, such as an email.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
@@ -75,7 +75,7 @@ export interface FirebaseAnalyticsModule {
 
   /**
    * Sets properties of the user that every later event carries. A
-   * `None` value clears one. A name is up to 24 characters and a value
+   * `null` value clears one. A name is up to 24 characters and a value
    * up to 36.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
@@ -129,7 +129,7 @@ export interface FirebaseAnalyticsModule {
   setConsent(consent: AnalyticsConsent): Promise<void>;
 
   /**
-   * The id Analytics gave this install, or `None` while analytics
+   * The id Analytics gave this install, or `null` while analytics
    * storage is denied.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
@@ -140,7 +140,7 @@ export interface FirebaseAnalyticsModule {
   appInstanceId(): Promise<string | null>;
 
   /**
-   * The id of the current session, or `None` while there is none.
+   * The id of the current session, or `null` while there is none.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

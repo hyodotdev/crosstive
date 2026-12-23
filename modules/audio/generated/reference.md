@@ -67,7 +67,7 @@ Requires `android.permission.RECORD_AUDIO` on Android and `NSMicrophoneUsageDesc
 Audio.pauseRecording(): Promise<void>
 ```
 
-Pauses the recording. What is said until `resume_recording` is left
+Pauses the recording. What is said until `resumeRecording` is left
 out.
 
 Throws [`AudioError`](#audioerror).
@@ -107,7 +107,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 Audio.startListening(options?: ListeningOptions | null): Promise<void>
 ```
 
-Starts to give what the microphone hears to `heard`, without a file.
+Starts to give what the microphone hears to `onHeard`, without a file.
 
 Throws [`AudioError`](#audioerror).
 
@@ -122,7 +122,7 @@ Requires `android.permission.RECORD_AUDIO` on Android and `NSMicrophoneUsageDesc
 Audio.stopListening(): Promise<void>
 ```
 
-Stops what `start_listening` started. Without it, nothing happens.
+Stops what `startListening` started. Without it, nothing happens.
 
 Throws [`AudioError`](#audioerror).
 
@@ -294,9 +294,9 @@ never called.
 Audio.onRecordingInterrupted(listener: (event: RecordingInterruption) => void): Subscription
 ```
 
-Emits when a recording ends before `stop_recording`, such as when a
-phone call or another app takes the microphone, or at `max_duration`.
-`stop_recording` then returns what was recorded.
+Emits when a recording ends before `stopRecording`, such as when a
+phone call or another app takes the microphone, or at `maxDuration`.
+`stopRecording` then returns what was recorded.
 
 Available on Android, iOS, and Web only. On other platforms the listener is
 never called.
@@ -307,8 +307,8 @@ never called.
 Audio.onHeard(listener: (event: HeardSound) => void): Subscription
 ```
 
-Emits about ten times a second between `start_listening` and
-`stop_listening`.
+Emits about ten times a second between `startListening` and
+`stopListening`.
 
 Available on Android, iOS, and Web only. On other platforms the listener is
 never called.
@@ -319,7 +319,7 @@ never called.
 Audio.onListeningInterrupted(listener: (event: ListeningInterruption) => void): Subscription
 ```
 
-Emits when listening ends before `stop_listening`, such as when a phone
+Emits when listening ends before `stopListening`, such as when a phone
 call takes the microphone.
 
 Available on Android, iOS, and Web only. On other platforms the listener is
@@ -360,8 +360,8 @@ How to record.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `quality` | `RecordingQuality \| null` | How the sound is kept. `Standard` unless set. A browser records in its own way. |
-| `maxDuration` | `number \| null` | Ends the recording after this many seconds, which `recording_interrupted` tells. |
+| `quality` | `RecordingQuality \| null` | How the sound is kept. `"standard"` unless set. A browser records in its own way. |
+| `maxDuration` | `number \| null` | Ends the recording after this many seconds, which `onRecordingInterrupted` tells. |
 | `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
 | `backgroundNotification` | `RecordingNotification \| null` | Records on when the app leaves the screen, with this notification on Android. Unset, Android silences the recording there. iOS needs the `audio` background mode and shows its own sign. |
 
@@ -380,7 +380,7 @@ How to listen.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `sampleRate` | `number \| null` | Samples a second of `heard`. `16000` unless set, which is what speech models expect. |
+| `sampleRate` | `number \| null` | Samples a second of `onHeard`. `16000` unless set, which is what speech models expect. |
 | `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
 
 #### `HeardSound`
@@ -466,7 +466,7 @@ How the app's sounds go with the device's.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `mix` | `AudioMix \| null` | What happens to the sound of other apps. `Solo` unless set. |
+| `mix` | `AudioMix \| null` | What happens to the sound of other apps. `"solo"` unless set. |
 | `obeysSilentSwitch` | `boolean \| null` | Whether the silent switch of an iPhone silences the app. Recording and playback in the background are not possible with it. `false` unless set. |
 | `usesEarpiece` | `boolean \| null` | Plays through the earpiece at the ear, as in a call, on a phone that has one. `false` unless set. |
 
@@ -509,7 +509,7 @@ Whether the app may record.
 | --- | --- |
 | `granted` | It may. |
 | `denied` | It may not. The user said no, or closed the question. |
-| `not-asked` | The user was not asked yet. `request_recording_permission` never returns it. |
+| `not-asked` | The user was not asked yet. `requestRecordingPermission` never returns it. |
 
 #### `RecordingQuality`
 

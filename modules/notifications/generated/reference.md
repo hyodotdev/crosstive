@@ -227,7 +227,7 @@ A notification to show.
 | `title` | `string \| null` | First line, in bold. |
 | `subtitle` | `string \| null` | Second line on iOS, and in the header on Android. |
 | `body` | `string \| null` | The message. |
-| `data` | `Record<string, string> \| null` | Values the app gets back in `received` and `opened`. |
+| `data` | `Record<string, string> \| null` | Values the app gets back in `onReceived` and `onOpened`. |
 | `imageUri` | `string \| null` | `file://` or `https://` URI of a picture shown with the notification. |
 | `sound` | `boolean \| null` | Plays the default sound. `true` when missing. |
 | `badge` | `number \| null` | Sets the number on the app's icon when the notification is shown. |
@@ -251,10 +251,10 @@ settings.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | `string` | The id `NotificationContent.channel_id` names. |
+| `id` | `string` | The id `NotificationContent.channelId` names. |
 | `name` | `string` | The name the user sees in the settings. |
 | `description` | `string \| null` | What the user reads below the name. |
-| `importance` | `ChannelImportance \| null` | `Default` when missing. |
+| `importance` | `ChannelImportance \| null` | `"default"` when missing. |
 | `vibration` | `boolean \| null` | Vibrates. `true` when missing. |
 
 #### `Notification`
@@ -309,6 +309,6 @@ Why a Notifications operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `not-permitted` |  | The user has not allowed notifications. |
-| `image-unreadable` |  | The picture at `image_uri` could not be read. |
+| `image-unreadable` |  | The picture at `imageUri` could not be read. |
 | `push-unavailable` | `message: string` | The device has no push service: an iOS simulator without one, or an app without the push entitlement. |
 | `failed` | `message: string` | The system refused the notification. |

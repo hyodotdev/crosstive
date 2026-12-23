@@ -5,6 +5,7 @@ import { AppRegistry } from "react-native";
 import { getAssetByID } from "react-native-web/dist/modules/AssetRegistry";
 import { start } from "crosstive/src/web";
 import AgeRange from "@crosstive/age-range/generated/web/AgeRange";
+import Alarms from "@crosstive/alarms/generated/web/Alarms";
 import AppIcon from "@crosstive/app-icon/generated/web/AppIcon";
 import AppIntegrity from "@crosstive/app-integrity/generated/web/AppIntegrity";
 import AppleAuthentication from "@crosstive/apple-authentication/generated/web/AppleAuthentication";
@@ -16,6 +17,7 @@ import BarcodeScanner from "@crosstive/barcode-scanner/generated/web/BarcodeScan
 import Bluetooth from "@crosstive/bluetooth/generated/web/Bluetooth";
 import Brightness from "@crosstive/brightness/generated/web/Brightness";
 import Calendar from "@crosstive/calendar/generated/web/Calendar";
+import Calls from "@crosstive/calls/generated/web/Calls";
 import Camera from "@crosstive/camera/generated/web/Camera";
 import Clipboard from "@crosstive/clipboard/generated/web/Clipboard";
 import Composer from "@crosstive/composer/generated/web/Composer";
@@ -31,6 +33,7 @@ import FileSystem from "@crosstive/file-system/generated/web/FileSystem";
 import FirebaseAnalytics from "@crosstive/firebase-analytics/generated/web/FirebaseAnalytics";
 import FirebaseCrashlytics from "@crosstive/firebase-crashlytics/generated/web/FirebaseCrashlytics";
 import FirebaseMessaging from "@crosstive/firebase-messaging/generated/web/FirebaseMessaging";
+import FirebaseRemoteConfig from "@crosstive/firebase-remote-config/generated/web/FirebaseRemoteConfig";
 import Echo from "@crosstive/fixture-echo/generated/web/Echo";
 import Host from "@crosstive/fixture-host/generated/web/Host";
 import Swatches from "@crosstive/fixture-swatch/generated/web/Swatches";
@@ -47,6 +50,7 @@ import KakaoLogin from "@crosstive/kakao-login/generated/web/KakaoLogin";
 import KeepAwake from "@crosstive/keep-awake/generated/web/KeepAwake";
 import Kv from "@crosstive/kv/generated/web/Kv";
 import LiveActivities from "@crosstive/live-activities/generated/web/LiveActivities";
+import LivePhotos from "@crosstive/live-photos/generated/web/LivePhotos";
 import LocalDiscovery from "@crosstive/local-discovery/generated/web/LocalDiscovery";
 import Localization from "@crosstive/localization/generated/web/Localization";
 import Location from "@crosstive/location/generated/web/Location";
@@ -58,6 +62,7 @@ import Nfc from "@crosstive/nfc/generated/web/Nfc";
 import Notifications from "@crosstive/notifications/generated/web/Notifications";
 import OnDeviceAi from "@crosstive/on-device-ai/generated/web/OnDeviceAi";
 import Passkeys from "@crosstive/passkeys/generated/web/Passkeys";
+import Payments from "@crosstive/payments/generated/web/Payments";
 import Pdf from "@crosstive/pdf/generated/web/Pdf";
 import Print from "@crosstive/print/generated/web/Print";
 import QuickActions from "@crosstive/quick-actions/generated/web/QuickActions";
@@ -91,7 +96,7 @@ import Zip from "@crosstive/zip/generated/web/Zip";
 start({
   storage: "CrosstiveExample",
   application: { id: "io.github.hyodotdev.crosstive.example", version: "1.0.0", build: "1" },
-  modules: [AgeRange, AppIcon, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundLocation, BackgroundTasks, BarcodeScanner, Bluetooth, Brightness, Calendar, Camera, Clipboard, Composer, Contacts, Controls, Crypto, DatePicker, Device, Diagnostics, DocumentPicker, DocumentScanner, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Health, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, LiveActivities, LocalDiscovery, Localization, Location, Maps, MediaLibrary, NaverLogin, Network, Nfc, Notifications, OnDeviceAi, Passkeys, Pdf, Print, QuickActions, ScreenCapture, ScreenOrientation, SecureStore, Sensors, ShareReceiver, Sharing, Sockets, Speech, SpeechRecognition, Sqlite, StoreReview, Symbols, SystemUi, TextRecognition, TrackingTransparency, Transfer, Translator, Updates, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser, WebViews, Widgets, Zip],
+  modules: [AgeRange, Alarms, AppIcon, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundLocation, BackgroundTasks, BarcodeScanner, Bluetooth, Brightness, Calendar, Calls, Camera, Clipboard, Composer, Contacts, Controls, Crypto, DatePicker, Device, Diagnostics, DocumentPicker, DocumentScanner, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, FirebaseRemoteConfig, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Health, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, LiveActivities, LivePhotos, LocalDiscovery, Localization, Location, Maps, MediaLibrary, NaverLogin, Network, Nfc, Notifications, OnDeviceAi, Passkeys, Payments, Pdf, Print, QuickActions, ScreenCapture, ScreenOrientation, SecureStore, Sensors, ShareReceiver, Sharing, Sockets, Speech, SpeechRecognition, Sqlite, StoreReview, Symbols, SystemUi, TextRecognition, TrackingTransparency, Transfer, Translator, Updates, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser, WebViews, Widgets, Zip],
   wasmUrl(asset) {
     const { httpServerLocation, name, type } = getAssetByID(asset);
     return `${httpServerLocation}/${name}.${type}`;

@@ -1,0 +1,483 @@
+{
+  "irVersion": 1,
+  "name": "Calls",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Shows the calls of an app the way the phone shows its own: on the lock\nscreen, in the car, and on a headset's button. The sound and the picture of a\ncall are the app's, such as with WebRTC. Implemented in Swift with CallKit,\nand in Kotlin with Android's telephony library.",
+  "members": [
+    {
+      "name": "show_incoming",
+      "kind": "async",
+      "docs": "Rings for a call from someone else. Resolves once the phone rings; the\nanswer comes as `answered` or `ended`.",
+      "params": [
+        {
+          "name": "call",
+          "type": {
+            "kind": "record",
+            "name": "Call"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "CallsError"
+    },
+    {
+      "name": "start_outgoing",
+      "kind": "async",
+      "docs": "Tells the system that the user calls someone. Resolves once the app may\nconnect.",
+      "params": [
+        {
+          "name": "call",
+          "type": {
+            "kind": "record",
+            "name": "Call"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "CallsError"
+    },
+    {
+      "name": "set_connected",
+      "kind": "async",
+      "docs": "The other side of an outgoing call picked up, so its time runs.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "CallsError"
+    },
+    {
+      "name": "answer",
+      "kind": "async",
+      "docs": "Answers a call that rings, from a button of the app.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "CallsError"
+    },
+    {
+      "name": "end",
+      "kind": "async",
+      "docs": "Ends a call, whichever state it is in. Ending one that is over does\nnothing. Why it ended shows in the phone's list of calls.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "reason",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "EndReason"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "CallsError"
+    },
+    {
+      "name": "set_muted",
+      "kind": "async",
+      "docs": "Turns the microphone of a call off or on, so the system's own screen\nshows it. The app stops its sound itself.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "muted",
+          "type": {
+            "kind": "bool"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "CallsError"
+    },
+    {
+      "name": "set_on_hold",
+      "kind": "async",
+      "docs": "Puts a call on hold, or takes it back.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "on_hold",
+          "type": {
+            "kind": "bool"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "CallsError"
+    },
+    {
+      "name": "active",
+      "kind": "async",
+      "docs": "The calls that are not over, such as the one the app was started for.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "ActiveCall"
+        }
+      }
+    },
+    {
+      "name": "push_token_ios",
+      "kind": "sync",
+      "docs": "The address of this device for calls, which your server sends to Apple's\npush service. A push to it rings also when the app is closed. `None`\nuntil Apple gave one; `push_token_changed_ios` tells.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "name": "push_token_changed_ios",
+      "kind": "event",
+      "docs": "The device got an address for calls, or another one.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "PushToken"
+      },
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "name": "answered",
+      "kind": "event",
+      "docs": "The user answered, on the phone's screen or a headset. Connect now.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "CallId"
+      }
+    },
+    {
+      "name": "ended",
+      "kind": "event",
+      "docs": "A call is over that the app did not end: the user hung up or refused it,\nor the system ended it.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "CallId"
+      }
+    },
+    {
+      "name": "mute_changed",
+      "kind": "event",
+      "docs": "The user turned the microphone off or on outside the app.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "MuteChange"
+      }
+    },
+    {
+      "name": "hold_changed",
+      "kind": "event",
+      "docs": "The system put a call on hold or took it back, such as for another call.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "HoldChange"
+      }
+    },
+    {
+      "name": "audio_changed",
+      "kind": "event",
+      "docs": "The microphone and the speaker belong to the app's call now, or no longer.\nStart the sound here and not earlier: iOS gives the app none before.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "AudioChange"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "Call",
+      "docs": "Someone who calls or is called.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Names the call for the other members: a UUID, such as from\n`Crypto.randomUuid`."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Who it is, as the phone shows it."
+        },
+        {
+          "name": "handle",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Their phone number, email address, or name in your app. The user calls\nthem back with it."
+        },
+        {
+          "name": "video",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether it has a picture. Not unless set."
+        }
+      ]
+    },
+    {
+      "name": "ActiveCall",
+      "docs": "A call that is not over.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The one given at its start."
+        },
+        {
+          "name": "state",
+          "type": {
+            "kind": "enum",
+            "name": "CallState"
+          },
+          "docs": "How far it is."
+        },
+        {
+          "name": "muted",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the microphone is off."
+        }
+      ]
+    },
+    {
+      "name": "CallId",
+      "docs": "Which call an event is about.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The one given at its start."
+        }
+      ]
+    },
+    {
+      "name": "MuteChange",
+      "docs": "A microphone that was turned off or on.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The call."
+        },
+        {
+          "name": "muted",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it is off now."
+        }
+      ]
+    },
+    {
+      "name": "HoldChange",
+      "docs": "A call that waits or goes on.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The call."
+        },
+        {
+          "name": "on_hold",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it waits now."
+        }
+      ]
+    },
+    {
+      "name": "AudioChange",
+      "docs": "Whether the app may use the sound of the phone for its call.",
+      "fields": [
+        {
+          "name": "active",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Start the sound when it is `true`, and stop it when not."
+        }
+      ]
+    },
+    {
+      "name": "PushToken",
+      "docs": "An address for calls.",
+      "fields": [
+        {
+          "name": "token",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "In hexadecimal, as Apple's push service takes it."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "CallState",
+      "docs": "How far a call is.",
+      "variants": [
+        {
+          "name": "Ringing",
+          "docs": "Someone calls, and the phone rings."
+        },
+        {
+          "name": "Dialing",
+          "docs": "The app calls, and nobody picked up yet."
+        },
+        {
+          "name": "Connected",
+          "docs": "Both sides talk."
+        },
+        {
+          "name": "OnHold",
+          "docs": "It waits."
+        }
+      ]
+    },
+    {
+      "name": "EndReason",
+      "docs": "Why a call ended.",
+      "variants": [
+        {
+          "name": "HungUp",
+          "docs": "The user of this phone ended it. The reason unless given."
+        },
+        {
+          "name": "RemoteHungUp",
+          "docs": "The other side ended it."
+        },
+        {
+          "name": "Unanswered",
+          "docs": "Nobody picked up in time: a missed call."
+        },
+        {
+          "name": "ElsewhereHandled",
+          "docs": "The user answered or refused it on another device."
+        },
+        {
+          "name": "Failed",
+          "docs": "It could not connect."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "CallsError",
+      "docs": "Why a Calls operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "This device cannot show calls: a browser, or Android before 8."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "The `id` is no UUID, or a text is empty."
+        },
+        {
+          "name": "NoSuchCall",
+          "docs": "No call has this `id`, or it is over."
+        },
+        {
+          "name": "Filtered",
+          "docs": "The system did not let it ring: the user blocked the caller or turned on\nDo Not Disturb."
+        },
+        {
+          "name": "NotAllowed",
+          "docs": "The user or the system does not let the app show calls, such as without\nthe permission for notifications on Android."
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

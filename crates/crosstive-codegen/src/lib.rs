@@ -5,6 +5,7 @@
 //! ```
 
 pub mod abi;
+pub mod doc_names;
 pub mod lang;
 pub mod manifest;
 pub mod names;

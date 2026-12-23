@@ -15,7 +15,7 @@ It also takes the props of React Native's `View`, and its size comes from
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `initialCamera?` | `MapCamera \| null` | What the map shows first. Later values do nothing: use `move_to`. The whole world unless set. |
+| `initialCamera?` | `MapCamera \| null` | What the map shows first. Later values do nothing: use `moveTo`. The whole world unless set. |
 | `markers?` | `MapMarker[] \| null` | The markers, each with an `id` of its own. |
 | `groupsMarkers?` | `boolean \| null` | Whether markers that would overlap become one with their number. Tapping it moves closer. `false` unless set. |
 | `lines?` | `MapLine[] \| null` | The lines, such as a route, drawn in this order. |
@@ -23,7 +23,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `circles?` | `MapCircle[] \| null` | The circles, drawn under the lines. |
 | `showsUser?` | `boolean \| null` | Whether the map shows where the user is, once the app may know. Ask with `@crosstive/location` first. `false` unless set. |
 | `dark?` | `boolean \| null` | Whether the map is dark. Follows the system unless set. |
-| `kindIOS?` | `MapKindIOS \| null` | The kind of map. `Standard` unless set. |
+| `kindIOS?` | `MapKindIOS \| null` | The kind of map. `"standard"` unless set. |
 | `styleUrl?` | `string \| null` | Address of a MapLibre style, for your own tiles or look on Android and the web. OpenFreeMap's unless set. |
 | `scrolls?` | `boolean \| null` | Whether the user can move the map. `true` unless set. |
 | `zooms?` | `boolean \| null` | Whether the user can zoom. `true` unless set. |
@@ -79,7 +79,7 @@ What a map shows. A marker or a point that is not on the globe is left out.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `initialCamera` | `MapCamera \| null` | What the map shows first. Later values do nothing: use `move_to`. The whole world unless set. |
+| `initialCamera` | `MapCamera \| null` | What the map shows first. Later values do nothing: use `moveTo`. The whole world unless set. |
 | `markers` | `MapMarker[] \| null` | The markers, each with an `id` of its own. |
 | `groupsMarkers` | `boolean \| null` | Whether markers that would overlap become one with their number. Tapping it moves closer. `false` unless set. |
 | `lines` | `MapLine[] \| null` | The lines, such as a route, drawn in this order. |
@@ -87,7 +87,7 @@ What a map shows. A marker or a point that is not on the globe is left out.
 | `circles` | `MapCircle[] \| null` | The circles, drawn under the lines. |
 | `showsUser` | `boolean \| null` | Whether the map shows where the user is, once the app may know. Ask with `@crosstive/location` first. `false` unless set. |
 | `dark` | `boolean \| null` | Whether the map is dark. Follows the system unless set. |
-| `kindIOS` | `MapKindIOS \| null` | The kind of map. `Standard` unless set. |
+| `kindIOS` | `MapKindIOS \| null` | The kind of map. `"standard"` unless set. |
 | `styleUrl` | `string \| null` | Address of a MapLibre style, for your own tiles or look on Android and the web. OpenFreeMap's unless set. |
 | `scrolls` | `boolean \| null` | Whether the user can move the map. `true` unless set. |
 | `zooms` | `boolean \| null` | Whether the user can zoom. `true` unless set. |

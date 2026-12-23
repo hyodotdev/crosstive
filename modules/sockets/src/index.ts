@@ -109,7 +109,7 @@ export interface SocketsModule {
 
   /**
    * The next bytes that came over a connection, as many as are there. Waits
-   * for them, and returns `None` once the other side has sent everything, or
+   * for them, and returns `null` once the other side has sent everything, or
    * after `close`. Bytes wait in the system until you read them. Await one
    * `read` before the next.
    *
@@ -154,7 +154,7 @@ export interface SocketsModule {
 
   /**
    * The next device that connected to what `listen` opened. Waits for it,
-   * and returns `None` once `close` ended the listening.
+   * and returns `null` once `close` ended the listening.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -185,7 +185,7 @@ export interface SocketsModule {
   send(id: string, data: ArrayBuffer | ArrayBufferView | string, host: string, port: number): Promise<void>;
 
   /**
-   * The next message that came over UDP. Waits for it, and returns `None`
+   * The next message that came over UDP. Waits for it, and returns `null`
    * once `close` ended the socket.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a

@@ -27,7 +27,7 @@ A `ref` to it holds:
 ref.current.flash(times: number): void
 ```
 
-Blinks the box `times` times, then emits `flashed`.
+Blinks the box `times` times, then emits `onFlashed`.
 
 ### Types
 

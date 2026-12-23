@@ -9,7 +9,7 @@ use super::ts::TypeScript;
 use super::{Generate, Language};
 use crate::names::kebab;
 use crate::views::handler_name;
-use crate::{GENERATED_NOTICE, Output, manifest};
+use crate::{GENERATED_NOTICE, Output, doc_names, manifest};
 
 pub struct Reference;
 
@@ -21,7 +21,7 @@ impl Generate for Reference {
     fn generate(&self, module: &Module) -> Vec<Output> {
         vec![Output {
             path: manifest::API_REFERENCE.to_owned(),
-            content: render(module),
+            content: render(&doc_names::for_javascript(module)),
         }]
     }
 }

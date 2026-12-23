@@ -54,7 +54,7 @@ export interface ShareResult {
   /**
    * The target the user chose: an activity type on iOS, such as
    * `com.apple.UIKit.activity.Message`, and a component name on Android.
-   * `None` when they closed the sheet without choosing, and on the web.
+   * `null` when they closed the sheet without choosing, and on the web.
    * iOS also names a target the user opened and then cancelled.
    */
   target: string | null;
@@ -65,7 +65,7 @@ export type SharingErrorCode =
   /** The app is not on screen, or a share sheet is already open. */
   | 'busy'
   /**
-   * The content is empty, a file is missing, or `url` or `mime_type` is
+   * The content is empty, a file is missing, or `url` or `mimeType` is
    * not in its form.
    */
   | 'invalid-content'

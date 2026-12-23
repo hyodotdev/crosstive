@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -48,6 +49,16 @@ object Crosstive {
     val notificationIcon: Int
         get() = application.resources.getIdentifier("ic_notification", "drawable", application.packageName)
             .takeIf { it != 0 } ?: application.applicationInfo.icon
+
+    /**
+     * The address of a file. React Native names one that is bundled with a release build by its
+     * resource, which is in [folder]: `raw`, or `drawable` for a picture.
+     */
+    fun uri(source: String, folder: String): Uri {
+        val uri = Uri.parse(source)
+        if (uri.scheme != null) return uri
+        return Uri.parse("android.resource://${application.packageName}/$folder/$source")
+    }
 
     /** Runs async members and event sources. A failure in one does not stop the others. */
     val scope = CoroutineScope(

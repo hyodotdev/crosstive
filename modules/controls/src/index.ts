@@ -35,7 +35,7 @@ export interface SegmentedControlProps {
   options: ControlOption[];
   /**
    * The `id` of the option that is on. None unless set. The view shows what
-   * the app passes: pass the `id` that `changed` reports.
+   * the app passes: pass the `id` that `onChanged` reports.
    */
   selected?: string | null;
   /** Color of the option that is on, as `#RRGGBB`. The system's unless set. */
@@ -50,12 +50,12 @@ export interface PickerProps {
   options: ControlOption[];
   /**
    * The `id` of the option that is on. None unless set. The view shows what
-   * the app passes: pass the `id` that `changed` reports.
+   * the app passes: pass the `id` that `onChanged` reports.
    */
   selected?: string | null;
   /** Text while no option is on. */
   placeholder?: string | null;
-  /** How iOS draws it. `Menu` unless set. */
+  /** How iOS draws it. `"menu"` unless set. */
   display?: PickerDisplay | null;
   /** Whether the user can change it. `true` unless set. */
   enabled?: boolean | null;

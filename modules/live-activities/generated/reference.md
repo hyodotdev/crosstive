@@ -128,13 +128,13 @@ What a live activity shows.
 | --- | --- | --- |
 | `title` | `string` | What is going on, such as "Arriving soon". |
 | `text` | `string \| null` | A line below the title. |
-| `shortText` | `string \| null` | The state in a few characters, such as "8 min", for the Dynamic Island and Android's status bar. Up to 7 always fit. The time of `ends_at_ms` or `started_at_ms` when missing. |
+| `shortText` | `string \| null` | The state in a few characters, such as "8 min", for the Dynamic Island and Android's status bar. Up to 7 always fit. The time of `endsAtMs` or `startedAtMs` when missing. |
 | `symbol` | `string \| null` | The SF Symbol on iOS, such as `bicycle`. Android shows the app's notification icon. |
 | `imageUri` | `string \| null` | `file://` or `https://` URI of a picture beside the text. |
 | `progress` | `number \| null` | How much is done, from 0 to 1. Draws a bar. |
 | `steps` | `number \| null` | Divides the bar into this many parts, from 2 to 12. |
 | `startedAtMs` | `number \| null` | Counts up from this time, in milliseconds since 1970. |
-| `endsAtMs` | `number \| null` | Counts down to this time, in milliseconds since 1970. Wins over `started_at_ms`; with both and without `progress`, iOS fills the bar as time passes. |
+| `endsAtMs` | `number \| null` | Counts down to this time, in milliseconds since 1970. Wins over `startedAtMs`; with both and without `progress`, iOS fills the bar as time passes. |
 | `color` | `string \| null` | Color of the bar, the symbol, and the time, as `#RRGGBB`. |
 | `url` | `string \| null` | The link a tap opens the app with. Only opens the app when missing. |
 | `buttons` | `LiveActivityButton[] \| null` | Up to two buttons. |
@@ -155,7 +155,7 @@ How a live activity starts.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `string \| null` | Names the live activity, such as the number of an order. A new id when missing. |
-| `push` | `boolean \| null` | iOS: gets a token for a server to update it, in `push_token_ios`. `false` when missing. |
+| `push` | `boolean \| null` | iOS: gets a token for a server to update it, in `onPushTokenIOS`. `false` when missing. |
 
 #### `UpdateOptions`
 

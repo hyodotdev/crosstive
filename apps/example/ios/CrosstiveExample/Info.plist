@@ -64,7 +64,7 @@
 		<key>publicKey</key>
 		<string>MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA==</string>
 		<key>runtime</key>
-		<string>eb99db5e48305a5b</string>
+		<string>25ba7d6fa61f9db0</string>
 		<key>url</key>
 		<string>https://crosstive.hyo.dev/app-updates</string>
 	</dict>
@@ -95,6 +95,8 @@
 	</array>
 	<key>NFCReaderUsageDescription</key>
 	<string>Tag Writer reads and writes the tag you hold to the phone.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Rings when it is time to get up or the tea is ready.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Heart Rate finds the sensors near you.</string>
 	<key>NSBonjourServices</key>
@@ -150,6 +152,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<string>voip</string>
 		<string>location</string>
 		<string>fetch</string>
 		<string>processing</string>

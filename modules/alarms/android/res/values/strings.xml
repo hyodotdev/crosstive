@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crosstive_alarms_ringing">Alarms</string>
+    <string name="crosstive_alarms_running">Timers</string>
+    <string name="crosstive_alarms_stop">Stop</string>
+    <string name="crosstive_alarms_snooze">Snooze</string>
+    <string name="crosstive_alarms_pause">Pause</string>
+    <string name="crosstive_alarms_resume">Resume</string>
+    <string name="crosstive_alarms_paused">Paused</string>
+</resources>

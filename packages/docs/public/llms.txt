@@ -73,6 +73,7 @@ Versions: crosstive 0.0.3.
 - [AppIcon](https://crosstive.hyo.dev/modules/app-icon): Changes the app's icon to another one that came with the app. Implemented in Swift and Kotlin.
 - [Health](https://crosstive.hyo.dev/modules/health): Reads and writes the health data that the user keeps on the phone, in Apple Health and Health Connect. Implemented in Swift and Kotlin.
 - [Diagnostics](https://crosstive.hyo.dev/modules/diagnostics): Tells why the app crashed or froze for a user, how long it takes to start, and how much memory it uses, without any service. Implemented in Swift with MetricKit, in Kotlin, and in TypeScript on the web.
+- [Calls](https://crosstive.hyo.dev/modules/calls): Shows the calls of your app the way the phone shows its own, on the lock screen, in the car, and on a headset. Implemented in Swift with CallKit and in Kotlin with Android's telephony library.
 
 ## Media
 
@@ -86,6 +87,7 @@ Versions: crosstive 0.0.3.
 - [Camera](https://crosstive.hyo.dev/modules/camera): Shows the camera inside the app, takes photos, and records videos, with zoom, flash, and focus. Implemented in Swift and Kotlin, and in TypeScript on the web.
 - [SpeechRecognition](https://crosstive.hyo.dev/modules/speech-recognition): Turns speech into text, from the microphone or a recording. Implemented in Swift and Kotlin, and in TypeScript on the web with the Web Speech API.
 - [DocumentScanner](https://crosstive.hyo.dev/modules/document-scanner): The system's document scanner, with pages as pictures and a PDF, implemented in Swift and Kotlin.
+- [LivePhotos](https://crosstive.hyo.dev/modules/live-photos): Live Photos of an iPhone and Motion Photos of an Android phone, which play while the user presses them, on iOS, Android, and the web.
 
 ## Location
 
@@ -93,7 +95,7 @@ Versions: crosstive 0.0.3.
 - [BackgroundLocation](https://crosstive.hyo.dev/modules/background-location): Follows the device while the app is in the background, and tells when it enters or leaves an area. Implemented in Swift and Kotlin.
 - [Maps](https://crosstive.hyo.dev/modules/maps): Maps with markers, routes, and areas, without an API key. Apple Maps on iOS, and OpenStreetMap on Android and the web.
 
-## Sign-in and privacy
+## Accounts, payments, and privacy
 
 - [AppleAuthentication](https://crosstive.hyo.dev/modules/apple-authentication): Sign in with Apple and Apple's own button, implemented in Swift.
 - [GoogleSignIn](https://crosstive.hyo.dev/modules/google-sign-in): Sign in with Google, implemented in Swift without Google's SDK and in Kotlin with Android's Credential Manager.
@@ -102,6 +104,7 @@ Versions: crosstive 0.0.3.
 - [TrackingTransparency](https://crosstive.hyo.dev/modules/tracking-transparency): Apple's permission to track the user across other companies' apps, implemented in Swift.
 - [AgeRange](https://crosstive.hyo.dev/modules/age-range): Asks for the user's age range, which the user or a guardian told Apple or Google Play, and tells what the law asks of the app. Implemented in Swift and Kotlin.
 - [Passkeys](https://crosstive.hyo.dev/modules/passkeys): Signs users in with Face ID, a fingerprint, or the screen lock instead of a password. Implemented in Swift and Kotlin, and in TypeScript on the web.
+- [Payments](https://crosstive.hyo.dev/modules/payments): Takes a payment with Apple Pay and Google Pay, with their payment sheets and official buttons. Implemented in Swift with PassKit and in Kotlin with Google's wallet library.
 
 ## App updates
 
@@ -139,6 +142,8 @@ Versions: crosstive 0.0.3.
 - [FirebaseAnalytics](https://crosstive.hyo.dev/modules/firebase-analytics): Google Analytics for Firebase on iOS and Android, implemented in Swift and Kotlin on Firebase's SDK and configured from crosstive.json without Google's config files. Events with ecommerce items, screen views, user IDs and properties, and consent mode, with an error for every value Analytics would drop.
 - [LiveActivities](https://crosstive.hyo.dev/modules/live-activities): A delivery, a ride, or a timer in view outside the app, as a Live Activity on iOS and a Live Update on Android. Implemented in Swift and Kotlin.
 - [Widgets](https://crosstive.hyo.dev/modules/widgets): Widgets on the Home Screen and the Lock Screen that the app fills from TypeScript, without SwiftUI or Android layouts. Implemented in Swift and Kotlin.
+- [FirebaseRemoteConfig](https://crosstive.hyo.dev/modules/firebase-remote-config): Values that you change in the Firebase console, such as a text, a limit, or whether a feature is on, without a new version of the app. Implemented in Swift and Kotlin on Firebase's SDK and configured from crosstive.json without Google's config files.
+- [Alarms](https://crosstive.hyo.dev/modules/alarms): Alarms and timers that ring like the phone's own clock, also when the app is closed, the phone is locked, or its sound is off, with snooze and repeats. Implemented in Swift with AlarmKit and in Kotlin.
 
 ## Ads
 

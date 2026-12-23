@@ -14,7 +14,7 @@ export interface BrowserOptions {
   barCollapsing?: boolean | null;
   /** Whether Android shows the page's title. `true` unless set. */
   showTitle?: boolean | null;
-  /** How iOS shows the page. `Sheet` unless set. */
+  /** How iOS shows the page. `"sheet"` unless set. */
   presentation?: BrowserPresentation | null;
 }
 
@@ -84,7 +84,7 @@ export interface WebBrowserModule {
 
   /**
    * Closes the page `open` shows, and ends a running `authenticate`,
-   * which then returns `None`. Does nothing when neither runs. Android
+   * which then returns `null`. Does nothing when neither runs. Android
    * cannot close a Custom Tab, so it brings the app back in front of it.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
@@ -95,9 +95,9 @@ export interface WebBrowserModule {
   dismiss(): Promise<void>;
 
   /**
-   * Opens a sign-in page and waits until it goes to `redirect_url`,
-   * then returns that URL with its query. `None` means the user closed
-   * the page. `redirect_url` is a URL of the app's own scheme, such as
+   * Opens a sign-in page and waits until it goes to `redirectUrl`,
+   * then returns that URL with its query. `null` means the user closed
+   * the page. `redirectUrl` is a URL of the app's own scheme, such as
    * `myapp://auth`, or an `https://` link the app owns.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a

@@ -8,5 +8,9 @@
 	</array>
 	<key>com.apple.developer.declared-age-range</key>
 	<true/>
+	<key>com.apple.developer.in-app-payments</key>
+	<array>
+		<string>merchant.io.github.hyodotdev.crosstive.example</string>
+	</array>
 </dict>
 </plist>

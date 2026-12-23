@@ -101,7 +101,7 @@ export interface ScreenOrientationModule {
   unlock(): Promise<void>;
 
   /**
-   * The lock in effect, or `None` when the app set none.
+   * The lock in effect, or `null` when the app set none.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

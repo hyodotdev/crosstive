@@ -11,7 +11,7 @@ Print.html(html: string, options?: PrintOptions): Promise<boolean | null>
 ```
 
 Opens the print screen for HTML. Returns whether the user printed it
-or saved it; a browser does not tell and returns `None`. Scripts in
+or saved it; a browser does not tell and returns `null`. Scripts in
 the HTML do not run.
 
 Throws [`PrintError`](#printerror).

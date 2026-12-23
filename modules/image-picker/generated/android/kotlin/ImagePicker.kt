@@ -39,6 +39,11 @@ data class Asset(
     val height: UInt,
     /** Length of a video in milliseconds. */
     val durationMs: Double?,
+    /**
+     * URI of the video of a photo that moves, for `@crosstive/live-photos`.
+     * Only `LivePhotos` looks for it.
+     */
+    val videoUri: String?,
 )
 
 /** What the picker offers. */
@@ -49,6 +54,12 @@ enum class PickedMedia {
     VIDEOS,
     /** Photos and videos. */
     IMAGES_AND_VIDEOS,
+    /**
+     * Photos that move, each with its video in `video_uri`: Live Photos on
+     * iOS. Android and the web offer every photo, and find the video in a
+     * Motion Photo.
+     */
+    LIVE_PHOTOS,
 }
 
 /** Whether an asset is a photo or a video. */
@@ -154,6 +165,7 @@ internal fun WireWriter.asset(value: Asset) {
     u32(value.width)
     u32(value.height)
     option(value.durationMs) { f64(it) }
+    option(value.videoUri) { string(it) }
 }
 
 internal fun WireReader.asset(): Asset = Asset(
@@ -162,6 +174,7 @@ internal fun WireReader.asset(): Asset = Asset(
     width = u32(),
     height = u32(),
     durationMs = option { f64() },
+    videoUri = option { string() },
 )
 
 internal fun WireWriter.pickedMedia(value: PickedMedia) = i32(value.ordinal)

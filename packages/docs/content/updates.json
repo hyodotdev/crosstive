@@ -13,6 +13,7 @@
           "`crosstive build` and `crosstive run` [pass an argument that starts with one dash](/cli/build#pass-arguments-to-the-tool) to the tool they start, such as `--extra-params -PreactNativeArchitectures=arm64-v8a`.",
           "An optional field of an options object can be left out instead of passed as `null`.",
           "An error from a module now says what went wrong in a sentence: `error.message` no longer repeats the code when the system gives no reason.",
+          "What the editor shows for a module, its error messages, and the API reference spell every name as you write it: `requestPermission`, `onChanged`, and `\"not-asked\"`.",
           "The last progress of a call, such as a download, now reaches JavaScript before the call's result, so a progress bar never moves after it.",
           "Asking for a permission twice at the same time, on two screens or in React's strict mode, shows one question on Android and returns its answer to both.",
           "A web app keeps what it saved right before its tab closed, also in SecureStore; the browser dropped it now and then.",
@@ -115,7 +116,13 @@
           "[Diagnostics](/modules/diagnostics) tells why the app crashed or froze for a user, how long it takes to start, and how much memory it uses. It sends nothing anywhere: the app decides.",
           "[Sockets](/modules/sockets) speaks TCP, TLS, and UDP with printers, sensors, MQTT brokers, and other phones.",
           "[`Sensors.onProximityChanged`](/modules/sensors#held-to-the-ear) tells when the user holds the phone to the ear.",
-          "[LocalDiscovery](/modules/local-discovery) finds printers, speakers, and other phones on the same Wi-Fi by name, and lets them find your app."
+          "[LocalDiscovery](/modules/local-discovery) finds printers, speakers, and other phones on the same Wi-Fi by name, and lets them find your app.",
+          "[LivePhotos](/modules/live-photos) shows Live Photos and Motion Photos, which play while the user presses them. [ImagePicker](/modules/image-picker) lets the user choose one, with its video.",
+          "[FirebaseRemoteConfig](/modules/firebase-remote-config) reads values that you change in the Firebase console, without a new version of the app.",
+          "[Calls](/modules/calls) shows your app's calls the way the phone shows its own, on the lock screen, in the car, and on a headset.",
+          "[Payments](/modules/payments) takes payments with Apple Pay and Google Pay, with their own sheets and buttons.",
+          "[Video](/modules/video#controls-on-the-lock-screen) shows its controls on the lock screen and goes on in the background, with `nowPlaying`.",
+          "[Alarms](/modules/alarms) rings like the phone's own clock, also when the app is closed or the phone is silent: alarms, repeats, snooze, and timers. iOS 26 and Android."
         ]
       },
       {
@@ -216,7 +223,12 @@
       "@crosstive/updates",
       "@crosstive/diagnostics",
       "@crosstive/sockets",
-      "@crosstive/local-discovery"
+      "@crosstive/local-discovery",
+      "@crosstive/live-photos",
+      "@crosstive/firebase-remote-config",
+      "@crosstive/calls",
+      "@crosstive/payments",
+      "@crosstive/alarms"
     ],
     "example": "```ts\nimport { KakaoLogin } from \"@crosstive/kakao-login\";\n\n// The app key comes from crosstive.json\nconst token = await KakaoLogin.signIn();\nif (token) await signInOnServer(token.idToken);\n```"
   },

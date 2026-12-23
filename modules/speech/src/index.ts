@@ -109,7 +109,7 @@ export interface SpeechModule {
   speak(text: string, options?: SpeechOptions): Promise<string>;
 
   /**
-   * Stops reading and drops everything waiting. `stopped` follows for
+   * Stops reading and drops everything waiting. `onStopped` follows for
    * each one.
    */
   stop(): Promise<void>;

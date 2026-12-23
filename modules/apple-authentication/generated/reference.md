@@ -16,8 +16,8 @@ It also takes the props of React Native's `View`, and its size comes from
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `title?` | `AppleButtonTitle \| null` | What the button says. `SignIn` unless set. |
-| `color?` | `AppleButtonColor \| null` | Its colors. `Black` in the light appearance and `White` in the dark one unless set. |
+| `title?` | `AppleButtonTitle \| null` | What the button says. `"sign-in"` unless set. |
+| `color?` | `AppleButtonColor \| null` | Its colors. `"black"` in the light appearance and `"white"` in the dark one unless set. |
 | `cornerRadius?` | `number \| null` | Radius of the corners in points. Apple's own unless set, and always on Apple TV. |
 | `onPressed?` | `() => void` | The user pressed the button. |
 
@@ -45,7 +45,7 @@ AppleAuthentication.credentialState(user: string): Promise<AppleCredentialState>
 
 Whether a user who signed in still lets the app sign them in. `user` is
 the one of their credential. Ask when the app starts, and sign the
-user out unless the answer is `Authorized`.
+user out unless the answer is `"authorized"`.
 
 Throws [`AppleAuthenticationError`](#appleauthenticationerror).
 
@@ -56,7 +56,7 @@ Available on iOS and tvOS only. On other platforms it rejects with a
 
 #### `AppleSignInOptions`
 
-Options of `sign_in`.
+Options of `signIn`.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -68,8 +68,8 @@ How an `AppleButton` looks.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `title` | `AppleButtonTitle \| null` | What the button says. `SignIn` unless set. |
-| `color` | `AppleButtonColor \| null` | Its colors. `Black` in the light appearance and `White` in the dark one unless set. |
+| `title` | `AppleButtonTitle \| null` | What the button says. `"sign-in"` unless set. |
+| `color` | `AppleButtonColor \| null` | Its colors. `"black"` in the light appearance and `"white"` in the dark one unless set. |
 | `cornerRadius` | `number \| null` | Radius of the corners in points. Apple's own unless set, and always on Apple TV. |
 
 #### `AppleCredential`

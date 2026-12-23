@@ -1,0 +1,54 @@
+{
+  "name": "@crosstive/alarms",
+  "version": "0.0.3",
+  "description": "Alarms and timers for React Native on iOS and Android that ring like the phone's own clock, with snooze and repeats: AlarmKit on iOS 26 and exact alarms on Android.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/alarms",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/alarms"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "alarm",
+    "timer",
+    "alarmkit",
+    "alarm-clock",
+    "snooze",
+    "ios",
+    "android"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "ios-extension",
+    "android",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveAlarmsSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveAlarms": "CrosstiveAlarmsProvider"
+      }
+    }
+  }
+}

@@ -79,6 +79,10 @@ import updates from "../suites/updates.json";
 import diagnostics from "../suites/diagnostics.json";
 import sockets from "../suites/sockets.json";
 import localDiscovery from "../suites/local-discovery.json";
+import firebaseRemoteConfig from "../suites/firebase-remote-config.json";
+import calls from "../suites/calls.json";
+import payments from "../suites/payments.json";
+import alarms from "../suites/alarms.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -161,4 +165,8 @@ export const suites = {
   Diagnostics: diagnostics as Suite,
   Sockets: sockets as Suite,
   LocalDiscovery: localDiscovery as Suite,
+  FirebaseRemoteConfig: firebaseRemoteConfig as Suite,
+  Calls: calls as Suite,
+  Payments: payments as Suite,
+  Alarms: alarms as Suite,
 };

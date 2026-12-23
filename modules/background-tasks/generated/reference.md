@@ -117,7 +117,7 @@ How often a task runs, and when.
 | Field | Type | Description |
 | --- | --- | --- |
 | `everyMinutes` | `number \| null` | The shortest time between two runs, in minutes: `15` or more, and `60` unless set. The system often waits longer. |
-| `needsNetwork` | `boolean \| null` | Whether to run only with a network connection. iOS keeps to it only together with `needs_charging`. |
+| `needsNetwork` | `boolean \| null` | Whether to run only with a network connection. iOS keeps to it only together with `needsCharging`. |
 | `needsCharging` | `boolean \| null` | Whether to run only while the device charges. On iOS such a run gets minutes in place of about 30 seconds. |
 
 #### `BackgroundRun`

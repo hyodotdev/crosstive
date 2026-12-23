@@ -24,7 +24,7 @@ Sensors.requestPermission(sensor: Sensor): Promise<SensorAccess>
 ```
 
 Asks the user where the platform wants permission, and returns the
-answer: `Granted` where it wants none. It wants one for the step
+answer: `"granted"` where it wants none. It wants one for the step
 counter on iOS and Android, for the barometer on iOS, and for every
 sensor in Safari, only from the user's tap. Once the answer is final it
 returns without asking. Android asks a second time after a refusal.
@@ -42,7 +42,7 @@ Requires `android.permission.ACTIVITY_RECOGNITION` on Android and `NSMotionUsage
 Sensors.permission(sensor: Sensor): Promise<SensorAccess>
 ```
 
-Whether the app may read the sensor, without asking. `Granted` where
+Whether the app may read the sensor, without asking. `"granted"` where
 the platform wants no permission.
 
 Throws [`SensorsError`](#sensorserror).
@@ -101,7 +101,7 @@ Sensors.onLinearAccelerationChanged(listener: (event: Reading) => void): Subscri
 ```
 
 Acceleration of the device without gravity, with the axes, signs, and
-units of `acceleration_changed`. A device at rest reads about `0`.
+units of `onAccelerationChanged`. A device at rest reads about `0`.
 
 Available on Android, iOS, and Web only. On other platforms the listener is
 never called.
@@ -251,15 +251,15 @@ A sensor of the device.
 
 | Value | Description |
 | --- | --- |
-| `accelerometer` | Behind `acceleration_changed`. |
-| `linear-acceleration` | Behind `linear_acceleration_changed`. |
-| `gyroscope` | Behind `rotation_changed`. |
-| `magnetometer` | Behind `magnetic_field_changed`. No browser has it. |
-| `attitude` | Behind `attitude_changed`. |
-| `barometer` | Behind `pressure_changed`. No browser has it. |
-| `step-counter` | Behind `stepped`. No browser has it. |
-| `light` | Behind `light_changed_android`. Android only. |
-| `proximity` | Behind `proximity_changed`. No browser has it. |
+| `accelerometer` | Behind `onAccelerationChanged`. |
+| `linear-acceleration` | Behind `onLinearAccelerationChanged`. |
+| `gyroscope` | Behind `onRotationChanged`. |
+| `magnetometer` | Behind `onMagneticFieldChanged`. No browser has it. |
+| `attitude` | Behind `onAttitudeChanged`. |
+| `barometer` | Behind `onPressureChanged`. No browser has it. |
+| `step-counter` | Behind `onStepped`. No browser has it. |
+| `light` | Behind `onLightChangedAndroid`. Android only. |
+| `proximity` | Behind `onProximityChanged`. No browser has it. |
 
 #### `SensorAccess`
 

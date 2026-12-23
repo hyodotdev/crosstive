@@ -182,15 +182,15 @@ export interface BluetoothModule {
 
   /**
    * Asks for Bluetooth the first time and returns the user's answer. Later
-   * calls return it without asking. A browser asks in `choose_web` instead, so
-   * this returns `Granted` there.
+   * calls return it without asking. A browser asks in `chooseWeb` instead, so
+   * this returns `"granted"` there.
    *
    * @throws {BluetoothError}
    */
   requestPermission(): Promise<BluetoothAccess>;
 
   /**
-   * Looks for devices until `stop_scan`, and gives them to `found`. A
+   * Looks for devices until `stopScan`, and gives them to `onFound`. A
    * second call takes the place of the first.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
@@ -239,7 +239,7 @@ export interface BluetoothModule {
   connect(device: string, options?: ConnectOptions | null): Promise<Service[]>;
 
   /**
-   * Ends the connection. `disconnected` does not emit for it.
+   * Ends the connection. `onDisconnected` does not emit for it.
    *
    * @throws {BluetoothError}
    */
@@ -267,7 +267,7 @@ export interface BluetoothModule {
   write(value: ValueId, bytes: ArrayBuffer | ArrayBufferView | string): Promise<void>;
 
   /**
-   * Gives each change of a value to `value_changed`, until `unwatch` or the
+   * Gives each change of a value to `onValueChanged`, until `unwatch` or the
    * end of the connection.
    *
    * @throws {BluetoothError}

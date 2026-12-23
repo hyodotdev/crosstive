@@ -213,6 +213,16 @@
             }
           },
           "docs": "Length of a video in milliseconds."
+        },
+        {
+          "name": "video_uri",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "URI of the video of a photo that moves, for `@crosstive/live-photos`.\nOnly `LivePhotos` looks for it."
         }
       ]
     }
@@ -233,6 +243,10 @@
         {
           "name": "ImagesAndVideos",
           "docs": "Photos and videos."
+        },
+        {
+          "name": "LivePhotos",
+          "docs": "Photos that move, each with its video in `video_uri`: Live Photos on\niOS. Android and the web offer every photo, and find the video in a\nMotion Photo."
         }
       ]
     },

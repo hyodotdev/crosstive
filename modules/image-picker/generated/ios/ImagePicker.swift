@@ -71,13 +71,17 @@ public struct Asset: Equatable, Sendable {
     public var height: UInt32
     /// Length of a video in milliseconds.
     public var durationMs: Double?
+    /// URI of the video of a photo that moves, for `@crosstive/live-photos`.
+    /// Only `LivePhotos` looks for it.
+    public var videoUri: String?
 
-    public init(uri: String, kind: AssetKind, width: UInt32, height: UInt32, durationMs: Double?) {
+    public init(uri: String, kind: AssetKind, width: UInt32, height: UInt32, durationMs: Double?, videoUri: String?) {
         self.uri = uri
         self.kind = kind
         self.width = width
         self.height = height
         self.durationMs = durationMs
+        self.videoUri = videoUri
     }
 }
 
@@ -88,6 +92,7 @@ extension Asset: Wire {
         width = try UInt32(from: &reader)
         height = try UInt32(from: &reader)
         durationMs = try Optional<Double>(from: &reader)
+        videoUri = try Optional<String>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -96,6 +101,7 @@ extension Asset: Wire {
         width.write(to: &writer)
         height.write(to: &writer)
         durationMs.write(to: &writer)
+        videoUri.write(to: &writer)
     }
 }
 
@@ -107,6 +113,10 @@ public enum PickedMedia: Equatable, Sendable {
     case videos
     /// Photos and videos.
     case imagesAndVideos
+    /// Photos that move, each with its video in `video_uri`: Live Photos on
+    /// iOS. Android and the web offer every photo, and find the video in a
+    /// Motion Photo.
+    case livePhotos
 }
 
 extension PickedMedia: Wire {
@@ -115,6 +125,7 @@ extension PickedMedia: Wire {
         case 0: self = .images
         case 1: self = .videos
         case 2: self = .imagesAndVideos
+        case 3: self = .livePhotos
         default: throw WireError("unknown `PickedMedia` variant")
         }
     }
@@ -127,6 +138,8 @@ extension PickedMedia: Wire {
             UInt32(1).write(to: &writer)
         case .imagesAndVideos:
             UInt32(2).write(to: &writer)
+        case .livePhotos:
+            UInt32(3).write(to: &writer)
         }
     }
 }

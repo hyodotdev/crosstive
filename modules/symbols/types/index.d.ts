@@ -8,14 +8,14 @@ export interface SymbolViewProps {
   name: string;
   /** The height of the text it fits beside, in points. `24` unless set. */
   size?: number | null;
-  /** How thick its lines are. `Regular` unless set. */
+  /** How thick its lines are. `"regular"` unless set. */
   weight?: SymbolWeight | null;
   /**
    * Its colors, as `#RRGGBB` or `#RRGGBBAA`: one, or one for each of up to
    * three layers. The system's label color unless set.
    */
   colors?: string[] | null;
-  /** How the colors are used. `Monochrome` unless set. */
+  /** How the colors are used. `"monochrome"` unless set. */
   rendering?: SymbolRendering | null;
   /**
    * How much of a symbol with levels is filled, such as `"wifi"`, from
@@ -33,19 +33,19 @@ export interface SymbolViewProps {
 export type SymbolWeight =
   /** The thinnest. */
   | 'ultra-light'
-  /** Thinner than `Light`. */
+  /** Thinner than `"light"`. */
   | 'thin'
-  /** Thinner than `Regular`. */
+  /** Thinner than `"regular"`. */
   | 'light'
   /** As normal text. */
   | 'regular'
-  /** A little thicker than `Regular`. */
+  /** A little thicker than `"regular"`. */
   | 'medium'
-  /** Between `Medium` and `Bold`. */
+  /** Between `"medium"` and `"bold"`. */
   | 'semibold'
   /** As bold text. */
   | 'bold'
-  /** Thicker than `Bold`. */
+  /** Thicker than `"bold"`. */
   | 'heavy'
   /** The thickest. */
   | 'black';

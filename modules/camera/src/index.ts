@@ -4,16 +4,16 @@ import {CrosstiveError, createView, requireModule, type ViewComponent} from 'cro
 
 /** What a `CameraView` shows. */
 export interface CameraViewProps {
-  /** The side to look at. `Back` unless set. */
+  /** The side to look at. `"back"` unless set. */
   side?: CameraSide | null;
   /** The `id` of one camera of `cameras`, in place of `side`. */
   cameraId?: string | null;
   /**
    * Whether the app takes photos or videos. `Photo` unless set. Both have
-   * photos; only `Video` records.
+   * photos; only `"video"` records.
    */
   mode?: CameraMode | null;
-  /** The flash for photos. `Off` unless set. */
+  /** The flash for photos. `"off"` unless set. */
   flash?: FlashMode | null;
   /** Whether the light stays on. Off unless set. Ignored without one. */
   torch?: boolean | null;
@@ -27,7 +27,7 @@ export interface CameraViewProps {
    * as `-1`. Limited to what the camera can.
    */
   exposure?: number | null;
-  /** How the picture fills the view. `Cover` unless set. */
+  /** How the picture fills the view. `"cover"` unless set. */
   fit?: PreviewFit | null;
   /**
    * Whether photos and videos of the front camera are mirrored, as the
@@ -36,7 +36,7 @@ export interface CameraViewProps {
   mirrored?: boolean | null;
   /** The JPEG quality of photos, from `0` to `1`. `0.9` unless set. */
   photoQuality?: number | null;
-  /** The most pixels of a video's height. `Fhd` unless set. */
+  /** The most pixels of a video's height. `"fhd"` unless set. */
   videoQuality?: VideoQuality | null;
   /** Whether the camera is off, for example while the app shows a photo. */
   paused?: boolean | null;
@@ -178,16 +178,16 @@ export type CameraFailureReason =
 
 /** Code of a {@link CameraError}. */
 export type CameraErrorCode =
-  /** No `CameraView` runs. Wait for its `started`. */
+  /** No `CameraView` runs. Wait for its `onStarted`. */
   | 'not-running'
   /**
    * The app may not use the microphone. Ask with
-   * `request_microphone_permission`, or record with `muted`.
+   * `requestMicrophonePermission`, or record with `muted`.
    */
   | 'permission-denied'
   /** A photo or a recording is in progress, or the app is not on screen. */
   | 'busy'
-  /** `record` needs the mode `Video`. */
+  /** `record` needs the mode `"video"`. */
   | 'wrong-mode'
   /** The camera reported a failure. Try again. */
   | 'failed';
@@ -213,7 +213,7 @@ export interface CameraViewHandle {
 /**
  * The picture of the camera. It runs while it is in the screen, the app is
  * in front, and `paused` is not set. The app asks for the camera first, with
- * `request_permission`.
+ * `requestPermission`.
  *
  * Takes the fields of {@link CameraViewProps}, the handlers of {@link CameraViewEvents}, and the
  * props of React Native's `View`. Its size comes from `style`.
@@ -297,9 +297,9 @@ export interface CameraModule {
   takePhoto(options?: PhotoOptions | null): Promise<Photo>;
 
   /**
-   * Records until `stop_recording`, or a limit of `options`, and returns
+   * Records until `stopRecording`, or a limit of `options`, and returns
    * the file. A recording that ends because the app or the view goes away
-   * returns what it has. The view needs the mode `Video`.
+   * returns what it has. The view needs the mode `"video"`.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -317,7 +317,7 @@ export interface CameraModule {
   stopRecording(): void;
 
   /**
-   * Holds the recording, which goes on with `resume_recording`. Does
+   * Holds the recording, which goes on with `resumeRecording`. Does
    * nothing without one, and before iOS 18.
    *
    * Available on Android, iOS, and Web only. On other platforms it does nothing.
@@ -349,9 +349,9 @@ export interface CameraModule {
  */
 export const Camera: CameraModule = requireModule<CameraModule>('Camera', {CameraError}, {
   CameraError: {
-    "not-running": "No `CameraView` runs. Wait for its `started`.",
-    "permission-denied": "The app may not use the microphone. Ask with `request_microphone_permission`, or record with `muted`.",
+    "not-running": "No `CameraView` runs. Wait for its `onStarted`.",
+    "permission-denied": "The app may not use the microphone. Ask with `requestMicrophonePermission`, or record with `muted`.",
     "busy": "A photo or a recording is in progress, or the app is not on screen.",
-    "wrong-mode": "`record` needs the mode `Video`.",
+    "wrong-mode": "`record` needs the mode `\"video\"`.",
   },
 });

@@ -59,7 +59,7 @@ export interface ClipboardError {
  */
 export interface ClipboardModule {
   /**
-   * The text on the clipboard, or `None` when it holds none. iOS asks the
+   * The text on the clipboard, or `null` when it holds none. iOS asks the
    * user whether the app may paste, unless the user copied it in this
    * app; Android shows that the app read the clipboard.
    *
@@ -81,7 +81,7 @@ export interface ClipboardModule {
   setText(text: string, options?: CopyOptions): Promise<void>;
 
   /**
-   * The HTML on the clipboard, or `None` when it holds none.
+   * The HTML on the clipboard, or `null` when it holds none.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -103,7 +103,7 @@ export interface ClipboardModule {
 
   /**
    * The picture on the clipboard as a PNG file in the cache directory, or
-   * `None` when it holds none.
+   * `null` when it holds none.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

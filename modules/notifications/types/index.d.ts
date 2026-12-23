@@ -27,7 +27,7 @@ export interface NotificationContent {
   subtitle?: string | null;
   /** The message. */
   body?: string | null;
-  /** Values the app gets back in `received` and `opened`. */
+  /** Values the app gets back in `onReceived` and `onOpened`. */
   data?: Record<string, string> | null;
   /** `file://` or `https://` URI of a picture shown with the notification. */
   imageUri?: string | null;
@@ -59,13 +59,13 @@ export interface ForegroundPresentation {
  * settings.
  */
 export interface NotificationChannel {
-  /** The id `NotificationContent.channel_id` names. */
+  /** The id `NotificationContent.channelId` names. */
   id: string;
   /** The name the user sees in the settings. */
   name: string;
   /** What the user reads below the name. */
   description?: string | null;
-  /** `Default` when missing. */
+  /** `"default"` when missing. */
   importance?: ChannelImportance | null;
   /** Vibrates. `true` when missing. */
   vibration?: boolean | null;
@@ -125,7 +125,7 @@ export type ChannelImportance =
 export type NotificationsErrorCode =
   /** The user has not allowed notifications. */
   | 'not-permitted'
-  /** The picture at `image_uri` could not be read. */
+  /** The picture at `imageUri` could not be read. */
   | 'image-unreadable'
   /**
    * The device has no push service: an iOS simulator without one, or an

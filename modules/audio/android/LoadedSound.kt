@@ -1,7 +1,6 @@
 package io.github.hyodotdev.crosstive.audio
 
 import android.content.Context
-import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
 import androidx.annotation.OptIn
@@ -13,6 +12,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import io.github.hyodotdev.crosstive.Crosstive
 import java.util.concurrent.FutureTask
 import kotlinx.coroutines.CompletableDeferred
 
@@ -69,19 +69,14 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
         player.prepare()
     }
 
-    /** A release build names a file bundled with the app by its resource, as React Native does. */
-    private fun source(context: Context, uri: String, kind: String): Uri = Uri.parse(uri).takeIf {
-        it.scheme != null
-    } ?: Uri.parse("android.resource://${context.packageName}/$kind/$uri")
-
     private fun Track.item(context: Context): MediaItem = MediaItem.Builder()
-        .setUri(source(context, uri, "raw"))
+        .setUri(Crosstive.uri(uri, "raw"))
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title ?: context.applicationInfo.loadLabel(context.packageManager))
                 .setArtist(artist)
                 .setAlbumTitle(album)
-                .setArtworkUri(artwork?.let { source(context, it, "drawable") })
+                .setArtworkUri(artwork?.let { Crosstive.uri(it, "drawable") })
                 .build()
         )
         .build()

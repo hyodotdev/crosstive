@@ -40,12 +40,12 @@ An action on the app's icon.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `id` | `string` | Names the action in `chosen`. |
+| `id` | `string` | Names the action in `onChosen`. |
 | `title` | `string` | What the user reads. |
 | `subtitle` | `string \| null` | A second line. Android shows it after the title where there is room. |
 | `iconIOS` | `string \| null` | The name of an SF Symbol, such as `"square.and.pencil"`. |
 | `iconAndroid` | `string \| null` | The URI of a picture, such as `Image.resolveAssetSource(require("./new.png")).uri`. |
-| `data` | `Record<string, string> \| null` | Values of your own that `chosen` gives back. |
+| `data` | `Record<string, string> \| null` | Values of your own that `onChosen` gives back. |
 
 #### `ChosenAction`
 

@@ -35,6 +35,11 @@ export interface Asset {
   height: number;
   /** Length of a video in milliseconds. */
   durationMs: number | null;
+  /**
+   * URI of the video of a photo that moves, for `@crosstive/live-photos`.
+   * Only `"live-photos"` looks for it.
+   */
+  videoUri: string | null;
 }
 
 /** What the picker offers. */
@@ -44,7 +49,13 @@ export type PickedMedia =
   /** Videos only. */
   | 'videos'
   /** Photos and videos. */
-  | 'images-and-videos';
+  | 'images-and-videos'
+  /**
+   * Photos that move, each with its video in `videoUri`: Live Photos on
+   * iOS. Android and the web offer every photo, and find the video in a
+   * Motion Photo.
+   */
+  | 'live-photos';
 
 /** Whether an asset is a photo or a video. */
 export type AssetKind =

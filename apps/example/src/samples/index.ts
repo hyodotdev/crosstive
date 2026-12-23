@@ -66,6 +66,10 @@ import { HeartRate } from "./HeartRate";
 import { AppCheckup } from "./AppCheckup";
 import { ClockCheck } from "./ClockCheck";
 import { OnThisWifi } from "./OnThisWifi";
+import { CallFromFriend } from "./CallFromFriend";
+import { LivePhoto } from "./LivePhoto";
+import { TeaShop } from "./TeaShop";
+import { WakeUp } from "./WakeUp";
 import { LiveUpdate } from "./LiveUpdate";
 import { OrderTracker } from "./OrderTracker";
 import { Sky } from "./Sky";
@@ -162,6 +166,10 @@ const screens: Record<string, ComponentType> = {
   AppCheckup,
   ClockCheck,
   OnThisWifi,
+  CallFromFriend,
+  LivePhoto,
+  TeaShop,
+  WakeUp,
   WebPage,
   Writer,
 };

@@ -44,6 +44,11 @@ public struct VideoProps: Equatable, Sendable {
     /// Whether the sound goes on when the app leaves the screen. `false`
     /// unless set. iOS also needs the `audio` background mode.
     public var playsInBackground: Bool?
+    /// What the system's controls show of the video: on the lock screen,
+    /// in the notifications, on a headset, and in a car. They belong to the
+    /// video that started last. Needs `plays_in_background`, and on Android
+    /// the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`.
+    public var nowPlaying: VideoDetails?
     /// How the sound mixes with other apps'. `Solo` unless set. No effect
     /// on the web.
     public var audioMix: VideoAudioMix?
@@ -53,7 +58,7 @@ public struct VideoProps: Equatable, Sendable {
     /// Seconds from the start where playback begins.
     public var startAt: Double?
 
-    public init(source: String?, headers: [String: String]?, kind: VideoKind?, poster: String?, paused: Bool?, muted: Bool?, volume: Double?, rate: Double?, `repeat`: Bool?, controls: Bool?, contentFit: VideoFit?, progressIntervalMs: UInt32?, pictureInPicture: Bool?, playsInBackground: Bool?, audioMix: VideoAudioMix?, keepsAwake: Bool?, startAt: Double?) {
+    public init(source: String?, headers: [String: String]?, kind: VideoKind?, poster: String?, paused: Bool?, muted: Bool?, volume: Double?, rate: Double?, `repeat`: Bool?, controls: Bool?, contentFit: VideoFit?, progressIntervalMs: UInt32?, pictureInPicture: Bool?, playsInBackground: Bool?, nowPlaying: VideoDetails?, audioMix: VideoAudioMix?, keepsAwake: Bool?, startAt: Double?) {
         self.source = source
         self.headers = headers
         self.kind = kind
@@ -68,6 +73,7 @@ public struct VideoProps: Equatable, Sendable {
         self.progressIntervalMs = progressIntervalMs
         self.pictureInPicture = pictureInPicture
         self.playsInBackground = playsInBackground
+        self.nowPlaying = nowPlaying
         self.audioMix = audioMix
         self.keepsAwake = keepsAwake
         self.startAt = startAt
@@ -90,6 +96,7 @@ extension VideoProps: Wire {
         progressIntervalMs = try Optional<UInt32>(from: &reader)
         pictureInPicture = try Optional<Bool>(from: &reader)
         playsInBackground = try Optional<Bool>(from: &reader)
+        nowPlaying = try Optional<VideoDetails>(from: &reader)
         audioMix = try Optional<VideoAudioMix>(from: &reader)
         keepsAwake = try Optional<Bool>(from: &reader)
         startAt = try Optional<Double>(from: &reader)
@@ -110,9 +117,50 @@ extension VideoProps: Wire {
         progressIntervalMs.write(to: &writer)
         pictureInPicture.write(to: &writer)
         playsInBackground.write(to: &writer)
+        nowPlaying.write(to: &writer)
         audioMix.write(to: &writer)
         keepsAwake.write(to: &writer)
         startAt.write(to: &writer)
+    }
+}
+
+/// A video as the system's controls show it.
+public struct VideoDetails: Equatable, Sendable {
+    /// The title.
+    public var title: String
+    /// Who made it.
+    public var artist: String?
+    /// What it is part of, such as a show.
+    public var album: String?
+    /// The picture: a `file://` URI or an `https://` URL.
+    public var artwork: String?
+    /// Shows buttons that go back and ahead by this many seconds.
+    public var skipSeconds: Double?
+
+    public init(title: String, artist: String?, album: String?, artwork: String?, skipSeconds: Double?) {
+        self.title = title
+        self.artist = artist
+        self.album = album
+        self.artwork = artwork
+        self.skipSeconds = skipSeconds
+    }
+}
+
+extension VideoDetails: Wire {
+    public init(from reader: inout WireReader) throws {
+        title = try String(from: &reader)
+        artist = try Optional<String>(from: &reader)
+        album = try Optional<String>(from: &reader)
+        artwork = try Optional<String>(from: &reader)
+        skipSeconds = try Optional<Double>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        title.write(to: &writer)
+        artist.write(to: &writer)
+        album.write(to: &writer)
+        artwork.write(to: &writer)
+        skipSeconds.write(to: &writer)
     }
 }
 
