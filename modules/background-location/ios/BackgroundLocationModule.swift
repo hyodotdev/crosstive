@@ -20,6 +20,18 @@ final class BackgroundLocationModule: BackgroundLocationSpec {
         onMain { [follower, fence] in
             follower.resume()
             fence.resume()
+            guard !UIApplication.shared.isProtectedDataAvailable else { return }
+            // Before the first unlock after a restart of the device the plan and the areas
+            // cannot be read. Both take a second `resume`.
+            NotificationCenter.default.addObserver(
+                forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil,
+                queue: .main
+            ) { _ in
+                MainActor.assumeIsolated {
+                    follower.resume()
+                    fence.resume()
+                }
+            }
         }
         // Adds back the areas iOS lost, for example after an update to iOS 17.
         Task { [changes, fence] in

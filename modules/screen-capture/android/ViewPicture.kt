@@ -42,6 +42,9 @@ internal object ViewPicture {
         } catch (error: IllegalArgumentException) {
             // A software canvas cannot draw a picture that lives in graphics memory.
             throw ScreenCaptureError.Failed(error.toString())
+        } catch (error: IllegalStateException) {
+            // What Android 8 throws for it.
+            throw ScreenCaptureError.Failed(error.toString())
         }
     }
 

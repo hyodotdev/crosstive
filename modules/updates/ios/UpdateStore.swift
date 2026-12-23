@@ -211,6 +211,12 @@ final class UpdateStore: @unchecked Sendable {
         try lock.withLock {
             guard turn == channelChanges else { return false }
             if update.bundle != nil {
+                // iOS may start the app before the first unlock after a restart of the device.
+                for file in update.files {
+                    try FileManager.default.setAttributes(
+                        [.protectionKey: FileProtectionType.none],
+                        ofItemAtPath: partial(update).appendingPathComponent(file.path).path)
+                }
                 let place = place(of: update)
                 try? FileManager.default.removeItem(at: place)
                 try FileManager.default.moveItem(at: partial(update), to: place)
@@ -246,7 +252,9 @@ final class UpdateStore: @unchecked Sendable {
             values.isExcludedFromBackup = true
             try? kept.setResourceValues(values)
             try JSONEncoder().encode(state)
-                .write(to: directory.appendingPathComponent("state.json"), options: .atomic)
+                .write(
+                    to: directory.appendingPathComponent("state.json"),
+                    options: [.atomic, .noFileProtection])
         } catch {
             NSLog("Crosstive could not store the state of its updates: %@", "\(error)")
         }

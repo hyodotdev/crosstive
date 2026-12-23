@@ -16,6 +16,9 @@ This file holds what is specific to Updates.
   begins a new one.
 - **The bundle is chosen before any JavaScript**, so the module starts at launch and gives
   the runtime a function: `JavaScriptBundle.chooser`. A debug build never calls it.
+- **On iOS the files have no data protection**: a push or a place can start the app before
+  the first unlock after a restart, and a state it cannot read would be lost. They hold
+  what the host shows to everyone.
 - **Nothing runs unchecked**: the signature first, then the SHA-256 of every file, then
   the rename that makes the update complete.
 - **Verify** with a release build and a host on the Mac: an update, one that throws at
