@@ -1,0 +1,94 @@
+{
+  "module": "Pdf",
+  "cases": [
+    {
+      "name": "info tells the pages and their size",
+      "needs": ["pdf-files"],
+      "steps": [
+        {
+          "call": "info",
+          "args": [{ "$saved": "pdf-file" }, null],
+          "returns": {
+            "pageCount": 5,
+            "width": 420,
+            "height": { "$type": "number" },
+            "title": { "$oneOf": ["Coastal Walks", null] },
+            "author": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a page is saved as a picture",
+      "needs": ["pdf-files"],
+      "steps": [
+        {
+          "call": "render",
+          "args": [
+            { "$saved": "pdf-file" },
+            4,
+            { "maxSize": 200, "password": null }
+          ],
+          "returns": {
+            "uri": { "$type": "string" },
+            "width": 141,
+            "height": 200
+          }
+        }
+      ]
+    },
+    {
+      "name": "a page is read as text",
+      "needs": ["pdf-files", "pdf-text"],
+      "steps": [
+        {
+          "call": "text",
+          "args": [{ "$saved": "pdf-file" }, 3, null],
+          "returns": { "$contains": "Boards cross the dunes" }
+        },
+        {
+          "call": "text",
+          "args": [{ "$saved": "pdf-locked" }, 0, "tide"],
+          "returns": { "$contains": "Boards cross the dunes" }
+        }
+      ]
+    },
+    {
+      "name": "a file with a password needs it",
+      "needs": ["pdf-files", "pdf-text"],
+      "steps": [
+        {
+          "call": "info",
+          "args": [{ "$saved": "pdf-locked" }, null],
+          "throws": { "code": "wrong-password" }
+        },
+        {
+          "call": "info",
+          "args": [{ "$saved": "pdf-locked" }, "tides"],
+          "throws": { "code": "wrong-password" }
+        }
+      ]
+    },
+    {
+      "name": "what cannot be shown says why",
+      "needs": ["pdf-files"],
+      "steps": [
+        {
+          "call": "render",
+          "args": [{ "$saved": "pdf-file" }, 5, null],
+          "throws": { "code": "no-such-page" }
+        },
+        {
+          "call": "info",
+          "args": [{ "$saved": "pdf-broken" }, null],
+          "throws": { "code": "unreadable" }
+        },
+        {
+          "call": "info",
+          "args": [{ "$saved": "pdf-missing" }, null],
+          "throws": { "code": "not-found" }
+        }
+      ]
+    }
+  ]
+}

@@ -25,7 +25,11 @@ class ShareReceiverModule : ShareReceiverSpec {
 
     init {
         Crosstive.onIntent { intent ->
-            if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE) return@onIntent
+            if (intent.action != Intent.ACTION_SEND &&
+                intent.action != Intent.ACTION_SEND_MULTIPLE
+            ) {
+                return@onIntent
+            }
             // Opening the app from the list of recent apps hands it the old share again.
             if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return@onIntent
             Crosstive.scope.launch(Dispatchers.IO) { received(intent)?.let(shares::send) }
@@ -45,7 +49,7 @@ class ShareReceiverModule : ShareReceiverSpec {
             text = words.text,
             title = title?.ifBlank { null },
             files = files,
-            unreadableFiles = (offered.size - files.size).toUInt(),
+            unreadableFiles = (offered.size - files.size).toUInt()
         )
     }
 
@@ -87,7 +91,7 @@ class ShareReceiverModule : ShareReceiverSpec {
             uri = Uri.fromFile(file).toString(),
             name = file.name,
             mimeType = mimeType,
-            size = file.length().toDouble(),
+            size = file.length().toDouble()
         )
     }
 

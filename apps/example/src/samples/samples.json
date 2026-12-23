@@ -198,6 +198,17 @@
     "platforms": ["android", "ios", "web"]
   },
   {
+    "id": "trail-guide",
+    "screen": "TrailGuide",
+    "title": "Trail Guide",
+    "summary": "Read a PDF guide, and jump along its pages.",
+    "group": "Files and storage",
+    "modules": ["pdf", "web-browser"],
+    "icon": "pin",
+    "tint": "teal",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
     "id": "read-later",
     "screen": "ReadLater",
     "title": "Read Later",

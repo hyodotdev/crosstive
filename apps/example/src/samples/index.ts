@@ -56,6 +56,7 @@ import { TeaMenu } from "./TeaMenu";
 import { TextInPhotos } from "./TextInPhotos";
 import { Ticket } from "./Ticket";
 import { Touch } from "./Touch";
+import { TrailGuide } from "./TrailGuide";
 import { Vault } from "./Vault";
 import { Viewfinder } from "./Viewfinder";
 import { VoiceMemos } from "./VoiceMemos";
@@ -133,6 +134,7 @@ const screens: Record<string, ComponentType> = {
   TextInPhotos,
   Ticket,
   Touch,
+  TrailGuide,
   Vault,
   Viewfinder,
   VoiceMemos,

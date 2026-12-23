@@ -76,6 +76,7 @@ generated: platforms
 | [Translator](/modules/translator)                      | `@crosstive/translator`            | Swift, Kotlin, and TypeScript | Translation and language detection on the device                          |
 | [Zip](/modules/zip)                                    | `@crosstive/zip`                   | Rust                          | Make, open, and read ZIP files, with a password or without                |
 | [ShareReceiver](/modules/share-receiver)               | `@crosstive/share-receiver`        | Swift, Kotlin                 | The app in the share sheet of other apps                                  |
+| [Pdf](/modules/pdf)                                    | `@crosstive/pdf`                   | Swift, Kotlin, and TypeScript | PDF files shown in the app, read as text, and saved as pictures           |
 
 [Where each one works](#platforms) is the last table on this page.
 

@@ -1,6 +1,6 @@
 // Loads MapLibre with the first map.
 
-import {runningApp} from 'crosstive/src/web';
+import {runScript, scriptUrl} from 'crosstive/src/web';
 
 import type {MapLibre} from './types';
 
@@ -34,30 +34,14 @@ export function loadMapLibre(): Promise<MapLibre> {
 }
 
 async function load(): Promise<MapLibre> {
-  const [engine, worker] = await Promise.all([
-    scriptUrl(require('../maplibre.txt')),
+  const [worker] = await Promise.all([
     scriptUrl(require('../maplibre-worker.txt')),
+    runScript(require('../maplibre.txt')),
   ]);
-  await new Promise<void>((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = engine;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error('The browser did not run a script from a `blob:` URL.'));
-    document.head.append(script);
-  });
   const sheet = document.createElement('style');
   sheet.textContent = STYLES;
   document.head.append(sheet);
   const {crosstiveMapLibre: library} = globalThis as unknown as {crosstiveMapLibre: MapLibre};
   library.setWorkerUrl(worker);
   return library;
-}
-
-/** A URL the browser runs as a script, whatever type the server gives the asset. */
-async function scriptUrl(asset: unknown): Promise<string> {
-  const answer = await fetch(runningApp().wasmUrl(asset));
-  if (!answer.ok) {
-    throw new Error(`The map library did not load: HTTP ${answer.status}.`);
-  }
-  return URL.createObjectURL(new Blob([await answer.text()], {type: 'text/javascript'}));
 }

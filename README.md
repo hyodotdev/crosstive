@@ -153,16 +153,17 @@ framework and when Expo fits better.
 | [`@crosstive/controls`](https://crosstive.hyo.dev/modules/controls)               | The system's slider, segmented control, picker, and menu      |
 | [`@crosstive/web-views`](https://crosstive.hyo.dev/modules/web-views)             | Web pages inside the app, with messages both ways and cookies |
 
-| Sharing and files                                                                 |                                                         |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| [`@crosstive/document-picker`](https://crosstive.hyo.dev/modules/document-picker) | Choosing files from the device and its cloud drives     |
-| [`@crosstive/sharing`](https://crosstive.hyo.dev/modules/sharing)                 | The system's share sheet for text, links, and files     |
-| [`@crosstive/web-browser`](https://crosstive.hyo.dev/modules/web-browser)         | An in-app browser, and sign-in that returns to the app  |
-| [`@crosstive/store-review`](https://crosstive.hyo.dev/modules/store-review)       | The store's review prompt and the app's store page      |
-| [`@crosstive/composer`](https://crosstive.hyo.dev/modules/composer)               | The system's screens for an email or a text message     |
-| [`@crosstive/print`](https://crosstive.hyo.dev/modules/print)                     | Printing, and PDF files from HTML                       |
-| [`@crosstive/transfer`](https://crosstive.hyo.dev/modules/transfer)               | Downloads and uploads of files with progress and cancel |
-| [`@crosstive/share-receiver`](https://crosstive.hyo.dev/modules/share-receiver)   | The app in the share sheet of other apps                |
+| Sharing and files                                                                 |                                                                 |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [`@crosstive/document-picker`](https://crosstive.hyo.dev/modules/document-picker) | Choosing files from the device and its cloud drives             |
+| [`@crosstive/sharing`](https://crosstive.hyo.dev/modules/sharing)                 | The system's share sheet for text, links, and files             |
+| [`@crosstive/web-browser`](https://crosstive.hyo.dev/modules/web-browser)         | An in-app browser, and sign-in that returns to the app          |
+| [`@crosstive/store-review`](https://crosstive.hyo.dev/modules/store-review)       | The store's review prompt and the app's store page              |
+| [`@crosstive/composer`](https://crosstive.hyo.dev/modules/composer)               | The system's screens for an email or a text message             |
+| [`@crosstive/print`](https://crosstive.hyo.dev/modules/print)                     | Printing, and PDF files from HTML                               |
+| [`@crosstive/transfer`](https://crosstive.hyo.dev/modules/transfer)               | Downloads and uploads of files with progress and cancel         |
+| [`@crosstive/share-receiver`](https://crosstive.hyo.dev/modules/share-receiver)   | The app in the share sheet of other apps                        |
+| [`@crosstive/pdf`](https://crosstive.hyo.dev/modules/pdf)                         | PDF files shown in the app, read as text, and saved as pictures |
 
 | Notifications and Firebase                                                                  |                                                             |
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |

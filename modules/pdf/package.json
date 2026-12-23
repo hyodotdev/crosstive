@@ -1,0 +1,59 @@
+{
+  "name": "@crosstive/pdf",
+  "version": "0.0.3",
+  "description": "PDF files in a React Native app on iOS, Android, and the web: shown, read as text, and saved as pictures.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/pdf",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/pdf"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "pdf",
+    "pdf-viewer",
+    "pdfkit",
+    "pdfrenderer",
+    "pdfjs",
+    "document",
+    "ios",
+    "android",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstivePdfSpec",
+    "type": "all",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstivePdf": "CrosstivePdfProvider"
+      },
+      "componentProvider": {
+        "CrosstivePdfView": "CrosstivePdfViewComponentView"
+      }
+    }
+  }
+}

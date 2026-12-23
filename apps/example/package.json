@@ -61,6 +61,7 @@
     "@crosstive/notifications": "link:../../modules/notifications",
     "@crosstive/on-device-ai": "link:../../modules/on-device-ai",
     "@crosstive/passkeys": "link:../../modules/passkeys",
+    "@crosstive/pdf": "link:../../modules/pdf",
     "@crosstive/print": "link:../../modules/print",
     "@crosstive/quick-actions": "link:../../modules/quick-actions",
     "@crosstive/screen-capture": "link:../../modules/screen-capture",

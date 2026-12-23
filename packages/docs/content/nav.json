@@ -148,7 +148,8 @@
       "modules/composer",
       "modules/print",
       "modules/transfer",
-      "modules/share-receiver"
+      "modules/share-receiver",
+      "modules/pdf"
     ]
   },
   {

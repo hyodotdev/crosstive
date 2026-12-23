@@ -16,6 +16,7 @@ the modules working. The menu opens each sample inside the app:
 | Notes               | `kv`                                                                   | Notes that survive a restart; compact the store                  |
 | Files               | `file-system`, `document-picker`, `sharing`                            | Write, add, open, share, and delete files                        |
 | Backup              | `zip`, `file-system`, `sharing`                                        | Pack files into a locked ZIP file and open it again              |
+| Trail Guide         | `pdf`, `web-browser`                                                   | Read a PDF guide, and jump along its pages                       |
 | Read Later          | `share-receiver`                                                       | Keep the links and photos other apps share to this one           |
 | Clipboard           | `clipboard`, `image-picker`                                            | Copy text, bold text, or a photo, and paste each                 |
 | Passwords           | `crypto`                                                               | Passwords from secure random bytes; SHA-2 of typed text          |

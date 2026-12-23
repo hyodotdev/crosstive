@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 import { AgeRange } from "@crosstive/age-range";
 import { AppIcon } from "@crosstive/app-icon";
 import { AppIntegrity } from "@crosstive/app-integrity";
@@ -43,6 +45,7 @@ import { Network } from "@crosstive/network";
 import { Notifications } from "@crosstive/notifications";
 import { OnDeviceAi } from "@crosstive/on-device-ai";
 import { Passkeys } from "@crosstive/passkeys";
+import { Pdf } from "@crosstive/pdf";
 import { Print } from "@crosstive/print";
 import { QuickActions } from "@crosstive/quick-actions";
 import { ScreenCapture } from "@crosstive/screen-capture";
@@ -105,6 +108,10 @@ export async function runConformance(
     "broken-sound": mediaUri(require("../assets/broken-sound.m4a")),
     "day-ago": now - 24 * 60 * 60 * 1000,
     now,
+    "pdf-broken": broken,
+    "pdf-file": mediaUri(require("../assets/coastal-walks.pdf")),
+    "pdf-locked": mediaUri(require("../assets/locked.pdf")),
+    "pdf-missing": scratch + "missing.pdf",
     picture,
     "qr-picture": qr,
     "scratch-directory": scratch,
@@ -156,6 +163,11 @@ export async function runConformance(
       "clipboard-change",
       "speech-stop",
       "notification-arrival",
+      "pdf-files",
+      // Android reads text since version 15, or with a system update.
+      ...(platform === "android" && Number(Platform.Version) < 35
+        ? []
+        : ["pdf-text"]),
       "zip-files",
       "zip-progress",
     ],
@@ -296,6 +308,7 @@ export async function runConformance(
     ...(await runSuite(suites.Translator, Translator, host)),
     ...(await runSuite(suites.Zip, Zip, host)),
     ...(await runSuite(suites.ShareReceiver, ShareReceiver, host)),
+    ...(await runSuite(suites.Pdf, Pdf, host)),
   ];
 }
 

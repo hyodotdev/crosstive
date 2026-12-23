@@ -2305,6 +2305,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Translator](/modules/translator)                      | `@crosstive/translator`            | Swift, Kotlin, and TypeScript | Translation and language detection on the device                          |
 | [Zip](/modules/zip)                                    | `@crosstive/zip`                   | Rust                          | Make, open, and read ZIP files, with a password or without                |
 | [ShareReceiver](/modules/share-receiver)               | `@crosstive/share-receiver`        | Swift, Kotlin                 | The app in the share sheet of other apps                                  |
+| [Pdf](/modules/pdf)                                    | `@crosstive/pdf`                   | Swift, Kotlin, and TypeScript | PDF files shown in the app, read as text, and saved as pictures           |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2426,6 +2427,7 @@ has the reasons.
 | [Print](/modules/print#platforms) | ✓ | ✓ | – | In part |
 | [Transfer](/modules/transfer#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [ShareReceiver](/modules/share-receiver#platforms) | ✓ | ✓ | – | – |
+| [Pdf](/modules/pdf#platforms) | ✓ | ✓ | – | ✓ |
 | [Notifications](/modules/notifications#platforms) | ✓ | ✓ | – | – |
 | [FirebaseMessaging](/modules/firebase-messaging#platforms) | ✓ | ✓ | – | – |
 | [FirebaseCrashlytics](/modules/firebase-crashlytics#platforms) | ✓ | ✓ | – | – |
@@ -22893,6 +22895,385 @@ A file another app shared.
 
 ---
 
+# Pdf
+
+Page: https://crosstive.hyo.dev/modules/pdf
+
+PDF files shown in the app, read as text, and saved as pictures, on iOS, Android, and the web.
+
+```bash
+npx crosstive add pdf
+```
+
+```tsx
+import { PdfView } from "@crosstive/pdf";
+
+export function Contract() {
+  return <PdfView style={{ flex: 1 }} uri="https://example.com/contract.pdf" />;
+}
+```
+
+The pages are below each other, as wide as the view. The user scrolls them, and zooms with two
+fingers. The view needs a size in its `style`.
+
+It is PDFKit on iOS, Android's own `PdfRenderer`, and pdf.js on the web, so it adds no PDF library to
+an iOS or Android app. To make a PDF, use [Print](/modules/print).
+
+## Which file
+
+`uri` is one of these:
+
+- **An `https://` URL.** The file loads each time the view opens it. To keep it on the device, to send a
+  sign-in with the request, or to show how far it is, download it with
+  [Transfer](/modules/transfer) and show the file.
+- **A `file://` URI**, such as a file of [Files](/modules/file-system) or one the user chose with
+  [DocumentPicker](/modules/document-picker).
+- **A file bundled with the app**: `assetUri(require("./guide.pdf"))`, with the `assetUri` of
+  [Image](/modules/image#a-picture-of-the-app).
+
+On the web it is an `https://` or a `blob:` URL. A PDF on another site needs that site's
+`Access-Control-Allow-Origin`.
+
+## Show the page, and jump to one
+
+```tsx
+import { PdfView, type PdfViewHandle } from "@crosstive/pdf";
+import { useRef, useState } from "react";
+import { Button, Text, View } from "react-native";
+
+export function Manual({ uri }: { uri: string }) {
+  const view = useRef<PdfViewHandle>(null);
+  const [place, setPlace] = useState("");
+
+  return (
+    <View style={{ flex: 1 }}>
+      <PdfView
+        ref={view}
+        style={{ flex: 1 }}
+        uri={uri}
+        onPageChanged={({ page, pageCount }) =>
+          setPlace(`${page + 1} of ${pageCount}`)
+        }
+      />
+      <Text>{place}</Text>
+      <Button title="Contents" onPress={() => view.current?.goToPage(1)} />
+    </View>
+  );
+}
+```
+
+**The first page is `0`** everywhere in this module. `initialPage` is the one to begin with, for a user who
+comes back to a file.
+
+## Links
+
+A link to a page of the file goes there. A link to a website arrives at `onLinkPressed`, and the app
+decides what to do with it:
+
+```bash
+npx crosstive add web-browser
+```
+
+```tsx
+import { PdfView } from "@crosstive/pdf";
+import { WebBrowser } from "@crosstive/web-browser";
+
+export function Brochure({ uri }: { uri: string }) {
+  return (
+    <PdfView
+      style={{ flex: 1 }}
+      uri={uri}
+      onLinkPressed={({ url }) => {
+        if (url.startsWith("https://")) WebBrowser.open(url);
+      }}
+    />
+  );
+}
+```
+
+## Files with a password
+
+A locked file arrives at `onFailed` as `wrong-password`, with no password and with a wrong one:
+
+```tsx
+import { PdfView } from "@crosstive/pdf";
+import { useState } from "react";
+import { TextInput, View } from "react-native";
+
+export function Payslip({ uri }: { uri: string }) {
+  const [password, setPassword] = useState<string>();
+  const [isLocked, setLocked] = useState(false);
+
+  return (
+    <View style={{ flex: 1 }}>
+      {isLocked && (
+        <TextInput
+          secureTextEntry
+          placeholder="Password"
+          onSubmitEditing={({ nativeEvent }) => setPassword(nativeEvent.text)}
+        />
+      )}
+      <PdfView
+        style={{ flex: 1 }}
+        uri={uri}
+        password={password}
+        onLoaded={() => setLocked(false)}
+        onFailed={({ reason }) => setLocked(reason === "wrong-password")}
+      />
+    </View>
+  );
+}
+```
+
+`reason` is also `not-found` for a file that is not there or did not load, `unreadable` for one that is
+no PDF or is damaged, and `unavailable` for a locked file on an
+[Android version](#platform-notes) that cannot open it.
+
+## Without a view
+
+```ts
+import { Pdf } from "@crosstive/pdf";
+
+async function preview(uri: string) {
+  const { pageCount, title } = await Pdf.info(uri);
+  const cover = await Pdf.render(uri, 0, { maxSize: 400 });
+  return { pageCount, title, picture: cover.uri };
+}
+```
+
+`render` saves the page as a PNG on white, whose longest side is `maxSize` pixels. It lies in the cache
+directory, which the system may empty.
+
+`text` reads one page, for a search or a summary:
+
+```ts
+import { Pdf } from "@crosstive/pdf";
+
+async function pagesWith(word: string, uri: string) {
+  const { pageCount } = await Pdf.info(uri);
+  const found: number[] = [];
+  for (let page = 0; page < pageCount; page++) {
+    if ((await Pdf.text(uri, page)).includes(word)) found.push(page);
+  }
+  return found;
+}
+```
+
+A scanned page has no text. Save it with `render` and read the picture with
+[TextRecognition](/modules/text-recognition).
+
+## Errors
+
+The three functions reject with a `PdfError`.
+
+| Code             | When                                                                         |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `not-found`      | There is no such file, or the app cannot read or load it                     |
+| `wrong-password` | The file needs a password, and it is missing or wrong                        |
+| `unreadable`     | It is not a PDF, or it is damaged                                            |
+| `no-such-page`   | The file has fewer pages                                                     |
+| `unavailable`    | This Android version cannot read text or locked files                        |
+| `failed`         | Something else, such as a full disk; `message` says what the system reported |
+
+## Platform notes
+
+- **Android** reads text, follows links, and opens locked files from Android 15 on, and on Android 12
+  to 14 with a current Google Play system update. Other versions show the pages only: `text` rejects
+  with `unavailable`, and links do nothing.
+- **iOS and the web** let the user select text. Android does not. Its screen reader reads the page
+  that shows, where the version reads text.
+- **`title` and `author`** are `null` on Android, which does not tell them.
+- **The web** loads pdf.js with the first file, about 550 kB compressed. A file whose text needs
+  characters or fonts it does not carry loads more.
+- **Large files** open without filling the memory: only the pages near the screen are drawn.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Pdf` | ✓ | ✓ | – | ✓ |
+
+Importing `Pdf` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Views
+
+#### `PdfView`
+
+The pages of a PDF file below each other. The user scrolls and zooms them.
+Give it a size with `style`.
+
+Available on Android, iOS, and Web only. On other platforms it draws nothing.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | A `file://` URI or an `https://` URL; `https://` or `blob:` on the web. A new value opens the new file. |
+| `password?` | `string \| null` | The password that opens the file. |
+| `initialPage?` | `number \| null` | The page to begin with. The first, `0`, unless set. |
+| `pageGap?` | `number \| null` | Space between the pages, in points. `8` unless set. |
+| `maxZoom?` | `number \| null` | How far the user can zoom in, where `1` fits the width. `4` unless set, and `1` turns zooming off. |
+| `onLoaded?` | `(event: PdfInfo) => void` | The file is open. |
+| `onFailed?` | `(event: PdfFailure) => void` | The file did not open. The view is empty. |
+| `onPageChanged?` | `(event: PdfPosition) => void` | Another page fills most of the view. |
+| `onLinkPressed?` | `(event: PdfLink) => void` | The user tapped a link to an address. The view does not open it. A link to a page of the file goes there by itself. |
+
+A `ref` to it holds:
+
+```ts
+ref.current.goToPage(page: number): void
+```
+
+Shows the top of a page. The first page is `0`.
+
+### Methods
+
+#### `info`
+
+```ts
+Pdf.info(uri: string, password?: string | null): Promise<PdfInfo>
+```
+
+What a file says about itself, and how many pages it has. `uri` is a
+`file://` URI, or an `https://` URL, which every call loads again. The
+web takes `https://` and `blob:` URLs.
+
+Throws [`PdfError`](#pdferror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `text`
+
+```ts
+Pdf.text(uri: string, page: number, password?: string | null): Promise<string>
+```
+
+The text of one page, which is empty for a scanned one. Read such a
+page with `render` and `@crosstive/text-recognition`. The first page
+is `0`. Android before 15 needs a recent system update for it, and
+throws `unavailable` without one.
+
+Throws [`PdfError`](#pdferror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `render`
+
+```ts
+Pdf.render(uri: string, page: number, options?: PdfRenderOptions | null): Promise<PdfPicture>
+```
+
+Saves one page as a PNG on white in the cache directory. The first page
+is `0`.
+
+Throws [`PdfError`](#pdferror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `PdfViewProps`
+
+Which file a view shows, and how.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | A `file://` URI or an `https://` URL; `https://` or `blob:` on the web. A new value opens the new file. |
+| `password` | `string \| null` | The password that opens the file. |
+| `initialPage` | `number \| null` | The page to begin with. The first, `0`, unless set. |
+| `pageGap` | `number \| null` | Space between the pages, in points. `8` unless set. |
+| `maxZoom` | `number \| null` | How far the user can zoom in, where `1` fits the width. `4` unless set, and `1` turns zooming off. |
+
+#### `PdfInfo`
+
+What a PDF file says about itself.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `pageCount` | `number` | How many pages it has. |
+| `width` | `number` | The size of the first page as it shows, in points of 1/72 inch. |
+| `height` | `number` | The height that belongs to `width`. |
+| `title` | `string \| null` | The title in the file, which Android does not tell. |
+| `author` | `string \| null` | The author in the file, which Android does not tell. |
+
+#### `PdfRenderOptions`
+
+How to save a page.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `maxSize` | `number \| null` | Longest side of the picture in pixels. `2048` unless set. |
+| `password` | `string \| null` | The password that opens the file. |
+
+#### `PdfPicture`
+
+A page saved as a picture.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | `file://` URI of the PNG; a `blob:` URL on the web. |
+| `width` | `number` | Width in pixels. |
+| `height` | `number` | Height in pixels. |
+
+#### `PdfPosition`
+
+Where the user is in a file.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `page` | `number` | The page, where the first is `0`. |
+| `pageCount` | `number` | How many pages the file has. |
+
+#### `PdfLink`
+
+A link in a file.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | Its address. It comes from the file, so check it before opening it. |
+
+#### `PdfFailure`
+
+Why a view shows no file.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `reason` | `PdfFailureReason` | What went wrong. |
+
+#### `PdfFailureReason`
+
+What kept a view from showing a file.
+
+| Value | Description |
+| --- | --- |
+| `not-found` | There is no such file, or the app cannot read or load it. |
+| `wrong-password` | The file needs a password, or another one. |
+| `unreadable` | The file is not a PDF, or it is damaged. |
+| `unavailable` | The file has a password, which this Android version cannot open. |
+
+### Errors
+
+#### `PdfError`
+
+Why a Pdf operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `not-found` |  | There is no such file, or the app cannot read or load it. |
+| `wrong-password` |  | The file needs a password, or another one. |
+| `unreadable` |  | The file is not a PDF, or it is damaged. |
+| `no-such-page` |  | The file has no page with this number. |
+| `unavailable` |  | This Android version cannot do it. |
+| `failed` | `message: string` | The operating system reported a failure. |
+
+---
+
 # Notifications
 
 Page: https://crosstive.hyo.dev/modules/notifications
@@ -29728,6 +30109,7 @@ if (token) await signInOnServer(token.idToken);
 - [DocumentScanner](/modules/document-scanner) opens the system's document scanner and returns straightened pages as pictures and as a PDF.
 - [TextRecognition](/modules/text-recognition) reads the text in photos and scans on the device, line by line with its place.
 - [Translator](/modules/translator) translates text and tells its language on the device, with the browser's own translator on the web.
+- [Pdf](/modules/pdf) shows PDF files from the device or the web in a view that zooms, reads their text, and saves pages as pictures.
 - [ShareReceiver](/modules/share-receiver) puts the app in the share sheet of other apps and hands it the photos, links, text, and files they share. The build adds the iOS share extension, and `shareReceiver` in `crosstive.json` chooses what the app takes.
 - [Zip](/modules/zip) makes, opens, and reads ZIP files, with passwords and progress, from one Rust implementation on every platform.
 - [Symbols](/modules/symbols) draws Apple's SF Symbols with their weights, colors, levels, and movements on iOS and Apple TV.
@@ -29826,6 +30208,7 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/symbols`
 - `@crosstive/controls`
 - `@crosstive/passkeys`
+- `@crosstive/pdf`
 - `@crosstive/maps`
 - `@crosstive/web-views`
 - `@crosstive/document-scanner`

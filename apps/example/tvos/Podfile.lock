@@ -1123,6 +1123,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstivePdf (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstivePrint (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -3612,6 +3636,7 @@ DEPENDENCIES:
   - "CrosstiveNotifications (from `../node_modules/@crosstive/notifications`)"
   - "CrosstiveOnDeviceAi (from `../node_modules/@crosstive/on-device-ai`)"
   - "CrosstivePasskeys (from `../node_modules/@crosstive/passkeys`)"
+  - "CrosstivePdf (from `../node_modules/@crosstive/pdf`)"
   - "CrosstivePrint (from `../node_modules/@crosstive/print`)"
   - "CrosstiveQuickActions (from `../node_modules/@crosstive/quick-actions`)"
   - CrosstiveRuntime (from `../node_modules/crosstive`)
@@ -3824,6 +3849,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/on-device-ai"
   CrosstivePasskeys:
     :path: "../node_modules/@crosstive/passkeys"
+  CrosstivePdf:
+    :path: "../node_modules/@crosstive/pdf"
   CrosstivePrint:
     :path: "../node_modules/@crosstive/print"
   CrosstiveQuickActions:
@@ -4101,6 +4128,7 @@ SPEC CHECKSUMS:
   CrosstiveNotifications: 98436aa5b007a04ee6e9d9355528d8d7b9bb16b7
   CrosstiveOnDeviceAi: 68e1a7c601ba4f4277e378512c0ac158ebbbf7a2
   CrosstivePasskeys: 37cebcc156a03e08dc49aa3815c1136e8fc8b84e
+  CrosstivePdf: 4abe13b31c4d851dcde7df367767fdffc2d8af97
   CrosstivePrint: 81c9a5bff608bdff7151313f4ed1d30d5a706c1f
   CrosstiveQuickActions: 112a3066676ee2fbd6993db4ee32ef1a274733ac
   CrosstiveRuntime: 2be3458b870f828c268a2336c25ed21e3f9a079a
