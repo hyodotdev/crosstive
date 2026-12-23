@@ -78,10 +78,19 @@ export function ReadPhoto({ photo }: { photo: Photo }) {
   const [problem, setProblem] = useState("");
 
   useEffect(() => {
-    TextRecognition.read(photo.uri).then(setFound, (error) => {
-      if (!(error instanceof TextRecognitionError)) throw error;
-      setProblem(error.message);
-    });
+    let isShown = true; // `false` once another photo took its place
+    setFound(null);
+    setProblem("");
+    TextRecognition.read(photo.uri).then(
+      (text) => isShown && setFound(text),
+      (error) => {
+        if (!(error instanceof TextRecognitionError)) throw error;
+        if (isShown) setProblem(error.message);
+      },
+    );
+    return () => {
+      isShown = false;
+    };
   }, [photo.uri]);
 
   const scale = width / photo.width;

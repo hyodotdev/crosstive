@@ -12,9 +12,9 @@ final class WebView: UIView, WebViewSpec {
 
     /// The address the app asked for. `opens` does not limit its site.
     private var asked: URL?
-    /// The site of `baseUrl` until WebKit asked about the page from `html`, which `opens`
-    /// does not limit either.
-    private var ownSite: Site?
+    /// The `baseUrl` until the page from `html` is there. WebKit asks about that page as if it
+    /// came from this address, which `opens` does not limit either.
+    private var ownBase: URL?
     /// The load of the page from `html`, and whether the view shows that page or is about to.
     /// WebKit neither loads it again nor goes back to it.
     private var ownLoad: WKNavigation?
@@ -222,13 +222,12 @@ final class WebView: UIView, WebViewSpec {
     private func load(_ props: WebViewProps, in web: WKWebView) {
         isReady = false
         asked = nil
-        ownSite = nil
+        ownBase = nil
         if props.html != nil { isOwnPage = true }
         reveal()
         if let html = props.html {
-            let base = props.baseUrl.flatMap(URL.init)
-            ownSite = Site(base)
-            ownLoad = web.loadHTMLString(html, baseURL: base)
+            ownBase = props.baseUrl.flatMap(URL.init)
+            ownLoad = web.loadHTMLString(html, baseURL: ownBase)
             return
         }
         guard let address = props.url, !address.isEmpty else { return }
@@ -356,6 +355,19 @@ extension WebView: WKNavigationDelegate {
         decisionHandler(policy, preferences)
     }
 
+    /// WebKit writes the address of a site its own way, such as with a slash at the end.
+    private func isOwnBase(_ url: URL) -> Bool {
+        guard let ownBase else { return false }
+        return ownBase.isWeb ? Site(ownBase) == Site(url) : ownBase == url
+    }
+
+    /// Whether `url` is a place in the page that is there, such as `#prices`.
+    private func isInPage(_ url: URL) -> Bool {
+        guard url.fragment != nil, let page = web?.url else { return false }
+        let addresses = [url, page].map { $0.absoluteString.prefix { $0 != "#" } }
+        return addresses[0] == addresses[1]
+    }
+
     private func policy(for action: WKNavigationAction) -> WKNavigationActionPolicy {
         guard let url = action.request.url, let scheme = url.scheme?.lowercased() else {
             return .cancel
@@ -364,12 +376,11 @@ extension WebView: WKNavigationDelegate {
             offer(url, name: nil, type: nil, bytes: nil)
             return .cancel
         }
+        if action.targetFrame?.isMainFrame == true, isOwnBase(url) || isInPage(url) {
+            return .allow
+        }
         switch scheme {
         case "http", "https":
-            if action.targetFrame?.isMainFrame == true, let own = ownSite {
-                ownSite = nil
-                if own == Site(url) { return .allow }
-            }
             // `nil` is the frame of a new window.
             guard action.targetFrame?.isMainFrame != false, let opens = props?.opens,
                 let site = Site(url), site != Site(asked), !site.matches(opens)
@@ -425,6 +436,7 @@ extension WebView: WKNavigationDelegate {
 
     func webView(_: WKWebView, didCommit load: WKNavigation!) {
         isOwnPage = ownLoad != nil && load === ownLoad
+        if isOwnPage { ownBase = nil }
         isWhole = false
         reveal()
     }
