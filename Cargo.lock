@@ -224,6 +224,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-bluetooth-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-brightness-spec"
 version = "0.0.0"
 dependencies = [
@@ -556,6 +563,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-network-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-nfc-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",

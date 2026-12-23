@@ -25,6 +25,12 @@ pub trait BlurView {}
 #[crosstive::view(name = "GlassView", props = GlassViewProps)]
 pub trait GlassView {}
 
+/// Draws a gradient between the colors at the points of a grid, which bends
+/// with the points. It has no children: lay it under the content that goes on
+/// top.
+#[crosstive::view(name = "MeshGradientView", props = MeshGradientViewProps)]
+pub trait MeshGradientView {}
+
 /// How a `BlurView` looks.
 #[crosstive::record]
 pub struct BlurViewProps {
@@ -49,6 +55,31 @@ pub struct GlassViewProps {
     pub interactive: Option<bool>,
     /// Light or dark glass. `System` unless set.
     pub tint: Option<EffectTint>,
+}
+
+/// How a `MeshGradientView` looks.
+#[crosstive::record]
+pub struct MeshGradientViewProps {
+    /// How many colors are in a row of the grid, from `2`.
+    pub columns: u32,
+    /// The colors of the grid as `#RRGGBB` or `#RRGGBBAA`, row by row from the
+    /// top left. At least two full rows; anything else draws nothing.
+    pub colors: Vec<String>,
+    /// Where each color is, in the same order. Evenly spread unless set.
+    pub points: Option<Vec<MeshPoint>>,
+    /// Milliseconds in which new colors and points of the same grid move in.
+    /// They change at once unless set, on iOS 17 and older, and when the user
+    /// asked for less motion.
+    pub transition: Option<u32>,
+}
+
+/// A place in a view.
+#[crosstive::record]
+pub struct MeshPoint {
+    /// From `0.0`, the left edge, to `1.0`, the right edge.
+    pub x: f32,
+    /// From `0.0`, the top edge, to `1.0`, the bottom edge.
+    pub y: f32,
 }
 
 /// A light or dark shade.
