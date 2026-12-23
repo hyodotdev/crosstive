@@ -322,6 +322,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-document-scanner-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-file-system"
 version = "0.0.0"
 dependencies = [
@@ -648,6 +655,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-text-recognition-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-tracking-transparency-spec"
 version = "0.0.0"
 dependencies = [
@@ -656,6 +670,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-transfer-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-translator-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
