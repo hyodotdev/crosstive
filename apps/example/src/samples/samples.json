@@ -308,6 +308,28 @@
     "platforms": ["android", "ios", "web"]
   },
   {
+    "id": "tea-menu",
+    "screen": "TeaMenu",
+    "title": "Tea Menu",
+    "summary": "A web page in the app that talks to the screen around it.",
+    "group": "Device",
+    "modules": ["web-views"],
+    "icon": "window",
+    "tint": "teal",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
+    "id": "pocket-browser",
+    "screen": "PocketBrowser",
+    "title": "Pocket Browser",
+    "summary": "Any site, with an address bar, back, and a word when it fails.",
+    "group": "Device",
+    "modules": ["web-views"],
+    "icon": "browser",
+    "tint": "blue",
+    "platforms": ["android", "ios"]
+  },
+  {
     "id": "run-tracker",
     "screen": "RunTracker",
     "title": "Run Tracker",

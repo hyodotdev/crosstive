@@ -112,6 +112,7 @@ Versions: crosstive 0.0.3.
 - [VisualEffects](https://crosstive.hyo.dev/modules/visual-effects): Blurs what lies behind a part of the screen, and draws it as Liquid Glass on iOS 26 and Apple TV, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Symbols](https://crosstive.hyo.dev/modules/symbols): Draws Apple's SF Symbols, with their weights, colors, and animations. Implemented in Swift.
 - [Controls](https://crosstive.hyo.dev/modules/controls): The system's own slider, segmented control, picker, and menu as views. Implemented in Swift and Kotlin, and in TypeScript on the web.
+- [WebViews](https://crosstive.hyo.dev/modules/web-views): Web pages inside the app, with messages both ways, on iOS, Android, and the web.
 
 ## Sharing and files
 

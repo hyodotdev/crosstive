@@ -47,6 +47,27 @@ class ViewHostTest {
     }
 
     @Test
+    fun aViewThatCanCloseIsClosedOnceWhenItsComponentIsGone() {
+        var closed = 0
+
+        class Closeable :
+            View(context),
+            AutoCloseable {
+            override fun close() {
+                closed++
+            }
+        }
+        val host = ViewHost<View, String>(make = { _, _ -> Closeable() }, show = { _, _ -> })
+        val container = ViewContainer(context)
+        host.attach(1, container)
+        host.update(1, "props")
+        assertEquals(0, closed)
+        host.detach(1, container)
+        host.reset()
+        assertEquals(1, closed)
+    }
+
+    @Test
     fun aContainerFromBeforeAResetShowsNoViewOfTheNextJavaScript() {
         val stale = ViewContainer(context)
         val next = ViewContainer(context)

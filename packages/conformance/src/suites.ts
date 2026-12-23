@@ -63,6 +63,7 @@ import backgroundLocation from "../suites/background-location.json";
 import appIcon from "../suites/app-icon.json";
 import passkeys from "../suites/passkeys.json";
 import maps from "../suites/maps.json";
+import webViews from "../suites/web-views.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -129,4 +130,5 @@ export const suites = {
   AppIcon: appIcon as Suite,
   Passkeys: passkeys as Suite,
   Maps: maps as Suite,
+  WebViews: webViews as Suite,
 };

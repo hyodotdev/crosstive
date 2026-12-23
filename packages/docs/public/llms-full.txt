@@ -2299,6 +2299,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [AppIcon](/modules/app-icon)                           | `@crosstive/app-icon`              | Swift, Kotlin                 | Another icon for the app on the home screen                               |
 | [Controls](/modules/controls)                          | `@crosstive/controls`              | Swift, Kotlin, and TypeScript | The system's slider, segmented control, picker, and menu                  |
 | [Passkeys](/modules/passkeys)                          | `@crosstive/passkeys`              | Swift, Kotlin, and TypeScript | Sign in with a passkey instead of a password                              |
+| [WebViews](/modules/web-views)                         | `@crosstive/web-views`             | Swift, Kotlin, and TypeScript | Web pages inside the app, with messages both ways and cookies             |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2409,6 +2410,7 @@ has the reasons.
 | [VisualEffects](/modules/visual-effects#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [Symbols](/modules/symbols#platforms) | ✓ | – | ✓ | – |
 | [Controls](/modules/controls#platforms) | ✓ | ✓ | – | ✓ |
+| [WebViews](/modules/web-views#platforms) | ✓ | ✓ | – | In part |
 | [DocumentPicker](/modules/document-picker#platforms) | ✓ | ✓ | – | In part |
 | [Sharing](/modules/sharing#platforms) | ✓ | ✓ | – | ✓ |
 | [WebBrowser](/modules/web-browser#platforms) | ✓ | ✓ | – | In part |
@@ -19185,6 +19187,688 @@ How iOS draws a `Picker`.
 
 ---
 
+# WebViews
+
+Page: https://crosstive.hyo.dev/modules/web-views
+
+Web pages inside the app, with messages both ways, on iOS, Android, and the web.
+
+```bash
+npx crosstive add web-views
+```
+
+```tsx
+import { WebView } from "@crosstive/web-views";
+
+export function Help() {
+  return <WebView style={{ flex: 1 }} url="https://example.com/help" />;
+}
+```
+
+A web view needs a size in its `style`. It is `WKWebView` on iOS, Android's
+`WebView`, and an `<iframe>` on the web.
+
+For a page that is not yours, such as an article or a sign-in, use
+[WebBrowser](/modules/web-browser): it is the user's own browser, with their
+passwords. Google and others refuse sign-ins inside a web view.
+
+## Setup
+
+None for `https://` pages. Both systems block `http://` pages, which then arrive at
+`onFailed` as `insecure`.
+
+## Talk to the page
+
+In the page, `crosstive.postMessage(value)` sends anything JSON can hold to the
+app, and `postMessage` on the view's `ref` sends a value back, which arrives as a
+`message` event:
+
+```tsx
+import { WebView, type WebViewHandle } from "@crosstive/web-views";
+import { useRef } from "react";
+
+const page = `<!doctype html>
+<meta name="viewport" content="width=device-width">
+<button>Add to cart</button>
+<script>
+  const button = document.querySelector("button");
+  button.onclick = () => crosstive.postMessage({ add: "tea" });
+  addEventListener("message", ({ data }) => {
+    button.textContent = "In the cart: " + data.count;
+  });
+</script>`;
+
+export function Product({ add }: { add: (item: string) => number }) {
+  const view = useRef<WebViewHandle>(null);
+
+  return (
+    <WebView
+      ref={view}
+      style={{ height: 200 }}
+      html={page}
+      onMessage={({ data }) => {
+        const { add: item } = data as { add: string };
+        view.current?.postMessage({ count: add(item) });
+      }}
+    />
+  );
+}
+```
+
+Messages go only between the app and the site of `url`, or the page from `html`. To
+talk to more sites, name them in `messageOrigins`. `origin` in `onMessage` says
+which one it was. Check the value like any other input.
+
+**On the web**, a page from `url` has no `crosstive`, because a browser does not let
+an app reach into another site. Such a page sends its message to the window around
+it, and this line works everywhere:
+
+```js
+(window.crosstive ?? window.parent).postMessage({ add: "tea" }, "*");
+```
+
+A page made for `react-native-webview` calls `window.ReactNativeWebView`, always
+with a string. Give it that name with `script`:
+
+```tsx
+import { WebView } from "@crosstive/web-views";
+
+export function OldShop() {
+  return (
+    <WebView
+      style={{ flex: 1 }}
+      url="https://shop.example.com"
+      script="window.ReactNativeWebView = window.crosstive"
+      onMessage={({ data }) => console.log(JSON.parse(String(data)))}
+    />
+  );
+}
+```
+
+`script` runs before the page's own scripts. To run something later, call
+`runScript` on the `ref`.
+
+## Links
+
+Links to other apps, such as `mailto:`, `tel:`, or a payment app, never open in the
+view. They arrive at `onLinkLeft`, and `WebViews.openLink` opens the app they are
+for. It also reads the `intent:` links of Android, with their fallback:
+
+```tsx
+import { WebView, WebViews } from "@crosstive/web-views";
+
+export function Checkout({ url }: { url: string }) {
+  return (
+    <WebView
+      style={{ flex: 1 }}
+      url={url}
+      onLinkLeft={async (link) => {
+        const opened = await WebViews.openLink(link.url);
+        if (!opened) console.log("No app for", link.url);
+      }}
+    />
+  );
+}
+```
+
+- **Only your site**: `opens={["https://*.example.com"]}` keeps the user on these
+  sites and the one of `url`. Links to others also go to `onLinkLeft`, with the
+  reason `site`, and `openLink` shows them in the browser.
+- **New windows**: a link with `target="_blank"` opens in the same view. With
+  `opensWindows={false}` it goes to `onLinkLeft` with the reason `window`. On the
+  web it always opens a new tab.
+
+## Loading, going back, and errors
+
+`onChanged` tells everything a toolbar shows, whenever some of it changes:
+
+```tsx
+import {
+  type WebPage,
+  WebView,
+  type WebViewHandle,
+} from "@crosstive/web-views";
+import { useRef, useState } from "react";
+import { Button, Text, View } from "react-native";
+
+export function Browser({ url }: { url: string }) {
+  const view = useRef<WebViewHandle>(null);
+  const [page, setPage] = useState<WebPage>();
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Text>{page?.isLoading ? "Loading" : page?.title}</Text>
+      <Button
+        title="Back"
+        disabled={!page?.canGoBack}
+        onPress={() => view.current?.goBack()}
+      />
+      {failed && (
+        <Button title="Try again" onPress={() => view.current?.reload()} />
+      )}
+      <WebView
+        ref={view}
+        style={{ flex: 1 }}
+        url={url}
+        goesBack
+        pullToRefresh
+        onChanged={(next) => {
+          setPage(next);
+          if (next.isLoading) setFailed(false);
+        }}
+        onFailed={({ reason }) => setFailed(reason !== "http")}
+      />
+    </View>
+  );
+}
+```
+
+- `goesBack` lets the system's own way back, the swipe on iOS and the back gesture
+  or button on Android, go through the pages first. The swipe does not reach a page
+  from `html`, but `goBack` does.
+- After `onFailed` the view is empty, so show your own words over it. With the
+  reason `http` the server did answer, and the view shows its page.
+- `stopped` means the system ended the page to save memory. `reload` starts it
+  again.
+
+A browser tells an app nothing of this about a page of another site, so on the web
+only `onLoaded` arrives, also for a page that did not load.
+
+## As high as its page
+
+`onSized` tells the height of the page, for HTML in the middle of a screen:
+
+```tsx
+import { WebView } from "@crosstive/web-views";
+import { useState } from "react";
+
+export function Article({ html }: { html: string }) {
+  const [height, setHeight] = useState(1);
+
+  return (
+    <WebView
+      style={{ height }}
+      html={`<meta name="viewport" content="width=device-width">${html}`}
+      scrolls={false}
+      transparent
+      onSized={(size) => setHeight(size.height)}
+    />
+  );
+}
+```
+
+Without the `viewport` line, phones lay a page out as wide as a desktop. On the web,
+`onSized` arrives only for a page from `html`.
+
+A page from `html` can keep nothing on the device. When it needs the cookies or the
+storage of your site, set `baseUrl` to its address, and put only HTML you trust in
+it. On the web such a page still keeps nothing.
+
+## Sign the user in
+
+Cookies are the usual way to bring a session into the page. Set them before the
+view loads, and delete them when the user signs out:
+
+```tsx
+import { WebView, WebViews } from "@crosstive/web-views";
+import { useEffect, useState } from "react";
+import { Platform } from "react-native";
+
+export function Account({ session }: { session: string }) {
+  const [ready, setReady] = useState(Platform.OS === "web");
+
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    WebViews.setCookie("https://example.com", {
+      name: "session",
+      value: session,
+      secure: true,
+      httpOnly: true,
+    }).then(() => setReady(true));
+  }, [session]);
+
+  return ready ? (
+    <WebView style={{ flex: 1 }} url="https://example.com/account" />
+  ) : null;
+}
+
+export async function signOut() {
+  if (Platform.OS !== "web") await WebViews.clearData();
+}
+```
+
+On the web the page uses the browser's cookies, which the app cannot reach.
+
+- `headers` go with the first request only, so a token there does not reach the
+  page's own requests.
+- `keepsData={false}` keeps nothing after the view is gone, and starts without what
+  other views kept. Android needs a WebView from 2024 or later for it: with an older
+  one the page does not load, and `onFailed` says why.
+
+## Camera, microphone, and location
+
+A page gets them only when `allows` names them, and after the user allowed the app
+to use them. The app declares the permission in `crosstive.json`:
+
+```json
+{
+  "ios": {
+    "infoPlist": {
+      "NSCameraUsageDescription": "Lets the page scan your card."
+    }
+  },
+  "android": {
+    "permissions": ["android.permission.CAMERA"]
+  }
+}
+```
+
+```tsx
+import { WebView } from "@crosstive/web-views";
+
+export function Scan() {
+  return (
+    <WebView
+      style={{ flex: 1 }}
+      url="https://example.com/scan"
+      allows={["camera"]}
+    />
+  );
+}
+```
+
+| `allows`       | iOS                                   | Android                                                                       |
+| -------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
+| `"camera"`     | `NSCameraUsageDescription`            | `android.permission.CAMERA`                                                   |
+| `"microphone"` | `NSMicrophoneUsageDescription`        | `android.permission.RECORD_AUDIO`, `android.permission.MODIFY_AUDIO_SETTINGS` |
+| `"location"`   | `NSLocationWhenInUseUsageDescription` | `android.permission.ACCESS_COARSE_LOCATION`                                   |
+
+Before iOS 27 the system asks the user about the location itself, also when `allows`
+does not name it.
+
+Choosing a file or a photo for the page needs no setup on Android. On iOS its menu
+also offers the camera, so set `NSCameraUsageDescription` when a page takes photos.
+
+## Downloads
+
+A file the page offers arrives at `onDownload`. Save it with
+[Transfer](/modules/transfer). In a browser, the browser saves it:
+
+```tsx
+import { FileSystem } from "@crosstive/file-system";
+import { Transfer } from "@crosstive/transfer";
+import { WebView } from "@crosstive/web-views";
+
+export function Invoices() {
+  return (
+    <WebView
+      style={{ flex: 1 }}
+      url="https://example.com/invoices"
+      onDownload={async ({ url, fileName }) => {
+        const to = FileSystem.documentDirectory() + fileName;
+        const file = await Transfer.download(fileName, url, to);
+        console.log("Saved", file.uri);
+      }}
+    />
+  );
+}
+```
+
+```bash
+npx crosstive add transfer file-system
+```
+
+A file behind a sign-in needs its cookies: read them with `WebViews.cookies(url)`
+and send them as the `Cookie` header. Files a page makes itself, with a `blob:`
+address, cannot be saved this way.
+
+## Find a mistake in the page
+
+In a debug build, Safari's **Develop** menu and Chrome's `chrome://inspect` open the
+page's console. `inspectable` turns that on or off in any build.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `WebViews` | ✓ | ✓ | – | In part |
+| `WebViews.cookies` | ✓ | ✓ | – | – |
+| `WebViews.setCookie` | ✓ | ✓ | – | – |
+| `WebViews.clearData` | ✓ | ✓ | – | – |
+
+Importing `WebViews` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Views
+
+#### `WebView`
+
+A web page. Give it a size with `style`.
+
+Available on Android, iOS, and Web only. On other platforms it draws nothing.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `url?` | `string \| null` | The page: an `https://` or `http://` address, or a `file://` one of a file of the app. A new value loads the new page. |
+| `headers?` | `Record<string, string> \| null` | HTTP headers for the first request of `url`, such as `Authorization`. The page's own requests do not have them. Not on the web. |
+| `html?` | `string \| null` | The page itself, instead of `url`. |
+| `baseUrl?` | `string \| null` | The address `html` counts as, for its relative links. It may use what that site keeps on the device, so name only a site of yours. Without one the page can keep nothing. |
+| `script?` | `string \| null` | JavaScript that runs in every page before the page's own, but not in the frames of a page. On the web only in a page from `html`. |
+| `javaScript?` | `boolean \| null` | Whether pages run JavaScript. `true` unless set. |
+| `opens?` | `string[] \| null` | The sites the user may go to in the view, besides the one of `url`: such as `https://example.com`, or `https://*.example.com` for all below it. Links to others go to `onLinkLeft`. Every site unless set. Not on the web. |
+| `opensWindows?` | `boolean \| null` | Whether a link that wants a window of its own opens in this view. With `false` it goes to `onLinkLeft`. `true` unless set. On the web such a link always opens a new tab. |
+| `messageOrigins?` | `string[] \| null` | The sites that may send messages to the app and get them from it, written as in `opens`. The site of `url`, or the page from `html`, unless set. |
+| `allows?` | `WebPermission[] \| null` | What pages may use once the user allowed the app to. Nothing unless set. The app also declares the permission in `crosstive.json`. |
+| `goesBack?` | `boolean \| null` | Whether the system's way back, a swipe from the edge on iOS and the back button or gesture on Android, goes to the page before while there is one. The swipe does not go back to a page from `html`, which `go_back` does. `false` unless set. |
+| `pullToRefresh?` | `boolean \| null` | Whether pulling the page down loads it again. `false` unless set. Not on the web. |
+| `autoplays?` | `boolean \| null` | Whether media with sound may start without a tap. `false` unless set. Later values do nothing on iOS. |
+| `zooms?` | `boolean \| null` | Whether the user can zoom, where the page allows it. `true` unless set. Not on the web. |
+| `scrolls?` | `boolean \| null` | Whether the page scrolls inside the view. `true` unless set. |
+| `transparent?` | `boolean \| null` | Whether the view shows what is behind it where the page has no background. `false` unless set. |
+| `keepsData?` | `boolean \| null` | Whether pages keep cookies and other data on the device after the view is gone. `true` unless set. Later values do nothing. Not on the web. |
+| `appName?` | `string \| null` | Text added to the browser's name in requests, such as `MyApp/1.2`, so a site can tell it is in the app. Later values do nothing. Not on the web. |
+| `userAgent?` | `string \| null` | The browser's whole name in requests, instead of the system's. Not on the web. |
+| `thirdPartyCookiesAndroid?` | `boolean \| null` | Whether frames of other sites may use their cookies, as some payment pages need. `false` unless set. iOS never allows it. |
+| `inspectable?` | `boolean \| null` | Whether Safari's or Chrome's developer tools can open the page. On Android it counts for every web view of the app. `true` in a debug build unless set. Not on the web. |
+| `onChanged?` | `(event: WebPage) => void` | Something about the page changed, such as its address or how much of it is loaded. Not sent on the web. |
+| `onLoaded?` | `(event: WebLoad) => void` | A page is loaded, with its pictures. |
+| `onFailed?` | `(event: WebFailure) => void` | A page did not load, or its process ended. The view is empty then, except for `Http`, where it shows what the server sent. Not sent on the web. |
+| `onMessage?` | `(event: WebMessage) => void` | The page called `crosstive.postMessage(value)`. |
+| `onLinkLeft?` | `(event: WebLink) => void` | The page wants to go somewhere the view does not: another app, a site that is not in `opens`, or a window of its own. The app decides what happens. |
+| `onDownload?` | `(event: WebDownload) => void` | The page offers a file. Save it with `@crosstive/transfer`. Not sent on the web, where the browser saves it. |
+| `onSized?` | `(event: WebSize) => void` | How high the page is, in points, once it is known and whenever it changes. Give the view this height to show the whole page without its own scrolling. On the web only for a page from `html`. |
+
+A `ref` to it holds:
+
+```ts
+ref.current.reload(): void
+```
+
+Loads the page again, also after `onFailed`.
+
+```ts
+ref.current.stop(): void
+```
+
+Stops loading. Does nothing on the web.
+
+```ts
+ref.current.goBack(): void
+```
+
+Goes to the page before. Does nothing on the web, where a frame does
+not tell its history.
+
+```ts
+ref.current.goForward(): void
+```
+
+Goes to the page the user went back from. Does nothing on the web.
+
+```ts
+ref.current.runScript(script: string): void
+```
+
+Runs JavaScript in the page, once it is loaded. To get a value back, let it call
+`crosstive.postMessage(value)`. On the web it runs only in a page
+from `html`.
+
+```ts
+ref.current.postMessage(data: Json): void
+```
+
+Sends `data` to the page, once it is loaded, where it arrives as a `message` event of
+`window` with the value in `event.data`. Dropped when the page is not
+of `messageOrigins`.
+
+### Methods
+
+#### `openLink`
+
+```ts
+WebViews.openLink(url: string): Promise<boolean>
+```
+
+Opens a link from `onLinkLeft` outside the view: in the app it is for,
+or in the browser. Reads the `intent:` links payment and sign-in pages
+use on Android. Returns whether something opened it.
+
+Throws [`WebViewsError`](#webviewserror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `cookies`
+
+```ts
+WebViews.cookies(url: string): Promise<WebCookie[]>
+```
+
+The cookies web views send to `url`.
+
+Throws [`WebViewsError`](#webviewserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `setCookie`
+
+```ts
+WebViews.setCookie(url: string, cookie: NewCookie): Promise<void>
+```
+
+Keeps `cookie` for web views, as if the page at `url` had set it. Call
+it before the view loads the page.
+
+Throws [`WebViewsError`](#webviewserror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `clearData`
+
+```ts
+WebViews.clearData(data?: WebData[] | null): Promise<void>
+```
+
+Deletes what pages keep on the device, such as when the user signs out:
+all of `data`, or everything unless given.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `WebViewProps`
+
+What a web view shows, and what its pages may do.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string \| null` | The page: an `https://` or `http://` address, or a `file://` one of a file of the app. A new value loads the new page. |
+| `headers` | `Record<string, string> \| null` | HTTP headers for the first request of `url`, such as `Authorization`. The page's own requests do not have them. Not on the web. |
+| `html` | `string \| null` | The page itself, instead of `url`. |
+| `baseUrl` | `string \| null` | The address `html` counts as, for its relative links. It may use what that site keeps on the device, so name only a site of yours. Without one the page can keep nothing. |
+| `script` | `string \| null` | JavaScript that runs in every page before the page's own, but not in the frames of a page. On the web only in a page from `html`. |
+| `javaScript` | `boolean \| null` | Whether pages run JavaScript. `true` unless set. |
+| `opens` | `string[] \| null` | The sites the user may go to in the view, besides the one of `url`: such as `https://example.com`, or `https://*.example.com` for all below it. Links to others go to `onLinkLeft`. Every site unless set. Not on the web. |
+| `opensWindows` | `boolean \| null` | Whether a link that wants a window of its own opens in this view. With `false` it goes to `onLinkLeft`. `true` unless set. On the web such a link always opens a new tab. |
+| `messageOrigins` | `string[] \| null` | The sites that may send messages to the app and get them from it, written as in `opens`. The site of `url`, or the page from `html`, unless set. |
+| `allows` | `WebPermission[] \| null` | What pages may use once the user allowed the app to. Nothing unless set. The app also declares the permission in `crosstive.json`. |
+| `goesBack` | `boolean \| null` | Whether the system's way back, a swipe from the edge on iOS and the back button or gesture on Android, goes to the page before while there is one. The swipe does not go back to a page from `html`, which `go_back` does. `false` unless set. |
+| `pullToRefresh` | `boolean \| null` | Whether pulling the page down loads it again. `false` unless set. Not on the web. |
+| `autoplays` | `boolean \| null` | Whether media with sound may start without a tap. `false` unless set. Later values do nothing on iOS. |
+| `zooms` | `boolean \| null` | Whether the user can zoom, where the page allows it. `true` unless set. Not on the web. |
+| `scrolls` | `boolean \| null` | Whether the page scrolls inside the view. `true` unless set. |
+| `transparent` | `boolean \| null` | Whether the view shows what is behind it where the page has no background. `false` unless set. |
+| `keepsData` | `boolean \| null` | Whether pages keep cookies and other data on the device after the view is gone. `true` unless set. Later values do nothing. Not on the web. |
+| `appName` | `string \| null` | Text added to the browser's name in requests, such as `MyApp/1.2`, so a site can tell it is in the app. Later values do nothing. Not on the web. |
+| `userAgent` | `string \| null` | The browser's whole name in requests, instead of the system's. Not on the web. |
+| `thirdPartyCookiesAndroid` | `boolean \| null` | Whether frames of other sites may use their cookies, as some payment pages need. `false` unless set. iOS never allows it. |
+| `inspectable` | `boolean \| null` | Whether Safari's or Chrome's developer tools can open the page. On Android it counts for every web view of the app. `true` in a debug build unless set. Not on the web. |
+
+#### `WebPage`
+
+The page a view shows.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | Its address, or empty before the first page and for `html`. |
+| `title` | `string` | Its title, or empty. |
+| `isLoading` | `boolean` | Whether it is loading. |
+| `progress` | `number` | How much of it is loaded, from `0` to `1`. |
+| `canGoBack` | `boolean` | Whether `go_back` has a page to go to. |
+| `canGoForward` | `boolean` | Whether `go_forward` has a page to go to. |
+
+#### `WebLoad`
+
+A page that is loaded.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | Its address, or empty for `html`. On the web the address the app gave, also after the user went to another page. |
+
+#### `WebFailure`
+
+A page that is not there.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | The address that failed. |
+| `reason` | `WebFailureReason` | What went wrong. |
+| `status` | `number \| null` | The HTTP status, for `Http`. |
+| `message` | `string` | What the system says about it, for a log. |
+
+#### `WebMessage`
+
+A value from the page.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `data` | `Json` | What the page sent: anything JSON can hold. |
+| `origin` | `string` | The site that sent it, such as `https://example.com`, or `null` as text for a page from `html`. |
+
+#### `WebLink`
+
+A place the view does not go to.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | Its address, such as `mailto:hi@example.com` or `intent://...`. |
+| `reason` | `WebLinkReason` | Why the view does not go there. |
+
+#### `WebDownload`
+
+A file a page offers.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | Where it is. |
+| `fileName` | `string` | The name the server or the address gives it. |
+| `mimeType` | `string \| null` | Its MIME type, when the server says so. |
+| `bytes` | `number \| null` | Its size, when the server says so. |
+| `userAgent` | `string \| null` | The browser's name to send when the app gets the file. |
+
+#### `WebSize`
+
+How big a page is.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `height` | `number` | The height of its content, in points. |
+
+#### `NewCookie`
+
+A cookie to keep.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Its name. |
+| `value` | `string` | Its value. |
+| `domain` | `string \| null` | The site it is for, with all below it. Only the host of the address unless set. |
+| `path` | `string \| null` | The part of the site it is for. `/` unless set. |
+| `expiresAt` | `number \| null` | When it ends, in milliseconds since 1970. When the app closes unless set. The system keeps none for more than 400 days. |
+| `secure` | `boolean \| null` | Whether only `https://` pages get it. `false` unless set. |
+| `httpOnly` | `boolean \| null` | Whether scripts in the page cannot read it. `false` unless set. |
+
+#### `WebCookie`
+
+A cookie a page gets. An old Android System WebView tells only its name
+and value.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Its name. |
+| `value` | `string` | Its value. |
+| `domain` | `string \| null` | The site it is for, with all below it. `None` when it is only for its host. |
+| `path` | `string \| null` | The part of the site it is for. |
+| `expiresAt` | `number \| null` | When it ends, in milliseconds since 1970. `None` when it ends with the app. |
+| `secure` | `boolean \| null` | Whether only `https://` pages get it. |
+| `httpOnly` | `boolean \| null` | Whether scripts in the page cannot read it. |
+
+#### `WebFailureReason`
+
+Why a page is not there.
+
+| Value | Description |
+| --- | --- |
+| `offline` | The device has no connection. |
+| `not-found` | No server has this name, or it does not answer. |
+| `timeout` | The server took too long. |
+| `insecure` | The connection is not safe: its certificate is wrong, or the system does not allow `http://`. |
+| `http` | The server answered with an error, such as 404. |
+| `stopped` | The page used too much memory, and the system ended it. Load it again with `reload`. |
+| `other` | Something else. |
+
+#### `WebLinkReason`
+
+Why a view does not go to a link.
+
+| Value | Description |
+| --- | --- |
+| `app` | It is for another app: not an `https://` or `http://` address. |
+| `site` | The site is not in `opens`. |
+| `window` | It wants a window of its own, and `opensWindows` is `false`. |
+
+#### `WebPermission`
+
+Something a page may use.
+
+| Value | Description |
+| --- | --- |
+| `camera` | The camera. iOS needs `NSCameraUsageDescription`, Android `android.permission.CAMERA`. |
+| `microphone` | The microphone. iOS needs `NSMicrophoneUsageDescription`, Android `android.permission.RECORD_AUDIO`. |
+| `location` | Where the device is. Android needs `android.permission.ACCESS_COARSE_LOCATION`. iOS asks the user itself, also without this, when the app has `NSLocationWhenInUseUsageDescription`. |
+
+#### `WebData`
+
+Something pages keep on the device.
+
+| Value | Description |
+| --- | --- |
+| `cookies` | Cookies. |
+| `storage` | What pages store, such as `localStorage` and databases. |
+| `cache` | Copies of pages and pictures that make them load faster. |
+
+### Errors
+
+#### `WebViewsError`
+
+Why a WebViews operation failed.
+
+| `code` | Description |
+| --- | --- |
+| `invalid-url` | It is not an address, or for a cookie not an `https://` or `http://` one. |
+| `invalid-cookie` | The name, the value, or the domain is not one a cookie of this address can have. |
+| `unavailable` | The device has no web view, such as while Android updates it. |
+
+---
+
 # DocumentPicker
 
 Page: https://crosstive.hyo.dev/modules/document-picker
@@ -25631,7 +26315,7 @@ npx crosstive build ios --no-compile --clean --yes
 | `scheme`                    | `CFBundleURLTypes` in `Info.plist`                                                           | An intent filter on the main activity for each scheme                                                |
 | `orientation`               | iPhone orientations in `Info.plist`; iPad keeps all four                                     | `android:screenOrientation` on the main activity                                                     |
 | `icon`                      | A 1024-pixel `AppIcon`, drawn on white because the App Store refuses transparency            | `ic_launcher` and a round `ic_launcher_round` at every density                                       |
-| `alternateIcons`            | An icon beside `AppIcon` for each name                                                       | `app_icon_<name>`, and an entry for the launcher that the module turns on                         |
+| `alternateIcons`            | An icon beside `AppIcon` for each name                                                       | `app_icon_<name>`, and an entry for the launcher that the module turns on                            |
 | `splash`                    | `LaunchScreen.storyboard`: the color, and the image centered at `imageWidth` points          | A start theme: the color and image before Android 12, the system splash screen from Android 12 on    |
 | `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                   | -                                                                                                    |
 | `ios.entitlements`          | `<name>.entitlements`, and the target's Code Signing Entitlements build setting points at it | -                                                                                                    |
@@ -27797,6 +28481,7 @@ if (token) await signInOnServer(token.idToken);
 - [Location](/modules/location) follows the device with `watch`, reports the compass, finds the position of an address, and asks for the precise position.
 - [BackgroundLocation](/modules/background-location) records a way while the phone is locked, and starts the app when the device enters or leaves an area.
 - [Maps](/modules/maps) shows markers, routes, and areas on a map without an API key: Apple Maps on iOS, and OpenStreetMap on Android and the web.
+- [WebViews](/modules/web-views) shows web pages inside the app and exchanges messages with them, with cookies, downloads, file inputs, and links to other apps.
 - [Symbols](/modules/symbols) draws Apple's SF Symbols with their weights, colors, levels, and movements on iOS and Apple TV.
 - [Intents](/modules/intents) opens screens of the system and of other apps on Android, and returns what they answer.
 - [BackgroundTasks](/modules/background-tasks) runs JavaScript from time to time while the app is closed, such as to sync.
@@ -27894,6 +28579,7 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/controls`
 - `@crosstive/passkeys`
 - `@crosstive/maps`
+- `@crosstive/web-views`
 
 ## Modules on more platforms, and no crash where one is missing (2026-12-20)
 

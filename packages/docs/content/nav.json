@@ -131,7 +131,8 @@
       "modules/barcode-scanner",
       "modules/visual-effects",
       "modules/symbols",
-      "modules/controls"
+      "modules/controls",
+      "modules/web-views"
     ]
   },
   {

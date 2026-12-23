@@ -70,6 +70,7 @@ generated: platforms
 | [AppIcon](/modules/app-icon)                           | `@crosstive/app-icon`              | Swift, Kotlin                 | Another icon for the app on the home screen                               |
 | [Controls](/modules/controls)                          | `@crosstive/controls`              | Swift, Kotlin, and TypeScript | The system's slider, segmented control, picker, and menu                  |
 | [Passkeys](/modules/passkeys)                          | `@crosstive/passkeys`              | Swift, Kotlin, and TypeScript | Sign in with a passkey instead of a password                              |
+| [WebViews](/modules/web-views)                         | `@crosstive/web-views`             | Swift, Kotlin, and TypeScript | Web pages inside the app, with messages both ways and cookies             |
 
 [Where each one works](#platforms) is the last table on this page.
 

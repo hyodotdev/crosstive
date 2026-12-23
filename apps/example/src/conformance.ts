@@ -61,6 +61,7 @@ import { VideoCompressor } from "@crosstive/video-compressor";
 import { VideoThumbnails } from "@crosstive/video-thumbnails";
 import { VisualEffects } from "@crosstive/visual-effects";
 import { WebBrowser } from "@crosstive/web-browser";
+import { WebViews } from "@crosstive/web-views";
 
 import { hasAdMobAppId } from "./adMob";
 import { hasKey, locksOrientation, signedForPush } from "./appConfig";
@@ -266,6 +267,7 @@ export async function runConformance(
     ...(await runSuite(suites.AppIcon, AppIcon, host)),
     ...(await runSuite(suites.Passkeys, Passkeys, host)),
     ...(await runSuite(suites.Maps, Maps, host)),
+    ...(await runSuite(suites.WebViews, WebViews, host)),
   ];
 }
 

@@ -34,6 +34,7 @@ class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private
 
         fun remove() {
             view?.let { container?.removeView(it) }
+            (view as? AutoCloseable)?.close()
             view = null
         }
     }

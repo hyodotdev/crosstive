@@ -38,6 +38,7 @@ import { PhotoResizer } from "./PhotoResizer";
 import { Pictures } from "./Pictures";
 import { Place } from "./Place";
 import { Player } from "./Player";
+import { PocketBrowser } from "./PocketBrowser";
 import { Privacy } from "./Privacy";
 import { RateThisApp } from "./RateThisApp";
 import { ReadAloud } from "./ReadAloud";
@@ -47,6 +48,7 @@ import { Scanner } from "./Scanner";
 import { SignIn } from "./SignIn";
 import { SmallerVideo } from "./SmallerVideo";
 import { SystemScreens } from "./SystemScreens";
+import { TeaMenu } from "./TeaMenu";
 import { Ticket } from "./Ticket";
 import { Touch } from "./Touch";
 import { Vault } from "./Vault";
@@ -109,6 +111,7 @@ const screens: Record<string, ComponentType> = {
   Pictures,
   Place,
   Player,
+  PocketBrowser,
   Privacy,
   RateThisApp,
   ReadAloud,
@@ -117,6 +120,7 @@ const screens: Record<string, ComponentType> = {
   SignIn,
   SmallerVideo,
   SystemScreens,
+  TeaMenu,
   Ticket,
   Touch,
   Vault,

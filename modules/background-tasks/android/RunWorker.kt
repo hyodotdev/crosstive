@@ -60,7 +60,10 @@ internal object Runs {
         try {
             Crosstive.withJavaScript {
                 if (withTimeoutOrNull(LISTENER_TIMEOUT_MS) { run.reported.await() } == null) {
-                    Log.e(TAG, "Nothing listens to BackgroundTasks.onStarted. Listen in a file index.js imports.")
+                    Log.e(
+                        TAG,
+                        "Nothing listens to BackgroundTasks.onStarted. Listen in a file index.js imports."
+                    )
                 } else {
                     run.finished.await()
                 }

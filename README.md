@@ -148,6 +148,7 @@ framework and when Expo fits better.
 | [`@crosstive/visual-effects`](https://crosstive.hyo.dev/modules/visual-effects)   | Blur and Liquid Glass behind a part of the screen             |
 | [`@crosstive/symbols`](https://crosstive.hyo.dev/modules/symbols)                 | Apple's SF Symbols as a view, with their colors and movements |
 | [`@crosstive/controls`](https://crosstive.hyo.dev/modules/controls)               | The system's slider, segmented control, picker, and menu      |
+| [`@crosstive/web-views`](https://crosstive.hyo.dev/modules/web-views)             | Web pages inside the app, with messages both ways and cookies |
 
 | Sharing and files                                                                 |                                                         |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------- |

@@ -1,0 +1,555 @@
+import CrosstiveRuntime
+import UIKit
+import WebKit
+
+/// A web page the app shows. Everything runs on the main thread.
+final class WebView: UIView, WebViewSpec {
+    var events = WebViewEvents()
+
+    private var props: WebViewProps?
+    private var web: WKWebView?
+    private var watches: [NSKeyValueObservation] = []
+
+    /// The address the app asked for. `opens` does not limit its site.
+    private var asked: URL?
+    /// The load of the page from `html`, and whether the view shows it now. WebKit neither loads
+    /// that page again nor goes back to it.
+    private var ownLoad: WKNavigation?
+    private var isOwnPage = false
+    /// What the page itself is loading.
+    private var pending: URLRequest?
+    /// What did not load. The view hides the page before it until something else loads.
+    private var failed: URLRequest?
+    /// What the app knows, which begins with an empty view.
+    private var last = WebPage(
+        url: "", title: "", isLoading: false, progress: 1, canGoBack: false, canGoForward: false)
+
+    /// Whether the page the app asked for is there, so scripts and messages reach it.
+    private var isReady = false
+    private var waiting: [String] = []
+
+    func update(_ props: WebViewProps) {
+        let old = self.props
+        self.props = props
+        let web = web ?? make(props)
+        show(props, old, in: web)
+        if old == nil || old?.url != props.url || old?.html != props.html
+            || old?.baseUrl != props.baseUrl
+        {
+            load(props, in: web)
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        putPagesFirst()
+    }
+
+    /// Lets the swipe that leaves the screen begin only where the page has no page before it.
+    private func putPagesFirst() {
+        guard window != nil, let web, web.allowsBackForwardNavigationGestures else { return }
+        let swipes = web.gestureRecognizers?.filter { $0 is UIScreenEdgePanGestureRecognizer } ?? []
+        var parent = superview
+        while let view = parent {
+            for pan in view.gestureRecognizers ?? []
+            where pan is UIPanGestureRecognizer && !(view is UIScrollView) {
+                swipes.forEach(pan.require(toFail:))
+            }
+            parent = view.superview
+        }
+    }
+
+    // MARK: Commands
+
+    func reload() {
+        guard let web else { return }
+        if let failed {
+            open(failed, in: web)
+        } else if let props, isOwnPage {
+            load(props, in: web)
+        } else {
+            web.reload()
+        }
+    }
+
+    func stop() {
+        web?.stopLoading()
+        web?.scrollView.refreshControl?.endRefreshing()
+    }
+
+    func goBack() {
+        if failed != nil, web?.url != nil {
+            // The page before the one that failed is still there.
+            reveal()
+        } else if let web, let props, isAfterOwnPage {
+            load(props, in: web)
+        } else {
+            web?.goBack()
+        }
+    }
+
+    func goForward() {
+        web?.goForward()
+    }
+
+    func runScript(script: String) {
+        run(script)
+    }
+
+    func postMessage(data: Json) {
+        guard
+            let json = try? JSONSerialization.data(
+                withJSONObject: data.jsonObject, options: .fragmentsAllowed)
+        else { return }
+        let script = PageScripts.message(String(decoding: json, as: UTF8.self))
+        guard isReady, let web else {
+            waiting.append(script)
+            return
+        }
+        // The user may have gone to another site since.
+        guard mayTalk(to: Site(web.url)) else { return }
+        run(script)
+    }
+
+    private func run(_ script: String) {
+        guard isReady, let web else {
+            waiting.append(script)
+            return
+        }
+        web.evaluateJavaScript(script, completionHandler: nil)
+    }
+
+    // MARK: The system's view
+
+    private func make(_ props: WebViewProps) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = props.keepsData == false ? .nonPersistent() : .default()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback =
+            props.autoplays == true ? [] : .audio
+        if #available(iOS 15.4, *) { configuration.preferences.isElementFullscreenEnabled = true }
+        if let name = props.appName {
+            configuration.applicationNameForUserAgent =
+                [configuration.applicationNameForUserAgent, name].compactMap(\.self).joined(
+                    separator: " ")
+        }
+        configuration.userContentController.add(Listener(self), name: PageScripts.handler)
+
+        let web = WKWebView(frame: bounds, configuration: configuration)
+        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        // The app keeps the view out of the bars itself.
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        addSubview(web)
+        self.web = web
+        let changed: @Sendable (WKWebView) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated { self?.tell() }
+        }
+        watches = [
+            web.observe(\.url) { web, _ in changed(web) },
+            web.observe(\.title) { web, _ in changed(web) },
+            web.observe(\.isLoading) { web, _ in changed(web) },
+            web.observe(\.estimatedProgress) { web, _ in changed(web) },
+            web.observe(\.canGoBack) { web, _ in changed(web) },
+            web.observe(\.canGoForward) { web, _ in changed(web) },
+        ]
+        return web
+    }
+
+    private func show(_ props: WebViewProps, _ old: WebViewProps?, in web: WKWebView) {
+        if old == nil || old?.script != props.script || old?.zooms != props.zooms {
+            let scripts = web.configuration.userContentController
+            scripts.removeAllUserScripts()
+            scripts.addUserScript(
+                WKUserScript(
+                    source: PageScripts.bridge, injectionTime: .atDocumentStart,
+                    forMainFrameOnly: false))
+            for script in [
+                props.zooms == false ? PageScripts.noZoom : nil, props.script.map(PageScripts.own),
+            ] {
+                guard let script else { continue }
+                scripts.addUserScript(
+                    WKUserScript(
+                        source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            }
+        }
+        if web.allowsBackForwardNavigationGestures != (props.goesBack == true) {
+            web.allowsBackForwardNavigationGestures = props.goesBack == true
+            putPagesFirst()
+        }
+        web.scrollView.isScrollEnabled = props.scrolls != false
+        web.customUserAgent = props.userAgent
+        if #available(iOS 16.4, *) {
+            #if DEBUG
+                web.isInspectable = props.inspectable ?? true
+            #else
+                web.isInspectable = props.inspectable ?? false
+            #endif
+        }
+        if old == nil || old?.transparent != props.transparent {
+            let isClear = props.transparent == true
+            web.isOpaque = !isClear
+            web.backgroundColor = isClear ? .clear : .systemBackground
+            web.scrollView.backgroundColor = isClear ? .clear : nil
+        }
+        if props.pullToRefresh == true, web.scrollView.refreshControl == nil {
+            web.scrollView.refreshControl = UIRefreshControl(
+                frame: .zero,
+                primaryAction: UIAction { [weak self] _ in self?.reload() })
+        } else if props.pullToRefresh != true {
+            web.scrollView.refreshControl = nil
+        }
+    }
+
+    private func load(_ props: WebViewProps, in web: WKWebView) {
+        isReady = false
+        asked = nil
+        reveal()
+        if let html = props.html {
+            ownLoad = web.loadHTMLString(html, baseURL: props.baseUrl.flatMap(URL.init))
+            return
+        }
+        guard let address = props.url, !address.isEmpty else { return }
+        guard let url = URL(string: address), url.isWeb || url.isFileURL else {
+            events.failed(
+                WebFailure(
+                    url: address, reason: .other, status: nil, message: "Not a web or file address")
+            )
+            return
+        }
+        var request = URLRequest(url: url)
+        for (name, value) in props.headers ?? [:] {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
+        asked = url
+        open(request, in: web)
+    }
+
+    private func open(_ request: URLRequest, in web: WKWebView) {
+        if let url = request.url, url.isFileURL {
+            web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        } else {
+            web.load(request)
+        }
+    }
+
+    // MARK: What the page is and what happened to it
+
+    /// Whether the page before this one is the one from `html`.
+    private var isAfterOwnPage: Bool {
+        props?.html != nil && !isOwnPage && isReady && web?.canGoBack == false
+    }
+
+    /// Tells the app about the page when something about it changed.
+    private func tell() {
+        guard let web else { return }
+        if !web.isLoading { web.scrollView.refreshControl?.endRefreshing() }
+        let page = WebPage(
+            url: failed?.url?.absoluteString ?? Self.address(web.url),
+            title: failed == nil ? web.title ?? "" : "",
+            isLoading: web.isLoading,
+            progress: web.isLoading ? web.estimatedProgress : 1,
+            canGoBack: web.canGoBack || isAfterOwnPage || (failed != nil && web.url != nil),
+            canGoForward: web.canGoForward)
+        guard page != last else { return }
+        last = page
+        events.changed(page)
+    }
+
+    /// The address as the app sees it: a page from `html` has none.
+    private static func address(_ url: URL?) -> String {
+        guard let url, url.scheme != "about" else { return "" }
+        return url.absoluteString
+    }
+
+    private func fail(_ request: URLRequest, _ reason: WebFailureReason, _ message: String) {
+        failed = request
+        web?.isHidden = true
+        events.failed(
+            WebFailure(
+                url: request.url?.absoluteString ?? "", reason: reason, status: nil,
+                message: message))
+        tell()
+    }
+
+    private func reveal() {
+        failed = nil
+        web?.isHidden = false
+        tell()
+    }
+
+    // MARK: Messages
+
+    fileprivate func received(_ message: WKScriptMessage) {
+        guard let text = message.body as? String,
+            let parts = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [Any],
+            parts.count == 2, let kind = parts[0] as? String
+        else { return }
+        let isMain = message.frameInfo.isMainFrame
+        if kind == "height", isMain, failed == nil, let height = parts[1] as? Double {
+            events.sized(WebSize(height: height))
+        } else if kind == "message", let data = Json(jsonObject: parts[1]) {
+            let site = Site(message.frameInfo.securityOrigin)
+            // A frame without a site could be anyone's.
+            guard mayTalk(to: site), isMain || site != nil else { return }
+            events.message(WebMessage(data: data, origin: site?.description ?? "null"))
+        }
+    }
+
+    /// Whether the app exchanges messages with `site`, or with a page that has none.
+    private func mayTalk(to site: Site?) -> Bool {
+        guard let props else { return false }
+        if let rules = props.messageOrigins {
+            return site?.matches(rules)
+                ?? (rules.contains("*") || props.html != nil && props.baseUrl == nil)
+        }
+        let own = Site(URL(string: (props.html == nil ? props.url : props.baseUrl) ?? ""))
+        return site == own
+    }
+}
+
+/// Holds the view weakly: WebKit keeps a message handler as long as the page.
+private final class Listener: NSObject, WKScriptMessageHandler {
+    private weak var view: WebView?
+
+    init(_ view: WebView) { self.view = view }
+
+    func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
+        view?.received(message)
+    }
+}
+
+// MARK: - Where the page may go
+
+extension WebView: WKNavigationDelegate {
+    func webView(
+        _ web: WKWebView, decidePolicyFor action: WKNavigationAction,
+        preferences: WKWebpagePreferences,
+        decisionHandler:
+            @escaping @MainActor (WKNavigationActionPolicy, WKWebpagePreferences) -> Void
+    ) {
+        preferences.allowsContentJavaScript = props?.javaScript != false
+        let policy = policy(for: action)
+        if policy == .allow, action.targetFrame?.isMainFrame == true { pending = action.request }
+        decisionHandler(policy, preferences)
+    }
+
+    private func policy(for action: WKNavigationAction) -> WKNavigationActionPolicy {
+        guard let url = action.request.url, let scheme = url.scheme?.lowercased() else {
+            return .cancel
+        }
+        if action.shouldPerformDownload {
+            offer(url, name: nil, type: nil, bytes: nil)
+            return .cancel
+        }
+        switch scheme {
+        case "http", "https":
+            // `nil` is the frame of a new window.
+            guard action.targetFrame?.isMainFrame != false, let opens = props?.opens,
+                let site = Site(url), site != Site(asked), !site.matches(opens)
+            else { return .allow }
+            events.linkLeft(WebLink(url: url.absoluteString, reason: .site))
+            return .cancel
+        case "about", "blob", "data":
+            return .allow
+        case "file":
+            return asked?.isFileURL == true ? .allow : .cancel
+        default:
+            events.linkLeft(WebLink(url: url.absoluteString, reason: .app))
+            return .cancel
+        }
+    }
+
+    func webView(
+        _ web: WKWebView, decidePolicyFor response: WKNavigationResponse,
+        decisionHandler: @escaping @MainActor (WKNavigationResponsePolicy) -> Void
+    ) {
+        let http = response.response as? HTTPURLResponse
+        let disposition = http?.value(forHTTPHeaderField: "Content-Disposition")?.lowercased()
+        if !response.canShowMIMEType || disposition?.hasPrefix("attachment") == true,
+            let url = response.response.url
+        {
+            let bytes = response.response.expectedContentLength
+            offer(
+                url, name: response.response.suggestedFilename, type: response.response.mimeType,
+                bytes: bytes < 0 ? nil : Double(bytes))
+            decisionHandler(.cancel)
+            return
+        }
+        if response.isForMainFrame, let http, http.statusCode >= 400 {
+            events.failed(
+                WebFailure(
+                    url: http.url?.absoluteString ?? "", reason: .http,
+                    status: UInt32(http.statusCode),
+                    message: HTTPURLResponse.localizedString(forStatusCode: http.statusCode)))
+        }
+        decisionHandler(.allow)
+    }
+
+    private func offer(_ url: URL, name: String?, type: String?, bytes: Double?) {
+        let path = url.lastPathComponent
+        let name = name ?? (path.isEmpty || path == "/" ? "download" : path)
+        web?.evaluateJavaScript("navigator.userAgent") { [weak self] agent, _ in
+            self?.events.download(
+                WebDownload(
+                    url: url.absoluteString, fileName: name, mimeType: type, bytes: bytes,
+                    userAgent: agent as? String))
+        }
+    }
+
+    func webView(_: WKWebView, didCommit load: WKNavigation!) {
+        isOwnPage = ownLoad != nil && load === ownLoad
+        reveal()
+    }
+
+    func webView(_ web: WKWebView, didFinish _: WKNavigation!) {
+        isReady = true
+        events.loaded(WebLoad(url: Self.address(web.url)))
+        let scripts = waiting
+        waiting = []
+        scripts.forEach(run)
+    }
+
+    func webView(
+        _: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError error: any Error
+    ) {
+        didFail(error)
+    }
+
+    func webView(_: WKWebView, didFail _: WKNavigation!, withError error: any Error) {
+        didFail(error)
+    }
+
+    private func didFail(_ error: any Error) {
+        // The view stopped the load itself: it became a link of the app or a download, or `stop` ran.
+        guard let error = error as? URLError, error.code != .cancelled else {
+            tell()
+            return
+        }
+        let url = error.failingURL ?? pending?.url
+        let request = pending?.url == url ? pending : url.map { URLRequest(url: $0) }
+        guard let request else { return }
+        fail(request, WebFailureReason(error.code), error.localizedDescription)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ web: WKWebView) {
+        isReady = false
+        guard let url = web.url else { return }
+        fail(URLRequest(url: url), .stopped, "The system ended the page's process")
+    }
+}
+
+extension WebFailureReason {
+    fileprivate init(_ code: URLError.Code) {
+        self =
+            switch code {
+            case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff: .offline
+            case .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost, .fileDoesNotExist:
+                .notFound
+            case .timedOut: .timeout
+            case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
+                .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot,
+                .appTransportSecurityRequiresSecureConnection:
+                .insecure
+            default: .other
+            }
+    }
+}
+
+// MARK: - What the page asks for
+
+extension WebView: WKUIDelegate {
+    func webView(
+        _ web: WKWebView, createWebViewWith _: WKWebViewConfiguration,
+        for action: WKNavigationAction,
+        windowFeatures _: WKWindowFeatures
+    ) -> WKWebView? {
+        guard let url = action.request.url, !url.absoluteString.isEmpty, url.isWeb else {
+            return nil
+        }
+        if props?.opensWindows == false {
+            events.linkLeft(WebLink(url: url.absoluteString, reason: .window))
+        } else {
+            web.load(action.request)
+        }
+        return nil
+    }
+
+    func webView(
+        _: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+        initiatedByFrame _: WKFrameInfo,
+        completionHandler: @escaping @MainActor () -> Void
+    ) {
+        ask(message, cancels: false) { _ in completionHandler() }
+    }
+
+    func webView(
+        _: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+        initiatedByFrame _: WKFrameInfo, completionHandler: @escaping @MainActor (Bool) -> Void
+    ) {
+        ask(message, cancels: true) { completionHandler($0 != nil) }
+    }
+
+    func webView(
+        _: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+        initiatedByFrame _: WKFrameInfo, completionHandler: @escaping @MainActor (String?) -> Void
+    ) {
+        ask(prompt, cancels: true, text: defaultText ?? "", then: completionHandler)
+    }
+
+    /// Shows a dialog of the page and gives back what the user typed, or `nil` when they cancelled.
+    /// The page waits for exactly one answer.
+    private func ask(
+        _ message: String, cancels: Bool, text: String? = nil,
+        then answer: @escaping @MainActor (String?) -> Void
+    ) {
+        guard window != nil, let screen = AppScreen.top else {
+            answer(nil)
+            return
+        }
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        if let text { alert.addTextField { $0.text = text } }
+        if cancels {
+            alert.addAction(
+                UIAlertAction(title: Self.word("Cancel"), style: .cancel) { _ in answer(nil) })
+        }
+        let okay = UIAlertAction(title: Self.word("OK"), style: .default) { [weak alert] _ in
+            answer(alert?.textFields?.first?.text ?? "")
+        }
+        alert.addAction(okay)
+        screen.present(alert, animated: true)
+    }
+
+    /// One of the words UIKit has in the user's language.
+    private static func word(_ key: String) -> String {
+        Bundle(for: UIApplication.self).localizedString(forKey: key, value: nil, table: nil)
+    }
+
+    func webView(
+        _: WKWebView, requestMediaCapturePermissionFor _: WKSecurityOrigin,
+        initiatedByFrame _: WKFrameInfo,
+        type: WKMediaCaptureType,
+        decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void
+    ) {
+        let needed: [WebPermission] =
+            switch type {
+            case .camera: [.camera]
+            case .microphone: [.microphone]
+            case .cameraAndMicrophone: [.camera, .microphone]
+            @unknown default: []
+            }
+        let isAllowed = !needed.isEmpty && needed.allSatisfy { props?.allows?.contains($0) == true }
+        // The system still asks the user once for the app.
+        decisionHandler(isAllowed ? .grant : .deny)
+    }
+
+    @available(iOS 27, *)
+    func webView(
+        _: WKWebView, requestGeolocationPermissionFor _: WKSecurityOrigin,
+        initiatedByFrame _: WKFrameInfo,
+        decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void
+    ) {
+        decisionHandler(props?.allows?.contains(.location) == true ? .grant : .deny)
+    }
+}

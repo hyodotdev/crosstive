@@ -1,0 +1,941 @@
+{
+  "irVersion": 1,
+  "name": "WebViews",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Shows web pages inside the app: `WKWebView` on iOS, Android's `WebView`, and\na frame on the web. For a page that is not yours, such as a sign-in or an\narticle, prefer `@crosstive/web-browser`: it is the user's own browser.",
+  "members": [
+    {
+      "name": "open_link",
+      "kind": "async",
+      "docs": "Opens a link from `onLinkLeft` outside the view: in the app it is for,\nor in the browser. Reads the `intent:` links payment and sign-in pages\nuse on Android. Returns whether something opened it.",
+      "params": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "WebViewsError"
+    },
+    {
+      "name": "cookies",
+      "kind": "async",
+      "docs": "The cookies web views send to `url`.",
+      "params": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "WebCookie"
+        }
+      },
+      "error": "WebViewsError",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "name": "set_cookie",
+      "kind": "async",
+      "docs": "Keeps `cookie` for web views, as if the page at `url` had set it. Call\nit before the view loads the page.",
+      "params": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "cookie",
+          "type": {
+            "kind": "record",
+            "name": "NewCookie"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "WebViewsError",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    },
+    {
+      "name": "clear_data",
+      "kind": "async",
+      "docs": "Deletes what pages keep on the device, such as when the user signs out:\nall of `data`, or everything unless given.",
+      "params": [
+        {
+          "name": "data",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "enum",
+                "name": "WebData"
+              }
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    }
+  ],
+  "views": [
+    {
+      "name": "WebView",
+      "docs": "A web page. Give it a size with `style`.",
+      "props": "WebViewProps",
+      "members": [
+        {
+          "name": "reload",
+          "kind": "sync",
+          "docs": "Loads the page again, also after `onFailed`.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "stop",
+          "kind": "sync",
+          "docs": "Stops loading. Does nothing on the web.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "go_back",
+          "kind": "sync",
+          "docs": "Goes to the page before. Does nothing on the web, where a frame does\nnot tell its history.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "go_forward",
+          "kind": "sync",
+          "docs": "Goes to the page the user went back from. Does nothing on the web.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "run_script",
+          "kind": "sync",
+          "docs": "Runs JavaScript in the page, once it is loaded. To get a value back, let it call\n`crosstive.postMessage(value)`. On the web it runs only in a page\nfrom `html`.",
+          "params": [
+            {
+              "name": "script",
+              "type": {
+                "kind": "string"
+              }
+            }
+          ],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "post_message",
+          "kind": "sync",
+          "docs": "Sends `data` to the page, once it is loaded, where it arrives as a `message` event of\n`window` with the value in `event.data`. Dropped when the page is not\nof `messageOrigins`.",
+          "params": [
+            {
+              "name": "data",
+              "type": {
+                "kind": "json"
+              }
+            }
+          ],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "changed",
+          "kind": "event",
+          "docs": "Something about the page changed, such as its address or how much of it\nis loaded. Not sent on the web.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "WebPage"
+          }
+        },
+        {
+          "name": "loaded",
+          "kind": "event",
+          "docs": "A page is loaded, with its pictures.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "WebLoad"
+          }
+        },
+        {
+          "name": "failed",
+          "kind": "event",
+          "docs": "A page did not load, or its process ended. The view is empty then,\nexcept for `Http`, where it shows what the server sent. Not sent on the\nweb.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "WebFailure"
+          }
+        },
+        {
+          "name": "message",
+          "kind": "event",
+          "docs": "The page called `crosstive.postMessage(value)`.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "WebMessage"
+          }
+        },
+        {
+          "name": "link_left",
+          "kind": "event",
+          "docs": "The page wants to go somewhere the view does not: another app, a site\nthat is not in `opens`, or a window of its own. The app decides what\nhappens.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "WebLink"
+          }
+        },
+        {
+          "name": "download",
+          "kind": "event",
+          "docs": "The page offers a file. Save it with `@crosstive/transfer`. Not sent on\nthe web, where the browser saves it.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "WebDownload"
+          }
+        },
+        {
+          "name": "sized",
+          "kind": "event",
+          "docs": "How high the page is, in points, once it is known and whenever it\nchanges. Give the view this height to show the whole page without its\nown scrolling. On the web only for a page from `html`.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "WebSize"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "WebViewProps",
+      "docs": "What a web view shows, and what its pages may do.",
+      "fields": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The page: an `https://` or `http://` address, or a `file://` one of a\nfile of the app. A new value loads the new page."
+        },
+        {
+          "name": "headers",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "map",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "HTTP headers for the first request of `url`, such as `Authorization`.\nThe page's own requests do not have them. Not on the web."
+        },
+        {
+          "name": "html",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The page itself, instead of `url`."
+        },
+        {
+          "name": "base_url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The address `html` counts as, for its relative links. It may use what\nthat site keeps on the device, so name only a site of yours. Without\none the page can keep nothing."
+        },
+        {
+          "name": "script",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "JavaScript that runs in every page before the page's own, but not in\nthe frames of a page. On the web only in a page from `html`."
+        },
+        {
+          "name": "java_script",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether pages run JavaScript. `true` unless set."
+        },
+        {
+          "name": "opens",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "The sites the user may go to in the view, besides the one of `url`:\nsuch as `https://example.com`, or `https://*.example.com` for all below\nit. Links to others go to `onLinkLeft`. Every site unless set. Not on\nthe web."
+        },
+        {
+          "name": "opens_windows",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether a link that wants a window of its own opens in this view. With\n`false` it goes to `onLinkLeft`. `true` unless set. On the web such a\nlink always opens a new tab."
+        },
+        {
+          "name": "message_origins",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "The sites that may send messages to the app and get them from it,\nwritten as in `opens`. The site of `url`, or the page from `html`,\nunless set."
+        },
+        {
+          "name": "allows",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "enum",
+                "name": "WebPermission"
+              }
+            }
+          },
+          "docs": "What pages may use once the user allowed the app to. Nothing unless\nset. The app also declares the permission in `crosstive.json`."
+        },
+        {
+          "name": "goes_back",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the system's way back, a swipe from the edge on iOS and the\nback button or gesture on Android, goes to the page before while there\nis one. The swipe does not go back to a page from `html`, which\n`go_back` does. `false` unless set."
+        },
+        {
+          "name": "pull_to_refresh",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether pulling the page down loads it again. `false` unless set. Not\non the web."
+        },
+        {
+          "name": "autoplays",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether media with sound may start without a tap. `false` unless set.\nLater values do nothing on iOS."
+        },
+        {
+          "name": "zooms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can zoom, where the page allows it. `true` unless set.\nNot on the web."
+        },
+        {
+          "name": "scrolls",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the page scrolls inside the view. `true` unless set."
+        },
+        {
+          "name": "transparent",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the view shows what is behind it where the page has no\nbackground. `false` unless set."
+        },
+        {
+          "name": "keeps_data",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether pages keep cookies and other data on the device after the view\nis gone. `true` unless set. Later values do nothing. Not on the web."
+        },
+        {
+          "name": "app_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text added to the browser's name in requests, such as `MyApp/1.2`, so a\nsite can tell it is in the app. Later values do nothing. Not on the\nweb."
+        },
+        {
+          "name": "user_agent",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The browser's whole name in requests, instead of the system's. Not on\nthe web."
+        },
+        {
+          "name": "third_party_cookies_android",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether frames of other sites may use their cookies, as some payment\npages need. `false` unless set. iOS never allows it."
+        },
+        {
+          "name": "inspectable",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether Safari's or Chrome's developer tools can open the page. On\nAndroid it counts for every web view of the app. `true` in a debug\nbuild unless set. Not on the web."
+        }
+      ]
+    },
+    {
+      "name": "WebPage",
+      "docs": "The page a view shows.",
+      "fields": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its address, or empty before the first page and for `html`."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its title, or empty."
+        },
+        {
+          "name": "is_loading",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it is loading."
+        },
+        {
+          "name": "progress",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "How much of it is loaded, from `0` to `1`."
+        },
+        {
+          "name": "can_go_back",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether `go_back` has a page to go to."
+        },
+        {
+          "name": "can_go_forward",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether `go_forward` has a page to go to."
+        }
+      ]
+    },
+    {
+      "name": "WebLoad",
+      "docs": "A page that is loaded.",
+      "fields": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its address, or empty for `html`. On the web the address the app gave,\nalso after the user went to another page."
+        }
+      ]
+    },
+    {
+      "name": "WebFailure",
+      "docs": "A page that is not there.",
+      "fields": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The address that failed."
+        },
+        {
+          "name": "reason",
+          "type": {
+            "kind": "enum",
+            "name": "WebFailureReason"
+          },
+          "docs": "What went wrong."
+        },
+        {
+          "name": "status",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "The HTTP status, for `Http`."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the system says about it, for a log."
+        }
+      ]
+    },
+    {
+      "name": "WebMessage",
+      "docs": "A value from the page.",
+      "fields": [
+        {
+          "name": "data",
+          "type": {
+            "kind": "json"
+          },
+          "docs": "What the page sent: anything JSON can hold."
+        },
+        {
+          "name": "origin",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The site that sent it, such as `https://example.com`, or `null` as text\nfor a page from `html`."
+        }
+      ]
+    },
+    {
+      "name": "WebLink",
+      "docs": "A place the view does not go to.",
+      "fields": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its address, such as `mailto:hi@example.com` or `intent://...`."
+        },
+        {
+          "name": "reason",
+          "type": {
+            "kind": "enum",
+            "name": "WebLinkReason"
+          },
+          "docs": "Why the view does not go there."
+        }
+      ]
+    },
+    {
+      "name": "WebDownload",
+      "docs": "A file a page offers.",
+      "fields": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Where it is."
+        },
+        {
+          "name": "file_name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The name the server or the address gives it."
+        },
+        {
+          "name": "mime_type",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Its MIME type, when the server says so."
+        },
+        {
+          "name": "bytes",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Its size, when the server says so."
+        },
+        {
+          "name": "user_agent",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The browser's name to send when the app gets the file."
+        }
+      ]
+    },
+    {
+      "name": "WebSize",
+      "docs": "How big a page is.",
+      "fields": [
+        {
+          "name": "height",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The height of its content, in points."
+        }
+      ]
+    },
+    {
+      "name": "NewCookie",
+      "docs": "A cookie to keep.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its name."
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its value."
+        },
+        {
+          "name": "domain",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The site it is for, with all below it. Only the host of the address\nunless set."
+        },
+        {
+          "name": "path",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The part of the site it is for. `/` unless set."
+        },
+        {
+          "name": "expires_at",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "When it ends, in milliseconds since 1970. When the app closes unless\nset. The system keeps none for more than 400 days."
+        },
+        {
+          "name": "secure",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether only `https://` pages get it. `false` unless set."
+        },
+        {
+          "name": "http_only",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether scripts in the page cannot read it. `false` unless set."
+        }
+      ]
+    },
+    {
+      "name": "WebCookie",
+      "docs": "A cookie a page gets. An old Android System WebView tells only its name\nand value.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its name."
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its value."
+        },
+        {
+          "name": "domain",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The site it is for, with all below it. `None` when it is only for its\nhost."
+        },
+        {
+          "name": "path",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The part of the site it is for."
+        },
+        {
+          "name": "expires_at",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "When it ends, in milliseconds since 1970. `None` when it ends with the\napp."
+        },
+        {
+          "name": "secure",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether only `https://` pages get it."
+        },
+        {
+          "name": "http_only",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether scripts in the page cannot read it."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "WebFailureReason",
+      "docs": "Why a page is not there.",
+      "variants": [
+        {
+          "name": "Offline",
+          "docs": "The device has no connection."
+        },
+        {
+          "name": "NotFound",
+          "docs": "No server has this name, or it does not answer."
+        },
+        {
+          "name": "Timeout",
+          "docs": "The server took too long."
+        },
+        {
+          "name": "Insecure",
+          "docs": "The connection is not safe: its certificate is wrong, or the system\ndoes not allow `http://`."
+        },
+        {
+          "name": "Http",
+          "docs": "The server answered with an error, such as 404."
+        },
+        {
+          "name": "Stopped",
+          "docs": "The page used too much memory, and the system ended it. Load it again\nwith `reload`."
+        },
+        {
+          "name": "Other",
+          "docs": "Something else."
+        }
+      ]
+    },
+    {
+      "name": "WebLinkReason",
+      "docs": "Why a view does not go to a link.",
+      "variants": [
+        {
+          "name": "App",
+          "docs": "It is for another app: not an `https://` or `http://` address."
+        },
+        {
+          "name": "Site",
+          "docs": "The site is not in `opens`."
+        },
+        {
+          "name": "Window",
+          "docs": "It wants a window of its own, and `opensWindows` is `false`."
+        }
+      ]
+    },
+    {
+      "name": "WebPermission",
+      "docs": "Something a page may use.",
+      "variants": [
+        {
+          "name": "Camera",
+          "docs": "The camera. iOS needs `NSCameraUsageDescription`, Android\n`android.permission.CAMERA`."
+        },
+        {
+          "name": "Microphone",
+          "docs": "The microphone. iOS needs `NSMicrophoneUsageDescription`, Android\n`android.permission.RECORD_AUDIO`."
+        },
+        {
+          "name": "Location",
+          "docs": "Where the device is. Android needs\n`android.permission.ACCESS_COARSE_LOCATION`. iOS asks the user itself,\nalso without this, when the app has\n`NSLocationWhenInUseUsageDescription`."
+        }
+      ]
+    },
+    {
+      "name": "WebData",
+      "docs": "Something pages keep on the device.",
+      "variants": [
+        {
+          "name": "Cookies",
+          "docs": "Cookies."
+        },
+        {
+          "name": "Storage",
+          "docs": "What pages store, such as `localStorage` and databases."
+        },
+        {
+          "name": "Cache",
+          "docs": "Copies of pages and pictures that make them load faster."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "WebViewsError",
+      "docs": "Why a WebViews operation failed.",
+      "variants": [
+        {
+          "name": "InvalidUrl",
+          "docs": "It is not an address, or for a cookie not an `https://` or `http://`\none."
+        },
+        {
+          "name": "InvalidCookie",
+          "docs": "The name, the value, or the domain is not one a cookie of this address\ncan have."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device has no web view, such as while Android updates it."
+        }
+      ]
+    }
+  ]
+}

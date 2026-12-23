@@ -153,6 +153,11 @@ component appears and calls it on the main thread.
   with one that reaches the component, and the view emits with
   `events.<event>(payload)`.
 
+A view that must let go of something, such as a browser, frees it in `deinit`
+on iOS, and implements `AutoCloseable` on Android: the runtime calls `close()`
+once its component is gone. Leaving the window is not that moment, because a
+screen under another one leaves it too and comes back.
+
 The view does not size itself: it fills the component, whose size comes from
 `style`. On the web the component gets the props, the handlers as
 `on<Event>`, and the `ref` for the commands, and fills its parent.

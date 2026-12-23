@@ -47,7 +47,9 @@ class BackgroundTasksModule : BackgroundTasksSpec {
             .addTag(tagOf(name))
             .build()
         // Keeps the time of the next run when nothing changed.
-        reporting { work.enqueueUniquePeriodicWork(tagOf(name), ExistingPeriodicWorkPolicy.UPDATE, request).await() }
+        reporting {
+            work.enqueueUniquePeriodicWork(tagOf(name), ExistingPeriodicWorkPolicy.UPDATE, request).await()
+        }
     }
 
     override suspend fun cancel(name: String) {

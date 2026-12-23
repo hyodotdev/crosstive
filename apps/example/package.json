@@ -80,6 +80,7 @@
     "@crosstive/video-thumbnails": "link:../../modules/video-thumbnails",
     "@crosstive/visual-effects": "link:../../modules/visual-effects",
     "@crosstive/web-browser": "link:../../modules/web-browser",
+    "@crosstive/web-views": "link:../../modules/web-views",
     "crosstive": "link:../../packages/core",
     "react": "19.3.0",
     "react-dom": "19.3.0",

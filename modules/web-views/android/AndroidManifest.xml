@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 11 hides other apps from this one without these. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.VIDEO_CAPTURE" />
+        </intent>
+    </queries>
+    <application>
+        <!-- Lets the camera app write the picture a page asks for. -->
+        <provider
+            android:name="io.github.hyodotdev.crosstive.webviews.PictureProvider"
+            android:authorities="${applicationId}.crosstive.webviews"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/crosstive_web_views_paths" />
+        </provider>
+    </application>
+</manifest>
