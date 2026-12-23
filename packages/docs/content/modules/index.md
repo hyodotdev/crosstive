@@ -75,6 +75,7 @@ generated: platforms
 | [TextRecognition](/modules/text-recognition)           | `@crosstive/text-recognition`      | Swift and Kotlin              | The text in photos and scans, line by line, read on the device            |
 | [Translator](/modules/translator)                      | `@crosstive/translator`            | Swift, Kotlin, and TypeScript | Translation and language detection on the device                          |
 | [Zip](/modules/zip)                                    | `@crosstive/zip`                   | Rust                          | Make, open, and read ZIP files, with a password or without                |
+| [ShareReceiver](/modules/share-receiver)               | `@crosstive/share-receiver`        | Swift, Kotlin                 | The app in the share sheet of other apps                                  |
 
 [Where each one works](#platforms) is the last table on this page.
 

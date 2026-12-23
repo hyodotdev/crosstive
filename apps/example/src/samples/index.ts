@@ -43,6 +43,7 @@ import { Place } from "./Place";
 import { Player } from "./Player";
 import { PocketBrowser } from "./PocketBrowser";
 import { Privacy } from "./Privacy";
+import { ReadLater } from "./ReadLater";
 import { RateThisApp } from "./RateThisApp";
 import { ReadAloud } from "./ReadAloud";
 import { Reminders } from "./Reminders";
@@ -121,6 +122,7 @@ const screens: Record<string, ComponentType> = {
   PocketBrowser,
   Privacy,
   RateThisApp,
+  ReadLater,
   ReadAloud,
   Reminders,
   Scanner,

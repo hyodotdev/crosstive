@@ -67,6 +67,7 @@
     "@crosstive/screen-orientation": "link:../../modules/screen-orientation",
     "@crosstive/secure-store": "link:../../modules/secure-store",
     "@crosstive/sensors": "link:../../modules/sensors",
+    "@crosstive/share-receiver": "link:../../modules/share-receiver",
     "@crosstive/sharing": "link:../../modules/sharing",
     "@crosstive/speech": "link:../../modules/speech",
     "@crosstive/speech-recognition": "link:../../modules/speech-recognition",

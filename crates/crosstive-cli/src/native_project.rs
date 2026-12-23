@@ -12,8 +12,9 @@ use serde_json::{Value, json};
 
 use crate::cli::PLATFORMS;
 use crate::config::{
-    self, AdaptiveIcon, Config, Linkage, Orientation, PackageManager, PodfileValue,
+    self, AdaptiveIcon, Config, Linkage, Orientation, PackageManager, PodfileValue, ShareType,
 };
+use crate::extension;
 use crate::native::{self, Phase};
 use crate::output::Failure;
 use crate::project::{self, InstalledModule};
@@ -69,7 +70,7 @@ pub fn render(
         ("__IOS_BUILD_NUMBER__", config.ios_build_number().to_owned()),
         (
             "__IOS_ENTITLEMENTS_SETTING__",
-            match config.ios.entitlements.is_empty() {
+            match ios && entitlements(config, modules, tvos)?.is_empty() {
                 true => String::new(),
                 false => format!(
                     "\t\t\t\tCODE_SIGN_ENTITLEMENTS = {};\n",
@@ -100,7 +101,7 @@ pub fn render(
             // Android does not wait for text only iOS shows.
             match ios {
                 true => {
-                    let entries = info_plist(config, modules)?;
+                    let entries = info_plist(config, modules, tvos)?;
                     native::plist_entries(entries.iter().map(|(key, value)| (*key, value)), 1)
                 }
                 false => String::new(),
@@ -163,7 +164,10 @@ pub fn render(
                 false => String::new(),
             },
         ),
-        ("__ANDROID_INTENT_FILTERS__", android_intent_filters(config)),
+        (
+            "__ANDROID_INTENT_FILTERS__",
+            android_intent_filters(config, modules),
+        ),
         ("__ANDROID_LAUNCHER_ALIASES__", launcher_aliases(config)),
         (
             "__IOS_ALTERNATE_ICONS__",
@@ -330,7 +334,7 @@ pub fn render(
         }
     }
     let extra = match platform {
-        "ios" => ios_files(root, config, modules, &owned, &mut files)?,
+        "ios" => ios_files(root, config, modules, &owned, tvos, &mut files)?,
         "android" => android_files(root, config, &mut files)?,
         _ => copied(root, "web/fonts", &config.fonts)?,
     };
@@ -749,6 +753,7 @@ fn ios_files(
     config: &Config,
     modules: &[InstalledModule],
     sources: &[String],
+    tvos: bool,
     files: &mut [Rendered],
 ) -> Result<Vec<Rendered>, Failure> {
     let app = format!("ios/{}", config.name);
@@ -843,20 +848,15 @@ fn ios_files(
             ),
         ));
     }
-    if !config.ios.entitlements.is_empty() {
+    let entitlements = entitlements(config, modules, tvos)?;
+    if !entitlements.is_empty() {
         extra.push(file(
             format!("{app}/{}.entitlements", config.name),
-            native::plist_document(
-                config
-                    .ios
-                    .entitlements
-                    .iter()
-                    .map(|(key, value)| (key.as_str(), value)),
-            ),
+            native::plist_document(entitlements.iter().map(|(key, value)| (*key, value))),
         ));
     }
     let template = template::source("native/ios/__NAME__/Info.plist");
-    let entries = info_plist(config, modules)?;
+    let entries = info_plist(config, modules, tvos)?;
     let mut plist = String::new();
     change(files, &format!("{app}/Info.plist"), |text| {
         plist = entries
@@ -900,6 +900,10 @@ fn ios_files(
         // The project already bundles a template file this one replaces.
         .filter(|path| !files.iter().any(|file| file.path == format!("ios/{path}")))
         .collect();
+    let extensions: Vec<_> = extension::all(modules).filter(|_| !tvos).collect();
+    for (module, extension) in &extensions {
+        extra.extend(extension::files(config, module, extension)?);
+    }
     let project = format!("ios/{0}.xcodeproj/project.pbxproj", config.name);
     change(files, &project, |mut text| {
         for path in &bundled {
@@ -911,6 +915,9 @@ fn ios_files(
         if !languages.is_empty() {
             let languages: Vec<&str> = languages.keys().copied().collect();
             text = native::xcode_locales(&text, &config.name, &languages);
+        }
+        for (_, extension) in &extensions {
+            text = extension::add_target(&text, config, extension);
         }
         text
     });
@@ -1173,8 +1180,8 @@ fn launcher_aliases(config: &Config) -> String {
         .collect()
 }
 
-fn android_intent_filters(config: &Config) -> String {
-    config
+fn android_intent_filters(config: &Config, modules: &[InstalledModule]) -> String {
+    let links: String = config
         .scheme
         .iter()
         .map(|scheme| {
@@ -1182,7 +1189,49 @@ fn android_intent_filters(config: &Config) -> String {
                 "        <intent-filter>\n            <action android:name=\"android.intent.action.VIEW\" />\n            <category android:name=\"android.intent.category.DEFAULT\" />\n            <category android:name=\"android.intent.category.BROWSABLE\" />\n            <data android:scheme=\"{scheme}\" />\n        </intent-filter>\n"
             )
         })
-        .collect()
+        .collect();
+    let receives = modules
+        .iter()
+        .any(|module| module.package == SHARE_RECEIVER);
+    match receives {
+        true => links + &share_filter(config),
+        false => links,
+    }
+}
+
+/// The module whose apps are in the share sheet.
+const SHARE_RECEIVER: &str = "@crosstive/share-receiver";
+
+/// The intent filter that puts the app in the share sheet.
+fn share_filter(config: &Config) -> String {
+    let mut actions = vec!["SEND"];
+    if config.share_receiver.max_files() > 1 {
+        actions.push("SEND_MULTIPLE");
+    }
+    let actions: String = actions
+        .iter()
+        .map(|action| {
+            format!("            <action android:name=\"android.intent.action.{action}\" />\n")
+        })
+        .collect();
+    let types: BTreeSet<&str> = config
+        .share_receiver
+        .types()
+        .iter()
+        .map(|kind| match kind {
+            ShareType::Image => "image/*",
+            ShareType::Video => "video/*",
+            ShareType::Link | ShareType::Text => "text/plain",
+            ShareType::File => "*/*",
+        })
+        .collect();
+    let types: String = types
+        .iter()
+        .map(|kind| format!("            <data android:mimeType=\"{kind}\" />\n"))
+        .collect();
+    format!(
+        "        <intent-filter>\n{actions}            <category android:name=\"android.intent.category.DEFAULT\" />\n{types}        </intent-filter>\n"
+    )
 }
 
 /// `value` as a string in a `project.pbxproj`: quoted only when it holds more
@@ -1232,6 +1281,40 @@ fn android_permissions(config: &Config, modules: &[InstalledModule]) -> String {
         .collect()
 }
 
+/// The app's own entitlements, and the app group it shares with the extensions
+/// of its modules.
+fn entitlements<'a>(
+    config: &'a Config,
+    modules: &[InstalledModule],
+    tvos: bool,
+) -> Result<BTreeMap<&'a str, Value>, Failure> {
+    let mut entries: BTreeMap<&str, Value> = config
+        .ios
+        .entitlements
+        .iter()
+        .map(|(key, value)| (key.as_str(), value.clone()))
+        .collect();
+    if extension::all(modules).any(|_| !tvos) {
+        let groups = entries
+            .entry(extension::APP_GROUPS)
+            .or_insert_with(|| json!([]));
+        let Some(groups) = groups.as_array_mut() else {
+            return Err(Failure::new(
+                "CONFIG_INVALID",
+                format!(
+                    "`ios.entitlements.{}` must be a list.",
+                    extension::APP_GROUPS
+                ),
+            ));
+        };
+        let group = json!(extension::app_group(config));
+        if !groups.contains(&group) {
+            groups.push(group);
+        }
+    }
+    Ok(entries)
+}
+
 /// Template entries of `Info.plist` the app cannot run without.
 const FIXED_INFO_PLIST_KEYS: &[&str] = &[
     "RCTNewArchEnabled",
@@ -1254,6 +1337,7 @@ fn is_fixed_info_plist_key(key: &str) -> bool {
 fn info_plist<'a>(
     config: &'a Config,
     modules: &'a [InstalledModule],
+    tvos: bool,
 ) -> Result<BTreeMap<&'a str, Value>, Failure> {
     let missing: Vec<String> = required_info_plist_keys(modules)
         .into_iter()
@@ -1349,6 +1433,10 @@ fn info_plist<'a>(
         for scheme in &module.declaration.ios.url_schemes {
             schemes.push(module_url_scheme(scheme, module, &config.ios.info_plist)?);
         }
+    }
+    if extension::all(modules).any(|_| !tvos) {
+        entries.extend(extension::shared_info_plist(config));
+        schemes.push(extension::app_scheme(config));
     }
     let mut seen = BTreeSet::new();
     schemes.retain(|scheme| seen.insert(scheme.clone()));

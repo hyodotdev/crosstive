@@ -770,6 +770,34 @@
         ],
         "description": "URL schemes that open the app, such as `myapp` for `myapp://`."
       },
+      "shareReceiver": {
+        "additionalProperties": false,
+        "description": "What other apps can share to this one, with `@crosstive/share-receiver`.",
+        "properties": {
+          "maxFiles": {
+            "default": 10,
+            "description": "The most files in one share. Android has no limit but `1`.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "types": {
+            "description": "What puts the app in the share sheet. `file` is any other file. Unset: all.",
+            "items": {
+              "enum": [
+                "image",
+                "video",
+                "link",
+                "text",
+                "file"
+              ]
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
       "splash": {
         "additionalProperties": false,
         "description": "What the system shows while the app starts.",

@@ -33,6 +33,9 @@ pub struct Config {
     /// Icons the app can change to with the AppIcon module, by name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub alternate_icons: BTreeMap<String, AlternateIcon>,
+    /// What other apps can share to this one, with the ShareReceiver module.
+    #[serde(default, skip_serializing_if = "ShareReceiver::is_empty")]
+    pub share_receiver: ShareReceiver,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub splash: Option<Splash>,
     /// Font files, each named after the font's PostScript name.
@@ -67,6 +70,47 @@ pub enum WebOutput {
 pub struct Web {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<WebOutput>,
+}
+
+/// What other apps can share to this one.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShareReceiver {
+    /// Every type unless set.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub types: Vec<ShareType>,
+    /// The most files in one share.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_files: Option<u32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ShareType {
+    Image,
+    Video,
+    Link,
+    Text,
+    /// Any other file, such as a PDF.
+    File,
+}
+
+impl ShareReceiver {
+    fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    pub fn types(&self) -> &[ShareType] {
+        use ShareType::{File, Image, Link, Text, Video};
+        match self.types.is_empty() {
+            true => &[Image, Video, Link, Text, File],
+            false => &self.types,
+        }
+    }
+
+    pub fn max_files(&self) -> u32 {
+        self.max_files.unwrap_or(10)
+    }
 }
 
 /// Screen orientations the app supports on phones.
@@ -279,6 +323,7 @@ impl Config {
             orientation: None,
             icon: None,
             alternate_icons: BTreeMap::new(),
+            share_receiver: ShareReceiver::default(),
             splash: None,
             fonts: Vec::new(),
             locales: BTreeMap::new(),
@@ -457,6 +502,10 @@ impl Config {
                 ),
             );
         }
+        check(
+            self.share_receiver.max_files != Some(0),
+            "`shareReceiver.maxFiles` must be 1 or more.".into(),
+        );
         for (field, path) in self.files() {
             check(
                 is_relative_path(path),
@@ -1093,6 +1142,26 @@ pub fn schema() -> Value {
                 "allOf": [path],
                 "description": "Square PNG, at least 1024 pixels wide, relative to the app. iOS gets it without transparency, on white."
             },
+            "shareReceiver": {
+                "type": "object",
+                "properties": {
+                    "types": {
+                        "type": "array",
+                        "items": { "enum": ["image", "video", "link", "text", "file"] },
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "description": "What puts the app in the share sheet. `file` is any other file. Unset: all."
+                    },
+                    "maxFiles": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "default": 10,
+                        "description": "The most files in one share. Android has no limit but `1`."
+                    }
+                },
+                "additionalProperties": false,
+                "description": "What other apps can share to this one, with `@crosstive/share-receiver`."
+            },
             "alternateIcons": {
                 "type": "object",
                 "propertyNames": { "pattern": "^(?!appicon$)[a-z][a-z0-9]*$" },
@@ -1345,6 +1414,13 @@ mod tests {
         "backgroundColor": "#000000"
       }
     }
+  },
+  "shareReceiver": {
+    "types": [
+      "image",
+      "link"
+    ],
+    "maxFiles": 5
   },
   "splash": {
     "backgroundColor": "#1E90FF",

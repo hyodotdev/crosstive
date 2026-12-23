@@ -147,7 +147,8 @@
       "modules/store-review",
       "modules/composer",
       "modules/print",
-      "modules/transfer"
+      "modules/transfer",
+      "modules/share-receiver"
     ]
   },
   {

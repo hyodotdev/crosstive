@@ -58,6 +58,7 @@ import ScreenCapture from "@crosstive/screen-capture/generated/web/ScreenCapture
 import ScreenOrientation from "@crosstive/screen-orientation/generated/web/ScreenOrientation";
 import SecureStore from "@crosstive/secure-store/generated/web/SecureStore";
 import Sensors from "@crosstive/sensors/generated/web/Sensors";
+import ShareReceiver from "@crosstive/share-receiver/generated/web/ShareReceiver";
 import Sharing from "@crosstive/sharing/generated/web/Sharing";
 import Speech from "@crosstive/speech/generated/web/Speech";
 import SpeechRecognition from "@crosstive/speech-recognition/generated/web/SpeechRecognition";
@@ -77,7 +78,7 @@ import WebBrowser from "@crosstive/web-browser/generated/web/WebBrowser";
 import WebViews from "@crosstive/web-views/generated/web/WebViews";
 import Zip from "@crosstive/zip/generated/web/Zip";
 ;
-startOnServer([AgeRange, AppIcon, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundLocation, BackgroundTasks, BarcodeScanner, Brightness, Calendar, Camera, Clipboard, Composer, Contacts, Controls, Crypto, DatePicker, Device, DocumentPicker, DocumentScanner, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, Localization, Location, Maps, MediaLibrary, NaverLogin, Network, Notifications, OnDeviceAi, Passkeys, Print, QuickActions, ScreenCapture, ScreenOrientation, SecureStore, Sensors, Sharing, Speech, SpeechRecognition, Sqlite, StoreReview, Symbols, SystemUi, TextRecognition, TrackingTransparency, Transfer, Translator, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser, WebViews, Zip]);
+startOnServer([AgeRange, AppIcon, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundLocation, BackgroundTasks, BarcodeScanner, Brightness, Calendar, Camera, Clipboard, Composer, Contacts, Controls, Crypto, DatePicker, Device, DocumentPicker, DocumentScanner, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, Localization, Location, Maps, MediaLibrary, NaverLogin, Network, Notifications, OnDeviceAi, Passkeys, Print, QuickActions, ScreenCapture, ScreenOrientation, SecureStore, Sensors, ShareReceiver, Sharing, Speech, SpeechRecognition, Sqlite, StoreReview, Symbols, SystemUi, TextRecognition, TrackingTransparency, Transfer, Translator, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser, WebViews, Zip]);
 require("../index");
 
 globalThis.crosstiveWebServer = createWebServer(() =>

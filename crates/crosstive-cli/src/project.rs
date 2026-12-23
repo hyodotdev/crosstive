@@ -226,6 +226,23 @@ pub fn installed_modules(root: &Path) -> Result<Vec<InstalledModule>, Failure> {
                 "`ios.urlSchemes` in crosstive-module.json holds `{scheme}`; a scheme starts with a lowercase letter and holds lowercase letters, digits, `+`, `-`, `.`, `${{Key}}` for an Info.plist key, and `$(NAME)` for a build setting"
             )));
         }
+        if let Some(extension) = &declaration.ios.extension {
+            // The name becomes the name of a target and the end of a bundle ID.
+            if !config::is_name(&extension.name) {
+                return Err(invalid(
+                    "`ios.extension.name` in crosstive-module.json must start with a letter and hold only letters and digits",
+                ));
+            }
+            if !extension
+                .sources
+                .iter()
+                .all(|path| config::is_relative_path(path) && path.ends_with(".swift"))
+            {
+                return Err(invalid(
+                    "`ios.extension.sources` in crosstive-module.json must be paths of `.swift` files inside the module",
+                ));
+            }
+        }
         // A build writes each name into a resource file and a Gradle script.
         let is_resource_name = |name: &String| {
             name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')

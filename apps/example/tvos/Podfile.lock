@@ -1268,6 +1268,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveShareReceiver (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveSharing (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -3595,6 +3619,7 @@ DEPENDENCIES:
   - "CrosstiveScreenOrientation (from `../node_modules/@crosstive/screen-orientation`)"
   - "CrosstiveSecureStore (from `../node_modules/@crosstive/secure-store`)"
   - "CrosstiveSensors (from `../node_modules/@crosstive/sensors`)"
+  - "CrosstiveShareReceiver (from `../node_modules/@crosstive/share-receiver`)"
   - "CrosstiveSharing (from `../node_modules/@crosstive/sharing`)"
   - "CrosstiveSpeech (from `../node_modules/@crosstive/speech`)"
   - "CrosstiveSpeechRecognition (from `../node_modules/@crosstive/speech-recognition`)"
@@ -3813,6 +3838,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/secure-store"
   CrosstiveSensors:
     :path: "../node_modules/@crosstive/sensors"
+  CrosstiveShareReceiver:
+    :path: "../node_modules/@crosstive/share-receiver"
   CrosstiveSharing:
     :path: "../node_modules/@crosstive/sharing"
   CrosstiveSpeech:
@@ -4081,6 +4108,7 @@ SPEC CHECKSUMS:
   CrosstiveScreenOrientation: d8f58329435b9592eff2b0bfc07d26106005a1c9
   CrosstiveSecureStore: 449c1eae02b118832eec073607e3f7649037833f
   CrosstiveSensors: 87b88fae0a759e18b82153bdaf449cf0324314a1
+  CrosstiveShareReceiver: 9d0db093ede779543f08a12e9dd383a857487f25
   CrosstiveSharing: 50fbdc27a265861060eac3023bc3a425bc6335f1
   CrosstiveSpeech: bba601f1e2b355a5971f8e10556ca4275e3b52f7
   CrosstiveSpeechRecognition: ed58f4d7d1cf299a00059189adcadc57a8cffacb

@@ -1,0 +1,48 @@
+{
+  "module": "ShareReceiver",
+  "cases": [
+    {
+      "name": "a shared text with a link arrives",
+      "platforms": ["ios", "android"],
+      "needs": ["shared-text"],
+      "steps": [
+        {
+          "event": "received",
+          "within": 30000,
+          "emits": {
+            "url": "https://crosstive.hyo.dev/",
+            "text": "Read https://crosstive.hyo.dev/ later",
+            "title": { "$oneOf": [{ "$type": "string" }, null] },
+            "files": [],
+            "unreadableFiles": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "a shared picture arrives as a file",
+      "platforms": ["ios", "android"],
+      "needs": ["shared-picture"],
+      "steps": [
+        {
+          "event": "received",
+          "within": 30000,
+          "emits": {
+            "url": null,
+            "text": null,
+            "title": { "$oneOf": [{ "$type": "string" }, null] },
+            "files": [
+              {
+                "uri": { "$contains": "file://" },
+                "name": { "$type": "string" },
+                "mimeType": { "$contains": "image/" },
+                "size": { "$type": "number" }
+              }
+            ],
+            "unreadableFiles": 0
+          }
+        }
+      ]
+    }
+  ]
+}

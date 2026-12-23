@@ -20,10 +20,14 @@
     "CrosstiveExample/LaunchScreen.storyboard",
     "CrosstiveExample/PrivacyInfo.xcprivacy",
     "CrosstiveExample/SceneDelegate.swift",
+    "CrosstiveExampleShare/CrosstiveExampleShare.entitlements",
+    "CrosstiveExampleShare/Info.plist",
+    "CrosstiveExampleShare/ShareViewController.swift",
+    "CrosstiveExampleShare/StoredShare.swift",
     "Podfile"
   ],
   "hashes": {
-    "CrosstiveExample.xcodeproj/project.pbxproj": "0E7E32BEE71A1C819EB848B8",
+    "CrosstiveExample.xcodeproj/project.pbxproj": "C35EF496F27FB3C3BA5C466E",
     "CrosstiveExample/PrivacyInfo.xcprivacy": "1B1AB7A15D50ED5D974C0190"
   }
 }

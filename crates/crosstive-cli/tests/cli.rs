@@ -551,6 +551,18 @@ const NATIVE_CONFIG: &str = r##"{
 }
 "##;
 
+/// Fails when an object of a pbxproj was torn apart: Xcode does not open such a
+/// project. An attribute follows the first line of an object.
+fn assert_whole_objects(project: &str) {
+    let mut lines = project.lines();
+    while let Some(line) = lines.next() {
+        if line.starts_with("\t\t") && !line.starts_with("\t\t\t") && line.ends_with("= {") {
+            let next = lines.next().unwrap_or_default();
+            assert!(next.starts_with("\t\t\t"), "{line}\n{next}");
+        }
+    }
+}
+
 #[test]
 fn build_writes_the_native_settings_of_crosstive_json() {
     let temp = Temp::new();
@@ -583,6 +595,7 @@ fn build_writes_the_native_settings_of_crosstive_json() {
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<key>com.apple.developer.associated-domains</key>\n\t<array>\n\t\t<string>applinks:example.com</string>\n\t</array>\n</dict>\n</plist>\n"
     );
     let project = temp.read("my-app/ios/MyApp.xcodeproj/project.pbxproj");
+    assert_whole_objects(&project);
     assert_eq!(
         project
             .matches("CODE_SIGN_ENTITLEMENTS = MyApp/MyApp.entitlements;")
@@ -1322,6 +1335,150 @@ fn build_refuses_a_module_declaration_that_breaks_its_rules() {
             && message.contains("`sdk${Sdk-Key.1}`"),
         "{message}"
     );
+}
+
+#[test]
+fn build_adds_the_app_extension_of_a_module() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    let host = "my-app/node_modules/@crosstive/host";
+    let declare = |extension: &str| {
+        temp.write(
+            &format!("{host}/crosstive-module.json"),
+            &format!(
+                r#"{{ "status": "implemented", "ios": {{ "extension": {{ {extension}, "infoPlist": {{ "NSExtension": {{ "NSExtensionPointIdentifier": "com.apple.share-services" }} }} }} }} }}"#
+            ),
+        );
+    };
+    let configure = |more: &str| {
+        temp.write(
+            "my-app/crosstive.json",
+            &format!(
+                r#"{{ "name": "MyApp", "version": "2.1.0", {more} "ios": {{ "bundleIdentifier": "com.example.my-app", "buildNumber": "7", "infoPlist": {{ "NSCameraUsageDescription": "Scans." }}, "entitlements": {{ "com.apple.security.application-groups": ["group.own"] }} }} }}"#
+            ),
+        );
+    };
+    configure(r#""shareReceiver": { "types": ["image", "link"], "maxFiles": 3 },"#);
+
+    // The module names a file it does not have.
+    let sources = r#""name": "Share", "sources": ["ios-extension/Share.swift"]"#;
+    declare(sources);
+    let (code, message) = build_error(&app);
+    assert_eq!(code, "MODULE_INVALID");
+    assert!(message.contains("ios-extension/Share.swift"), "{message}");
+    temp.write(
+        &format!("{host}/ios-extension/Share.swift"),
+        "import UIKit\n",
+    );
+
+    for manager in ["swiftpm", "cocoapods"] {
+        let mut config: Value = serde_json::from_str(&temp.read("my-app/crosstive.json")).unwrap();
+        config["ios"]["packageManager"] = manager.into();
+        temp.write("my-app/crosstive.json", &pretty(&config));
+        let run = build(&app, "ios", &["--json"]);
+        assert_eq!(run.code, 0, "{}", run.stdout);
+        let project = temp.read("my-app/ios/MyApp.xcodeproj/project.pbxproj");
+        for text in [
+            "productType = \"com.apple.product-type.app-extension\";",
+            "PRODUCT_BUNDLE_IDENTIFIER = \"com.example.my-app.share\";",
+            "CODE_SIGN_ENTITLEMENTS = MyAppShare/MyAppShare.entitlements;",
+            "/* MyAppShare.appex in Embed Foundation Extensions */,",
+            "/* Share.swift in Sources */,",
+        ] {
+            assert!(project.contains(text), "{manager}: {text}");
+        }
+        assert_whole_objects(&project);
+        // The app and its extension are released together.
+        assert_eq!(project.matches("MARKETING_VERSION = 2.1.0;").count(), 4);
+        assert_eq!(project.matches("CURRENT_PROJECT_VERSION = 7;").count(), 4);
+        assert_eq!(build(&app, "ios", &["--check", "--json"]).code, 0);
+    }
+    assert_eq!(
+        temp.read("my-app/ios/MyAppShare/Share.swift"),
+        "import UIKit\n"
+    );
+    golden(
+        "build/extension-Info.plist",
+        &temp.read("my-app/ios/MyAppShare/Info.plist"),
+    );
+    let own = temp.read("my-app/ios/MyApp/MyApp.entitlements");
+    assert!(own.contains("<string>group.own</string>"));
+    assert!(own.contains("<string>group.com.example.my-app</string>"));
+    let shared = temp.read("my-app/ios/MyAppShare/MyAppShare.entitlements");
+    assert!(!shared.contains("group.own"));
+    assert!(shared.contains("<string>group.com.example.my-app</string>"));
+    let plist = temp.read("my-app/ios/MyApp/Info.plist");
+    assert!(plist.contains("<string>crosstive.com.example.my-app</string>"));
+    // Only the ShareReceiver module puts an Android app in the share sheet.
+    assert_eq!(build(&app, "android", &["--json"]).code, 0);
+    let manifest = "my-app/android/app/src/main/AndroidManifest.xml";
+    assert!(!temp.read(manifest).contains("action.SEND"));
+
+    // Without the extension nothing of it stays.
+    temp.write(
+        &format!("{host}/crosstive-module.json"),
+        r#"{ "status": "implemented" }"#,
+    );
+    assert_eq!(build(&app, "ios", &["--json"]).code, 0);
+    assert!(!temp.path("my-app/ios/MyAppShare/Info.plist").exists());
+    let project = temp.read("my-app/ios/MyApp.xcodeproj/project.pbxproj");
+    assert!(!project.contains("MyAppShare"));
+
+    for (extension, problem) in [
+        (
+            r#""name": "My Share", "sources": []"#,
+            "`ios.extension.name`",
+        ),
+        (
+            r#""name": "Share", "sources": ["../Share.swift"]"#,
+            "`ios.extension.sources`",
+        ),
+    ] {
+        declare(extension);
+        let (code, message) = build_error(&app);
+        assert_eq!(code, "MODULE_INVALID");
+        assert!(message.contains(problem), "{message}");
+    }
+    declare(sources);
+    configure(r#""shareReceiver": { "maxFiles": 0 },"#);
+    assert_eq!(build_error(&app).0, "CONFIG_INVALID");
+}
+
+#[test]
+fn build_puts_an_android_app_in_the_share_sheet() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let module = "modules/share-receiver";
+    let read = |file: &str| fs::read_to_string(repository().join(module).join(file)).unwrap();
+    install(
+        &app,
+        "@crosstive/share-receiver",
+        "0.0.0",
+        &[
+            ("spec.ir.json", read("spec.ir.json")),
+            (
+                "crosstive-module.json",
+                r#"{ "status": "implemented" }"#.into(),
+            ),
+        ],
+    );
+    let manifest = |receiver: &str| {
+        temp.write(
+            "my-app/crosstive.json",
+            &format!(r#"{{ "name": "MyApp"{receiver} }}"#),
+        );
+        let run = build(&app, "android", &["--json"]);
+        assert_eq!(run.code, 0, "{}", run.stdout);
+        temp.read("my-app/android/app/src/main/AndroidManifest.xml")
+    };
+    let all = manifest("");
+    for text in ["action.SEND\"", "action.SEND_MULTIPLE\"", "\"*/*\""] {
+        assert!(all.contains(text), "{all}");
+    }
+    let one = manifest(r#", "shareReceiver": { "types": ["link", "text"], "maxFiles": 1 }"#);
+    assert!(!one.contains("SEND_MULTIPLE") && !one.contains("image/*"));
+    assert_eq!(one.matches("\"text/plain\"").count(), 1, "{one}");
 }
 
 #[test]

@@ -162,6 +162,7 @@ framework and when Expo fits better.
 | [`@crosstive/composer`](https://crosstive.hyo.dev/modules/composer)               | The system's screens for an email or a text message     |
 | [`@crosstive/print`](https://crosstive.hyo.dev/modules/print)                     | Printing, and PDF files from HTML                       |
 | [`@crosstive/transfer`](https://crosstive.hyo.dev/modules/transfer)               | Downloads and uploads of files with progress and cancel |
+| [`@crosstive/share-receiver`](https://crosstive.hyo.dev/modules/share-receiver)   | The app in the share sheet of other apps                |
 
 | Notifications and Firebase                                                                  |                                                             |
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |

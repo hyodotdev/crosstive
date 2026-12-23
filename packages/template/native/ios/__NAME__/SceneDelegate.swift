@@ -19,7 +19,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     window = UIWindow(windowScene: windowScene)
     ReactNativeApp.shared.start(in: window, connectionOptions: connectionOptions)
     showLaunchScreenUntilFirstRender()
-    connectionOptions.urlContexts.forEach { _ = CrosstiveAppHooks.shared.open($0.url) }
+    for context in connectionOptions.urlContexts where !context.url.isFromExtension {
+      _ = CrosstiveAppHooks.shared.open(context.url)
+    }
     #if os(iOS)
     if let action = connectionOptions.shortcutItem { AppEvents.shared.didChooseQuickAction(action) }
     #endif
@@ -49,7 +51,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   }
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-    let links = URLContexts.filter { !CrosstiveAppHooks.shared.open($0.url) }
+    let links = URLContexts.filter {
+      !$0.url.isFromExtension && !CrosstiveAppHooks.shared.open($0.url)
+    }
     if !links.isEmpty { RCTLinkingManager.scene(scene, openURLContexts: links) }
   }
 
@@ -64,6 +68,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
     RCTLinkingManager.scene(scene, continue: userActivity)
+  }
+}
+
+extension URL {
+  /// Whether an extension of the app opened it, which a module handles and JavaScript does not see.
+  fileprivate var isFromExtension: Bool {
+    let own = Bundle.main.object(forInfoDictionaryKey: "CrosstiveAppScheme") as? String
+    return own != nil && scheme?.lowercased() == own?.lowercased()
   }
 }
 
@@ -122,7 +134,7 @@ private final class LaunchLink: NSDictionary, @unchecked Sendable {
   private var options: NSDictionary = [:]
 
   func read(_ connection: UIScene.ConnectionOptions) {
-    if let link = connection.urlContexts.first {
+    if let link = connection.urlContexts.first(where: { !$0.url.isFromExtension }) {
       options = [UIApplication.LaunchOptionsKey.url: link.url]
     } else if let activity = connection.userActivities.first {
       options = [

@@ -49,6 +49,7 @@ import { ScreenCapture } from "@crosstive/screen-capture";
 import { ScreenOrientation } from "@crosstive/screen-orientation";
 import { SecureStore } from "@crosstive/secure-store";
 import { Sensors } from "@crosstive/sensors";
+import { ShareReceiver } from "@crosstive/share-receiver";
 import { Sharing } from "@crosstive/sharing";
 import { Speech } from "@crosstive/speech";
 import { SpeechRecognition } from "@crosstive/speech-recognition";
@@ -294,6 +295,7 @@ export async function runConformance(
     ...(await runSuite(suites.TextRecognition, TextRecognition, host)),
     ...(await runSuite(suites.Translator, Translator, host)),
     ...(await runSuite(suites.Zip, Zip, host)),
+    ...(await runSuite(suites.ShareReceiver, ShareReceiver, host)),
   ];
 }
 

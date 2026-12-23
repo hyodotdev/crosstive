@@ -11,9 +11,6 @@ suite format is [ADR 0010](../../knowledge/decisions/0010-conformance-suites-as-
 
 | Path                   | Contents                                                            |
 | ---------------------- | ------------------------------------------------------------------- |
-| `scan-finished`        | The user scans one page                                             |
-| `scan-left`            | The user closes the document scanner                                |
-| `simulator`            | The host is the iOS simulator                                       |
 | `suites/<module>.json` | The behavior of one module: cases, each a list of steps             |
 | `src/`                 | TypeScript runner; `apps/example` runs it on a device               |
 | `rust/`                | `crosstive-conformance`: runs a suite against a Rust implementation |
@@ -180,12 +177,17 @@ A case can be limited with two fields:
 | `redirect-page`             | `values["redirect-page"]` is a page that redirects to the app at once                     |
 | `returns-to-app`            | The host brings the user back to the app from another screen                              |
 | `rotation`                  | The host turns an upright phone on its side and back, 3 seconds apart                     |
+| `scan-finished`             | The user scans one page                                                                   |
+| `scan-left`                 | The user closes the document scanner                                                      |
 | `screen-brightness`         | A real screen, so a set brightness reads back exactly                                     |
 | `screen-recording`          | A screen recording or mirroring starts within 30 seconds                                  |
 | `screen-wake-lock`          | The browser grants a screen wake lock                                                     |
 | `screenshot`                | A screenshot is taken while the case waits                                                |
 | `share-sheet-closed`        | The user closes the share sheet without choosing                                          |
 | `share-target`              | The user chooses an app in the share sheet                                                |
+| `shared-picture`            | The host shares one picture to the app after the case starts                              |
+| `shared-text`               | The host shares `Read https://crosstive.hyo.dev/ later` to the app after the case starts  |
+| `simulator`                 | The host is the iOS simulator                                                             |
 | `speech-engine`             | The device has a speech engine with a voice                                               |
 | `speech-heard`              | The host calls `SpeechRecognition.listen()` and someone speaks                            |
 | `speech-stop`               | The host calls `Speech.stop()` about a second into the case                               |

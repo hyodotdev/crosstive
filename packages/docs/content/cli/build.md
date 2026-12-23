@@ -187,6 +187,7 @@ returns the same list without writing.
   "orientation": "portrait",
   "icon": "assets/icon.png",
   "alternateIcons": { "dark": { "icon": "assets/icon-dark.png" } },
+  "shareReceiver": { "types": ["image", "link"], "maxFiles": 5 },
   "splash": {
     "backgroundColor": "#FFFFFF",
     "image": "assets/splash.png",
@@ -299,6 +300,7 @@ npx crosstive build ios --no-compile --clean --yes
 | `orientation`               | iPhone orientations in `Info.plist`; iPad keeps all four                                     | `android:screenOrientation` on the main activity                                                     |
 | `icon`                      | A 1024-pixel `AppIcon`, drawn on white because the App Store refuses transparency            | `ic_launcher` and a round `ic_launcher_round` at every density                                       |
 | `alternateIcons`            | An icon beside `AppIcon` for each name                                                       | `app_icon_<name>`, and an entry for the launcher that the module turns on                            |
+| `shareReceiver`             | When the share sheet shows the app; [ShareReceiver](/modules/share-receiver)                 | An intent filter on the main activity for what the app takes                                         |
 | `splash`                    | `LaunchScreen.storyboard`: the color, and the image centered at `imageWidth` points          | A start theme: the color and image before Android 12, the system splash screen from Android 12 on    |
 | `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                   | -                                                                                                    |
 | `ios.entitlements`          | `<name>.entitlements`, and the target's Code Signing Entitlements build setting points at it | -                                                                                                    |

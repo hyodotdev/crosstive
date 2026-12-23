@@ -6,6 +6,7 @@
 mod cli;
 mod commands;
 mod config;
+mod extension;
 mod native;
 mod native_project;
 mod output;

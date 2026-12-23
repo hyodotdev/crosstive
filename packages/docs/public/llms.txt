@@ -125,6 +125,7 @@ Versions: crosstive 0.0.3.
 - [Composer](https://crosstive.hyo.dev/modules/composer): The system's screens for an email and a text message, filled in by the app and sent by the user, implemented in Swift and Kotlin.
 - [Print](https://crosstive.hyo.dev/modules/print): Printing HTML, PDFs, and pictures, and making PDFs from HTML, implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Transfer](https://crosstive.hyo.dev/modules/transfer): File downloads and uploads with progress and cancel on iOS, Android, Apple TV, and the web.
+- [Share receiver](https://crosstive.hyo.dev/modules/share-receiver): The app in the share sheet of other apps, receiving photos, videos, links, text, and files, implemented in Swift and Kotlin.
 
 ## Notifications and Firebase
 

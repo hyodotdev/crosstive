@@ -198,6 +198,17 @@
     "platforms": ["android", "ios", "web"]
   },
   {
+    "id": "read-later",
+    "screen": "ReadLater",
+    "title": "Read Later",
+    "summary": "Keep the links and photos other apps share to this one.",
+    "group": "Files and storage",
+    "modules": ["share-receiver"],
+    "icon": "download",
+    "tint": "blue",
+    "platforms": ["android", "ios"]
+  },
+  {
     "id": "clipboard",
     "screen": "ClipboardSample",
     "title": "Clipboard",

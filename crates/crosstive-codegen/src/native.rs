@@ -35,6 +35,23 @@ pub struct IosNeeds {
     pub queried_schemes: Vec<String>,
     /// Fixed `Info.plist` entries the implementation relies on.
     pub info_plist: BTreeMap<String, serde_json::Value>,
+    /// A program of the module's own that ships inside the app.
+    pub extension: Option<AppExtension>,
+}
+
+/// An app extension, such as the app's entry in the share sheet.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AppExtension {
+    /// Added to the app's name for the target, and in lowercase to its
+    /// bundle ID.
+    pub name: String,
+    /// Swift files of the module, from its directory.
+    pub sources: Vec<String>,
+    /// The first iOS it runs on. The app's own unless set.
+    pub deployment_target: Option<String>,
+    /// Entries of its `Info.plist` beside the ones every extension has.
+    pub info_plist: BTreeMap<String, serde_json::Value>,
 }
 
 /// A Swift package from a Git repository.

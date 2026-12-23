@@ -55,6 +55,7 @@ Compiled from `knowledge/internal/`, `knowledge/external/`, and
 - `knowledge/decisions/0027-app-events-reach-modules-through-the-runtime.md`: 0027: App events reach modules through the runtime
 - `knowledge/decisions/0028-a-view-is-declared-in-the-spec.md`: 0028: A view is declared in the spec and driven through its module
 - `knowledge/decisions/0029-javascript-runs-without-a-screen.md`: 0029: JavaScript runs without a screen
+- `knowledge/decisions/0030-a-module-can-bring-an-app-extension.md`: 0030: A module can bring an iOS app extension
 - `knowledge/decisions/README.md`: Decisions
 
 ---
@@ -1136,14 +1137,15 @@ A module that wraps a third-party SDK declares the rest in
 `crosstive-module.json`
 ([ADR 0026](../decisions/0026-modules-declare-sdk-needs.md)):
 
-| Field                | Holds                                                                                                  | Applied by                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `ios.packages`       | Swift packages the implementation imports: `url`, `version`, `products`                                | `bun run generate`, into `Package.swift` and the podspec          |
-| `ios.urlSchemes`     | Schemes that return to the app; `${Key}` is the text of an `Info.plist` key                            | Every build, into `CFBundleURLTypes`                              |
-| `ios.queriedSchemes` | Schemes of other apps the module opens                                                                 | Every build, into `LSApplicationQueriesSchemes`                   |
-| `ios.infoPlist`      | `Info.plist` entries the implementation relies on; a list joins the lists of the app and other modules | Every build; an app that sets another value gets `CONFIG_INVALID` |
-| `android.values`     | Names the app sets in `android.values`; the module's manifest reads `${name}`                          | Every build; without one it fails with `ANDROID_VALUE_MISSING`    |
-| `android.buildIds`   | String resources that hold an ID of the build, such as a mapping file's                                | Every Android build, with a new ID in each                        |
+| Field                | Holds                                                                                                                                                | Applied by                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `ios.packages`       | Swift packages the implementation imports: `url`, `version`, `products`                                                                              | `bun run generate`, into `Package.swift` and the podspec                  |
+| `ios.urlSchemes`     | Schemes that return to the app; `${Key}` is the text of an `Info.plist` key                                                                          | Every build, into `CFBundleURLTypes`                                      |
+| `ios.queriedSchemes` | Schemes of other apps the module opens                                                                                                               | Every build, into `LSApplicationQueriesSchemes`                           |
+| `ios.extension`      | An app extension: a name, Swift files of the module, and `Info.plist` entries ([ADR 0030](../decisions/0030-a-module-can-bring-an-app-extension.md)) | Every build, as a target of its own that shares an app group with the app |
+| `ios.infoPlist`      | `Info.plist` entries the implementation relies on; a list joins the lists of the app and other modules                                               | Every build; an app that sets another value gets `CONFIG_INVALID`         |
+| `android.values`     | Names the app sets in `android.values`; the module's manifest reads `${name}`                                                                        | Every build; without one it fails with `ANDROID_VALUE_MISSING`            |
+| `android.buildIds`   | String resources that hold an ID of the build, such as a mapping file's                                                                              | Every Android build, with a new ID in each                                |
 
 `android.mavenRepositories` lists `https://` Maven repositories that hold the
 module's dependencies; every build adds them after the app's own. Rules a
@@ -5552,6 +5554,96 @@ runs then, but the app's JavaScript does not:
 
 ---
 
+<!-- Source: knowledge/decisions/0030-a-module-can-bring-an-app-extension.md -->
+
+# 0030: A module can bring an iOS app extension
+
+## Status
+
+Proposed. Hyo reviews it with the pull request that adds the first module that
+needs it, `@crosstive/share-receiver`.
+
+## Context
+
+Some features of iOS run outside the app, in a program of their own that ships
+inside it: an app extension. The share sheet, widgets, Live Activities, and
+pictures in push notifications all work this way. An extension is a separate
+Xcode target with its own bundle ID, `Info.plist`, and entitlements, and it
+exchanges files with the app through an app group.
+
+A build owns the Xcode project ([0012](0012-prebuild-owns-native-directories.md)),
+so a target an app adds by hand is gone after the next build. Without support in
+the build, no module can offer these features.
+
+Android has no such thing: its manifest and the module's own code are enough.
+
+## Decision
+
+1. **A module names its extension in `crosstive-module.json`.**
+
+   ```json
+   {
+     "status": "implemented",
+     "ios": {
+       "extension": {
+         "name": "Share",
+         "sources": ["ios-extension/ShareViewController.swift"],
+         "infoPlist": {
+           "NSExtension": {
+             "NSExtensionPointIdentifier": "com.apple.share-services",
+             "NSExtensionPrincipalClass": "ShareViewController"
+           }
+         }
+       }
+     }
+   }
+   ```
+
+   `sources` are Swift files of the module. The extension holds nothing else: no
+   React Native, no JavaScript, and none of the app's own code.
+
+2. **The build makes the target.** For the app `Shop` with the bundle ID
+   `com.example.shop`, the target is `ShopShare` with the bundle ID
+   `com.example.shop.share`. It has the app's name, version, build number,
+   and team. The app developer writes nothing.
+
+3. **The app and its extensions share one app group**, `group.` and the bundle ID.
+   The build adds it to the entitlements of each, beside the groups the app
+   lists itself, and writes its name as `CrosstiveAppGroup` in each `Info.plist`,
+   where the module's Swift reads it. An app without an extension gets no group.
+
+4. **An extension opens the app with a URL scheme of its own**, `crosstive.` and
+   the bundle ID, in `Info.plist` as `CrosstiveAppScheme`. The app template
+   keeps these URLs from JavaScript's `Linking`, so no router tries to open one.
+
+5. **What an app may choose is a key of `crosstive.json`**, and the module's page
+   documents it. The first is `shareReceiver`:
+
+   ```json
+   { "shareReceiver": { "types": ["image", "link"], "maxFiles": 5 } }
+   ```
+
+   One key sets both platforms: when iOS shows the app in the share sheet, and the
+   intent filters of the Android manifest.
+
+## Consequences
+
+- To sign for a device, Apple's portal needs an ID for the extension and the app
+  group. Xcode's automatic signing makes both. A team that signs by hand makes
+  them, and a provisioning profile for each extension.
+- An extension adds a few hundred kilobytes to the app.
+- An app that keeps its native projects by hand adds the target itself.
+
+## Alternatives
+
+- **The app writes the extension in `native/`.** It keeps the module simple, but
+  every app would repeat the same Swift, and the target would still need the build.
+- **Only `CFBundleDocumentTypes`**, which lists an app in the share sheet for files
+  without an extension. It takes no links and no text, which is most of what
+  people share.
+
+---
+
 <!-- Source: knowledge/decisions/README.md -->
 
 # Decisions
@@ -5591,6 +5683,7 @@ change.
 | [0027](0027-app-events-reach-modules-through-the-runtime.md) | Accepted | The runtime owns notification and push events of the app, and modules subscribe                      |
 | [0028](0028-a-view-is-declared-in-the-spec.md)               | Accepted | A spec declares views; one container hosts them and the module carries props, commands, and events   |
 | [0029](0029-javascript-runs-without-a-screen.md)             | Proposed | A module can start the app's JavaScript in the background; lists in `Info.plist` add up              |
+| [0030](0030-a-module-can-bring-an-app-extension.md)          | Proposed | A module can bring an iOS app extension, and a build adds its target                                 |
 
 ## Format
 

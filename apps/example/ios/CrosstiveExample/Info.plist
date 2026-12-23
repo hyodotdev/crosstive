@@ -47,9 +47,14 @@
 				<string>crosstive-example</string>
 				<string>kakao00000000000000000000000000000000</string>
 				<string>nidlogin.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+				<string>crosstive.io.github.hyodotdev.crosstive.example</string>
 			</array>
 		</dict>
 	</array>
+	<key>CrosstiveAppGroup</key>
+	<string>group.io.github.hyodotdev.crosstive.example</string>
+	<key>CrosstiveAppScheme</key>
+	<string>crosstive.io.github.hyodotdev.crosstive.example</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
 	<key>FirebaseAutomaticScreenReportingEnabled</key>

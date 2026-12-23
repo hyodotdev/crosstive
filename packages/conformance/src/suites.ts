@@ -68,6 +68,7 @@ import documentScanner from "../suites/document-scanner.json";
 import textRecognition from "../suites/text-recognition.json";
 import translator from "../suites/translator.json";
 import zip from "../suites/zip.json";
+import shareReceiver from "../suites/share-receiver.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -139,4 +140,5 @@ export const suites = {
   TextRecognition: textRecognition as Suite,
   Translator: translator as Suite,
   Zip: zip as Suite,
+  ShareReceiver: shareReceiver as Suite,
 };
