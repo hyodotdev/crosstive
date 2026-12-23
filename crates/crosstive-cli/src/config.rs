@@ -9,6 +9,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::app_intents;
 use crate::output::Failure;
 
 pub const FILE: &str = "crosstive.json";
@@ -39,6 +40,9 @@ pub struct Config {
     /// The widgets people can add to their screens, which the Widgets module fills.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub widgets: Vec<Widget>,
+    /// What people can ask the app for in Siri and Shortcuts, which the AppIntents module answers.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub app_intents: Vec<AppIntent>,
     /// Where the Updates module gets new JavaScript from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updates: Option<Updates>,
@@ -151,6 +155,166 @@ impl Widget {
             false => &self.sizes,
         }
     }
+}
+
+/// Something people can ask the app for in Siri, Shortcuts, and Spotlight.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AppIntent {
+    /// What the app calls it in `AppIntents.onAsked`.
+    pub name: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// What people say to Siri. `{app}` stands for the app's name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub phrases: Vec<String>,
+    /// The SF Symbol beside it. `app` unless set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub symbol: Option<String>,
+    /// Whether it opens the app instead of answering.
+    #[serde(default)]
+    pub opens_app: bool,
+    /// The line Shortcuts shows, with parameters in braces.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parameters: Vec<IntentParameter>,
+}
+
+/// Something an intent asks for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct IntentParameter {
+    pub name: String,
+    pub title: String,
+    #[serde(rename = "type")]
+    pub kind: IntentParameterType,
+    /// For a `choice`, the list to choose from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub list: Option<String>,
+    /// What Siri asks when it is missing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<String>,
+    #[serde(default)]
+    pub optional: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum IntentParameterType {
+    Text,
+    Number,
+    Boolean,
+    Date,
+    Choice,
+}
+
+impl IntentParameter {
+    pub fn list(&self) -> &str {
+        self.list.as_deref().unwrap_or_default()
+    }
+}
+
+impl AppIntent {
+    /// What is wrong with it in `crosstive.json`.
+    fn problems(&self) -> Vec<String> {
+        let name = &self.name;
+        let mut problems = Vec::new();
+        let mut check = |is_fine: bool, problem: String| {
+            if !is_fine {
+                problems.push(format!("{problem} See `{name}` in `appIntents`."));
+            }
+        };
+        check(
+            is_name(name),
+            "The `name` of an intent must start with a letter and hold only letters and digits."
+                .into(),
+        );
+        let texts = [
+            Some(&self.title),
+            self.description.as_ref(),
+            self.symbol.as_ref(),
+        ];
+        check(
+            texts.into_iter().flatten().all(|text| is_line(text)),
+            "`title`, `description`, and `symbol` must be visible text on one line.".into(),
+        );
+        let mut names = BTreeSet::new();
+        for parameter in &self.parameters {
+            check(
+                is_name(&parameter.name) && names.insert(parameter.name.to_ascii_lowercase()),
+                format!(
+                    "Each parameter needs a `name` of its own, of letters and digits. Got `{}`.",
+                    parameter.name
+                ),
+            );
+            let texts = [Some(&parameter.title), parameter.question.as_ref()];
+            check(
+                texts.into_iter().flatten().all(|text| is_line(text)),
+                "The `title` and `question` of a parameter must be visible text on one line."
+                    .into(),
+            );
+            let is_choice = parameter.kind == IntentParameterType::Choice;
+            check(
+                is_choice == parameter.list.as_deref().is_some_and(is_name),
+                format!(
+                    "A `choice`, and nothing else, needs a `list`, of letters and digits. Look at `{}`.",
+                    parameter.name
+                ),
+            );
+        }
+        for phrase in &self.phrases {
+            let slots = app_intents::slots(phrase);
+            let choices = slots.iter().filter(|slot| **slot != "app").count();
+            check(
+                is_line(phrase) && is_filled(phrase, &slots) && slots.len() - choices == 1,
+                format!(
+                    "A phrase must have the app's name in it once, as `{{app}}`. Got `{phrase}`."
+                ),
+            );
+            // Siri learns the choices beforehand. For anything else it asks.
+            check(
+                choices <= 1
+                    && slots.iter().filter(|slot| **slot != "app").all(|slot| {
+                        self.parameters.iter().any(|parameter| {
+                            parameter.name == *slot
+                                && parameter.kind == IntentParameterType::Choice
+                                && !parameter.optional
+                        })
+                    }),
+                format!(
+                    "Besides `{{app}}`, a phrase can hold one parameter, a `choice` that is not `optional`. Got `{phrase}`."
+                ),
+            );
+        }
+        if let Some(summary) = &self.summary {
+            let slots = app_intents::slots(summary);
+            check(
+                is_line(summary)
+                    && is_filled(summary, &slots)
+                    && slots
+                        .iter()
+                        .all(|slot| self.parameters.iter().any(|one| one.name == *slot)),
+                format!(
+                    "`summary` can hold the names of its parameters in braces. Got `{summary}`."
+                ),
+            );
+        }
+        problems
+    }
+}
+
+/// Visible text on one line.
+fn is_line(text: &str) -> bool {
+    !text.trim().is_empty() && !text.chars().any(char::is_control)
+}
+
+/// Whether each brace of `text` belongs to one of its `slots`.
+fn is_filled(text: &str, slots: &[&str]) -> bool {
+    text.matches('{').count() == slots.len()
+        && text.matches('}').count() == slots.len()
+        && slots.iter().all(|slot| is_name(slot))
 }
 
 /// What other apps can share to this one.
@@ -406,6 +570,7 @@ impl Config {
             alternate_icons: BTreeMap::new(),
             share_receiver: ShareReceiver::default(),
             widgets: Vec::new(),
+            app_intents: Vec::new(),
             updates: None,
             splash: None,
             fonts: Vec::new(),
@@ -616,8 +781,6 @@ impl Config {
                 names.insert(name.to_ascii_lowercase()),
                 format!("`widgets` has two entries named `{name}`."),
             );
-            let is_line =
-                |text: &str| !text.trim().is_empty() && !text.chars().any(char::is_control);
             check(
                 is_line(&widget.title) && widget.description.as_deref().is_none_or(is_line),
                 format!(
@@ -625,6 +788,32 @@ impl Config {
                 ),
             );
         }
+        let mut names = BTreeSet::new();
+        let mut lists = BTreeMap::new();
+        for intent in &self.app_intents {
+            for problem in intent.problems() {
+                check(false, problem);
+            }
+            check(
+                names.insert(intent.name.to_ascii_lowercase()),
+                format!("`appIntents` has two entries named `{}`.", intent.name),
+            );
+            for list in intent.parameters.iter().filter_map(|one| one.list.as_ref()) {
+                let first = lists.entry(list.to_ascii_lowercase()).or_insert(list);
+                check(
+                    *first == list,
+                    format!("`appIntents` spells one `list` in two ways, `{first}` and `{list}`."),
+                );
+            }
+        }
+        check(
+            self.app_intents
+                .iter()
+                .filter(|intent| !intent.phrases.is_empty())
+                .count()
+                <= 10,
+            "`appIntents` can have `phrases` on 10 entries, the most iOS takes.".into(),
+        );
         if let Some(updates) = &self.updates {
             let host = updates.url.strip_prefix("https://");
             // A server on the same machine, to try updates in a simulator.
@@ -1233,12 +1422,145 @@ fn default_identifier(name: &str) -> String {
     format!("com.example.{name}{suffix}")
 }
 
-/// JSON Schema of `crosstive.json`. [`Config::parse`] is the validator; a
-/// test keeps the two in step.
-pub fn schema() -> Value {
-    let color = json!({ "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" });
-    let path = json!({ "type": "string", "pattern": "^[^/\\\\][^\\\\]*$" });
-    let adaptive_icon = json!({
+/// `updates` in the JSON Schema.
+fn updates_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "url": {
+                "type": "string",
+                "pattern": "^(https://[A-Za-z0-9]|http://localhost([:/]|$))",
+                "description": "Where you upload what `crosstive updates export` writes. Installed apps keep it, so do not change it lightly."
+            },
+            "publicKey": {
+                "type": "string",
+                "description": "What `crosstive updates key` prints. The app takes only updates signed with the private key that belongs to it."
+            },
+            "channel": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                "default": "production",
+                "description": "The line of updates the app follows."
+            },
+            "automatic": {
+                "type": "boolean",
+                "default": true,
+                "description": "Whether the app looks for updates by itself, when it opens."
+            }
+        },
+        "required": ["url", "publicKey"],
+        "additionalProperties": false,
+        "description": "Where the app gets new JavaScript from without a store release, with `@crosstive/updates`."
+    })
+}
+
+/// `widgets` in the JSON Schema.
+fn widgets_schema() -> Value {
+    json!({
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                    "description": "What the app calls it in `Widgets.show`. Widgets on people's screens keep it, so do not change it."
+                },
+                "title": {
+                    "type": "string",
+                    "description": "What people see where they pick a widget."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "A sentence below the title."
+                },
+                "sizes": {
+                    "type": "array",
+                    "items": { "enum": ["small", "medium", "large", "extra-large", "lock-circle", "lock-rectangle", "lock-line"] },
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "default": ["small", "medium"],
+                    "description": "The sizes it comes in. Android starts with the first of `small`, `medium`, and `large`, and has no other."
+                }
+            },
+            "required": ["name", "title"],
+            "additionalProperties": false
+        },
+        "maxItems": 10,
+        "description": "Widgets for the Home Screen and the Lock Screen, which `@crosstive/widgets` fills."
+    })
+}
+
+/// `ios` in the JSON Schema.
+fn ios_schema(path: &Value, scheme: &Value) -> Value {
+    let plist = json!({
+        "type": "object",
+        "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
+        "additionalProperties": { "type": ["string", "number", "boolean", "array", "object"] }
+    });
+    json!({
+        "type": "object",
+        "properties": {
+            "bundleIdentifier": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
+                "description": "Default: `com.example.<name in lowercase>`."
+            },
+            "buildNumber": {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+){0,2}$",
+                "default": "1",
+                "description": "`CFBundleVersion`."
+            },
+            "teamId": {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{10}$",
+                "description": "The Apple Developer team that signs the app."
+            },
+            "scheme": {
+                "allOf": [scheme],
+                "description": "URL schemes added to `scheme` on iOS only, such as a sign-in SDK's."
+            },
+            "infoPlist": {
+                "allOf": [plist],
+                "description": "Entries added to `Info.plist`. A key an installed module requires, such as `NSFaceIDUsageDescription`, must be set here as text."
+            },
+            "entitlements": {
+                "allOf": [plist],
+                "description": "Entries of the app's `.entitlements` file, such as `aps-environment`."
+            },
+            "files": {
+                "type": "array",
+                "items": path,
+                "description": "Files copied into the app bundle, such as `GoogleService-Info.plist`."
+            },
+            "packageManager": {
+                "enum": ["swiftpm", "cocoapods"],
+                "description": "What builds the app's native libraries. Unset: `swiftpm`, and `cocoapods` for an app on react-native-tvos, which has no SwiftPM build. Set `cocoapods` when an installed library ships no `Package.swift`."
+            },
+            "useFrameworks": {
+                "enum": ["dynamic", "static"],
+                "description": "With CocoaPods: builds pods as frameworks with this linkage. Unset: static libraries."
+            },
+            "staticPods": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "With CocoaPods: pods that stay static libraries under `useFrameworks`."
+            },
+            "podfileVariables": {
+                "type": "object",
+                "propertyNames": { "pattern": IDENTIFIER },
+                "additionalProperties": { "type": ["boolean", "string"] },
+                "description": "With CocoaPods: Ruby globals an installed library's podspec reads, named without the `$`."
+            }
+        },
+        "additionalProperties": false
+    })
+}
+
+/// An `adaptiveIcon` in the JSON Schema.
+fn adaptive_icon_schema(path: &Value, color: &Value) -> Value {
+    json!({
         "type": "object",
         "properties": {
             "foregroundImage": {
@@ -1250,17 +1572,185 @@ pub fn schema() -> Value {
         "required": ["foregroundImage", "backgroundColor"],
         "additionalProperties": false,
         "description": "The icon Android 8 and later draw in the launcher's shape."
-    });
-    let plist = json!({
+    })
+}
+
+/// `android` in the JSON Schema.
+fn android_schema(path: &Value, color: &Value) -> Value {
+    let variable = json!({ "type": "string", "pattern": IDENTIFIER });
+    json!({
         "type": "object",
-        "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
-        "additionalProperties": { "type": ["string", "number", "boolean", "array", "object"] }
+        "properties": {
+            "package": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+                "description": "`applicationId` and `namespace`. Default: `com.example.<name in lowercase>`."
+            },
+            "versionCode": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 1
+            },
+            "adaptiveIcon": adaptive_icon_schema(path, color),
+            "permissions": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Permissions added beside the ones installed modules require."
+            },
+            "metaData": {
+                "type": "object",
+                "additionalProperties": { "type": "string", "minLength": 1 },
+                "description": "`<meta-data>` entries of the `<application>` element."
+            },
+            "files": {
+                "type": "array",
+                "items": path,
+                "description": "Files copied into `android/app/`, such as `google-services.json`."
+            },
+            "gradlePlugins": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": { "type": "string" },
+                        "classpath": { "type": "string", "pattern": "^[^:]+:[^:]+:[^:]+$" }
+                    },
+                    "required": ["id", "classpath"],
+                    "additionalProperties": false
+                },
+                "description": "Gradle plugins applied to the app, with the `group:artifact:version` that provides each."
+            },
+            "mavenRepositories": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Maven repositories of installed libraries: `https://` URLs, or paths inside the app."
+            },
+            "gradleProperties": {
+                "type": "object",
+                "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
+                "additionalProperties": { "type": "string" },
+                "description": "Lines of `gradle.properties`, added to or replacing the template's."
+            },
+            "values": {
+                "type": "object",
+                "propertyNames": { "pattern": IDENTIFIER },
+                "additionalProperties": { "type": "string" },
+                "description": "Each is a string resource, and `${name}` in `native/android/AndroidManifest.xml`."
+            },
+            "minify": {
+                "type": "boolean",
+                "default": false,
+                "description": "Shrinks release builds with R8."
+            },
+            "signing": {
+                "type": "object",
+                "properties": {
+                    "storeFile": { "allOf": [variable], "description": "Holds the path of the keystore, absolute or inside the app." },
+                    "storePassword": variable,
+                    "keyAlias": variable,
+                    "keyPassword": variable
+                },
+                "required": ["storeFile", "storePassword", "keyAlias", "keyPassword"],
+                "additionalProperties": false,
+                "description": "Names of the environment variables that hold the release key. While the `storeFile` one is not set, release builds use the debug key, which stores refuse."
+            }
+        },
+        "additionalProperties": false
+    })
+}
+
+/// `appIntents` in the JSON Schema.
+fn app_intents_schema() -> Value {
+    let parameter = json!({
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                "description": "Its name in `values`."
+            },
+            "title": { "type": "string", "description": "What people see." },
+            "type": {
+                "enum": ["text", "number", "boolean", "date", "choice"],
+                "description": "What it holds."
+            },
+            "list": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                "description": "For a `choice`, the list to choose from, which `AppIntents.setChoices` fills."
+            },
+            "question": {
+                "type": "string",
+                "description": "What Siri asks when it is missing."
+            },
+            "optional": {
+                "type": "boolean",
+                "default": false,
+                "description": "Whether the intent goes on without it."
+            }
+        },
+        "required": ["name", "title", "type"],
+        "additionalProperties": false
     });
+    json!({
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                    "description": "What the app calls it in `AppIntents.onAsked`. People's shortcuts keep it, so do not change it."
+                },
+                "title": {
+                    "type": "string",
+                    "description": "What people see in Shortcuts and Spotlight."
+                },
+                "description": {
+                    "type": "string",
+                    "description": "A sentence below the title."
+                },
+                "phrases": {
+                    "type": "array",
+                    "items": { "type": "string", "pattern": "\\{app\\}" },
+                    "description": "What people say to Siri. Each has `{app}` for the app's name, and can have one parameter of the type `choice`, such as `{drink}`."
+                },
+                "symbol": {
+                    "type": "string",
+                    "default": "app",
+                    "description": "The SF Symbol beside it."
+                },
+                "opensApp": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Whether it opens the app instead of answering."
+                },
+                "summary": {
+                    "type": "string",
+                    "description": "The line that Shortcuts shows, with parameters in it, such as `Order {drink}`."
+                },
+                "parameters": {
+                    "type": "array",
+                    "items": parameter,
+                    "description": "What the intent asks for."
+                }
+            },
+            "required": ["name", "title"],
+            "additionalProperties": false
+        },
+        "description": "What people can ask the app for in Siri, Shortcuts, and Spotlight on iOS, which `@crosstive/app-intents` answers."
+    })
+}
+
+/// JSON Schema of `crosstive.json`. [`Config::parse`] is the validator; a
+/// test keeps the two in step.
+pub fn schema() -> Value {
+    let color = json!({ "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" });
+    let path = json!({ "type": "string", "pattern": "^[^/\\\\][^\\\\]*$" });
     let scheme = json!({
         "type": "array",
         "items": { "type": "string", "pattern": "^[a-z][a-z0-9+.-]*$" }
     });
-    let variable = json!({ "type": "string", "pattern": IDENTIFIER });
     let mut schema = json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": FILE,
@@ -1314,67 +1804,9 @@ pub fn schema() -> Value {
                 "additionalProperties": false,
                 "description": "What other apps can share to this one, with `@crosstive/share-receiver`."
             },
-            "widgets": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {
-                            "type": "string",
-                            "pattern": "^[A-Za-z][A-Za-z0-9]*$",
-                            "description": "What the app calls it in `Widgets.show`. Widgets on people's screens keep it, so do not change it."
-                        },
-                        "title": {
-                            "type": "string",
-                            "description": "What people see where they pick a widget."
-                        },
-                        "description": {
-                            "type": "string",
-                            "description": "A sentence below the title."
-                        },
-                        "sizes": {
-                            "type": "array",
-                            "items": { "enum": ["small", "medium", "large", "extra-large", "lock-circle", "lock-rectangle", "lock-line"] },
-                            "minItems": 1,
-                            "uniqueItems": true,
-                            "default": ["small", "medium"],
-                            "description": "The sizes it comes in. Android starts with the first of `small`, `medium`, and `large`, and has no other."
-                        }
-                    },
-                    "required": ["name", "title"],
-                    "additionalProperties": false
-                },
-                "maxItems": 10,
-                "description": "Widgets for the Home Screen and the Lock Screen, which `@crosstive/widgets` fills."
-            },
-            "updates": {
-                "type": "object",
-                "properties": {
-                    "url": {
-                        "type": "string",
-                        "pattern": "^(https://[A-Za-z0-9]|http://localhost([:/]|$))",
-                        "description": "Where you upload what `crosstive updates export` writes. Installed apps keep it, so do not change it lightly."
-                    },
-                    "publicKey": {
-                        "type": "string",
-                        "description": "What `crosstive updates key` prints. The app takes only updates signed with the private key that belongs to it."
-                    },
-                    "channel": {
-                        "type": "string",
-                        "pattern": "^[A-Za-z0-9_-]{1,64}$",
-                        "default": "production",
-                        "description": "The line of updates the app follows."
-                    },
-                    "automatic": {
-                        "type": "boolean",
-                        "default": true,
-                        "description": "Whether the app looks for updates by itself, when it opens."
-                    }
-                },
-                "required": ["url", "publicKey"],
-                "additionalProperties": false,
-                "description": "Where the app gets new JavaScript from without a store release, with `@crosstive/updates`."
-            },
+            "widgets": widgets_schema(),
+            "appIntents": app_intents_schema(),
+            "updates": updates_schema(),
             "alternateIcons": {
                 "type": "object",
                 "propertyNames": { "pattern": "^(?!appicon$)[a-z][a-z0-9]*$" },
@@ -1385,7 +1817,7 @@ pub fn schema() -> Value {
                             "allOf": [path],
                             "description": "Square PNG, at least 1024 pixels wide, relative to the app."
                         },
-                        "adaptiveIcon": adaptive_icon
+                        "adaptiveIcon": adaptive_icon_schema(&path, &color)
                     },
                     "required": ["icon"],
                     "additionalProperties": false
@@ -1428,143 +1860,8 @@ pub fn schema() -> Value {
                 "additionalProperties": path,
                 "description": "Language tag to a JSON file of translated `Info.plist` texts. `CFBundleDisplayName` also translates the name under the Android icon."
             },
-            "ios": {
-                "type": "object",
-                "properties": {
-                    "bundleIdentifier": {
-                        "type": "string",
-                        "pattern": "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$",
-                        "description": "Default: `com.example.<name in lowercase>`."
-                    },
-                    "buildNumber": {
-                        "type": "string",
-                        "pattern": "^[0-9]+(\\.[0-9]+){0,2}$",
-                        "default": "1",
-                        "description": "`CFBundleVersion`."
-                    },
-                    "teamId": {
-                        "type": "string",
-                        "pattern": "^[A-Z0-9]{10}$",
-                        "description": "The Apple Developer team that signs the app."
-                    },
-                    "scheme": {
-                        "allOf": [scheme],
-                        "description": "URL schemes added to `scheme` on iOS only, such as a sign-in SDK's."
-                    },
-                    "infoPlist": {
-                        "allOf": [plist],
-                        "description": "Entries added to `Info.plist`. A key an installed module requires, such as `NSFaceIDUsageDescription`, must be set here as text."
-                    },
-                    "entitlements": {
-                        "allOf": [plist],
-                        "description": "Entries of the app's `.entitlements` file, such as `aps-environment`."
-                    },
-                    "files": {
-                        "type": "array",
-                        "items": path,
-                        "description": "Files copied into the app bundle, such as `GoogleService-Info.plist`."
-                    },
-                    "packageManager": {
-                        "enum": ["swiftpm", "cocoapods"],
-                        "description": "What builds the app's native libraries. Unset: `swiftpm`, and `cocoapods` for an app on react-native-tvos, which has no SwiftPM build. Set `cocoapods` when an installed library ships no `Package.swift`."
-                    },
-                    "useFrameworks": {
-                        "enum": ["dynamic", "static"],
-                        "description": "With CocoaPods: builds pods as frameworks with this linkage. Unset: static libraries."
-                    },
-                    "staticPods": {
-                        "type": "array",
-                        "items": { "type": "string" },
-                        "description": "With CocoaPods: pods that stay static libraries under `useFrameworks`."
-                    },
-                    "podfileVariables": {
-                        "type": "object",
-                        "propertyNames": { "pattern": IDENTIFIER },
-                        "additionalProperties": { "type": ["boolean", "string"] },
-                        "description": "With CocoaPods: Ruby globals an installed library's podspec reads, named without the `$`."
-                    }
-                },
-                "additionalProperties": false
-            },
-            "android": {
-                "type": "object",
-                "properties": {
-                    "package": {
-                        "type": "string",
-                        "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
-                        "description": "`applicationId` and `namespace`. Default: `com.example.<name in lowercase>`."
-                    },
-                    "versionCode": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "default": 1
-                    },
-                    "adaptiveIcon": adaptive_icon,
-                    "permissions": {
-                        "type": "array",
-                        "items": { "type": "string" },
-                        "description": "Permissions added beside the ones installed modules require."
-                    },
-                    "metaData": {
-                        "type": "object",
-                        "additionalProperties": { "type": "string", "minLength": 1 },
-                        "description": "`<meta-data>` entries of the `<application>` element."
-                    },
-                    "files": {
-                        "type": "array",
-                        "items": path,
-                        "description": "Files copied into `android/app/`, such as `google-services.json`."
-                    },
-                    "gradlePlugins": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "id": { "type": "string" },
-                                "classpath": { "type": "string", "pattern": "^[^:]+:[^:]+:[^:]+$" }
-                            },
-                            "required": ["id", "classpath"],
-                            "additionalProperties": false
-                        },
-                        "description": "Gradle plugins applied to the app, with the `group:artifact:version` that provides each."
-                    },
-                    "mavenRepositories": {
-                        "type": "array",
-                        "items": { "type": "string" },
-                        "description": "Maven repositories of installed libraries: `https://` URLs, or paths inside the app."
-                    },
-                    "gradleProperties": {
-                        "type": "object",
-                        "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
-                        "additionalProperties": { "type": "string" },
-                        "description": "Lines of `gradle.properties`, added to or replacing the template's."
-                    },
-                    "values": {
-                        "type": "object",
-                        "propertyNames": { "pattern": IDENTIFIER },
-                        "additionalProperties": { "type": "string" },
-                        "description": "Each is a string resource, and `${name}` in `native/android/AndroidManifest.xml`."
-                    },
-                    "minify": {
-                        "type": "boolean",
-                        "default": false,
-                        "description": "Shrinks release builds with R8."
-                    },
-                    "signing": {
-                        "type": "object",
-                        "properties": {
-                            "storeFile": { "allOf": [variable], "description": "Holds the path of the keystore, absolute or inside the app." },
-                            "storePassword": variable,
-                            "keyAlias": variable,
-                            "keyPassword": variable
-                        },
-                        "required": ["storeFile", "storePassword", "keyAlias", "keyPassword"],
-                        "additionalProperties": false,
-                        "description": "Names of the environment variables that hold the release key. While the `storeFile` one is not set, release builds use the debug key, which stores refuse."
-                    }
-                },
-                "additionalProperties": false
-            },
+            "ios": ios_schema(&path, &scheme),
+            "android": android_schema(&path, &color),
             "web": {
                 "type": "object",
                 "properties": {
@@ -1643,6 +1940,29 @@ mod tests {
       "sizes": [
         "small",
         "lock-circle"
+      ]
+    }
+  ],
+  "appIntents": [
+    {
+      "name": "OrderDrink",
+      "title": "Order a drink",
+      "description": "Orders a drink to your table.",
+      "phrases": [
+        "Order {drink} with {app}"
+      ],
+      "symbol": "cup.and.saucer",
+      "opensApp": false,
+      "summary": "Order {drink}",
+      "parameters": [
+        {
+          "name": "drink",
+          "title": "Drink",
+          "type": "choice",
+          "list": "drinks",
+          "question": "Which drink?",
+          "optional": false
+        }
       ]
     }
   ],

@@ -9,6 +9,7 @@
         "@crosstive/alarms": "link:../../modules/alarms",
         "@crosstive/app-icon": "link:../../modules/app-icon",
         "@crosstive/app-integrity": "link:../../modules/app-integrity",
+        "@crosstive/app-intents": "link:../../modules/app-intents",
         "@crosstive/apple-authentication": "link:../../modules/apple-authentication",
         "@crosstive/application": "link:../../modules/application",
         "@crosstive/audio": "link:../../modules/audio",
@@ -39,6 +40,7 @@
         "@crosstive/fixture-echo": "link:../../specs/module-spec/fixtures/echo",
         "@crosstive/fixture-host": "link:../../specs/module-spec/fixtures/host",
         "@crosstive/fixture-swatch": "link:../../specs/module-spec/fixtures/swatch",
+        "@crosstive/foldable": "link:../../modules/foldable",
         "@crosstive/google-mobile-ads": "link:../../modules/google-mobile-ads",
         "@crosstive/google-sign-in": "link:../../modules/google-sign-in",
         "@crosstive/haptics": "link:../../modules/haptics",
@@ -77,6 +79,7 @@
         "@crosstive/sockets": "link:../../modules/sockets",
         "@crosstive/speech": "link:../../modules/speech",
         "@crosstive/speech-recognition": "link:../../modules/speech-recognition",
+        "@crosstive/spotlight": "link:../../modules/spotlight",
         "@crosstive/sqlite": "link:../../modules/sqlite",
         "@crosstive/store-review": "link:../../modules/store-review",
         "@crosstive/symbols": "link:../../modules/symbols",
@@ -90,9 +93,11 @@
         "@crosstive/video-compressor": "link:../../modules/video-compressor",
         "@crosstive/video-thumbnails": "link:../../modules/video-thumbnails",
         "@crosstive/visual-effects": "link:../../modules/visual-effects",
+        "@crosstive/wallet-passes": "link:../../modules/wallet-passes",
         "@crosstive/web-browser": "link:../../modules/web-browser",
         "@crosstive/web-views": "link:../../modules/web-views",
         "@crosstive/widgets": "link:../../modules/widgets",
+        "@crosstive/wifi": "link:../../modules/wifi",
         "@crosstive/zip": "link:../../modules/zip",
         "crosstive": "link:../../packages/core",
         "react": "19.3.0",
@@ -243,6 +248,8 @@
 
     "@crosstive/app-integrity": ["@crosstive/app-integrity@link:../../modules/app-integrity", {}],
 
+    "@crosstive/app-intents": ["@crosstive/app-intents@link:../../modules/app-intents", {}],
+
     "@crosstive/apple-authentication": ["@crosstive/apple-authentication@link:../../modules/apple-authentication", {}],
 
     "@crosstive/application": ["@crosstive/application@link:../../modules/application", {}],
@@ -302,6 +309,8 @@
     "@crosstive/fixture-host": ["@crosstive/fixture-host@link:../../specs/module-spec/fixtures/host", {}],
 
     "@crosstive/fixture-swatch": ["@crosstive/fixture-swatch@link:../../specs/module-spec/fixtures/swatch", {}],
+
+    "@crosstive/foldable": ["@crosstive/foldable@link:../../modules/foldable", {}],
 
     "@crosstive/google-mobile-ads": ["@crosstive/google-mobile-ads@link:../../modules/google-mobile-ads", {}],
 
@@ -379,6 +388,8 @@
 
     "@crosstive/speech-recognition": ["@crosstive/speech-recognition@link:../../modules/speech-recognition", {}],
 
+    "@crosstive/spotlight": ["@crosstive/spotlight@link:../../modules/spotlight", {}],
+
     "@crosstive/sqlite": ["@crosstive/sqlite@link:../../modules/sqlite", {}],
 
     "@crosstive/store-review": ["@crosstive/store-review@link:../../modules/store-review", {}],
@@ -405,11 +416,15 @@
 
     "@crosstive/visual-effects": ["@crosstive/visual-effects@link:../../modules/visual-effects", {}],
 
+    "@crosstive/wallet-passes": ["@crosstive/wallet-passes@link:../../modules/wallet-passes", {}],
+
     "@crosstive/web-browser": ["@crosstive/web-browser@link:../../modules/web-browser", {}],
 
     "@crosstive/web-views": ["@crosstive/web-views@link:../../modules/web-views", {}],
 
     "@crosstive/widgets": ["@crosstive/widgets@link:../../modules/widgets", {}],
+
+    "@crosstive/wifi": ["@crosstive/wifi@link:../../modules/wifi", {}],
 
     "@crosstive/zip": ["@crosstive/zip@link:../../modules/zip", {}],
 

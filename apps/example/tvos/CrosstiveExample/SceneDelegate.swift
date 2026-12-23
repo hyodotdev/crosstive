@@ -24,6 +24,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
     #if os(iOS)
     if let action = connectionOptions.shortcutItem { AppEvents.shared.didChooseQuickAction(action) }
+    for activity in connectionOptions.userActivities { AppEvents.shared.didContinue(activity) }
     #endif
   }
 
@@ -68,6 +69,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
     RCTLinkingManager.scene(scene, continue: userActivity)
+    #if os(iOS)
+    AppEvents.shared.didContinue(userActivity)
+    #endif
   }
 }
 

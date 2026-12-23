@@ -20,6 +20,29 @@ has nothing to apply for the library: a build reads Crosstive modules,
 `crosstive.json`, and `native/`, and React Native links a library's own
 native code when the app builds.
 
+## What to use where there is no module
+
+The [Crosstive modules](/modules) reach what the system offers. For the rest,
+these libraries support the New Architecture:
+
+| For                                   | Library                                                                                                                    |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Animations                            | [`react-native-reanimated`](https://docs.swmansion.com/react-native-reanimated/)                                           |
+| Gestures                              | [`react-native-gesture-handler`](https://docs.swmansion.com/react-native-gesture-handler/)                                 |
+| Views that move with the keyboard     | [`react-native-keyboard-controller`](https://github.com/kirillzyusko/react-native-keyboard-controller)                     |
+| Long lists                            | [`@shopify/flash-list`](https://shopify.github.io/flash-list/)                                                             |
+| Pages to swipe between                | [`react-native-pager-view`](https://github.com/callstack/react-native-pager-view)                                          |
+| SVG pictures                          | [`react-native-svg`](https://github.com/software-mansion/react-native-svg)                                                 |
+| Lottie animations                     | [`lottie-react-native`](https://github.com/lottie-react-native/lottie-react-native)                                        |
+| Your own drawing in 2D                | [`@shopify/react-native-skia`](https://shopify.github.io/react-native-skia/)                                               |
+| Your own shaders and 3D               | [`react-native-webgpu`](https://github.com/wcandillon/react-native-webgpu)                                                 |
+| A view cut out by another one's shape | [`@react-native-masked-view/masked-view`](https://github.com/callstack/masked-view)                                        |
+| Purchases through the app stores      | [`react-native-iap`](https://github.com/hyodotdev/openiap/tree/main/libraries/react-native-iap)                            |
+| Errors reported to a service          | [`@sentry/react-native`](https://docs.sentry.io/platforms/react-native/), or your own server with `@crosstive/diagnostics` |
+
+A sheet from the bottom of the screen needs no library: the router
+[opens a screen in one](/guides/navigation#open-a-screen-in-a-sheet).
+
 ## A library without `Package.swift`
 
 The iOS app builds with SwiftPM, so a library with iOS code must ship a

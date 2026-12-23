@@ -95,6 +95,37 @@ export default function Item() {
 }
 ```
 
+## Open a screen in a sheet
+
+With `presentation: "formSheet"` a screen comes up from the bottom, in the
+system's own sheet, and the user pulls it down to close it:
+
+```tsx
+import { Stack } from "@crosstive/router";
+
+export default function Layout() {
+  return (
+    <Stack>
+      <Stack.Screen
+        name="share"
+        options={{
+          presentation: "formSheet",
+          headerShown: false,
+          sheetAllowedDetents: "fitToContents",
+          sheetGrabberVisible: true,
+        }}
+      />
+    </Stack>
+  );
+}
+```
+
+`sheetAllowedDetents` is the sheet's height: that of its content, or the parts
+of the screen where it can rest, such as `[0.5, 1]`. Do not give the content
+of a `fitToContents` sheet `flex: 1`, which has no height of its own. Open and
+close it like any screen, with `router.push("/share")` and `router.back()`. In
+a browser it is a page like the others.
+
 ## Tabs
 
 Put the tab screens in a folder with its own layout. Parentheses keep the

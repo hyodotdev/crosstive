@@ -58,6 +58,7 @@ Compiled from `knowledge/internal/`, `knowledge/external/`, and
 - `knowledge/decisions/0030-a-module-can-bring-an-app-extension.md`: 0030: A module can bring an iOS app extension
 - `knowledge/decisions/0031-an-app-names-its-widgets.md`: 0031: An app names its widgets, and the build adds them
 - `knowledge/decisions/0032-an-app-updates-its-javascript-from-its-own-host.md`: 0032: An app updates its JavaScript from a host of its own
+- `knowledge/decisions/0033-an-app-lists-its-intents.md`: 0033: An app lists its intents, and JavaScript answers them
 - `knowledge/decisions/README.md`: Decisions
 
 ---
@@ -5795,6 +5796,74 @@ that would get the next one.
 
 ---
 
+<!-- Source: knowledge/decisions/0033-an-app-lists-its-intents.md -->
+
+# 0033: An app lists its intents, and JavaScript answers them
+
+## Status
+
+Proposed. Hyo reviews it with the pull request that adds `@crosstive/app-intents`.
+
+## Context
+
+Siri, Shortcuts, Spotlight, and the Action button run an app's intents. Xcode reads
+them from the Swift of the app itself while it builds: each is a type, and its title,
+phrases, and parameters must be constants. So a module cannot bring them, and
+JavaScript cannot add one while the app runs.
+
+iOS runs an intent also while the app is closed. It starts the app without a screen
+and allows it 30 seconds.
+
+## Decision
+
+1. **`appIntents` in `crosstive.json` lists what people can ask for**: `name`,
+   `title`, `description`, `phrases`, `symbol`, `opensApp`, `summary`, and
+   `parameters`.
+
+   ```json
+   {
+     "appIntents": [
+       {
+         "name": "OrderDrink",
+         "title": "Order a drink",
+         "phrases": ["Order a drink with {app}"]
+       }
+     ]
+   }
+   ```
+
+2. **The build writes `AppIntents.swift` into the app target.** Without an entry, or
+   without `@crosstive/app-intents`, it adds nothing.
+
+3. **JavaScript answers an intent through the module**, with a text that Siri says.
+   The generated code and the module meet in `AppIntentBridge` of the runtime, so the
+   app target does not import a module.
+
+4. **JavaScript starts without a screen** for an intent that finds the app closed, as
+   [0029](0029-a-module-can-start-javascript.md) allows.
+
+5. **What people choose from is data.** `setChoices` fills a list that a parameter
+   names, and the module keeps it for when the app is closed.
+
+## Consequences
+
+- An answer can change with an update of the JavaScript alone. A new intent, a title,
+  or a phrase needs a build.
+- An intent answers with text. It cannot show a view of its own.
+- People's shortcuts save the names. A renamed intent is a new one, and shortcuts with
+  the old one stop working.
+- Apple's ready-made kinds of intents, such as the ones for mail or photos, are not
+  covered.
+
+## Alternatives
+
+- **Swift files in the app**, as other frameworks ask for. Each app would write Swift
+  and a bridge to JavaScript, which it chose React Native to avoid.
+- **One general intent with the name as a parameter.** It needs no build step, but
+  Siri knows no phrases for it, and people see one entry for everything.
+
+---
+
 <!-- Source: knowledge/decisions/README.md -->
 
 # Decisions
@@ -5837,6 +5906,7 @@ change.
 | [0030](0030-a-module-can-bring-an-app-extension.md)             | Proposed | A module can bring an iOS app extension, and a build adds its target                                 |
 | [0031](0031-an-app-names-its-widgets.md)                        | Proposed | An app lists its widgets in `crosstive.json`, and what they show is data                             |
 | [0032](0032-an-app-updates-its-javascript-from-its-own-host.md) | Proposed | An app takes signed updates of its JavaScript from its own web host                                  |
+| [0033](0033-an-app-lists-its-intents.md)                        | Proposed | An app lists what Siri and Shortcuts can ask for in `crosstive.json`, and JavaScript answers         |
 
 ## Format
 

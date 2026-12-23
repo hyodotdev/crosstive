@@ -38,6 +38,7 @@ change.
 | [0030](0030-a-module-can-bring-an-app-extension.md)             | Proposed | A module can bring an iOS app extension, and a build adds its target                                 |
 | [0031](0031-an-app-names-its-widgets.md)                        | Proposed | An app lists its widgets in `crosstive.json`, and what they show is data                             |
 | [0032](0032-an-app-updates-its-javascript-from-its-own-host.md) | Proposed | An app takes signed updates of its JavaScript from its own web host                                  |
+| [0033](0033-an-app-lists-its-intents.md)                        | Proposed | An app lists what Siri and Shortcuts can ask for in `crosstive.json`, and JavaScript answers         |
 
 ## Format
 

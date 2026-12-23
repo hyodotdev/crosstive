@@ -51,6 +51,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>CoreSpotlightContinuation</key>
+	<true/>
 	<key>CrosstiveAppGroup</key>
 	<string>group.io.github.hyodotdev.crosstive.example</string>
 	<key>CrosstiveAppScheme</key>
@@ -64,7 +66,7 @@
 		<key>publicKey</key>
 		<string>MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA==</string>
 		<key>runtime</key>
-		<string>25ba7d6fa61f9db0</string>
+		<string>57bc674236c06ff6</string>
 		<key>url</key>
 		<string>https://crosstive.hyo.dev/app-updates</string>
 	</dict>

@@ -2,7 +2,6 @@ import type { LoadedPage } from "../pages";
 import { metaOf } from "../pages";
 import { cards, sections, site } from "../site";
 import { Icon, type IconName } from "./Icon";
-import { Platforms } from "./Platforms";
 
 const GUIDES: [id: string, icon: IconName][] = [
   ["guides/navigation", "route"],
@@ -89,7 +88,7 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/nfc": "phone",
   "modules/health": "person",
   "modules/live-activities": "bell",
-  "modules/widgets": "window",
+  "modules/widgets": "app-window",
   "modules/updates": "refresh",
   "modules/diagnostics": "check",
   "modules/sockets": "wifi",
@@ -99,16 +98,17 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/calls": "phone",
   "modules/payments": "receipt",
   "modules/alarms": "clock",
+  "modules/app-intents": "microphone",
+  "modules/spotlight": "search",
+  "modules/wifi": "wifi",
+  "modules/foldable": "flip",
+  "modules/wallet-passes": "ticket",
 };
 
-/** The sidebar's module groups; a group's tiles share one color. */
+/** The sidebar's module groups; a group's modules share one color. */
 const moduleGroups = sections.filter(
   ({ tab, pages }) => tab === "Modules" && !pages.includes("modules/index"),
 );
-
-/** What a module is for. Its page also says which language implements it. */
-const purposeOf = (id: string) =>
-  metaOf(id).description.replace(/, implemented .*$/u, ".");
 
 const QUICK_START = `npx crosstive create my-app
 cd my-app
@@ -213,28 +213,29 @@ export function Home({ page }: { page: LoadedPage }) {
       <section>
         <h2>Explore the modules</h2>
         <p>
-          Install one with <code>npx crosstive add</code>. Each one names the
-          platforms it works on; with a dashed line, some of its members do not
-          work there.{" "}
+          Install one with <code>npx crosstive add</code>. The{" "}
           <a href={`${metaOf("modules/index").route}#platforms`}>
-            Compare them all
-          </a>
-          .
+            list of modules
+          </a>{" "}
+          says what each one is for and which platforms it works on.
         </p>
-        <ul className="tiles modules">
-          {moduleGroups.flatMap(({ pages }, group) =>
-            pages.map((id) => (
-              <li key={id} data-group={group}>
-                <a href={metaOf(id).route}>
-                  <Icon name={MODULE_ICONS[id] ?? "package"} />
-                  <strong>{metaOf(id).title}</strong>
-                  <span>{purposeOf(id)}</span>
-                  <Platforms support={metaOf(id).platforms!} />
-                </a>
-              </li>
-            )),
-          )}
-        </ul>
+        <div className="module-groups">
+          {moduleGroups.map(({ title, pages }, group) => (
+            <div key={title} data-group={group % 6}>
+              <h3>{title}</h3>
+              <ul>
+                {pages.map((id) => (
+                  <li key={id}>
+                    <a href={metaOf(id).route} title={metaOf(id).description}>
+                      <Icon name={MODULE_ICONS[id] ?? "package"} />
+                      {metaOf(id).title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </section>
 
       <LatestRelease />

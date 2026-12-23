@@ -69,6 +69,11 @@ import { OnThisWifi } from "./OnThisWifi";
 import { CallFromFriend } from "./CallFromFriend";
 import { LivePhoto } from "./LivePhoto";
 import { TeaShop } from "./TeaShop";
+import { DrinkOrders } from "./DrinkOrders";
+import { RecipeBox } from "./RecipeBox";
+import { GuestWifi } from "./GuestWifi";
+import { FoldingBook } from "./FoldingBook";
+import { WalletPass } from "./WalletPass";
 import { WakeUp } from "./WakeUp";
 import { LiveUpdate } from "./LiveUpdate";
 import { OrderTracker } from "./OrderTracker";
@@ -169,6 +174,11 @@ const screens: Record<string, ComponentType> = {
   CallFromFriend,
   LivePhoto,
   TeaShop,
+  DrinkOrders,
+  RecipeBox,
+  GuestWifi,
+  FoldingBook,
+  WalletPass,
   WakeUp,
   WebPage,
   Writer,

@@ -671,6 +671,50 @@
     "platforms": ["android", "ios"]
   },
   {
+    "id": "drink-orders",
+    "screen": "DrinkOrders",
+    "title": "Drink Orders",
+    "summary": "A counter that Siri and Shortcuts can order from.",
+    "group": "Device",
+    "modules": ["app-intents"],
+    "icon": "drop",
+    "tint": "amber",
+    "platforms": ["ios"]
+  },
+  {
+    "id": "recipe-box",
+    "screen": "RecipeBox",
+    "title": "Recipe Box",
+    "summary": "Recipes that the search of the iPhone finds.",
+    "group": "Device",
+    "modules": ["spotlight"],
+    "icon": "note",
+    "tint": "green",
+    "platforms": ["ios"]
+  },
+  {
+    "id": "guest-wifi",
+    "screen": "GuestWifi",
+    "title": "Guest Wi-Fi",
+    "summary": "A network to save on the phone, and the name of the current one.",
+    "group": "Device",
+    "modules": ["wifi", "location"],
+    "icon": "wifi",
+    "tint": "blue",
+    "platforms": ["android", "ios"]
+  },
+  {
+    "id": "folding-book",
+    "screen": "FoldingBook",
+    "title": "Folding Book",
+    "summary": "Two pages that meet at the fold of the phone.",
+    "group": "Device",
+    "modules": ["foldable"],
+    "icon": "flip",
+    "tint": "violet",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
     "id": "date-and-time",
     "screen": "DateAndTime",
     "title": "Date and Time",
@@ -811,6 +855,17 @@
     "icon": "key",
     "tint": "blue",
     "platforms": ["android", "ios", "web"]
+  },
+  {
+    "id": "wallet-pass",
+    "screen": "WalletPass",
+    "title": "Wallet Pass",
+    "summary": "A ticket for Apple Wallet or Google Wallet.",
+    "group": "Accounts and services",
+    "modules": ["wallet-passes", "document-picker"],
+    "icon": "ticket",
+    "tint": "teal",
+    "platforms": ["android", "ios"]
   },
   {
     "id": "rate-this-app",

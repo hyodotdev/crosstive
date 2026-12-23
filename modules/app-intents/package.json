@@ -1,0 +1,52 @@
+{
+  "name": "@crosstive/app-intents",
+  "version": "0.0.3",
+  "description": "Siri, Shortcuts, Spotlight, and the Action button for React Native: iOS App Intents that JavaScript answers.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/app-intents",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/app-intents"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "app-intents",
+    "siri",
+    "shortcuts",
+    "spotlight",
+    "action-button",
+    "apple-intelligence",
+    "ios"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveAppIntentsSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveAppIntents": "CrosstiveAppIntentsProvider"
+      }
+    }
+  }
+}

@@ -703,6 +703,103 @@
         },
         "type": "object"
       },
+      "appIntents": {
+        "description": "What people can ask the app for in Siri, Shortcuts, and Spotlight on iOS, which `@crosstive/app-intents` answers.",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "description": "A sentence below the title.",
+              "type": "string"
+            },
+            "name": {
+              "description": "What the app calls it in `AppIntents.onAsked`. People's shortcuts keep it, so do not change it.",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+              "type": "string"
+            },
+            "opensApp": {
+              "default": false,
+              "description": "Whether it opens the app instead of answering.",
+              "type": "boolean"
+            },
+            "parameters": {
+              "description": "What the intent asks for.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "list": {
+                    "description": "For a `choice`, the list to choose from, which `AppIntents.setChoices` fills.",
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Its name in `values`.",
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                    "type": "string"
+                  },
+                  "optional": {
+                    "default": false,
+                    "description": "Whether the intent goes on without it.",
+                    "type": "boolean"
+                  },
+                  "question": {
+                    "description": "What Siri asks when it is missing.",
+                    "type": "string"
+                  },
+                  "title": {
+                    "description": "What people see.",
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "What it holds.",
+                    "enum": [
+                      "text",
+                      "number",
+                      "boolean",
+                      "date",
+                      "choice"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "title",
+                  "type"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "phrases": {
+              "description": "What people say to Siri. Each has `{app}` for the app's name, and can have one parameter of the type `choice`, such as `{drink}`.",
+              "items": {
+                "pattern": "\\{app\\}|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "summary": {
+              "description": "The line that Shortcuts shows, with parameters in it, such as `Order {drink}`.",
+              "type": "string"
+            },
+            "symbol": {
+              "default": "app",
+              "description": "The SF Symbol beside it.",
+              "type": "string"
+            },
+            "title": {
+              "description": "What people see in Shortcuts and Spotlight.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
       "displayName": {
         "description": "Name shown under the app icon. Default: `name`.",
         "type": "string"

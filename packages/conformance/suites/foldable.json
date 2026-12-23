@@ -1,0 +1,41 @@
+{
+  "module": "Foldable",
+  "cases": [
+    {
+      "name": "a device that does not fold has no state",
+      "needs": ["not-foldable"],
+      "steps": [{ "call": "state", "returns": null }]
+    },
+    {
+      "name": "a folding device tells its posture",
+      "needs": ["foldable"],
+      "steps": [
+        {
+          "call": "state",
+          "returns": {
+            "$contains": {
+              "posture": { "$oneOf": ["closed", "half-open", "flat"] }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "bending the device is a change",
+      "needs": ["foldable-bend"],
+      "steps": [
+        {
+          "event": "changed",
+          "within": 20000,
+          "emits": {
+            "state": {
+              "$contains": {
+                "posture": { "$oneOf": ["closed", "half-open", "flat"] }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

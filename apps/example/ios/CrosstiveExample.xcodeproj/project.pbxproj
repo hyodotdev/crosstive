@@ -24,6 +24,7 @@
 		BAE071FFC1C0376905B8657C /* CrosstiveExampleAlarms.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8BA61BD84364AEFBA9F53A12 /* CrosstiveExampleAlarms.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BB948493322553D0D99191BD /* CrosstiveExampleLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BEDED23A515BBCE60A68CDDF /* CrosstiveExampleLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C849420CED6DC5942155D603 /* CrosstiveExampleShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B2940641D6E8194AAF47D715 /* CrosstiveExampleShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C91347DE3BEA78CEEFFEDD8F /* AppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76A73612573BF96ED887E515 /* AppIntents.swift */; };
 		D5B0C9C4E66BF6B3FC60BB96 /* CrosstiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 613A79ECB659A5A32563BEB6 /* CrosstiveActivity.swift */; };
 		E6B0E99C7AB9592449E00CFF /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EAA231B89B34508E759E5FF /* WidgetViews.swift */; };
 		FD9C3C2E0E343942FF3044BD /* StoredShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13AA88F3DBE74A6AE7619869 /* StoredShare.swift */; };
@@ -96,6 +97,7 @@
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = CrosstiveExample/AppDelegate.swift; sourceTree = "<group>"; };
 		761780EE2CA45674006654EF /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = CrosstiveExample/SceneDelegate.swift; sourceTree = "<group>"; };
 		761780F02CA45674006654F0 /* CrosstiveAppHooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CrosstiveAppHooks.swift; path = CrosstiveExample/CrosstiveAppHooks.swift; sourceTree = "<group>"; };
+		76A73612573BF96ED887E515 /* AppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppIntents.swift; path = CrosstiveExample/AppIntents.swift; sourceTree = "<group>"; };
 		78B361545971BDC4A84C9FEF /* CrosstiveExampleWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CrosstiveExampleWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = CrosstiveExample/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		8251E02955C7B622FAB31275 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -174,6 +176,7 @@
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
+				76A73612573BF96ED887E515 /* AppIntents.swift */,
 			);
 			name = CrosstiveExample;
 			sourceTree = "<group>";
@@ -293,7 +296,7 @@
 			buildPhases = (
 				C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */,
 				00C0557E1BD5951E006B06BC /* Check that the native project is up to date */,
-				72C60206ED17970E22FB2603 /* [CP-User] Link each Swift package once */,
+				58B54C4B5461C60D03F2FB28 /* [CP-User] Link each Swift package once */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
@@ -491,7 +494,7 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-CrosstiveExample/Pods-CrosstiveExample-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		72C60206ED17970E22FB2603 /* [CP-User] Link each Swift package once */ = {
+		58B54C4B5461C60D03F2FB28 /* [CP-User] Link each Swift package once */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -560,6 +563,7 @@
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
 				761780F12CA45674006654F0 /* CrosstiveAppHooks.swift in Sources */,
 				761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */,
+				C91347DE3BEA78CEEFFEDD8F /* AppIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

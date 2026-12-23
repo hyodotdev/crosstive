@@ -67,6 +67,7 @@ if staged '^(packages/docs/|crates/crosstive-cli/|modules/[^/]+/(README\.md|spec
   echo "📚 docs audit…"
   node packages/docs/scripts/generate.mjs --check
   bun run audit:docs
+  bun run docs:typecheck
 fi
 
 # The version mirror and the manifests it covers agree.

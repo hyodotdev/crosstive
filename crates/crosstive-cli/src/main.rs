@@ -3,6 +3,7 @@
 //! `cli` declares every command and flag; `commands` holds one module per
 //! command. Conventions: `knowledge/internal/08-cli.md`.
 
+mod app_intents;
 mod cli;
 mod commands;
 mod config;

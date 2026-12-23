@@ -10,6 +10,7 @@ use crosstive_codegen::lang::kotlin;
 use crosstive_codegen::{abi, manifest};
 use serde_json::{Value, json};
 
+use crate::app_intents;
 use crate::cli::PLATFORMS;
 use crate::config::{
     self, AdaptiveIcon, Config, Linkage, Orientation, PackageManager, PodfileValue, ShareType,
@@ -160,6 +161,13 @@ pub fn render(
             launch_functions(modules, if tvos { "tvos" } else { "ios" })
                 .map(|function| format!("    {function}()\n"))
                 .collect(),
+        ),
+        (
+            "__IOS_APP_INTENTS__",
+            match tvos || app_intents::all(config, modules).is_empty() {
+                true => String::new(),
+                false => "    AppIntentsSetup.start()\n".into(),
+            },
         ),
         ("__ANDROID_BUILD_IDS__", android_build_ids(modules)),
         (
@@ -936,6 +944,15 @@ fn ios_files(
         // The project already bundles a template file this one replaces.
         .filter(|path| !files.iter().any(|file| file.path == format!("ios/{path}")))
         .collect();
+    let intents = app_intents::all(config, modules);
+    let intents_file = format!("{}/{}", config.name, app_intents::SWIFT_FILE);
+    let has_intents = !tvos && !intents.is_empty();
+    if has_intents {
+        extra.push(file(
+            format!("ios/{intents_file}"),
+            app_intents::swift(intents),
+        ));
+    }
     let extensions: Vec<_> = extension::all(config, modules).filter(|_| !tvos).collect();
     for extension in &extensions {
         extra.extend(extension::files(config, extension)?);
@@ -947,6 +964,9 @@ fn ios_files(
         }
         for name in sources {
             text = native::xcode_file(&text, Phase::Sources, &format!("../native/ios/{name}"));
+        }
+        if has_intents {
+            text = native::xcode_file(&text, Phase::Sources, &intents_file);
         }
         if !languages.is_empty() {
             let languages: Vec<&str> = languages.keys().copied().collect();

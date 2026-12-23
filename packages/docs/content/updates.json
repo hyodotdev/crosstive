@@ -122,7 +122,12 @@
           "[Calls](/modules/calls) shows your app's calls the way the phone shows its own, on the lock screen, in the car, and on a headset.",
           "[Payments](/modules/payments) takes payments with Apple Pay and Google Pay, with their own sheets and buttons.",
           "[Video](/modules/video#controls-on-the-lock-screen) shows its controls on the lock screen and goes on in the background, with `nowPlaying`.",
-          "[Alarms](/modules/alarms) rings like the phone's own clock, also when the app is closed or the phone is silent: alarms, repeats, snooze, and timers. iOS 26 and Android."
+          "[Alarms](/modules/alarms) rings like the phone's own clock, also when the app is closed or the phone is silent: alarms, repeats, snooze, and timers. iOS 26 and Android.",
+          "[AppIntents](/modules/app-intents) puts what your app does into Siri, Shortcuts, Spotlight, and on the Action button. List it under `appIntents` in `crosstive.json`, and answer it in JavaScript, also while the app is closed.",
+          "[Spotlight](/modules/spotlight) puts what is in your app into the search of the iPhone and iPad.",
+          "[Wifi](/modules/wifi) saves a network for the user, connects to a camera or lamp that has its own Wi-Fi, and names the current network.",
+          "[Foldable](/modules/foldable) tells how far a folding phone is open, and where the fold lies in your window.",
+          "[WalletPasses](/modules/wallet-passes) puts tickets, boarding passes, and member cards into Apple Wallet and Google Wallet."
         ]
       },
       {
@@ -228,7 +233,12 @@
       "@crosstive/firebase-remote-config",
       "@crosstive/calls",
       "@crosstive/payments",
-      "@crosstive/alarms"
+      "@crosstive/alarms",
+      "@crosstive/app-intents",
+      "@crosstive/spotlight",
+      "@crosstive/wifi",
+      "@crosstive/foldable",
+      "@crosstive/wallet-passes"
     ],
     "example": "```ts\nimport { KakaoLogin } from \"@crosstive/kakao-login\";\n\n// The app key comes from crosstive.json\nconst token = await KakaoLogin.signIn();\nif (token) await signInOnServer(token.idToken);\n```"
   },

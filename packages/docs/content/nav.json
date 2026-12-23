@@ -84,7 +84,11 @@
       "modules/app-icon",
       "modules/health",
       "modules/diagnostics",
-      "modules/calls"
+      "modules/calls",
+      "modules/app-intents",
+      "modules/spotlight",
+      "modules/wifi",
+      "modules/foldable"
     ]
   },
   {
@@ -120,7 +124,8 @@
       "modules/tracking-transparency",
       "modules/age-range",
       "modules/passkeys",
-      "modules/payments"
+      "modules/payments",
+      "modules/wallet-passes"
     ]
   },
   {

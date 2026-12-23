@@ -167,14 +167,14 @@ Crosstive.
 
 ## Compared with Expo and React Native alone
 
-|                          | Crosstive                                                                                                                                                 | Expo                                    | React Native alone        |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------- |
-| A module's API           | One Rust trait                                                                                                                                            | A definition in Swift and one in Kotlin | A TypeScript or Flow spec |
-| Logic shared in a module | Rust, the web included                                                                                                                                    | Not part of the modules API             | C++, on iOS and Android   |
-| Native projects          | Written by every build                                                                                                                                    | Written by `expo prebuild`, or your own | Your own                  |
-| File-based routing       | [Yes](/guides/navigation)                                                                                                                                 | Yes                                     | With a library            |
-| Official modules         | The device APIs an app needs: [ready now](/modules) and [coming next](https://github.com/hyodotdev/crosstive/blob/main/modules/README.md#planned-modules) | The Expo SDK                            | Core components and APIs  |
-| Store builds and updates | Your machine or CI, and [updates from a host of your own](/concepts/how-it-works#updating-an-app-people-already-have)                                     | Your machine, or EAS                    | Your machine or CI        |
+|                          | Crosstive                                                                                                                                                            | Expo                                    | React Native alone        |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------- |
+| A module's API           | One Rust trait                                                                                                                                                       | A definition in Swift and one in Kotlin | A TypeScript or Flow spec |
+| Logic shared in a module | Rust, the web included                                                                                                                                               | Not part of the modules API             | C++, on iOS and Android   |
+| Native projects          | Written by every build                                                                                                                                               | Written by `expo prebuild`, or your own | Your own                  |
+| File-based routing       | [Yes](/guides/navigation)                                                                                                                                            | Yes                                     | With a library            |
+| Official modules         | The device APIs an app needs: [ready now](/modules) and [how they compare](https://github.com/hyodotdev/crosstive/blob/main/modules/README.md#what-the-expo-sdk-has) | The Expo SDK                            | Core components and APIs  |
+| Store builds and updates | Your machine or CI, and [updates from a host of your own](/concepts/how-it-works#updating-an-app-people-already-have)                                                | Your machine, or EAS                    | Your machine or CI        |
 
 ### Choose Crosstive when
 
@@ -958,6 +958,37 @@ export default function Item() {
 }
 ```
 
+## Open a screen in a sheet
+
+With `presentation: "formSheet"` a screen comes up from the bottom, in the
+system's own sheet, and the user pulls it down to close it:
+
+```tsx
+import { Stack } from "@crosstive/router";
+
+export default function Layout() {
+  return (
+    <Stack>
+      <Stack.Screen
+        name="share"
+        options={{
+          presentation: "formSheet",
+          headerShown: false,
+          sheetAllowedDetents: "fitToContents",
+          sheetGrabberVisible: true,
+        }}
+      />
+    </Stack>
+  );
+}
+```
+
+`sheetAllowedDetents` is the sheet's height: that of its content, or the parts
+of the screen where it can rest, such as `[0.5, 1]`. Do not give the content
+of a `fitToContents` sheet `flex: 1`, which has no height of its own. Open and
+close it like any screen, with `router.push("/share")` and `router.back()`. In
+a browser it is a page like the others.
+
 ## Tabs
 
 Put the tab screens in a folder with its own layout. Parentheses keep the
@@ -1333,6 +1364,29 @@ Running the app again builds the library's native code into it. Crosstive
 has nothing to apply for the library: a build reads Crosstive modules,
 `crosstive.json`, and `native/`, and React Native links a library's own
 native code when the app builds.
+
+## What to use where there is no module
+
+The [Crosstive modules](/modules) reach what the system offers. For the rest,
+these libraries support the New Architecture:
+
+| For                                   | Library                                                                                                                    |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Animations                            | [`react-native-reanimated`](https://docs.swmansion.com/react-native-reanimated/)                                           |
+| Gestures                              | [`react-native-gesture-handler`](https://docs.swmansion.com/react-native-gesture-handler/)                                 |
+| Views that move with the keyboard     | [`react-native-keyboard-controller`](https://github.com/kirillzyusko/react-native-keyboard-controller)                     |
+| Long lists                            | [`@shopify/flash-list`](https://shopify.github.io/flash-list/)                                                             |
+| Pages to swipe between                | [`react-native-pager-view`](https://github.com/callstack/react-native-pager-view)                                          |
+| SVG pictures                          | [`react-native-svg`](https://github.com/software-mansion/react-native-svg)                                                 |
+| Lottie animations                     | [`lottie-react-native`](https://github.com/lottie-react-native/lottie-react-native)                                        |
+| Your own drawing in 2D                | [`@shopify/react-native-skia`](https://shopify.github.io/react-native-skia/)                                               |
+| Your own shaders and 3D               | [`react-native-webgpu`](https://github.com/wcandillon/react-native-webgpu)                                                 |
+| A view cut out by another one's shape | [`@react-native-masked-view/masked-view`](https://github.com/callstack/masked-view)                                        |
+| Purchases through the app stores      | [`react-native-iap`](https://github.com/hyodotdev/openiap/tree/main/libraries/react-native-iap)                            |
+| Errors reported to a service          | [`@sentry/react-native`](https://docs.sentry.io/platforms/react-native/), or your own server with `@crosstive/diagnostics` |
+
+A sheet from the bottom of the screen needs no library: the router
+[opens a screen in one](/guides/navigation#open-a-screen-in-a-sheet).
 
 ## A library without `Package.swift`
 
@@ -2239,93 +2293,98 @@ Page: https://crosstive.hyo.dev/modules
 
 The modules maintained in the Crosstive repository, released together at one version, where each works, and how to install one.
 
-| Module                                                  | Package                             | Written in                    | What it does                                                              |
-| ------------------------------------------------------- | ----------------------------------- | ----------------------------- | ------------------------------------------------------------------------- |
-| [Kv](/modules/kv)                                       | `@crosstive/kv`                     | Rust                          | Persistent key-value storage with synchronous reads                       |
-| [FileSystem](/modules/file-system)                      | `@crosstive/file-system`            | Rust                          | Reading and writing the app's files                                       |
-| [SecureStore](/modules/secure-store)                    | `@crosstive/secure-store`           | Swift, Kotlin, and TypeScript | Small secrets, encrypted by the system or the browser                     |
-| [Crypto](/modules/crypto)                               | `@crosstive/crypto`                 | Rust                          | Digests, encryption, UUIDs, and secure random bytes                       |
-| [Device](/modules/device)                               | `@crosstive/device`                 | Swift, Kotlin, and TypeScript | Device model, system version, battery, biometric confirmation             |
-| [Application](/modules/application)                     | `@crosstive/application`            | Swift, Kotlin, and TypeScript | Identifier, version, and build of the installed app                       |
-| [Localization](/modules/localization)                   | `@crosstive/localization`           | Swift, Kotlin, and TypeScript | The user's preferred languages                                            |
-| [SystemUi](/modules/system-ui)                          | `@crosstive/system-ui`              | Swift, Kotlin, and TypeScript | The launch screen, the color behind the app, Android's navigation bar     |
-| [Haptics](/modules/haptics)                             | `@crosstive/haptics`                | Swift, Kotlin, and TypeScript | Short taps and vibration patterns                                         |
-| [Audio](/modules/audio)                                 | `@crosstive/audio`                  | Swift, Kotlin, and TypeScript | Recording, live microphone sound, and playback with lock-screen controls  |
-| [ImagePicker](/modules/image-picker)                    | `@crosstive/image-picker`           | Swift, Kotlin, and TypeScript | The system's photo and video picker                                       |
-| [ImageManipulator](/modules/image-manipulator)          | `@crosstive/image-manipulator`      | Swift, Kotlin, and TypeScript | Smaller, cropped, turned, or mirrored copies of pictures                  |
-| [MediaLibrary](/modules/media-library)                  | `@crosstive/media-library`          | Swift and Kotlin              | Photo library access and thumbnails on iOS, Apple TV, and Android         |
-| [VideoThumbnails](/modules/video-thumbnails)            | `@crosstive/video-thumbnails`       | Swift, Kotlin, and TypeScript | A picture from one frame of a video                                       |
-| [VideoCompressor](/modules/video-compressor)            | `@crosstive/video-compressor`       | Swift and Kotlin              | Smaller video files before an upload on iOS and Android                   |
-| [Location](/modules/location)                           | `@crosstive/location`               | Swift, Kotlin, and TypeScript | The device's position and its address                                     |
-| [AppleAuthentication](/modules/apple-authentication)    | `@crosstive/apple-authentication`   | Swift                         | Sign in with Apple, with Apple's own button                               |
-| [GoogleSignIn](/modules/google-sign-in)                 | `@crosstive/google-sign-in`         | Swift and Kotlin              | Sign in with Google on iOS and Android                                    |
-| [KakaoLogin](/modules/kakao-login)                      | `@crosstive/kakao-login`            | Swift and Kotlin              | Sign in with Kakao on iOS and Android                                     |
-| [NaverLogin](/modules/naver-login)                      | `@crosstive/naver-login`            | Swift and Kotlin              | Sign in with Naver on iOS and Android                                     |
-| [TrackingTransparency](/modules/tracking-transparency)  | `@crosstive/tracking-transparency`  | Swift                         | Apple's tracking permission on iOS and Apple TV                           |
-| [InAppUpdates](/modules/in-app-updates)                 | `@crosstive/in-app-updates`         | Kotlin                        | Updates from Google Play on Android                                       |
-| [Clipboard](/modules/clipboard)                         | `@crosstive/clipboard`              | Swift, Kotlin, and TypeScript | Text, HTML, and pictures on the clipboard                                 |
-| [KeepAwake](/modules/keep-awake)                        | `@crosstive/keep-awake`             | Swift, Kotlin, and TypeScript | Keeping the screen on                                                     |
-| [Network](/modules/network)                             | `@crosstive/network`                | Swift, Kotlin, and TypeScript | Whether the device is online, and how                                     |
-| [Brightness](/modules/brightness)                       | `@crosstive/brightness`             | Swift and Kotlin              | The screen's brightness on iOS and Android                                |
-| [ScreenOrientation](/modules/screen-orientation)        | `@crosstive/screen-orientation`     | Swift, Kotlin, and TypeScript | Which way the screen is turned, and locking it                            |
-| [ScreenCapture](/modules/screen-capture)                | `@crosstive/screen-capture`         | Swift and Kotlin              | Hiding the screen from captures, and turning a view into a picture        |
-| [Images](/modules/image)                                | `@crosstive/image`                  | Swift, Kotlin, and TypeScript | A cached picture view with placeholders and animated formats              |
-| [VideoPlayer](/modules/video)                           | `@crosstive/video`                  | Swift, Kotlin, and TypeScript | A video player view for files and streams                                 |
-| [DatePicker](/modules/date-picker)                      | `@crosstive/date-picker`            | Swift, Kotlin, and TypeScript | The system's date and time pickers                                        |
-| [Speech](/modules/speech)                               | `@crosstive/speech`                 | Swift, Kotlin, and TypeScript | Reading text aloud with the system's voices                               |
-| [DocumentPicker](/modules/document-picker)              | `@crosstive/document-picker`        | Swift, Kotlin, and TypeScript | Choosing files from the device and its cloud drives                       |
-| [Sharing](/modules/sharing)                             | `@crosstive/sharing`                | Swift, Kotlin, and TypeScript | The system's share sheet for text, links, and files                       |
-| [WebBrowser](/modules/web-browser)                      | `@crosstive/web-browser`            | Swift, Kotlin, and TypeScript | An in-app browser, and sign-in that returns to the app                    |
-| [StoreReview](/modules/store-review)                    | `@crosstive/store-review`           | Swift and Kotlin              | The store's review prompt and the app's store page                        |
-| [Notifications](/modules/notifications)                 | `@crosstive/notifications`          | Swift and Kotlin              | Local notifications, permission, and push tokens                          |
-| [FirebaseMessaging](/modules/firebase-messaging)        | `@crosstive/firebase-messaging`     | Swift and Kotlin              | Push messages from Firebase Cloud Messaging                               |
-| [FirebaseCrashlytics](/modules/firebase-crashlytics)    | `@crosstive/firebase-crashlytics`   | Swift and Kotlin              | Crash and error reports in Firebase Crashlytics                           |
-| [GoogleMobileAds](/modules/google-mobile-ads)           | `@crosstive/google-mobile-ads`      | Swift and Kotlin              | Ads from Google AdMob, with the consent they need                         |
-| [FirebaseAnalytics](/modules/firebase-analytics)        | `@crosstive/firebase-analytics`     | Swift and Kotlin              | Events and user properties in Google Analytics for Firebase               |
-| [Sqlite](/modules/sqlite)                               | `@crosstive/sqlite`                 | Swift, Kotlin, and TypeScript | SQL databases with transactions and migrations                            |
-| [Sensors](/modules/sensors)                             | `@crosstive/sensors`                | Swift, Kotlin, and TypeScript | Motion, rotation, air pressure, and steps                                 |
-| [Contacts](/modules/contacts)                           | `@crosstive/contacts`               | Swift and Kotlin              | Choosing, reading, and changing the device's contacts                     |
-| [Calendar](/modules/calendar)                           | `@crosstive/calendar`               | Swift and Kotlin              | Reading and changing the device's calendars                               |
-| [BarcodeScanner](/modules/barcode-scanner)              | `@crosstive/barcode-scanner`        | Swift, Kotlin, and TypeScript | QR codes and barcodes from the camera or a picture                        |
-| [Composer](/modules/composer)                           | `@crosstive/composer`               | Swift and Kotlin              | The system's screens for an email or a text message                       |
-| [Print](/modules/print)                                 | `@crosstive/print`                  | Swift, Kotlin, and TypeScript | Printing, and PDF files from HTML                                         |
-| [Transfer](/modules/transfer)                           | `@crosstive/transfer`               | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel                   |
-| [OnDeviceAi](/modules/on-device-ai)                     | `@crosstive/on-device-ai`           | Swift, Kotlin, and TypeScript | Text from the language model built into the device                        |
-| [VisualEffects](/modules/visual-effects)                | `@crosstive/visual-effects`         | Swift, Kotlin, and TypeScript | Blur, Liquid Glass, and colors that flow into each other                  |
-| [BackgroundTasks](/modules/background-tasks)            | `@crosstive/background-tasks`       | Swift and Kotlin              | JavaScript that runs while the app is closed                              |
-| [Camera](/modules/camera)                               | `@crosstive/camera`                 | Swift, Kotlin, TypeScript     | Shows the camera inside the app, takes photos, and records videos         |
-| [AppIntegrity](/modules/app-integrity)                  | `@crosstive/app-integrity`          | Swift, Kotlin                 | Proves to your server that a request comes from your app on a real device |
-| [AgeRange](/modules/age-range)                          | `@crosstive/age-range`              | Swift, Kotlin                 | The user's age range from Apple or Google Play                            |
-| [SpeechRecognition](/modules/speech-recognition)        | `@crosstive/speech-recognition`     | Swift, Kotlin, TypeScript     | Speech to text, from the microphone or a recording                        |
-| [Intents](/modules/intents)                             | `@crosstive/intents`                | Kotlin                        | Screens of the system and of other apps on Android, and their results     |
-| [QuickActions](/modules/quick-actions)                  | `@crosstive/quick-actions`          | Swift, Kotlin                 | Actions on the app's icon                                                 |
-| [Symbols](/modules/symbols)                             | `@crosstive/symbols`                | Swift                         | Apple's SF Symbols as a view, with their colors and movements             |
-| [BackgroundLocation](/modules/background-location)      | `@crosstive/background-location`    | Swift, Kotlin                 | Positions and areas while the app is closed                               |
-| [Maps](/modules/maps)                                   | `@crosstive/maps`                   | Swift, Kotlin, TypeScript     | Maps with markers, routes, and areas, without an API key                  |
-| [AppIcon](/modules/app-icon)                            | `@crosstive/app-icon`               | Swift, Kotlin                 | Another icon for the app on the home screen                               |
-| [Controls](/modules/controls)                           | `@crosstive/controls`               | Swift, Kotlin, and TypeScript | The system's slider, segmented control, picker, and menu                  |
-| [Passkeys](/modules/passkeys)                           | `@crosstive/passkeys`               | Swift, Kotlin, and TypeScript | Sign in with a passkey instead of a password                              |
-| [WebViews](/modules/web-views)                          | `@crosstive/web-views`              | Swift, Kotlin, and TypeScript | Web pages inside the app, with messages both ways and cookies             |
-| [DocumentScanner](/modules/document-scanner)            | `@crosstive/document-scanner`       | Swift and Kotlin              | The system's document scanner, with pages as pictures and a PDF           |
-| [TextRecognition](/modules/text-recognition)            | `@crosstive/text-recognition`       | Swift and Kotlin              | The text in photos and scans, line by line, read on the device            |
-| [Translator](/modules/translator)                       | `@crosstive/translator`             | Swift, Kotlin, and TypeScript | Translation and language detection on the device                          |
-| [Zip](/modules/zip)                                     | `@crosstive/zip`                    | Rust                          | Make, open, and read ZIP files, with a password or without                |
-| [ShareReceiver](/modules/share-receiver)                | `@crosstive/share-receiver`         | Swift, Kotlin                 | The app in the share sheet of other apps                                  |
-| [Pdf](/modules/pdf)                                     | `@crosstive/pdf`                    | Swift, Kotlin, and TypeScript | PDF files shown in the app, read as text, and saved as pictures           |
-| [Bluetooth](/modules/bluetooth)                         | `@crosstive/bluetooth`              | Swift, Kotlin, and TypeScript | Bluetooth Low Energy devices: find, connect, read, write, and watch       |
-| [Nfc](/modules/nfc)                                     | `@crosstive/nfc`                    | Swift, Kotlin, and TypeScript | NFC tags: read, write, and send commands                                  |
-| [Health](/modules/health)                               | `@crosstive/health`                 | Swift, Kotlin                 | Steps, sleep, workouts, and other data of Apple Health and Health Connect |
-| [LiveActivities](/modules/live-activities)              | `@crosstive/live-activities`        | Swift, Kotlin                 | Live Activities, the Dynamic Island, and Android Live Updates             |
-| [Widgets](/modules/widgets)                             | `@crosstive/widgets`                | Swift, Kotlin                 | Widgets on the Home Screen and the Lock Screen, filled from TypeScript    |
-| [Updates](/modules/updates)                             | `@crosstive/updates`                | Swift, Kotlin                 | New JavaScript and images without a store release, from your own host     |
-| [Diagnostics](/modules/diagnostics)                     | `@crosstive/diagnostics`            | Swift, Kotlin, TypeScript     | Crashes, freezes, start times, and memory of the app people use           |
-| [Sockets](/modules/sockets)                             | `@crosstive/sockets`                | Swift, Kotlin                 | TCP, TLS, and UDP for printers, sensors, and other devices                |
-| [LocalDiscovery](/modules/local-discovery)              | `@crosstive/local-discovery`        | Swift, Kotlin                 | Printers, speakers, and other phones on the same network, found by name   |
-| [LivePhotos](/modules/live-photos)                      | `@crosstive/live-photos`            | Swift, Kotlin, TypeScript     | Live Photos and Motion Photos, which play while the user presses them     |
-| [FirebaseRemoteConfig](/modules/firebase-remote-config) | `@crosstive/firebase-remote-config` | Swift, Kotlin                 | Values from the Firebase console, without a new version of the app        |
-| [Calls](/modules/calls)                                 | `@crosstive/calls`                  | Swift, Kotlin                 | Calls of your app that look like the phone's own                          |
-| [Payments](/modules/payments)                           | `@crosstive/payments`               | Swift, Kotlin                 | Apple Pay and Google Pay, with their sheets and buttons                   |
-| [Alarms](/modules/alarms)                               | `@crosstive/alarms`                 | Swift, Kotlin                 | Alarms and timers that ring like the phone's own clock                    |
+| Module                                                  | Package                             | Written in                    | What it does                                                                |
+| ------------------------------------------------------- | ----------------------------------- | ----------------------------- | --------------------------------------------------------------------------- |
+| [Kv](/modules/kv)                                       | `@crosstive/kv`                     | Rust                          | Persistent key-value storage with synchronous reads                         |
+| [FileSystem](/modules/file-system)                      | `@crosstive/file-system`            | Rust                          | Reading and writing the app's files                                         |
+| [SecureStore](/modules/secure-store)                    | `@crosstive/secure-store`           | Swift, Kotlin, and TypeScript | Small secrets, encrypted by the system or the browser                       |
+| [Crypto](/modules/crypto)                               | `@crosstive/crypto`                 | Rust                          | Digests, encryption, UUIDs, and secure random bytes                         |
+| [Device](/modules/device)                               | `@crosstive/device`                 | Swift, Kotlin, and TypeScript | Device model, system version, battery, biometric confirmation               |
+| [Application](/modules/application)                     | `@crosstive/application`            | Swift, Kotlin, and TypeScript | Identifier, version, and build of the installed app                         |
+| [Localization](/modules/localization)                   | `@crosstive/localization`           | Swift, Kotlin, and TypeScript | The user's preferred languages                                              |
+| [SystemUi](/modules/system-ui)                          | `@crosstive/system-ui`              | Swift, Kotlin, and TypeScript | The launch screen, the color behind the app, Android's navigation bar       |
+| [Haptics](/modules/haptics)                             | `@crosstive/haptics`                | Swift, Kotlin, and TypeScript | Short taps and vibration patterns                                           |
+| [Audio](/modules/audio)                                 | `@crosstive/audio`                  | Swift, Kotlin, and TypeScript | Recording, live microphone sound, and playback with lock-screen controls    |
+| [ImagePicker](/modules/image-picker)                    | `@crosstive/image-picker`           | Swift, Kotlin, and TypeScript | The system's photo and video picker                                         |
+| [ImageManipulator](/modules/image-manipulator)          | `@crosstive/image-manipulator`      | Swift, Kotlin, and TypeScript | Smaller, cropped, turned, or mirrored copies of pictures                    |
+| [MediaLibrary](/modules/media-library)                  | `@crosstive/media-library`          | Swift and Kotlin              | Photo library access and thumbnails on iOS, Apple TV, and Android           |
+| [VideoThumbnails](/modules/video-thumbnails)            | `@crosstive/video-thumbnails`       | Swift, Kotlin, and TypeScript | A picture from one frame of a video                                         |
+| [VideoCompressor](/modules/video-compressor)            | `@crosstive/video-compressor`       | Swift and Kotlin              | Smaller video files before an upload on iOS and Android                     |
+| [Location](/modules/location)                           | `@crosstive/location`               | Swift, Kotlin, and TypeScript | The device's position and its address                                       |
+| [AppleAuthentication](/modules/apple-authentication)    | `@crosstive/apple-authentication`   | Swift                         | Sign in with Apple, with Apple's own button                                 |
+| [GoogleSignIn](/modules/google-sign-in)                 | `@crosstive/google-sign-in`         | Swift and Kotlin              | Sign in with Google on iOS and Android                                      |
+| [KakaoLogin](/modules/kakao-login)                      | `@crosstive/kakao-login`            | Swift and Kotlin              | Sign in with Kakao on iOS and Android                                       |
+| [NaverLogin](/modules/naver-login)                      | `@crosstive/naver-login`            | Swift and Kotlin              | Sign in with Naver on iOS and Android                                       |
+| [TrackingTransparency](/modules/tracking-transparency)  | `@crosstive/tracking-transparency`  | Swift                         | Apple's tracking permission on iOS and Apple TV                             |
+| [InAppUpdates](/modules/in-app-updates)                 | `@crosstive/in-app-updates`         | Kotlin                        | Updates from Google Play on Android                                         |
+| [Clipboard](/modules/clipboard)                         | `@crosstive/clipboard`              | Swift, Kotlin, and TypeScript | Text, HTML, and pictures on the clipboard                                   |
+| [KeepAwake](/modules/keep-awake)                        | `@crosstive/keep-awake`             | Swift, Kotlin, and TypeScript | Keeping the screen on                                                       |
+| [Network](/modules/network)                             | `@crosstive/network`                | Swift, Kotlin, and TypeScript | Whether the device is online, and how                                       |
+| [Brightness](/modules/brightness)                       | `@crosstive/brightness`             | Swift and Kotlin              | The screen's brightness on iOS and Android                                  |
+| [ScreenOrientation](/modules/screen-orientation)        | `@crosstive/screen-orientation`     | Swift, Kotlin, and TypeScript | Which way the screen is turned, and locking it                              |
+| [ScreenCapture](/modules/screen-capture)                | `@crosstive/screen-capture`         | Swift and Kotlin              | Hiding the screen from captures, and turning a view into a picture          |
+| [Images](/modules/image)                                | `@crosstive/image`                  | Swift, Kotlin, and TypeScript | A cached picture view with placeholders and animated formats                |
+| [VideoPlayer](/modules/video)                           | `@crosstive/video`                  | Swift, Kotlin, and TypeScript | A video player view for files and streams                                   |
+| [DatePicker](/modules/date-picker)                      | `@crosstive/date-picker`            | Swift, Kotlin, and TypeScript | The system's date and time pickers                                          |
+| [Speech](/modules/speech)                               | `@crosstive/speech`                 | Swift, Kotlin, and TypeScript | Reading text aloud with the system's voices                                 |
+| [DocumentPicker](/modules/document-picker)              | `@crosstive/document-picker`        | Swift, Kotlin, and TypeScript | Choosing files from the device and its cloud drives                         |
+| [Sharing](/modules/sharing)                             | `@crosstive/sharing`                | Swift, Kotlin, and TypeScript | The system's share sheet for text, links, and files                         |
+| [WebBrowser](/modules/web-browser)                      | `@crosstive/web-browser`            | Swift, Kotlin, and TypeScript | An in-app browser, and sign-in that returns to the app                      |
+| [StoreReview](/modules/store-review)                    | `@crosstive/store-review`           | Swift and Kotlin              | The store's review prompt and the app's store page                          |
+| [Notifications](/modules/notifications)                 | `@crosstive/notifications`          | Swift and Kotlin              | Local notifications, permission, and push tokens                            |
+| [FirebaseMessaging](/modules/firebase-messaging)        | `@crosstive/firebase-messaging`     | Swift and Kotlin              | Push messages from Firebase Cloud Messaging                                 |
+| [FirebaseCrashlytics](/modules/firebase-crashlytics)    | `@crosstive/firebase-crashlytics`   | Swift and Kotlin              | Crash and error reports in Firebase Crashlytics                             |
+| [GoogleMobileAds](/modules/google-mobile-ads)           | `@crosstive/google-mobile-ads`      | Swift and Kotlin              | Ads from Google AdMob, with the consent they need                           |
+| [FirebaseAnalytics](/modules/firebase-analytics)        | `@crosstive/firebase-analytics`     | Swift and Kotlin              | Events and user properties in Google Analytics for Firebase                 |
+| [Sqlite](/modules/sqlite)                               | `@crosstive/sqlite`                 | Swift, Kotlin, and TypeScript | SQL databases with transactions and migrations                              |
+| [Sensors](/modules/sensors)                             | `@crosstive/sensors`                | Swift, Kotlin, and TypeScript | Motion, rotation, air pressure, and steps                                   |
+| [Contacts](/modules/contacts)                           | `@crosstive/contacts`               | Swift and Kotlin              | Choosing, reading, and changing the device's contacts                       |
+| [Calendar](/modules/calendar)                           | `@crosstive/calendar`               | Swift and Kotlin              | Reading and changing the device's calendars                                 |
+| [BarcodeScanner](/modules/barcode-scanner)              | `@crosstive/barcode-scanner`        | Swift, Kotlin, and TypeScript | QR codes and barcodes from the camera or a picture                          |
+| [Composer](/modules/composer)                           | `@crosstive/composer`               | Swift and Kotlin              | The system's screens for an email or a text message                         |
+| [Print](/modules/print)                                 | `@crosstive/print`                  | Swift, Kotlin, and TypeScript | Printing, and PDF files from HTML                                           |
+| [Transfer](/modules/transfer)                           | `@crosstive/transfer`               | Swift, Kotlin, and TypeScript | Downloads and uploads of files with progress and cancel                     |
+| [OnDeviceAi](/modules/on-device-ai)                     | `@crosstive/on-device-ai`           | Swift, Kotlin, and TypeScript | Text from the language model built into the device                          |
+| [VisualEffects](/modules/visual-effects)                | `@crosstive/visual-effects`         | Swift, Kotlin, and TypeScript | Blur, Liquid Glass, and colors that flow into each other                    |
+| [BackgroundTasks](/modules/background-tasks)            | `@crosstive/background-tasks`       | Swift and Kotlin              | JavaScript that runs while the app is closed                                |
+| [Camera](/modules/camera)                               | `@crosstive/camera`                 | Swift, Kotlin, TypeScript     | Shows the camera inside the app, takes photos, and records videos           |
+| [AppIntegrity](/modules/app-integrity)                  | `@crosstive/app-integrity`          | Swift, Kotlin                 | Proves to your server that a request comes from your app on a real device   |
+| [AgeRange](/modules/age-range)                          | `@crosstive/age-range`              | Swift, Kotlin                 | The user's age range from Apple or Google Play                              |
+| [SpeechRecognition](/modules/speech-recognition)        | `@crosstive/speech-recognition`     | Swift, Kotlin, TypeScript     | Speech to text, from the microphone or a recording                          |
+| [Intents](/modules/intents)                             | `@crosstive/intents`                | Kotlin                        | Screens of the system and of other apps on Android, and their results       |
+| [QuickActions](/modules/quick-actions)                  | `@crosstive/quick-actions`          | Swift, Kotlin                 | Actions on the app's icon                                                   |
+| [Symbols](/modules/symbols)                             | `@crosstive/symbols`                | Swift                         | Apple's SF Symbols as a view, with their colors and movements               |
+| [BackgroundLocation](/modules/background-location)      | `@crosstive/background-location`    | Swift, Kotlin                 | Positions and areas while the app is closed                                 |
+| [Maps](/modules/maps)                                   | `@crosstive/maps`                   | Swift, Kotlin, TypeScript     | Maps with markers, routes, and areas, without an API key                    |
+| [AppIcon](/modules/app-icon)                            | `@crosstive/app-icon`               | Swift, Kotlin                 | Another icon for the app on the home screen                                 |
+| [Controls](/modules/controls)                           | `@crosstive/controls`               | Swift, Kotlin, and TypeScript | The system's slider, segmented control, picker, and menu                    |
+| [Passkeys](/modules/passkeys)                           | `@crosstive/passkeys`               | Swift, Kotlin, and TypeScript | Sign in with a passkey instead of a password                                |
+| [WebViews](/modules/web-views)                          | `@crosstive/web-views`              | Swift, Kotlin, and TypeScript | Web pages inside the app, with messages both ways and cookies               |
+| [DocumentScanner](/modules/document-scanner)            | `@crosstive/document-scanner`       | Swift and Kotlin              | The system's document scanner, with pages as pictures and a PDF             |
+| [TextRecognition](/modules/text-recognition)            | `@crosstive/text-recognition`       | Swift and Kotlin              | The text in photos and scans, line by line, read on the device              |
+| [Translator](/modules/translator)                       | `@crosstive/translator`             | Swift, Kotlin, and TypeScript | Translation and language detection on the device                            |
+| [Zip](/modules/zip)                                     | `@crosstive/zip`                    | Rust                          | Make, open, and read ZIP files, with a password or without                  |
+| [ShareReceiver](/modules/share-receiver)                | `@crosstive/share-receiver`         | Swift, Kotlin                 | The app in the share sheet of other apps                                    |
+| [Pdf](/modules/pdf)                                     | `@crosstive/pdf`                    | Swift, Kotlin, and TypeScript | PDF files shown in the app, read as text, and saved as pictures             |
+| [Bluetooth](/modules/bluetooth)                         | `@crosstive/bluetooth`              | Swift, Kotlin, and TypeScript | Bluetooth Low Energy devices: find, connect, read, write, and watch         |
+| [Nfc](/modules/nfc)                                     | `@crosstive/nfc`                    | Swift, Kotlin, and TypeScript | NFC tags: read, write, and send commands                                    |
+| [Health](/modules/health)                               | `@crosstive/health`                 | Swift, Kotlin                 | Steps, sleep, workouts, and other data of Apple Health and Health Connect   |
+| [LiveActivities](/modules/live-activities)              | `@crosstive/live-activities`        | Swift, Kotlin                 | Live Activities, the Dynamic Island, and Android Live Updates               |
+| [Widgets](/modules/widgets)                             | `@crosstive/widgets`                | Swift, Kotlin                 | Widgets on the Home Screen and the Lock Screen, filled from TypeScript      |
+| [Updates](/modules/updates)                             | `@crosstive/updates`                | Swift, Kotlin                 | New JavaScript and images without a store release, from your own host       |
+| [Diagnostics](/modules/diagnostics)                     | `@crosstive/diagnostics`            | Swift, Kotlin, TypeScript     | Crashes, freezes, start times, and memory of the app people use             |
+| [Sockets](/modules/sockets)                             | `@crosstive/sockets`                | Swift, Kotlin                 | TCP, TLS, and UDP for printers, sensors, and other devices                  |
+| [LocalDiscovery](/modules/local-discovery)              | `@crosstive/local-discovery`        | Swift, Kotlin                 | Printers, speakers, and other phones on the same network, found by name     |
+| [LivePhotos](/modules/live-photos)                      | `@crosstive/live-photos`            | Swift, Kotlin, TypeScript     | Live Photos and Motion Photos, which play while the user presses them       |
+| [FirebaseRemoteConfig](/modules/firebase-remote-config) | `@crosstive/firebase-remote-config` | Swift, Kotlin                 | Values from the Firebase console, without a new version of the app          |
+| [Calls](/modules/calls)                                 | `@crosstive/calls`                  | Swift, Kotlin                 | Calls of your app that look like the phone's own                            |
+| [Payments](/modules/payments)                           | `@crosstive/payments`               | Swift, Kotlin                 | Apple Pay and Google Pay, with their sheets and buttons                     |
+| [Alarms](/modules/alarms)                               | `@crosstive/alarms`                 | Swift, Kotlin                 | Alarms and timers that ring like the phone's own clock                      |
+| [AppIntents](/modules/app-intents)                      | `@crosstive/app-intents`            | Swift                         | What your app does, in Siri, Shortcuts, Spotlight, and on the Action button |
+| [Spotlight](/modules/spotlight)                         | `@crosstive/spotlight`              | Swift                         | What is in your app, in the search of the iPhone and iPad                   |
+| [Wifi](/modules/wifi)                                   | `@crosstive/wifi`                   | Swift, Kotlin                 | Wi-Fi networks to save, to join, and to name                                |
+| [Foldable](/modules/foldable)                           | `@crosstive/foldable`               | Swift, Kotlin, TypeScript     | How far a folding phone is open, and where its fold lies                    |
+| [WalletPasses](/modules/wallet-passes)                  | `@crosstive/wallet-passes`          | Swift, Kotlin                 | Tickets and member cards in Apple Wallet and Google Wallet                  |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2413,6 +2472,10 @@ has the reasons.
 | [Health](/modules/health#platforms) | ✓ | ✓ | – | – |
 | [Diagnostics](/modules/diagnostics#platforms) | ✓ | ✓ | In part | In part |
 | [Calls](/modules/calls#platforms) | ✓ | ✓ | – | – |
+| [AppIntents](/modules/app-intents#platforms) | ✓ | – | – | – |
+| [Spotlight](/modules/spotlight#platforms) | ✓ | – | – | – |
+| [Wifi](/modules/wifi#platforms) | ✓ | ✓ | – | – |
+| [Foldable](/modules/foldable#platforms) | ✓ | ✓ | – | ✓ |
 | [Audio](/modules/audio#platforms) | ✓ | ✓ | In part | ✓ |
 | [ImagePicker](/modules/image-picker#platforms) | ✓ | ✓ | – | In part |
 | [ImageManipulator](/modules/image-manipulator#platforms) | ✓ | ✓ | ✓ | ✓ |
@@ -2435,6 +2498,7 @@ has the reasons.
 | [AgeRange](/modules/age-range#platforms) | ✓ | ✓ | – | – |
 | [Passkeys](/modules/passkeys#platforms) | ✓ | ✓ | – | ✓ |
 | [Payments](/modules/payments#platforms) | ✓ | ✓ | – | – |
+| [WalletPasses](/modules/wallet-passes#platforms) | ✓ | ✓ | – | – |
 | [InAppUpdates](/modules/in-app-updates#platforms) | – | ✓ | – | – |
 | [Updates](/modules/updates#platforms) | ✓ | ✓ | ✓ | – |
 | [Images](/modules/image#platforms) | ✓ | ✓ | ✓ | In part |
@@ -11303,6 +11367,1044 @@ Why a Calls operation failed.
 
 ---
 
+# AppIntents
+
+Page: https://crosstive.hyo.dev/modules/app-intents
+
+What your app does, in Siri, Shortcuts, Spotlight, and on the Action button. List the intents in crosstive.json and answer them in JavaScript, also while the app is closed. Implemented in Swift with App Intents.
+
+```bash
+npx crosstive add app-intents
+```
+
+List what people can ask for in `crosstive.json`, and build the app again:
+
+```json
+{
+  "appIntents": [
+    {
+      "name": "OrderDrink",
+      "title": "Order a drink",
+      "description": "Orders a drink to your table.",
+      "symbol": "cup.and.saucer",
+      "phrases": ["Order a drink with {app}", "Order {drink} with {app}"],
+      "parameters": [
+        {
+          "name": "drink",
+          "title": "Drink",
+          "type": "choice",
+          "list": "drinks",
+          "question": "Which drink?"
+        }
+      ]
+    }
+  ]
+}
+```
+
+Then answer it, outside of your components, such as in `index.js`:
+
+```ts
+import { AppIntents } from "@crosstive/app-intents";
+
+declare function placeOrder(drink: unknown): Promise<number>;
+
+AppIntents.onAsked(async ({ id, intent, values }) => {
+  if (intent !== "OrderDrink") return;
+  try {
+    const table = await placeOrder(values.drink);
+    await AppIntents.answer(id, `It is on its way to table ${table}.`);
+  } catch {
+    await AppIntents.refuse(id, "The bar does not answer. Try again later.");
+  }
+});
+```
+
+People can now say "Order a drink with My App" to Siri, without setting anything up. The intent is
+also in Spotlight, in the Shortcuts app, and on the Action button of an iPhone.
+
+## The app may be closed
+
+iOS starts the app without a screen when it is closed, and your JavaScript with it. So listen when the
+file loads: a listener in a component is not there yet, because no component is on screen.
+
+The user waits for the answer. iOS allows 30 seconds, so after 25 the module says that it takes too long.
+
+An intent whose `opensApp` is `true` brings the app to the front instead, and expects no answer. Use one
+for what needs a screen, and listen for it where your app decides which screen to show:
+
+```json
+{
+  "appIntents": [
+    {
+      "name": "OpenOrders",
+      "title": "Open my orders",
+      "phrases": ["Show my orders in {app}"],
+      "opensApp": true
+    }
+  ]
+}
+```
+
+## Setup
+
+Each entry of `appIntents` is an intent:
+
+| Key           | What it is                                                                           |
+| ------------- | ------------------------------------------------------------------------------------ |
+| `name`        | What the app calls it. Keep it: people's own shortcuts name it                       |
+| `title`       | What people see in Shortcuts and Spotlight                                           |
+| `description` | A sentence below the title                                                           |
+| `phrases`     | What people say to Siri. Each has `{app}` for the app's name. The first one is shown |
+| `symbol`      | The SF Symbol beside it. `app` unless set                                            |
+| `opensApp`    | Whether it opens the app. `false` unless set                                         |
+| `summary`     | The line that Shortcuts shows, with parameters in it: `Order {cups} of {drink}`      |
+| `parameters`  | What it asks for                                                                     |
+
+An intent without `phrases` is only in the Shortcuts app. iOS takes phrases of ten intents.
+
+Each entry of `parameters` is something the intent needs:
+
+| Key        | What it is                                                |
+| ---------- | --------------------------------------------------------- |
+| `name`     | Its name in `values`                                      |
+| `title`    | What people see                                           |
+| `type`     | `text`, `number`, `boolean`, `date`, or `choice`          |
+| `list`     | For a `choice`, the name of the list to choose from       |
+| `question` | What Siri asks when it is missing                         |
+| `optional` | Whether the intent goes on without it. `false` unless set |
+
+A phrase can hold one parameter, which must be a `choice`: Siri has to know beforehand what people
+may say. For everything else it asks.
+
+## Let people choose
+
+`setChoices` fills a list. It stays until the next call, so call it whenever the list changes:
+
+```ts
+import { AppIntents } from "@crosstive/app-intents";
+
+await AppIntents.setChoices("drinks", [
+  { id: "tea", title: "Tea", symbol: "cup.and.saucer" },
+  { id: "lemonade", title: "Lemonade", synonyms: ["lemon soda"] },
+]);
+```
+
+`values.drink` is then the `id` of one of them. Siri learns the titles and the synonyms, so "Order
+lemon soda with My App" works.
+
+## Suggest it at the right time
+
+Tell the system when the user does the same thing in the app. It learns from that, and suggests the
+intent on the Lock Screen and in Spotlight:
+
+```ts
+import { AppIntents } from "@crosstive/app-intents";
+
+await AppIntents.donate("OrderDrink", { drink: "tea" });
+
+// When the user signs out:
+await AppIntents.forgetDonations();
+```
+
+## Things to know
+
+- App Intents need iOS 16. On an older system `isAvailable` is `false`, and nothing shows.
+- A new intent, a phrase, or a title needs a build. Lists and answers change at any time.
+- Siri takes the phrases in the language they are written in.
+- Android has no such thing for all apps yet. Its assistant opens your app with a link, and
+  `@crosstive/quick-actions` puts actions on the app's icon on both systems.
+- Try it on an iPhone: run the intent in the Shortcuts app, then say one of its phrases to Siri. The
+  Shortcuts app of the simulator lists your intents, but iOS runs them only for an app that a team
+  signed, which a build for the simulator is not. `donate` ends with the error `failed` there.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `AppIntents` | ✓ | – | – | – |
+
+Importing `AppIntents` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `isAvailable`
+
+```ts
+AppIntents.isAvailable(): boolean | null
+```
+
+Whether the device has App Intents: iOS 16 or newer.
+
+Available on iOS only. On other platforms it returns `null`.
+
+#### `setChoices`
+
+```ts
+AppIntents.setChoices(list: string, choices: IntentChoice[]): Promise<void>
+```
+
+Sets what the user may choose for the parameters of the type `choice`
+that name this list. It replaces the list, which stays until the next
+call, also while the app is closed.
+
+Throws [`AppIntentsError`](#appintentserror).
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `answer`
+
+```ts
+AppIntents.answer(id: string, text: string): Promise<void>
+```
+
+Ends an intent. Siri says `text`, and a shortcut goes on with it. Does
+nothing for one that is over, or that opened the app.
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `refuse`
+
+```ts
+AppIntents.refuse(id: string, reason: string): Promise<void>
+```
+
+Ends an intent that did not work. Siri says `reason`, and a shortcut
+stops there.
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `donate`
+
+```ts
+AppIntents.donate(intent: string, values?: Record<string, Json> | null): Promise<void>
+```
+
+Tells the system that the user did this in the app, with the values of
+the intent's parameters by name. It learns from that, and suggests the
+intent where the user looks next time.
+
+Throws [`AppIntentsError`](#appintentserror).
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `forgetDonations`
+
+```ts
+AppIntents.forgetDonations(intent?: string | null): Promise<void>
+```
+
+Forgets what `donate` told of an intent, or of all when it is missing,
+such as when the user signs out.
+
+Throws [`AppIntentsError`](#appintentserror).
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onAsked`
+
+```ts
+AppIntents.onAsked(listener: (event: AskedIntent) => void): Subscription
+```
+
+Someone asked for an intent. The first listener also gets those from
+before it listened, such as the one that started the app.
+
+An intent that does not open the app waits for `answer` or `refuse`,
+for up to 25 seconds.
+
+Available on iOS only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `IntentChoice`
+
+Something the user may choose.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Your name for it, which `onAsked` returns. |
+| `title` | `string` | What the user reads and says. |
+| `subtitle` | `string \| null` | A second line. |
+| `synonyms` | `string[] \| null` | Other words people say for it. |
+| `symbol` | `string \| null` | The name of an SF Symbol beside it, such as `"cup.and.saucer"`. |
+
+#### `AskedIntent`
+
+What someone asked for.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Names this one time, for `answer` and `refuse`. |
+| `intent` | `string` | The `name` of the intent in `crosstive.json`. |
+| `values` | `Record<string, Json>` | The values by the names of the parameters: a text, a number, a `boolean`, the `id` of a choice, or for a date the milliseconds since 1970. An optional one that nobody gave is missing. |
+
+### Errors
+
+#### `AppIntentsError`
+
+Why an AppIntents operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unsupported` |  | The device is older than iOS 16. |
+| `not-found` |  | `crosstive.json` has no intent or list with this name, or the app was not built since it does. |
+| `invalid-input` | `message: string` | A value does not fit. |
+| `failed` | `message: string` | The system reported a failure. |
+
+---
+
+# Spotlight
+
+Page: https://crosstive.hyo.dev/modules/spotlight
+
+What is in your app, in the search of the iPhone and iPad. Add notes, orders, or songs, and open the right screen when someone finds one. Implemented in Swift with Core Spotlight.
+
+```bash
+npx crosstive add spotlight
+```
+
+Add what people may look for, and open it when they find it:
+
+```ts
+import { Spotlight } from "@crosstive/spotlight";
+
+type Note = { id: string; title: string; body: string };
+
+/** Call it whenever a note is saved. */
+export async function makeFindable(note: Note) {
+  await Spotlight.set([
+    { id: note.id, title: note.title, text: note.body, group: "notes" },
+  ]);
+}
+
+/** Call it when a note is deleted. */
+export async function forget(note: Note) {
+  await Spotlight.remove([note.id]);
+}
+```
+
+```tsx
+import { Spotlight } from "@crosstive/spotlight";
+import { useRouter } from "@crosstive/router";
+import { useEffect } from "react";
+
+export function OpenFoundNotes() {
+  const router = useRouter();
+  useEffect(() => {
+    const opened = Spotlight.onOpened(({ id }) => router.push(`/notes/${id}`));
+    return () => opened.remove();
+  }, [router]);
+  return null;
+}
+```
+
+Put `OpenFoundNotes` into your root layout. The item that started the app waits for the first listener, so
+nothing is lost while your screens load.
+
+## Items
+
+Only `id` and `title` are required:
+
+```ts
+import { Spotlight } from "@crosstive/spotlight";
+
+await Spotlight.set([
+  {
+    id: "order-1042",
+    title: "Order 1042",
+    text: "2 bags of green tea, arrives on Friday",
+    keywords: ["delivery", "parcel"],
+    pictureUri: "https://example.com/tea.png",
+    group: "orders.open",
+    expiresAtMs: Date.now() + 14 * 24 * 60 * 60 * 1000,
+  },
+]);
+```
+
+People find an item by its title, its text, and its keywords. An item with the same `id` replaces the old
+one. Without `expiresAtMs` it stays until you remove it.
+
+A hundred items in one `set` are much faster than a hundred calls.
+
+## Groups
+
+A group removes many items at once. Dots put groups into groups, so `orders` also removes what is in
+`orders.open`:
+
+```ts
+import { Spotlight } from "@crosstive/spotlight";
+
+await Spotlight.removeGroup("orders");
+
+// When the user signs out:
+await Spotlight.removeAll();
+```
+
+Both return when iOS has the request. The items leave the search shortly after, also when the app is
+closed by then.
+
+## Search on in the app
+
+Below the results of your app, iOS offers to search in the app. `onSearched` receives what the user
+typed:
+
+```ts
+import { Spotlight } from "@crosstive/spotlight";
+
+declare function showSearch(text: string): void;
+
+Spotlight.onSearched(({ text }) => showSearch(text));
+```
+
+## Things to know
+
+- Items stay on this device. They are not sent to Apple, and other people do not see them.
+- iOS puts new items into its search within a few seconds, and decides itself how high they stand. The
+  simulator can take two minutes.
+- Do not add what must stay private, such as a password: whoever holds the unlocked phone can search.
+- People can turn an app off in the Settings app under Search. Nothing tells the app about it.
+- Android has no such search that all phones share. `@crosstive/quick-actions` puts actions on the app's
+  icon on both systems.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Spotlight` | ✓ | – | – | – |
+
+Importing `Spotlight` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `isAvailable`
+
+```ts
+Spotlight.isAvailable(): boolean | null
+```
+
+Whether this device can search what apps add.
+
+Available on iOS only. On other platforms it returns `null`.
+
+#### `set`
+
+```ts
+Spotlight.set(items: SearchItem[]): Promise<void>
+```
+
+Adds items, or replaces those with the same `id`. They stay after the
+app is closed.
+
+Throws [`SpotlightError`](#spotlighterror).
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `remove`
+
+```ts
+Spotlight.remove(ids: string[]): Promise<void>
+```
+
+Removes items. Ones that are not there are fine.
+
+Throws [`SpotlightError`](#spotlighterror).
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `removeGroup`
+
+```ts
+Spotlight.removeGroup(group: string): Promise<void>
+```
+
+Removes every item of a group, and of the groups below it: `notes`
+also removes `notes.work`. It returns when iOS has the request; the
+items leave the search shortly after.
+
+Throws [`SpotlightError`](#spotlighterror).
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `removeAll`
+
+```ts
+Spotlight.removeAll(): Promise<void>
+```
+
+Removes every item of the app, such as when the user signs out. It
+returns when iOS has the request, as `removeGroup` does.
+
+Throws [`SpotlightError`](#spotlighterror).
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onOpened`
+
+```ts
+Spotlight.onOpened(listener: (event: OpenedItem) => void): Subscription
+```
+
+The user chose an item. The first listener also receives the one that
+started the app.
+
+Available on iOS only. On other platforms the listener is
+never called.
+
+#### `onSearched`
+
+```ts
+Spotlight.onSearched(listener: (event: SearchedText) => void): Subscription
+```
+
+The user wants to go on searching in the app. The first listener also
+receives the search that started the app.
+
+Available on iOS only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `SearchItem`
+
+Something people can find.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Names the item in `onOpened`. |
+| `title` | `string` | The first line. |
+| `text` | `string \| null` | The text below it, which is searched too. |
+| `keywords` | `string[] \| null` | Other words that find it. |
+| `pictureUri` | `string \| null` | A small picture beside it: a file of the app or a web address. |
+| `group` | `string \| null` | The group it belongs to, for `removeGroup`. A dot starts a group below another: `notes.work`. |
+| `expiresAtMs` | `number \| null` | When it goes away on its own, in milliseconds since 1970. Unset, it stays until you remove it. |
+
+#### `OpenedItem`
+
+An item the user chose.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | The `id` it was added with. |
+
+#### `SearchedText`
+
+A search the user wants to go on with.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `text` | `string` | What the user typed. |
+
+### Errors
+
+#### `SpotlightError`
+
+Why the search could not be changed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unavailable` |  | This device has no search for apps. |
+| `invalid-input` | `message: string` | An item cannot be used. |
+| `full` |  | The app has added as much as the system takes. |
+| `failed` | `message: string` | The system refused. |
+
+---
+
+# Wifi
+
+Page: https://crosstive.hyo.dev/modules/wifi
+
+Save a Wi-Fi network for the user, connect to a camera or lamp that has its own Wi-Fi, and read the name of the current network. Implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add wifi
+```
+
+On iOS the app needs two entitlements. Add them to `crosstive.json`, and turn on **Hotspot** and
+**Access Wi-Fi Information** for the App ID in your Apple Developer account:
+
+```json
+{
+  "ios": {
+    "entitlements": {
+      "com.apple.developer.networking.HotspotConfiguration": true,
+      "com.apple.developer.networking.wifi-info": true
+    }
+  }
+}
+```
+
+Android needs nothing more.
+
+## Give people your Wi-Fi
+
+For a café, a hotel, or an event. The system asks the user, and the phone then connects whenever the
+network is near:
+
+```tsx
+import { Wifi } from "@crosstive/wifi";
+import { Button } from "react-native";
+
+export function GuestWifi() {
+  if (!Wifi.canSave()) return null;
+  return (
+    <Button
+      title="Join our Wi-Fi"
+      onPress={() => Wifi.save({ name: "Tea House", password: "green-tea" })}
+    />
+  );
+}
+```
+
+`save` returns `false` when the user refuses. Android needs version 11, and older phones have
+`canSave() === false`: show the name and the password there.
+
+## Set up a device
+
+A new camera or lamp often opens a Wi-Fi of its own, through which your app tells it the password of the
+home. `join` connects to it, and returns when the app can reach it:
+
+```ts
+import { Wifi } from "@crosstive/wifi";
+
+export async function setUpCamera(home: { name: string; password: string }) {
+  // Every camera ends its name with its own number.
+  await Wifi.join({ name: "Camera-", isPrefix: true, password: "12345678" });
+  try {
+    await fetch("http://192.168.4.1/setup", {
+      method: "POST",
+      body: JSON.stringify(home),
+    });
+  } finally {
+    await Wifi.leave("Camera-");
+  }
+}
+```
+
+Until `leave`, all traffic of the app goes to the device, so it has no internet. On Android the other apps
+keep theirs, and `join` needs Android 10.
+
+iOS refuses `http://` addresses. For the device's own, allow local ones in `crosstive.json`:
+
+```json
+{
+  "ios": {
+    "infoPlist": {
+      "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
+    }
+  }
+}
+```
+
+Android tells you when the device goes away:
+
+```ts
+import { Wifi } from "@crosstive/wifi";
+import { Platform } from "react-native";
+
+if (Platform.OS === "android") {
+  Wifi.onLostAndroid(({ name }) => console.log(`${name} is gone.`));
+}
+```
+
+## The current network
+
+The name of a network tells where the phone is, so both systems give it only to an app that may know the
+exact location. Ask with `@crosstive/location`:
+
+```bash
+npx crosstive add location
+```
+
+```ts
+import { Location } from "@crosstive/location";
+import { Wifi } from "@crosstive/wifi";
+
+export async function networkName() {
+  await Location.requestPermission();
+  const network = await Wifi.current();
+  return network?.name ?? "No Wi-Fi, or no permission";
+}
+```
+
+iOS also gives it without the location for a network that your app saved or joined.
+
+## Things to know
+
+- No system lets an app connect without asking the user, or list the networks around an iPhone.
+- `securityAndroid` is for a network that takes only WPA3. iOS finds out by itself.
+- A simulator has no Wi-Fi. `canSave` is `false` there, and `current` returns `null`.
+- To find a device that is already on the home's network, use `@crosstive/local-discovery`.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Wifi` | ✓ | ✓ | – | – |
+| `Wifi.onLostAndroid` | – | ✓ | – | – |
+
+Importing `Wifi` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `canSave`
+
+```ts
+Wifi.canSave(): boolean | null
+```
+
+Whether this device lets apps add Wi-Fi networks. It needs Android 11,
+and an iPhone rather than a simulator.
+
+Available on Android and iOS only. On other platforms it returns `null`.
+
+#### `save`
+
+```ts
+Wifi.save(network: WifiCredentials): Promise<boolean>
+```
+
+Asks the user to save a network, and the phone connects to it whenever
+it is near. Returns `false` when the user refuses. On iOS the app needs
+the entitlement `com.apple.developer.networking.HotspotConfiguration`.
+
+Throws [`WifiError`](#wifierror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `join`
+
+```ts
+Wifi.join(network: WifiCredentials): Promise<void>
+```
+
+Asks the user to connect to the Wi-Fi of a device nearby, such as a
+camera or a lamp that is not set up yet, and returns when the app can
+reach it. The app's traffic goes there until `leave`. It needs
+Android 10, and on iOS the entitlement of `save`.
+
+Throws [`WifiError`](#wifierror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.CHANGE_NETWORK_STATE` on Android.
+
+#### `leave`
+
+```ts
+Wifi.leave(name: string): Promise<void>
+```
+
+Leaves the network of `join`. On iOS also forgets one of `save`. Does
+nothing for a network the app did not add.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `current`
+
+```ts
+Wifi.current(): Promise<WifiNetwork | null>
+```
+
+The network the phone is connected to. `null` without one, and also
+while the user does not let the app know the exact location, because
+the name of a network gives it away. On iOS the app needs the
+entitlement `com.apple.developer.networking.wifi-info`.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.ACCESS_FINE_LOCATION` on Android.
+
+### Events
+
+#### `onLostAndroid`
+
+```ts
+Wifi.onLostAndroid(listener: (event: LostNetwork) => void): Subscription
+```
+
+The connection of `join` ended by itself, such as when the device was
+turned off.
+
+Available on Android only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `WifiCredentials`
+
+What it takes to connect to a network.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | The name people see, or its beginning with `isPrefix`. |
+| `password` | `string \| null` | The password. `null` for a network without one. |
+| `securityAndroid` | `WifiSecurity \| null` | How the network is protected. `wpa2` unless set. iOS finds out by itself. |
+| `isHidden` | `boolean \| null` | Whether the network does not send its name. |
+| `isPrefix` | `boolean \| null` | Whether `name` is only the beginning, such as `Camera-` for a device that ends its name with a number. For `join`. |
+
+#### `WifiNetwork`
+
+A network the phone is connected to.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | The name people see. |
+| `accessPoint` | `string` | The address of the access point, such as `a4:b1:c1:00:11:22`. |
+| `strengthAndroid` | `number \| null` | The strength of the signal, from 0 to 1. `null` on iOS. |
+
+#### `LostNetwork`
+
+A network that is gone.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Its name. |
+
+#### `WifiSecurity`
+
+How a network is protected.
+
+| Value | Description |
+| --- | --- |
+| `wpa2` | WPA2 with a password. Most networks still take it. |
+| `wpa3` | WPA3 with a password. |
+
+### Errors
+
+#### `WifiError`
+
+Why a network could not be used.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unsupported` |  | This system does not let apps do this. |
+| `invalid-input` | `message: string` | The name or the password cannot be right. |
+| `not-joined` |  | The user refused, or no such network is near. |
+| `busy` |  | Another request is on the screen, or the app is not. |
+| `failed` | `message: string` | The system refused. |
+
+---
+
+# Foldable
+
+Page: https://crosstive.hyo.dev/modules/foldable
+
+How far a folding phone is open, the angle of its hinge, and where the fold lies in your app's window. Implemented in Swift and Kotlin, and in TypeScript on the web.
+
+```bash
+npx crosstive add foldable
+```
+
+```ts
+import { Foldable } from "@crosstive/foldable";
+
+const state = await Foldable.state();
+// {posture: "half-open", angle: 110, fold: {direction: "horizontal", y: 420, ...}}
+// null on a device that does not fold
+
+const subscription = Foldable.onChanged(({ state }) => {
+  // Once for each change; not called for the state now.
+});
+// When the screen goes away:
+subscription.remove();
+```
+
+## Setup
+
+Nothing. No permission is needed.
+
+## Where it works
+
+| Where   | What tells                                                                                      |
+| ------- | ----------------------------------------------------------------------------------------------- |
+| iOS     | iOS 27.1 or newer, in an app built with Xcode 27.1 or newer.                                    |
+| Android | The fold on every foldable. The angle from Android 11 on, on phones with a sensor in the hinge. |
+| Web     | Chrome and other Chromium browsers, while the device is bent or its screen has a gap. No angle. |
+
+Everywhere else, and on every device that does not fold, `state` is `null` and `onChanged` is never
+called. So write the layout for one screen first, and add the fold to it.
+
+## Lay out both halves
+
+A phone that stands half open on a table shows two screens in one window. `fold.partsWindow` says when
+to treat it so. This component fills the window and puts one part of the screen on each side:
+
+```tsx
+import { useEffect, useState, type ReactNode } from "react";
+import { View } from "react-native";
+import { Foldable, type FoldState } from "@crosstive/foldable";
+
+function useFold(): FoldState | null {
+  const [state, setState] = useState<FoldState | null>(null);
+  useEffect(() => {
+    const subscription = Foldable.onChanged(({ state }) => setState(state));
+    void Foldable.state().then(setState);
+    return () => subscription.remove();
+  }, []);
+  return state;
+}
+
+export function TwoParts(props: { first: ReactNode; second: ReactNode }) {
+  const fold = useFold()?.fold;
+  const parts = fold?.partsWindow ? fold : null;
+  const besides = parts?.direction === "vertical";
+  return (
+    <View style={{ flex: 1, flexDirection: besides ? "row" : "column" }}>
+      <View
+        style={
+          !parts
+            ? { flex: 1 }
+            : besides
+              ? { width: parts.x }
+              : { height: parts.y }
+        }
+      >
+        {props.first}
+      </View>
+      {parts && <View style={{ width: parts.width, height: parts.height }} />}
+      <View style={{ flex: 1 }}>{props.second}</View>
+    </View>
+  );
+}
+```
+
+The fold is measured from the window's top left corner. For a component that starts elsewhere, subtract
+where it starts: `ref.current.measureInWindow` tells it.
+
+## Follow the hand
+
+`angle` runs from 0 to 180 while the user opens the phone, for an effect such as a page that turns. The
+system decides how often it changes. For the layout use `posture` and `fold`, which change once.
+
+## Things to know
+
+- A closed phone with an outer screen says `closed` and has no `fold`: the window is on the outer screen.
+- On Android without a sensor in the hinge, `state` is `null` while the app is on the outer screen.
+- An app in split screen may lie on one side of the fold. `fold` is `null` then, and `posture` still tells
+  how far the phone is open.
+- On the web the page needs no permission. A flat foldable looks like any other screen there.
+- To try it without such a phone, use a foldable virtual device of Android Studio, or the iPhone Duo in
+  Xcode's simulator.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Foldable` | ✓ | ✓ | – | ✓ |
+
+Importing `Foldable` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `state`
+
+```ts
+Foldable.state(): Promise<FoldState | null>
+```
+
+How the device is folded now. `null` on a device that does not fold,
+and where the system cannot tell: before iOS 27.1, and in a browser
+while the device is flat.
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onChanged`
+
+```ts
+Foldable.onChanged(listener: (event: FoldChange) => void): Subscription
+```
+
+The device was folded, opened, or bent, or the fold moved in the app's
+window because the window changed. It reports changes only: call
+`state` for how it is now.
+
+Available on Android, iOS, and Web only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `FoldState`
+
+How a device is folded.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `posture` | `Posture` | How far it is open. |
+| `angle` | `number \| null` | The angle between its two halves in whole degrees: 0 closed, 180 flat, more when it folds back. For effects that follow the hand: how often it changes is up to the system. `null` where the system tells only the posture: before Android 11, and on the web. |
+| `fold` | `Fold \| null` | Where the fold lies in the app's window. `null` while the window is not across it, as on the outer screen of a closed device. |
+
+#### `FoldChange`
+
+A change of the fold.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `state` | `FoldState \| null` | How the device is folded now, as `state` returns it. |
+
+#### `Fold`
+
+The fold in the app's window, in points from the window's top left corner.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `direction` | `FoldDirection` | Which way it runs. |
+| `x` | `number` | The distance of its left edge. |
+| `y` | `number` | The distance of its top edge. |
+| `width` | `number` | Its width. 0 for a vertical fold in one bending screen that hides nothing. |
+| `height` | `number` | Its height. 0 for a horizontal fold in one bending screen that hides nothing. |
+| `partsWindow` | `boolean` | Whether it parts the window: the device is bent, or has a gap there. Lay out both sides on their own then. A fold that parts nothing needs no other layout. |
+
+#### `Posture`
+
+How far a folding device is open.
+
+| Value | Description |
+| --- | --- |
+| `closed` | Shut. |
+| `half-open` | Bent, as a book in the hands or a laptop on a table. |
+| `flat` | Open all the way. |
+
+#### `FoldDirection`
+
+Which way a fold runs in the window.
+
+| Value | Description |
+| --- | --- |
+| `vertical` | From top to bottom, with a half on the left and one on the right. |
+| `horizontal` | From left to right, with a half above and one below. |
+
+---
+
 # Audio
 
 Page: https://crosstive.hyo.dev/modules/audio
@@ -19074,6 +20176,234 @@ Why a payment failed.
 | `busy` |  | A sheet shows already, or the app is not in front. |
 | `invalid-input` | `message: string` | Something in the request is missing or wrong. |
 | `failed` | `message: string` | Apple or Google refused, such as for a merchant ID the app does not have. |
+
+---
+
+# WalletPasses
+
+Page: https://crosstive.hyo.dev/modules/wallet-passes
+
+Tickets, boarding passes, coupons, and member cards in Apple Wallet and Google Wallet, with Apple's own button. Implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add wallet-passes
+```
+
+```ts
+import { WalletPasses } from "@crosstive/wallet-passes";
+import { Platform } from "react-native";
+
+/** What your server made for a ticket. */
+type Ticket = { pkpassUrl: string; googleJwt: string };
+
+/** Resolves with whether the ticket is in the wallet. */
+export async function keepTicket(ticket: Ticket): Promise<boolean> {
+  if (Platform.OS === "ios") return WalletPasses.addIOS([ticket.pkpassUrl]);
+  if (Platform.OS === "android")
+    return WalletPasses.addAndroid(ticket.googleJwt);
+  return false;
+}
+```
+
+The user sees the pass first, and decides. It then shows on the lock screen when it is time, works
+without a network, and your server can change it later.
+
+For payments with a card in the wallet, use [Payments](/modules/payments).
+
+## Your server makes the pass
+
+A pass is signed with a key that must not be in the app, so the app only fetches it.
+
+- **Apple** wants a `.pkpass` file. Make a pass type ID and its certificate on Apple's developer site,
+  and sign the file as
+  [Apple describes](https://developer.apple.com/documentation/walletpasses/building-a-pass).
+- **Google** wants a token, a JWT signed by a service account. Open an issuer account in the
+  [Google Wallet console](https://pay.google.com/business/console), and make the token as
+  [Google describes](https://developers.google.com/wallet/generic/use-cases/jwt). Until Google
+  approves the account, only its test users can add passes.
+
+`crosstive.json` needs nothing for `addIOS` and `addAndroid`.
+
+## Show the button
+
+Ask `canAdd` first. Some Android phones have no Google Wallet, and an iPad may have no wallet for passes.
+Apple and Google both want their own button for this:
+
+```tsx
+import { useEffect, useState } from "react";
+import { Platform } from "react-native";
+
+import { AddPassButton, WalletPasses } from "@crosstive/wallet-passes";
+
+export function AppleWalletButton({ url }: { url: string }) {
+  const [canAdd, setCanAdd] = useState(false);
+  useEffect(() => {
+    WalletPasses.canAdd().then(setCanAdd);
+  }, []);
+
+  if (!canAdd || Platform.OS !== "ios") return null;
+  return (
+    <AddPassButton
+      style={{ width: 200, height: 52 }}
+      onPressed={() => WalletPasses.addIOS([url])}
+    />
+  );
+}
+```
+
+On Android, take the button from
+[Google's brand guidelines](https://developers.google.com/wallet/generic/resources/brand-guidelines) in
+the languages of your app, and show it as a picture that can be pressed.
+
+## Is it there already?
+
+On iOS an app sees the passes of its own team, once it is signed for their type:
+
+```json
+{
+  "ios": {
+    "entitlements": {
+      "com.apple.developer.pass-type-identifiers": [
+        "$(TeamIdentifierPrefix)pass.com.example.ticket"
+      ]
+    }
+  }
+}
+```
+
+```ts
+import { WalletPasses } from "@crosstive/wallet-passes";
+import { Platform } from "react-native";
+
+/** Opens Apple Wallet with a ticket, if it is there. */
+export async function showTicket(serialNumber: string): Promise<boolean> {
+  if (Platform.OS !== "ios") return false;
+  return WalletPasses.openIOS("pass.com.example.ticket", serialNumber);
+}
+```
+
+Google tells no app what is in the user's wallet.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `WalletPasses` | ✓ | ✓ | – | – |
+| `WalletPasses.addIOS` | ✓ | – | – | – |
+| `WalletPasses.addAndroid` | – | ✓ | – | – |
+| `WalletPasses.hasIOS` | ✓ | – | – | – |
+| `WalletPasses.openIOS` | ✓ | – | – | – |
+
+Importing `WalletPasses` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Views
+
+#### `AddPassButton`
+
+Apple's own "Add to Apple Wallet" button, which Apple asks apps to use. It
+speaks the user's language, and fills the size its style gives it.
+
+Available on iOS only. On other platforms it draws nothing.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `outlined?` | `boolean \| null` | Draws a light line around it, for a dark background. None unless set. |
+| `onPressed?` | `() => void` | The user pressed it. Call `addIOS`. |
+
+### Methods
+
+#### `canAdd`
+
+```ts
+WalletPasses.canAdd(): Promise<boolean>
+```
+
+Whether the user has a wallet that takes passes. Show a button for one
+only then.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `addIOS`
+
+```ts
+WalletPasses.addIOS(passUris: string[]): Promise<boolean>
+```
+
+Shows passes, and lets the user add them. Resolves with whether they are
+in Apple Wallet afterwards. Takes addresses of `.pkpass` files: of the
+app or on the web.
+
+Throws [`WalletPassesError`](#walletpasseserror).
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `addAndroid`
+
+```ts
+WalletPasses.addAndroid(jwt: string): Promise<boolean>
+```
+
+Shows the passes of a signed token, and lets the user add them. Resolves
+with whether the user did.
+
+Throws [`WalletPassesError`](#walletpasseserror).
+
+Available on Android only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `hasIOS`
+
+```ts
+WalletPasses.hasIOS(passType: string, serialNumber: string): Promise<boolean>
+```
+
+Whether a pass of your team is in Apple Wallet. Only an app signed for
+the pass type sees it.
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `openIOS`
+
+```ts
+WalletPasses.openIOS(passType: string, serialNumber: string): Promise<boolean>
+```
+
+Opens Apple Wallet with a pass of your team. Resolves with `false` when
+it is not there.
+
+Available on iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `AddPassButtonProps`
+
+How the button looks.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `outlined` | `boolean \| null` | Draws a light line around it, for a dark background. None unless set. |
+
+### Errors
+
+#### `WalletPassesError`
+
+Why a WalletPasses operation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unavailable` |  | The device has no wallet that takes passes. |
+| `busy` |  | The app is not on screen, or a pass shows already. |
+| `invalid-pass` | `message: string` | A pass could not be read, or is not signed as the wallet needs it. |
+| `failed` | `message: string` | The operating system reported a failure. |
 
 ---
 
@@ -34213,6 +35543,13 @@ returns the same list without writing.
   "alternateIcons": { "dark": { "icon": "assets/icon-dark.png" } },
   "shareReceiver": { "types": ["image", "link"], "maxFiles": 5 },
   "widgets": [{ "name": "Steps", "title": "Steps", "sizes": ["small"] }],
+  "appIntents": [
+    {
+      "name": "CountSteps",
+      "title": "Count my steps",
+      "phrases": ["Count my steps with {app}"]
+    }
+  ],
   "updates": {
     "url": "https://example.com/updates",
     "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA=="
@@ -34331,6 +35668,7 @@ npx crosstive build ios --no-compile --clean --yes
 | `alternateIcons`            | An icon beside `AppIcon` for each name                                                         | `app_icon_<name>`, and an entry for the launcher that the module turns on                            |
 | `shareReceiver`             | When the share sheet shows the app; [ShareReceiver](/modules/share-receiver)                   | An intent filter on the main activity for what the app takes                                         |
 | `widgets`                   | An entry of the app extension that draws them; [Widgets](/modules/widgets)                     | A receiver, and its texts and sizes                                                                  |
+| `appIntents`                | A Swift file with what Siri and Shortcuts can ask for; [AppIntents](/modules/app-intents)      | -                                                                                                    |
 | `updates`                   | The host, the key, and the ID of the native code, in `Info.plist`; [Updates](/modules/updates) | The same, in a `<meta-data>` of the manifest                                                         |
 | `splash`                    | `LaunchScreen.storyboard`: the color, and the image centered at `imageWidth` points            | A start theme: the color and image before Android 12, the system splash screen from Android 12 on    |
 | `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                     | -                                                                                                    |
@@ -34437,6 +35775,7 @@ crosstive build <platform> [arguments] [flags]
 | `android.signing.storePassword` | string |  |
 | `android.values` | object | Each is a string resource, and `${name}` in `native/android/AndroidManifest.xml`. |
 | `android.versionCode` | integer |  |
+| `appIntents` | array | What people can ask the app for in Siri, Shortcuts, and Spotlight on iOS, which `@crosstive/app-intents` answers. |
 | `displayName` | string | Name shown under the app icon. Default: `name`. |
 | `fonts` | array | `.ttf` and `.otf` files, each named after the font's PostScript name, which is then its `fontFamily`. |
 | `icon` |  | Square PNG, at least 1024 pixels wide, relative to the app. iOS gets it without transparency, on white. |
@@ -36704,6 +38043,11 @@ if (token) await signInOnServer(token.idToken);
 - [Payments](/modules/payments) takes payments with Apple Pay and Google Pay, with their own sheets and buttons.
 - [Video](/modules/video#controls-on-the-lock-screen) shows its controls on the lock screen and goes on in the background, with `nowPlaying`.
 - [Alarms](/modules/alarms) rings like the phone's own clock, also when the app is closed or the phone is silent: alarms, repeats, snooze, and timers. iOS 26 and Android.
+- [AppIntents](/modules/app-intents) puts what your app does into Siri, Shortcuts, Spotlight, and on the Action button. List it under `appIntents` in `crosstive.json`, and answer it in JavaScript, also while the app is closed.
+- [Spotlight](/modules/spotlight) puts what is in your app into the search of the iPhone and iPad.
+- [Wifi](/modules/wifi) saves a network for the user, connects to a camera or lamp that has its own Wi-Fi, and names the current network.
+- [Foldable](/modules/foldable) tells how far a folding phone is open, and where the fold lies in your window.
+- [WalletPasses](/modules/wallet-passes) puts tickets, boarding passes, and member cards into Apple Wallet and Google Wallet.
 
 ### Integration notes
 
@@ -36806,6 +38150,11 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/calls`
 - `@crosstive/payments`
 - `@crosstive/alarms`
+- `@crosstive/app-intents`
+- `@crosstive/spotlight`
+- `@crosstive/wifi`
+- `@crosstive/foldable`
+- `@crosstive/wallet-passes`
 
 ## Modules on more platforms, and no crash where one is missing (2026-12-20)
 

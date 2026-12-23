@@ -24,6 +24,38 @@
       "sizes": ["small", "medium", "large", "lock-circle"]
     }
   ],
+  "appIntents": [
+    {
+      "name": "OrderDrink",
+      "title": "Order a drink",
+      "description": "Adds a drink to the orders of the sample.",
+      "symbol": "cup.and.saucer",
+      "phrases": ["Order a drink with {app}", "Order {drink} with {app}"],
+      "summary": "Order {cups} of {drink}",
+      "parameters": [
+        {
+          "name": "drink",
+          "title": "Drink",
+          "type": "choice",
+          "list": "drinks",
+          "question": "Which drink?"
+        },
+        {
+          "name": "cups",
+          "title": "Cups",
+          "type": "number",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "OpenOrders",
+      "title": "Show my orders",
+      "symbol": "list.bullet",
+      "phrases": ["Show my orders in {app}"],
+      "opensApp": true
+    }
+  ],
   "splash": {
     "backgroundColor": "#FFFFFF",
     "image": "assets/splash.png",
@@ -38,7 +70,9 @@
       "com.apple.developer.healthkit": true,
       "com.apple.developer.in-app-payments": [
         "merchant.io.github.hyodotdev.crosstive.example"
-      ]
+      ],
+      "com.apple.developer.networking.HotspotConfiguration": true,
+      "com.apple.developer.networking.wifi-info": true
     },
     "infoPlist": {
       "GADApplicationIdentifier": "ca-app-pub-3940256099942544~1458002511",

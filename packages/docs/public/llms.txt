@@ -74,6 +74,10 @@ Versions: crosstive 0.0.3.
 - [Health](https://crosstive.hyo.dev/modules/health): Reads and writes the health data that the user keeps on the phone, in Apple Health and Health Connect. Implemented in Swift and Kotlin.
 - [Diagnostics](https://crosstive.hyo.dev/modules/diagnostics): Tells why the app crashed or froze for a user, how long it takes to start, and how much memory it uses, without any service. Implemented in Swift with MetricKit, in Kotlin, and in TypeScript on the web.
 - [Calls](https://crosstive.hyo.dev/modules/calls): Shows the calls of your app the way the phone shows its own, on the lock screen, in the car, and on a headset. Implemented in Swift with CallKit and in Kotlin with Android's telephony library.
+- [AppIntents](https://crosstive.hyo.dev/modules/app-intents): What your app does, in Siri, Shortcuts, Spotlight, and on the Action button. List the intents in crosstive.json and answer them in JavaScript, also while the app is closed. Implemented in Swift with App Intents.
+- [Spotlight](https://crosstive.hyo.dev/modules/spotlight): What is in your app, in the search of the iPhone and iPad. Add notes, orders, or songs, and open the right screen when someone finds one. Implemented in Swift with Core Spotlight.
+- [Wifi](https://crosstive.hyo.dev/modules/wifi): Save a Wi-Fi network for the user, connect to a camera or lamp that has its own Wi-Fi, and read the name of the current network. Implemented in Swift and Kotlin.
+- [Foldable](https://crosstive.hyo.dev/modules/foldable): How far a folding phone is open, the angle of its hinge, and where the fold lies in your app's window. Implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ## Media
 
@@ -105,6 +109,7 @@ Versions: crosstive 0.0.3.
 - [AgeRange](https://crosstive.hyo.dev/modules/age-range): Asks for the user's age range, which the user or a guardian told Apple or Google Play, and tells what the law asks of the app. Implemented in Swift and Kotlin.
 - [Passkeys](https://crosstive.hyo.dev/modules/passkeys): Signs users in with Face ID, a fingerprint, or the screen lock instead of a password. Implemented in Swift and Kotlin, and in TypeScript on the web.
 - [Payments](https://crosstive.hyo.dev/modules/payments): Takes a payment with Apple Pay and Google Pay, with their payment sheets and official buttons. Implemented in Swift with PassKit and in Kotlin with Google's wallet library.
+- [WalletPasses](https://crosstive.hyo.dev/modules/wallet-passes): Tickets, boarding passes, coupons, and member cards in Apple Wallet and Google Wallet, with Apple's own button. Implemented in Swift and Kotlin.
 
 ## App updates
 

@@ -189,6 +189,13 @@ returns the same list without writing.
   "alternateIcons": { "dark": { "icon": "assets/icon-dark.png" } },
   "shareReceiver": { "types": ["image", "link"], "maxFiles": 5 },
   "widgets": [{ "name": "Steps", "title": "Steps", "sizes": ["small"] }],
+  "appIntents": [
+    {
+      "name": "CountSteps",
+      "title": "Count my steps",
+      "phrases": ["Count my steps with {app}"]
+    }
+  ],
   "updates": {
     "url": "https://example.com/updates",
     "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA=="
@@ -307,6 +314,7 @@ npx crosstive build ios --no-compile --clean --yes
 | `alternateIcons`            | An icon beside `AppIcon` for each name                                                         | `app_icon_<name>`, and an entry for the launcher that the module turns on                            |
 | `shareReceiver`             | When the share sheet shows the app; [ShareReceiver](/modules/share-receiver)                   | An intent filter on the main activity for what the app takes                                         |
 | `widgets`                   | An entry of the app extension that draws them; [Widgets](/modules/widgets)                     | A receiver, and its texts and sizes                                                                  |
+| `appIntents`                | A Swift file with what Siri and Shortcuts can ask for; [AppIntents](/modules/app-intents)      | -                                                                                                    |
 | `updates`                   | The host, the key, and the ID of the native code, in `Info.plist`; [Updates](/modules/updates) | The same, in a `<meta-data>` of the manifest                                                         |
 | `splash`                    | `LaunchScreen.storyboard`: the color, and the image centered at `imageWidth` points            | A start theme: the color and image before Android 12, the system splash screen from Android 12 on    |
 | `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                     | -                                                                                                    |

@@ -145,6 +145,28 @@
             for handler in quickActions.values { handler(item) }
         }
 
+        // MARK: - User activities
+
+        private var activityHandlers: [Int: (NSUserActivity) -> Void] = [:]
+        private var keptActivity: NSUserActivity?
+
+        /// The user went on in the app with something from outside of it, such
+        /// as a search result. The first subscriber also receives the one that
+        /// started the app.
+        public func onUserActivity(_ handler: @escaping (NSUserActivity) -> Void) -> Subscription {
+            if let keptActivity { handler(keptActivity) }
+            keptActivity = nil
+            return subscription(
+                { activityHandlers[$0] = handler },
+                { [weak self] in self?.activityHandlers[$0] = nil })
+        }
+
+        /// Call from the scene delegate, when it connects and for each later activity.
+        public func didContinue(_ activity: NSUserActivity) {
+            if activityHandlers.isEmpty { keptActivity = activity }
+            for handler in activityHandlers.values { handler(activity) }
+        }
+
         // MARK: - What the app template calls
 
         /// Call from `application(_:didFinishLaunchingWithOptions:)`.

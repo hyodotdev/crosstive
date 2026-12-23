@@ -97,6 +97,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveAppIntents (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveAppleAuthentication (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -719,6 +743,30 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - CrosstiveFirebaseRemoteConfig (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveFoldable (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1676,6 +1724,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveSpotlight (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveSqlite (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -2012,6 +2084,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveWalletPasses (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveWebBrowser (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -2061,6 +2157,30 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - CrosstiveWidgets (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveWifi (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -3929,6 +4049,7 @@ DEPENDENCIES:
   - "CrosstiveAlarms (from `../node_modules/@crosstive/alarms`)"
   - "CrosstiveAppIcon (from `../node_modules/@crosstive/app-icon`)"
   - "CrosstiveAppIntegrity (from `../node_modules/@crosstive/app-integrity`)"
+  - "CrosstiveAppIntents (from `../node_modules/@crosstive/app-intents`)"
   - "CrosstiveAppleAuthentication (from `../node_modules/@crosstive/apple-authentication`)"
   - "CrosstiveApplication (from `../node_modules/@crosstive/application`)"
   - "CrosstiveAudio (from `../node_modules/@crosstive/audio`)"
@@ -3956,6 +4077,7 @@ DEPENDENCIES:
   - "CrosstiveFirebaseCrashlytics (from `../node_modules/@crosstive/firebase-crashlytics`)"
   - "CrosstiveFirebaseMessaging (from `../node_modules/@crosstive/firebase-messaging`)"
   - "CrosstiveFirebaseRemoteConfig (from `../node_modules/@crosstive/firebase-remote-config`)"
+  - "CrosstiveFoldable (from `../node_modules/@crosstive/foldable`)"
   - "CrosstiveGoogleMobileAds (from `../node_modules/@crosstive/google-mobile-ads`)"
   - "CrosstiveGoogleSignIn (from `../node_modules/@crosstive/google-sign-in`)"
   - "CrosstiveHaptics (from `../node_modules/@crosstive/haptics`)"
@@ -3996,6 +4118,7 @@ DEPENDENCIES:
   - "CrosstiveSockets (from `../node_modules/@crosstive/sockets`)"
   - "CrosstiveSpeech (from `../node_modules/@crosstive/speech`)"
   - "CrosstiveSpeechRecognition (from `../node_modules/@crosstive/speech-recognition`)"
+  - "CrosstiveSpotlight (from `../node_modules/@crosstive/spotlight`)"
   - "CrosstiveSqlite (from `../node_modules/@crosstive/sqlite`)"
   - "CrosstiveStoreReview (from `../node_modules/@crosstive/store-review`)"
   - "CrosstiveSwatches (from `../node_modules/@crosstive/fixture-swatch`)"
@@ -4010,9 +4133,11 @@ DEPENDENCIES:
   - "CrosstiveVideoPlayer (from `../node_modules/@crosstive/video`)"
   - "CrosstiveVideoThumbnails (from `../node_modules/@crosstive/video-thumbnails`)"
   - "CrosstiveVisualEffects (from `../node_modules/@crosstive/visual-effects`)"
+  - "CrosstiveWalletPasses (from `../node_modules/@crosstive/wallet-passes`)"
   - "CrosstiveWebBrowser (from `../node_modules/@crosstive/web-browser`)"
   - "CrosstiveWebViews (from `../node_modules/@crosstive/web-views`)"
   - "CrosstiveWidgets (from `../node_modules/@crosstive/widgets`)"
+  - "CrosstiveWifi (from `../node_modules/@crosstive/wifi`)"
   - "CrosstiveZip (from `../node_modules/@crosstive/zip`)"
   - DoubleConversion (from `build/rndeps-facades/DoubleConversion`)
   - fast_float (from `build/rndeps-facades/fast_float`)
@@ -4113,6 +4238,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/app-icon"
   CrosstiveAppIntegrity:
     :path: "../node_modules/@crosstive/app-integrity"
+  CrosstiveAppIntents:
+    :path: "../node_modules/@crosstive/app-intents"
   CrosstiveAppleAuthentication:
     :path: "../node_modules/@crosstive/apple-authentication"
   CrosstiveApplication:
@@ -4167,6 +4294,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/firebase-messaging"
   CrosstiveFirebaseRemoteConfig:
     :path: "../node_modules/@crosstive/firebase-remote-config"
+  CrosstiveFoldable:
+    :path: "../node_modules/@crosstive/foldable"
   CrosstiveGoogleMobileAds:
     :path: "../node_modules/@crosstive/google-mobile-ads"
   CrosstiveGoogleSignIn:
@@ -4247,6 +4376,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/speech"
   CrosstiveSpeechRecognition:
     :path: "../node_modules/@crosstive/speech-recognition"
+  CrosstiveSpotlight:
+    :path: "../node_modules/@crosstive/spotlight"
   CrosstiveSqlite:
     :path: "../node_modules/@crosstive/sqlite"
   CrosstiveStoreReview:
@@ -4275,12 +4406,16 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/video-thumbnails"
   CrosstiveVisualEffects:
     :path: "../node_modules/@crosstive/visual-effects"
+  CrosstiveWalletPasses:
+    :path: "../node_modules/@crosstive/wallet-passes"
   CrosstiveWebBrowser:
     :path: "../node_modules/@crosstive/web-browser"
   CrosstiveWebViews:
     :path: "../node_modules/@crosstive/web-views"
   CrosstiveWidgets:
     :path: "../node_modules/@crosstive/widgets"
+  CrosstiveWifi:
+    :path: "../node_modules/@crosstive/wifi"
   CrosstiveZip:
     :path: "../node_modules/@crosstive/zip"
   DoubleConversion:
@@ -4463,6 +4598,7 @@ SPEC CHECKSUMS:
   CrosstiveAlarms: fed4f9a8cb5a6cb1a07f7f025f970dce697054ca
   CrosstiveAppIcon: c02d0cd8eee78af84f5755665f1986dd1fbd5225
   CrosstiveAppIntegrity: 1ce36aad4738f8064ba9128aa0818e67998989b2
+  CrosstiveAppIntents: 5c3567fd88bc4294e31cab890d2d8e9426d4cb34
   CrosstiveAppleAuthentication: b89420727f67bff63a199e04a375be3572cfd59f
   CrosstiveApplication: b70bd27fca968e8e0a73dc696e05aefd531edb0d
   CrosstiveAudio: 1621ccb1ac5c7311af7bf77266e6ab0a55304379
@@ -4490,6 +4626,7 @@ SPEC CHECKSUMS:
   CrosstiveFirebaseCrashlytics: b03b258ddc2b6f0b3c9fdd3fcc2cc69268a9ef63
   CrosstiveFirebaseMessaging: c33607f50c61540003532749d4f818752489b12d
   CrosstiveFirebaseRemoteConfig: 17f1ebc0bb0a6ea44cbaa742561d5eaf3fea11a5
+  CrosstiveFoldable: 14c888a6f2cfb0de79ed5afc617a9cbb97665078
   CrosstiveGoogleMobileAds: e4395a6e49d4a72cccca1fa1f395c93f5e78fc57
   CrosstiveGoogleSignIn: e12ccb0b27ec686e768131658a9e40ef264e2aeb
   CrosstiveHaptics: 6162d820c0113fc31cc5be766487d5ff3726d7d5
@@ -4530,6 +4667,7 @@ SPEC CHECKSUMS:
   CrosstiveSockets: e08ed9f2582fb0ab585cdd2e1b913d6af593b5a4
   CrosstiveSpeech: bba601f1e2b355a5971f8e10556ca4275e3b52f7
   CrosstiveSpeechRecognition: ed58f4d7d1cf299a00059189adcadc57a8cffacb
+  CrosstiveSpotlight: a927e6c9487d6a64d0451e45ae4c321787cb498d
   CrosstiveSqlite: 80f4dc8c0c73d0fb4cf24499cbd014cbc9175abe
   CrosstiveStoreReview: d38154380610e83057952e00728a8f6497aa07a7
   CrosstiveSwatches: fab26a36afc8111783f1e221cc1a8e332e0edf3c
@@ -4544,9 +4682,11 @@ SPEC CHECKSUMS:
   CrosstiveVideoPlayer: 493c5d676189b555504d8923db34377daaa5a9ee
   CrosstiveVideoThumbnails: 12d99e3dd4d0f963bce25d9e67156ed1c418fd92
   CrosstiveVisualEffects: 7c066f2fc2cd0e7da9d469cec2cbed0d61e843fe
+  CrosstiveWalletPasses: c7f988e867766e39a6089531810a9c7d39556117
   CrosstiveWebBrowser: a2999a4d210450577b4a439dda965e6e2d2bb2c5
   CrosstiveWebViews: 9f88abd3cb8e7088e7461929b03700605f987091
   CrosstiveWidgets: f8b1971380262dd9f7dd1e9e3e25fe79cb6b1e72
+  CrosstiveWifi: dc1ef056b5d49b21c4d4480fdbf3ade19ca5f3de
   CrosstiveZip: 9306117399aab89e05a443cc5b5fcff4f2209eb8
   DoubleConversion: 8f7bb893b95daf51b28f546f231ef1a0fb5ab0fb
   fast_float: 9144af874ef70099046d5746e79e8082405e72e2

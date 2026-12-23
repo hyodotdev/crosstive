@@ -21,14 +21,17 @@ modules/<name>/
 pass `bun run audit:parity`. Their pages are on the
 [docs site](https://crosstive.hyo.dev/modules). Module rules are in [`knowledge/internal/04-modules.md`](../knowledge/internal/04-modules.md).
 
-## Planned modules
+## What the Expo SDK has
 
-What the Expo SDK 58 has and Crosstive does not yet. It is a plan, not a
-promise: open an issue before you start one. Each module goes through its own
-spec review ([Workflow](../knowledge/internal/04-modules.md#workflow)) before any
+Every module of the Expo SDK 58 has its counterpart here, apart from expo-gl.
+Apple deprecated the OpenGL ES that it draws with. For your own shaders and 3D,
+use [`react-native-webgpu`](https://github.com/wcandillon/react-native-webgpu),
+which draws with Metal and Vulkan.
+
+A new module goes through its own spec review
+([Workflow](../knowledge/internal/04-modules.md#workflow)) before any
 implementation, and a capability the runtime lacks is designed and built first.
-
-- expo-gl, expo-app-intents, and expo-hinge.
+Open an issue before you start one.
 
 Covered under another name:
 
@@ -41,6 +44,7 @@ Covered under another name:
   expo-splash-screen (icon, start screen, schemes, entitlements).
 - `updates` covers expo-updates, expo-manifests, and expo-fingerprint, with a web
   host of the app's own instead of a service.
+- `app-intents` covers expo-app-intents, and `foldable` covers expo-hinge.
 - `diagnostics` covers what expo-observe measures, without sending it anywhere.
 
 `@crosstive/router` takes the place of expo-router, and React Native's `Linking`

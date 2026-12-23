@@ -4,6 +4,7 @@ import { AgeRange } from "@crosstive/age-range";
 import { Alarms } from "@crosstive/alarms";
 import { AppIcon } from "@crosstive/app-icon";
 import { AppIntegrity } from "@crosstive/app-integrity";
+import { AppIntents } from "@crosstive/app-intents";
 import { BackgroundLocation } from "@crosstive/background-location";
 import { BackgroundTasks } from "@crosstive/background-tasks";
 import { Bluetooth } from "@crosstive/bluetooth";
@@ -30,6 +31,7 @@ import { FirebaseAnalytics } from "@crosstive/firebase-analytics";
 import { FirebaseCrashlytics } from "@crosstive/firebase-crashlytics";
 import { FirebaseMessaging } from "@crosstive/firebase-messaging";
 import { FirebaseRemoteConfig } from "@crosstive/firebase-remote-config";
+import { Foldable } from "@crosstive/foldable";
 import { GoogleMobileAds } from "@crosstive/google-mobile-ads";
 import { GoogleSignIn } from "@crosstive/google-sign-in";
 import { Haptics } from "@crosstive/haptics";
@@ -67,6 +69,7 @@ import { Sharing } from "@crosstive/sharing";
 import { Sockets } from "@crosstive/sockets";
 import { Speech } from "@crosstive/speech";
 import { SpeechRecognition } from "@crosstive/speech-recognition";
+import { Spotlight } from "@crosstive/spotlight";
 import { Sqlite } from "@crosstive/sqlite";
 import { StoreReview } from "@crosstive/store-review";
 import { Symbols } from "@crosstive/symbols";
@@ -79,9 +82,11 @@ import { Updates } from "@crosstive/updates";
 import { VideoCompressor } from "@crosstive/video-compressor";
 import { VideoThumbnails } from "@crosstive/video-thumbnails";
 import { VisualEffects } from "@crosstive/visual-effects";
+import { WalletPasses } from "@crosstive/wallet-passes";
 import { WebBrowser } from "@crosstive/web-browser";
 import { WebViews } from "@crosstive/web-views";
 import { Widgets } from "@crosstive/widgets";
+import { Wifi } from "@crosstive/wifi";
 import { Zip } from "@crosstive/zip";
 
 import { hasAdMobAppId } from "./adMob";
@@ -341,6 +346,11 @@ export async function runConformance(
     ...(await runSuite(suites.Calls, Calls, host)),
     ...(await runSuite(suites.Payments, Payments, host)),
     ...(await runSuite(suites.Alarms, Alarms, host)),
+    ...(await runSuite(suites.AppIntents, AppIntents, host)),
+    ...(await runSuite(suites.Spotlight, Spotlight, host)),
+    ...(await runSuite(suites.Wifi, Wifi, host)),
+    ...(await runSuite(suites.Foldable, Foldable, host)),
+    ...(await runSuite(suites.WalletPasses, WalletPasses, host)),
   ];
 }
 

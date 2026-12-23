@@ -85,10 +85,16 @@ A case can be limited with two fields:
 | `admob-app-id-missing`      | The app sets no AdMob app id                                                               |
 | `age-services`              | Apple or Google Play tells what the law asks of the app                                    |
 | `age-shared`                | The user shares an age range with the app                                                  |
+| `alarms`                    | The device has alarms for apps, and the user allowed them                                  |
+| `alarms-missing`            | The device has none, such as an iPhone before iOS 26                                       |
 | `apns`                      | The app is signed for push and Apple answers with a token                                  |
 | `apns-missing`              | The app is not signed for push                                                             |
 | `app-attest`                | The host is a device with App Attest, and Apple can be reached                             |
 | `app-closes`                | The host expects the app to close, and starts it again                                     |
+| `app-intents`               | The app lists `OrderDrink` and `OpenOrders` in `crosstive.json`, from iOS 16               |
+| `app-intents-ask`           | Someone runs `OrderDrink` with tea in the Shortcuts app                                    |
+| `app-intents-donate`        | A team signed the app, which a build for the simulator is not                              |
+| `app-intents-missing`       | The iPhone has a system before iOS 16                                                      |
 | `apple-account`             | An Apple account is signed in, and the user accepts                                        |
 | `attested-keys`             | The device has hardware that attests keys                                                  |
 | `background-run`            | The system runs the task in the background                                                 |
@@ -99,8 +105,6 @@ A case can be limited with two fields:
 | `biometric-none-enrolled`   | The device has a biometric sensor and nothing enrolled                                     |
 | `bluetooth`                 | The device has Bluetooth, turned on, and the user allows it                                |
 | `bluetooth-cancelled`       | The user closes the browser's list of devices                                              |
-| `alarms`                    | The device has alarms for apps, and the user allowed them                                  |
-| `alarms-missing`            | The device has none, such as an iPhone before iOS 26                                       |
 | `bluetooth-device`          | A Bluetooth Low Energy device announces itself nearby                                      |
 | `bluetooth-missing`         | The device or browser has no Bluetooth                                                     |
 | `bluetooth-sensor`          | `values["bluetooth-sensor"]` is the ID of a heart rate sensor nearby, which goes away      |
@@ -138,6 +142,7 @@ A case can be limited with two fields:
 | `document-file`             | `values.document` is the `file://` URI of a PDF                                            |
 | `document-picked`           | The user chooses one PDF                                                                   |
 | `document-saved`            | The user saves the offered file                                                            |
+| `empty-search`              | Everything the app added to the search may go                                              |
 | `event-cancelled`           | The user closes the form for a new event                                                   |
 | `event-saved`               | The user saves the form for a new event into the default calendar                          |
 | `fcm-message`               | The host sends a Firebase message to the registered installation                           |
@@ -146,6 +151,8 @@ A case can be limited with two fields:
 | `firebase-parameters`       | The Firebase project has the parameters that the suite names                               |
 | `firebase-publish-in-case`  | Somebody publishes a change in the Firebase console while the case waits                   |
 | `firebase-register-in-case` | The Firebase keys are set and the device reaches Firebase                                  |
+| `foldable`                  | The phone folds                                                                            |
+| `foldable-bend`             | The user bends the phone while the case waits                                              |
 | `google-account`            | The Google client IDs are set, and a person signs in                                       |
 | `google-client-id-missing`  | The Android app sets an empty Google client ID                                             |
 | `google-play`               | Google Play installed the app                                                              |
@@ -181,6 +188,8 @@ A case can be limited with two fields:
 | `nfc-missing`               | The device or browser cannot read NFC tags                                                 |
 | `nfc-settings`              | Android: a device with NFC, whose settings may open over the app                           |
 | `no-user-activation`        | Web: the case runs before anyone taps the page                                             |
+| `no-wifi-join`              | The iOS simulator, which has no Wi-Fi                                                      |
+| `not-foldable`              | The device does not fold                                                                   |
 | `notification-arrival`      | A notification arrives while the app is open                                               |
 | `notification-settings`     | The user returns from the notification settings                                            |
 | `notification-tap`          | The user taps the notification the case posts                                              |
@@ -219,6 +228,8 @@ A case can be limited with two fields:
 | `screen-recording`          | A screen recording or mirroring starts within 30 seconds                                   |
 | `screen-wake-lock`          | The browser grants a screen wake lock                                                      |
 | `screenshot`                | A screenshot is taken while the case waits                                                 |
+| `search-continue`           | The user types in Spotlight and taps Search in App                                         |
+| `search-tap`                | The user taps an item of the app in Spotlight                                              |
 | `share-sheet-closed`        | The user closes the share sheet without choosing                                           |
 | `share-target`              | The user chooses an app in the share sheet                                                 |
 | `shared-picture`            | The host shares one picture to the app after the case starts                               |
@@ -251,9 +262,14 @@ A case can be limited with two fields:
 | `walking`                   | The user allows the motion data and walks                                                  |
 | `wallet`                    | The device has Apple Pay or Google Pay                                                     |
 | `wallet-card`               | The user pays with a test card                                                             |
+| `wallet-passes`             | The device has Apple Wallet or Google Wallet                                               |
 | `wallet-setup`              | iOS: Apple Wallet may open over the app                                                    |
 | `widgets`                   | The app lists a widget `Water` in `crosstive.json`, from iOS 16                            |
 | `widgets-screen`            | The launcher's question may cover the app                                                  |
+| `wifi-join`                 | The device can join networks: an iPhone, or Android 11                                     |
+| `wifi-lost`                 | The joined network goes away while the case waits                                          |
+| `wifi-name`                 | The device is on Wi-Fi, and the app may know the exact location                            |
+| `wifi-tap`                  | The network `AndroidWifi` is near, and the user allows it                                  |
 | `zip-files`                 | `values` has `zip-folder`, a folder `conformance-zip` with `letter.txt`, and paths to use  |
 | `zip-progress`              | The host packs `zip-folder` a second after the case starts                                 |
 

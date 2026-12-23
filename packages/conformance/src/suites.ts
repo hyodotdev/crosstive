@@ -83,6 +83,11 @@ import firebaseRemoteConfig from "../suites/firebase-remote-config.json";
 import calls from "../suites/calls.json";
 import payments from "../suites/payments.json";
 import alarms from "../suites/alarms.json";
+import appIntents from "../suites/app-intents.json";
+import spotlight from "../suites/spotlight.json";
+import wifi from "../suites/wifi.json";
+import foldable from "../suites/foldable.json";
+import walletPasses from "../suites/wallet-passes.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -169,4 +174,9 @@ export const suites = {
   Calls: calls as Suite,
   Payments: payments as Suite,
   Alarms: alarms as Suite,
+  AppIntents: appIntents as Suite,
+  Spotlight: spotlight as Suite,
+  Wifi: wifi as Suite,
+  Foldable: foldable as Suite,
+  WalletPasses: walletPasses as Suite,
 };

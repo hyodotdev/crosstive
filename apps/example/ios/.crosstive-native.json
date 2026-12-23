@@ -4,6 +4,7 @@
     "CrosstiveExample.xcodeproj/project.pbxproj",
     "CrosstiveExample.xcodeproj/xcshareddata/xcschemes/CrosstiveExample.xcscheme",
     "CrosstiveExample/AppDelegate.swift",
+    "CrosstiveExample/AppIntents.swift",
     "CrosstiveExample/CrosstiveAppHooks.swift",
     "CrosstiveExample/CrosstiveExample.entitlements",
     "CrosstiveExample/CrosstiveModules.h",
@@ -40,7 +41,7 @@
     "Podfile"
   ],
   "hashes": {
-    "CrosstiveExample.xcodeproj/project.pbxproj": "A9B80104DB08B11BFE6918E8",
+    "CrosstiveExample.xcodeproj/project.pbxproj": "671285DE5BC78008283DB7D3",
     "CrosstiveExample/PrivacyInfo.xcprivacy": "1B1AB7A15D50ED5D974C0190"
   }
 }

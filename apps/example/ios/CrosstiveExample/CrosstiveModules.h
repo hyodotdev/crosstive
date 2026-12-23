@@ -1,5 +1,6 @@
 // What the app calls in installed modules, for Swift to see. Every build
 // writes it from the modules that set `startsAtLaunch`.
+void cts_app_intents_launch(void);
 void cts_background_location_launch(void);
 void cts_background_tasks_launch(void);
 void cts_calls_launch(void);

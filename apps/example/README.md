@@ -53,6 +53,11 @@ the modules working. The menu opens each sample inside the app:
 | Web Page            | `web-browser`                                                          | A page over the app; a stand-in sign-in that returns                                        |
 | Reminders           | `notifications`, `date-picker`, `kv`                                   | Schedule one in a minute, close the app, wait                                               |
 | Wake Up             | `alarms`, `date-picker`                                                | An alarm for the morning and a timer for tea                                                |
+| Drink Orders        | `app-intents`                                                          | A counter that Siri and Shortcuts can order from                                            |
+| Recipe Box          | `spotlight`                                                            | Recipes that the search of the iPhone finds                                                 |
+| Guest Wi-Fi         | `wifi`, `location`                                                     | A network to save on the phone, and the name of the current one                             |
+| Folding Book        | `foldable`                                                             | Two pages that meet at the fold of the phone                                                |
+| Wallet Pass         | `wallet-passes`, `document-picker`                                     | A ticket for Apple Wallet or Google Wallet                                                  |
 | Invite a Friend     | `contacts`, `composer`                                                 | Choose a contact without a permission, write to them                                        |
 | Agenda              | `calendar`                                                             | Save an event in the system's form, then list the week                                      |
 | Sign In             | `apple-authentication`, `google-sign-in`, `kakao-login`, `naver-login` | Each provider's own button; placeholder keys, so each says why                              |

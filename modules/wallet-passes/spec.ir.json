@@ -1,0 +1,196 @@
+{
+  "irVersion": 1,
+  "name": "WalletPasses",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Puts tickets, boarding passes, and member cards into Apple Wallet and Google\nWallet. Your server makes and signs the pass. Implemented in Swift with\nPassKit, and in Kotlin with Google's wallet library.",
+  "members": [
+    {
+      "name": "can_add",
+      "kind": "async",
+      "docs": "Whether the user has a wallet that takes passes. Show a button for one\nonly then.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "add_ios",
+      "kind": "async",
+      "docs": "Shows passes, and lets the user add them. Resolves with whether they are\nin Apple Wallet afterwards. Takes addresses of `.pkpass` files: of the\napp or on the web.",
+      "params": [
+        {
+          "name": "pass_uris",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "WalletPassesError",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "name": "add_android",
+      "kind": "async",
+      "docs": "Shows the passes of a signed token, and lets the user add them. Resolves\nwith whether the user did.",
+      "params": [
+        {
+          "name": "jwt",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "WalletPassesError",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "has_ios",
+      "kind": "async",
+      "docs": "Whether a pass of your team is in Apple Wallet. Only an app signed for\nthe pass type sees it.",
+      "params": [
+        {
+          "name": "pass_type",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "serial_number",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "name": "open_ios",
+      "kind": "async",
+      "docs": "Opens Apple Wallet with a pass of your team. Resolves with `false` when\nit is not there.",
+      "params": [
+        {
+          "name": "pass_type",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "serial_number",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "platforms": [
+        "ios"
+      ]
+    }
+  ],
+  "views": [
+    {
+      "name": "AddPassButton",
+      "docs": "Apple's own \"Add to Apple Wallet\" button, which Apple asks apps to use. It\nspeaks the user's language, and fills the size its style gives it.",
+      "props": "AddPassButtonProps",
+      "members": [
+        {
+          "name": "pressed",
+          "kind": "event",
+          "docs": "The user pressed it. Call `add_ios`.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        }
+      ],
+      "platforms": [
+        "ios"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "AddPassButtonProps",
+      "docs": "How the button looks.",
+      "fields": [
+        {
+          "name": "outlined",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Draws a light line around it, for a dark background. None unless set."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "WalletPassesError",
+      "docs": "Why a WalletPasses operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "The device has no wallet that takes passes."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or a pass shows already."
+        },
+        {
+          "name": "InvalidPass",
+          "docs": "A pass could not be read, or is not signed as the wallet needs it.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What is wrong with it."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

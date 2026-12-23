@@ -24,7 +24,7 @@ pub fn draws(module: &InstalledModule) -> bool {
     module.package == MODULE
 }
 
-fn swift_string(text: &str) -> String {
+pub fn swift_string(text: &str) -> String {
     format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
 }
 

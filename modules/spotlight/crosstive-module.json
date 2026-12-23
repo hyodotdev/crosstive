@@ -1,0 +1,6 @@
+{
+  "status": "implemented",
+  "ios": {
+    "infoPlist": { "CoreSpotlightContinuation": true }
+  }
+}

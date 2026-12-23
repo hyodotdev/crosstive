@@ -3046,6 +3046,113 @@ fn build_adds_the_widgets_of_the_app() {
 }
 
 #[test]
+fn build_adds_the_intents_of_the_app() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let module = repository().join("modules/app-intents");
+    let read = |file: &str| fs::read_to_string(module.join(file)).unwrap();
+    let files = ["spec.ir.json", "crosstive-module.json"];
+    install(
+        &app,
+        "@crosstive/app-intents",
+        "0.0.0",
+        &files.map(|file| (file, read(file))),
+    );
+    let configure_for = |manager: &str, intents: &str| {
+        temp.write(
+            "my-app/crosstive.json",
+            &format!(
+                r#"{{ "name": "MyApp", "ios": {{ "packageManager": "{manager}" }}, "appIntents": {intents} }}"#
+            ),
+        );
+    };
+    let configure = |intents: &str| configure_for("swiftpm", intents);
+    let project = "my-app/ios/MyApp.xcodeproj/project.pbxproj";
+    let delegate = "my-app/ios/MyApp/AppDelegate.swift";
+
+    // An app without intents gets no file.
+    configure("[]");
+    assert_eq!(build(&app, "ios", &["--json"]).code, 0);
+    assert!(!temp.read(project).contains("AppIntents.swift"));
+    assert!(!temp.read(delegate).contains("AppIntentsSetup"));
+
+    let intents = r#"[
+          {
+            "name": "OrderDrink",
+            "title": "Order a \"drink\"",
+            "description": "Orders a drink to your table.",
+            "phrases": ["Order a drink with {app}", "Order {drink} with {app}"],
+            "symbol": "cup.and.saucer",
+            "summary": "Order {cups} of {drink}",
+            "parameters": [
+              { "name": "drink", "title": "Drink", "type": "choice", "list": "drinks", "question": "Which drink?" },
+              { "name": "side", "title": "Side", "type": "choice", "list": "sides", "optional": true },
+              { "name": "cups", "title": "Cups", "type": "number", "optional": true },
+              { "name": "note", "title": "Note", "type": "text" },
+              { "name": "toGo", "title": "To go", "type": "boolean" },
+              { "name": "at", "title": "Time", "type": "date", "optional": true }
+            ]
+          },
+          { "name": "OpenOrders", "title": "Open my orders", "opensApp": true }
+        ]"#;
+    for manager in ["cocoapods", "swiftpm"] {
+        configure_for(manager, intents);
+        let run = build(&app, "ios", &["--json"]);
+        assert_eq!(run.code, 0, "{}", run.stdout);
+        assert_eq!(build(&app, "ios", &["--check", "--json"]).code, 0);
+        let pbxproj = temp.read(project);
+        assert!(pbxproj.contains("/* AppIntents.swift in Sources */,"));
+        assert_whole_objects(&pbxproj);
+        assert!(temp.read(delegate).contains("AppIntentsSetup.start()"));
+    }
+    golden(
+        "build/AppIntents.swift",
+        &temp.read("my-app/ios/MyApp/AppIntents.swift"),
+    );
+
+    let intent = |fields: &str| format!(r#"[{{ "name": "Order", "title": "Order", {fields} }}]"#);
+    let drink = r#""parameters": [{ "name": "drink", "title": "Drink", "type": "choice", "list": "drinks" }]"#;
+    let cups = r#""parameters": [{ "name": "cups", "title": "Cups", "type": "number" }]"#;
+    for (intents, problem) in [
+        (
+            r#"[{ "name": "My order", "title": "Order" }]"#.to_owned(),
+            "letters and digits",
+        ),
+        (
+            r#"[{ "name": "Order", "title": "A" }, { "name": "order", "title": "B" }]"#.to_owned(),
+            "two entries",
+        ),
+        (intent(r#""phrases": ["Order a drink"]"#), "the app's name"),
+        (
+            intent(&format!(
+                r#""phrases": ["Order {{cups}} with {{app}}"], {cups}"#
+            )),
+            "a `choice`",
+        ),
+        (
+            intent(&format!(
+                r#""phrases": ["Order {{cake}} with {{app}}"], {drink}"#
+            )),
+            "a `choice`",
+        ),
+        (
+            intent(&format!(r#""summary": "Order {{cake}}", {drink}"#)),
+            "`summary`",
+        ),
+        (
+            intent(r#""parameters": [{ "name": "a", "title": "A", "type": "choice" }]"#),
+            "needs a `list`",
+        ),
+    ] {
+        configure(&intents);
+        let (code, message) = build_error(&app);
+        assert_eq!(code, "CONFIG_INVALID");
+        assert!(message.contains(problem), "{message}");
+    }
+}
+
+#[test]
 fn updates_are_signed_for_the_native_code_of_the_app() {
     let temp = Temp::new();
     let app = create_app(&temp);

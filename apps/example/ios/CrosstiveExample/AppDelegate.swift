@@ -13,6 +13,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       AppEvents.shared.javaScriptStarter = { ReactNativeApp.shared.startWithoutScreen() }
     #endif
     JavaScriptBundle.reloader = { RCTTriggerReloadCommandListeners("The app asked for it") }
+    AppIntentsSetup.start()
+    cts_app_intents_launch()
     cts_background_location_launch()
     cts_background_tasks_launch()
     cts_calls_launch()

@@ -8,6 +8,7 @@ import AgeRange from "@crosstive/age-range/generated/web/AgeRange";
 import Alarms from "@crosstive/alarms/generated/web/Alarms";
 import AppIcon from "@crosstive/app-icon/generated/web/AppIcon";
 import AppIntegrity from "@crosstive/app-integrity/generated/web/AppIntegrity";
+import AppIntents from "@crosstive/app-intents/generated/web/AppIntents";
 import AppleAuthentication from "@crosstive/apple-authentication/generated/web/AppleAuthentication";
 import Application from "@crosstive/application/generated/web/Application";
 import Audio from "@crosstive/audio/generated/web/Audio";
@@ -37,6 +38,7 @@ import FirebaseRemoteConfig from "@crosstive/firebase-remote-config/generated/we
 import Echo from "@crosstive/fixture-echo/generated/web/Echo";
 import Host from "@crosstive/fixture-host/generated/web/Host";
 import Swatches from "@crosstive/fixture-swatch/generated/web/Swatches";
+import Foldable from "@crosstive/foldable/generated/web/Foldable";
 import GoogleMobileAds from "@crosstive/google-mobile-ads/generated/web/GoogleMobileAds";
 import GoogleSignIn from "@crosstive/google-sign-in/generated/web/GoogleSignIn";
 import Haptics from "@crosstive/haptics/generated/web/Haptics";
@@ -75,6 +77,7 @@ import Sharing from "@crosstive/sharing/generated/web/Sharing";
 import Sockets from "@crosstive/sockets/generated/web/Sockets";
 import Speech from "@crosstive/speech/generated/web/Speech";
 import SpeechRecognition from "@crosstive/speech-recognition/generated/web/SpeechRecognition";
+import Spotlight from "@crosstive/spotlight/generated/web/Spotlight";
 import Sqlite from "@crosstive/sqlite/generated/web/Sqlite";
 import StoreReview from "@crosstive/store-review/generated/web/StoreReview";
 import Symbols from "@crosstive/symbols/generated/web/Symbols";
@@ -88,15 +91,17 @@ import VideoPlayer from "@crosstive/video/generated/web/VideoPlayer";
 import VideoCompressor from "@crosstive/video-compressor/generated/web/VideoCompressor";
 import VideoThumbnails from "@crosstive/video-thumbnails/generated/web/VideoThumbnails";
 import VisualEffects from "@crosstive/visual-effects/generated/web/VisualEffects";
+import WalletPasses from "@crosstive/wallet-passes/generated/web/WalletPasses";
 import WebBrowser from "@crosstive/web-browser/generated/web/WebBrowser";
 import WebViews from "@crosstive/web-views/generated/web/WebViews";
 import Widgets from "@crosstive/widgets/generated/web/Widgets";
+import Wifi from "@crosstive/wifi/generated/web/Wifi";
 import Zip from "@crosstive/zip/generated/web/Zip";
 ;
 start({
   storage: "CrosstiveExample",
   application: { id: "io.github.hyodotdev.crosstive.example", version: "1.0.0", build: "1" },
-  modules: [AgeRange, Alarms, AppIcon, AppIntegrity, AppleAuthentication, Application, Audio, BackgroundLocation, BackgroundTasks, BarcodeScanner, Bluetooth, Brightness, Calendar, Calls, Camera, Clipboard, Composer, Contacts, Controls, Crypto, DatePicker, Device, Diagnostics, DocumentPicker, DocumentScanner, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, FirebaseRemoteConfig, Echo, Host, Swatches, GoogleMobileAds, GoogleSignIn, Haptics, Health, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, LiveActivities, LivePhotos, LocalDiscovery, Localization, Location, Maps, MediaLibrary, NaverLogin, Network, Nfc, Notifications, OnDeviceAi, Passkeys, Payments, Pdf, Print, QuickActions, ScreenCapture, ScreenOrientation, SecureStore, Sensors, ShareReceiver, Sharing, Sockets, Speech, SpeechRecognition, Sqlite, StoreReview, Symbols, SystemUi, TextRecognition, TrackingTransparency, Transfer, Translator, Updates, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WebBrowser, WebViews, Widgets, Zip],
+  modules: [AgeRange, Alarms, AppIcon, AppIntegrity, AppIntents, AppleAuthentication, Application, Audio, BackgroundLocation, BackgroundTasks, BarcodeScanner, Bluetooth, Brightness, Calendar, Calls, Camera, Clipboard, Composer, Contacts, Controls, Crypto, DatePicker, Device, Diagnostics, DocumentPicker, DocumentScanner, FileSystem, FirebaseAnalytics, FirebaseCrashlytics, FirebaseMessaging, FirebaseRemoteConfig, Echo, Host, Swatches, Foldable, GoogleMobileAds, GoogleSignIn, Haptics, Health, Images, ImageManipulator, ImagePicker, InAppUpdates, Intents, KakaoLogin, KeepAwake, Kv, LiveActivities, LivePhotos, LocalDiscovery, Localization, Location, Maps, MediaLibrary, NaverLogin, Network, Nfc, Notifications, OnDeviceAi, Passkeys, Payments, Pdf, Print, QuickActions, ScreenCapture, ScreenOrientation, SecureStore, Sensors, ShareReceiver, Sharing, Sockets, Speech, SpeechRecognition, Spotlight, Sqlite, StoreReview, Symbols, SystemUi, TextRecognition, TrackingTransparency, Transfer, Translator, Updates, VideoPlayer, VideoCompressor, VideoThumbnails, VisualEffects, WalletPasses, WebBrowser, WebViews, Widgets, Wifi, Zip],
   wasmUrl(asset) {
     const { httpServerLocation, name, type } = getAssetByID(asset);
     return `${httpServerLocation}/${name}.${type}`;
