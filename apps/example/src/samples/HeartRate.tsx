@@ -32,7 +32,7 @@ export function HeartRate() {
   const [connected, setConnected] = useState<string>();
   const [services, setServices] = useState<string[]>([]);
   const [battery, setBattery] = useState<number>();
-  const [beats, setBeats] = useState<number>();
+  const [beats, setBeats] = useState<{ device: string; perMinute: number }>();
   const [message, setMessage] = useState<string>();
   const left = useRef(false);
 
@@ -46,7 +46,9 @@ export function HeartRate() {
             : [...all, device],
         ),
       ),
-      Bluetooth.onValueChanged(({ bytes }) => setBeats(beatsOf(bytes))),
+      Bluetooth.onValueChanged(({ device, bytes }) =>
+        setBeats({ device, perMinute: beatsOf(bytes) }),
+      ),
       Bluetooth.onDisconnected(() => {
         setConnected(undefined);
         setMessage("The device is out of reach.");
@@ -125,7 +127,7 @@ export function HeartRate() {
       {connected && (
         <Card style={styles.card}>
           <Label kind="display" color={colors.red}>
-            {beats === undefined ? "–" : `${beats} bpm`}
+            {beats?.device === connected ? `${beats.perMinute} bpm` : "–"}
           </Label>
           <Row
             label="Battery"
