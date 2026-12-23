@@ -51,6 +51,10 @@ pub enum PickedMedia {
     Videos,
     /// Photos and videos.
     ImagesAndVideos,
+    /// Photos that move, each with its video in `video_uri`: Live Photos on
+    /// iOS. Android and the web offer every photo, and find the video in a
+    /// Motion Photo.
+    LivePhotos,
 }
 
 /// Width and height of a crop, relative to each other.
@@ -85,6 +89,9 @@ pub struct Asset {
     pub height: u32,
     /// Length of a video in milliseconds.
     pub duration_ms: Option<f64>,
+    /// URI of the video of a photo that moves, for `@crosstive/live-photos`.
+    /// Only `LivePhotos` looks for it.
+    pub video_uri: Option<String>,
 }
 
 /// Why an ImagePicker operation failed.

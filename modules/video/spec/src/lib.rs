@@ -102,6 +102,11 @@ pub struct VideoProps {
     /// Whether the sound goes on when the app leaves the screen. `false`
     /// unless set. iOS also needs the `audio` background mode.
     pub plays_in_background: Option<bool>,
+    /// What the system's controls show of the video: on the lock screen,
+    /// in the notifications, on a headset, and in a car. They belong to the
+    /// video that started last. Needs `plays_in_background`, and on Android
+    /// the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`.
+    pub now_playing: Option<VideoDetails>,
     /// How the sound mixes with other apps'. `Solo` unless set. No effect
     /// on the web.
     pub audio_mix: Option<VideoAudioMix>,
@@ -110,6 +115,21 @@ pub struct VideoProps {
     pub keeps_awake: Option<bool>,
     /// Seconds from the start where playback begins.
     pub start_at: Option<f64>,
+}
+
+/// A video as the system's controls show it.
+#[crosstive::record]
+pub struct VideoDetails {
+    /// The title.
+    pub title: String,
+    /// Who made it.
+    pub artist: Option<String>,
+    /// What it is part of, such as a show.
+    pub album: Option<String>,
+    /// The picture: a `file://` URI or an `https://` URL.
+    pub artwork: Option<String>,
+    /// Shows buttons that go back and ahead by this many seconds.
+    pub skip_seconds: Option<f64>,
 }
 
 /// What a video source holds.

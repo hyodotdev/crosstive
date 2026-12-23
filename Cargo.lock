@@ -180,6 +180,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-alarms-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-app-icon-spec"
 version = "0.0.0"
 dependencies = [
@@ -251,6 +258,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-calendar-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-calls-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
@@ -418,6 +432,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-firebase-remote-config-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-fixture-echo"
 version = "0.0.0"
 dependencies = [
@@ -555,6 +576,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-live-photos-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-local-discovery-spec"
 version = "0.0.0"
 dependencies = [
@@ -635,6 +663,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-passkeys-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-payments-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
