@@ -583,6 +583,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-pdf-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-print-spec"
 version = "0.0.0"
 dependencies = [
