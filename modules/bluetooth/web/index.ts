@@ -87,6 +87,14 @@ export async function requestPermission(): Promise<BluetoothAccess> {
 const devices = new Map<string, Device>();
 const connected = new Map<string, Map<string, Characteristic>>();
 
+/** One `connect` that goes on. */
+interface Attempt {
+  id: string;
+  isOver: boolean;
+}
+
+const attempts = new Set<Attempt>();
+
 export async function chooseWeb({
   services,
   namePrefix,
@@ -140,6 +148,8 @@ export async function connect(id: string, options?: ConnectOptions | null): Prom
   if (device === undefined) {
     throw error('no-such-device');
   }
+  const attempt = {id, isOver: false};
+  attempts.add(attempt);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
     // Browsers take a longer time for none.
@@ -147,17 +157,39 @@ export async function connect(id: string, options?: ConnectOptions | null): Prom
     timer = setTimeout(() => reject(error('timed-out')), time);
   });
   try {
-    return await Promise.race([open(device), late]);
+    return await Promise.race([open(device, attempt), late]);
   } catch (thrown) {
     device.gatt.disconnect();
-    throw (thrown as {code?: unknown}).code === 'timed-out' ? thrown : failure(thrown);
+    throw typeof (thrown as {code?: unknown}).code === 'string' ? thrown : failure(thrown);
   } finally {
+    attempt.isOver = true;
+    attempts.delete(attempt);
     clearTimeout(timer);
   }
 }
 
-async function open(device: Device): Promise<Service[]> {
-  const server = await device.gatt.connect();
+/** Tries until the device answers, as phones do. A browser tries only once. */
+async function reach(device: Device, attempt: Attempt): ReturnType<Device['gatt']['connect']> {
+  for (;;) {
+    try {
+      return await device.gatt.connect();
+    } catch (thrown) {
+      const isAway = thrown instanceof DOMException && thrown.name === 'NetworkError';
+      if (!isAway && !attempt.isOver) {
+        throw thrown;
+      }
+    }
+    if (!attempt.isOver) {
+      await new Promise((done) => setTimeout(done, 500));
+    }
+    if (attempt.isOver) {
+      throw error('not-connected');
+    }
+  }
+}
+
+async function open(device: Device, attempt: Attempt): Promise<Service[]> {
+  const server = await reach(device, attempt);
   const values = new Map<string, Characteristic>();
   const services: Service[] = [];
   for (const service of await server.getPrimaryServices().catch(none)) {
@@ -205,6 +237,9 @@ const bytesOf = ({buffer, byteOffset, byteLength}: DataView): ArrayBuffer =>
 
 export async function disconnect(id: string): Promise<void> {
   connected.delete(id);
+  for (const attempt of attempts) {
+    attempt.isOver ||= attempt.id === id;
+  }
   devices.get(id)?.gatt.disconnect();
 }
 

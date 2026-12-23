@@ -183,16 +183,14 @@ class NotificationsModule : NotificationsSpec {
         }
         val messageId = extras.getString("google.message_id") ?: return null
         intent.removeExtra("google.message_id")
-        val data = strings(extras) { key -> FIREBASE_KEYS.none(key::startsWith) }
+        // Firebase puts extras of its own beside the message's data.
+        val data = strings(extras) { key ->
+            key != "from" && key != "collapse_key" && !key.startsWith("google.") && !key.startsWith("gcm.")
+        }
         return NotificationResponse(Notification(messageId, null, null, null, data, true), null)
     }
 
     /** The text values of a bundle; Firebase's own extras hold numbers, so `keep` skips them. */
     private fun strings(bundle: Bundle, keep: (String) -> Boolean = { true }): Map<String, String> =
         bundle.keySet().filter(keep).mapNotNull { key -> bundle.getString(key)?.let { key to it } }.toMap()
-
-    private companion object {
-        /** Extras Firebase adds beside the message's data. */
-        val FIREBASE_KEYS = listOf("google.", "gcm.", "from", "collapse_key")
-    }
 }

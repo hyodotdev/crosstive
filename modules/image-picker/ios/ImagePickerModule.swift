@@ -214,8 +214,8 @@ private struct LivePhotoParts: @unchecked Sendable {
 
 /// Where a picker goes: on top of what the app shows now.
 @MainActor
-private func presenter() throws(ImagePickerError) -> UIViewController {
-    guard let controller = AppScreen.top,
+private func presenter() async throws(ImagePickerError) -> UIViewController {
+    guard let controller = await AppScreen.ready(),
         !(controller is PHPickerViewController), !(controller is UIImagePickerController)
     else { throw .busy }
     return controller
@@ -232,7 +232,7 @@ private final class PhotoPicker: NSObject, PHPickerViewControllerDelegate,
     static func results(filter: PHPickerFilter, limit: Int) async throws(ImagePickerError)
         -> [PHPickerResult]
     {
-        let host = try presenter()
+        let host = try await presenter()
         var configuration = PHPickerConfiguration()
         configuration.filter = filter
         configuration.selectionLimit = limit
@@ -283,7 +283,7 @@ private final class CropPicker: NSObject, UIImagePickerControllerDelegate,
     private let shown: Shown
 
     static func image() async throws(ImagePickerError) -> UIImage? {
-        let host = try presenter()
+        let host = try await presenter()
         let shown = Shown()
         let image = await withCheckedContinuation { continuation in
             // Made here, so only UIKit keeps the picker, which owns its delegate.
@@ -389,10 +389,10 @@ private final class Camera: NSObject, UIImagePickerControllerDelegate,
         guard UIImagePickerController.isSourceTypeAvailable(.camera),
             UIImagePickerController.availableMediaTypes(for: .camera)?.contains(type) == true
         else { throw .unavailable }
-        var host = try presenter()
+        var host = try await presenter()
         if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
             _ = await AVCaptureDevice.requestAccess(for: .video)
-            host = try await presenterAfterPrompt()
+            host = try await presenter()
         }
         // The camera would open and stay black.
         guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else {
@@ -420,15 +420,6 @@ private final class Camera: NSObject, UIImagePickerControllerDelegate,
         case .shot(let shot): return shot
         case .failed: throw .failed(message: "The camera returned nothing that can be read.")
         }
-    }
-
-    /// The app is not active until the system's question is gone, a moment after the answer.
-    private static func presenterAfterPrompt() async throws(ImagePickerError) -> UIViewController {
-        for _ in 0..<20 {
-            if let host = try? presenter() { return host }
-            try? await Task.sleep(nanoseconds: 100_000_000)
-        }
-        return try presenter()
     }
 
     private init(_ continuation: CheckedContinuation<Answer, Never>, _ shown: Shown) {

@@ -197,7 +197,7 @@ private enum ShareSheet {
         isOpen = true
         defer { isOpen = false }
         let items = try await shared.named().items
-        guard let host = AppScreen.top, let window = host.view.window else { throw .busy }
+        guard let host = await AppScreen.ready(), let window = host.view.window else { throw .busy }
         let closed: Closed = await withCheckedContinuation { continuation in
             // Made here, so only UIKit keeps the sheet, and its handler owns the answer: a sheet
             // released without calling the handler still settles.

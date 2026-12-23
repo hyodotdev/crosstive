@@ -232,7 +232,8 @@ ID from `register`.
 - **`subscribe`** and **`unsubscribe`** take a topic name of letters, digits,
   and `-_.~%`; they register the app first when needed. Send to a topic with
   `{ topic: "news", ... }` on the server. Without a network they fail after 30
-  seconds, and Firebase makes the change once there is one.
+  seconds, and Firebase makes the change once there is one. Only an iPhone that
+  never registered has to call again: there they fail with `unavailable`.
 - **`onMessage`** receives a data message, also while the app is
   [closed or in the background](#in-the-background), and a notification
   message that arrives while the app is in front. `title`,

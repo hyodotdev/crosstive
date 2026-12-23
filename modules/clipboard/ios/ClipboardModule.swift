@@ -60,10 +60,12 @@ final class ClipboardModule: ClipboardSpec {
                 // ImageIO decodes at the reduced size, so a huge picture never fills memory.
                 let data = board.data(forPasteboardType: type, inItemSet: IndexSet(integer: index))
                 guard let data = data?.first else { throw .notAllowed }
-                guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+                guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+                    let decoded = try? Self.png(from: source)
+                else {
                     throw .failed(message: "The picture on the clipboard could not be decoded.")
                 }
-                picture = try Self.png(from: source)
+                picture = decoded
             } else {
                 guard let image = board.images?.first else { throw .notAllowed }
                 picture = Self.png(from: image)

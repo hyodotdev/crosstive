@@ -86,7 +86,7 @@ private final class PassScreen: NSObject, PKAddPassesViewControllerDelegate,
     private init(_ reply: @escaping @Sendable (End) -> Void) { self.reply = reply }
 
     static func show(_ passes: [PKPass]) async throws(WalletPassesError) {
-        guard open == nil, let presenter = AppScreen.top else { throw .busy }
+        guard let presenter = await AppScreen.ready(), open == nil else { throw .busy }
         let end = await withCheckedContinuation { continuation in
             // Made here, so only UIKit keeps it.
             guard let controller = PKAddPassesViewController(passes: passes) else {

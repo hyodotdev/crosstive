@@ -37,7 +37,7 @@ private final class PickSheet: UIViewController {
     static func show(_ setup: PickerSetup, _ options: PickOptions) async throws(DatePickerError)
         -> Date?
     {
-        guard open == nil, let host = AppScreen.top else { throw .busy }
+        guard let host = await AppScreen.ready(), open == nil else { throw .busy }
         let sheet = PickSheet(setup, options)
         sheet.loadViewIfNeeded()
         sheet.place(over: host.view)

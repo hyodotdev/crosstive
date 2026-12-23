@@ -192,15 +192,22 @@ class DrawnMap {
     const {map, props} = this;
     const {scrolls, zooms, rotates, tilts} = props;
     set(map.dragPan, scrolls);
-    for (const gesture of [map.scrollZoom, map.boxZoom, map.doubleClickZoom, map.touchZoomRotate]) {
+    for (const gesture of [map.scrollZoom, map.boxZoom, map.doubleClickZoom]) {
       set(gesture, zooms);
     }
     set(map.dragRotate._mouseRotate, rotates);
     set(map.dragRotate._mousePitch, tilts);
+    const touch = map.touchZoomRotate;
     if (rotates === false) {
-      map.touchZoomRotate.disableRotation();
+      touch.disableRotation();
     } else {
-      map.touchZoomRotate.enableRotation();
+      touch.enableRotation();
+    }
+    set(touch, zooms !== false || rotates !== false);
+    if (zooms === false) {
+      // The rest of it still turns the map.
+      touch._touchZoom.disable();
+      touch._tapDragZoom.disable();
     }
     set(map.touchPitch, tilts);
     // The arrow keys do all four.

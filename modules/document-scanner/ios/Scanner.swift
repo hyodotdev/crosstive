@@ -22,7 +22,7 @@ final class Scanner: NSObject, @preconcurrency VNDocumentCameraViewControllerDel
 
     /// The scan, or `nil` when the user left the scanner.
     static func show() async throws(DocumentScannerError) -> Scan? {
-        guard current == nil, let host = AppScreen.top else { throw .busy }
+        guard let host = await AppScreen.ready(), current == nil else { throw .busy }
         return try await withCheckedContinuation { answer in
             let scanner = Scanner(answer)
             current = scanner

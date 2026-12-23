@@ -134,19 +134,21 @@ report() {
 # `grep -q` would end `report` early, which `pipefail` takes for a failure.
 reports() { report | grep -E "^CrosstiveExample $1" >/dev/null; }
 
-# A call that is answered takes the microphone from the recording.
+# A call that is answered takes the microphone from a recording, and from the app that listens.
 interrupt_recording() {
-  until reports 'RUN .*interrupted recording'; do
-    sleep 1
+  for case in 'an interrupted recording' 'an interruption ends listening'; do
+    until reports "RUN .*$case"; do
+      sleep 1
+    done
+    sleep 2
+    adb emu gsm call 5550100
+    sleep 2
+    adb shell input keyevent KEYCODE_CALL
+    sleep 3
+    adb emu gsm cancel 5550100
+    # The call screen covers the app, whose timers pause in the background.
+    adb shell am start -n "$PACKAGE/$PACKAGE.MainActivity"
   done
-  sleep 2
-  adb emu gsm call 5550100
-  sleep 2
-  adb shell input keyevent KEYCODE_CALL
-  sleep 3
-  adb emu gsm cancel 5550100
-  # The call screen covers the app, whose timers pause in the background.
-  adb shell am start -n "$PACKAGE/$PACKAGE.MainActivity"
 }
 
 # Gravity moves to the side of the phone, and three seconds later back to its bottom.

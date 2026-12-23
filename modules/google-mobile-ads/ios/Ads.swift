@@ -156,7 +156,7 @@ final class Ads {
     private func presentForm(
         _ present: (UIViewController, @escaping @Sendable ((any Error)?) -> Void) -> Void
     ) async throws(AdsError) {
-        let presenter = try beginPresenting()
+        let presenter = try await beginPresenting()
         defer { presenting = false }
         let failure = await withCheckedContinuation { continuation in
             present(presenter) { continuation.resume(returning: $0?.localizedDescription) }
@@ -220,7 +220,7 @@ final class Ads {
             slots[unitId] = nil
             throw .notLoaded
         }
-        let presenter = try beginPresenting()
+        let presenter = try await beginPresenting()
         defer { presenting = false }
         // An ad shows once, so `load` can hold the next while this one shows.
         slots[unitId] = nil
@@ -235,7 +235,7 @@ final class Ads {
 
     func openAdInspector() async throws(AdsError) {
         try await start()
-        let presenter = try beginPresenting()
+        let presenter = try await beginPresenting()
         defer { presenting = false }
         let failure = await withCheckedContinuation { continuation in
             MobileAds.shared.presentAdInspector(from: presenter) {
@@ -247,10 +247,8 @@ final class Ads {
 
     /// Where a full-screen ad or form goes; `busy` while one shows or the
     /// app is not in front. The caller sets `presenting` back to `false`.
-    private func beginPresenting() throws(AdsError) -> UIViewController {
-        guard !presenting, UIApplication.shared.applicationState == .active,
-            let presenter = Self.presenter()
-        else { throw .busy }
+    private func beginPresenting() async throws(AdsError) -> UIViewController {
+        guard let presenter = await AppScreen.ready(), !presenting else { throw .busy }
         presenting = true
         return presenter
     }

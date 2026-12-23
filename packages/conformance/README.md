@@ -218,7 +218,7 @@ A case can be limited with two fields:
 | `print-closed`              | The user closes the print screen                                                           |
 | `print-saved`               | The user saves the page as a PDF                                                           |
 | `proximity-sensor`          | The device tells when something is close to its front                                      |
-| `recording-interruption`    | A call or similar ends the recording while the case runs                                   |
+| `recording-interruption`    | A call or similar ends the recording while the case runs, and is over 8 seconds later      |
 | `redirect-page`             | `values["redirect-page"]` is a page that redirects to the app at once                      |
 | `returns-to-app`            | The host brings the user back to the app from another screen                               |
 | `rotation`                  | The host turns an upright phone on its side and back, 3 seconds apart                      |

@@ -226,7 +226,7 @@ private final class Browser: NSObject, UIDocumentPickerDelegate,
         _ make: () -> UIDocumentPickerViewController, cancelled: T,
         accept: @escaping ([URL]) -> Result<T, DocumentPickerError>
     ) async throws(DocumentPickerError) -> T {
-        guard current == nil, let host = AppScreen.top else { throw .busy }
+        guard let host = await AppScreen.ready(), current == nil else { throw .busy }
         let result: Result<T, DocumentPickerError> = await withCheckedContinuation { continuation in
             let answer = Answer { urls in
                 guard let urls else { return continuation.resume(returning: .failure(.busy)) }

@@ -132,7 +132,7 @@ private final class Sheet: NSObject, ASAuthorizationControllerDelegate,
     static func answer(
         to request: ASAuthorizationRequest
     ) async throws(PasskeysError) -> (any ASAuthorizationCredential)? {
-        guard current == nil, let window = AppScreen.top?.view.window else { throw .busy }
+        guard let window = await AppScreen.ready()?.view.window, current == nil else { throw .busy }
         let sheet = Sheet(window: window)
         current = sheet
         defer { current = nil }

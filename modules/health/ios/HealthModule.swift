@@ -14,10 +14,12 @@ final class HealthModule: HealthSpec {
     }
 
     func requestPermission(access: HealthAccess) async throws(HealthError) {
+        let write = Set((access.write ?? []).flatMap(\.types))
+        let read = Set((access.read ?? []).flatMap(\.types))
         try await asking {
-            try await self.store.requestAuthorization(
-                toShare: Set((access.write ?? []).flatMap(\.types)),
-                read: Set((access.read ?? []).flatMap(\.types)))
+            // HealthKit ends the app that asks for nothing.
+            guard !write.isEmpty || !read.isEmpty else { return }
+            try await self.store.requestAuthorization(toShare: write, read: read)
         }
     }
 

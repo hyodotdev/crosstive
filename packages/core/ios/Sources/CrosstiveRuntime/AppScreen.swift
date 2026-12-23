@@ -13,5 +13,14 @@
             guard let controller, !controller.isBeingDismissed else { return nil }
             return controller
         }
+
+        /// `top`, once a question of the system or a screen that closes is gone: the app is not
+        /// active until a moment after the user's answer. `nil` when it takes over two seconds.
+        @MainActor public static func ready() async -> UIViewController? {
+            for _ in 0..<40 where top == nil {
+                try? await Task.sleep(nanoseconds: 50_000_000)
+            }
+            return top
+        }
     }
 #endif

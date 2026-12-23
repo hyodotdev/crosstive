@@ -122,7 +122,8 @@ final class Session: @unchecked Sendable {
     private func settle() {
         endIfWaiting()
         lock.withLock {
-            if isOn { try? configure() }
+            // Not while a call of another library goes on.
+            if isOn, !isInCall { try? configure() }
         }
     }
 

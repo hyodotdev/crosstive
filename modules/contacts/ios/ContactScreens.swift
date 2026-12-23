@@ -58,7 +58,7 @@ enum ContactScreens {
     private static func show<T: Sendable>(
         closed: T, _ make: (Answer<T>) -> (UIViewController, AnyObject)
     ) async throws(ContactsError) -> T {
-        guard open == nil, let host = AppScreen.top else { throw .busy }
+        guard let host = await AppScreen.ready(), open == nil else { throw .busy }
         let answered: T? = await withCheckedContinuation { continuation in
             let answer = Answer(closed: closed) { continuation.resume(returning: $0) }
             let (screen, delegate) = make(answer)

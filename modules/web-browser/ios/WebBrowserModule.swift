@@ -97,7 +97,9 @@ private final class Page: NSObject, SFSafariViewControllerDelegate,
     static func show(_ url: URL, options: BrowserOptions) async throws(WebBrowserError) {
         let bars = try color(options.toolbarColor)
         let controls = try color(options.controlsColor)
-        guard current == nil, SignIn.current == nil, let host = AppScreen.top else { throw .busy }
+        guard let host = await AppScreen.ready(), current == nil, SignIn.current == nil else {
+            throw .busy
+        }
         let configuration = SFSafariViewController.Configuration()
         configuration.entersReaderIfAvailable = options.readerMode ?? false
         configuration.barCollapsingEnabled = options.barCollapsing ?? true

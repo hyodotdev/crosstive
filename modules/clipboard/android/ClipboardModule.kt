@@ -123,9 +123,9 @@ class ClipboardModule : ClipboardSpec {
 
     override fun changed(): Flow<ClipboardContents> = callbackFlow {
         val clipboard = manager
-        // Android calls it on the main thread, and from Android 10 only while the app is in front.
+        // Before Android 10 the system also calls it while the app is in the background.
         val listener = ClipboardManager.OnPrimaryClipChangedListener {
-            trySend(contents(clipboard.primaryClipDescription))
+            if (Crosstive.currentActivity != null) trySend(contents(clipboard.primaryClipDescription))
         }
         clipboard.addPrimaryClipChangedListener(listener)
         awaitClose { clipboard.removePrimaryClipChangedListener(listener) }

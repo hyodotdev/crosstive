@@ -119,7 +119,8 @@ On iOS a push that arrives while the app is in front also reaches
   returns the device token as hex, for a server that sends to APNs itself. It
   needs the Push Notifications capability: turn it on for the App ID in the
   Apple Developer portal, and add the entitlement under `ios.entitlements` in
-  `crosstive.json`. Without it, `pushTokenIOS` fails with `push-unavailable`.
+  `crosstive.json`. Without it, `pushTokenIOS` fails with `push-unavailable`,
+  and so it does after 30 seconds without a network.
 
 ```json
 {

@@ -127,7 +127,7 @@ private final class Screen: NSObject, @preconcurrency MFMailComposeViewControlle
     private static func show(
         _ make: (Screen) -> Result<UIViewController, ComposerError>
     ) async throws(ComposerError) -> ComposeResult {
-        guard current == nil, let host = AppScreen.top else { throw .busy }
+        guard let host = await AppScreen.ready(), current == nil else { throw .busy }
         let result = await withCheckedContinuation { continuation in
             let screen = Screen(continuation)
             switch make(screen) {

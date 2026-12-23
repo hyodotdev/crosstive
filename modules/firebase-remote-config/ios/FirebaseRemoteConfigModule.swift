@@ -5,6 +5,9 @@ import Foundation
 
 /// The Swift implementation of the FirebaseRemoteConfig module.
 final class FirebaseRemoteConfigModule: FirebaseRemoteConfigSpec {
+    /// Firebase answers a fetch at once, without new values, while another one runs.
+    @MainActor private var last: Task<Void, Never>?
+
     init() {
         // The app creates the module at launch on the main thread, where Firebase starts.
         onMain { Self.startFirebase() }
@@ -51,11 +54,27 @@ final class FirebaseRemoteConfigModule: FirebaseRemoteConfigSpec {
 
     func fetch(maxAgeMs: Double?) async throws(FirebaseRemoteConfigError) {
         let config = try configured()
-        do {
-            _ = try await config.fetch(withExpirationDuration: (maxAgeMs ?? Self.halfDay) / 1000)
-        } catch {
-            throw reason(error)
+        let age = (maxAgeMs ?? Self.halfDay) / 1000
+        try await inTurn {
+            do {
+                guard try await config.fetch(withExpirationDuration: age) == .success else {
+                    return .failure(.failed(message: "Firebase fetched nothing."))
+                }
+                return .success(())
+            } catch { return .failure(self.reason(error)) }
+        }.get()
+    }
+
+    @MainActor
+    private func inTurn(
+        _ work: @escaping @Sendable () async -> Result<Void, FirebaseRemoteConfigError>
+    ) async -> Result<Void, FirebaseRemoteConfigError> {
+        let task = Task { [last] in
+            await last?.value
+            return await work()
         }
+        last = Task { _ = await task.value }
+        return await task.value
     }
 
     func activate() async throws(FirebaseRemoteConfigError) -> Bool {

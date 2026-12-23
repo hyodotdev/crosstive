@@ -14,6 +14,25 @@
       ]
     },
     {
+      "name": "asking for nothing asks nothing",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "args": [{}]
+        },
+        {
+          "call": "requestPermission",
+          "args": [
+            {
+              "read": [],
+              "write": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "the user allows every kind",
       "platforms": ["ios", "android"],
       "needs": ["health"],

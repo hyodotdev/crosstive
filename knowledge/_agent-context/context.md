@@ -1210,8 +1210,11 @@ that set the field in the app: `ios/<App>/CrosstiveModules.h`, which
 
 ### A Screen Over The App
 
-On iOS a module presents its screen on `AppScreen.top` from `CrosstiveRuntime`,
-and rejects with `busy` when that is `nil`.
+On iOS a module presents its screen on `await AppScreen.ready()` from
+`CrosstiveRuntime`, and rejects with `busy` when that is `nil`. It waits a moment
+for a question of the system or a closing screen to go, so an app may open a
+screen right after the user allowed something. Look at the module's own open
+screen after it, since two calls can wait at once.
 
 ### The App's Audio Session
 

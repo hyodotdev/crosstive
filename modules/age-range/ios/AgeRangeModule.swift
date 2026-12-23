@@ -31,7 +31,7 @@ final class AgeRangeModule: AgeRangeSpec {
             zip(gates, gates.dropFirst()).allSatisfy({ $1 - $0 >= 2 })
         else { throw .invalidAges }
         guard #available(iOS 26, *) else { throw .unsupported }
-        guard let host = await AppScreen.top else { throw .notVisible }
+        guard let host = await AppScreen.ready() else { throw .notVisible }
         do {
             let response = try await AgeRangeService.shared.requestAgeRange(
                 ageGates: gates[0], gates.dropFirst().first, gates.dropFirst(2).first, in: host)
@@ -45,7 +45,9 @@ final class AgeRangeModule: AgeRangeSpec {
 
     func showUpdateNoticeIOS(description: String) async throws(AgeRangeError) {
         guard #available(iOS 26.4, *) else { throw .unsupported }
-        guard let scene = await AppScreen.top?.view.window?.windowScene else { throw .notVisible }
+        guard let scene = await AppScreen.ready()?.view.window?.windowScene else {
+            throw .notVisible
+        }
         do {
             try await AgeRangeService.shared.showSignificantUpdateAcknowledgment(
                 in: scene, updateDescription: description)

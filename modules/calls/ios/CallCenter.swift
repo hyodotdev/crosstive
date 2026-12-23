@@ -279,6 +279,8 @@ extension CallCenter: CXProviderDelegate {
     }
 
     func provider(_: CXProvider, didDeactivate _: AVAudioSession) {
+        // The mode tells other modules that a call goes on.
+        try? AVAudioSession.sharedInstance().setMode(.default)
         AudioUse.microphone.end(self)
         audioChanged.send(AudioChange(active: false))
     }

@@ -277,22 +277,46 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
     /// Registers with Apple's push service and waits for the answer the app delegate passes
     /// to `AppEvents`, which holds the newest one.
     @MainActor
-    private static func deviceToken() async -> Result<Data, Error> {
-        await withCheckedContinuation { continuation in
-            var waiting: CheckedContinuation<Result<Data, Error>, Never>? = continuation
-            var subscription: AppEvents.Subscription?
-            var asked = false
-            subscription = AppEvents.shared.onDeviceToken { answer in
-                // An earlier failure is not the answer to this request.
-                if !asked, case .failure = answer { return }
-                waiting?.resume(returning: answer)
-                waiting = nil
-                subscription?.cancel()
-            }
-            // A held answer arrives before `subscription` is set.
-            if waiting == nil { subscription?.cancel() }
-            asked = true
-            UIApplication.shared.registerForRemoteNotifications()
+    private static func deviceToken() async -> Result<Data, any Error> {
+        await withCheckedContinuation { TokenRequest($0).start() }
+    }
+}
+
+/// One wait for the device token.
+@MainActor
+private final class TokenRequest {
+    private struct NoAnswer: LocalizedError {
+        var errorDescription: String? { "iOS did not answer, such as without a network." }
+    }
+
+    private var continuation: CheckedContinuation<Result<Data, any Error>, Never>?
+    private var subscription: AppEvents.Subscription?
+
+    init(_ continuation: CheckedContinuation<Result<Data, any Error>, Never>) {
+        self.continuation = continuation
+    }
+
+    func start() {
+        var asked = false
+        subscription = AppEvents.shared.onDeviceToken { answer in
+            // An earlier failure is not the answer to this request.
+            if !asked, case .failure = answer { return }
+            self.finish(answer)
         }
+        // A held answer arrives before `subscription` is set.
+        if continuation == nil { subscription?.cancel() }
+        asked = true
+        UIApplication.shared.registerForRemoteNotifications()
+        Task {
+            try? await Task.sleep(nanoseconds: 30 * NSEC_PER_SEC)
+            finish(.failure(NoAnswer()))
+        }
+    }
+
+    private func finish(_ answer: Result<Data, any Error>) {
+        continuation?.resume(returning: answer)
+        continuation = nil
+        subscription?.cancel()
+        subscription = nil
     }
 }

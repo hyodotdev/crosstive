@@ -74,7 +74,7 @@ enum SystemTranslator {
         let before = last
         let task = Task { () -> Result<[String], any Error> in
             await before?.value
-            guard let top = await openScreen() else { return .failure(NoScreen()) }
+            guard let top = await AppScreen.ready() else { return .failure(NoScreen()) }
             return await withCheckedContinuation { continuation in
                 SessionView.show(from, to, on: top, work) { continuation.resume(returning: $0) }
             }
@@ -89,14 +89,6 @@ enum SystemTranslator {
             guard await status(from, to) == .installed else { throw .notDownloaded }
             throw .failed(message: error.localizedDescription)
         }
-    }
-
-    /// The screen to work on, once one that closes is gone. `nil` while the app is not on screen.
-    private static func openScreen() async -> UIViewController? {
-        for _ in 0..<20 where AppScreen.top == nil {
-            try? await Task.sleep(nanoseconds: 50_000_000)
-        }
-        return AppScreen.top
     }
 }
 

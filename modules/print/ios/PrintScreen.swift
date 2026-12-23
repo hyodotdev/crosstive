@@ -18,12 +18,12 @@ final class PrintScreen: NSObject, UIPrintInteractionControllerDelegate {
         _ options: PrintOptions, _ load: @MainActor () async throws(PrintError) -> Content
     ) async throws(PrintError) -> Bool {
         guard UIPrintInteractionController.isPrintingAvailable else { throw .unavailable }
-        guard !isOpen, AppScreen.top != nil else { throw .busy }
+        guard await AppScreen.ready() != nil, !isOpen else { throw .busy }
         isOpen = true
         defer { isOpen = false }
         let content = try await load()
         // The app may have left the screen while the page loaded.
-        guard let host = AppScreen.top else { throw .busy }
+        guard let host = await AppScreen.ready() else { throw .busy }
 
         let controller = UIPrintInteractionController.shared
         let info = UIPrintInfo.printInfo()

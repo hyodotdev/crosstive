@@ -10,6 +10,8 @@ final class Microphone {
         (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
     /// Another app played when listening began, which the session then stopped or made quieter.
     private var othersWait = false
+    /// A call or a recording of the app went on when listening began.
+    private var joined = false
     private var observers: [any NSObjectProtocol] = []
 
     /// Starts, and gives each piece of sound on a thread of its own. Calls `lost` when a call, a
@@ -19,6 +21,7 @@ final class Microphone {
     ) throws {
         let session = AVAudioSession.sharedInstance()
         before = (session.category, session.mode, session.categoryOptions)
+        joined = AudioUse.microphone.isOn(besides: self)
         AudioUse.microphone.begin(self)
         let options = session.categoryOptions
         let mixes =
@@ -74,9 +77,12 @@ final class Microphone {
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         defer { AudioUse.microphone.end(self) }
-        // A recording that began meanwhile needs the session as it is.
-        guard !AudioUse.microphone.isOn(besides: self) else { return }
         let session = AVAudioSession.sharedInstance()
+        guard !AudioUse.microphone.isOn(besides: self) else {
+            // One that went on already gets its session back. One that began since has its own.
+            if joined { try? session.setCategory(before.0, mode: before.1, options: before.2) }
+            return
+        }
         if othersWait { try? session.setActive(false, options: .notifyOthersOnDeactivation) }
         try? session.setCategory(before.0, mode: before.1, options: before.2)
         // Lets the options apply, so that sounds in a session that mixes are not kept quiet.

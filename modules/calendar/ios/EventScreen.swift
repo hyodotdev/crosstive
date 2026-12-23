@@ -13,7 +13,7 @@ enum EventScreen {
     static func create(
         _ details: EventDetails, _ plan: EventPlan, _ link: URL?
     ) async throws(CalendarError) -> Bool {
-        guard open == nil, let host = AppScreen.top else { throw .busy }
+        guard let host = await AppScreen.ready(), open == nil else { throw .busy }
         // An event belongs to the store it is made in, and this one stays on the main thread.
         let store = EKEventStore()
         let event = EKEvent(eventStore: store)
