@@ -1,4 +1,5 @@
 import AuthenticationServices
+import CrosstiveRuntime
 import CryptoKit
 import Security
 
@@ -10,7 +11,9 @@ final class GoogleSignInModule: GoogleSignInSpec {
         guard let client = Self.setting("GIDClientID") else { throw .notConfigured }
         let exchange = CodeExchange(client: client, audience: Self.setting("GIDServerClientID"))
         do {
-            guard let window = await WebSignIn.window() else { throw GoogleSignInError.busy }
+            guard let window = await AppScreen.ready()?.view.window else {
+                throw GoogleSignInError.busy
+            }
             let returned = try await WebSignIn(window: window).open(
                 exchange.authorizationURL(nonce: options.nonce), returningTo: exchange.scheme)
             guard let code = try exchange.code(in: returned) else { return nil }
@@ -226,12 +229,6 @@ private final class WebSignIn: NSObject, ASWebAuthenticationPresentationContextP
     private let window: UIWindow
     private var session: ASWebAuthenticationSession?
     private var continuation: CheckedContinuation<URL, any Error>?
-
-    static func window() -> UIWindow? {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first { $0.activationState == .foregroundActive }?.keyWindow
-    }
 
     init(window: UIWindow) {
         self.window = window

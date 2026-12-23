@@ -309,9 +309,10 @@ A picture larger than the view is decoded no larger than it needs to cover the
 view, which keeps a list of photos from taking hundreds of megabytes.
 `downscale={false}` decodes the whole picture, for a view that zooms;
 `contentFit="none"` does too, since it shows the picture at its own size,
-one picture pixel to one point. A view that leaves the screen gives its
-picture back to the memory cache, which the system empties when memory runs
-low.
+one picture pixel to one point. Android cannot draw more than about 25 million
+pixels, so it decodes a larger picture to that size. A view that leaves the
+screen gives its picture back to the memory cache, which the system empties when
+memory runs low.
 
 ## Formats
 

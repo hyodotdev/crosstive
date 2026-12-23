@@ -36,6 +36,9 @@ modules return, such as a picked photo or a recording, work as they are.
 Both end in `/`, so a name is appended to them. They are inside the app's own
 storage: no permission is needed, and other apps cannot read them.
 
+Pass a name that the app did not choose, such as one from `list` or from the
+user, through `encodeURIComponent`: in a URI, `%20` stands for a space.
+
 ## Common tasks
 
 ```ts
@@ -53,7 +56,7 @@ await FileSystem.copy(cached, drafts + "note.txt");
 
 // List the names in a directory, and look at each entry.
 for (const name of await FileSystem.list(drafts)) {
-  const info = await FileSystem.info(drafts + name);
+  const info = await FileSystem.info(drafts + encodeURIComponent(name));
   console.log(name, info?.isDirectory, info?.size, info?.modifiedAt);
 }
 

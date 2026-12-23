@@ -1,3 +1,4 @@
+import CrosstiveRuntime
 import UIKit
 
 /// The Swift implementation of the AppIcon module.
@@ -18,7 +19,7 @@ final class AppIconModule: AppIconSpec {
         let app = UIApplication.shared
         guard name != app.alternateIconName else { return }
         if let name, !names().contains(name) { throw .notFound }
-        guard app.applicationState == .active else { throw .notVisible }
+        guard await AppScreen.ready() != nil else { throw .notVisible }
         do { try await app.setAlternateIconName(name) } catch {
             throw .failed(message: error.localizedDescription)
         }

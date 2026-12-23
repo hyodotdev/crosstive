@@ -1,4 +1,4 @@
-#if os(iOS)
+#if os(iOS) || os(tvOS)
     import UIKit
 
     /// What the app shows now, for a module that opens a screen of its own.

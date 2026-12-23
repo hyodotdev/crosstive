@@ -125,7 +125,8 @@ export interface CallsError {
 export interface CallsModule {
   /**
    * Rings for a call from someone else. Resolves once the phone rings; the
-   * answer comes as `onAnswered` or `onEnded`.
+   * answer comes as `onAnswered` or `onEnded`. A call that nobody answers for a
+   * minute ends by itself.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -232,7 +233,7 @@ export interface CallsModule {
 
   /**
    * A call is over that the app did not end: the user hung up or refused it,
-   * or the system ended it.
+   * nobody answered it for a minute, or the system ended it.
    *
    * Available on Android and iOS only. On other platforms the listener is
    * never called.

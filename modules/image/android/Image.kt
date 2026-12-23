@@ -241,20 +241,22 @@ class Image(context: Context) :
                         else -> Priority.NORMAL
                     }
                 ).diskCacheStrategy(
-                    if (next.policy == CachePolicy.DISK) {
+                    // Of a file on the device Glide would keep a smaller copy, and take that for
+                    // the picture at the next start.
+                    if (next.policy == CachePolicy.DISK && model is Remote) {
                         DiskCacheStrategy.AUTOMATIC
                     } else {
                         DiskCacheStrategy.NONE
                     }
                 ).skipMemoryCache(next.policy == CachePolicy.NONE)
-                .downsample(if (fullSize) DownsampleStrategy.NONE else Cover(source))
+                .downsample(Downscale(source, covers = !fullSize))
                 .listener(load)
         if (fullSize || next.policy == CachePolicy.NONE || !Pictures.hasFullSize(model)) {
             request.into(load)
         } else {
             // A full-size picture in memory serves any box; Glide answers a memory hit inline.
             Pictures
-                .fullSize(model)
+                .fullSize(model, source)
                 .onlyRetrieveFromCache(true)
                 .listener(load.fromMemory)
                 .error(request)
@@ -280,6 +282,8 @@ class Image(context: Context) :
         loading = null
         (load.model as? Remote)?.let { Pictures.stopListening(it.url, load.progress) }
         val decoded = pixels(drawable)
+        // A picture that Android could not draw whole is decoded smaller.
+        val full = if (load.box == null) Pictures.sizes.get(load.source) else null
         val previous = picture
         picture =
             Picture(
@@ -287,7 +291,7 @@ class Image(context: Context) :
                 drawable,
                 load.source,
                 props.recyclingKey,
-                onScreen(decoded, load.model, load.source)
+                onScreen(full ?: decoded, load.model, load.source)
             )
         pictureView.setImageDrawable(drawable)
         tint()
@@ -337,7 +341,7 @@ class Image(context: Context) :
         }
     }
 
-    /** A GIF's own size, from its header, since Glide samples a GIF without asking `Cover`. */
+    /** A GIF's own size, from its header, since Glide samples a GIF without asking `Downscale`. */
     private fun gifSize(gif: GifDrawable): Size? {
         val bytes = gif.buffer.duplicate()
         if (bytes.limit() < 10) return null
@@ -621,32 +625,6 @@ class Image(context: Context) :
         val left = ((width - drawnWidth) * horizontal).roundToInt()
         val top = ((height - drawnHeight) * vertical).roundToInt()
         return Rect(left, top, left + drawnWidth, top + drawnHeight)
-    }
-
-    /**
-     * Decodes no larger than needed to cover the view, and never larger than the picture. It
-     * records the picture's own upright size as Glide reads it, which no other place knows when
-     * the bytes are not kept on disk. Equal for one source, so memory cache keys still match.
-     */
-    private data class Cover(val source: String) : DownsampleStrategy() {
-        override fun getScaleFactor(
-            sourceWidth: Int,
-            sourceHeight: Int,
-            requestedWidth: Int,
-            requestedHeight: Int
-        ): Float {
-            if (sourceWidth <= 0 || sourceHeight <= 0) return 1f
-            Pictures.sizes.put(source, Size(sourceWidth, sourceHeight))
-            val across = requestedWidth.toFloat() / sourceWidth
-            return min(1f, max(across, requestedHeight.toFloat() / sourceHeight))
-        }
-
-        override fun getSampleSizeRounding(
-            sourceWidth: Int,
-            sourceHeight: Int,
-            requestedWidth: Int,
-            requestedHeight: Int
-        ) = SampleSizeRounding.QUALITY
     }
 
     private companion object {

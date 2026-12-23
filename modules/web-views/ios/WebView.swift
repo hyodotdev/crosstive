@@ -522,7 +522,16 @@ extension WebView: WKUIDelegate {
         then reply: @escaping @MainActor (String?) -> Void
     ) {
         let answer = Answer(reply)
-        guard window != nil, let screen = AppScreen.top else { return }
+        Task {
+            // The app is not active until a moment after a question of the system, as for the camera.
+            guard let screen = await AppScreen.ready(), window != nil else { return }
+            screen.present(dialog(message, cancels: cancels, text: text, answer), animated: true)
+        }
+    }
+
+    private func dialog(
+        _ message: String, cancels: Bool, text: String?, _ answer: Answer
+    ) -> UIAlertController {
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
         if let text { alert.addTextField { $0.text = text } }
         if cancels {
@@ -533,7 +542,7 @@ extension WebView: WKUIDelegate {
             answer.give(alert?.textFields?.first?.text ?? "")
         }
         alert.addAction(okay)
-        screen.present(alert, animated: true)
+        return alert
     }
 
     /// One of the words UIKit has in the user's language.

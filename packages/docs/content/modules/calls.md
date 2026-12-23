@@ -62,17 +62,16 @@ import { Calls } from "@crosstive/calls";
 
 export async function incoming(id: string, caller: string) {
   await Calls.showIncoming({ id, name: caller, handle: caller, video: true });
-  // Nobody picked up for half a minute: a missed call.
-  setTimeout(async () => {
-    const calls = await Calls.active();
-    if (calls.some((call) => call.id === id && call.state === "ringing")) {
-      await Calls.end(id, "unanswered");
-    }
-  }, 30_000);
+}
+
+/** The other side gave up before anyone answered. */
+export async function gaveUp(id: string) {
+  await Calls.end(id, "remote-hung-up");
 }
 ```
 
-- The phone rings, and `onAnswered` or `onEnded` tells what the user does.
+- The phone rings, and `onAnswered` or `onEnded` tells what the user does. After a
+  minute without an answer the call ends by itself, and `onEnded` tells that too.
 - `showIncoming` fails with `filtered` when the user blocked the caller or turned on Do
   Not Disturb on iOS. Tell the other side that nobody answers.
 
@@ -172,7 +171,8 @@ knows stays as it is.
 
 **Android** uses a data message of high priority. Handle it with
 [FirebaseMessaging](/modules/firebase-messaging#in-the-background), and call
-`showIncoming` there.
+`showIncoming` there. When the caller gives up, send another one, and call `end`
+for it.
 
 After such a start, `active` tells which call the app was opened for.
 

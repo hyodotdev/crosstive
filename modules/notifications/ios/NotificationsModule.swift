@@ -208,8 +208,8 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
     private static func data(_ userInfo: [AnyHashable: Any]) -> [String: String] {
         var data: [String: String] = [:]
         for (key, value) in userInfo {
-            guard let key = key.base as? String, key != "aps",
-                !["gcm.", "google.", "fcm_"].contains(where: key.hasPrefix)
+            guard let key = key.base as? String, key != "aps", key != "fcm_options",
+                !["gcm.", "google."].contains(where: key.hasPrefix)
             else { continue }
             data[key] = value as? String ?? json(value)
         }

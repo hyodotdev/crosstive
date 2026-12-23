@@ -10,6 +10,7 @@ import androidx.core.telecom.CallControlScope
 import io.github.hyodotdev.crosstive.Crosstive
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -50,6 +51,12 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
             // It ended while Android was adding it, so Android has to hear of the end now.
             scope.launch { scope.disconnect(DisconnectCause(cause)) }
             return
+        }
+        if (state == CallState.RINGING) {
+            scope.launch {
+                delay(RINGS_FOR_MILLIS)
+                if (state == CallState.RINGING) end(DisconnectCause.MISSED, isOwn = false)
+            }
         }
         scope.launch {
             scope.isMuted.distinctUntilChanged().collect {
@@ -135,5 +142,10 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
             is CallControlResult.Error -> throw CallsError.Failed("Android refused with ${result.errorCode}.")
             null -> throw CallsError.NoSuchCall()
         }
+    }
+
+    private companion object {
+        /** The app's JavaScript cannot count this in the background, where its timers rest. */
+        const val RINGS_FOR_MILLIS = 60_000L
     }
 }

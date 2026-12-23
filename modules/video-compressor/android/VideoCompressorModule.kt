@@ -50,6 +50,8 @@ class VideoCompressorModule : VideoCompressorSpec {
 
     /** A video file and what it says about itself. */
     private class Source(
+        /** As the app wrote it, so that it can tell whether the file is the same. */
+        val uri: String,
         val file: File,
         val width: Int,
         val height: Int,
@@ -58,7 +60,7 @@ class VideoCompressorModule : VideoCompressorSpec {
     ) {
         val bytes = file.length().toDouble()
         val metadata get() =
-            VideoMetadata(Uri.fromFile(file).toString(), width.toUInt(), height.toUInt(), durationMs, bytes)
+            VideoMetadata(uri, width.toUInt(), height.toUInt(), durationMs, bytes)
     }
 
     /** The shortest side and video bit rate a compression writes. */
@@ -133,6 +135,7 @@ class VideoCompressorModule : VideoCompressorSpec {
             // The file stores the size before the video is turned upright.
             val turned = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toInt()?.rem(180) == 90
             return Source(
+                uri,
                 File(path),
                 if (turned) height else width,
                 if (turned) width else height,

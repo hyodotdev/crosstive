@@ -48,7 +48,10 @@ async function use<T>(work: (reader: Reader, signal: AbortSignal) => Promise<T>)
     throw failure(thrown);
   } finally {
     controller.abort();
-    current = null;
+    // After `close`, the next call may have begun.
+    if (current === controller) {
+      current = null;
+    }
   }
 }
 
@@ -145,4 +148,5 @@ function contentOf({text, language, url, kind, data}: NewRecord): Content {
 
 export async function close(): Promise<void> {
   current?.abort();
+  current = null;
 }

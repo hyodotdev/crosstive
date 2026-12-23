@@ -23,10 +23,12 @@ final class PaymentsModule: PaymentsSpec, Sendable {
 
     @MainActor
     private func show(_ request: PKPaymentRequest) async throws(PaymentsError) -> Payment? {
-        guard sheet == nil, UIApplication.shared.applicationState == .active else { throw .busy }
+        guard await AppScreen.ready() != nil, sheet == nil else { throw .busy }
         let sheet = PaymentSheet(request)
         self.sheet = sheet
-        sheet.onClosed = { [weak self] in self?.sheet = nil }
+        sheet.onClosed = { [weak self, weak sheet] in
+            if self?.sheet === sheet { self?.sheet = nil }
+        }
         return try await sheet.show()
     }
 
@@ -36,7 +38,7 @@ final class PaymentsModule: PaymentsSpec, Sendable {
 
     /// A sheet of the last JavaScript would wait for an answer that never comes.
     func javaScriptStopped() {
-        Task { @MainActor in await sheet?.finish(false) }
+        Task { @MainActor in await sheet?.cancel() }
     }
 
     // MARK: The request

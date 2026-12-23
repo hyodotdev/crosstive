@@ -134,7 +134,8 @@ sealed class CallsError : Exception() {
 interface CallsSpec {
     /**
      * Rings for a call from someone else. Resolves once the phone rings; the
-     * answer comes as `answered` or `ended`.
+     * answer comes as `answered` or `ended`. A call that nobody answers for a
+     * minute ends by itself.
      */
     @Throws(CallsError::class)
     suspend fun showIncoming(call: Call)
@@ -185,7 +186,7 @@ interface CallsSpec {
 
     /**
      * A call is over that the app did not end: the user hung up or refused it,
-     * or the system ended it.
+     * nobody answered it for a minute, or the system ended it.
      *
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.

@@ -119,6 +119,9 @@ class ScreenCaptureModule : ScreenCaptureSpec {
             } catch (error: IOException) {
                 file.delete()
                 throw ScreenCaptureError.Failed(error.toString())
+            } catch (_: OutOfMemoryError) {
+                file.delete()
+                throw ScreenCaptureError.Failed("There is not enough memory for the picture.")
             }
             CapturedImage(Uri.fromFile(file).toString(), picture.width.toUInt(), picture.height.toUInt())
         }

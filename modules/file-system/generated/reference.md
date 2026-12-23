@@ -37,7 +37,8 @@ Throws [`FileSystemError`](#filesystemerror).
 FileSystem.list(uri: string): Promise<string[]>
 ```
 
-The names of what a directory holds, in alphabetical order.
+The names of what a directory holds, in alphabetical order. A name goes
+into a URI through `encodeURIComponent`.
 
 Throws [`FileSystemError`](#filesystemerror).
 

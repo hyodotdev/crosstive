@@ -321,9 +321,11 @@ public final class Image: UIView, ImageSpec {
         placeholderOperation?.cancel()
         placeholderOperation = nil
         if let placeholder = props.placeholder {
-            guard placeholderRequest != placeholder || placeholderPicture == nil,
-                let url = Pictures.url(placeholder)
-            else { return }
+            guard let url = Pictures.url(placeholder) else {
+                placeholderRequest = nil
+                return setPlaceholder(nil, fills: false)
+            }
+            guard placeholderRequest != placeholder || placeholderPicture == nil else { return }
             placeholderRequest = placeholder
             setPlaceholder(nil, fills: false)
             placeholderOperation = SDWebImageManager.shared.loadImage(

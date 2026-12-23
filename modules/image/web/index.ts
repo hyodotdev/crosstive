@@ -126,6 +126,15 @@ export const Image: WebView<ImageProps, ImageEvents, ImageHandle> = (props) => {
     const id = (lastId += 1);
     current.current = id;
     handlers.current.onLoadStarted?.({ source });
+    if (source === "") {
+      // The browser would say nothing about it.
+      setEntries([]);
+      handlers.current.onFailed?.({
+        source,
+        message: "An empty text is not a URI",
+      });
+      return undefined;
+    }
     const fetched = headers !== null && isRemote(source);
     const entry: Entry = {
       id,

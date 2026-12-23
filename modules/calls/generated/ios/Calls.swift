@@ -328,7 +328,8 @@ public protocol CallsSpec: AnyObject {
     init() throws
 
     /// Rings for a call from someone else. Resolves once the phone rings; the
-    /// answer comes as `answered` or `ended`.
+    /// answer comes as `answered` or `ended`. A call that nobody answers for a
+    /// minute ends by itself.
     func showIncoming(call: Call) async throws(CallsError)
 
     /// Tells the system that the user calls someone. Resolves once the app may
@@ -373,7 +374,7 @@ public protocol CallsSpec: AnyObject {
     func answered() -> AsyncStream<CallId>
 
     /// A call is over that the app did not end: the user hung up or refused it,
-    /// or the system ended it.
+    /// nobody answered it for a minute, or the system ended it.
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.

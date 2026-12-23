@@ -1,3 +1,4 @@
+import CrosstiveRuntime
 import KakaoSDKAuth
 import KakaoSDKCommon
 import KakaoSDKUser
@@ -231,9 +232,7 @@ private final class Kakao {
 
     /// Runs `work` as the only sign-in screen, while the app is on screen.
     func screen<T>(_ work: @MainActor () async throws -> T) async throws -> T {
-        guard !open, UIApplication.shared.applicationState == .active else {
-            throw KakaoLoginError.busy
-        }
+        guard await AppScreen.ready() != nil, !open else { throw KakaoLoginError.busy }
         open = true
         defer { open = false }
         return try await work()

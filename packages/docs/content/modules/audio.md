@@ -314,6 +314,10 @@ Audio.setMode({}); // as at the start
 | `mix`  | Plays along                                  |
 | `duck` | Gets quieter until the app's sound has ended |
 
+On iOS a sound also ends the microphone of a call that another library of the app
+carries, such as a WebRTC one, unless the app reports the call with
+[Calls](/modules/calls).
+
 A phone call pauses the app's sound, which goes on after the call when the
 system says so. On Android a sound with `mix: "mix"` plays on during a call,
 because Android tells only an app that asked for the sound of the device. In a

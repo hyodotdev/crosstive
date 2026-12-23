@@ -11,7 +11,7 @@
     {
       "name": "show_incoming",
       "kind": "async",
-      "docs": "Rings for a call from someone else. Resolves once the phone rings; the\nanswer comes as `answered` or `ended`.",
+      "docs": "Rings for a call from someone else. Resolves once the phone rings; the\nanswer comes as `answered` or `ended`. A call that nobody answers for a\nminute ends by itself.",
       "params": [
         {
           "name": "call",
@@ -205,7 +205,7 @@
     {
       "name": "ended",
       "kind": "event",
-      "docs": "A call is over that the app did not end: the user hung up or refused it,\nor the system ended it.",
+      "docs": "A call is over that the app did not end: the user hung up or refused it,\nnobody answered it for a minute, or the system ended it.",
       "params": [],
       "returns": {
         "kind": "record",

@@ -43,6 +43,14 @@ final class PaymentSheet: NSObject {
         }
     }
 
+    /// Takes the sheet away, also when the user has not paid yet.
+    func cancel() async {
+        guard result == nil else { return await finish(false) }
+        await controller.dismiss()
+        respond(.success(nil))
+        close()
+    }
+
     private func respond(_ result: Result<Payment?, PaymentsError>) {
         answer?.resume(returning: result)
         answer = nil

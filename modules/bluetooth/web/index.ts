@@ -159,12 +159,19 @@ export async function connect(id: string, options?: ConnectOptions | null): Prom
   try {
     return await Promise.race([open(device, attempt), late]);
   } catch (thrown) {
-    device.gatt.disconnect();
+    attempt.isOver = true;
+    letGo(device);
     throw typeof (thrown as {code?: unknown}).code === 'string' ? thrown : failure(thrown);
   } finally {
-    attempt.isOver = true;
     attempts.delete(attempt);
     clearTimeout(timer);
+  }
+}
+
+/** Disconnects a device, unless another `connect` got it or still tries. */
+function letGo({id, gatt}: Device): void {
+  if (!connected.has(id) && ![...attempts].some((it) => it.id === id && !it.isOver)) {
+    gatt.disconnect();
   }
 }
 
@@ -172,7 +179,11 @@ export async function connect(id: string, options?: ConnectOptions | null): Prom
 async function reach(device: Device, attempt: Attempt): ReturnType<Device['gatt']['connect']> {
   for (;;) {
     try {
-      return await device.gatt.connect();
+      const server = await device.gatt.connect();
+      if (!attempt.isOver) {
+        return server;
+      }
+      letGo(device);
     } catch (thrown) {
       const isAway = thrown instanceof DOMException && thrown.name === 'NetworkError';
       if (!isAway && !attempt.isOver) {

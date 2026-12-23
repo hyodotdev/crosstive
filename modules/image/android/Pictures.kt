@@ -38,6 +38,10 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.TimeUnit
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
 import okhttp3.Call
 import okhttp3.Headers.Companion.toHeaders
 import okhttp3.JavaNetCookieJar
@@ -168,10 +172,10 @@ internal object Pictures {
      * `model` decoded at its own size and kept only in memory. Its memory entry is the one a
      * full-size view makes, which serves a view of any size.
      */
-    fun fullSize(model: Any): RequestBuilder<Drawable> = requests
+    fun fullSize(model: Any, source: String): RequestBuilder<Drawable> = requests
         .load(model)
         .override(Target.SIZE_ORIGINAL)
-        .downsample(DownsampleStrategy.NONE)
+        .downsample(Downscale(source, covers = false))
         .diskCacheStrategy(DiskCacheStrategy.NONE)
 
     /** Notes that Glide's memory holds `model` at full size, under the key `fullSize` reads. */
@@ -236,11 +240,51 @@ internal object Pictures {
     }
 }
 
-/** Made like the client of `fetch`, so its cookies and the app's interceptors apply. */
-private val client by lazy {
-    OkHttpClientProvider.createClient().apply {
-        (cookieJar as? CookieJarContainer)?.setCookieJar(JavaNetCookieJar(ForwardingCookieHandler()))
+/**
+ * Decodes no larger than Android can draw, and with `covers` no larger than needed to cover the
+ * view. It records the picture's own upright size as Glide reads it, which no other place knows
+ * when the bytes are not kept on disk. Equal for one source, so memory cache keys still match.
+ */
+internal data class Downscale(val source: String, val covers: Boolean) : DownsampleStrategy() {
+    override fun getScaleFactor(
+        sourceWidth: Int,
+        sourceHeight: Int,
+        requestedWidth: Int,
+        requestedHeight: Int
+    ): Float {
+        if (sourceWidth <= 0 || sourceHeight <= 0) return 1f
+        Pictures.sizes.put(source, Size(sourceWidth, sourceHeight))
+        val drawable = sqrt(MOST_PIXELS / (sourceWidth.toFloat() * sourceHeight))
+        if (!covers) return min(1f, drawable)
+        val across = requestedWidth.toFloat() / sourceWidth
+        return minOf(1f, drawable, max(across, requestedHeight.toFloat() / sourceHeight))
     }
+
+    override fun getSampleSizeRounding(
+        sourceWidth: Int,
+        sourceHeight: Int,
+        requestedWidth: Int,
+        requestedHeight: Int
+    ) = SampleSizeRounding.QUALITY
+
+    private companion object {
+        /** Android ends an app that draws a bitmap of over 100 MB. */
+        const val MOST_PIXELS = 25_000_000f
+    }
+}
+
+/**
+ * Made like the client of `fetch`, so its cookies and the app's interceptors apply. That one waits
+ * for a silent server for good.
+ */
+private val client by lazy {
+    val base = OkHttpClientProvider.createClient()
+    (base.cookieJar as? CookieJarContainer)?.setCookieJar(JavaNetCookieJar(ForwardingCookieHandler()))
+    base
+        .newBuilder()
+        .connectTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .build()
 }
 
 /** Fetches a `Remote` picture. */

@@ -36,7 +36,7 @@ final class SpeechRecognitionModule: SpeechRecognitionSpec {
     nonisolated func requestPermission() async throws(SpeechRecognitionError) -> SpeechAccess {
         guard await permission() == .notAsked else { return await permission() }
         // iOS shows no question then, and never answers.
-        guard await UIApplication.shared.applicationState == .active else { throw .busy }
+        guard await AppScreen.ready() != nil else { throw .busy }
         guard await AVCaptureDevice.requestAccess(for: .audio) else { return .denied }
         if #unavailable(iOS 26) { _ = await Self.maySendSpeech() }
         return await permission()

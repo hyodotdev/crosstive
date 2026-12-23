@@ -18,6 +18,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.facebook.react.modules.network.OkHttpClientProvider
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
@@ -139,7 +140,11 @@ internal class MarkerArtist(private val context: Context, dark: Boolean) {
         try {
             when (uri.substringBefore(':', "").lowercase()) {
                 "http", "https" ->
+                    // The client of `fetch` waits for a silent server for good.
                     OkHttpClientProvider.getOkHttpClient()
+                        .newBuilder()
+                        .callTimeout(60, TimeUnit.SECONDS)
+                        .build()
                         .newCall(Request.Builder().url(uri).build())
                         .execute()
                         .use { BitmapFactory.decodeStream(it.body?.byteStream()) }

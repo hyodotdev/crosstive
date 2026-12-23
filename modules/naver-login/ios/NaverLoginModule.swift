@@ -1,3 +1,4 @@
+import CrosstiveRuntime
 import NidThirdPartyLogin
 import UIKit
 
@@ -37,7 +38,7 @@ private final class Naver {
 
     func signIn() async throws(NaverLoginError) -> NaverToken? {
         try configure()
-        guard attempt == nil, Self.onScreen else { throw .busy }
+        guard await AppScreen.ready() != nil, attempt == nil else { throw .busy }
         let behavior = Self.behavior
         let viaApp = behavior != .inAppBrowser
         oauth.setLoginBehavior(behavior)
@@ -171,10 +172,6 @@ private final class Naver {
         }
         self.attempt = nil
         attempt.continuation.resume(returning: answer)
-    }
-
-    private static var onScreen: Bool {
-        UIApplication.shared.connectedScenes.contains { $0.activationState == .foregroundActive }
     }
 
     /// The Naver app signs in when it is installed and can open this app again; the web page otherwise.

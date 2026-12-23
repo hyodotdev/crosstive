@@ -84,7 +84,9 @@ final class Microphone {
             return
         }
         if othersWait { try? session.setActive(false, options: .notifyOthersOnDeactivation) }
-        try? session.setCategory(before.0, mode: before.1, options: before.2)
+        // The mode of a call that has ended meanwhile would look like one that goes on.
+        try? session.setCategory(
+            before.0, mode: joined ? .default : before.1, options: before.2)
         // Lets the options apply, so that sounds in a session that mixes are not kept quiet.
         if !othersWait { try? session.setActive(true) }
     }

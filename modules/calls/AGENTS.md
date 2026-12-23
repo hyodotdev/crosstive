@@ -11,6 +11,9 @@ This file holds what is specific to Calls.
   through the provider's delegate, so the UUIDs of the app's own actions are kept.
 - **Ids go back as the app wrote them.** The systems know a call by its UUID, so
   upper and lower case name the same call.
+- **The module ends a call that rings for a minute**, because an app's JavaScript timers
+  rest in the background. Not tried yet with a closed iPhone app, which iOS may suspend
+  earlier.
 - **The audio session is CallKit's.** The module sets its category, and never its
   activation.
 - **Android shows no screen of its own** for the call of an app: only the

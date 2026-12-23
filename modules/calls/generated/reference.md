@@ -11,7 +11,8 @@ Calls.showIncoming(call: Call): Promise<void>
 ```
 
 Rings for a call from someone else. Resolves once the phone rings; the
-answer comes as `onAnswered` or `onEnded`.
+answer comes as `onAnswered` or `onEnded`. A call that nobody answers for a
+minute ends by itself.
 
 Throws [`CallsError`](#callserror).
 
@@ -153,7 +154,7 @@ Calls.onEnded(listener: (event: CallId) => void): Subscription
 ```
 
 A call is over that the app did not end: the user hung up or refused it,
-or the system ended it.
+nobody answered it for a minute, or the system ended it.
 
 Available on Android and iOS only. On other platforms the listener is
 never called.

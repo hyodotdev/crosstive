@@ -2768,6 +2768,9 @@ modules return, such as a picked photo or a recording, work as they are.
 Both end in `/`, so a name is appended to them. They are inside the app's own
 storage: no permission is needed, and other apps cannot read them.
 
+Pass a name that the app did not choose, such as one from `list` or from the
+user, through `encodeURIComponent`: in a URI, `%20` stands for a space.
+
 ## Common tasks
 
 ```ts
@@ -2785,7 +2788,7 @@ await FileSystem.copy(cached, drafts + "note.txt");
 
 // List the names in a directory, and look at each entry.
 for (const name of await FileSystem.list(drafts)) {
-  const info = await FileSystem.info(drafts + name);
+  const info = await FileSystem.info(drafts + encodeURIComponent(name));
   console.log(name, info?.isDirectory, info?.size, info?.modifiedAt);
 }
 
@@ -2911,7 +2914,8 @@ Throws [`FileSystemError`](#filesystemerror).
 FileSystem.list(uri: string): Promise<string[]>
 ```
 
-The names of what a directory holds, in alphabetical order.
+The names of what a directory holds, in alphabetical order. A name goes
+into a URI through `encodeURIComponent`.
 
 Throws [`FileSystemError`](#filesystemerror).
 
@@ -11076,17 +11080,16 @@ import { Calls } from "@crosstive/calls";
 
 export async function incoming(id: string, caller: string) {
   await Calls.showIncoming({ id, name: caller, handle: caller, video: true });
-  // Nobody picked up for half a minute: a missed call.
-  setTimeout(async () => {
-    const calls = await Calls.active();
-    if (calls.some((call) => call.id === id && call.state === "ringing")) {
-      await Calls.end(id, "unanswered");
-    }
-  }, 30_000);
+}
+
+/** The other side gave up before anyone answered. */
+export async function gaveUp(id: string) {
+  await Calls.end(id, "remote-hung-up");
 }
 ```
 
-- The phone rings, and `onAnswered` or `onEnded` tells what the user does.
+- The phone rings, and `onAnswered` or `onEnded` tells what the user does. After a
+  minute without an answer the call ends by itself, and `onEnded` tells that too.
 - `showIncoming` fails with `filtered` when the user blocked the caller or turned on Do
   Not Disturb on iOS. Tell the other side that nobody answers.
 
@@ -11186,7 +11189,8 @@ knows stays as it is.
 
 **Android** uses a data message of high priority. Handle it with
 [FirebaseMessaging](/modules/firebase-messaging#in-the-background), and call
-`showIncoming` there.
+`showIncoming` there. When the caller gives up, send another one, and call `end`
+for it.
 
 After such a start, `active` tells which call the app was opened for.
 
@@ -11222,7 +11226,8 @@ Calls.showIncoming(call: Call): Promise<void>
 ```
 
 Rings for a call from someone else. Resolves once the phone rings; the
-answer comes as `onAnswered` or `onEnded`.
+answer comes as `onAnswered` or `onEnded`. A call that nobody answers for a
+minute ends by itself.
 
 Throws [`CallsError`](#callserror).
 
@@ -11364,7 +11369,7 @@ Calls.onEnded(listener: (event: CallId) => void): Subscription
 ```
 
 A call is over that the app did not end: the user hung up or refused it,
-or the system ended it.
+nobody answered it for a minute, or the system ended it.
 
 Available on Android and iOS only. On other platforms the listener is
 never called.
@@ -12899,6 +12904,10 @@ Audio.setMode({}); // as at the start
 | `solo` | Stops. Theirs pauses the app's               |
 | `mix`  | Plays along                                  |
 | `duck` | Gets quieter until the app's sound has ended |
+
+On iOS a sound also ends the microphone of a call that another library of the app
+carries, such as a WebRTC one, unless the app reports the call with
+[Calls](/modules/calls).
 
 A phone call pauses the app's sound, which goes on after the call when the
 system says so. On Android a sound with `mix: "mix"` plays on during a call,
@@ -21611,9 +21620,10 @@ A picture larger than the view is decoded no larger than it needs to cover the
 view, which keeps a list of photos from taking hundreds of megabytes.
 `downscale={false}` decodes the whole picture, for a view that zooms;
 `contentFit="none"` does too, since it shows the picture at its own size,
-one picture pixel to one point. A view that leaves the screen gives its
-picture back to the memory cache, which the system empties when memory runs
-low.
+one picture pixel to one point. Android cannot draw more than about 25 million
+pixels, so it decodes a larger picture to that size. A view that leaves the
+screen gives its picture back to the memory cache, which the system empties when
+memory runs low.
 
 ## Formats
 
@@ -22294,7 +22304,9 @@ alone, unless it plays in the background or in Picture in Picture.
 
 On iOS the video and [Audio](/modules/audio) share the app's one audio session,
 and the last to start playing sets it. A video can play during a recording, and its
-sound then follows the recording's route. When a `duck` video stops while another app
+sound then follows the recording's route. It ends the microphone of a call that
+another library carries, unless the app reports the call with
+[Calls](/modules/calls). When a `duck` video stops while another app
 plays, that app gets its full sound back, and a sound from Audio that still plays stops.
 
 ## Formats

@@ -94,9 +94,27 @@ final class CallCenter: NSObject, @unchecked Sendable {
             // A push and the app may both tell of a call. It rings already.
             let isKnown =
                 (error as? CXErrorCodeIncomingCallError)?.code == .callUUIDAlreadyExists
-            guard let error, !isKnown else { return done(.success(())) }
+            guard let error, !isKnown else {
+                if isNew { stopRinging(call.id) }
+                return done(.success(()))
+            }
             if isNew { forget(call.id) }
             done(.failure(CallsError(error)))
+        }
+    }
+
+    /// Ends a call that nobody answers for a minute.
+    private func stopRinging(_ id: UUID) {
+        Task {
+            try? await Task.sleep(nanoseconds: 60 * NSEC_PER_SEC)
+            let missed = lock.withLock { () -> String? in
+                guard let index = calls.firstIndex(where: { $0.id == id && $0.state == .ringing })
+                else { return nil }
+                return calls.remove(at: index).text
+            }
+            guard let missed else { return }
+            provider.reportCall(with: id, endedAt: nil, reason: .unanswered)
+            ended.send(CallId(id: missed))
         }
     }
 
@@ -262,6 +280,8 @@ extension CallCenter: CXProviderDelegate {
     }
 
     func provider(_: CXProvider, perform action: CXSetHeldCallAction) {
+        // A sound may have set the session up for itself meanwhile.
+        if !action.isOnHold { prepareAudio() }
         change(action.callUUID) { $0.state = action.isOnHold ? .onHold : .connected }
         if finish(action) {
             holdChanged.send(HoldChange(id: text(action), onHold: action.isOnHold))
@@ -279,8 +299,10 @@ extension CallCenter: CXProviderDelegate {
     }
 
     func provider(_: CXProvider, didDeactivate _: AVAudioSession) {
-        // The mode tells other modules that a call goes on.
-        try? AVAudioSession.sharedInstance().setMode(.default)
+        // The mode tells other modules that a call goes on, also one on hold.
+        if lock.withLock({ calls.isEmpty }) {
+            try? AVAudioSession.sharedInstance().setMode(.default)
+        }
         AudioUse.microphone.end(self)
         audioChanged.send(AudioChange(active: false))
     }

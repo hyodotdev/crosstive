@@ -55,7 +55,8 @@ export interface FileSystemModule {
   info(uri: string): Promise<FileInfo | null>;
 
   /**
-   * The names of what a directory holds, in alphabetical order.
+   * The names of what a directory holds, in alphabetical order. A name goes
+   * into a URI through `encodeURIComponent`.
    *
    * @throws {FileSystemError}
    */

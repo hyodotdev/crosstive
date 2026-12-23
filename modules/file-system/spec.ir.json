@@ -52,7 +52,7 @@
     {
       "name": "list",
       "kind": "async",
-      "docs": "The names of what a directory holds, in alphabetical order.",
+      "docs": "The names of what a directory holds, in alphabetical order. A name goes\ninto a URI through `encodeURIComponent`.",
       "params": [
         {
           "name": "uri",

@@ -16,9 +16,12 @@ import kotlinx.coroutines.withContext
 class ImagesModule : ImagesSpec {
     private val context get() = Crosstive.applicationContext
 
+    /** `fetch` holds its thread while it waits, and other modules need some too. */
+    private val few = Dispatchers.IO.limitedParallelism(4)
+
     override suspend fun prefetch(sources: List<String>, options: PrefetchOptions): Boolean = coroutineScope {
         sources
-            .map { source -> async(Dispatchers.IO) { fetch(source, options) } }
+            .map { source -> async(few) { fetch(source, options) } }
             .awaitAll()
             .all { it }
     }
@@ -34,7 +37,7 @@ class ImagesModule : ImagesSpec {
         val decodes = policy != CachePolicy.DISK || model !is Remote
         val future: FutureTarget<*> =
             if (decodes) {
-                Pictures.fullSize(model).skipMemoryCache(policy == CachePolicy.NONE).submit()
+                Pictures.fullSize(model, source).skipMemoryCache(policy == CachePolicy.NONE).submit()
             } else {
                 requests.downloadOnly().load(model).submit()
             }

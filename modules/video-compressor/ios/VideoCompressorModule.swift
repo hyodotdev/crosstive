@@ -45,6 +45,8 @@ final class VideoCompressorModule: VideoCompressorSpec {
 
     /// A video file and what its first video track says.
     private struct Source {
+        /// As the app wrote it, so that it can tell whether the file is the same.
+        let uri: String
         let url: URL
         let asset: AVURLAsset
         let video: AVAssetTrack
@@ -57,7 +59,7 @@ final class VideoCompressorModule: VideoCompressorSpec {
         var metadata: VideoMetadata {
             let shown = CGRect(origin: .zero, size: stored).applying(transform)
             return VideoMetadata(
-                uri: url.absoluteString,
+                uri: uri,
                 width: UInt32(abs(shown.width).rounded()),
                 height: UInt32(abs(shown.height).rounded()),
                 durationMs: seconds * 1000,
@@ -154,8 +156,8 @@ final class VideoCompressorModule: VideoCompressorSpec {
                 throw VideoCompressorError.unreadable
             }
             return Source(
-                url: url, asset: asset, video: video, stored: stored, transform: transform,
-                seconds: seconds, bytes: Double(bytes))
+                uri: uri, url: url, asset: asset, video: video, stored: stored,
+                transform: transform, seconds: seconds, bytes: Double(bytes))
         } catch {
             throw .unreadable
         }

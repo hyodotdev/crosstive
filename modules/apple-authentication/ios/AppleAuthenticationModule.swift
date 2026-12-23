@@ -1,4 +1,5 @@
 import AuthenticationServices
+import CrosstiveRuntime
 
 /// The Swift implementation of the AppleAuthentication module.
 final class AppleAuthenticationModule: AppleAuthenticationSpec {
@@ -9,7 +10,9 @@ final class AppleAuthenticationModule: AppleAuthenticationSpec {
     ) async throws(AppleAuthenticationError) -> AppleCredential? {
         let credential: ASAuthorizationAppleIDCredential
         do {
-            guard let window = await SignIn.window() else { throw AppleAuthenticationError.busy }
+            guard let window = await AppScreen.ready()?.view.window else {
+                throw AppleAuthenticationError.busy
+            }
             credential = try await SignIn(window: window).credential(nonce: options.nonce)
         } catch ASAuthorizationError.canceled {
             return nil
@@ -66,12 +69,6 @@ private final class SignIn: NSObject, ASAuthorizationControllerDelegate,
     /// The window the sheet opens over. `signIn` fails with `busy` before this when there is none.
     private let window: UIWindow
     private var continuation: CheckedContinuation<ASAuthorizationAppleIDCredential, any Error>?
-
-    static func window() -> UIWindow? {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first { $0.activationState == .foregroundActive }?.keyWindow
-    }
 
     init(window: UIWindow) {
         self.window = window

@@ -56,14 +56,6 @@ extension URL {
     }
 }
 
-/// The window of the scene the user sees, or `nil` while the app is in the background.
-@MainActor
-private func activeWindow() -> UIWindow? {
-    UIApplication.shared.connectedScenes
-        .compactMap { $0 as? UIWindowScene }
-        .first { $0.activationState == .foregroundActive }?.keyWindow
-}
-
 /// `#RRGGBB` as a color, or `nil` when it is not set.
 @MainActor
 private func color(_ text: String?) throws(WebBrowserError) -> UIColor? {
@@ -224,9 +216,8 @@ private final class SignIn: NSObject, ASWebAuthenticationPresentationContextProv
     static func run(_ url: URL, redirect: URL, ephemeral: Bool) async throws(WebBrowserError)
         -> URL?
     {
-        guard current == nil, Page.current == nil, let window = activeWindow() else {
-            throw .busy
-        }
+        guard let window = await AppScreen.ready()?.view.window, current == nil, Page.current == nil
+        else { throw .busy }
         let signIn = SignIn(window: window)
         let session = signIn.session(url, redirect: redirect)
         session.prefersEphemeralWebBrowserSession = ephemeral
