@@ -67,12 +67,13 @@ internal class Scanner(private val found: Broadcast<FoundDevice>) {
         val failure = CompletableDeferred<Int>()
 
         /** What was told of each device, without its signal, and when. */
-        private val told = mutableMapOf<String, Pair<FoundDevice, Long>>()
+        private val told = mutableMapOf<String, Pair<Any, Long>>()
 
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val device = result.toDevice()
             val now = SystemClock.elapsedRealtime()
-            val known = device.copy(signal = 0)
+            // A `ByteArray` equals only itself, a list what has the same content.
+            val known = device.copy(signal = 0, manufacturerData = null) to device.manufacturerData?.toList()
             val last = told[device.id]
             // Devices announce themselves many times a second.
             if (last != null && last.first == known && now - last.second < 1000) return

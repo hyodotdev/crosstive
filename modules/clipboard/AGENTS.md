@@ -21,6 +21,8 @@ This file holds what is specific to Clipboard.
   `noBackupFilesDir/crosstive-clipboard`, replaced by the next `setImage` and
   deleted by `clear`. A content provider of its own avoids a dependency and a
   resource file, which a module cannot ship.
+- **Android gets `ClipboardManager` on the main thread.** Up to Android 8.1 it makes a
+  `Handler` when it is first created, which fails on a thread without a `Looper`.
 - **`sensitive` on iOS is `localOnly`.** iOS 27.3 adds a `concealed` argument
   to `setItemProviders`; use it for `sensitive` once the SDK the build uses
   declares it.

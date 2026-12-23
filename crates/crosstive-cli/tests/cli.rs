@@ -2799,7 +2799,7 @@ fn doctor_compares_tools_with_what_react_native_requires() {
     if cfg!(target_os = "macos") {
         assert_eq!(
             finding(&data, "env/xcode-version-unsupported")["expected"],
-            ">=26.0.0"
+            ">=26.4.0"
         );
         assert_eq!(
             finding(&data, "env/cocoapods-version-unsupported")["actual"],
@@ -2825,7 +2825,7 @@ fn doctor_compares_tools_with_what_react_native_requires() {
         &[
             ("node", "echo v24.3.0"),
             ("java", "echo 'openjdk version \"17.0.12\" 2024-07-16' >&2"),
-            ("xcodebuild", "echo 'Xcode 26.0'"),
+            ("xcodebuild", "echo 'Xcode 26.4'"),
             ("pod", "echo 1.16.2"),
         ],
     );

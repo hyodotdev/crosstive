@@ -5,7 +5,7 @@ description: Create a React Native app with Crosstive, add a module, and run it.
 
 ## Before you start
 
-You need what React Native needs: Node.js, and Xcode 26 or newer for iOS or the
+You need what React Native needs: Node.js, and Xcode 26.4 or newer for iOS or the
 Android SDK with a JDK for Android. The web needs only a browser. You do not need Rust
 or, unless the app [builds with CocoaPods](/cli/build#swiftpm-or-cocoapods),
 CocoaPods.

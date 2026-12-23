@@ -146,35 +146,35 @@ internal class MarkerArtist(private val context: Context, dark: Boolean) {
     }
 
     /** The picture of [marker], or `null` when there is none. */
-    suspend fun load(marker: MapMarker): Bitmap? = withContext(few) {
+    suspend fun load(marker: MapMarker): Bitmap? = try {
         val uri = marker.imageUri.orEmpty()
-        try {
-            val bytes = when (uri.substringBefore(':', "").lowercase()) {
-                "http", "https" ->
-                    // The client of `fetch` waits for a silent server for good.
-                    OkHttpClientProvider.getOkHttpClient()
-                        .newBuilder()
-                        .callTimeout(60, TimeUnit.SECONDS)
-                        .build()
-                        .newCall(Request.Builder().url(uri).build())
-                        .execute()
-                        .use { it.body?.bytes() }
-
-                "data" -> Base64.decode(uri.substringAfter(','), Base64.DEFAULT)
-
-                // A release build names an app picture by its drawable, as React Native does.
-                "" -> if (uri.startsWith("/")) File(uri).readBytes() else return@withContext drawable(uri)
-
-                else -> context.contentResolver.openInputStream(Uri.parse(uri))?.use(InputStream::readBytes)
+        when (uri.substringBefore(':', "").lowercase()) {
+            "http", "https" -> withContext(Dispatchers.IO) {
+                // The client of `fetch` waits for a silent server for good.
+                OkHttpClientProvider.getOkHttpClient()
+                    .newBuilder()
+                    .callTimeout(60, TimeUnit.SECONDS)
+                    .build()
+                    .newCall(Request.Builder().url(uri).build())
+                    .execute()
+                    .use { withContext(few) { it.body?.bytes()?.let { decode(it, width(marker)) } } }
             }
-            bytes?.let { decode(it, width(marker)) }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            null
-        } catch (_: OutOfMemoryError) {
-            null
+
+            else -> withContext(few) { read(uri)?.let { decode(it, width(marker)) } ?: drawable(uri) }
         }
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null
+    }
+
+    /** The bytes at a [uri] of the device, or `null` for a drawable's name. */
+    private fun read(uri: String): ByteArray? = when (uri.substringBefore(':', "").lowercase()) {
+        "data" -> Base64.decode(uri.substringAfter(','), Base64.DEFAULT)
+        "" -> if (uri.startsWith("/")) File(uri).readBytes() else null
+        else -> context.contentResolver.openInputStream(Uri.parse(uri))?.use(InputStream::readBytes)
     }
 
     /** Decodes a photo no larger than a marker needs it, and turns it upright. */
@@ -196,6 +196,7 @@ internal class MarkerArtist(private val context: Context, dark: Boolean) {
         return Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, turn, true)
     }
 
+    /** A release build names an app picture by its drawable, as React Native does. */
     @SuppressLint("DiscouragedApi")
     private fun drawable(name: String): Bitmap? = context.resources
         .getIdentifier(name.lowercase().replace('-', '_'), "drawable", context.packageName)

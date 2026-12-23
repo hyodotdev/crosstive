@@ -47,6 +47,18 @@ class IntentsTest {
     }
 
     @Test
+    fun anIntentWithAnExtraOnlyItsSenderKnowsArrives() {
+        val foreign = object : Intent() {
+            override fun hasExtra(name: String): Boolean = throw RuntimeException("unmarshalling")
+        }
+        val received = Received(setOf(foreign))
+        val stop = Crosstive.onIntent(received)
+        Crosstive.onNewIntent(foreign)
+        assertEquals(listOf<Intent>(foreign), received.intents)
+        stop()
+    }
+
+    @Test
     fun aListenerStoppedBeforeItSubscribedReceivesNothing() {
         val earlier = Intent()
         val received = Received(setOf(earlier))

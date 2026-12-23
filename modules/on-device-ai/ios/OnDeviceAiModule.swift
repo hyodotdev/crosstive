@@ -145,7 +145,7 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
                 model: SystemLanguageModel(guardrails: .permissiveContentTransformations),
                 instructions: Editor.instructions)
             let answer = try await session.respond(
-                to: Editor.prompt(task, text), options: GenerationOptions(samplingMode: .greedy))
+                to: Editor.prompt(task, text), options: GenerationOptions(isGreedy: true))
             return Editor.edited(answer.content)
         }
     }
@@ -173,10 +173,24 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
 
     @available(iOS 26.0, *)
     private static func generation(_ options: GenerateOptions) -> GenerationOptions {
-        GenerationOptions(
-            samplingMode: options.temperature == 0 ? .greedy : nil,
-            temperature: options.temperature == 0 ? nil : options.temperature,
-            maximumResponseTokens: options.maxTokens.map(Int.init))
+        let isGreedy = options.temperature == 0
+        return GenerationOptions(
+            isGreedy: isGreedy, temperature: isGreedy ? nil : options.temperature,
+            maxTokens: options.maxTokens.map(Int.init))
+    }
+}
+
+@available(iOS 26.0, *)
+extension GenerationOptions {
+    fileprivate init(isGreedy: Bool, temperature: Double? = nil, maxTokens: Int? = nil) {
+        let mode: SamplingMode? = isGreedy ? .greedy : nil
+        // Xcode 26 does not know the name of iOS 27.
+        #if compiler(>=6.4)
+            self.init(
+                samplingMode: mode, temperature: temperature, maximumResponseTokens: maxTokens)
+        #else
+            self.init(sampling: mode, temperature: temperature, maximumResponseTokens: maxTokens)
+        #endif
     }
 }
 

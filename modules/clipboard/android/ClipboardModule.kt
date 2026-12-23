@@ -32,7 +32,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** The Kotlin implementation of the Clipboard module, over `ClipboardManager`. */
 class ClipboardModule : ClipboardSpec {
     private val context get() = Crosstive.applicationContext
-    private val manager get() = context.getSystemService(ClipboardManager::class.java)
 
     /** Held while `setImage` or `clear` replaces the picture the provider serves. */
     private val sharing = Mutex()
@@ -99,10 +98,11 @@ class ClipboardModule : ClipboardSpec {
 
     override suspend fun contents(): ClipboardContents = withContext(Dispatchers.IO) {
         requireFront()
-        contents(manager.primaryClipDescription)
+        contents(manager().primaryClipDescription)
     }
 
     override suspend fun clear() = sharing.withLock {
+        val manager = manager()
         withContext(Dispatchers.IO) {
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -122,7 +122,7 @@ class ClipboardModule : ClipboardSpec {
     }
 
     override fun changed(): Flow<ClipboardContents> = callbackFlow {
-        val clipboard = manager
+        val clipboard = manager()
         // Before Android 10 the system also calls it while the app is in the background.
         val listener = ClipboardManager.OnPrimaryClipChangedListener {
             if (Crosstive.currentActivity != null) trySend(contents(clipboard.primaryClipDescription))
@@ -130,6 +130,10 @@ class ClipboardModule : ClipboardSpec {
         clipboard.addPrimaryClipChangedListener(listener)
         awaitClose { clipboard.removePrimaryClipChangedListener(listener) }
     }
+
+    /** Before Android 9 the first one of an app can only be made on a thread with a `Looper`. */
+    private suspend fun manager() =
+        withContext(Dispatchers.Main) { context.getSystemService(ClipboardManager::class.java) }
 
     /** Reads only the description, which shows the user nothing. */
     private fun contents(description: ClipDescription?): ClipboardContents {
@@ -146,6 +150,7 @@ class ClipboardModule : ClipboardSpec {
     /** Runs [read] on the clip, or returns `null` when the clipboard is empty. */
     private suspend fun <T> reading(read: (ClipData) -> T?): T? = withContext(Dispatchers.IO) {
         requireFront()
+        val manager = manager()
         val clip = try {
             manager.primaryClip
         } catch (error: SecurityException) {
@@ -169,7 +174,8 @@ class ClipboardModule : ClipboardSpec {
         } ?: throw ClipboardError.NotAllowed()
     }
 
-    private fun copy(clip: ClipData, options: CopyOptions) {
+    private suspend fun copy(clip: ClipData, options: CopyOptions) {
+        val manager = manager()
         if (options.sensitive == true) {
             clip.description.extras = PersistableBundle().apply { putBoolean(SENSITIVE, true) }
         }

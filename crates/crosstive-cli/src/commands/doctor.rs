@@ -321,8 +321,8 @@ fn check_environment(root: &Path, report: &mut Report) {
     check_ndk(root, report);
 }
 
-/// The first Xcode with the iOS 26 SDK and Swift 6.2, which Crosstive's Swift needs.
-const XCODE_MINIMUM: semver::Version = (26, 0, 0);
+/// The first Xcode with the iOS 26.4 SDK, which has every name the modules use without a check.
+const XCODE_MINIMUM: semver::Version = (26, 4, 0);
 
 /// CocoaPods versions React Native's app template accepts: 1.13 or newer,
 /// except the two releases its `Gemfile` excludes.

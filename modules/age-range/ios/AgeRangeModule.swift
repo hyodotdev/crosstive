@@ -37,10 +37,17 @@ final class AgeRangeModule: AgeRangeSpec {
                 ageGates: gates[0], gates.dropFirst().first, gates.dropFirst(2).first, in: host)
             guard case .sharing(let range) = response else { return nil }
             return UserAge(range, gates: gates)
-        } catch AgeRangeService.Error.notAvailable, AgeRangeService.Error.declinedOnboarding {
-            // The user closed the question, or shares no age with any app.
+        } catch AgeRangeService.Error.notAvailable {
+            // The user closed the question.
             return nil
-        } catch { throw .init(error) }
+        } catch {
+            // Xcode 26 does not know the names of iOS 27.
+            #if compiler(>=6.4)
+                // The user shares no age with any app.
+                if case AgeRangeService.Error.declinedOnboarding = error { return nil }
+            #endif
+            throw .init(error)
+        }
     }
 
     func showUpdateNoticeIOS(description: String) async throws(AgeRangeError) {
@@ -88,9 +95,12 @@ extension AgeRangeError {
             self = .failed(message: error.localizedDescription)
             return
         }
-        switch error {
-        case .network: self = .tryLater
-        default: self = .failed(message: error.localizedDescription)
-        }
+        #if compiler(>=6.4)
+            if case .network = error {
+                self = .tryLater
+                return
+            }
+        #endif
+        self = .failed(message: error.localizedDescription)
     }
 }

@@ -122,6 +122,12 @@ object Crosstive {
 
     /** The app template calls this from `MainActivity.onNewIntent`. */
     fun onNewIntent(intent: Intent) = MainThread.run {
+        // Before Android 13 the first read unpacks every extra, and fails at a class only the
+        // sender has. After that the extras before it can be read.
+        try {
+            intent.hasExtra("")
+        } catch (_: RuntimeException) {
+        }
         seenIntents[intent] = Unit
         keptIntents += intent
         if (keptIntents.size > KEPT_INTENTS) keptIntents.removeFirst()
