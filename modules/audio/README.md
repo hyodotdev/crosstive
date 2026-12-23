@@ -26,6 +26,10 @@ if (
 }
 ```
 
+It also plays a list of tracks with controls on the lock screen, changes the
+volume and the speed, pauses a recording, and gives your code the microphone's
+sound live.
+
 `onRecordingInterrupted` reports a recording that a phone call or another app
 cut off, and `onPlaybackFailed` a sound that stopped because of an error.
 

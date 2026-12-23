@@ -320,14 +320,14 @@ the app comes back, unless `paused` was set meanwhile.
 - **Android** needs nothing. The sound goes on while the app is away, and the
   device stays awake for it. The module has no media notification and no
   foreground service, so Android may stop the app after a while in the
-  background; an app that plays for a long time with the screen off needs
-  its own `MediaSessionService`.
+  background. For a long playback without a picture, use
+  [Audio](/modules/audio#in-the-background), which has both.
 - **The web** keeps playing in a background tab when the browser allows it.
   Without `playsInBackground` the video pauses when the tab is hidden.
 
 No platform shows lock-screen controls for the video.
 
-### Sound with other apps and with `@crosstive/audio`
+### Sound with other apps
 
 `audioMix` says what happens to other apps' sound:
 
@@ -340,12 +340,11 @@ No platform shows lock-screen controls for the video.
 A muted video takes no audio focus on Android and leaves the iOS audio session
 alone, unless it plays in the background or in Picture in Picture.
 
-On iOS the video and `@crosstive/audio` share the app's one audio session,
-and the last to start playing sets it: a video sets the `playback` category,
-and a recording sets `playAndRecord`. Recording while a video plays works, but
+On iOS the video and [Audio](/modules/audio) share the app's one audio session,
+and the last to start playing sets it. Recording while a video plays works, but
 the video's sound then follows the recording's route. A `duck` video that
 stops last releases the session, which lets other apps' sound come back and
-can stop a sound from `@crosstive/audio` that is still playing.
+can stop a sound from Audio that is still playing.
 
 ## Formats
 

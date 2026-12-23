@@ -29,7 +29,19 @@ void cts_audio_javascript_stopped(void);
 void cts_audio_request_recording_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 // Defined on android, ios, web only.
-void cts_audio_start_recording(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_audio_recording_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios, web only.
+void cts_audio_microphones(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios, web only.
+void cts_audio_start_recording(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios, web only.
+void cts_audio_pause_recording(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios, web only.
+void cts_audio_resume_recording(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 // Defined on android, ios, web only.
 void cts_audio_stop_recording(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
@@ -42,7 +54,29 @@ void cts_audio_recording_progress_unsubscribe(void *cts_context);
 int32_t cts_audio_recording_interrupted_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_audio_recording_interrupted_unsubscribe(void *cts_context);
 
+// Defined on android, ios, web only.
+void cts_audio_start_listening(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios, web only.
+void cts_audio_stop_listening(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios, web only.
+int32_t cts_audio_heard_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_audio_heard_unsubscribe(void *cts_context);
+
+// Defined on android, ios, web only.
+int32_t cts_audio_listening_interrupted_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_audio_listening_interrupted_unsubscribe(void *cts_context);
+
 void cts_audio_load(const uint8_t *uri, size_t uri_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+void cts_audio_load_tracks(const uint8_t *tracks, size_t tracks_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+int32_t cts_audio_add_tracks(uint32_t sound, const uint8_t *tracks, size_t tracks_len, const uint8_t *position, size_t position_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_audio_remove_track(uint32_t sound, uint32_t track, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_audio_skip_to(uint32_t sound, uint32_t track, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_audio_play(uint32_t sound, uint8_t **cts_error, size_t *cts_error_len);
 
@@ -50,9 +84,17 @@ int32_t cts_audio_pause(uint32_t sound, uint8_t **cts_error, size_t *cts_error_l
 
 int32_t cts_audio_seek(uint32_t sound, double seconds, uint8_t **cts_error, size_t *cts_error_len);
 
+int32_t cts_audio_adjust(uint32_t sound, const uint8_t *options, size_t options_len, uint8_t **cts_error, size_t *cts_error_len);
+
 int32_t cts_audio_status(uint32_t sound, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_audio_unload(uint32_t sound, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_audio_set_mode(const uint8_t *mode, size_t mode_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_audio_show_controls(uint32_t sound, const uint8_t *options, size_t options_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_audio_hide_controls(uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_audio_playback_changed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_audio_playback_changed_unsubscribe(void *cts_context);

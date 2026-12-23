@@ -4,12 +4,20 @@ Rules for every module are in
 [`knowledge/internal/04-modules.md`](../../knowledge/internal/04-modules.md).
 This file holds what is specific to Audio.
 
-- **One audio session on iOS.** The module sets the `playAndRecord` category
-  with `defaultToSpeaker` and activates the session each time it records or
-  plays, so a recording and its playback share one session, play through the
-  speaker, and work again after a phone call ended the session.
-- **Players.** iOS uses `AVPlayer`, Android `MediaPlayer`, and the web an
-  `audio` element, so a `file://` URI and an `https://` URL both load.
+- **One audio session on iOS**, owned by `Session`: `playback` normally,
+  `playAndRecord` while the microphone or the earpiece is in use, and an
+  ambient one for the silent switch. It deactivates 0.7 seconds after the last
+  sound ended, which gives other apps their sound back.
+- **Players.** iOS uses `AVQueuePlayer` with the current and the next item,
+  Android `ExoPlayer` on a thread of its own, and the web one `audio` element.
+  The player is commanded on the main thread on iOS, so `isPlaying` holds what
+  the app asked for until the player follows.
+- **One audio focus on Android**, in `Focus`, for every sound of the app.
+  ExoPlayer's own focus would make two sounds of one app stop each other.
+- **Background services need a permission that the app sets**, because the Play
+  Console asks what it is for. From Android 14 a service without it ends the
+  app, so `showControls` and `backgroundNotification` fail with `failed` and
+  name the permission instead.
 - **Recordings are temporary files**: the cache directory on Android, the
   temporary directory on iOS, `blob:` URLs on the web. An app that keeps them
   must expect a file the system removed to fail with `cannot-load`.

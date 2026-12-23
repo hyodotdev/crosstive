@@ -22,6 +22,28 @@
     "platforms": ["android", "ios", "web"]
   },
   {
+    "id": "mixtape",
+    "screen": "Mixtape",
+    "title": "Mixtape",
+    "summary": "Play three tracks in a row, with controls on the lock screen.",
+    "group": "Media",
+    "modules": ["audio", "image"],
+    "icon": "speaker",
+    "tint": "violet",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
+    "id": "tuner",
+    "screen": "Tuner",
+    "title": "Tuner",
+    "summary": "Tune an instrument with what the microphone hears.",
+    "group": "Media",
+    "modules": ["audio"],
+    "icon": "level",
+    "tint": "green",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
     "id": "player",
     "screen": "Player",
     "title": "Player",

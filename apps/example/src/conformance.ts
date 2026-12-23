@@ -115,6 +115,8 @@ export async function runConformance(
     picture,
     "qr-picture": qr,
     "scratch-directory": scratch,
+    "sound-long": mediaUri(require("../assets/low-tide.m4a")),
+    "sound-short": mediaUri(require("../assets/chime.m4a")),
     "scratch-copy": scratch + "copy.txt",
     "scratch-file": FileSystem.cacheDirectory() + "conformance.txt",
     ...(provides.includes("photos") && { photo: await newestPhoto() }),

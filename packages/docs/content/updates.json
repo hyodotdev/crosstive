@@ -55,6 +55,7 @@
           "[VideoCompressor](/modules/video-compressor) encodes a video again as H.264 at a smaller size on iOS and Android, with progress and cancel.",
           "[Image](/modules/image) shows local and remote images with a disk cache, BlurHash placeholders, transitions, and animated formats, and `Images` prefetches and clears the cache.",
           "[Video](/modules/video) plays files, HLS, and DASH with native controls, full screen, picture in picture, and background audio.",
+          "[Audio](/modules/audio) plays a list of tracks with [controls on the lock screen](/modules/audio#controls-on-the-lock-screen), plays and records in the background, changes volume and speed, pauses a recording, and gives your code [the microphone's sound live](/modules/audio#hear-the-microphone-live).",
           "[DatePicker](/modules/date-picker) asks for a date, a time, or both in the system's dialog, or shows the picker inline as a view.",
           "[GoogleMobileAds](/modules/google-mobile-ads) shows banner, native, interstitial, rewarded, and app open ads, with Google's consent form. A native ad comes in [four layouts](/modules/google-mobile-ads#native-ads-in-a-feed), among them a row for a list and a card for a feed. It uses Google's Next-Gen SDK on Android.",
           "[FirebaseAnalytics](/modules/firebase-analytics) logs events and screens, and rejects a name or value that Firebase would drop without saying so.",
@@ -108,6 +109,7 @@
         "title": "Integration notes",
         "items": [
           "A permission answer is now a text in every module, such as `granted` or `denied`, because `if (\"denied\")` is true. In [Audio](/modules/audio) and [Location](/modules/location), change `if (await Location.requestPermission())` to `if ((await Location.requestPermission()) === \"granted\")`; TypeScript does not report the old line. TrackingTransparency's `undetermined` is now `not-asked`.",
+          "[Audio](/modules/audio#with-the-sound-of-other-apps) now pauses other apps' music on Android while it plays, as it does on iOS. `Audio.setMode({ mix: \"mix\" })` lets both play.",
           "Builds for iOS and Apple TV need Xcode 26 or newer, and [`crosstive doctor`](/cli/doctor) reports an older one.",
           "An iOS app that uses ImagePicker now sets `NSCameraUsageDescription` and `NSMicrophoneUsageDescription`, and one that uses MediaLibrary sets `NSPhotoLibraryAddUsageDescription`, under `ios.infoPlist`; the build stops and names the key until it does.",
           "The sign-in modules read their keys from `crosstive.json`; nothing is configured from JavaScript. Each module's page lists the keys and what to register in the provider's console.",

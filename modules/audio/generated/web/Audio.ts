@@ -7,25 +7,52 @@ import {c, type PlatformModule} from 'crosstive/src/web';
 import type {AudioModule} from '../../src';
 import * as web from '../../web';
 
+const Microphone: c.Codec = c.record([['id', () => c.string], ['name', () => c.string]]);
+
+const RecordingOptions: c.Codec = c.record([['quality', () => c.option(RecordingQuality)], ['maxDuration', () => c.option(c.f64)], ['microphone', () => c.option(c.string)], ['backgroundNotification', () => c.option(RecordingNotification)]]);
+
+const RecordingNotification: c.Codec = c.record([['title', () => c.string], ['text', () => c.option(c.string)]]);
+
+const ListeningOptions: c.Codec = c.record([['sampleRate', () => c.option(c.u32)], ['microphone', () => c.option(c.string)]]);
+
+const HeardSound: c.Codec = c.record([['samples', () => c.bytes], ['sampleRate', () => c.u32], ['level', () => c.f32]]);
+
+const ListeningInterruption: c.Codec = c.record([['message', () => c.string]]);
+
 const Recording: c.Codec = c.record([['uri', () => c.string], ['duration', () => c.f64]]);
 
 const RecordingProgress: c.Codec = c.record([['duration', () => c.f64], ['level', () => c.f32]]);
 
 const RecordingInterruption: c.Codec = c.record([['duration', () => c.f64], ['message', () => c.string]]);
 
+const Track: c.Codec = c.record([['uri', () => c.string], ['title', () => c.option(c.string)], ['artist', () => c.option(c.string)], ['album', () => c.option(c.string)], ['artwork', () => c.option(c.string)]]);
+
 const Sound: c.Codec = c.record([['id', () => c.u32], ['duration', () => c.f64]]);
 
-const PlaybackStatus: c.Codec = c.record([['sound', () => c.u32], ['position', () => c.f64], ['duration', () => c.f64], ['playing', () => c.bool], ['finished', () => c.bool]]);
+const PlaybackOptions: c.Codec = c.record([['volume', () => c.option(c.f64)], ['rate', () => c.option(c.f64)], ['repeats', () => c.option(Repeat)]]);
+
+const AudioMode: c.Codec = c.record([['mix', () => c.option(AudioMix)], ['obeysSilentSwitch', () => c.option(c.bool)], ['usesEarpiece', () => c.option(c.bool)]]);
+
+const ControlOptions: c.Codec = c.record([['skipSeconds', () => c.option(c.f64)]]);
+
+const PlaybackStatus: c.Codec = c.record([['sound', () => c.u32], ['track', () => c.u32], ['position', () => c.f64], ['duration', () => c.f64], ['playing', () => c.bool], ['waiting', () => c.bool], ['finished', () => c.bool]]);
 
 const PlaybackFailure: c.Codec = c.record([['sound', () => c.u32], ['message', () => c.string]]);
 
-const MicrophoneAccess: c.Codec = c.plainEnum(['granted', 'denied']);
+const MicrophoneAccess: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
+
+const RecordingQuality: c.Codec = c.plainEnum(['voice', 'standard', 'high']);
+
+const Repeat: c.Codec = c.plainEnum(['off', 'track', 'all']);
+
+const AudioMix: c.Codec = c.plainEnum(['solo', 'mix', 'duck']);
 
 const AudioError = c.error('AudioError', [
   ['permission-denied', []],
   ['busy', []],
   ['not-recording', []],
   ['not-loaded', []],
+  ['no-such-track', []],
   ['cannot-load', [['message', () => c.string]]],
   ['failed', [['message', () => c.string]]],
 ]);
@@ -33,7 +60,7 @@ const AudioError = c.error('AudioError', [
 const module: PlatformModule = {
   kind: 'platform',
   name: 'Audio',
-  implementation: web satisfies Pick<AudioModule, 'requestRecordingPermission' | 'startRecording' | 'stopRecording' | 'onRecordingProgress' | 'onRecordingInterrupted' | 'load' | 'play' | 'pause' | 'seek' | 'status' | 'unload' | 'onPlaybackChanged' | 'onPlaybackFailed'>,
+  implementation: web satisfies Pick<AudioModule, 'requestRecordingPermission' | 'recordingPermission' | 'microphones' | 'startRecording' | 'pauseRecording' | 'resumeRecording' | 'stopRecording' | 'onRecordingProgress' | 'onRecordingInterrupted' | 'startListening' | 'stopListening' | 'onHeard' | 'onListeningInterrupted' | 'load' | 'loadTracks' | 'addTracks' | 'removeTrack' | 'skipTo' | 'play' | 'pause' | 'seek' | 'adjust' | 'status' | 'unload' | 'setMode' | 'showControls' | 'hideControls' | 'onPlaybackChanged' | 'onPlaybackFailed'>,
   members: [
     {
       kind: 'async',
@@ -45,8 +72,40 @@ const module: PlatformModule = {
     },
     {
       kind: 'async',
+      name: 'recordingPermission',
+      symbol: 'recording_permission',
+      params: [],
+      returns: MicrophoneAccess,
+      error: AudioError,
+    },
+    {
+      kind: 'async',
+      name: 'microphones',
+      symbol: 'microphones',
+      params: [],
+      returns: c.list(Microphone),
+      error: AudioError,
+    },
+    {
+      kind: 'async',
       name: 'startRecording',
       symbol: 'start_recording',
+      params: [['options', c.option(RecordingOptions)]],
+      returns: c.unit,
+      error: AudioError,
+    },
+    {
+      kind: 'async',
+      name: 'pauseRecording',
+      symbol: 'pause_recording',
+      params: [],
+      returns: c.unit,
+      error: AudioError,
+    },
+    {
+      kind: 'async',
+      name: 'resumeRecording',
+      symbol: 'resume_recording',
       params: [],
       returns: c.unit,
       error: AudioError,
@@ -63,10 +122,60 @@ const module: PlatformModule = {
     {kind: 'event', name: 'onRecordingInterrupted', symbol: 'recording_interrupted', payload: RecordingInterruption},
     {
       kind: 'async',
+      name: 'startListening',
+      symbol: 'start_listening',
+      params: [['options', c.option(ListeningOptions)]],
+      returns: c.unit,
+      error: AudioError,
+    },
+    {
+      kind: 'async',
+      name: 'stopListening',
+      symbol: 'stop_listening',
+      params: [],
+      returns: c.unit,
+      error: AudioError,
+    },
+    {kind: 'event', name: 'onHeard', symbol: 'heard', payload: HeardSound},
+    {kind: 'event', name: 'onListeningInterrupted', symbol: 'listening_interrupted', payload: ListeningInterruption},
+    {
+      kind: 'async',
       name: 'load',
       symbol: 'load',
       params: [['uri', c.string]],
       returns: Sound,
+      error: AudioError,
+    },
+    {
+      kind: 'async',
+      name: 'loadTracks',
+      symbol: 'load_tracks',
+      params: [['tracks', c.list(Track)]],
+      returns: Sound,
+      error: AudioError,
+    },
+    {
+      kind: 'sync',
+      name: 'addTracks',
+      symbol: 'add_tracks',
+      params: [['sound', c.u32], ['tracks', c.list(Track)], ['position', c.option(c.u32)]],
+      returns: c.unit,
+      error: AudioError,
+    },
+    {
+      kind: 'sync',
+      name: 'removeTrack',
+      symbol: 'remove_track',
+      params: [['sound', c.u32], ['track', c.u32]],
+      returns: c.unit,
+      error: AudioError,
+    },
+    {
+      kind: 'sync',
+      name: 'skipTo',
+      symbol: 'skip_to',
+      params: [['sound', c.u32], ['track', c.u32]],
+      returns: c.unit,
       error: AudioError,
     },
     {
@@ -95,6 +204,14 @@ const module: PlatformModule = {
     },
     {
       kind: 'sync',
+      name: 'adjust',
+      symbol: 'adjust',
+      params: [['sound', c.u32], ['options', PlaybackOptions]],
+      returns: c.unit,
+      error: AudioError,
+    },
+    {
+      kind: 'sync',
       name: 'status',
       symbol: 'status',
       params: [['sound', c.u32]],
@@ -106,6 +223,30 @@ const module: PlatformModule = {
       name: 'unload',
       symbol: 'unload',
       params: [['sound', c.u32]],
+      returns: c.unit,
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'setMode',
+      symbol: 'set_mode',
+      params: [['mode', AudioMode]],
+      returns: c.unit,
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'showControls',
+      symbol: 'show_controls',
+      params: [['sound', c.u32], ['options', c.option(ControlOptions)]],
+      returns: c.unit,
+      error: AudioError,
+    },
+    {
+      kind: 'sync',
+      name: 'hideControls',
+      symbol: 'hide_controls',
+      params: [],
       returns: c.unit,
       error: null,
     },

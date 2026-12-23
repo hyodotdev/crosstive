@@ -51,6 +51,30 @@
           "throws": {
             "code": "unavailable"
           }
+        },
+        {
+          "call": "recordingPermission",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "microphones",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "startListening",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "pauseRecording",
+          "throws": {
+            "code": "unavailable"
+          }
         }
       ]
     },
@@ -152,7 +176,13 @@
               "$type": "number"
             },
             "playing": true,
-            "finished": false
+            "finished": false,
+            "track": {
+              "$type": "number"
+            },
+            "waiting": {
+              "$type": "boolean"
+            }
           }
         },
         {
@@ -181,7 +211,13 @@
               "$type": "number"
             },
             "playing": false,
-            "finished": false
+            "finished": false,
+            "track": {
+              "$type": "number"
+            },
+            "waiting": {
+              "$type": "boolean"
+            }
           }
         },
         {
@@ -332,7 +368,13 @@
               "$type": "number"
             },
             "playing": false,
-            "finished": false
+            "finished": false,
+            "track": {
+              "$type": "number"
+            },
+            "waiting": {
+              "$type": "boolean"
+            }
           }
         },
         {
@@ -356,6 +398,817 @@
               "$saved": "sound.id"
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "tracks play one after another",
+      "steps": [
+        {
+          "call": "loadTracks",
+          "args": [
+            [
+              {
+                "uri": {
+                  "$saved": "sound-short"
+                },
+                "title": "sound-short"
+              },
+              {
+                "uri": {
+                  "$saved": "sound-long"
+                },
+                "title": "sound-long"
+              }
+            ]
+          ],
+          "saves": "sound",
+          "returns": {
+            "id": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "returns": {
+            "sound": {
+              "$type": "number"
+            },
+            "track": 0,
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": false,
+            "waiting": {
+              "$type": "boolean"
+            },
+            "finished": false
+          }
+        },
+        {
+          "call": "play",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "wait": 3500
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "returns": {
+            "sound": {
+              "$type": "number"
+            },
+            "track": 1,
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": true,
+            "waiting": {
+              "$type": "boolean"
+            },
+            "finished": {
+              "$type": "boolean"
+            }
+          }
+        },
+        {
+          "call": "pause",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "wait": 300
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "returns": {
+            "sound": {
+              "$type": "number"
+            },
+            "track": 1,
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": false,
+            "waiting": {
+              "$type": "boolean"
+            },
+            "finished": false
+          }
+        },
+        {
+          "call": "unload",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tracks are skipped, added, and removed",
+      "steps": [
+        {
+          "call": "loadTracks",
+          "args": [
+            [
+              {
+                "uri": {
+                  "$saved": "sound-long"
+                },
+                "title": "sound-long"
+              },
+              {
+                "uri": {
+                  "$saved": "sound-short"
+                },
+                "title": "sound-short"
+              }
+            ]
+          ],
+          "saves": "sound"
+        },
+        {
+          "call": "skipTo",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            1
+          ]
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "returns": {
+            "sound": {
+              "$type": "number"
+            },
+            "track": 1,
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": false,
+            "waiting": {
+              "$type": "boolean"
+            },
+            "finished": {
+              "$type": "boolean"
+            }
+          }
+        },
+        {
+          "call": "addTracks",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            [
+              {
+                "uri": {
+                  "$saved": "sound-long"
+                },
+                "title": "sound-long"
+              }
+            ],
+            0
+          ]
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "returns": {
+            "sound": {
+              "$type": "number"
+            },
+            "track": 2,
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": {
+              "$type": "boolean"
+            },
+            "waiting": {
+              "$type": "boolean"
+            },
+            "finished": {
+              "$type": "boolean"
+            }
+          }
+        },
+        {
+          "call": "removeTrack",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            0
+          ]
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "returns": {
+            "sound": {
+              "$type": "number"
+            },
+            "track": 1,
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": {
+              "$type": "boolean"
+            },
+            "waiting": {
+              "$type": "boolean"
+            },
+            "finished": {
+              "$type": "boolean"
+            }
+          }
+        },
+        {
+          "call": "addTracks",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            [
+              {
+                "uri": {
+                  "$saved": "sound-long"
+                },
+                "title": "sound-long"
+              }
+            ],
+            null
+          ]
+        },
+        {
+          "call": "skipTo",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            2
+          ]
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "returns": {
+            "sound": {
+              "$type": "number"
+            },
+            "track": 2,
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": {
+              "$type": "boolean"
+            },
+            "waiting": {
+              "$type": "boolean"
+            },
+            "finished": {
+              "$type": "boolean"
+            }
+          }
+        },
+        {
+          "call": "skipTo",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            3
+          ],
+          "throws": {
+            "code": "no-such-track"
+          }
+        },
+        {
+          "call": "removeTrack",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            3
+          ],
+          "throws": {
+            "code": "no-such-track"
+          }
+        },
+        {
+          "call": "unload",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "call": "skipTo",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            0
+          ],
+          "throws": {
+            "code": "not-loaded"
+          }
+        },
+        {
+          "call": "loadTracks",
+          "args": [[]],
+          "throws": {
+            "code": "no-such-track"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a sound finishes, and repeats when it is told to",
+      "steps": [
+        {
+          "call": "load",
+          "args": [
+            {
+              "$saved": "sound-short"
+            }
+          ],
+          "saves": "sound"
+        },
+        {
+          "call": "adjust",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            {
+              "volume": 0.2,
+              "rate": 2
+            }
+          ]
+        },
+        {
+          "call": "play",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "wait": 2500
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "returns": {
+            "sound": {
+              "$type": "number"
+            },
+            "track": {
+              "$type": "number"
+            },
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": false,
+            "waiting": {
+              "$type": "boolean"
+            },
+            "finished": true
+          }
+        },
+        {
+          "call": "adjust",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            {
+              "repeats": "track"
+            }
+          ]
+        },
+        {
+          "call": "play",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "wait": 2500
+        },
+        {
+          "call": "status",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ],
+          "returns": {
+            "sound": {
+              "$type": "number"
+            },
+            "track": 0,
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": true,
+            "waiting": {
+              "$type": "boolean"
+            },
+            "finished": false
+          }
+        },
+        {
+          "call": "unload",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the mode and the controls are set and taken away",
+      "steps": [
+        {
+          "call": "load",
+          "args": [
+            {
+              "$saved": "sound-long"
+            }
+          ],
+          "saves": "sound"
+        },
+        {
+          "call": "setMode",
+          "args": [
+            {
+              "mix": "duck"
+            }
+          ]
+        },
+        {
+          "call": "play",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "event": "playbackChanged",
+          "within": 3000,
+          "emits": {
+            "sound": {
+              "$type": "number"
+            },
+            "track": {
+              "$type": "number"
+            },
+            "position": {
+              "$type": "number"
+            },
+            "duration": {
+              "$type": "number"
+            },
+            "playing": true,
+            "waiting": {
+              "$type": "boolean"
+            },
+            "finished": {
+              "$type": "boolean"
+            }
+          }
+        },
+        {
+          "call": "setMode",
+          "args": [{}]
+        },
+        {
+          "call": "showControls",
+          "args": [
+            {
+              "$saved": "sound.id"
+            },
+            {
+              "skipSeconds": 15
+            }
+          ]
+        },
+        {
+          "call": "showControls",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "call": "hideControls"
+        },
+        {
+          "call": "showControls",
+          "args": [999999],
+          "throws": {
+            "code": "not-loaded"
+          }
+        },
+        {
+          "call": "unload",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a paused recording goes on in the same file",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["microphone"],
+      "steps": [
+        {
+          "call": "recordingPermission",
+          "returns": "granted"
+        },
+        {
+          "call": "microphones",
+          "returns": {
+            "$contains": [
+              {
+                "id": {
+                  "$type": "string"
+                },
+                "name": {
+                  "$type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "call": "startRecording",
+          "args": [
+            {
+              "quality": "voice"
+            }
+          ]
+        },
+        {
+          "wait": 700
+        },
+        {
+          "call": "pauseRecording"
+        },
+        {
+          "wait": 2000
+        },
+        {
+          "call": "resumeRecording"
+        },
+        {
+          "wait": 700
+        },
+        {
+          "call": "stopRecording",
+          "saves": "recording",
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "duration": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "load",
+          "args": [
+            {
+              "$saved": "recording.uri"
+            }
+          ],
+          "saves": "sound"
+        },
+        {
+          "call": "unload",
+          "args": [
+            {
+              "$saved": "sound.id"
+            }
+          ]
+        },
+        {
+          "call": "pauseRecording",
+          "throws": {
+            "code": "not-recording"
+          }
+        },
+        {
+          "call": "resumeRecording",
+          "throws": {
+            "code": "not-recording"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a recording ends at its longest duration",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["microphone"],
+      "steps": [
+        {
+          "call": "startRecording",
+          "args": [
+            {
+              "maxDuration": 1,
+              "quality": "high"
+            }
+          ]
+        },
+        {
+          "event": "recordingInterrupted",
+          "within": 4000,
+          "emits": {
+            "duration": {
+              "$type": "number"
+            },
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "stopRecording",
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "duration": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "listening gives samples until it stops",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["microphone"],
+      "steps": [
+        {
+          "call": "startListening",
+          "args": [
+            {
+              "sampleRate": 24000
+            }
+          ]
+        },
+        {
+          "event": "heard",
+          "within": 3000,
+          "emits": {
+            "samples": {
+              "$type": "bytes"
+            },
+            "sampleRate": 24000,
+            "level": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "startListening",
+          "throws": {
+            "code": "busy"
+          }
+        },
+        {
+          "call": "stopListening"
+        },
+        {
+          "call": "stopListening"
+        },
+        {
+          "call": "startListening",
+          "args": [
+            {
+              "sampleRate": 1
+            }
+          ],
+          "throws": {
+            "code": "failed",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an interruption ends listening",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["microphone", "recording-interruption"],
+      "steps": [
+        {
+          "call": "startListening"
+        },
+        {
+          "event": "listeningInterrupted",
+          "within": 20000,
+          "emits": {
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "stopListening"
         }
       ]
     }

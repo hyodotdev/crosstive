@@ -60,6 +60,8 @@ import { TrailGuide } from "./TrailGuide";
 import { Vault } from "./Vault";
 import { Viewfinder } from "./Viewfinder";
 import { VoiceMemos } from "./VoiceMemos";
+import { Mixtape } from "./Mixtape";
+import { Tuner } from "./Tuner";
 import { WebPage } from "./WebPage";
 import { Writer } from "./Writer";
 
@@ -138,6 +140,8 @@ const screens: Record<string, ComponentType> = {
   Vault,
   Viewfinder,
   VoiceMemos,
+  Mixtape,
+  Tuner,
   WebPage,
   Writer,
 };

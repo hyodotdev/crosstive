@@ -15,7 +15,7 @@ generated: platforms
 | [Localization](/modules/localization)                  | `@crosstive/localization`          | Swift, Kotlin, and TypeScript | The user's preferred languages                                            |
 | [SystemUi](/modules/system-ui)                         | `@crosstive/system-ui`             | Swift, Kotlin, and TypeScript | The launch screen, the color behind the app, Android's navigation bar     |
 | [Haptics](/modules/haptics)                            | `@crosstive/haptics`               | Swift, Kotlin, and TypeScript | Short taps and vibration patterns                                         |
-| [Audio](/modules/audio)                                | `@crosstive/audio`                 | Swift, Kotlin, and TypeScript | Microphone recording and sound playback                                   |
+| [Audio](/modules/audio)                                | `@crosstive/audio`                 | Swift, Kotlin, and TypeScript | Recording, live microphone sound, and playback with lock-screen controls  |
 | [ImagePicker](/modules/image-picker)                   | `@crosstive/image-picker`          | Swift, Kotlin, and TypeScript | The system's photo and video picker                                       |
 | [ImageManipulator](/modules/image-manipulator)         | `@crosstive/image-manipulator`     | Swift, Kotlin, and TypeScript | Smaller, cropped, turned, or mirrored copies of pictures                  |
 | [MediaLibrary](/modules/media-library)                 | `@crosstive/media-library`         | Swift and Kotlin              | Photo library access and thumbnails on iOS, Apple TV, and Android         |

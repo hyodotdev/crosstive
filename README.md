@@ -96,23 +96,23 @@ framework and when Expo fits better.
 | [`@crosstive/app-integrity`](https://crosstive.hyo.dev/modules/app-integrity) | Proves to your server that a request comes from your app on a real device |
 | [`@crosstive/zip`](https://crosstive.hyo.dev/modules/zip)                     | Make, open, and read ZIP files, with a password or without                |
 
-| Media and sensors                                                                         |                                                                   |
-| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [`@crosstive/audio`](https://crosstive.hyo.dev/modules/audio)                             | Microphone recording and sound playback                           |
-| [`@crosstive/media-library`](https://crosstive.hyo.dev/modules/media-library)             | Photo library access and thumbnails on iOS, Apple TV, and Android |
-| [`@crosstive/image-picker`](https://crosstive.hyo.dev/modules/image-picker)               | The system's photo and video picker                               |
-| [`@crosstive/image-manipulator`](https://crosstive.hyo.dev/modules/image-manipulator)     | Smaller, cropped, turned, or mirrored copies of pictures          |
-| [`@crosstive/video-thumbnails`](https://crosstive.hyo.dev/modules/video-thumbnails)       | A picture from one frame of a video                               |
-| [`@crosstive/video-compressor`](https://crosstive.hyo.dev/modules/video-compressor)       | Smaller video files before an upload on iOS and Android           |
-| [`@crosstive/location`](https://crosstive.hyo.dev/modules/location)                       | The device's position and its address                             |
-| [`@crosstive/haptics`](https://crosstive.hyo.dev/modules/haptics)                         | Short taps and vibration patterns                                 |
-| [`@crosstive/speech`](https://crosstive.hyo.dev/modules/speech)                           | Reading text aloud with the system's voices                       |
-| [`@crosstive/camera`](https://crosstive.hyo.dev/modules/camera)                           | Shows the camera inside the app, takes photos, and records videos |
-| [`@crosstive/speech-recognition`](https://crosstive.hyo.dev/modules/speech-recognition)   | Speech to text, from the microphone or a recording                |
-| [`@crosstive/background-location`](https://crosstive.hyo.dev/modules/background-location) | Positions and areas while the app is closed                       |
-| [`@crosstive/maps`](https://crosstive.hyo.dev/modules/maps)                               | Maps with markers, routes, and areas, without an API key          |
-| [`@crosstive/document-scanner`](https://crosstive.hyo.dev/modules/document-scanner)       | The system's document scanner, with pages as pictures and a PDF   |
-| [`@crosstive/text-recognition`](https://crosstive.hyo.dev/modules/text-recognition)       | The text in photos and scans, line by line, read on the device    |
+| Media and sensors                                                                         |                                                                          |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`@crosstive/audio`](https://crosstive.hyo.dev/modules/audio)                             | Recording, live microphone sound, and playback with lock-screen controls |
+| [`@crosstive/media-library`](https://crosstive.hyo.dev/modules/media-library)             | Photo library access and thumbnails on iOS, Apple TV, and Android        |
+| [`@crosstive/image-picker`](https://crosstive.hyo.dev/modules/image-picker)               | The system's photo and video picker                                      |
+| [`@crosstive/image-manipulator`](https://crosstive.hyo.dev/modules/image-manipulator)     | Smaller, cropped, turned, or mirrored copies of pictures                 |
+| [`@crosstive/video-thumbnails`](https://crosstive.hyo.dev/modules/video-thumbnails)       | A picture from one frame of a video                                      |
+| [`@crosstive/video-compressor`](https://crosstive.hyo.dev/modules/video-compressor)       | Smaller video files before an upload on iOS and Android                  |
+| [`@crosstive/location`](https://crosstive.hyo.dev/modules/location)                       | The device's position and its address                                    |
+| [`@crosstive/haptics`](https://crosstive.hyo.dev/modules/haptics)                         | Short taps and vibration patterns                                        |
+| [`@crosstive/speech`](https://crosstive.hyo.dev/modules/speech)                           | Reading text aloud with the system's voices                              |
+| [`@crosstive/camera`](https://crosstive.hyo.dev/modules/camera)                           | Shows the camera inside the app, takes photos, and records videos        |
+| [`@crosstive/speech-recognition`](https://crosstive.hyo.dev/modules/speech-recognition)   | Speech to text, from the microphone or a recording                       |
+| [`@crosstive/background-location`](https://crosstive.hyo.dev/modules/background-location) | Positions and areas while the app is closed                              |
+| [`@crosstive/maps`](https://crosstive.hyo.dev/modules/maps)                               | Maps with markers, routes, and areas, without an API key                 |
+| [`@crosstive/document-scanner`](https://crosstive.hyo.dev/modules/document-scanner)       | The system's document scanner, with pages as pictures and a PDF          |
+| [`@crosstive/text-recognition`](https://crosstive.hyo.dev/modules/text-recognition)       | The text in photos and scans, line by line, read on the device           |
 
 | Device and app                                                                                |                                                                       |
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |

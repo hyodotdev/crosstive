@@ -3,54 +3,54 @@ import CrosstiveRuntime
 import Foundation
 
 /// The Swift implementation of the Audio module. Apple TV plays but does not record.
-/// `lock` guards everything that changes, in `Entry` too.
 final class AudioModule: AudioSpec, @unchecked Sendable {
+    /// Guards everything that changes.
     private let lock = NSLock()
-    #if os(iOS)
-        /// The recording that `stopRecording` returns.
-        private var recorder: AVAudioRecorder?
-        /// Runs while the microphone does: an interruption ends it before `recorder`.
-        private var recordingTicker: Task<Void, Never>?
-        /// Seconds recorded. A recorder that stopped reports none.
-        private var recordedDuration = 0.0
-        private let interruptions = Broadcast<RecordingInterruption>()
-    #endif
-    private var sounds: [UInt32: Entry] = [:]
+    private var sounds: [UInt32: LoadedSound] = [:]
     private var nextSound: UInt32 = 1
-    private let progress = Broadcast<RecordingProgress>()
+    private let session = Session()
+    private let controls: Controls
     private let playback = Broadcast<PlaybackStatus>()
     private let failures = Broadcast<PlaybackFailure>()
+    #if os(iOS)
+        /// The recording that `stopRecording` returns.
+        private var recorder: Recorder?
+        private var listener: Listener?
+        private let progress = Broadcast<RecordingProgress>()
+        private let interruptions = Broadcast<RecordingInterruption>()
+        private let heardSounds = Broadcast<HeardSound>()
+        private let listeningEnds = Broadcast<ListeningInterruption>()
+    #endif
 
-    /// A loaded sound and what watches it.
-    private final class Entry: @unchecked Sendable {
-        let player: AVPlayer
-        let duration: Double
-        var finished = false
-        /// Where a seek that has not landed yet is going.
-        var target: Double?
-        /// Why the sound cannot play any more.
-        var failure: String?
-        var observers: [NSObjectProtocol] = []
-        var statusObservation: NSKeyValueObservation?
-        var ticks: Any?
-
-        init(player: AVPlayer, duration: Double) {
-            self.player = player
-            self.duration = duration
+    init() {
+        let session = session
+        controls = Controls { sound in
+            // The system already chose the app's sound.
+            try? session.activate()
+            sound.play()
+        }
+        session.watch { [weak self] change in
+            switch change {
+            case .ended: self?.interrupt()
+            case .mayResume: self?.resume()
+            }
         }
     }
 
-    init() {
+    private func interrupt() {
+        for sound in lock.withLock({ Array(sounds.values) }) { sound.interrupt() }
         #if os(iOS)
-            NotificationCenter.default.addObserver(
-                forName: Self.interruption, object: nil, queue: nil
-            ) { [weak self] notification in
-                guard Self.interruptionBegan(notification), let self,
-                    let recorder = self.lock.withLock({ self.recorder })
-                else { return }
-                self.interrupt(recorder, message: "A call or another app took the microphone.")
-            }
+            let message = "A call or another app took the microphone."
+            lock.withLock { recorder }?.interrupt(message)
+            endListening(message)
         #endif
+    }
+
+    /// Goes on with the sounds that the interruption paused.
+    private func resume() {
+        let waiting = lock.withLock { sounds.values.filter(\.waitsForCall) }
+        guard !waiting.isEmpty, (try? session.activate()) != nil else { return }
+        for sound in waiting { sound.play() }
     }
 
     #if os(iOS)
@@ -65,90 +65,64 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
             return await AVAudioApplication.requestRecordPermission() ? .granted : .denied
         }
 
-        func startRecording() async throws(AudioError) {
-            guard Self.recordingAllowed else { throw .permissionDenied }
-            try activateSession()
-            let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("recording-\(UUID().uuidString).m4a")
-            let settings: [String: Any] = [
-                AVFormatIDKey: kAudioFormatMPEG4AAC,
-                AVSampleRateKey: 44_100,
-                AVNumberOfChannelsKey: 1,
-            ]
-            let recorder: AVAudioRecorder
-            do {
-                recorder = try AVAudioRecorder(url: url, settings: settings)
-            } catch {
-                throw .failed(message: error.localizedDescription)
-            }
-            recorder.isMeteringEnabled = true
-            // One step under the lock, so a stop sees a recorder that runs or none.
-            let failure: AudioError? = lock.withLock {
-                guard self.recorder == nil else { return .busy }
-                guard recorder.record() else {
-                    return .failed(message: "The microphone did not start.")
-                }
-                self.recorder = recorder
-                recordedDuration = 0
-                recordingTicker = reportProgress(of: recorder)
-                return nil
-            }
-            if let failure { throw failure }
-        }
-
-        private func reportProgress(of recorder: AVAudioRecorder) -> Task<Void, Never> {
-            Task { [weak self] in
-                while true {
-                    try? await Task.sleep(nanoseconds: 100_000_000)
-                    guard let self, !Task.isCancelled else { return }
-                    guard recorder.isRecording else {
-                        self.interrupt(recorder, message: "The system stopped the microphone.")
-                        return
-                    }
-                    let duration = recorder.currentTime
-                    self.lock.withLock { self.recordedDuration = duration }
-                    recorder.updateMeters()
-                    // Average power is in decibels, 0 at full scale.
-                    let level = pow(10, recorder.averagePower(forChannel: 0) / 20)
-                    self.progress.send(
-                        RecordingProgress(duration: duration, level: min(max(level, 0), 1))
-                    )
+        func recordingPermission() async throws(AudioError) -> MicrophoneAccess {
+            guard #available(iOS 17.0, *) else {
+                return switch AVAudioSession.sharedInstance().recordPermission {
+                case .granted: .granted
+                case .undetermined: .notAsked
+                default: .denied
                 }
             }
-        }
-
-        /// Ends the recording and keeps its file for `stopRecording`.
-        private func interrupt(_ recorder: AVAudioRecorder, message: String) {
-            let duration: Double? = lock.withLock {
-                guard self.recorder === recorder, let ticker = recordingTicker else { return nil }
-                ticker.cancel()
-                recordingTicker = nil
-                return recordedDuration
+            return switch AVAudioApplication.shared.recordPermission {
+            case .granted: .granted
+            case .undetermined: .notAsked
+            default: .denied
             }
-            guard let duration else { return }
-            recorder.stop()
-            interruptions.send(RecordingInterruption(duration: duration, message: message))
         }
 
-        private func takeRecorder() -> AVAudioRecorder? {
+        func microphones() async throws(AudioError) -> [Microphone] {
+            try session.available()
+        }
+
+        func startRecording(options: RecordingOptions?) async throws(AudioError) {
+            guard try await recordingPermission() == .granted else { throw .permissionDenied }
+            try record(options)
+        }
+
+        private func record(_ options: RecordingOptions?) throws(AudioError) {
+            lock.lock()
+            defer { lock.unlock() }
+            guard recorder == nil else { throw .busy }
+            recorder = try Recorder(options, session: session, progress: progress) {
+                [interruptions] in interruptions.send($0)
+            }
+        }
+
+        func pauseRecording() async throws(AudioError) {
+            try running().pause()
+        }
+
+        func resumeRecording() async throws(AudioError) {
+            try running().resume()
+        }
+
+        private func running() throws(AudioError) -> Recorder {
+            guard let recorder = lock.withLock({ recorder }) else { throw .notRecording }
+            return recorder
+        }
+
+        private func takeRecorder() -> Recorder? {
             lock.withLock {
                 defer { recorder = nil }
-                recordingTicker?.cancel()
-                recordingTicker = nil
                 return recorder
             }
         }
 
         func stopRecording() async throws(AudioError) -> Recording {
-            let ticker = lock.withLock { recordingTicker }
             guard let recorder = takeRecorder() else { throw .notRecording }
-            let duration =
-                recorder.isRecording
-                ? recorder.currentTime : lock.withLock { recordedDuration }
-            recorder.stop()
-            await ticker?.value
+            let recording = await recorder.stop()
             await progress.delivered()
-            return Recording(uri: recorder.url.absoluteString, duration: duration)
+            return recording
         }
 
         func recordingProgress() -> AsyncStream<RecordingProgress> {
@@ -158,137 +132,144 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
         func recordingInterrupted() -> AsyncStream<RecordingInterruption> {
             interruptions.stream()
         }
+
+        func startListening(options: ListeningOptions?) async throws(AudioError) {
+            guard try await recordingPermission() == .granted else { throw .permissionDenied }
+            try listen(options)
+        }
+
+        private func listen(_ options: ListeningOptions?) throws(AudioError) {
+            lock.lock()
+            defer { lock.unlock() }
+            guard listener == nil else { throw .busy }
+            listener = try Listener(options, session: session, heard: heardSounds) {
+                [weak self] in self?.endListening($0)
+            }
+        }
+
+        func stopListening() async throws(AudioError) {
+            guard takeListener() else { return }
+            await heardSounds.delivered()
+        }
+
+        private func takeListener() -> Bool {
+            let listener = lock.withLock {
+                defer { self.listener = nil }
+                return self.listener
+            }
+            listener?.stop()
+            return listener != nil
+        }
+
+        private func endListening(_ message: String) {
+            if takeListener() { listeningEnds.send(ListeningInterruption(message: message)) }
+        }
+
+        func heard() -> AsyncStream<HeardSound> {
+            heardSounds.stream()
+        }
+
+        func listeningInterrupted() -> AsyncStream<ListeningInterruption> {
+            listeningEnds.stream()
+        }
     #endif
 
     func load(uri: String) async throws(AudioError) -> Sound {
-        guard let url = URL(string: uri), url.scheme != nil else {
-            throw .cannotLoad(message: "\(uri) is not a URL.")
-        }
-        let asset = AVURLAsset(url: url)
-        let duration: Double
-        do {
-            guard try await asset.load(.isPlayable) else {
-                throw AudioError.cannotLoad(message: "\(uri) is not a sound this device plays.")
-            }
-            // A live stream has no length.
-            let seconds = try await asset.load(.duration).seconds
-            duration = seconds.isFinite ? seconds : 0
-        } catch let error as AudioError {
-            throw error
-        } catch {
-            throw .cannotLoad(message: error.localizedDescription)
-        }
-        let player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
-        let entry = Entry(player: player, duration: duration)
+        try await loadTracks(tracks: [
+            Track(uri: uri, title: nil, artist: nil, album: nil, artwork: nil)
+        ])
+    }
+
+    func loadTracks(tracks: [Track]) async throws(AudioError) -> Sound {
+        guard let first = tracks.first else { throw .noSuchTrack }
+        let (asset, duration) = try await LoadedSound.open(first.uri)
         let id = lock.withLock {
             defer { nextSound += 1 }
-            sounds[nextSound] = entry
             return nextSound
         }
-        observe(entry, id: id)
-        entry.ticks = player.addPeriodicTimeObserver(
-            forInterval: CMTime(seconds: 0.25, preferredTimescale: 600),
-            queue: .main
-        ) { [weak self, weak entry] _ in
-            guard let self, let entry, entry.player.rate > 0 else { return }
-            self.playback.send(self.status(of: entry, id: id))
+        let sound = LoadedSound(id: id, tracks: tracks, first: asset) {
+            [weak self] status, isTick in
+            self?.changed(id, status, isTick)
+        } failed: { [failures] in
+            failures.send($0)
         }
+        lock.withLock { sounds[id] = sound }
         return Sound(id: id, duration: duration)
     }
 
-    private func observe(_ entry: Entry, id: UInt32) {
-        let center = NotificationCenter.default
-        let item = entry.player.currentItem
-        entry.observers = [
-            center.addObserver(
-                forName: AVPlayerItem.didPlayToEndTimeNotification, object: item, queue: nil
-            ) { [weak self, weak entry] _ in
-                guard let self, let entry else { return }
-                self.lock.withLock { entry.finished = true }
-                self.playback.send(self.status(of: entry, id: id))
-            },
-            center.addObserver(
-                forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: nil
-            ) { [weak self, weak entry] notification in
-                guard let self, let entry else { return }
-                let key = AVPlayerItemFailedToPlayToEndTimeErrorKey
-                self.fail(entry, id: id, error: notification.userInfo?[key] as? Error)
-            },
-            center.addObserver(
-                forName: AVPlayer.rateDidChangeNotification, object: entry.player, queue: nil
-            ) { [weak self, weak entry] notification in
-                // A call pauses the player without `pause`.
-                let key = AVPlayer.rateDidChangeReasonKey
-                guard let self, let entry,
-                    notification.userInfo?[key] as? AVPlayer.RateDidChangeReason
-                        == .audioSessionInterrupted
-                else { return }
-                self.playback.send(self.status(of: entry, id: id))
-            },
-        ]
-        entry.statusObservation = item?.observe(\.status) { [weak self, weak entry] item, _ in
-            guard let self, let entry, item.status == .failed else { return }
-            self.fail(entry, id: id, error: item.error)
+    private func changed(_ id: UInt32, _ status: PlaybackStatus, _ isTick: Bool) {
+        guard let sound = lock.withLock({ sounds[id] }) else { return }
+        playback.send(status)
+        if isTick { return }
+        controls.update(sound, status)
+        restIfSilent()
+    }
+
+    /// Lets other apps go on once no sound plays. A sound with controls keeps its place there
+    /// while it is paused.
+    private func restIfSilent() {
+        let all = lock.withLock { Array(sounds.values) }
+        if controls.shown == nil, !all.contains(where: { $0.status().playing }) {
+            session.release()
         }
     }
 
-    /// Reports the first failure; the player may report one problem twice.
-    private func fail(_ entry: Entry, id: UInt32, error: Error?) {
-        let message = error?.localizedDescription ?? "The player stopped."
-        let isFirst = lock.withLock {
-            defer { entry.failure = entry.failure ?? message }
-            return entry.failure == nil
-        }
-        guard isFirst else { return }
-        entry.player.pause()
-        playback.send(status(of: entry, id: id))
-        failures.send(PlaybackFailure(sound: id, message: message))
+    func addTracks(sound: UInt32, tracks: [Track], position: UInt32?) throws(AudioError) {
+        try find(sound).add(tracks, at: position)
+    }
+
+    func removeTrack(sound: UInt32, track: UInt32) throws(AudioError) {
+        try find(sound).remove(track)
+    }
+
+    func skipTo(sound: UInt32, track: UInt32) throws(AudioError) {
+        try find(sound).skip(to: track)
     }
 
     func play(sound: UInt32) throws(AudioError) {
-        let entry = try findPlayable(sound)
-        try activateSession()
-        if lock.withLock({ entry.finished }) { move(entry, to: 0) }
-        entry.player.play()
-        playback.send(status(of: entry, id: sound))
+        let sound = try findPlayable(sound)
+        try session.activate()
+        sound.play()
     }
 
     func pause(sound: UInt32) throws(AudioError) {
-        let entry = try find(sound)
-        entry.player.pause()
-        playback.send(status(of: entry, id: sound))
+        try find(sound).pause()
     }
 
     func seek(sound: UInt32, seconds: Double) throws(AudioError) {
-        // The player raises an exception for a time that is not a number.
-        move(try findPlayable(sound), to: seconds.isFinite ? max(seconds, 0) : 0)
+        let sound = try findPlayable(sound)
+        sound.seek(to: seconds)
+        controls.update(sound, sound.status())
     }
 
-    private func move(_ entry: Entry, to seconds: Double) {
-        lock.withLock {
-            entry.finished = false
-            entry.target = seconds
-        }
-        entry.player.seek(
-            to: CMTime(seconds: seconds, preferredTimescale: 600),
-            toleranceBefore: .zero,
-            toleranceAfter: .zero
-        ) { [weak self, weak entry] _ in
-            // A later seek has its own target.
-            self?.lock.withLock { if entry?.target == seconds { entry?.target = nil } }
-        }
+    func adjust(sound: UInt32, options: PlaybackOptions) throws(AudioError) {
+        let sound = try find(sound)
+        sound.adjust(options)
+        controls.update(sound, sound.status())
     }
 
     func status(sound: UInt32) throws(AudioError) -> PlaybackStatus {
-        status(of: try find(sound), id: sound)
+        try find(sound).status()
     }
 
     func unload(sound: UInt32) {
-        guard let entry = lock.withLock({ sounds.removeValue(forKey: sound) }) else { return }
-        entry.player.pause()
-        entry.observers.forEach(NotificationCenter.default.removeObserver)
-        entry.statusObservation?.invalidate()
-        if let ticks = entry.ticks { entry.player.removeTimeObserver(ticks) }
+        guard let sound = lock.withLock({ sounds.removeValue(forKey: sound) }) else { return }
+        if controls.shown === sound { controls.hide() }
+        sound.close()
+        restIfSilent()
+    }
+
+    func setMode(mode: AudioMode) {
+        session.setMode(mode)
+    }
+
+    func showControls(sound: UInt32, options: ControlOptions?) throws(AudioError) {
+        controls.show(try find(sound), options)
+    }
+
+    func hideControls() {
+        controls.hide()
+        restIfSilent()
     }
 
     func playbackChanged() -> AsyncStream<PlaybackStatus> {
@@ -302,85 +283,21 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
     func javaScriptStopped() {
         #if os(iOS)
             // Only the JavaScript that is gone could ask for the file.
-            if let recorder = takeRecorder() {
-                recorder.stop()
-                recorder.deleteRecording()
-            }
+            takeRecorder()?.discard()
+            _ = takeListener()
         #endif
         lock.withLock { Array(sounds.keys) }.forEach(unload)
     }
 
-    #if os(iOS)
-        private static var recordingAllowed: Bool {
-            guard #available(iOS 17.0, *) else {
-                return AVAudioSession.sharedInstance().recordPermission == .granted
-            }
-            return AVAudioApplication.shared.recordPermission == .granted
-        }
-
-        /// The notification that says the system took the session away.
-        private static var interruption: Notification.Name {
-            // Xcode 26 does not know the names of iOS 27.
-            #if compiler(>=6.4)
-                if #available(iOS 27.0, *) { return AVAudioSession.didBecomeInactiveNotification }
-            #endif
-            return AVAudioSession.interruptionNotification
-        }
-
-        private static func interruptionBegan(_ notification: Notification) -> Bool {
-            #if compiler(>=6.4)
-                if #available(iOS 27.0, *) {
-                    // The app ending its own session is not an interruption.
-                    let key = AVAudioSession.deactivationContextKey
-                    let context =
-                        notification.userInfo?[key] as? AVAudioSession.DeactivationContext
-                    return context?.source == .system
-                }
-            #endif
-            let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            return type == AVAudioSession.InterruptionType.began.rawValue
-        }
-    #endif
-
-    /// One session records and plays through the speaker, ignoring the mute
-    /// switch. Apple TV only plays. Every start activates it: a phone call or
-    /// another library may have ended it since the last one.
-    private func activateSession() throws(AudioError) {
-        do {
-            let session = AVAudioSession.sharedInstance()
-            #if os(iOS)
-                try session.setCategory(
-                    .playAndRecord, options: [.defaultToSpeaker, .allowBluetoothA2DP])
-            #else
-                try session.setCategory(.playback)
-            #endif
-            try session.setActive(true)
-        } catch {
-            throw .failed(message: error.localizedDescription)
-        }
+    private func find(_ sound: UInt32) throws(AudioError) -> LoadedSound {
+        guard let sound = lock.withLock({ sounds[sound] }) else { throw .notLoaded }
+        return sound
     }
 
-    private func find(_ sound: UInt32) throws(AudioError) -> Entry {
-        guard let entry = lock.withLock({ sounds[sound] }) else { throw .notLoaded }
-        return entry
-    }
-
-    /// A sound that failed has to be loaded again.
-    private func findPlayable(_ sound: UInt32) throws(AudioError) -> Entry {
-        let entry = try find(sound)
-        if let failure = lock.withLock({ entry.failure }) { throw .failed(message: failure) }
-        return entry
-    }
-
-    private func status(of entry: Entry, id: UInt32) -> PlaybackStatus {
-        let (finished, target) = lock.withLock { (entry.finished, entry.target) }
-        let position = finished ? entry.duration : target ?? entry.player.currentTime().seconds
-        return PlaybackStatus(
-            sound: id,
-            position: position.isFinite ? position : 0,
-            duration: entry.duration,
-            playing: entry.player.rate > 0,
-            finished: finished
-        )
+    /// A track that failed has to be loaded again.
+    private func findPlayable(_ sound: UInt32) throws(AudioError) -> LoadedSound {
+        let sound = try find(sound)
+        try sound.requirePlayable()
+        return sound
     }
 }

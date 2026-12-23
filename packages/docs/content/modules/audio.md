@@ -47,16 +47,21 @@ if (
   app you maintain by hand, `npx crosstive doctor` names the permission to add.
 - **The web** asks for the microphone in the browser, which allows it only on
   `https://` pages and `localhost`.
-- **Apple TV** plays but does not record: `requestRecordingPermission`,
-  `startRecording`, and `stopRecording` reject with `unavailable`, and
-  `onRecordingProgress` and `onRecordingInterrupted` never fire.
+- **Apple TV** plays but has no microphone: every call that records, listens, or
+  asks for the microphone rejects with `unavailable`, and its events never
+  fire.
+
+Playing or recording while the app is in the background needs
+[one more setting](#in-the-background).
 
 ## Record from the microphone
 
 `startRecording` never asks for the microphone; call
 `requestRecordingPermission` first, or it fails with `permission-denied`. That
-returns `granted` or `denied`, a text, so compare it: `if ("denied")` is true too. One
-recording runs at a time, and a second `startRecording` fails with `busy`.
+returns `granted` or `denied`, a text, so compare it: `if ("denied")` is true too.
+`recordingPermission` tells the same without asking, and `not-asked` before the
+first time. One recording runs at a time, and a second `startRecording` fails
+with `busy`.
 
 Apple TV has no microphone, so guard recording with `Platform.isTV`:
 
@@ -69,6 +74,43 @@ await Audio.startRecording();
 // ...
 const recording = await Audio.stopRecording();
 subscription.remove();
+```
+
+### Quality, length, and microphone
+
+```ts
+if (Platform.isTV) return;
+const [first] = await Audio.microphones(); // {id, name}, such as a headset's
+await Audio.startRecording({
+  quality: "voice",
+  maxDuration: 60,
+  microphone: first?.id,
+});
+```
+
+| `quality`  | For               | Samples a second | Size of a minute |
+| ---------- | ----------------- | ---------------- | ---------------- |
+| `voice`    | Speech            | 16,000, mono     | About 0.25 MB    |
+| `standard` | Anything, default | 44,100, mono     | About 0.7 MB     |
+| `high`     | Music             | 48,000, stereo   | About 1.9 MB     |
+
+On iOS and Android the file is AAC in an `.m4a`. A browser chooses the format
+and the sample rate itself, and takes only the bit rate from `quality`.
+
+At `maxDuration` seconds the recording ends, and `onRecordingInterrupted` tells
+so. Leave `microphone` out to let the system choose; it also does so when the
+one you name is gone.
+
+### Pause and go on
+
+`pauseRecording` leaves out what is said until `resumeRecording`. Both parts are
+in the same file, and `duration` counts only what was recorded:
+
+```ts
+if (Platform.isTV) return;
+await Audio.pauseRecording();
+// ...
+await Audio.resumeRecording();
 ```
 
 ### When a recording is cut off
@@ -97,6 +139,34 @@ Until that `stopRecording`, a new `startRecording` fails with `busy`. A
 recording never resumes by itself. On Android a recording cut off before it held
 any sound has no file, and `stopRecording` fails with `failed`.
 
+## Hear the microphone live
+
+`startListening` gives your code the sound itself, for a tuner, a voice
+message to a server, or a speech model. It writes no file. `onHeard` fires
+about ten times a second:
+
+```ts
+if (Platform.isTV) return;
+const heard = Audio.onHeard(({ samples, sampleRate, level }) => {
+  const numbers = new Int16Array(samples); // from -32,768 to 32,767, in mono
+  console.log(numbers.length, sampleRate, level);
+});
+const interrupted = Audio.onListeningInterrupted(({ message }) => {
+  console.log(`A call took the microphone: ${message}`);
+});
+await Audio.startListening({ sampleRate: 16000 });
+// ...
+await Audio.stopListening();
+heard.remove();
+interrupted.remove();
+```
+
+`sampleRate` is from `8000` to `48000`, and `16000` unless set, which is what
+speech models expect. The samples are 16-bit PCM, low byte first, ready to send
+over a WebSocket. Listening needs the same permission as a recording. To turn
+speech into text on the device, use
+[SpeechRecognition](/modules/speech-recognition) instead.
+
 ## Play a sound
 
 `load` opens a `file://` URI, such as a recording's, or an `https://` URL,
@@ -117,8 +187,142 @@ Audio.unload(sound.id);
 ```
 
 `onPlaybackChanged` fires when a sound starts, pauses, or finishes, and about
-four times a second while it plays. After a sound finishes, `play` starts it
-from the beginning.
+four times a second while it plays. `waiting` is `true` while a sound that
+plays waits for the network. After a sound finishes, `play` starts it from the
+beginning.
+
+### Volume, speed, and repeat
+
+`adjust` changes a sound, also while it plays. What you leave out stays as it
+is:
+
+```ts
+Audio.adjust(sound.id, { volume: 0.5 }); // from 0 to 1
+Audio.adjust(sound.id, { rate: 1.5 }); // from 0.25 to 4, with the same pitch
+Audio.adjust(sound.id, { repeats: "track" }); // again and again
+```
+
+Safari on an iPhone or iPad leaves the volume to the user and ignores
+`volume`.
+
+### Play one track after another
+
+`loadTracks` opens a list as one sound, and goes on to the next track by itself,
+also while the app is in the background. `track` in the status is the position
+in the list, from `0`:
+
+```ts
+const album = await Audio.loadTracks([
+  { uri: "https://example.com/one.mp3", title: "One" },
+  { uri: "https://example.com/two.mp3", title: "Two" },
+]);
+Audio.play(album.id);
+Audio.skipTo(album.id, 1);
+Audio.addTracks(album.id, [{ uri: "https://example.com/three.mp3" }]);
+Audio.removeTrack(album.id, 0);
+Audio.adjust(album.id, { repeats: "all" });
+```
+
+`repeats` is `off`, `all` for the whole list, or `track` for the one that plays.
+A position the list does not have fails with `no-such-track`.
+
+### Controls on the lock screen
+
+`showControls` puts the sound on the lock screen, in the notifications, and on a
+headset or in a car, with the `title`, `artist`, `album`, and `artwork` of the
+track. The buttons work without your code; `onPlaybackChanged` tells what the
+user did. It needs the setting [below](#in-the-background).
+
+```ts
+const episode = await Audio.loadTracks([
+  {
+    uri: "https://example.com/episode.mp3",
+    title: "Tides",
+    artist: "Coastal Radio",
+    artwork: "https://example.com/cover.jpg",
+  },
+]);
+Audio.showControls(episode.id, { skipSeconds: 15 });
+Audio.play(episode.id);
+```
+
+With `skipSeconds` the buttons go back and ahead in the track, as podcasts want
+it; without, they go to the track before and after. One sound has the controls
+at a time. `hideControls` or `unload` takes them away. A browser shows them
+where its system does.
+
+## In the background
+
+Sound stops when the app leaves the screen unless the app says that it plays or
+records there. Set it in `crosstive.json` and build the app again:
+
+```json
+{
+  "ios": {
+    "infoPlist": {
+      "UIBackgroundModes": ["audio"]
+    }
+  },
+  "android": {
+    "permissions": [
+      "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      "android.permission.FOREGROUND_SERVICE_MICROPHONE"
+    ]
+  }
+}
+```
+
+Take only the Android permission you need: Google Play asks in the Play Console
+what each one is for. Without the first, `showControls` fails with `failed` on
+Android 14 and later, also while the app is on the screen.
+
+- **To play**, call `showControls`. Android keeps an app playing only
+  while the controls are shown.
+- **To record**, pass `backgroundNotification`. Android shows it while the
+  recording runs, and iOS shows its own sign:
+
+  ```ts
+  if (Platform.isTV) return;
+  await Audio.startRecording({
+    backgroundNotification: { title: "Recording", text: "Tap to come back" },
+  });
+  ```
+
+  Start it while the app is on the screen. From Android 13 the notification
+  appears only when the user allows notifications; the recording runs either way.
+
+## With the sound of other apps
+
+By default the app's sound stops the music of other apps, and goes on when the
+iPhone's silent switch is on. `setMode` changes that for every sound from then
+on:
+
+```ts
+Audio.setMode({ mix: "mix", obeysSilentSwitch: true }); // for the sounds of a game
+Audio.setMode({ mix: "duck" }); // for a voice that speaks over music
+Audio.setMode({ usesEarpiece: true }); // for a voice message at the ear
+Audio.setMode({}); // as at the start
+```
+
+| `mix`  | What other apps' sound does                  |
+| ------ | -------------------------------------------- |
+| `solo` | Stops. Theirs pauses the app's               |
+| `mix`  | Plays along                                  |
+| `duck` | Gets quieter until the app's sound has ended |
+
+A phone call pauses the app's sound, which goes on after the call when the
+system says so. In a browser `setMode` works only in Safari; others always
+play along, and none has the earpiece.
+
+### A sound of the app
+
+Every `uri` and `artwork` also takes a file bundled with the app. `assetUri` is
+the small function from [Image](/modules/image#a-picture-of-the-app), which also
+works for sounds:
+
+```ts
+const chime = await Audio.load(assetUri(require("./chime.m4a")));
+```
 
 ### When a sound fails
 
@@ -150,8 +354,13 @@ every sound. Files that `stopRecording` returned stay.
 - **Recordings are temporary files**, in the cache directory on Android and
   the temporary directory on iOS. The system may clear them, and `load` then
   fails with `cannot-load`. Copy a recording you want to keep.
-- **iOS records and plays in one audio session** that plays through the
-  speaker and ignores the mute switch.
+- **iOS has one audio session for the whole app**, which
+  [Video](/modules/video#sound-with-other-apps) shares.
+  While the app records, sounds play through the speaker or the connected
+  headset.
+- **HLS streams** (`.m3u8`) play on iOS, Android, Apple TV, and in Safari.
+- **A file behind a sign-in** cannot be opened with your own HTTP headers. Use a
+  URL that is signed, or download it with [Transfer](/modules/transfer) first.
 - **On the web a recording is a `blob:` URL** that lasts as long as the page,
   in the format the browser records, such as WebM. A browser that has not
   seen a tap on the page may refuse to play. `onPlaybackFailed` then fires, and

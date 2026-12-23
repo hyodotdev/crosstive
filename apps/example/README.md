@@ -3,47 +3,49 @@
 Small sample apps built on every official module, and the checks that keep
 the modules working. The menu opens each sample inside the app:
 
-| Sample              | Modules                                                                | What to try                                                      |
-| ------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Voice Memos         | `audio`, `kv`                                                          | Record, play back, restart the app and play again                |
-| Player              | `video`, `video-thumbnails`, `image-picker`                            | Play, seek by the strip of frames, change the speed, full screen |
-| Pictures            | `image`                                                                | Tap a picture to fade it in; load the grid again; the cache      |
-| Photo Resizer       | `image-picker`, `image-manipulator`                                    | Pick or crop a photo, then compare the sizes of the copy         |
-| Read Aloud          | `speech`                                                               | A text in three accents, each word marked as it is spoken        |
-| Gallery             | `media-library`                                                        | Grid of the photo library, a photo full screen                   |
-| Smaller Video       | `video-compressor`, `image-picker`                                     | Compress a video, stop it, compare the sizes                     |
-| Camera              | `image-picker`, `media-library`, `video`                               | Take a photo and a video, save each to the photo library         |
-| Notes               | `kv`                                                                   | Notes that survive a restart; compact the store                  |
-| Files               | `file-system`, `document-picker`, `sharing`                            | Write, add, open, share, and delete files                        |
-| Backup              | `zip`, `file-system`, `sharing`                                        | Pack files into a locked ZIP file and open it again              |
-| Trail Guide         | `pdf`, `web-browser`                                                   | Read a PDF guide, and jump along its pages                       |
-| Read Later          | `share-receiver`                                                       | Keep the links and photos other apps share to this one           |
-| Clipboard           | `clipboard`, `image-picker`                                            | Copy text, bold text, or a photo, and paste each                 |
-| Passwords           | `crypto`                                                               | Passwords from secure random bytes; SHA-2 of typed text          |
-| Vault               | `secure-store`, `device`                                               | A secret behind a biometric prompt, where there is one           |
-| Expenses            | `sqlite`                                                               | Add amounts, restart the app; a price of zero is refused         |
-| Downloads           | `transfer`, `file-system`                                              | Watch the bar, stop a download, reopen the sample                |
-| Invoice             | `print`, `sharing`, `composer`                                         | Print, share a PDF, attach it to an email                        |
-| Device              | `device`, `application`                                                | The device, the app, the battery, biometrics                     |
-| Connection          | `network`                                                              | Turn Wi-Fi off and on                                            |
-| Where Am I          | `location`                                                             | The position, and its address outside a browser                  |
-| Languages           | `localization`                                                         | The preferred languages, with a date and a number in each        |
-| Desk Clock          | `keep-awake`, `screen-orientation`, `system-ui`                        | Screen on, turned on its side, in a color                        |
-| Touch               | `haptics`                                                              | Every pattern; needs a device with a vibration motor             |
-| Ticket              | `brightness`, `screen-capture`, `keep-awake`                           | Full brightness, and no copy in a screenshot                     |
-| Scanner             | `barcode-scanner`, `image-picker`, `clipboard`                         | Point it at a code, or read a picture of one                     |
-| Level               | `sensors`                                                              | Lay the device flat; count steps on a phone                      |
-| Date and Time       | `date-picker`                                                          | A day in the screen, a time in a dialog                          |
-| Web Page            | `web-browser`                                                          | A page over the app; a stand-in sign-in that returns             |
-| Reminders           | `notifications`, `date-picker`, `kv`                                   | Schedule one in a minute, close the app, wait                    |
-| Invite a Friend     | `contacts`, `composer`                                                 | Choose a contact without a permission, write to them             |
-| Agenda              | `calendar`                                                             | Save an event in the system's form, then list the week           |
-| Sign In             | `apple-authentication`, `google-sign-in`, `kakao-login`, `naver-login` | Each provider's own button; placeholder keys, so each says why   |
-| Tracking Permission | `tracking-transparency`                                                | The question Apple shows before an app may track you             |
-| Firebase            | `firebase-messaging`, `firebase-analytics`, `firebase-crashlytics`     | No keys: each action says so                                     |
-| Ads                 | `google-mobile-ads`                                                    | Google's test ads in every shape                                 |
-| Rate This App       | `store-review`                                                         | Finish the list, and the store is asked                          |
-| App Update          | `in-app-updates`, `application`                                        | Google Play's answer                                             |
+| Sample              | Modules                                                                | What to try                                                                           |
+| ------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Voice Memos         | `audio`, `kv`                                                          | Record, pause, go on, play back, restart the app and play again                       |
+| Mixtape             | `audio`, `image`                                                       | Play, lock the phone, control it from the lock screen; skip, repeat, change the speed |
+| Tuner               | `audio`                                                                | Listen, and play a note on another device                                             |
+| Player              | `video`, `video-thumbnails`, `image-picker`                            | Play, seek by the strip of frames, change the speed, full screen                      |
+| Pictures            | `image`                                                                | Tap a picture to fade it in; load the grid again; the cache                           |
+| Photo Resizer       | `image-picker`, `image-manipulator`                                    | Pick or crop a photo, then compare the sizes of the copy                              |
+| Read Aloud          | `speech`                                                               | A text in three accents, each word marked as it is spoken                             |
+| Gallery             | `media-library`                                                        | Grid of the photo library, a photo full screen                                        |
+| Smaller Video       | `video-compressor`, `image-picker`                                     | Compress a video, stop it, compare the sizes                                          |
+| Camera              | `image-picker`, `media-library`, `video`                               | Take a photo and a video, save each to the photo library                              |
+| Notes               | `kv`                                                                   | Notes that survive a restart; compact the store                                       |
+| Files               | `file-system`, `document-picker`, `sharing`                            | Write, add, open, share, and delete files                                             |
+| Backup              | `zip`, `file-system`, `sharing`                                        | Pack files into a locked ZIP file and open it again                                   |
+| Trail Guide         | `pdf`, `web-browser`                                                   | Read a PDF guide, and jump along its pages                                            |
+| Read Later          | `share-receiver`                                                       | Keep the links and photos other apps share to this one                                |
+| Clipboard           | `clipboard`, `image-picker`                                            | Copy text, bold text, or a photo, and paste each                                      |
+| Passwords           | `crypto`                                                               | Passwords from secure random bytes; SHA-2 of typed text                               |
+| Vault               | `secure-store`, `device`                                               | A secret behind a biometric prompt, where there is one                                |
+| Expenses            | `sqlite`                                                               | Add amounts, restart the app; a price of zero is refused                              |
+| Downloads           | `transfer`, `file-system`                                              | Watch the bar, stop a download, reopen the sample                                     |
+| Invoice             | `print`, `sharing`, `composer`                                         | Print, share a PDF, attach it to an email                                             |
+| Device              | `device`, `application`                                                | The device, the app, the battery, biometrics                                          |
+| Connection          | `network`                                                              | Turn Wi-Fi off and on                                                                 |
+| Where Am I          | `location`                                                             | The position, and its address outside a browser                                       |
+| Languages           | `localization`                                                         | The preferred languages, with a date and a number in each                             |
+| Desk Clock          | `keep-awake`, `screen-orientation`, `system-ui`                        | Screen on, turned on its side, in a color                                             |
+| Touch               | `haptics`                                                              | Every pattern; needs a device with a vibration motor                                  |
+| Ticket              | `brightness`, `screen-capture`, `keep-awake`                           | Full brightness, and no copy in a screenshot                                          |
+| Scanner             | `barcode-scanner`, `image-picker`, `clipboard`                         | Point it at a code, or read a picture of one                                          |
+| Level               | `sensors`                                                              | Lay the device flat; count steps on a phone                                           |
+| Date and Time       | `date-picker`                                                          | A day in the screen, a time in a dialog                                               |
+| Web Page            | `web-browser`                                                          | A page over the app; a stand-in sign-in that returns                                  |
+| Reminders           | `notifications`, `date-picker`, `kv`                                   | Schedule one in a minute, close the app, wait                                         |
+| Invite a Friend     | `contacts`, `composer`                                                 | Choose a contact without a permission, write to them                                  |
+| Agenda              | `calendar`                                                             | Save an event in the system's form, then list the week                                |
+| Sign In             | `apple-authentication`, `google-sign-in`, `kakao-login`, `naver-login` | Each provider's own button; placeholder keys, so each says why                        |
+| Tracking Permission | `tracking-transparency`                                                | The question Apple shows before an app may track you                                  |
+| Firebase            | `firebase-messaging`, `firebase-analytics`, `firebase-crashlytics`     | No keys: each action says so                                                          |
+| Ads                 | `google-mobile-ads`                                                    | Google's test ads in every shape                                                      |
+| Rate This App       | `store-review`                                                         | Finish the list, and the store is asked                                               |
+| App Update          | `in-app-updates`, `application`                                        | Google Play's answer                                                                  |
 
 `system-ui` colors what the system draws behind the app, in `App.tsx`. The app
 follows the system's light or dark setting. A sample whose modules do not work

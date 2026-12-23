@@ -17,10 +17,58 @@ struct Abi {
 };
 
 struct MicrophoneAccessNames {
-  static constexpr const char *names[] = {"granted", "denied"};
-  static constexpr const char *expected = "'granted' or 'denied'";
+  static constexpr const char *names[] = {"granted", "denied", "not-asked"};
+  static constexpr const char *expected = "'granted', 'denied', or 'not-asked'";
 };
 using MicrophoneAccessCodec = crosstive::PlainEnum<MicrophoneAccessNames>;
+
+struct RecordingQualityNames {
+  static constexpr const char *names[] = {"voice", "standard", "high"};
+  static constexpr const char *expected = "'voice', 'standard', or 'high'";
+};
+using RecordingQualityCodec = crosstive::PlainEnum<RecordingQualityNames>;
+
+struct RepeatNames {
+  static constexpr const char *names[] = {"off", "track", "all"};
+  static constexpr const char *expected = "'off', 'track', or 'all'";
+};
+using RepeatCodec = crosstive::PlainEnum<RepeatNames>;
+
+struct AudioMixNames {
+  static constexpr const char *names[] = {"solo", "mix", "duck"};
+  static constexpr const char *expected = "'solo', 'mix', or 'duck'";
+};
+using AudioMixCodec = crosstive::PlainEnum<AudioMixNames>;
+
+struct MicrophoneCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct RecordingOptionsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct RecordingNotificationCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct ListeningOptionsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct HeardSoundCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct ListeningInterruptionCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
 
 struct RecordingCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
@@ -37,7 +85,27 @@ struct RecordingInterruptionCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
+struct TrackCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
 struct SoundCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct PlaybackOptionsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct AudioModeCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct ControlOptionsCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
@@ -51,6 +119,88 @@ struct PlaybackFailureCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
+
+void MicrophoneCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
+  crosstive::Str::write(rt, object.getProperty(rt, "name"), w, "name");
+}
+
+jsi::Value MicrophoneCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "id", crosstive::Str::read(rt, r));
+  object.setProperty(rt, "name", crosstive::Str::read(rt, r));
+  return object;
+}
+
+void RecordingOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<RecordingQualityCodec>::write(rt, object.getProperty(rt, "quality"), w, "quality");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "maxDuration"), w, "maxDuration");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "microphone"), w, "microphone");
+  crosstive::Opt<RecordingNotificationCodec>::write(rt, object.getProperty(rt, "backgroundNotification"), w, "backgroundNotification");
+}
+
+jsi::Value RecordingOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "quality", crosstive::Opt<RecordingQualityCodec>::read(rt, r));
+  object.setProperty(rt, "maxDuration", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "microphone", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "backgroundNotification", crosstive::Opt<RecordingNotificationCodec>::read(rt, r));
+  return object;
+}
+
+void RecordingNotificationCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Str::write(rt, object.getProperty(rt, "title"), w, "title");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "text"), w, "text");
+}
+
+jsi::Value RecordingNotificationCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "title", crosstive::Str::read(rt, r));
+  object.setProperty(rt, "text", crosstive::Opt<crosstive::Str>::read(rt, r));
+  return object;
+}
+
+void ListeningOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "sampleRate"), w, "sampleRate");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "microphone"), w, "microphone");
+}
+
+jsi::Value ListeningOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "sampleRate", crosstive::Opt<crosstive::U32>::read(rt, r));
+  object.setProperty(rt, "microphone", crosstive::Opt<crosstive::Str>::read(rt, r));
+  return object;
+}
+
+void HeardSoundCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Bytes::write(rt, object.getProperty(rt, "samples"), w, "samples");
+  crosstive::U32::write(rt, object.getProperty(rt, "sampleRate"), w, "sampleRate");
+  crosstive::F32::write(rt, object.getProperty(rt, "level"), w, "level");
+}
+
+jsi::Value HeardSoundCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "samples", crosstive::Bytes::read(rt, r));
+  object.setProperty(rt, "sampleRate", crosstive::U32::read(rt, r));
+  object.setProperty(rt, "level", crosstive::F32::read(rt, r));
+  return object;
+}
+
+void ListeningInterruptionCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Str::write(rt, object.getProperty(rt, "message"), w, "message");
+}
+
+jsi::Value ListeningInterruptionCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "message", crosstive::Str::read(rt, r));
+  return object;
+}
 
 void RecordingCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
@@ -91,6 +241,25 @@ jsi::Value RecordingInterruptionCodec::read(jsi::Runtime &rt, crosstive::Reader 
   return object;
 }
 
+void TrackCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Str::write(rt, object.getProperty(rt, "uri"), w, "uri");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "title"), w, "title");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "artist"), w, "artist");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "album"), w, "album");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "artwork"), w, "artwork");
+}
+
+jsi::Value TrackCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "uri", crosstive::Str::read(rt, r));
+  object.setProperty(rt, "title", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "artist", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "album", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "artwork", crosstive::Opt<crosstive::Str>::read(rt, r));
+  return object;
+}
+
 void SoundCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::U32::write(rt, object.getProperty(rt, "id"), w, "id");
@@ -104,21 +273,66 @@ jsi::Value SoundCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   return object;
 }
 
+void PlaybackOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "volume"), w, "volume");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "rate"), w, "rate");
+  crosstive::Opt<RepeatCodec>::write(rt, object.getProperty(rt, "repeats"), w, "repeats");
+}
+
+jsi::Value PlaybackOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "volume", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "rate", crosstive::Opt<crosstive::F64>::read(rt, r));
+  object.setProperty(rt, "repeats", crosstive::Opt<RepeatCodec>::read(rt, r));
+  return object;
+}
+
+void AudioModeCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<AudioMixCodec>::write(rt, object.getProperty(rt, "mix"), w, "mix");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "obeysSilentSwitch"), w, "obeysSilentSwitch");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "usesEarpiece"), w, "usesEarpiece");
+}
+
+jsi::Value AudioModeCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "mix", crosstive::Opt<AudioMixCodec>::read(rt, r));
+  object.setProperty(rt, "obeysSilentSwitch", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "usesEarpiece", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  return object;
+}
+
+void ControlOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "skipSeconds"), w, "skipSeconds");
+}
+
+jsi::Value ControlOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "skipSeconds", crosstive::Opt<crosstive::F64>::read(rt, r));
+  return object;
+}
+
 void PlaybackStatusCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::U32::write(rt, object.getProperty(rt, "sound"), w, "sound");
+  crosstive::U32::write(rt, object.getProperty(rt, "track"), w, "track");
   crosstive::F64::write(rt, object.getProperty(rt, "position"), w, "position");
   crosstive::F64::write(rt, object.getProperty(rt, "duration"), w, "duration");
   crosstive::Bool::write(rt, object.getProperty(rt, "playing"), w, "playing");
+  crosstive::Bool::write(rt, object.getProperty(rt, "waiting"), w, "waiting");
   crosstive::Bool::write(rt, object.getProperty(rt, "finished"), w, "finished");
 }
 
 jsi::Value PlaybackStatusCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "sound", crosstive::U32::read(rt, r));
+  object.setProperty(rt, "track", crosstive::U32::read(rt, r));
   object.setProperty(rt, "position", crosstive::F64::read(rt, r));
   object.setProperty(rt, "duration", crosstive::F64::read(rt, r));
   object.setProperty(rt, "playing", crosstive::Bool::read(rt, r));
+  object.setProperty(rt, "waiting", crosstive::Bool::read(rt, r));
   object.setProperty(rt, "finished", crosstive::Bool::read(rt, r));
   return object;
 }
@@ -149,9 +363,11 @@ struct AudioErrorCodec {
       case 3:
         crosstive::throwError(rt, module, "AudioError", "not-loaded", std::move(fields));
       case 4:
+        crosstive::throwError(rt, module, "AudioError", "no-such-track", std::move(fields));
+      case 5:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "AudioError", "cannot-load", std::move(fields));
-      case 5:
+      case 6:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "AudioError", "failed", std::move(fields));
       default:
@@ -162,6 +378,8 @@ struct AudioErrorCodec {
 
 using RecordingProgressEvent = crosstive::Event<Abi, RecordingProgressCodec>;
 using RecordingInterruptedEvent = crosstive::Event<Abi, RecordingInterruptionCodec>;
+using HeardEvent = crosstive::Event<Abi, HeardSoundCodec>;
+using ListeningInterruptedEvent = crosstive::Event<Abi, ListeningInterruptionCodec>;
 using PlaybackChangedEvent = crosstive::Event<Abi, PlaybackStatusCodec>;
 using PlaybackFailedEvent = crosstive::Event<Abi, PlaybackFailureCodec>;
 
@@ -173,6 +391,12 @@ struct CrosstiveAudio::Events {
 #endif
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
   crosstive::generated::audio::RecordingInterruptedEvent recordingInterrupted{&cts_audio_recording_interrupted_subscribe, &cts_audio_recording_interrupted_unsubscribe};
+#endif
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
+  crosstive::generated::audio::HeardEvent heard{&cts_audio_heard_subscribe, &cts_audio_heard_unsubscribe};
+#endif
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
+  crosstive::generated::audio::ListeningInterruptedEvent listeningInterrupted{&cts_audio_listening_interrupted_subscribe, &cts_audio_listening_interrupted_unsubscribe};
 #endif
   crosstive::generated::audio::PlaybackChangedEvent playbackChanged{&cts_audio_playback_changed_subscribe, &cts_audio_playback_changed_unsubscribe};
   crosstive::generated::audio::PlaybackFailedEvent playbackFailed{&cts_audio_playback_failed_subscribe, &cts_audio_playback_failed_unsubscribe};
@@ -192,15 +416,65 @@ jsi::Value requestRecordingPermission_(jsi::Runtime &rt, react::TurboModule &tur
 #endif
 }
 
+jsi::Value recordingPermission_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
+  crosstive::requireArgs(rt, count, 0, "Audio.recordingPermission");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_audio_recording_permission(context, &crosstive::complete<Abi, MicrophoneAccessCodec, AudioErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "recordingPermission");
+#endif
+}
+
+jsi::Value microphones_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
+  crosstive::requireArgs(rt, count, 0, "Audio.microphones");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_audio_microphones(context, &crosstive::complete<Abi, crosstive::List<MicrophoneCodec>, AudioErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "microphones");
+#endif
+}
+
 jsi::Value startRecording_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
   crosstive::requireArgs(rt, count, 0, "Audio.startRecording");
+  crosstive::Writer a0;
+  crosstive::Opt<RecordingOptionsCodec>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_audio_start_recording(context, &crosstive::complete<Abi, crosstive::Unit, AudioErrorCodec>);
+    cts_audio_start_recording(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Unit, AudioErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "startRecording");
+#endif
+}
+
+jsi::Value pauseRecording_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
+  crosstive::requireArgs(rt, count, 0, "Audio.pauseRecording");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_audio_pause_recording(context, &crosstive::complete<Abi, crosstive::Unit, AudioErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "pauseRecording");
+#endif
+}
+
+jsi::Value resumeRecording_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
+  crosstive::requireArgs(rt, count, 0, "Audio.resumeRecording");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_audio_resume_recording(context, &crosstive::complete<Abi, crosstive::Unit, AudioErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "resumeRecording");
 #endif
 }
 
@@ -236,6 +510,52 @@ jsi::Value onRecordingInterrupted_(jsi::Runtime &rt, react::TurboModule &turboMo
 #endif
 }
 
+jsi::Value startListening_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
+  crosstive::requireArgs(rt, count, 0, "Audio.startListening");
+  crosstive::Writer a0;
+  crosstive::Opt<ListeningOptionsCodec>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "options");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_audio_start_listening(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Unit, AudioErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "startListening");
+#endif
+}
+
+jsi::Value stopListening_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
+  crosstive::requireArgs(rt, count, 0, "Audio.stopListening");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_audio_stop_listening(context, &crosstive::complete<Abi, crosstive::Unit, AudioErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "stopListening");
+#endif
+}
+
+jsi::Value onHeard_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
+  crosstive::requireArgs(rt, count, 1, "Audio.onHeard");
+  auto &module = static_cast<CrosstiveAudio &>(turboModule);
+  return module.events->heard.add(rt, module.invoker(), args[0]);
+#else
+  return crosstive::silentSubscription(rt);
+#endif
+}
+
+jsi::Value onListeningInterrupted_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_WEB
+  crosstive::requireArgs(rt, count, 1, "Audio.onListeningInterrupted");
+  auto &module = static_cast<CrosstiveAudio &>(turboModule);
+  return module.events->listeningInterrupted.add(rt, module.invoker(), args[0]);
+#else
+  return crosstive::silentSubscription(rt);
+#endif
+}
+
 jsi::Value load_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
   crosstive::requireArgs(rt, count, 1, "Audio.load");
   std::string a0 = crosstive::Str::fromJs(rt, args[0], "uri");
@@ -243,6 +563,55 @@ jsi::Value load_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_audio_load(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, SoundCodec, AudioErrorCodec>);
   });
+}
+
+jsi::Value loadTracks_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "Audio.loadTracks");
+  crosstive::Writer a0;
+  crosstive::List<TrackCodec>::write(rt, args[0], a0, "tracks");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_audio_load_tracks(a0.data(), a0.size(), context, &crosstive::complete<Abi, SoundCodec, AudioErrorCodec>);
+  });
+}
+
+jsi::Value addTracks_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 2, "Audio.addTracks");
+  auto a0 = crosstive::U32::fromJs(rt, args[0], "sound");
+  crosstive::Writer a1;
+  crosstive::List<TrackCodec>::write(rt, args[1], a1, "tracks");
+  crosstive::Writer a2;
+  crosstive::Opt<crosstive::U32>::write(rt, crosstive::optionalArg(rt, args, count, 2), a2, "position");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_audio_add_tracks(a0, a1.data(), a1.size(), a2.data(), a2.size(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, AudioErrorCodec>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+}
+
+jsi::Value removeTrack_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 2, "Audio.removeTrack");
+  auto a0 = crosstive::U32::fromJs(rt, args[0], "sound");
+  auto a1 = crosstive::U32::fromJs(rt, args[1], "track");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_audio_remove_track(a0, a1, error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, AudioErrorCodec>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+}
+
+jsi::Value skipTo_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 2, "Audio.skipTo");
+  auto a0 = crosstive::U32::fromJs(rt, args[0], "sound");
+  auto a1 = crosstive::U32::fromJs(rt, args[1], "track");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_audio_skip_to(a0, a1, error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, AudioErrorCodec>(rt, status, error);
+  }
+  return jsi::Value::undefined();
 }
 
 jsi::Value play_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
@@ -279,6 +648,19 @@ jsi::Value seek_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::V
   return jsi::Value::undefined();
 }
 
+jsi::Value adjust_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "Audio.adjust");
+  auto a0 = crosstive::U32::fromJs(rt, args[0], "sound");
+  crosstive::Writer a1;
+  PlaybackOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 1), a1, "options");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_audio_adjust(a0, a1.data(), a1.size(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, AudioErrorCodec>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+}
+
 jsi::Value status_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
   crosstive::requireArgs(rt, count, 1, "Audio.status");
   auto a0 = crosstive::U32::fromJs(rt, args[0], "sound");
@@ -303,6 +685,41 @@ jsi::Value unload_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi:
   return jsi::Value::undefined();
 }
 
+jsi::Value setMode_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "Audio.setMode");
+  crosstive::Writer a0;
+  AudioModeCodec::write(rt, args[0], a0, "mode");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_audio_set_mode(a0.data(), a0.size(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+}
+
+jsi::Value showControls_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "Audio.showControls");
+  auto a0 = crosstive::U32::fromJs(rt, args[0], "sound");
+  crosstive::Writer a1;
+  crosstive::Opt<ControlOptionsCodec>::write(rt, crosstive::optionalArg(rt, args, count, 1), a1, "options");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_audio_show_controls(a0, a1.data(), a1.size(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, AudioErrorCodec>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+}
+
+jsi::Value hideControls_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "Audio.hideControls");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_audio_hide_controls(error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+}
+
 jsi::Value onPlaybackChanged_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
   crosstive::requireArgs(rt, count, 1, "Audio.onPlaybackChanged");
   auto &module = static_cast<CrosstiveAudio &>(turboModule);
@@ -321,16 +738,32 @@ CrosstiveAudio::CrosstiveAudio(std::shared_ptr<facebook::react::CallInvoker> jsI
     : crosstive::Module(kModuleName, std::move(jsInvoker)), events(std::make_shared<Events>()) {
   session = std::make_shared<crosstive::Session<&cts_audio_javascript_stopped>>();
   methodMap_["requestRecordingPermission"] = MethodMetadata{0, crosstive::generated::audio::requestRecordingPermission_};
-  methodMap_["startRecording"] = MethodMetadata{0, crosstive::generated::audio::startRecording_};
+  methodMap_["recordingPermission"] = MethodMetadata{0, crosstive::generated::audio::recordingPermission_};
+  methodMap_["microphones"] = MethodMetadata{0, crosstive::generated::audio::microphones_};
+  methodMap_["startRecording"] = MethodMetadata{1, crosstive::generated::audio::startRecording_};
+  methodMap_["pauseRecording"] = MethodMetadata{0, crosstive::generated::audio::pauseRecording_};
+  methodMap_["resumeRecording"] = MethodMetadata{0, crosstive::generated::audio::resumeRecording_};
   methodMap_["stopRecording"] = MethodMetadata{0, crosstive::generated::audio::stopRecording_};
   methodMap_["onRecordingProgress"] = MethodMetadata{1, crosstive::generated::audio::onRecordingProgress_};
   methodMap_["onRecordingInterrupted"] = MethodMetadata{1, crosstive::generated::audio::onRecordingInterrupted_};
+  methodMap_["startListening"] = MethodMetadata{1, crosstive::generated::audio::startListening_};
+  methodMap_["stopListening"] = MethodMetadata{0, crosstive::generated::audio::stopListening_};
+  methodMap_["onHeard"] = MethodMetadata{1, crosstive::generated::audio::onHeard_};
+  methodMap_["onListeningInterrupted"] = MethodMetadata{1, crosstive::generated::audio::onListeningInterrupted_};
   methodMap_["load"] = MethodMetadata{1, crosstive::generated::audio::load_};
+  methodMap_["loadTracks"] = MethodMetadata{1, crosstive::generated::audio::loadTracks_};
+  methodMap_["addTracks"] = MethodMetadata{3, crosstive::generated::audio::addTracks_};
+  methodMap_["removeTrack"] = MethodMetadata{2, crosstive::generated::audio::removeTrack_};
+  methodMap_["skipTo"] = MethodMetadata{2, crosstive::generated::audio::skipTo_};
   methodMap_["play"] = MethodMetadata{1, crosstive::generated::audio::play_};
   methodMap_["pause"] = MethodMetadata{1, crosstive::generated::audio::pause_};
   methodMap_["seek"] = MethodMetadata{2, crosstive::generated::audio::seek_};
+  methodMap_["adjust"] = MethodMetadata{2, crosstive::generated::audio::adjust_};
   methodMap_["status"] = MethodMetadata{1, crosstive::generated::audio::status_};
   methodMap_["unload"] = MethodMetadata{1, crosstive::generated::audio::unload_};
+  methodMap_["setMode"] = MethodMetadata{1, crosstive::generated::audio::setMode_};
+  methodMap_["showControls"] = MethodMetadata{2, crosstive::generated::audio::showControls_};
+  methodMap_["hideControls"] = MethodMetadata{0, crosstive::generated::audio::hideControls_};
   methodMap_["onPlaybackChanged"] = MethodMetadata{1, crosstive::generated::audio::onPlaybackChanged_};
   methodMap_["onPlaybackFailed"] = MethodMetadata{1, crosstive::generated::audio::onPlaybackFailed_};
 }

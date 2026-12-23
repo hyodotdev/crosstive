@@ -1,0 +1,200 @@
+import AVFoundation
+import CrosstiveRuntime
+
+/// The app's audio session as the module uses it. Every start of a sound or of the microphone
+/// activates it: a phone call or another library may have ended it since the last one.
+final class Session: @unchecked Sendable {
+    /// The system took the session away, or lets the app go on.
+    enum Change: Sendable {
+        case ended
+        case mayResume
+    }
+
+    private let lock = NSRecursiveLock()
+    private var mode = AudioMode(mix: nil, obeysSilentSwitch: nil, usesEarpiece: nil)
+    /// What uses the microphone now, with the one it chose.
+    private var microphones: [ObjectIdentifier: String?] = [:]
+    private var isOn = false
+    private var rest: Task<Void, Never>?
+
+    private var session: AVAudioSession { AVAudioSession.sharedInstance() }
+
+    func setMode(_ mode: AudioMode) {
+        lock.withLock {
+            self.mode = mode
+            // A sound that plays gets the mode at once.
+            if isOn { try? configure() }
+        }
+    }
+
+    func activate() throws(AudioError) {
+        lock.lock()
+        defer { lock.unlock() }
+        rest?.cancel()
+        do {
+            try configure()
+            try session.setActive(true)
+            isOn = true
+        } catch {
+            throw .failed(message: error.localizedDescription)
+        }
+    }
+
+    /// Gives other apps their sound back a moment after the app's last one, so that one sound
+    /// may follow another.
+    func release() {
+        lock.withLock {
+            guard isOn, microphones.isEmpty else { return }
+            rest?.cancel()
+            rest = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                self?.end()
+            }
+        }
+    }
+
+    private func end() {
+        lock.withLock {
+            guard !Task.isCancelled, isOn, microphones.isEmpty else { return }
+            isOn = false
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        }
+    }
+
+    private func configure() throws {
+        let mix: AVAudioSession.CategoryOptions =
+            switch mode.mix ?? .solo {
+            case .solo: []
+            case .mix: .mixWithOthers
+            case .duck: .duckOthers
+            }
+        #if os(iOS)
+            let usesEarpiece = mode.usesEarpiece ?? false
+            if !microphones.isEmpty || usesEarpiece {
+                var options: AVAudioSession.CategoryOptions = [.allowBluetoothA2DP]
+                if !usesEarpiece { options.insert(.defaultToSpeaker) }
+                // Only a call-quality connection carries the microphone of a wireless headset.
+                let chosen = microphones.values.compactMap { $0 }.last
+                if chosen != nil { options.insert(.allowBluetoothHFP) }
+                try set(.playAndRecord, options.union(mix))
+                if let chosen {
+                    let port = session.availableInputs?.first { $0.uid == chosen }
+                    try session.setPreferredInput(port)
+                }
+                return
+            }
+        #endif
+        if mode.obeysSilentSwitch ?? false {
+            // The system lets no sound that the switch silences duck others.
+            try set(mix.isEmpty ? .soloAmbient : .ambient, [])
+        } else {
+            try set(.playback, mix)
+        }
+    }
+
+    private func set(
+        _ category: AVAudioSession.Category, _ options: AVAudioSession.CategoryOptions
+    ) throws {
+        guard session.category != category || session.categoryOptions != options else { return }
+        try session.setCategory(category, options: options)
+    }
+
+    #if os(iOS)
+        /// Opens the session for `user`, which reads the microphone until `closeMicrophone`.
+        func openMicrophone(_ id: String?, for user: AnyObject) throws(AudioError) {
+            lock.lock()
+            defer { lock.unlock() }
+            microphones[ObjectIdentifier(user)] = .some(id)
+            do {
+                try activate()
+            } catch {
+                closeMicrophone(for: user)
+                throw error
+            }
+        }
+
+        func closeMicrophone(for user: AnyObject) {
+            lock.withLock {
+                guard microphones.removeValue(forKey: ObjectIdentifier(user)) != nil else { return }
+                release()
+            }
+        }
+
+        /// The microphones, which the system lists only for an app that may record.
+        func available() throws(AudioError) -> [Microphone] {
+            lock.lock()
+            defer { lock.unlock() }
+            let before = (session.category, session.mode, session.categoryOptions)
+            let options: AVAudioSession.CategoryOptions = [
+                .allowBluetoothA2DP, .allowBluetoothHFP, .defaultToSpeaker, .mixWithOthers,
+            ]
+            do {
+                try session.setCategory(.playAndRecord, options: options)
+                defer { try? session.setCategory(before.0, mode: before.1, options: before.2) }
+                return (session.availableInputs ?? []).map {
+                    Microphone(id: $0.uid, name: $0.portName)
+                }
+            } catch {
+                throw .failed(message: error.localizedDescription)
+            }
+        }
+
+        /// Records in stereo where the microphone can, and returns whether it does.
+        func useStereo() -> Bool {
+            guard let input = session.currentRoute.inputs.first,
+                let source = input.dataSources?.first(where: {
+                    $0.supportedPolarPatterns?.contains(.stereo) ?? false
+                })
+            else { return session.inputNumberOfChannels > 1 }
+            do {
+                try source.setPreferredPolarPattern(.stereo)
+                try input.setPreferredDataSource(source)
+                try session.setPreferredInputOrientation(.portrait)
+            } catch {
+                return false
+            }
+            return session.inputNumberOfChannels > 1
+        }
+    #endif
+
+    /// Calls `changed` when the system ends the session, as for a phone call, and afterwards.
+    func watch(_ changed: @escaping @Sendable (Change) -> Void) {
+        let center = NotificationCenter.default
+        // Xcode 26 does not know the names of iOS 27.
+        #if compiler(>=6.4)
+            if #available(iOS 27.0, tvOS 27.0, *) {
+                center.addObserver(
+                    forName: AVAudioSession.didBecomeInactiveNotification, object: nil, queue: nil
+                ) { notification in
+                    let context =
+                        notification.userInfo?[AVAudioSession.deactivationContextKey]
+                        as? AVAudioSession.DeactivationContext
+                    // The app ending its own session is not an interruption.
+                    if context?.source == .system { changed(.ended) }
+                }
+                center.addObserver(
+                    forName: AVAudioSession.resumptionRecommendationNotification, object: nil,
+                    queue: nil
+                ) { notification in
+                    let context =
+                        notification.userInfo?[AVAudioSession.resumptionContextKey]
+                        as? AVAudioSession.ResumptionContext
+                    if context?.recommendation == .shouldResume { changed(.mayResume) }
+                }
+                return
+            }
+        #endif
+        center.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: nil
+        ) { notification in
+            let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            let options = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+            if type == AVAudioSession.InterruptionType.began.rawValue {
+                changed(.ended)
+            } else if AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
+            {
+                changed(.mayResume)
+            }
+        }
+    }
+}
