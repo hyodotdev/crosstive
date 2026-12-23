@@ -480,6 +480,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveDocumentScanner (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveEcho (0.0.0):
     - hermes-engine
     - RCTRequired
@@ -1436,6 +1460,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - CrosstiveTextRecognition (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - CrosstiveTrackingTransparency (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
@@ -1461,6 +1509,30 @@ PODS:
     - ReactNativeDependencies
     - Yoga
   - CrosstiveTransfer (0.0.3):
+    - CrosstiveRuntime
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - CrosstiveTranslator (0.0.3):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -3466,6 +3538,7 @@ DEPENDENCIES:
   - "CrosstiveDatePicker (from `../node_modules/@crosstive/date-picker`)"
   - "CrosstiveDevice (from `../node_modules/@crosstive/device`)"
   - "CrosstiveDocumentPicker (from `../node_modules/@crosstive/document-picker`)"
+  - "CrosstiveDocumentScanner (from `../node_modules/@crosstive/document-scanner`)"
   - "CrosstiveEcho (from `../node_modules/@crosstive/fixture-echo`)"
   - "CrosstiveFileSystem (from `../node_modules/@crosstive/file-system`)"
   - "CrosstiveFirebaseAnalytics (from `../node_modules/@crosstive/firebase-analytics`)"
@@ -3507,8 +3580,10 @@ DEPENDENCIES:
   - "CrosstiveSwatches (from `../node_modules/@crosstive/fixture-swatch`)"
   - "CrosstiveSymbols (from `../node_modules/@crosstive/symbols`)"
   - "CrosstiveSystemUi (from `../node_modules/@crosstive/system-ui`)"
+  - "CrosstiveTextRecognition (from `../node_modules/@crosstive/text-recognition`)"
   - "CrosstiveTrackingTransparency (from `../node_modules/@crosstive/tracking-transparency`)"
   - "CrosstiveTransfer (from `../node_modules/@crosstive/transfer`)"
+  - "CrosstiveTranslator (from `../node_modules/@crosstive/translator`)"
   - "CrosstiveVideoCompressor (from `../node_modules/@crosstive/video-compressor`)"
   - "CrosstiveVideoPlayer (from `../node_modules/@crosstive/video`)"
   - "CrosstiveVideoThumbnails (from `../node_modules/@crosstive/video-thumbnails`)"
@@ -3646,6 +3721,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/device"
   CrosstiveDocumentPicker:
     :path: "../node_modules/@crosstive/document-picker"
+  CrosstiveDocumentScanner:
+    :path: "../node_modules/@crosstive/document-scanner"
   CrosstiveEcho:
     :path: "../node_modules/@crosstive/fixture-echo"
   CrosstiveFileSystem:
@@ -3728,10 +3805,14 @@ EXTERNAL SOURCES:
     :path: "../node_modules/@crosstive/symbols"
   CrosstiveSystemUi:
     :path: "../node_modules/@crosstive/system-ui"
+  CrosstiveTextRecognition:
+    :path: "../node_modules/@crosstive/text-recognition"
   CrosstiveTrackingTransparency:
     :path: "../node_modules/@crosstive/tracking-transparency"
   CrosstiveTransfer:
     :path: "../node_modules/@crosstive/transfer"
+  CrosstiveTranslator:
+    :path: "../node_modules/@crosstive/translator"
   CrosstiveVideoCompressor:
     :path: "../node_modules/@crosstive/video-compressor"
   CrosstiveVideoPlayer:
@@ -3940,6 +4021,7 @@ SPEC CHECKSUMS:
   CrosstiveDatePicker: 284db7e3c55317bec895df21a911300494afa77e
   CrosstiveDevice: c3b799e7c2fcb9610022068c0dc847c67e16e756
   CrosstiveDocumentPicker: 33d706e0b27e1d39d513e05e4778212e77c73c55
+  CrosstiveDocumentScanner: 02706da6c344cf4a566c26393dcebaf5a63daea1
   CrosstiveEcho: b12aca8b2697aa59b666d376c644a6743df2be91
   CrosstiveFileSystem: c91549e936633789043a47ae78efaea19fef5a01
   CrosstiveFirebaseAnalytics: a648ab2b99f9f2f3e1864946f61222282e961eb3
@@ -3981,8 +4063,10 @@ SPEC CHECKSUMS:
   CrosstiveSwatches: fab26a36afc8111783f1e221cc1a8e332e0edf3c
   CrosstiveSymbols: 899c6c57c219aa29cf0d60bd66e5cc5b96c140c4
   CrosstiveSystemUi: d98b3da77790e8a1517c90ccdf3263e0c3049f9c
+  CrosstiveTextRecognition: 73693a3710a228a686c44dfce559a2cd41ba797b
   CrosstiveTrackingTransparency: c73b1ba75828f9de64e993c7a4e314a154304208
   CrosstiveTransfer: 5a2debe7bd31ad5561768fff59f47a13aaed75c2
+  CrosstiveTranslator: 2c3941c20148af76f8bfb6d9ae6191346319e3f4
   CrosstiveVideoCompressor: 1d8332459e32b0724e8f7f8135700a48a9d78723
   CrosstiveVideoPlayer: 493c5d676189b555504d8923db34377daaa5a9ee
   CrosstiveVideoThumbnails: 12d99e3dd4d0f963bce25d9e67156ed1c418fd92

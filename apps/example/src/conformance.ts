@@ -18,6 +18,7 @@ import { Crypto } from "@crosstive/crypto";
 import { DatePicker } from "@crosstive/date-picker";
 import { Device } from "@crosstive/device";
 import { DocumentPicker } from "@crosstive/document-picker";
+import { DocumentScanner } from "@crosstive/document-scanner";
 import { FileSystem } from "@crosstive/file-system";
 import { FirebaseAnalytics } from "@crosstive/firebase-analytics";
 import { FirebaseCrashlytics } from "@crosstive/firebase-crashlytics";
@@ -55,8 +56,10 @@ import { Sqlite } from "@crosstive/sqlite";
 import { StoreReview } from "@crosstive/store-review";
 import { Symbols } from "@crosstive/symbols";
 import { SystemUi } from "@crosstive/system-ui";
+import { TextRecognition } from "@crosstive/text-recognition";
 import { TrackingTransparency } from "@crosstive/tracking-transparency";
 import { Transfer } from "@crosstive/transfer";
+import { Translator } from "@crosstive/translator";
 import { VideoCompressor } from "@crosstive/video-compressor";
 import { VideoThumbnails } from "@crosstive/video-thumbnails";
 import { VisualEffects } from "@crosstive/visual-effects";
@@ -82,10 +85,12 @@ export async function runConformance(
   const picture = FileSystem.cacheDirectory() + "conformance-picture.png";
   const broken = FileSystem.cacheDirectory() + "conformance-broken.jpg";
   const qr = FileSystem.cacheDirectory() + "conformance-qr.png";
+  const text = FileSystem.cacheDirectory() + "conformance-text.jpg";
   const upcA = FileSystem.cacheDirectory() + "conformance-upc-a.png";
   await FileSystem.writeBytes(picture, pictureFiles.plain);
   await FileSystem.writeBytes(broken, pictureFiles.broken);
   await FileSystem.writeBytes(qr, pictureFiles.qr);
+  await FileSystem.writeBytes(text, pictureFiles.text);
   await FileSystem.writeBytes(upcA, pictureFiles.upcA);
   if (provides.includes("calendar")) await clearCalendar();
   const now = Date.now();
@@ -101,6 +106,7 @@ export async function runConformance(
     "scratch-copy": scratch + "copy.txt",
     "scratch-file": FileSystem.cacheDirectory() + "conformance.txt",
     ...(provides.includes("photos") && { photo: await newestPhoto() }),
+    "text-picture": text,
     "upc-a-picture": upcA,
     video: videoClip(),
   };
@@ -130,6 +136,7 @@ export async function runConformance(
       "video-cancel",
       "picture",
       "broken-picture",
+      "text-picture",
       "barcode-pictures",
       "transfer-progress",
       "transfer-resume",
@@ -268,6 +275,9 @@ export async function runConformance(
     ...(await runSuite(suites.Passkeys, Passkeys, host)),
     ...(await runSuite(suites.Maps, Maps, host)),
     ...(await runSuite(suites.WebViews, WebViews, host)),
+    ...(await runSuite(suites.DocumentScanner, DocumentScanner, host)),
+    ...(await runSuite(suites.TextRecognition, TextRecognition, host)),
+    ...(await runSuite(suites.Translator, Translator, host)),
   ];
 }
 

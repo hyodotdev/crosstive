@@ -11,6 +11,9 @@ suite format is [ADR 0010](../../knowledge/decisions/0010-conformance-suites-as-
 
 | Path                   | Contents                                                            |
 | ---------------------- | ------------------------------------------------------------------- |
+| `scan-finished`        | The user scans one page                                             |
+| `scan-left`            | The user closes the document scanner                                |
+| `simulator`            | The host is the iOS simulator                                       |
 | `suites/<module>.json` | The behavior of one module: cases, each a list of steps             |
 | `src/`                 | TypeScript runner; `apps/example` runs it on a device               |
 | `rust/`                | `crosstive-conformance`: runs a suite against a Rust implementation |
@@ -189,12 +192,15 @@ A case can be limited with two fields:
 | `speech-words`              | The voice that reads reports each word it reaches                                         |
 | `store-page`                | The device can open the store page                                                        |
 | `text-closed`               | The user closes the text message without sending it                                       |
+| `text-picture`              | `values["text-picture"]` is a picture that says `Open daily` and, below it, `Exit 24`     |
 | `text-unavailable`          | The device sends no text messages                                                         |
 | `tracking-answer`           | The user answers the tracking prompt                                                      |
 | `transfer-cancel`           | The host cancels `conformance-cancel` after a second                                      |
 | `transfer-progress`         | The host downloads as `conformance-progress` while the case listens                       |
 | `transfer-resume`           | The host cancels `conformance-resume` at its first progress, once                         |
 | `transfer-running`          | A download that never ends runs as `conformance-running`                                  |
+| `translator`                | The device has the system's translator: iOS 18 on a device, or Android                    |
+| `translator-download`       | The host is online, and the user accepts the download of Spanish                          |
 | `update-notice`             | The user acknowledges the notice                                                          |
 | `video`                     | `values.video` is the URI of a short video                                                |
 | `video-camera-missing`      | The device has no camera that records video, as an iOS simulator                          |

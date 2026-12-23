@@ -2300,6 +2300,9 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Controls](/modules/controls)                          | `@crosstive/controls`              | Swift, Kotlin, and TypeScript | The system's slider, segmented control, picker, and menu                  |
 | [Passkeys](/modules/passkeys)                          | `@crosstive/passkeys`              | Swift, Kotlin, and TypeScript | Sign in with a passkey instead of a password                              |
 | [WebViews](/modules/web-views)                         | `@crosstive/web-views`             | Swift, Kotlin, and TypeScript | Web pages inside the app, with messages both ways and cookies             |
+| [DocumentScanner](/modules/document-scanner)           | `@crosstive/document-scanner`      | Swift and Kotlin              | The system's document scanner, with pages as pictures and a PDF           |
+| [TextRecognition](/modules/text-recognition)           | `@crosstive/text-recognition`      | Swift and Kotlin              | The text in photos and scans, line by line, read on the device            |
+| [Translator](/modules/translator)                      | `@crosstive/translator`            | Swift, Kotlin, and TypeScript | Translation and language detection on the device                          |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2392,6 +2395,7 @@ has the reasons.
 | [Speech](/modules/speech#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [Camera](/modules/camera#platforms) | ✓ | ✓ | – | ✓ |
 | [SpeechRecognition](/modules/speech-recognition#platforms) | ✓ | ✓ | – | ✓ |
+| [DocumentScanner](/modules/document-scanner#platforms) | ✓ | ✓ | – | – |
 | [Location](/modules/location#platforms) | ✓ | ✓ | In part | In part |
 | [BackgroundLocation](/modules/background-location#platforms) | ✓ | ✓ | – | – |
 | [Maps](/modules/maps#platforms) | ✓ | ✓ | – | ✓ |
@@ -2424,6 +2428,8 @@ has the reasons.
 | [FirebaseAnalytics](/modules/firebase-analytics#platforms) | ✓ | ✓ | – | – |
 | [GoogleMobileAds](/modules/google-mobile-ads#platforms) | ✓ | ✓ | – | – |
 | [OnDeviceAi](/modules/on-device-ai#platforms) | ✓ | ✓ | – | ✓ |
+| [TextRecognition](/modules/text-recognition#platforms) | ✓ | ✓ | ✓ | – |
+| [Translator](/modules/translator#platforms) | ✓ | ✓ | – | ✓ |
 
 **In part** means that some members do not work there; the module's page names them. Importing a module is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
 
@@ -12812,6 +12818,225 @@ Why a SpeechRecognition operation failed.
 | `offline` |  | The recognizer needs a network here, and there is none. |
 | `file-unreadable` |  | The file is not there, or holds no sound the system can read. |
 | `failed` | `message: string` | The system reported a failure. |
+
+---
+
+# Document scanner
+
+Page: https://crosstive.hyo.dev/modules/document-scanner
+
+The system's document scanner, with pages as pictures and a PDF, implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add document-scanner
+```
+
+```ts
+import { DocumentScanner } from "@crosstive/document-scanner";
+
+const document = await DocumentScanner.scan({ pdf: true });
+if (document !== null) {
+  console.log(document.pages.length, document.pdfUri);
+}
+```
+
+The user holds the phone over the paper. The system's scanner finds the edges,
+takes the picture, straightens it, and removes shadows, and the user can turn,
+crop, and delete pages before they finish.
+
+## Setup
+
+On iOS, say in `crosstive.json` why the app uses the camera:
+
+```json
+{
+  "ios": {
+    "infoPlist": {
+      "NSCameraUsageDescription": "Scan letters and receipts."
+    }
+  }
+}
+```
+
+`scan` asks for the camera itself. Android needs neither a text nor a permission:
+Google Play services shows the scanner, and downloads it the first time a device
+uses it.
+
+## Scan
+
+`scan(options)` opens the scanner and returns what the user scanned, or `null` when
+they left without a page.
+
+| Option           | What it does                                                                  |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `pdf`            | Also makes one PDF of all pages                                               |
+| `pageLimit`      | The most pages to return. iOS lets the user scan more and leaves out the rest |
+| `galleryAndroid` | Lets the user take a page from their photos too. iOS never offers it          |
+
+`pages` holds a JPEG for each page, in order, with its `width` and `height` in
+pixels.
+
+**Move the files your app keeps.** They are in the cache directory, which the system
+may clear. [File system](/modules/file-system) moves them,
+[Sharing](/modules/sharing) sends them, and
+[Text recognition](/modules/text-recognition) reads what they say.
+
+## Whether a device can scan
+
+`available()` tells it without opening anything, so that a button can stay away. It is
+`false` on the iOS simulator, on an Android device without Google Play services, and
+on one with less than 1.7 GB of memory.
+
+## Scan a letter and show it
+
+```tsx
+import {
+  DocumentScanner,
+  DocumentScannerError,
+  type ScannedPage,
+} from "@crosstive/document-scanner";
+import { useState } from "react";
+import { Alert, Button, Image, ScrollView } from "react-native";
+
+export function Letter() {
+  const [pages, setPages] = useState<ScannedPage[]>([]);
+
+  const scan = async () => {
+    try {
+      const document = await DocumentScanner.scan();
+      if (document !== null) setPages(document.pages);
+    } catch (error) {
+      if (!(error instanceof DocumentScannerError)) throw error;
+      Alert.alert(
+        error.code === "permission-denied"
+          ? "Allow the camera in Settings"
+          : "This device cannot scan",
+      );
+    }
+  };
+
+  return (
+    <ScrollView>
+      <Button title="Scan" onPress={scan} />
+      {pages.map(({ uri, width, height }) => (
+        <Image
+          key={uri}
+          source={{ uri }}
+          style={{ width: "100%", aspectRatio: width / height }}
+        />
+      ))}
+    </ScrollView>
+  );
+}
+```
+
+## Errors
+
+`scan` rejects with a `DocumentScannerError`.
+
+| Code                | When                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| `permission-denied` | iOS: the user does not allow the app to use the camera                                    |
+| `unavailable`       | This device cannot scan: `available()` is `false`                                         |
+| `busy`              | The scanner is already open, or the app is not on screen                                  |
+| `failed`            | The scanner failed, or a page could not be saved; `message` says what the system reported |
+
+On Android without a connection the first scan fails with `failed`, since the scanner
+is not on the device yet.
+
+## Platform notes
+
+- **iOS** shows VisionKit's `VNDocumentCameraViewController`. The simulator has no
+  camera, so try it on a device.
+- **Android** shows the ML Kit document scanner of Google Play services, which adds
+  about 300 KB to the app.
+- **Apple TV and the web** have no scanner: every member rejects with a
+  `CrosstiveError` whose code is `unavailable`.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `DocumentScanner` | ✓ | ✓ | – | – |
+
+Importing `DocumentScanner` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `available`
+
+```ts
+DocumentScanner.available(): Promise<boolean>
+```
+
+Whether this device can scan. `false` on the iOS simulator, and on
+Android without Google Play services.
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `scan`
+
+```ts
+DocumentScanner.scan(options?: ScanOptions | null): Promise<ScannedDocument | null>
+```
+
+Opens the scanner and returns the pages, or `None` when the user left
+it. Asks for the camera itself. The files are in the app's cache, so
+move what the app keeps.
+
+Throws [`DocumentScannerError`](#documentscannererror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `NSCameraUsageDescription` on iOS.
+
+### Types
+
+#### `ScanOptions`
+
+How to scan.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `pdf` | `boolean \| null` | Whether to also make one PDF of all pages. `false` unless set. |
+| `pageLimit` | `number \| null` | The most pages to return, at least one. iOS lets the user scan more and leaves out the pages after it. No limit unless set. |
+| `galleryAndroid` | `boolean \| null` | Whether the user can also take a page from their photos. iOS never offers it. `false` unless set. |
+
+#### `ScannedDocument`
+
+What the user scanned.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `pages` | `ScannedPage[]` | The pages, in order. |
+| `pdfUri` | `string \| null` | `file://` URI of the PDF, when the options asked for it. |
+
+#### `ScannedPage`
+
+One page.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | `file://` URI of the JPEG. |
+| `width` | `number` | Width in pixels. |
+| `height` | `number` | Height in pixels. |
+
+### Errors
+
+#### `DocumentScannerError`
+
+Why a scan failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `busy` |  | The scanner is already open, or the app is not on screen. |
+| `permission-denied` |  | The user does not allow the app to use the camera. iOS only: on Android the scanner is not part of the app. |
+| `unavailable` |  | This device cannot scan: see `available`. |
+| `failed` | `message: string` | The scanner failed, or a page could not be saved. |
 
 ---
 
@@ -25821,6 +26046,547 @@ Why an OnDeviceAi operation failed.
 
 ---
 
+# Text recognition
+
+Page: https://crosstive.hyo.dev/modules/text-recognition
+
+Reading the text in photos and scans on the device, line by line with its place, implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add text-recognition
+```
+
+```ts
+import { TextRecognition } from "@crosstive/text-recognition";
+
+const uri = "file:///path/to/photo.jpg"; // such as from an image picker
+const { text, lines } = await TextRecognition.read(uri);
+```
+
+The picture stays on the device: nothing is sent to a server.
+
+## Setup
+
+Nothing. It needs no permission and no key. On Android, Google Play services
+downloads the reader for a script the first time an app on the device uses it, about
+a megabyte for Latin letters and a few for the others. The first `read` waits for it.
+
+## Read a picture
+
+`uri` is a `file://` URI, or a `content://` one on Android.
+
+- **`text`** is everything the picture says, with a line break between lines. It is empty
+  when the picture has no text.
+- **`lines`** holds each line with its `text`, its `frame`, and its `confidence` from `0`
+  to `1`.
+
+Columns can come one after the other, such as all dishes of a menu and then all prices.
+Put them together by `frame.y`.
+
+`frame` is in pixels of the picture the way up it is shown, from its top left corner. To
+draw it over the picture on screen, multiply it by the width on screen divided by the
+width of the picture.
+
+## Languages
+
+Without a setting it reads the languages the device is set to. Name the languages when
+the text is in another one, the likeliest first:
+
+```ts
+import { TextRecognition } from "@crosstive/text-recognition";
+
+const uri = "file:///path/to/menu.jpg";
+const { text } = await TextRecognition.read(uri, { languages: ["ja", "en"] });
+```
+
+`languages()` lists the ones this device reads. `ja` and `ja-JP` both work.
+
+- **iOS** reads all the languages you name in one picture. The list grows with the
+  version of iOS.
+- **Android** reads one script beside Latin letters: the first one you name out of Chinese,
+  Devanagari (Hindi, Marathi, Nepali), Japanese, and Korean. For a picture with Korean
+  and Japanese, read it twice.
+
+## Copy a line out of a photo
+
+```tsx
+import {
+  type RecognizedText,
+  TextRecognition,
+  TextRecognitionError,
+} from "@crosstive/text-recognition";
+import { useEffect, useState } from "react";
+import { Image, Text, View } from "react-native";
+
+type Photo = { uri: string; width: number; height: number };
+
+export function ReadPhoto({ photo }: { photo: Photo }) {
+  const [found, setFound] = useState<RecognizedText | null>(null);
+  const [width, setWidth] = useState(0);
+  const [problem, setProblem] = useState("");
+
+  useEffect(() => {
+    TextRecognition.read(photo.uri).then(setFound, (error) => {
+      if (!(error instanceof TextRecognitionError)) throw error;
+      setProblem(error.message);
+    });
+  }, [photo.uri]);
+
+  const scale = width / photo.width;
+  return (
+    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      <Image
+        source={{ uri: photo.uri }}
+        style={{ width: "100%", aspectRatio: photo.width / photo.height }}
+      />
+      {found?.lines.map(({ text, frame }, index) => (
+        <Text
+          key={index}
+          selectable
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{
+            position: "absolute",
+            left: frame.x * scale,
+            top: frame.y * scale,
+            width: frame.width * scale,
+            height: frame.height * scale,
+            backgroundColor: "white",
+          }}
+        >
+          {text}
+        </Text>
+      ))}
+      {problem !== "" && <Text>{problem}</Text>}
+    </View>
+  );
+}
+```
+
+## Errors
+
+`read` rejects with a `TextRecognitionError`.
+
+| Code               | When                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `image-unreadable` | There is no picture at the URI, or the app may not open it                                |
+| `unknown-language` | None of the languages is one of `languages()`                                             |
+| `unavailable`      | Android: the reader is not on the device yet and could not be downloaded, such as offline |
+| `failed`           | Reading failed; `message` says what the system reported                                   |
+
+## Platform notes
+
+- **iOS and Apple TV** use the system's Vision framework, which is part of the system.
+- **Android** uses ML Kit through Google Play services. A device without them rejects with
+  `unavailable`.
+- **A large picture** is made smaller before it is read, to 4,096 pixels on its longer
+  side. The frames are still in pixels of the picture you gave.
+- **The web** has no text reader: every member rejects with a `CrosstiveError` whose
+  code is `unavailable`.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `TextRecognition` | ✓ | ✓ | ✓ | – |
+
+Importing `TextRecognition` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `read`
+
+```ts
+TextRecognition.read(uri: string, options?: ReadOptions | null): Promise<RecognizedText>
+```
+
+The text in a picture: a `file://` URI, or a `content://` one on
+Android. The result is empty when it has none.
+
+Throws [`TextRecognitionError`](#textrecognitionerror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `languages`
+
+```ts
+TextRecognition.languages(): Promise<string[]>
+```
+
+The languages `read` knows, as BCP 47 tags such as `ko-KR` or `en`.
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `ReadOptions`
+
+How to read.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `languages` | `string[] \| null` | The languages the text may be in, as BCP 47 tags with or without a region, the likeliest first. Those of the device unless set. Android reads Latin letters, and those of the first language that has others, such as `ko`. |
+
+#### `RecognizedText`
+
+The text of a picture.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `text` | `string` | All of it, with a line break between lines. |
+| `lines` | `TextLine[]` | The lines, in the order one reads them. |
+
+#### `TextLine`
+
+One line of text.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `text` | `string` | Its text. |
+| `confidence` | `number` | How sure the reader is, from `0` to `1`. |
+| `frame` | `TextFrame` | Where it is. |
+
+#### `TextFrame`
+
+A place in the picture as it is shown, in pixels from its top left corner.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `x` | `number` | From the left. |
+| `y` | `number` | From the top. |
+| `width` | `number` | Width. |
+| `height` | `number` | Height. |
+
+### Errors
+
+#### `TextRecognitionError`
+
+Why a picture could not be read.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `image-unreadable` |  | There is no picture at the URI, or it cannot be opened. |
+| `unknown-language` |  | None of the languages is one of `languages`. |
+| `unavailable` |  | Android could not download the reader: the device is offline, or has no Google Play services. |
+| `failed` | `message: string` | Reading failed. |
+
+---
+
+# Translator
+
+Page: https://crosstive.hyo.dev/modules/translator
+
+Translation and language detection on the device, implemented in Swift and Kotlin, and in TypeScript on the web.
+
+```bash
+npx crosstive add translator
+```
+
+```ts
+import { Translator } from "@crosstive/translator";
+
+await Translator.translate("Where is the harbor?", { to: "ko" });
+// "항구는 어디에 있나요?"
+```
+
+The text stays on the device. A language is downloaded once, about 30 MB on Android,
+and then works without a connection.
+
+## Setup
+
+Nothing. It needs no permission and no key.
+
+**On Android, credit Google where you show a translation.** ML Kit's
+[usage guidelines](https://developers.google.com/ml-kit/language/translation/translation-terms)
+ask for it, and allow phones, tablets, and computers, not cars and TVs.
+
+## Translate
+
+`translate(text, options)` returns the translation.
+
+- **`to`** is the language you want, as a tag such as `ko` or `pt-BR`. Without it, it is
+  the language of the device.
+- **`from`** is the language of the text. Without it, the module finds it from the text.
+  Name it for a word or two, which is too little to tell.
+
+A text that is in the language already comes back as it is, so you can pass what people
+wrote without looking first.
+
+`translateAll(texts, options)` translates a list, such as the messages of a chat, in one
+go. All of its texts are in one language:
+
+```ts
+import { Translator } from "@crosstive/translator";
+
+const [title, body] = await Translator.translateAll(
+  ["Flat white", "Two shots with steamed milk"],
+  { from: "en", to: "ja" },
+);
+```
+
+## Download before it is needed
+
+The first translation between two languages waits for the download. To let the user do
+that when it suits them, ask first and offer it:
+
+```tsx
+import {
+  Translator,
+  type TranslatorAvailability,
+  TranslatorError,
+} from "@crosstive/translator";
+import { useEffect, useState } from "react";
+import { Button, Text } from "react-native";
+
+export function KoreanDownload() {
+  const [state, setState] = useState<TranslatorAvailability>();
+
+  useEffect(() => {
+    Translator.availability("en", "ko").then(setState);
+  }, []);
+
+  const download = async () => {
+    setState("downloading");
+    try {
+      await Translator.prepare("en", "ko");
+      setState("available");
+    } catch (error) {
+      if (!(error instanceof TranslatorError)) throw error;
+      setState("downloadable"); // the user refused, or there is no connection
+    }
+  };
+
+  if (state === "unsupported") return null;
+  if (state === "available") return <Text>Korean is on this device</Text>;
+  return (
+    <Button
+      title={state === "downloading" ? "Downloading…" : "Download Korean"}
+      disabled={state !== "downloadable"}
+      onPress={download}
+    />
+  );
+}
+```
+
+`prepare` downloads for as long as it takes. iOS shows its own sheet, where the user
+chooses to download. A browser downloads only when `prepare` or `translate` runs from
+something the user pressed.
+
+On Android your app also deletes what it no longer needs:
+
+```ts
+import { Platform } from "react-native";
+import { Translator } from "@crosstive/translator";
+
+if (Platform.OS === "android") {
+  await Translator.removeAndroid("ko");
+}
+```
+
+On iOS the languages belong to the system, and the user deletes them in Settings.
+
+## Find the language of a text
+
+```ts
+import { Translator } from "@crosstive/translator";
+
+const [guess] = await Translator.identify("Où est le port ?");
+if (guess !== undefined) {
+  console.log(guess.language, guess.confidence); // "fr" 0.99
+}
+```
+
+The list has the likeliest language first and is empty when the text says too little. It
+works on every iPhone and Android device and needs no download there.
+
+## Errors
+
+Every member rejects with a `TranslatorError`.
+
+| Code                    | When                                                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unknown-language`      | The language of the text could not be found; set `from`                                                                                                 |
+| `unsupported-languages` | The device cannot translate between the two: `availability` is `unsupported`                                                                            |
+| `not-downloaded`        | A language is missing and could not be downloaded: the user refused, there is no connection, the app is not on screen, or the browser waits for a press |
+| `unavailable`           | iOS before 18, or a browser without a translator                                                                                                        |
+| `failed`                | The system failed; `message` says what it reported                                                                                                      |
+
+## Platform notes
+
+- **iOS** translates from iOS 18 with the system's Translation framework, the one of the
+  Translate app. The simulator answers `unsupported` for every pair, so try it on a device. `identify` works
+  on every version.
+- **Android** uses ML Kit, which adds about 5 MB to the app. It translates most pairs
+  through English. It writes Chinese only with simplified letters, so `zh-Hant` is
+  `unsupported` as `to`.
+- **On the web** it needs Chrome or Edge 138 or later on a computer. Elsewhere
+  `availability` answers `unsupported` and the others reject with `unavailable`.
+  `languages()` is empty, since a browser does not list them: ask `availability`.
+- **Apple TV** has no translator: every member rejects with a `CrosstiveError` whose code
+  is `unavailable`.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Translator` | ✓ | ✓ | – | ✓ |
+| `Translator.removeAndroid` | – | ✓ | – | – |
+
+Importing `Translator` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `translate`
+
+```ts
+Translator.translate(text: string, options?: TranslateOptions | null): Promise<string>
+```
+
+Translates `text`. Downloads what is missing as `prepare` does. A text
+that is in the language already comes back as it is.
+
+Throws [`TranslatorError`](#translatorerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `translateAll`
+
+```ts
+Translator.translateAll(texts: string[], options?: TranslateOptions | null): Promise<string[]>
+```
+
+Translates many texts of one language, in one go, and returns them in
+the same order.
+
+Throws [`TranslatorError`](#translatorerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `identify`
+
+```ts
+Translator.identify(text: string): Promise<LanguageGuess[]>
+```
+
+The languages `text` may be in, the likeliest first. Empty when it has
+too little to tell.
+
+Throws [`TranslatorError`](#translatorerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `languages`
+
+```ts
+Translator.languages(): Promise<string[]>
+```
+
+The languages this device can translate. Empty before iOS 18, and in a
+browser, which does not list them: ask `availability` there.
+
+Throws [`TranslatorError`](#translatorerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `availability`
+
+```ts
+Translator.availability(from: string, to: string): Promise<TranslatorAvailability>
+```
+
+Whether the device can translate from `from` to `to`.
+
+Throws [`TranslatorError`](#translatorerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `prepare`
+
+```ts
+Translator.prepare(from: string, to: string): Promise<void>
+```
+
+Downloads what a translation from `from` to `to` needs, so that it later
+works without a connection. iOS asks the user first. A browser downloads
+only after the user pressed something.
+
+Throws [`TranslatorError`](#translatorerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `removeAndroid`
+
+```ts
+Translator.removeAndroid(language: string): Promise<void>
+```
+
+Deletes the download of a language. iOS leaves this to the user, in
+Settings.
+
+Throws [`TranslatorError`](#translatorerror).
+
+Available on Android only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Types
+
+#### `TranslateOptions`
+
+What to translate between.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `from` | `string \| null` | The language of the text. Found from the text unless set. |
+| `to` | `string \| null` | The language to translate to. That of the device unless set. |
+
+#### `LanguageGuess`
+
+A language a text may be in.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `language` | `string` | Its tag. |
+| `confidence` | `number` | How likely it is, from `0` to `1`. |
+
+#### `TranslatorAvailability`
+
+Whether two languages can be translated.
+
+| Value | Description |
+| --- | --- |
+| `available` | It works now, also without a connection. |
+| `downloadable` | `prepare` or the first translation downloads what is missing. |
+| `downloading` | It is being downloaded. |
+| `unsupported` | This device cannot translate the two, or cannot translate at all. |
+
+### Errors
+
+#### `TranslatorError`
+
+Why a translation failed.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `unknown-language` |  | The language of the text could not be found. Set `from`. |
+| `unsupported-languages` |  | The device cannot translate the two languages. |
+| `not-downloaded` |  | What is missing could not be downloaded: the user refused, the device is offline, the app is not on screen, or the browser waits for the user to press something. |
+| `unavailable` |  | This device or browser cannot do it. |
+| `failed` | `message: string` | The system failed. |
+
+---
+
 # The crosstive command
 
 Page: https://crosstive.hyo.dev/cli
@@ -28482,6 +29248,9 @@ if (token) await signInOnServer(token.idToken);
 - [BackgroundLocation](/modules/background-location) records a way while the phone is locked, and starts the app when the device enters or leaves an area.
 - [Maps](/modules/maps) shows markers, routes, and areas on a map without an API key: Apple Maps on iOS, and OpenStreetMap on Android and the web.
 - [WebViews](/modules/web-views) shows web pages inside the app and exchanges messages with them, with cookies, downloads, file inputs, and links to other apps.
+- [DocumentScanner](/modules/document-scanner) opens the system's document scanner and returns straightened pages as pictures and as a PDF.
+- [TextRecognition](/modules/text-recognition) reads the text in photos and scans on the device, line by line with its place.
+- [Translator](/modules/translator) translates text and tells its language on the device, with the browser's own translator on the web.
 - [Symbols](/modules/symbols) draws Apple's SF Symbols with their weights, colors, levels, and movements on iOS and Apple TV.
 - [Intents](/modules/intents) opens screens of the system and of other apps on Android, and returns what they answer.
 - [BackgroundTasks](/modules/background-tasks) runs JavaScript from time to time while the app is closed, such as to sync.
@@ -28580,6 +29349,9 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/passkeys`
 - `@crosstive/maps`
 - `@crosstive/web-views`
+- `@crosstive/document-scanner`
+- `@crosstive/text-recognition`
+- `@crosstive/translator`
 
 ## Modules on more platforms, and no crash where one is missing (2026-12-20)
 

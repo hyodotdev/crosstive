@@ -1,0 +1,10 @@
+dependencies {
+    implementation 'androidx.exifinterface:exifinterface:1.4.2'
+    implementation 'com.google.android.gms:play-services-base:18.11.1'
+    // The ones without their models, which Google Play services keeps once for all apps.
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.2'
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.2'
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.2'
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition-japanese:16.0.2'
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition-korean:16.0.2'
+}

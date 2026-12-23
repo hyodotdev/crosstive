@@ -1,0 +1,243 @@
+{
+  "module": "Translator",
+  "cases": [
+    {
+      "name": "identify finds the language",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "identify",
+          "args": ["Où est le port, s'il vous plaît ?"],
+          "returns": {
+            "$contains": [
+              {
+                "$contains": {
+                  "language": "fr"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "call": "identify",
+          "args": ["항구는 어디에 있나요?"],
+          "returns": {
+            "$contains": [
+              {
+                "$contains": {
+                  "language": "ko"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "call": "identify",
+          "args": [""],
+          "returns": []
+        },
+        {
+          "call": "identify",
+          "args": ["1234"],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "a text in the language already comes back as it is",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "translate",
+          "args": [
+            "The harbor is behind the station.",
+            {
+              "to": "en-GB"
+            }
+          ],
+          "returns": "The harbor is behind the station."
+        },
+        {
+          "call": "translate",
+          "args": [
+            "Hafen",
+            {
+              "from": "de",
+              "to": "de-AT"
+            }
+          ],
+          "returns": "Hafen"
+        },
+        {
+          "call": "translateAll",
+          "args": [
+            ["", "!?"],
+            {
+              "to": "ko"
+            }
+          ],
+          "returns": ["", "!?"]
+        },
+        {
+          "call": "translateAll",
+          "args": [[]],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "a language nobody speaks is unsupported",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "availability",
+          "args": ["en", "tlh"],
+          "returns": "unsupported"
+        }
+      ]
+    },
+    {
+      "name": "a language nobody speaks cannot be downloaded",
+      "platforms": ["ios", "android"],
+      "needs": ["translator"],
+      "steps": [
+        {
+          "call": "prepare",
+          "args": ["en", "tlh"],
+          "throws": {
+            "code": "unsupported-languages"
+          }
+        },
+        {
+          "call": "translate",
+          "args": [
+            "The harbor is behind the station.",
+            {
+              "from": "en",
+              "to": "tlh"
+            }
+          ],
+          "throws": {
+            "code": "unsupported-languages"
+          }
+        }
+      ]
+    },
+    {
+      "name": "languages lists tags",
+      "platforms": ["ios", "android"],
+      "needs": ["translator"],
+      "steps": [
+        {
+          "call": "languages",
+          "args": [],
+          "returns": {
+            "$contains": ["ko"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a browser does not list its languages",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "languages",
+          "args": [],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "prepare downloads and translate translates",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["translator-download"],
+      "steps": [
+        {
+          "call": "prepare",
+          "args": ["en", "es"]
+        },
+        {
+          "call": "availability",
+          "args": ["en", "es"],
+          "returns": "available"
+        },
+        {
+          "call": "translate",
+          "args": [
+            "Good morning",
+            {
+              "from": "en",
+              "to": "es"
+            }
+          ],
+          "returns": {
+            "$contains": "días"
+          }
+        },
+        {
+          "call": "translateAll",
+          "args": [
+            ["Good morning", "", "Thank you"],
+            {
+              "from": "en",
+              "to": "es"
+            }
+          ],
+          "returns": [
+            {
+              "$contains": "días"
+            },
+            "",
+            {
+              "$contains": "racias"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "removeAndroid deletes a language",
+      "platforms": ["android"],
+      "needs": ["translator-download"],
+      "steps": [
+        {
+          "call": "removeAndroid",
+          "args": ["es"]
+        },
+        {
+          "call": "availability",
+          "args": ["en", "es"],
+          "returns": "downloadable"
+        },
+        {
+          "call": "removeAndroid",
+          "args": ["tlh"],
+          "throws": {
+            "code": "unsupported-languages"
+          }
+        }
+      ]
+    },
+    {
+      "name": "there is no translator on Apple TV",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "translate",
+          "args": ["Hello"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "identify",
+          "args": ["Hello"],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

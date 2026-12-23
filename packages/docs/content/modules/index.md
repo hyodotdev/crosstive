@@ -71,6 +71,9 @@ generated: platforms
 | [Controls](/modules/controls)                          | `@crosstive/controls`              | Swift, Kotlin, and TypeScript | The system's slider, segmented control, picker, and menu                  |
 | [Passkeys](/modules/passkeys)                          | `@crosstive/passkeys`              | Swift, Kotlin, and TypeScript | Sign in with a passkey instead of a password                              |
 | [WebViews](/modules/web-views)                         | `@crosstive/web-views`             | Swift, Kotlin, and TypeScript | Web pages inside the app, with messages both ways and cookies             |
+| [DocumentScanner](/modules/document-scanner)           | `@crosstive/document-scanner`      | Swift and Kotlin              | The system's document scanner, with pages as pictures and a PDF           |
+| [TextRecognition](/modules/text-recognition)           | `@crosstive/text-recognition`      | Swift and Kotlin              | The text in photos and scans, line by line, read on the device            |
+| [Translator](/modules/translator)                      | `@crosstive/translator`            | Swift, Kotlin, and TypeScript | Translation and language detection on the device                          |
 
 [Where each one works](#platforms) is the last table on this page.
 

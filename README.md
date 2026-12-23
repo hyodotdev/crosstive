@@ -110,6 +110,8 @@ framework and when Expo fits better.
 | [`@crosstive/speech-recognition`](https://crosstive.hyo.dev/modules/speech-recognition)   | Speech to text, from the microphone or a recording                |
 | [`@crosstive/background-location`](https://crosstive.hyo.dev/modules/background-location) | Positions and areas while the app is closed                       |
 | [`@crosstive/maps`](https://crosstive.hyo.dev/modules/maps)                               | Maps with markers, routes, and areas, without an API key          |
+| [`@crosstive/document-scanner`](https://crosstive.hyo.dev/modules/document-scanner)       | The system's document scanner, with pages as pictures and a PDF   |
+| [`@crosstive/text-recognition`](https://crosstive.hyo.dev/modules/text-recognition)       | The text in photos and scans, line by line, read on the device    |
 
 | Device and app                                                                                |                                                                       |
 | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -174,6 +176,7 @@ framework and when Expo fits better.
 | On-device AI                                                                |                                                    |
 | --------------------------------------------------------------------------- | -------------------------------------------------- |
 | [`@crosstive/on-device-ai`](https://crosstive.hyo.dev/modules/on-device-ai) | Text from the language model built into the device |
+| [`@crosstive/translator`](https://crosstive.hyo.dev/modules/translator)     | Translation and language detection on the device   |
 
 Other React Native libraries work too; see
 [Use other libraries](https://crosstive.hyo.dev/guides/libraries).

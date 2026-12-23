@@ -22,6 +22,7 @@ import { Frosted } from "./Frosted";
 import { Genuine } from "./Genuine";
 import { Gallery } from "./Gallery";
 import { IconChooser } from "./IconChooser";
+import { PaperScanner } from "./PaperScanner";
 import { QuickStart } from "./QuickStart";
 import { PasskeyAccount } from "./PasskeyAccount";
 import { Reader } from "./Reader";
@@ -34,6 +35,7 @@ import { Level } from "./Level";
 import { NightShift } from "./NightShift";
 import { Notes } from "./Notes";
 import { Passwords } from "./Passwords";
+import { Phrasebook } from "./Phrasebook";
 import { PhotoResizer } from "./PhotoResizer";
 import { Pictures } from "./Pictures";
 import { Place } from "./Place";
@@ -49,6 +51,7 @@ import { SignIn } from "./SignIn";
 import { SmallerVideo } from "./SmallerVideo";
 import { SystemScreens } from "./SystemScreens";
 import { TeaMenu } from "./TeaMenu";
+import { TextInPhotos } from "./TextInPhotos";
 import { Ticket } from "./Ticket";
 import { Touch } from "./Touch";
 import { Vault } from "./Vault";
@@ -96,6 +99,7 @@ const screens: Record<string, ComponentType> = {
   Gallery,
   IconChooser,
   QuickStart,
+  PaperScanner,
   PasskeyAccount,
   Reader,
   RunTracker,
@@ -108,6 +112,7 @@ const screens: Record<string, ComponentType> = {
   Notes,
   Passwords,
   PhotoResizer,
+  Phrasebook,
   Pictures,
   Place,
   Player,
@@ -121,6 +126,7 @@ const screens: Record<string, ComponentType> = {
   SmallerVideo,
   SystemScreens,
   TeaMenu,
+  TextInPhotos,
   Ticket,
   Touch,
   Vault,

@@ -1,0 +1,178 @@
+{
+  "irVersion": 1,
+  "name": "DocumentScanner",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Turns paper into pictures and a PDF, with the system's own scanner: it\nfinds the edges, straightens the page, and removes shadows. Implemented in\nSwift with VisionKit, and in Kotlin with the scanner of Google Play\nservices.",
+  "members": [
+    {
+      "name": "available",
+      "kind": "async",
+      "docs": "Whether this device can scan. `false` on the iOS simulator, and on\nAndroid without Google Play services.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "scan",
+      "kind": "async",
+      "docs": "Opens the scanner and returns the pages, or `None` when the user left\nit. Asks for the camera itself. The files are in the app's cache, so\nmove what the app keeps.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ScanOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "ScannedDocument"
+        }
+      },
+      "error": "DocumentScannerError",
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "NSCameraUsageDescription"
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "ScanOptions",
+      "docs": "How to scan.",
+      "fields": [
+        {
+          "name": "pdf",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether to also make one PDF of all pages. `false` unless set."
+        },
+        {
+          "name": "page_limit",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "The most pages to return, at least one. iOS lets the user scan more and\nleaves out the pages after it. No limit unless set."
+        },
+        {
+          "name": "gallery_android",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can also take a page from their photos. iOS never\noffers it. `false` unless set."
+        }
+      ]
+    },
+    {
+      "name": "ScannedDocument",
+      "docs": "What the user scanned.",
+      "fields": [
+        {
+          "name": "pages",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "ScannedPage"
+            }
+          },
+          "docs": "The pages, in order."
+        },
+        {
+          "name": "pdf_uri",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "`file://` URI of the PDF, when the options asked for it."
+        }
+      ]
+    },
+    {
+      "name": "ScannedPage",
+      "docs": "One page.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "`file://` URI of the JPEG."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width in pixels."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height in pixels."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "DocumentScannerError",
+      "docs": "Why a scan failed.",
+      "variants": [
+        {
+          "name": "Busy",
+          "docs": "The scanner is already open, or the app is not on screen."
+        },
+        {
+          "name": "PermissionDenied",
+          "docs": "The user does not allow the app to use the camera. iOS only: on\nAndroid the scanner is not part of the app."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "This device cannot scan: see `available`."
+        },
+        {
+          "name": "Failed",
+          "docs": "The scanner failed, or a page could not be saved.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

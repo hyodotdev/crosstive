@@ -77,6 +77,9 @@
           "[BackgroundLocation](/modules/background-location) records a way while the phone is locked, and starts the app when the device enters or leaves an area.",
           "[Maps](/modules/maps) shows markers, routes, and areas on a map without an API key: Apple Maps on iOS, and OpenStreetMap on Android and the web.",
           "[WebViews](/modules/web-views) shows web pages inside the app and exchanges messages with them, with cookies, downloads, file inputs, and links to other apps.",
+          "[DocumentScanner](/modules/document-scanner) opens the system's document scanner and returns straightened pages as pictures and as a PDF.",
+          "[TextRecognition](/modules/text-recognition) reads the text in photos and scans on the device, line by line with its place.",
+          "[Translator](/modules/translator) translates text and tells its language on the device, with the browser's own translator on the web.",
           "[Symbols](/modules/symbols) draws Apple's SF Symbols with their weights, colors, levels, and movements on iOS and Apple TV.",
           "[Intents](/modules/intents) opens screens of the system and of other apps on Android, and returns what they answer.",
           "[BackgroundTasks](/modules/background-tasks) runs JavaScript from time to time while the app is closed, such as to sync.",
@@ -178,7 +181,10 @@
       "@crosstive/controls",
       "@crosstive/passkeys",
       "@crosstive/maps",
-      "@crosstive/web-views"
+      "@crosstive/web-views",
+      "@crosstive/document-scanner",
+      "@crosstive/text-recognition",
+      "@crosstive/translator"
     ],
     "example": "```ts\nimport { KakaoLogin } from \"@crosstive/kakao-login\";\n\n// The app key comes from crosstive.json\nconst token = await KakaoLogin.signIn();\nif (token) await signInOnServer(token.idToken);\n```"
   },

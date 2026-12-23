@@ -139,7 +139,7 @@ what they can and tell the app at launch:
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `barcode-pictures`                                         | Writes a picture of a QR code and of a UPC-A code                              |
 | `transfer-progress`, `transfer-running`, `transfer-cancel` | Runs and cancels a download beside the case                                    |
-| `picture`, `broken-picture`                                | Writes the files                                                               |
+| `picture`, `broken-picture`, `text-picture`                | Writes the files                                                               |
 | `firebase-missing`                                         | Sets no Firebase keys in `crosstive.json`                                      |
 | `admob-app-id`                                             | Sets Google's sample AdMob app IDs                                             |
 | `kakao-app-key`, `naver-client-id`                         | Sets a placeholder key and client ID, enough for the calls that sign nobody in |

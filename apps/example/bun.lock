@@ -26,6 +26,7 @@
         "@crosstive/date-picker": "link:../../modules/date-picker",
         "@crosstive/device": "link:../../modules/device",
         "@crosstive/document-picker": "link:../../modules/document-picker",
+        "@crosstive/document-scanner": "link:../../modules/document-scanner",
         "@crosstive/file-system": "link:../../modules/file-system",
         "@crosstive/firebase-analytics": "link:../../modules/firebase-analytics",
         "@crosstive/firebase-crashlytics": "link:../../modules/firebase-crashlytics",
@@ -66,8 +67,10 @@
         "@crosstive/store-review": "link:../../modules/store-review",
         "@crosstive/symbols": "link:../../modules/symbols",
         "@crosstive/system-ui": "link:../../modules/system-ui",
+        "@crosstive/text-recognition": "link:../../modules/text-recognition",
         "@crosstive/tracking-transparency": "link:../../modules/tracking-transparency",
         "@crosstive/transfer": "link:../../modules/transfer",
+        "@crosstive/translator": "link:../../modules/translator",
         "@crosstive/video": "link:../../modules/video",
         "@crosstive/video-compressor": "link:../../modules/video-compressor",
         "@crosstive/video-thumbnails": "link:../../modules/video-thumbnails",
@@ -257,6 +260,8 @@
 
     "@crosstive/document-picker": ["@crosstive/document-picker@link:../../modules/document-picker", {}],
 
+    "@crosstive/document-scanner": ["@crosstive/document-scanner@link:../../modules/document-scanner", {}],
+
     "@crosstive/file-system": ["@crosstive/file-system@link:../../modules/file-system", {}],
 
     "@crosstive/firebase-analytics": ["@crosstive/firebase-analytics@link:../../modules/firebase-analytics", {}],
@@ -337,9 +342,13 @@
 
     "@crosstive/system-ui": ["@crosstive/system-ui@link:../../modules/system-ui", {}],
 
+    "@crosstive/text-recognition": ["@crosstive/text-recognition@link:../../modules/text-recognition", {}],
+
     "@crosstive/tracking-transparency": ["@crosstive/tracking-transparency@link:../../modules/tracking-transparency", {}],
 
     "@crosstive/transfer": ["@crosstive/transfer@link:../../modules/transfer", {}],
+
+    "@crosstive/translator": ["@crosstive/translator@link:../../modules/translator", {}],
 
     "@crosstive/video": ["@crosstive/video@link:../../modules/video", {}],
 

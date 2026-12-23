@@ -154,6 +154,17 @@
     "platforms": ["android", "ios", "web"]
   },
   {
+    "id": "phrasebook",
+    "screen": "Phrasebook",
+    "title": "Phrasebook",
+    "summary": "Translate a sentence without a server.",
+    "group": "On-device AI",
+    "modules": ["translator"],
+    "icon": "globe",
+    "tint": "teal",
+    "platforms": ["android", "ios", "web"]
+  },
+  {
     "id": "notes",
     "screen": "Notes",
     "title": "Notes",
@@ -394,6 +405,28 @@
     "icon": "qr",
     "tint": "blue",
     "platforms": ["android", "ios", "web"]
+  },
+  {
+    "id": "paper-scanner",
+    "screen": "PaperScanner",
+    "title": "Paper Scanner",
+    "summary": "Turn a letter into straight pages and a PDF.",
+    "group": "Device",
+    "modules": ["document-scanner", "sharing"],
+    "icon": "note",
+    "tint": "teal",
+    "platforms": ["android", "ios"]
+  },
+  {
+    "id": "text-in-photos",
+    "screen": "TextInPhotos",
+    "title": "Text in Photos",
+    "summary": "Find the words in a photo and copy a line.",
+    "group": "Device",
+    "modules": ["text-recognition", "image-picker", "clipboard"],
+    "icon": "image",
+    "tint": "violet",
+    "platforms": ["android", "ios"]
   },
   {
     "id": "level",

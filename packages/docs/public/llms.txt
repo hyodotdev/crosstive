@@ -82,6 +82,7 @@ Versions: crosstive 0.0.3.
 - [Speech](https://crosstive.hyo.dev/modules/speech): Text read aloud with the device's voices, implemented in Swift and Kotlin, and in TypeScript on the web with the Web Speech API.
 - [Camera](https://crosstive.hyo.dev/modules/camera): Shows the camera inside the app, takes photos, and records videos, with zoom, flash, and focus. Implemented in Swift and Kotlin, and in TypeScript on the web.
 - [SpeechRecognition](https://crosstive.hyo.dev/modules/speech-recognition): Turns speech into text, from the microphone or a recording. Implemented in Swift and Kotlin, and in TypeScript on the web with the Web Speech API.
+- [Document scanner](https://crosstive.hyo.dev/modules/document-scanner): The system's document scanner, with pages as pictures and a PDF, implemented in Swift and Kotlin.
 
 ## Location
 
@@ -138,6 +139,8 @@ Versions: crosstive 0.0.3.
 ## On-device AI
 
 - [OnDeviceAi](https://crosstive.hyo.dev/modules/on-device-ai): Text from the language model built into the device, implemented in Swift with Foundation Models, in Kotlin with Gemini Nano, and in TypeScript on the web with the Prompt API.
+- [Text recognition](https://crosstive.hyo.dev/modules/text-recognition): Reading the text in photos and scans on the device, line by line with its place, implemented in Swift and Kotlin.
+- [Translator](https://crosstive.hyo.dev/modules/translator): Translation and language detection on the device, implemented in Swift and Kotlin, and in TypeScript on the web.
 
 ## Command line
 

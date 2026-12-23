@@ -95,7 +95,8 @@
       "modules/video-compressor",
       "modules/speech",
       "modules/camera",
-      "modules/speech-recognition"
+      "modules/speech-recognition",
+      "modules/document-scanner"
     ]
   },
   {
@@ -166,7 +167,11 @@
   {
     "tab": "Modules",
     "title": "On-device AI",
-    "pages": ["modules/on-device-ai"]
+    "pages": [
+      "modules/on-device-ai",
+      "modules/text-recognition",
+      "modules/translator"
+    ]
   },
   {
     "tab": "CLI",

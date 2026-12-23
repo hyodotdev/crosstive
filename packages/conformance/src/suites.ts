@@ -64,6 +64,9 @@ import appIcon from "../suites/app-icon.json";
 import passkeys from "../suites/passkeys.json";
 import maps from "../suites/maps.json";
 import webViews from "../suites/web-views.json";
+import documentScanner from "../suites/document-scanner.json";
+import textRecognition from "../suites/text-recognition.json";
+import translator from "../suites/translator.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -131,4 +134,7 @@ export const suites = {
   Passkeys: passkeys as Suite,
   Maps: maps as Suite,
   WebViews: webViews as Suite,
+  DocumentScanner: documentScanner as Suite,
+  TextRecognition: textRecognition as Suite,
+  Translator: translator as Suite,
 };

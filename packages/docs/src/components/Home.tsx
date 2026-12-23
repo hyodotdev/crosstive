@@ -79,6 +79,9 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/passkeys": "key",
   "modules/maps": "map-pin",
   "modules/web-views": "app-window",
+  "modules/document-scanner": "scan-line",
+  "modules/text-recognition": "scan-text",
+  "modules/translator": "languages",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */
