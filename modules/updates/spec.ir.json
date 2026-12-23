@@ -22,7 +22,7 @@
     {
       "name": "check",
       "kind": "async",
-      "docs": "Asks the host for an update this app can run. `null` when it already\nruns the newest one.",
+      "docs": "Asks the host for an update this app can run. `null` when it already\nruns the newest one, and in a debug build, which runs no updates.",
       "params": [],
       "returns": {
         "kind": "option",
@@ -36,7 +36,7 @@
     {
       "name": "download",
       "kind": "async",
-      "docs": "Gets the newest update, which runs from the next start of the app or\n`reload`. `null` when the app already runs it. Files the app has are\nnot downloaded again.",
+      "docs": "Gets the newest update, which runs from the next start of the app or\n`reload`. `null` when the app already runs it, and in a debug build.\nFiles the app has are not downloaded again.",
       "params": [],
       "returns": {
         "kind": "option",

@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "a timer runs, rings, and is over once it is stopped",
+      "platforms": ["ios", "android"],
       "needs": ["alarms"],
       "steps": [
         {
@@ -51,6 +52,7 @@
     },
     {
       "name": "an alarm at a time of the day",
+      "platforms": ["ios", "android"],
       "needs": ["alarms"],
       "steps": [
         {
@@ -96,6 +98,7 @@
     },
     {
       "name": "an alarm with the same id replaces the other",
+      "platforms": ["ios", "android"],
       "needs": ["alarms"],
       "steps": [
         {
@@ -140,6 +143,7 @@
     },
     {
       "name": "a timer stands still and goes on",
+      "platforms": ["ios", "android"],
       "needs": ["alarms"],
       "steps": [
         {
@@ -196,6 +200,7 @@
     },
     {
       "name": "values that cannot be used",
+      "platforms": ["ios", "android"],
       "needs": ["alarms"],
       "steps": [
         {
@@ -298,6 +303,7 @@
     },
     {
       "name": "an alarm that is not there",
+      "platforms": ["ios", "android"],
       "needs": ["alarms"],
       "steps": [
         {
@@ -329,6 +335,7 @@
     },
     {
       "name": "the permission",
+      "platforms": ["ios", "android"],
       "needs": ["alarms"],
       "steps": [
         {
@@ -350,6 +357,7 @@
     },
     {
       "name": "a device without alarms for apps",
+      "platforms": ["ios", "android"],
       "needs": ["alarms-missing"],
       "steps": [
         {

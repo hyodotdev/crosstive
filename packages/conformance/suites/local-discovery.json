@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "a type that is none is refused",
+      "platforms": ["ios", "android", "tvos"],
       "steps": [
         {
           "call": "startSearch",
@@ -34,6 +35,7 @@
     },
     {
       "name": "what does not run stops quietly",
+      "platforms": ["ios", "android", "tvos"],
       "steps": [
         {
           "call": "stopSearch",
@@ -52,6 +54,7 @@
     },
     {
       "name": "an announced service has an address",
+      "platforms": ["ios", "android", "tvos"],
       "needs": ["local-network"],
       "steps": [
         {
@@ -105,6 +108,7 @@
     },
     {
       "name": "a search finds a service and tells when it is gone",
+      "platforms": ["ios", "android", "tvos"],
       "needs": ["local-network"],
       "steps": [
         {
@@ -163,6 +167,7 @@
     },
     {
       "name": "a service that nobody announces is not found",
+      "platforms": ["ios", "android", "tvos"],
       "needs": ["local-network"],
       "steps": [
         {

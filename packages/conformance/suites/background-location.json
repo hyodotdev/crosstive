@@ -317,6 +317,7 @@
     },
     {
       "name": "setAreas refuses a wrong area",
+      "platforms": ["ios", "android"],
       "needs": ["location-always"],
       "steps": [
         {

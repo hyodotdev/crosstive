@@ -184,7 +184,7 @@ console.log(running?.source, running?.update?.message, running?.runtime);
 ```
 
 `source` is `built-in` for the JavaScript in the app, `update` for a downloaded one, and
-`development` in a debug build, which gets its JavaScript from Metro and runs no updates.
+`development` in a debug build, which gets its JavaScript from Metro and finds no updates.
 To try updates, use a release build:
 
 ```bash

@@ -38,6 +38,9 @@ public final class Video: UIView, VideoSpec {
     private var holdsSession = false
     private var pausedForBackground = false
     private var pausedForWindow = false
+    /// The system paused it for a phone call or the like, after which it goes on.
+    private var pausedForCall = false
+    private var interruptions: AudioInterruptions?
     private var inBackground = UIApplication.shared.applicationState == .background
     private var hadSuperview = false
 
@@ -595,6 +598,21 @@ public final class Video: UIView, VideoSpec {
                     if self?.inBackground == true { self?.enterForeground() }
                 }
             })
+        notifications.append(
+            center.addObserver(
+                forName: AVPlayer.rateDidChangeNotification, object: player, queue: .main
+            ) { [weak self] notification in
+                let isCall = notification.userInfo?.values.contains {
+                    $0 as? AVPlayer.RateDidChangeReason == .audioSessionInterrupted
+                }
+                MainActor.assumeIsolated { self?.pausedForCall = isCall == true }
+            })
+        interruptions = AudioInterruptions { [weak self] change in
+            guard change == .mayResume else { return }
+            Task { @MainActor in
+                if self?.pausedForCall == true { self?.applyPlayback() }
+            }
+        }
     }
 
     private func observe(_ item: AVPlayerItem) {

@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "openLink opens no address a page has for itself",
+      "platforms": ["ios", "android", "web"],
       "steps": [
         {
           "call": "openLink",

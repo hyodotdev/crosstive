@@ -9,6 +9,7 @@ import android.view.View
 import android.widget.DatePicker
 import android.widget.FrameLayout
 import android.widget.TimePicker
+import io.github.hyodotdev.crosstive.MadeForAppearance
 
 /**
  * The platform's calendar, or its clock for a time, in the screen. It shows the value its
@@ -16,7 +17,8 @@ import android.widget.TimePicker
  */
 class DatePickerView(context: Context) :
     FrameLayout(context),
-    DatePickerViewSpec {
+    DatePickerViewSpec,
+    MadeForAppearance {
     override var events = DatePickerViewEvents()
 
     private var setup: PickerSetup? = null

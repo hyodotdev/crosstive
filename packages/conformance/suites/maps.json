@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "openDirections rejects a place that is not on the globe",
+      "platforms": ["ios", "android", "web"],
       "steps": [
         {
           "call": "openDirections",

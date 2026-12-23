@@ -1,6 +1,7 @@
 import AVFoundation
 import CrosstiveRuntime
 import Foundation
+import UIKit
 
 /// The Swift implementation of the VideoCompressor module.
 final class VideoCompressorModule: VideoCompressorSpec {
@@ -84,11 +85,14 @@ final class VideoCompressorModule: VideoCompressorSpec {
             }
         }
         var problem: VideoCompressorError?
+        // The system fails a writer whose app is in the background without asking for time.
+        let time = await UIApplication.shared.beginBackgroundTask()
         do throws(VideoCompressorError) {
             try await encode(source, to: file, target, job)
         } catch {
             problem = error
         }
+        await UIApplication.shared.endBackgroundTask(time)
         ticker.cancel()
         await ticker.value
         if problem == nil { progressEvents.send(CompressProgress(fraction: 1)) }

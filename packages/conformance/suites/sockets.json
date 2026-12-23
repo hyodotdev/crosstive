@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "two ends of the device talk over TCP",
+      "platforms": ["ios", "android", "tvos"],
       "steps": [
         {
           "call": "listen",
@@ -160,6 +161,7 @@
     },
     {
       "name": "nothing is left of what was closed",
+      "platforms": ["ios", "android", "tvos"],
       "steps": [
         {
           "call": "close",
@@ -217,6 +219,7 @@
     },
     {
       "name": "a port that nobody listens on refuses",
+      "platforms": ["ios", "android", "tvos"],
       "steps": [
         {
           "call": "listen",
@@ -254,6 +257,7 @@
     },
     {
       "name": "a port is taken once",
+      "platforms": ["ios", "android", "tvos"],
       "steps": [
         {
           "call": "listen",
@@ -290,6 +294,7 @@
     },
     {
       "name": "a name that does not exist is unreachable",
+      "platforms": ["ios", "android", "tvos"],
       "steps": [
         {
           "call": "connect",
@@ -302,6 +307,7 @@
     },
     {
       "name": "messages go over UDP and back",
+      "platforms": ["ios", "android", "tvos"],
       "steps": [
         {
           "call": "openUdp",
@@ -414,6 +420,7 @@
     },
     {
       "name": "a UDP socket speaks IPv6 too",
+      "platforms": ["ios", "android", "tvos"],
       "steps": [
         {
           "call": "openUdp",
@@ -526,6 +533,7 @@
     },
     {
       "name": "TLS reaches a server on the internet",
+      "platforms": ["ios", "android", "tvos"],
       "needs": ["online"],
       "steps": [
         {
@@ -582,6 +590,7 @@
     },
     {
       "name": "a server without TLS is not trusted",
+      "platforms": ["ios", "android", "tvos"],
       "needs": ["online"],
       "steps": [
         {

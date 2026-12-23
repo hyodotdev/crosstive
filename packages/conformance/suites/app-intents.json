@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "the choices of a list",
+      "platforms": ["ios"],
       "needs": ["app-intents"],
       "steps": [
         {
@@ -28,6 +29,7 @@
     },
     {
       "name": "choices that cannot be used",
+      "platforms": ["ios"],
       "needs": ["app-intents"],
       "steps": [
         {
@@ -83,6 +85,7 @@
     },
     {
       "name": "telling the system what the user did",
+      "platforms": ["ios"],
       "needs": ["app-intents", "app-intents-donate"],
       "steps": [
         {
@@ -123,6 +126,7 @@
     },
     {
       "name": "donations that cannot be used",
+      "platforms": ["ios"],
       "needs": ["app-intents"],
       "steps": [
         {
@@ -175,6 +179,7 @@
     },
     {
       "name": "answers to an intent that is over",
+      "platforms": ["ios"],
       "needs": ["app-intents"],
       "steps": [
         {
@@ -193,6 +198,7 @@
     },
     {
       "name": "someone asks for an intent",
+      "platforms": ["ios"],
       "needs": ["app-intents-ask"],
       "steps": [
         {
@@ -214,6 +220,7 @@
     },
     {
       "name": "a system before App Intents",
+      "platforms": ["ios"],
       "needs": ["app-intents-missing"],
       "steps": [
         {

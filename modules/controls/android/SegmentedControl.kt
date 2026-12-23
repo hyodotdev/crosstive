@@ -10,11 +10,13 @@ import androidx.core.graphics.ColorUtils
 import com.google.android.material.R
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
+import io.github.hyodotdev.crosstive.MadeForAppearance
 
 /** Material's connected buttons, of which one is on. */
 class SegmentedControl(context: Context) :
     FrameLayout(context),
-    SegmentedControlSpec {
+    SegmentedControlSpec,
+    MadeForAppearance {
     override var events = SegmentedControlEvents()
 
     private val themed = material(context)

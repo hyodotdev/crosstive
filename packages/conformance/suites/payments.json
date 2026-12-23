@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "readiness answers",
+      "platforms": ["ios", "android"],
       "steps": [
         {
           "call": "readiness",
@@ -26,6 +27,7 @@
     },
     {
       "name": "finish without a sheet does nothing",
+      "platforms": ["ios", "android"],
       "steps": [
         {
           "call": "finish",
@@ -39,6 +41,7 @@
     },
     {
       "name": "a total must be an amount",
+      "platforms": ["ios", "android"],
       "needs": ["wallet"],
       "steps": [
         {
@@ -99,6 +102,7 @@
     },
     {
       "name": "the platform's account must be there",
+      "platforms": ["ios", "android"],
       "needs": ["wallet"],
       "steps": [
         {
@@ -121,6 +125,7 @@
     },
     {
       "name": "the user closes the sheet",
+      "platforms": ["ios", "android"],
       "needs": ["wallet", "payment-closed"],
       "steps": [
         {
@@ -149,6 +154,7 @@
     },
     {
       "name": "the user pays with a test card",
+      "platforms": ["ios", "android"],
       "needs": ["wallet-card"],
       "steps": [
         {

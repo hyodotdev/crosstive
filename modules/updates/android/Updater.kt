@@ -41,6 +41,8 @@ internal class Updater(
 
     /** The newest update of the channel, when it should run. */
     suspend fun newest(): Manifest? = withContext(Dispatchers.IO) {
+        // A debug build takes its JavaScript from Metro.
+        if (!store.canRun) return@withContext null
         val channel = store.channel ?: settings.channel
         val address = "${settings.url}/$channel/android-${settings.runtime}.json"
         val text = answer(address) { response ->

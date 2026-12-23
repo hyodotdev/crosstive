@@ -1,6 +1,7 @@
 package io.github.hyodotdev.crosstive.googlemobileads
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Typeface
@@ -441,6 +442,12 @@ class NativeAd(context: Context) :
     private fun text() = TextView(context).apply { ellipsize = TextUtils.TruncateAt.END }
 
     private fun dp(value: Double) = (value * resources.displayMetrics.density).toFloat()
+
+    override fun onConfigurationChanged(configuration: Configuration) {
+        super.onConfigurationChanged(configuration)
+        // The colors that the app did not set are the theme's.
+        style()
+    }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()

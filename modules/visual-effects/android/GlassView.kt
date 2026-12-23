@@ -30,12 +30,6 @@ class GlassView(context: Context) :
         super.onConfigurationChanged(newConfig)
         props?.let(::update)
     }
-
-    // The appearance may have changed while another screen was in front.
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        props?.let(::update)
-    }
 }
 
 /** `#RRGGBB` or `#RRGGBBAA`. */

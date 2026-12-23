@@ -96,6 +96,18 @@ import { pictureFiles } from "./picture";
 import { platform } from "./platform";
 import { videoClip } from "./videoClip";
 
+/** The URI of a picture with these bytes: a file, or a `blob:` URL on the web. */
+async function pictureFile(
+  name: string,
+  bytes: Uint8Array<ArrayBuffer>,
+): Promise<string> {
+  if (platform === "web")
+    return URL.createObjectURL(await new Response(bytes).blob());
+  const uri = `${FileSystem.cacheDirectory()}conformance-${name}`;
+  await FileSystem.writeBytes(uri, bytes);
+  return uri;
+}
+
 /**
  * Runs the conformance suite of every official module on this device.
  * `onStart` receives each case before it runs.
@@ -105,16 +117,11 @@ export async function runConformance(
   onStart: (module: string, name: string) => void,
 ): Promise<Result[]> {
   const scratch = FileSystem.cacheDirectory() + "conformance/";
-  const picture = FileSystem.cacheDirectory() + "conformance-picture.png";
-  const broken = FileSystem.cacheDirectory() + "conformance-broken.jpg";
-  const qr = FileSystem.cacheDirectory() + "conformance-qr.png";
-  const text = FileSystem.cacheDirectory() + "conformance-text.jpg";
-  const upcA = FileSystem.cacheDirectory() + "conformance-upc-a.png";
-  await FileSystem.writeBytes(picture, pictureFiles.plain);
-  await FileSystem.writeBytes(broken, pictureFiles.broken);
-  await FileSystem.writeBytes(qr, pictureFiles.qr);
-  await FileSystem.writeBytes(text, pictureFiles.text);
-  await FileSystem.writeBytes(upcA, pictureFiles.upcA);
+  const picture = await pictureFile("picture.png", pictureFiles.plain);
+  const broken = await pictureFile("broken.jpg", pictureFiles.broken);
+  const qr = await pictureFile("qr.png", pictureFiles.qr);
+  const text = await pictureFile("text.jpg", pictureFiles.text);
+  const upcA = await pictureFile("upc-a.png", pictureFiles.upcA);
   const zip = FileSystem.cacheDirectory() + "conformance-zip";
   await FileSystem.makeDirectory(zip);
   await FileSystem.writeText(zip + "/letter.txt", "héllo!");

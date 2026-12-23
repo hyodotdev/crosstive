@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "networks that cannot exist",
+      "platforms": ["ios", "android"],
       "needs": ["wifi-join"],
       "steps": [
         {
@@ -24,10 +25,12 @@
     },
     {
       "name": "leaving a network the app never joined",
+      "platforms": ["ios", "android"],
       "steps": [{ "call": "leave", "args": ["Nowhere"] }]
     },
     {
       "name": "a device that cannot join",
+      "platforms": ["ios", "android"],
       "needs": ["no-wifi-join"],
       "steps": [
         { "call": "canSave", "returns": false },
@@ -41,6 +44,7 @@
     },
     {
       "name": "the current network",
+      "platforms": ["ios", "android"],
       "needs": ["wifi-name"],
       "steps": [
         {
@@ -56,6 +60,7 @@
     },
     {
       "name": "joining and leaving",
+      "platforms": ["ios", "android"],
       "needs": ["wifi-tap"],
       "steps": [
         { "call": "join", "args": [{ "name": "AndroidWifi" }] },

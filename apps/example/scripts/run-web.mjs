@@ -47,12 +47,26 @@ const browser = await chromium.launch({
     "--autoplay-policy=no-user-gesture-required",
   ],
 });
+const permissions = ["microphone", "camera", "geolocation"];
+const place = { latitude: 37.5665, longitude: 126.978 };
 // `location`: a place, allowed without a prompt.
-const context = await browser.newContext({
-  permissions: ["microphone", "camera", "geolocation"],
-  geolocation: { latitude: 37.5665, longitude: 126.978 },
-});
+const context = await browser.newContext({ permissions, geolocation: place });
+// Chromium tells a faked place once, until it is set again, which first fails a request that waits.
+const moving = setInterval(() => void context.setGeolocation(place), 1000);
 const page = await context.newPage();
+await page.addInitScript(() => {
+  const { geolocation } = navigator;
+  const ask = geolocation.getCurrentPosition.bind(geolocation);
+  geolocation.getCurrentPosition = (found, failed, options) =>
+    ask(
+      found,
+      (error) =>
+        error.code === error.POSITION_UNAVAILABLE
+          ? ask(found, failed, options)
+          : failed(error),
+      options,
+    );
+});
 // `battery-changes`: the reported level moves while the checks run.
 await page.addInitScript(() => {
   const battery = Object.assign(new EventTarget(), {
@@ -71,11 +85,11 @@ const finished = new Promise((resolve) => {
   page.on("console", (message) => {
     const text = message.text();
     if (text.startsWith("CrosstiveExample ")) {
-      // `recording-interruption`: the permission is revoked while it records.
-      if (/^CrosstiveExample RUN .*interrupted recording/.test(text)) {
+      // `recording-interruption`: the permission is gone for a moment.
+      if (/^CrosstiveExample RUN .*Audio .*interrupt/.test(text)) {
         setTimeout(async () => {
           await context.clearPermissions();
-          await context.grantPermissions(["camera", "geolocation"]);
+          await context.grantPermissions(permissions);
         }, 2000);
       }
       lines.push(text);
@@ -113,6 +127,18 @@ const grantsWakeLock = () =>
   );
 if (await page.evaluate(grantsWakeLock)) {
   provides.push("screen-wake-lock");
+}
+// `translator`: this Chromium has one, which not every build does.
+const translates = () =>
+  Promise.race([
+    globalThis.Translator?.availability({
+      sourceLanguage: "en",
+      targetLanguage: "ko",
+    }),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
+if (await page.evaluate(translates)) {
+  provides.push("translator");
 }
 await page.goto(`http://127.0.0.1:${port}/?crosstiveChecks=${provides}`);
 await Promise.race([
@@ -184,6 +210,7 @@ await check("give up on a crop", async () => {
   await page.getByLabel("Cancel").click();
   await page.getByLabel("Zoom").waitFor({ state: "detached", timeout: 5000 });
 });
+clearInterval(moving);
 const device = `Chromium ${browser.version()} (headless)`;
 await browser.close();
 server.close();

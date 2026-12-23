@@ -149,6 +149,8 @@ On the web and Apple TV, where `Platform.OS === "web" || Platform.isTV`, upload
   fails with `unreadable`.
 - **The web and Apple TV** have no implementation: `metadata` and `compress`
   reject with `unavailable`, and `onProgress` never fires.
+- **On iOS** the app has about half a minute in the background. A longer
+  `compress` then ends with `failed`: start it again when the app is back.
 - **Android** may encode at a slightly different size or bit rate when the
   device's encoder does not take the one asked for. A video with HDR needs
   Android 10 or later; below it `compress` fails with `failed`.

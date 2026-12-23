@@ -7,11 +7,13 @@ import android.widget.FrameLayout
 import androidx.appcompat.widget.PopupMenu
 import com.google.android.material.R
 import com.google.android.material.button.MaterialButton
+import io.github.hyodotdev.crosstive.MadeForAppearance
 
 /** A button that opens the list of options. */
 class Picker(context: Context) :
     FrameLayout(context),
-    PickerSpec {
+    PickerSpec,
+    MadeForAppearance {
     override var events = PickerEvents()
 
     private val themed = material(context)

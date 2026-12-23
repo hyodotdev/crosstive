@@ -248,7 +248,7 @@ A case can be limited with two fields:
 | `transfer-progress`         | The host downloads as `conformance-progress` while the case listens                        |
 | `transfer-resume`           | The host cancels `conformance-resume` at its first progress, once                          |
 | `transfer-running`          | A download that never ends runs as `conformance-running`                                   |
-| `translator`                | The device has the system's translator: iOS 18 on a device, or Android                     |
+| `translator`                | A translator is there: iOS 18 on a device, Android, or a browser whose own one answers     |
 | `translator-download`       | The host is online, and the user accepts the download of Spanish                           |
 | `update-notice`             | The user acknowledges the notice                                                           |
 | `updates`                   | The app has `updates` in `crosstive.json`, and runs its own JavaScript                     |

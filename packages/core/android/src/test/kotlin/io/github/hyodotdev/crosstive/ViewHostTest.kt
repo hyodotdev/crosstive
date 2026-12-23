@@ -68,6 +68,28 @@ class ViewHostTest {
     }
 
     @Test
+    fun onlyAViewMadeForTheAppearanceIsMadeAgainWhenItChanges() {
+        class Themed :
+            View(context),
+            MadeForAppearance
+        val host = ViewHost<View, String>(
+            make = { _, id -> (if (id == 1) Themed() else View(context)).also { made += it } },
+            show = { view, props -> shown += view to props }
+        )
+        for (id in 1..2) {
+            host.attach(id, ViewContainer(context))
+            host.update(id, "props")
+        }
+        host.appearanceChanged(1)
+        host.appearanceChanged(2)
+        assertEquals(3, made.size)
+        assertEquals(made[2] to "props", shown.last())
+        // Without a container or a view there is nothing to make.
+        host.appearanceChanged(3)
+        assertEquals(3, made.size)
+    }
+
+    @Test
     fun aContainerFromBeforeAResetShowsNoViewOfTheNextJavaScript() {
         val stale = ViewContainer(context)
         val next = ViewContainer(context)

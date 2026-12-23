@@ -3,9 +3,6 @@ import PassKit
 
 /// The Swift implementation of the WalletPasses module.
 final class WalletPassesModule: WalletPassesSpec, Sendable {
-    /// The screen that shows passes.
-    @MainActor private var screen: PassScreen?
-
     init() {}
 
     func canAdd() async -> Bool { await MainActor.run { PKAddPassesViewController.canAddPasses() } }
@@ -28,14 +25,7 @@ final class WalletPassesModule: WalletPassesSpec, Sendable {
                 throw .invalidPass(message: error.localizedDescription)
             }
         }
-        guard screen == nil, let presenter = AppScreen.top else { throw .busy }
-        guard let controller = PKAddPassesViewController(passes: passes) else {
-            throw .failed(message: "Apple Wallet does not show these passes.")
-        }
-        let screen = PassScreen()
-        self.screen = screen
-        defer { self.screen = nil }
-        await screen.show(controller, from: presenter)
+        try await PassScreen.show(passes)
         // The screen does not tell what the user chose.
         let library = PKPassLibrary()
         return passes.allSatisfy(library.containsPass)
@@ -76,25 +66,44 @@ final class WalletPassesModule: WalletPassesSpec, Sendable {
     }
 }
 
-/// Apple's screen with passes, until it closes.
+/// Apple's screen with passes, until it closes. It goes without a word when the app dismisses a
+/// screen under it, so the screen owns this object, which then replies as it is let go.
 @MainActor
 private final class PassScreen: NSObject, PKAddPassesViewControllerDelegate,
     UIAdaptivePresentationControllerDelegate
 {
-    private var closed: CheckedContinuation<Void, Never>?
+    /// The one that is open.
+    private static weak var open: PassScreen?
+    /// The key under which Apple's screen owns its delegate.
+    private static var owned: UInt8 = 0
 
-    func show(_ controller: PKAddPassesViewController, from presenter: UIViewController) async {
-        controller.delegate = self
-        await withCheckedContinuation { continuation in
-            closed = continuation
+    private var closed: (@Sendable () -> Void)?
+
+    private init(_ closed: @escaping @Sendable () -> Void) { self.closed = closed }
+
+    static func show(_ passes: [PKPass]) async throws(WalletPassesError) {
+        guard open == nil, let presenter = AppScreen.top else { throw .busy }
+        let isShown = await withCheckedContinuation { continuation in
+            // Made here, so only UIKit keeps it.
+            guard let controller = PKAddPassesViewController(passes: passes) else {
+                return continuation.resume(returning: false)
+            }
+            let screen = PassScreen { continuation.resume(returning: true) }
+            controller.delegate = screen
+            controller.presentationController?.delegate = screen
+            objc_setAssociatedObject(controller, &owned, screen, .OBJC_ASSOCIATION_RETAIN)
+            open = screen
             presenter.present(controller, animated: true)
-            controller.presentationController?.delegate = self
+        }
+        open = nil
+        guard isShown else {
+            throw .failed(message: "Apple Wallet does not show these passes.")
         }
     }
 
     nonisolated func addPassesViewControllerDidFinish(_ controller: PKAddPassesViewController) {
         MainActor.assumeIsolated {
-            controller.dismiss(animated: true) { self.finish() }
+            controller.dismiss(animated: true) { [self] in finish() }
         }
     }
 
@@ -102,7 +111,9 @@ private final class PassScreen: NSObject, PKAddPassesViewControllerDelegate,
     func presentationControllerDidDismiss(_: UIPresentationController) { finish() }
 
     private func finish() {
-        closed?.resume()
+        closed?()
         closed = nil
     }
+
+    deinit { closed?() }
 }

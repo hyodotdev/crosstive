@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "a call needs a UUID and a name",
+      "platforms": ["ios", "android"],
       "needs": ["calls"],
       "steps": [
         {
@@ -42,6 +43,7 @@
     },
     {
       "name": "a call that is not there",
+      "platforms": ["ios", "android"],
       "needs": ["calls"],
       "steps": [
         {
@@ -84,6 +86,7 @@
     },
     {
       "name": "an outgoing call from its start to its end",
+      "platforms": ["ios", "android"],
       "needs": ["calls", "calls-stay"],
       "steps": [
         {
@@ -132,6 +135,7 @@
     },
     {
       "name": "an incoming call that nobody answers",
+      "platforms": ["ios", "android"],
       "needs": ["calls"],
       "steps": [
         {
@@ -166,6 +170,7 @@
     },
     {
       "name": "an incoming call that the app answers, holds, and mutes",
+      "platforms": ["ios", "android"],
       "needs": ["calls", "calls-stay"],
       "steps": [
         {
@@ -240,6 +245,7 @@
     },
     {
       "name": "answered tells which call",
+      "platforms": ["ios", "android"],
       "needs": ["call-answer"],
       "steps": [
         {
@@ -253,6 +259,7 @@
     },
     {
       "name": "ended tells which call",
+      "platforms": ["ios", "android"],
       "needs": ["call-hang-up"],
       "steps": [
         {
@@ -266,6 +273,7 @@
     },
     {
       "name": "muteChanged tells the microphone",
+      "platforms": ["ios", "android"],
       "needs": ["call-mute"],
       "steps": [
         {
@@ -280,6 +288,7 @@
     },
     {
       "name": "holdChanged tells that it waits",
+      "platforms": ["ios", "android"],
       "needs": ["call-hold"],
       "steps": [
         {
@@ -294,6 +303,7 @@
     },
     {
       "name": "audioChanged comes with a call",
+      "platforms": ["ios", "android"],
       "needs": ["call-sound"],
       "steps": [
         {

@@ -101,15 +101,15 @@ interface UpdatesSpec {
 
     /**
      * Asks the host for an update this app can run. `null` when it already
-     * runs the newest one.
+     * runs the newest one, and in a debug build, which runs no updates.
      */
     @Throws(UpdatesError::class)
     suspend fun check(): Update?
 
     /**
      * Gets the newest update, which runs from the next start of the app or
-     * `reload`. `null` when the app already runs it. Files the app has are
-     * not downloaded again.
+     * `reload`. `null` when the app already runs it, and in a debug build.
+     * Files the app has are not downloaded again.
      */
     @Throws(UpdatesError::class)
     suspend fun download(): Update?

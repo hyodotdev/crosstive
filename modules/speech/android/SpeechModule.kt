@@ -79,7 +79,7 @@ class SpeechModule : SpeechSpec {
     private fun useVoice(tts: TextToSpeech, options: SpeechOptions) {
         val wanted = options.voice?.let { "voice:$it" }
             ?: options.language?.let { "language:$it" }
-            ?: "default"
+            ?: "default:${Locale.getDefault().toLanguageTag()}"
         if (wanted == appliedVoice) return
         appliedVoice = null
         val set = when {

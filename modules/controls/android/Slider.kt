@@ -14,12 +14,14 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeProviderCompat
 import com.google.android.material.slider.LabelFormatter
 import com.google.android.material.slider.Slider as MaterialSlider
+import io.github.hyodotdev.crosstive.MadeForAppearance
 import kotlin.math.roundToLong
 
 /** Material's slider. */
 class Slider(context: Context) :
     FrameLayout(context),
-    SliderSpec {
+    SliderSpec,
+    MadeForAppearance {
     override var events = SliderEvents()
 
     private val slider = MaterialSlider(material(context)).apply { labelBehavior = LabelFormatter.LABEL_GONE }

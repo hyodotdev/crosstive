@@ -88,7 +88,7 @@ export interface UpdatesModule {
 
   /**
    * Asks the host for an update this app can run. `null` when it already
-   * runs the newest one.
+   * runs the newest one, and in a debug build, which runs no updates.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -99,8 +99,8 @@ export interface UpdatesModule {
 
   /**
    * Gets the newest update, which runs from the next start of the app or
-   * `reload`. `null` when the app already runs it. Files the app has are
-   * not downloaded again.
+   * `reload`. `null` when the app already runs it, and in a debug build.
+   * Files the app has are not downloaded again.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

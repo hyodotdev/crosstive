@@ -20,6 +20,8 @@ actor Updater {
 
     /// The newest update of the channel, when it should run.
     func newest() async throws -> Manifest? {
+        // A debug build takes its JavaScript from Metro.
+        guard store.canRun else { return nil }
         let channel = store.channel ?? settings.channel
         let address = settings.url.appendingPathComponent(channel)
             .appendingPathComponent("\(Self.platform)-\(settings.runtime).json")

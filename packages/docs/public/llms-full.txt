@@ -14850,6 +14850,8 @@ On the web and Apple TV, where `Platform.OS === "web" || Platform.isTV`, upload
   fails with `unreadable`.
 - **The web and Apple TV** have no implementation: `metadata` and `compress`
   reject with `unavailable`, and `onProgress` never fires.
+- **On iOS** the app has about half a minute in the background. A longer
+  `compress` then ends with `failed`: start it again when the app is back.
 - **Android** may encode at a slightly different size or bit rate when the
   device's encoder does not take the one asked for. A video with HDR needs
   Android 10 or later; below it `compress` fails with `failed`.
@@ -21019,7 +21021,7 @@ console.log(running?.source, running?.update?.message, running?.runtime);
 ```
 
 `source` is `built-in` for the JavaScript in the app, `update` for a downloaded one, and
-`development` in a debug build, which gets its JavaScript from Metro and runs no updates.
+`development` in a debug build, which gets its JavaScript from Metro and finds no updates.
 To try updates, use a release build:
 
 ```bash
@@ -21136,7 +21138,7 @@ Updates.check(): Promise<Update | null>
 ```
 
 Asks the host for an update this app can run. `null` when it already
-runs the newest one.
+runs the newest one, and in a debug build, which runs no updates.
 
 Throws [`UpdatesError`](#updateserror).
 
@@ -21150,8 +21152,8 @@ Updates.download(): Promise<Update | null>
 ```
 
 Gets the newest update, which runs from the next start of the app or
-`reload`. `null` when the app already runs it. Files the app has are
-not downloaded again.
+`reload`. `null` when the app already runs it, and in a debug build.
+Files the app has are not downloaded again.
 
 Throws [`UpdatesError`](#updateserror).
 

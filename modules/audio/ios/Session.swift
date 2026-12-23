@@ -4,12 +4,6 @@ import CrosstiveRuntime
 /// The app's audio session as the module uses it. Every start of a sound or of the microphone
 /// activates it: a phone call or another library may have ended it since the last one.
 final class Session: @unchecked Sendable {
-    /// The system took the session away, or lets the app go on.
-    enum Change: Sendable {
-        case ended
-        case mayResume
-    }
-
     private let lock = NSRecursiveLock()
     private var mode = AudioMode(mix: nil, obeysSilentSwitch: nil, usesEarpiece: nil)
     /// What uses the microphone now, with the one it chose.
@@ -17,9 +11,10 @@ final class Session: @unchecked Sendable {
     private var isOn = false
     /// Other apps played when the app took the session, and go on once it is given back.
     private var othersWait = false
-    /// The session's mode after the last start here. Others in the app, such as a video, set their own.
-    private var ownMode = AVAudioSession.Mode.default
     private var rest: Task<Void, Never>?
+    /// Set while another module of the app keeps the session from its end here.
+    private var waiting: (@Sendable () -> Bool)?
+    private var interruptions: AudioInterruptions?
 
     private var session: AVAudioSession { AVAudioSession.sharedInstance() }
 
@@ -35,11 +30,11 @@ final class Session: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         rest?.cancel()
+        waiting = nil
         do {
             try configure()
             if mode.mix != .mix, session.isOtherAudioPlaying { othersWait = true }
             try session.setActive(true)
-            ownMode = session.mode
             isOn = true
         } catch {
             throw .failed(message: error.localizedDescription)
@@ -54,19 +49,25 @@ final class Session: @unchecked Sendable {
             rest?.cancel()
             rest = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: 700_000_000)
-                if isSilent() { self?.end() }
+                self?.lock.withLock {
+                    if !Task.isCancelled { self?.end(ifStill: isSilent) }
+                }
             }
         }
     }
 
-    private func end() {
+    private func end(ifStill isSilent: @escaping @Sendable () -> Bool) {
         lock.withLock {
-            guard !Task.isCancelled, isOn, microphones.isEmpty else { return }
-            isOn = false
+            waiting = nil
+            guard isOn, microphones.isEmpty, isSilent() else { return }
             // Deactivating stops every sound of the app, also a video's.
-            guard session.mode == ownMode, !AudioUse.sound.isOn, !AudioUse.microphone.isOn else {
+            guard !AudioUse.sound.isOn, !AudioUse.microphone.isOn else {
+                waiting = isSilent
                 return
             }
+            isOn = false
+            // A call that another library of the app carries.
+            guard ![.voiceChat, .videoChat, .gameChat].contains(session.mode) else { return }
             if othersWait {
                 othersWait = false
                 try? session.setActive(false, options: .notifyOthersOnDeactivation)
@@ -115,7 +116,14 @@ final class Session: @unchecked Sendable {
     /// of this module, `release` does it.
     private func settle() {
         lock.withLock {
+            endIfWaiting()
             if isOn, session.category != .playAndRecord { try? configure() }
+        }
+    }
+
+    private func endIfWaiting() {
+        lock.withLock {
+            if let waiting { end(ifStill: waiting) }
         }
     }
 
@@ -185,59 +193,12 @@ final class Session: @unchecked Sendable {
     #endif
 
     /// Calls `changed` when the system ends the session, as for a phone call, and afterwards.
-    func watch(_ changed: @escaping @Sendable (Change) -> Void) {
-        AudioUse.whenMicrophoneEnds { [weak self] in self?.settle() }
-        // Xcode 26 does not know the names of iOS 27.
-        #if compiler(>=6.4)
-            if #available(iOS 27.0, tvOS 27.0, *) {
-                watchActivation(changed)
-            } else {
-                watchInterruptions(changed)
-            }
-        #else
-            watchInterruptions(changed)
-        #endif
-    }
-
-    #if compiler(>=6.4)
-        @available(iOS 27.0, tvOS 27.0, *)
-        private func watchActivation(_ changed: @escaping @Sendable (Change) -> Void) {
-            let center = NotificationCenter.default
-            center.addObserver(
-                forName: AVAudioSession.didBecomeInactiveNotification, object: nil, queue: nil
-            ) { notification in
-                let context =
-                    notification.userInfo?[AVAudioSession.deactivationContextKey]
-                    as? AVAudioSession.DeactivationContext
-                // The app ending its own session is not an interruption.
-                if context?.source == .system { changed(.ended) }
-            }
-            center.addObserver(
-                forName: AVAudioSession.resumptionRecommendationNotification, object: nil,
-                queue: nil
-            ) { notification in
-                let context =
-                    notification.userInfo?[AVAudioSession.resumptionContextKey]
-                    as? AVAudioSession.ResumptionContext
-                if context?.recommendation == .shouldResume { changed(.mayResume) }
-            }
+    func watch(_ changed: @escaping @Sendable (AudioInterruptions.Change) -> Void) {
+        AudioUse.microphone.whenEnded { [weak self] in self?.settle() }
+        AudioUse.sound.whenEnded { [weak self] in
+            // Ending the session can block.
+            Task { self?.endIfWaiting() }
         }
-    #endif
-
-    @available(iOS, deprecated: 27.0, message: "Use watchActivation(_:)")
-    @available(tvOS, deprecated: 27.0, message: "Use watchActivation(_:)")
-    private func watchInterruptions(_ changed: @escaping @Sendable (Change) -> Void) {
-        NotificationCenter.default.addObserver(
-            forName: AVAudioSession.interruptionNotification, object: nil, queue: nil
-        ) { notification in
-            let type = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            let options = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
-            if type == AVAudioSession.InterruptionType.began.rawValue {
-                changed(.ended)
-            } else if AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
-            {
-                changed(.mayResume)
-            }
-        }
+        interruptions = AudioInterruptions(changed)
     }
 }

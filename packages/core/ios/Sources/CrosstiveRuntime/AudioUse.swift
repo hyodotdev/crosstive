@@ -8,7 +8,7 @@ public enum AudioUse: Sendable {
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var users: [AudioUse: Set<ObjectIdentifier>] = [:]
-    nonisolated(unsafe) private static var waiting: [@Sendable () -> Void] = []
+    nonisolated(unsafe) private static var waiting: [AudioUse: [@Sendable () -> Void]] = [:]
 
     /// Whether anything in the app does this now.
     public var isOn: Bool { Self.lock.withLock { Self.users[self]?.isEmpty == false } }
@@ -22,15 +22,15 @@ public enum AudioUse: Sendable {
     public func end(_ user: AnyObject) {
         let work = Self.lock.withLock { () -> [@Sendable () -> Void] in
             let isLast = Self.users[self]?.remove(ObjectIdentifier(user)) != nil
-            guard isLast, self == .microphone, Self.users[self]?.isEmpty == true else { return [] }
-            return Self.waiting
+            guard isLast, Self.users[self]?.isEmpty == true else { return [] }
+            return Self.waiting[self] ?? []
         }
         for each in work { each() }
     }
 
-    /// Calls `work` whenever the last user of the microphone is done. A sound that began meanwhile
-    /// left the session alone, and sets it up then.
-    public static func whenMicrophoneEnds(_ work: @escaping @Sendable () -> Void) {
-        lock.withLock { waiting.append(work) }
+    /// Calls `work` whenever the last user is done, for what had to leave the session alone
+    /// meanwhile.
+    public func whenEnded(_ work: @escaping @Sendable () -> Void) {
+        Self.lock.withLock { Self.waiting[self, default: []].append(work) }
     }
 }

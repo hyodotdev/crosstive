@@ -24,12 +24,6 @@ class BlurView(context: Context) :
         props?.let(::update)
     }
 
-    // The appearance may have changed while another screen was in front.
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        props?.let(::update)
-    }
-
     companion object {
         const val LIGHT = 0xFFF7F7F7.toInt()
         const val DARK = 0xFF1E1E1E.toInt()

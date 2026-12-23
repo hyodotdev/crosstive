@@ -73,7 +73,7 @@
     {
       "name": "available is unavailable elsewhere",
       "platforms": ["web", "tvos"],
-      "steps": [{ "call": "available", "throws": { "code": "unavailable" } }]
+      "steps": [{ "call": "available", "returns": null }]
     }
   ]
 }

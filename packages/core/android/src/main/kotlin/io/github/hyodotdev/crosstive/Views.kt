@@ -1,9 +1,13 @@
 package io.github.hyodotdev.crosstive
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.view.View
 import android.widget.FrameLayout
+import androidx.core.content.OnConfigurationChangedProvider
+import androidx.core.util.Consumer
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import com.facebook.react.bridge.Dynamic
 import com.facebook.react.uimanager.BackgroundStyleApplicator
 import com.facebook.react.uimanager.LengthPercentage
@@ -14,6 +18,12 @@ import com.facebook.react.uimanager.annotations.ReactProp
 import com.facebook.react.uimanager.annotations.ReactPropGroup
 import com.facebook.react.uimanager.style.BorderRadiusProp
 import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * A view that takes its light or dark colors when it is made. Its host makes it again when the
+ * app's appearance changes. Other views draw themselves again in `onConfigurationChanged`.
+ */
+interface MadeForAppearance
 
 /**
  * The views of one type that are on screen, by the id their React component
@@ -63,6 +73,13 @@ class ViewHost<V : View, P : Any>(private val make: (Context, Int) -> V, private
         entry.remove()
         entry.container = null
         if (entry.props == null) entries.remove(id)
+    }
+
+    /** The view [id] is in an app that turned light or dark. Main thread only. */
+    internal fun appearanceChanged(id: Int) {
+        val entry = entries[id]?.takeIf { it.view is MadeForAppearance } ?: return
+        entry.remove()
+        appear(id)
     }
 
     /** Shows [props] in the view [id], which appears now if its container is here. */
@@ -144,6 +161,43 @@ class ViewContainer(context: Context) : FrameLayout(context) {
             field = value
             invalidate()
         }
+
+    /** Whether the view shows the dark appearance; `null` before the container is on a window. */
+    private var isDark: Boolean? = null
+    private var activity: OnConfigurationChangedProvider? = null
+    private val activityChanged = Consumer<Configuration> { followAppearance() }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // An app that turns dark by itself changes its activity, which tells no view.
+        // Under a permission prompt none is current.
+        val owner = Crosstive.currentActivity ?: findViewTreeLifecycleOwner()
+        activity = owner as? OnConfigurationChangedProvider
+        activity?.addOnConfigurationChangedListener(activityChanged)
+        // It may have changed while another screen was in front.
+        followAppearance()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        activity?.removeOnConfigurationChangedListener(activityChanged)
+        activity = null
+    }
+
+    override fun onConfigurationChanged(configuration: Configuration) {
+        super.onConfigurationChanged(configuration)
+        followAppearance()
+    }
+
+    private fun followAppearance() {
+        val configuration = resources.configuration
+        val now = configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val before = isDark
+        isDark = now
+        if (before == null || before == now) return
+        dispatchConfigurationChanged(configuration)
+        host?.appearanceChanged(attachedId)
+    }
 
     override fun dispatchDraw(canvas: Canvas) {
         if (clips) BackgroundStyleApplicator.clipToPaddingBox(this, canvas)

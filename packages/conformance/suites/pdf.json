@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "info tells the pages and their size",
+      "platforms": ["ios", "android", "web"],
       "needs": ["pdf-files"],
       "steps": [
         {
@@ -20,6 +21,7 @@
     },
     {
       "name": "a page is saved as a picture",
+      "platforms": ["ios", "android", "web"],
       "needs": ["pdf-files"],
       "steps": [
         {
@@ -39,6 +41,7 @@
     },
     {
       "name": "a page is read as text",
+      "platforms": ["ios", "android", "web"],
       "needs": ["pdf-files", "pdf-text"],
       "steps": [
         {
@@ -55,6 +58,7 @@
     },
     {
       "name": "a file with a password needs it",
+      "platforms": ["ios", "android", "web"],
       "needs": ["pdf-files", "pdf-text"],
       "steps": [
         {
@@ -71,6 +75,7 @@
     },
     {
       "name": "what cannot be shown says why",
+      "platforms": ["ios", "android", "web"],
       "needs": ["pdf-files"],
       "steps": [
         {

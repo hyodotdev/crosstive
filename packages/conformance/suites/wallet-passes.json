@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "a phone with a wallet",
+      "platforms": ["ios", "android"],
       "needs": ["wallet-passes"],
       "steps": [
         {

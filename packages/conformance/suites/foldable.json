@@ -3,11 +3,13 @@
   "cases": [
     {
       "name": "a device that does not fold has no state",
+      "platforms": ["ios", "android", "web"],
       "needs": ["not-foldable"],
       "steps": [{ "call": "state", "returns": null }]
     },
     {
       "name": "a folding device tells its posture",
+      "platforms": ["ios", "android", "web"],
       "needs": ["foldable"],
       "steps": [
         {
@@ -22,6 +24,7 @@
     },
     {
       "name": "bending the device is a change",
+      "platforms": ["ios", "android", "web"],
       "needs": ["foldable-bend"],
       "steps": [
         {

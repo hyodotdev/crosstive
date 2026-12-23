@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 
 import { Nfc, NfcError, type NfcState, type NfcTag } from "@crosstive/nfc";
 
@@ -24,8 +24,14 @@ export function TagWriter() {
   const [message, setMessage] = useState<string>();
 
   useEffect(() => {
-    Nfc.state().then(setState);
-    return () => void Nfc.close();
+    const look = () => void Nfc.state().then(setState);
+    look();
+    // The user turns NFC on in the settings.
+    const returned = AppState.addEventListener("change", look);
+    return () => {
+      returned.remove();
+      void Nfc.close();
+    };
   }, []);
 
   const attempt = async (step: () => Promise<void>) => {

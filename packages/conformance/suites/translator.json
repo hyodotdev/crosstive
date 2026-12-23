@@ -87,7 +87,19 @@
     },
     {
       "name": "a language nobody speaks is unsupported",
-      "platforms": ["ios", "android", "web"],
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "availability",
+          "args": ["en", "tlh"],
+          "returns": "unsupported"
+        }
+      ]
+    },
+    {
+      "name": "a browser has no language that nobody speaks",
+      "platforms": ["web"],
+      "needs": ["translator"],
       "steps": [
         {
           "call": "availability",

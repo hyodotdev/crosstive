@@ -11,7 +11,7 @@ enum PlaybackSession {
     private static var holders = 0
     private static var ducked = false
     private static var last = VideoAudioMix.solo
-    private static let waits: Void = AudioUse.whenMicrophoneEnds {
+    private static let waits: Void = AudioUse.microphone.whenEnded {
         Task { @MainActor in if holders > 0 { start() } }
     }
 
@@ -51,6 +51,8 @@ enum PlaybackSession {
         guard ducked else { return }
         ducked = false
         queue.async {
+            // Whoever listens gives other apps their sound back.
+            guard !AudioUse.microphone.isOn else { return }
             let session = AVAudioSession.sharedInstance()
             if session.isOtherAudioPlaying {
                 try? session.setActive(false, options: .notifyOthersOnDeactivation)

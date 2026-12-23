@@ -182,7 +182,9 @@ class ImagePickerModule : ImagePickerSpec {
     }
 
     private fun cropping(aspect: Purpose.ChooseToCrop): CropImageOptions {
-        val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+        // The activity knows an appearance that the app set itself.
+        val resources = (Crosstive.currentActivity ?: context).resources
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
         val background = if (night) Color.BLACK else Color.WHITE
         val content = if (night) Color.WHITE else Color.BLACK

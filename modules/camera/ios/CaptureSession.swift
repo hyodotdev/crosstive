@@ -1,4 +1,5 @@
 import AVFoundation
+import CrosstiveRuntime
 import ImageIO
 
 /// What the view wants of the camera.
@@ -117,6 +118,7 @@ final class CaptureSession: NSObject, @unchecked Sendable {
 
     private func configure(_ next: AVCaptureDevice) throws {
         let input = try AVCaptureDeviceInput(device: next)
+        defer { tellMicrophone() }
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         session.inputs.forEach(session.removeInput)
@@ -331,6 +333,9 @@ final class CaptureSession: NSObject, @unchecked Sendable {
     /// before.
     private func useMicrophone(_ wanted: Bool) throws {
         guard wanted != (microphone != nil) else { return }
+        // Capturing sound sets up the app's audio session itself.
+        if wanted { AudioUse.microphone.begin(self) }
+        defer { tellMicrophone() }
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         if let microphone {
@@ -342,6 +347,10 @@ final class CaptureSession: NSObject, @unchecked Sendable {
             session.addInput(input)
             microphone = input
         }
+    }
+
+    private func tellMicrophone() {
+        if microphone == nil { AudioUse.microphone.end(self) }
     }
 
     // MARK: Interruptions
