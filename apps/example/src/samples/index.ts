@@ -67,6 +67,7 @@ import { OrderTracker } from "./OrderTracker";
 import { Sky } from "./Sky";
 import { TagWriter } from "./TagWriter";
 import { Tuner } from "./Tuner";
+import { WaterWidget } from "./WaterWidget";
 import { WebPage } from "./WebPage";
 import { Writer } from "./Writer";
 
@@ -152,6 +153,7 @@ const screens: Record<string, ComponentType> = {
   HeartRate,
   HealthDiary,
   OrderTracker,
+  WaterWidget,
   WebPage,
   Writer,
 };

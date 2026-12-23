@@ -83,6 +83,7 @@
         "@crosstive/visual-effects": "link:../../modules/visual-effects",
         "@crosstive/web-browser": "link:../../modules/web-browser",
         "@crosstive/web-views": "link:../../modules/web-views",
+        "@crosstive/widgets": "link:../../modules/widgets",
         "@crosstive/zip": "link:../../modules/zip",
         "crosstive": "link:../../packages/core",
         "react": "19.3.0",
@@ -380,6 +381,8 @@
     "@crosstive/web-browser": ["@crosstive/web-browser@link:../../modules/web-browser", {}],
 
     "@crosstive/web-views": ["@crosstive/web-views@link:../../modules/web-views", {}],
+
+    "@crosstive/widgets": ["@crosstive/widgets@link:../../modules/widgets", {}],
 
     "@crosstive/zip": ["@crosstive/zip@link:../../modules/zip", {}],
 

@@ -19,5 +19,5 @@ __ANDROID_APPLICATION_ENTRIES__      <activity
         android:windowSoftInputMode="adjustResize"
         android:exported="true"__ANDROID_ACTIVITY_ATTRIBUTES__>
 __ANDROID_LAUNCHER_FILTER____ANDROID_INTENT_FILTERS__      </activity>
-__ANDROID_LAUNCHER_ALIASES__    </application>
+__ANDROID_LAUNCHER_ALIASES____ANDROID_WIDGETS__    </application>
 </manifest>

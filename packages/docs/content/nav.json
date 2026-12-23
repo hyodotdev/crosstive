@@ -161,7 +161,8 @@
       "modules/firebase-messaging",
       "modules/firebase-crashlytics",
       "modules/firebase-analytics",
-      "modules/live-activities"
+      "modules/live-activities",
+      "modules/widgets"
     ]
   },
   {

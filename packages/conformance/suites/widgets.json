@@ -1,0 +1,134 @@
+{
+  "module": "Widgets",
+  "cases": [
+    {
+      "name": "a widget shows something else, and goes back",
+      "platforms": ["ios", "android"],
+      "needs": ["widgets"],
+      "steps": [
+        {
+          "call": "show",
+          "args": [
+            "Water",
+            [
+              {
+                "rows": [
+                  {
+                    "align": "apart",
+                    "items": [
+                      { "text": "8,241", "size": 34, "weight": "bold" },
+                      { "symbol": "figure.walk" }
+                    ]
+                  },
+                  { "items": [], "fill": true },
+                  {
+                    "items": [
+                      {
+                        "progress": 0.8,
+                        "color": "#2B8A3E",
+                        "colorDark": "#8CE99A"
+                      }
+                    ]
+                  },
+                  {
+                    "items": [
+                      { "progress": 0.8, "ring": true },
+                      { "untilMs": 4102444800000 },
+                      { "sinceMs": 1735689600000 }
+                    ]
+                  }
+                ],
+                "background": "#FFFFFF",
+                "backgroundDark": "#000000",
+                "url": "crosstive-example://steps"
+              },
+              {
+                "sizes": ["medium", "lock-circle"],
+                "fromMs": 4102444800000,
+                "rows": []
+              }
+            ]
+          ]
+        },
+        { "call": "placed", "returns": { "$contains": [] } },
+        { "call": "clear", "args": ["Water"] }
+      ]
+    },
+    {
+      "name": "a widget nobody named is refused",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "show",
+          "args": ["Nobody", [{ "rows": [] }]],
+          "throws": { "code": "unknown-widget" }
+        },
+        {
+          "call": "clear",
+          "args": ["Nobody"],
+          "throws": { "code": "unknown-widget" }
+        }
+      ]
+    },
+    {
+      "name": "faces that cannot be shown are refused",
+      "platforms": ["ios", "android"],
+      "needs": ["widgets"],
+      "steps": [
+        {
+          "call": "show",
+          "args": ["Water", []],
+          "throws": { "code": "invalid-content" }
+        },
+        {
+          "call": "show",
+          "args": ["Water", [{ "rows": [{ "items": [{}] }] }]],
+          "throws": { "code": "invalid-content" }
+        },
+        {
+          "call": "show",
+          "args": [
+            "Water",
+            [{ "rows": [{ "items": [{ "text": "a", "progress": 1 }] }] }]
+          ],
+          "throws": { "code": "invalid-content" }
+        },
+        {
+          "call": "show",
+          "args": ["Water", [{ "rows": [{ "items": [{ "progress": 2 }] }] }]],
+          "throws": { "code": "invalid-content" }
+        },
+        {
+          "call": "show",
+          "args": ["Water", [{ "rows": [], "background": "red" }]],
+          "throws": { "code": "invalid-content" }
+        },
+        {
+          "call": "show",
+          "args": ["Water", [{ "rows": [], "url": "steps" }]],
+          "throws": { "code": "invalid-content" }
+        },
+        {
+          "call": "show",
+          "args": [
+            "Water",
+            [{ "rows": [{ "items": [{ "imageUri": "file:///nowhere.png" }] }] }]
+          ],
+          "throws": { "code": "image-unreadable" }
+        }
+      ]
+    },
+    {
+      "name": "requestAddAndroid asks the user",
+      "platforms": ["android"],
+      "needs": ["widgets", "widgets-screen"],
+      "steps": [
+        {
+          "call": "requestAddAndroid",
+          "args": ["Water"],
+          "returns": { "$type": "boolean" }
+        }
+      ]
+    }
+  ]
+}

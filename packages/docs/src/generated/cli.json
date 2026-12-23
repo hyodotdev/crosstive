@@ -871,6 +871,55 @@
           }
         },
         "type": "object"
+      },
+      "widgets": {
+        "description": "Widgets for the Home Screen and the Lock Screen, which `@crosstive/widgets` fills.",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "description": "A sentence below the title.",
+              "type": "string"
+            },
+            "name": {
+              "description": "What the app calls it in `Widgets.show`. Widgets on people's screens keep it, so do not change it.",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+              "type": "string"
+            },
+            "sizes": {
+              "default": [
+                "small",
+                "medium"
+              ],
+              "description": "The sizes it comes in. Android starts with the first of `small`, `medium`, and `large`, and has no other.",
+              "items": {
+                "enum": [
+                  "small",
+                  "medium",
+                  "large",
+                  "extra-large",
+                  "lock-circle",
+                  "lock-rectangle",
+                  "lock-line"
+                ]
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "title": {
+              "description": "What people see where they pick a widget.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "title"
+          ],
+          "type": "object"
+        },
+        "maxItems": 10,
+        "type": "array"
       }
     },
     "required": [

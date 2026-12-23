@@ -1,0 +1,67 @@
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+/// The pictures of widgets, in the app group, because the extension that
+/// draws them reads neither the app's files nor the network.
+enum WidgetPictures {
+    private static let timeout: TimeInterval = 10
+
+    /// Saves a copy that is no larger than its place, and returns its name.
+    /// The system refuses to draw much larger ones.
+    static func store(_ uri: String, largestSide: Double) async throws(WidgetsError) -> String {
+        guard let url = URL(string: uri), let directory = StoredWidget.pictures(),
+            let source = CGImageSourceCreateWithData(try await read(url) as CFData, nil)
+        else { throw .imageUnreadable }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: largestSide,
+        ]
+        let name = "\(UUID().uuidString).png"
+        let file = directory.appendingPathComponent(name)
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+            let output = CGImageDestinationCreateWithURL(
+                file as CFURL, UTType.png.identifier as CFString, 1, nil)
+        else { throw .imageUnreadable }
+        CGImageDestinationAddImage(output, image, nil)
+        guard CGImageDestinationFinalize(output) else { throw .imageUnreadable }
+        // The Lock Screen draws while the device is locked.
+        try? FileManager.default.setAttributes(
+            [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+            ofItemAtPath: file.path)
+        return name
+    }
+
+    private static func read(_ url: URL) async throws(WidgetsError) -> Data {
+        do {
+            guard url.scheme?.lowercased() == "https" else {
+                guard url.isFileURL else { throw WidgetsError.imageUnreadable }
+                return try Data(contentsOf: url)
+            }
+            let request = URLRequest(url: url, timeoutInterval: timeout)
+            return try await URLSession.shared.data(for: request).0
+        } catch {
+            throw .imageUnreadable
+        }
+    }
+
+    /// Deletes what no widget shows. One that was just saved may belong to a
+    /// `show` that still runs.
+    static func deleteUnused(widgets: Set<String>) {
+        let files = FileManager.default
+        guard let directory = StoredWidget.pictures() else { return }
+        let faces = widgets.compactMap(StoredWidget.load).flatMap(\.faces)
+        let items = faces.flatMap(\.rows).flatMap(\.items)
+        let used = Set(faces.compactMap(\.picture) + items.compactMap(\.picture))
+        let saved =
+            (try? files.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: [.creationDateKey])) ?? []
+        for file in saved where !used.contains(file.lastPathComponent) {
+            let created = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate
+            if (created ?? .distantPast).timeIntervalSinceNow < -60 {
+                try? files.removeItem(at: file)
+            }
+        }
+    }
+}

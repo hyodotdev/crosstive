@@ -81,6 +81,7 @@ generated: platforms
 | [Nfc](/modules/nfc)                                    | `@crosstive/nfc`                   | Swift, Kotlin, and TypeScript | NFC tags: read, write, and send commands                                  |
 | [Health](/modules/health)                              | `@crosstive/health`                | Swift, Kotlin                 | Steps, sleep, workouts, and other data of Apple Health and Health Connect |
 | [LiveActivities](/modules/live-activities)             | `@crosstive/live-activities`       | Swift, Kotlin                 | Live Activities, the Dynamic Island, and Android Live Updates             |
+| [Widgets](/modules/widgets)                            | `@crosstive/widgets`               | Swift, Kotlin                 | Widgets on the Home Screen and the Lock Screen, filled from TypeScript    |
 
 [Where each one works](#platforms) is the last table on this page.
 

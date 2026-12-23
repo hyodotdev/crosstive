@@ -13,16 +13,45 @@ use crate::native_project::pbxproj_string;
 use crate::output::Failure;
 use crate::project::InstalledModule;
 use crate::template::Rendered;
+use crate::widgets;
 
 /// The entitlement that lists app groups.
 pub const APP_GROUPS: &str = "com.apple.security.application-groups";
 
+/// What one module brings.
+pub struct Extension<'a> {
+    module: &'a InstalledModule,
+    declared: &'a AppExtension,
+    /// A source file that depends on the app, and its name.
+    written: Option<(&'static str, String)>,
+}
+
+impl Extension<'_> {
+    /// The names of its source files in the target.
+    fn sources(&self) -> impl Iterator<Item = &str> {
+        let declared = self.declared.sources.iter().map(|source| file_name(source));
+        declared.chain(self.written.iter().map(|(name, _)| *name))
+    }
+}
+
 /// The extension of each module that brings one to iOS.
-pub fn all(modules: &[InstalledModule]) -> impl Iterator<Item = (&InstalledModule, &AppExtension)> {
+pub fn all<'a>(
+    config: &Config,
+    modules: &'a [InstalledModule],
+) -> impl Iterator<Item = Extension<'a>> {
     modules
         .iter()
         .filter(|module| module.ir.platforms.iter().any(|id| id == "ios"))
-        .filter_map(|module| Some((module, module.declaration.ios.extension.as_ref()?)))
+        // An app without widgets has nothing to put in their extension.
+        .filter(|module| !widgets::draws(module) || !config.widgets.is_empty())
+        .filter_map(|module| {
+            Some(Extension {
+                module,
+                declared: module.declaration.ios.extension.as_ref()?,
+                written: widgets::draws(module)
+                    .then(|| (widgets::SWIFT_FILE, widgets::swift(config))),
+            })
+        })
 }
 
 pub fn app_group(config: &Config) -> String {
@@ -47,19 +76,20 @@ fn target(config: &Config, extension: &AppExtension) -> String {
 }
 
 /// The files of the extension's target, under `ios/`.
-pub fn files(
-    config: &Config,
-    module: &InstalledModule,
-    extension: &AppExtension,
-) -> Result<Vec<Rendered>, Failure> {
-    let target = target(config, extension);
+pub fn files(config: &Config, extension: &Extension) -> Result<Vec<Rendered>, Failure> {
+    let Extension {
+        module,
+        declared,
+        written,
+    } = extension;
+    let target = target(config, declared);
     let file = |name: String, bytes: Vec<u8>| Rendered {
         path: format!("ios/{target}/{name}"),
         bytes,
         executable: false,
     };
     let mut files = Vec::new();
-    for source in &extension.sources {
+    for source in &declared.sources {
         let bytes = fs::read(module.directory.join(source)).map_err(|_| {
             Failure::new(
                 "MODULE_INVALID",
@@ -71,7 +101,10 @@ pub fn files(
         })?;
         files.push(file(file_name(source).to_owned(), bytes));
     }
-    files.push(file("Info.plist".into(), info_plist(config, extension)));
+    if let Some((name, text)) = written {
+        files.push(file((*name).to_owned(), text.clone().into_bytes()));
+    }
+    files.push(file("Info.plist".into(), info_plist(config, declared)));
     let groups = json!([app_group(config)]);
     files.push(file(
         format!("{target}.entitlements"),
@@ -132,17 +165,17 @@ fn share_rule(config: &Config) -> Value {
 }
 
 /// `pbxproj` with the extension's target, which the app embeds.
-pub fn add_target(pbxproj: &str, config: &Config, extension: &AppExtension) -> String {
+pub fn add_target(pbxproj: &str, config: &Config, extension: &Extension) -> String {
     let app = &config.name;
-    let target = target(config, extension);
+    let declared = extension.declared;
+    let target = target(config, declared);
     let id = |what: &str| object_id(&format!("extension {target} {what}"));
     let product = format!("{target}.appex");
     let mut text = pbxproj.to_owned();
 
     let mut build_files = String::new();
     let mut members = String::new();
-    for source in &extension.sources {
-        let name = file_name(source);
+    for name in extension.sources() {
         let (reference, build) = (id(name), id(&format!("build {name}")));
         text = insert_sorted(
             &text,
@@ -267,7 +300,7 @@ pub fn add_target(pbxproj: &str, config: &Config, extension: &AppExtension) -> S
         text = insert_section(
             &text,
             "XCBuildConfiguration",
-            &configuration(config, extension, &target, name, &id(name)),
+            &configuration(config, declared, &target, name, &id(name)),
         );
         configurations.push_str(&format!("\t\t\t\t{} /* {name} */,\n", id(name)));
     }

@@ -594,6 +594,17 @@
     "platforms": ["android", "ios"]
   },
   {
+    "id": "water-widget",
+    "screen": "WaterWidget",
+    "title": "Water Widget",
+    "summary": "Count glasses of water in the app and on the Home Screen.",
+    "group": "Device",
+    "modules": ["widgets"],
+    "icon": "drop",
+    "tint": "blue",
+    "platforms": ["android", "ios"]
+  },
+  {
     "id": "date-and-time",
     "screen": "DateAndTime",
     "title": "Date and Time",

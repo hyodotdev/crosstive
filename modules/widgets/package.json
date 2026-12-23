@@ -1,0 +1,55 @@
+{
+  "name": "@crosstive/widgets",
+  "version": "0.0.3",
+  "description": "Home Screen and Lock Screen widgets for React Native, filled from TypeScript, without native code.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/widgets",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/widgets"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "widgets",
+    "widget",
+    "home-screen",
+    "lock-screen",
+    "widgetkit",
+    "app-widget",
+    "ios",
+    "android"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "ios-extension",
+    "android",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveWidgetsSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveWidgets": "CrosstiveWidgetsProvider"
+      }
+    }
+  }
+}

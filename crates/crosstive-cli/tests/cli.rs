@@ -2950,3 +2950,97 @@ fn the_readme_lists_every_command_code_and_finding() {
         );
     }
 }
+
+#[test]
+fn build_adds_the_widgets_of_the_app() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let read =
+        |file: &str| fs::read_to_string(repository().join("modules/widgets").join(file)).unwrap();
+    let files = [
+        "spec.ir.json",
+        "crosstive-module.json",
+        "ios-extension/WidgetViews.swift",
+        "ios/StoredWidget.swift",
+    ];
+    install(
+        &app,
+        "@crosstive/widgets",
+        "0.0.0",
+        &files.map(|file| (file, read(file))),
+    );
+    let configure = |widgets: &str| {
+        temp.write(
+            "my-app/crosstive.json",
+            &format!(r#"{{ "name": "MyApp", "widgets": {widgets} }}"#),
+        );
+    };
+    let project = "my-app/ios/MyApp.xcodeproj/project.pbxproj";
+    let manifest = "my-app/android/app/src/main/AndroidManifest.xml";
+
+    // An app without widgets gets no empty extension.
+    configure("[]");
+    for platform in ["ios", "android"] {
+        assert_eq!(build(&app, platform, &["--json"]).code, 0);
+    }
+    assert!(!temp.read(project).contains("MyAppWidgets"));
+    assert!(!temp.read(manifest).contains("HomeWidget"));
+
+    configure(
+        r#"[
+          { "name": "Steps", "title": "Steps \\(\"today\")", "description": "How far you've walked.", "sizes": ["medium", "small", "lock-circle"] },
+          { "name": "Door", "title": "Door", "sizes": ["lock-line"] }
+        ]"#,
+    );
+    for platform in ["ios", "android"] {
+        let run = build(&app, platform, &["--json"]);
+        assert_eq!(run.code, 0, "{}", run.stdout);
+        assert_eq!(build(&app, platform, &["--check", "--json"]).code, 0);
+    }
+    let pbxproj = temp.read(project);
+    assert!(pbxproj.contains("/* AppWidgets.swift in Sources */,"));
+    assert!(pbxproj.contains("/* StoredWidget.swift in Sources */,"));
+    assert_whole_objects(&pbxproj);
+    golden(
+        "build/AppWidgets.swift",
+        &temp.read("my-app/ios/MyAppWidgets/AppWidgets.swift"),
+    );
+    let plist = temp.read("my-app/ios/MyApp/Info.plist");
+    assert!(plist.contains("<key>CrosstiveWidgets</key>"));
+
+    let main = "my-app/android/app/src/main";
+    golden(
+        "build/AppWidgets.kt",
+        &temp.read(&format!("{main}/java/com/example/myapp/AppWidgets.kt")),
+    );
+    golden(
+        "build/home_widget_steps.xml",
+        &temp.read(&format!("{main}/res/xml/home_widget_steps.xml")),
+    );
+    golden(
+        "build/home_widgets.xml",
+        &temp.read(&format!("{main}/res/values/home_widgets.xml")),
+    );
+    // Android has no Lock Screen widgets.
+    let manifest = temp.read(manifest);
+    assert!(manifest.contains("android:name=\".StepsHomeWidget\""));
+    assert!(!manifest.contains("DoorHomeWidget"));
+
+    for (widgets, problem) in [
+        (
+            r#"[{ "name": "My steps", "title": "Steps" }]"#,
+            "letters and digits",
+        ),
+        (r#"[{ "name": "Steps", "title": " " }]"#, "visible text"),
+        (
+            r#"[{ "name": "Steps", "title": "A" }, { "name": "steps", "title": "B" }]"#,
+            "two entries",
+        ),
+    ] {
+        configure(widgets);
+        let (code, message) = build_error(&app);
+        assert_eq!(code, "CONFIG_INVALID");
+        assert!(message.contains(problem), "{message}");
+    }
+}

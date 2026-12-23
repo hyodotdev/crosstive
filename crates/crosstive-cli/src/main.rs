@@ -13,6 +13,7 @@ mod output;
 mod project;
 mod semver;
 mod template;
+mod widgets;
 
 use std::io::{self, Write as _};
 use std::process::ExitCode;

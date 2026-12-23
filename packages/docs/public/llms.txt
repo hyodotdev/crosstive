@@ -136,6 +136,7 @@ Versions: crosstive 0.0.3.
 - [FirebaseCrashlytics](https://crosstive.hyo.dev/modules/firebase-crashlytics): Firebase Crashlytics on iOS and Android, implemented in Swift and Kotlin on Firebase's SDK and configured from crosstive.json without Google's config files. Native crashes, JavaScript errors with their stacks, logs, user IDs, and keys.
 - [FirebaseAnalytics](https://crosstive.hyo.dev/modules/firebase-analytics): Google Analytics for Firebase on iOS and Android, implemented in Swift and Kotlin on Firebase's SDK and configured from crosstive.json without Google's config files. Events with ecommerce items, screen views, user IDs and properties, and consent mode, with an error for every value Analytics would drop.
 - [Live activities](https://crosstive.hyo.dev/modules/live-activities): A delivery, a ride, or a timer in view outside the app, as a Live Activity on iOS and a Live Update on Android. Implemented in Swift and Kotlin.
+- [Widgets](https://crosstive.hyo.dev/modules/widgets): Widgets on the Home Screen and the Lock Screen that the app fills from TypeScript, without SwiftUI or Android layouts. Implemented in Swift and Kotlin.
 
 ## Ads
 

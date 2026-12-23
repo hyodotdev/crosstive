@@ -1,0 +1,491 @@
+{
+  "irVersion": 1,
+  "name": "Widgets",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Widgets on the Home Screen and the Lock Screen. The app names them under\n`widgets` in `crosstive.json` and says here what they show; the system\ndraws them, also while the app is closed. Implemented in Swift and Kotlin.",
+  "members": [
+    {
+      "name": "show",
+      "kind": "async",
+      "docs": "Shows `faces` in every copy of a widget. They stay until the next call,\nalso after a restart of the device.\n\nOf the faces that fit a copy's size, the one with the latest `from_ms`\nthat has come shows. A face that names the size goes before one that\nnames none.",
+      "params": [
+        {
+          "name": "widget",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "faces",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "WidgetFace"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "WidgetsError"
+    },
+    {
+      "name": "clear",
+      "kind": "async",
+      "docs": "Goes back to what a widget shows before the first `show`: its title.",
+      "params": [
+        {
+          "name": "widget",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "WidgetsError"
+    },
+    {
+      "name": "placed",
+      "kind": "async",
+      "docs": "The widgets the user has on their screens, one entry for each copy.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "PlacedWidget"
+        }
+      },
+      "error": "WidgetsError"
+    },
+    {
+      "name": "request_add_android",
+      "kind": "async",
+      "docs": "Asks the user to add a widget to the Home Screen. `false` where the\nlauncher has no such question, as before Android 8. On iOS only the\nuser adds one.",
+      "params": [
+        {
+          "name": "widget",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "WidgetsError",
+      "platforms": [
+        "android"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "WidgetFace",
+      "docs": "What a widget shows, from a time on, in some sizes or in all.",
+      "fields": [
+        {
+          "name": "sizes",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "enum",
+                "name": "WidgetSize"
+              }
+            }
+          },
+          "docs": "The sizes it is for. Every size without a face of its own when missing."
+        },
+        {
+          "name": "from_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "When it takes over, in milliseconds since 1970. At once when missing."
+        },
+        {
+          "name": "rows",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "WidgetRow"
+            }
+          },
+          "docs": "What it shows, from top to bottom."
+        },
+        {
+          "name": "background",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "`#RRGGBB` behind the rows. The system's color when missing."
+        },
+        {
+          "name": "background_dark",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "`background` while the device is in dark mode. `background` when missing."
+        },
+        {
+          "name": "background_uri",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A picture that fills the widget behind the rows, from a file or an\n`https` address."
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The link that a tap opens the app with. The app just opens when missing."
+        }
+      ]
+    },
+    {
+      "name": "WidgetRow",
+      "docs": "Items beside each other.",
+      "fields": [
+        {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "WidgetItem"
+            }
+          },
+          "docs": "From left to right, or from right to left in a language that reads so."
+        },
+        {
+          "name": "align",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "WidgetAlign"
+            }
+          },
+          "docs": "Where the items stand. `Start` when missing."
+        },
+        {
+          "name": "fill",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Takes the height that is left, and stands in its middle. `false` when\nmissing."
+        }
+      ]
+    },
+    {
+      "name": "WidgetItem",
+      "docs": "One text, symbol, picture, time, or progress: set exactly one of `text`,\n`symbol`, `image_uri`, `until_ms`, `since_ms`, and `progress`, or `symbol`\nwith `image_uri` for Android.",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A text."
+        },
+        {
+          "name": "symbol",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The name of one of Apple's SF Symbols, for iOS."
+        },
+        {
+          "name": "image_uri",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A picture, from a file or an `https` address. iOS shows `symbol`\ninstead when both are set."
+        },
+        {
+          "name": "until_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Counts down to this time, in milliseconds since 1970, and stops at zero."
+        },
+        {
+          "name": "since_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Counts up from this time, in milliseconds since 1970."
+        },
+        {
+          "name": "progress",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How much is done, from `0` to `1`: a bar as wide as the row allows."
+        },
+        {
+          "name": "ring",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Draws `progress` as a ring. `false` when missing."
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The size of the letters, or the height of anything else, in points or\ndp. `15` for text, `24` for a symbol, `40` for a picture and a ring,\nand `6` for a bar when missing."
+        },
+        {
+          "name": "weight",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "WidgetWeight"
+            }
+          },
+          "docs": "How thick the letters are. `Regular` when missing."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "`#RRGGBB`. The system's text color when missing, or its accent color\nfor progress."
+        },
+        {
+          "name": "color_dark",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "`color` while the device is in dark mode. `color` when missing."
+        },
+        {
+          "name": "lines",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "How many lines a text may take. `1` when missing."
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The link that a tap on this item opens the app with. iOS has it from\n`Medium` on; in smaller sizes the tap is one on the widget."
+        }
+      ]
+    },
+    {
+      "name": "PlacedWidget",
+      "docs": "A copy of a widget on one of the user's screens.",
+      "fields": [
+        {
+          "name": "widget",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The widget's name."
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "enum",
+            "name": "WidgetSize"
+          },
+          "docs": "The place it takes."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "WidgetSize",
+      "docs": "The place a widget takes.",
+      "variants": [
+        {
+          "name": "Small",
+          "docs": "A square of the Home Screen."
+        },
+        {
+          "name": "Medium",
+          "docs": "As high as `Small`, and twice as wide."
+        },
+        {
+          "name": "Large",
+          "docs": "As wide as `Medium`, and twice as high."
+        },
+        {
+          "name": "ExtraLarge",
+          "docs": "Twice as wide as `Large`, on an iPad."
+        },
+        {
+          "name": "LockCircle",
+          "docs": "A small circle on the Lock Screen of iOS."
+        },
+        {
+          "name": "LockRectangle",
+          "docs": "Up to three short lines on the Lock Screen of iOS."
+        },
+        {
+          "name": "LockLine",
+          "docs": "One line above the clock on the Lock Screen of iOS."
+        }
+      ]
+    },
+    {
+      "name": "WidgetAlign",
+      "docs": "Where the items of a row stand.",
+      "variants": [
+        {
+          "name": "Start",
+          "docs": "Where reading starts."
+        },
+        {
+          "name": "Center",
+          "docs": "In the middle."
+        },
+        {
+          "name": "End",
+          "docs": "Where reading ends."
+        },
+        {
+          "name": "Apart",
+          "docs": "The first at the start, the last at the end, with equal gaps."
+        }
+      ]
+    },
+    {
+      "name": "WidgetWeight",
+      "docs": "How thick letters are.",
+      "variants": [
+        {
+          "name": "Regular",
+          "docs": "As normal text."
+        },
+        {
+          "name": "Medium",
+          "docs": "Between the two."
+        },
+        {
+          "name": "Bold",
+          "docs": "For what matters most."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "WidgetsError",
+      "docs": "Why a call failed.",
+      "variants": [
+        {
+          "name": "Unsupported",
+          "docs": "The system is too old: before iOS 16."
+        },
+        {
+          "name": "UnknownWidget",
+          "docs": "`crosstive.json` lists no widget with this name, or the app was not\nbuilt since."
+        },
+        {
+          "name": "InvalidContent",
+          "docs": "The faces cannot be shown.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What is wrong with them."
+            }
+          ]
+        },
+        {
+          "name": "ImageUnreadable",
+          "docs": "A picture could not be read."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

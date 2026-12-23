@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="crosstive_widget_accent">@android:color/system_accent1_600</color>
+    <dimen name="crosstive_widget_radius">@android:dimen/system_app_widget_background_radius</dimen>
+</resources>

@@ -28,10 +28,15 @@
     "CrosstiveExampleShare/Info.plist",
     "CrosstiveExampleShare/ShareViewController.swift",
     "CrosstiveExampleShare/StoredShare.swift",
+    "CrosstiveExampleWidgets/AppWidgets.swift",
+    "CrosstiveExampleWidgets/CrosstiveExampleWidgets.entitlements",
+    "CrosstiveExampleWidgets/Info.plist",
+    "CrosstiveExampleWidgets/StoredWidget.swift",
+    "CrosstiveExampleWidgets/WidgetViews.swift",
     "Podfile"
   ],
   "hashes": {
-    "CrosstiveExample.xcodeproj/project.pbxproj": "A955754DF4A7782D2A487D4C",
+    "CrosstiveExample.xcodeproj/project.pbxproj": "5D63622DBF132D1AC0C74EE5",
     "CrosstiveExample/PrivacyInfo.xcprivacy": "1B1AB7A15D50ED5D974C0190"
   }
 }

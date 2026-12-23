@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 rounds what has this id as its launcher does. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/crosstive_widget_shape"
+    android:clipToOutline="true"
+    android:theme="@android:style/Theme.DeviceDefault.DayNight">
+
+    <ImageView
+        android:id="@+id/crosstive_widget_color"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/crosstive_widget_shape" />
+
+    <ImageView
+        android:id="@+id/crosstive_widget_picture"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <LinearLayout
+        android:id="@+id/crosstive_widget_rows"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:divider="@drawable/crosstive_widget_gap"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:showDividers="middle" />
+</FrameLayout>

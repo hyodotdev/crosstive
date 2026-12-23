@@ -1,7 +1,7 @@
 //! `crosstive.json`: what a build needs to know about an app that the
 //! installed modules do not say.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
@@ -36,6 +36,9 @@ pub struct Config {
     /// What other apps can share to this one, with the ShareReceiver module.
     #[serde(default, skip_serializing_if = "ShareReceiver::is_empty")]
     pub share_receiver: ShareReceiver,
+    /// The widgets people can add to their screens, which the Widgets module fills.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub widgets: Vec<Widget>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub splash: Option<Splash>,
     /// Font files, each named after the font's PostScript name.
@@ -70,6 +73,42 @@ pub enum WebOutput {
 pub struct Web {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<WebOutput>,
+}
+
+/// A widget of the Home Screen or the Lock Screen.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Widget {
+    /// What the app calls it in `Widgets.show`.
+    pub name: String,
+    /// What people see where they pick a widget.
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The first is the one Android starts with. `small` and `medium` unless set.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sizes: Vec<WidgetSize>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum WidgetSize {
+    Small,
+    Medium,
+    Large,
+    ExtraLarge,
+    LockCircle,
+    LockRectangle,
+    LockLine,
+}
+
+impl Widget {
+    pub fn sizes(&self) -> &[WidgetSize] {
+        match self.sizes.is_empty() {
+            true => &[WidgetSize::Small, WidgetSize::Medium],
+            false => &self.sizes,
+        }
+    }
 }
 
 /// What other apps can share to this one.
@@ -324,6 +363,7 @@ impl Config {
             icon: None,
             alternate_icons: BTreeMap::new(),
             share_receiver: ShareReceiver::default(),
+            widgets: Vec::new(),
             splash: None,
             fonts: Vec::new(),
             locales: BTreeMap::new(),
@@ -506,6 +546,32 @@ impl Config {
             self.share_receiver.max_files != Some(0),
             "`shareReceiver.maxFiles` must be 1 or more.".into(),
         );
+        check(
+            self.widgets.len() <= 10,
+            "`widgets` must have 10 entries or fewer, the most iOS shows.".into(),
+        );
+        let mut names = BTreeSet::new();
+        for widget in &self.widgets {
+            let name = &widget.name;
+            check(
+                is_name(name),
+                format!(
+                    "`widgets` names must start with a letter and hold only letters and digits. Got `{name}`."
+                ),
+            );
+            check(
+                names.insert(name.to_ascii_lowercase()),
+                format!("`widgets` has two entries named `{name}`."),
+            );
+            let is_line =
+                |text: &str| !text.trim().is_empty() && !text.chars().any(char::is_control);
+            check(
+                is_line(&widget.title) && widget.description.as_deref().is_none_or(is_line),
+                format!(
+                    "The `title` and `description` of `{name}` in `widgets` must be visible text on one line."
+                ),
+            );
+        }
         for (field, path) in self.files() {
             check(
                 is_relative_path(path),
@@ -1162,6 +1228,39 @@ pub fn schema() -> Value {
                 "additionalProperties": false,
                 "description": "What other apps can share to this one, with `@crosstive/share-receiver`."
             },
+            "widgets": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+                            "description": "What the app calls it in `Widgets.show`. Widgets on people's screens keep it, so do not change it."
+                        },
+                        "title": {
+                            "type": "string",
+                            "description": "What people see where they pick a widget."
+                        },
+                        "description": {
+                            "type": "string",
+                            "description": "A sentence below the title."
+                        },
+                        "sizes": {
+                            "type": "array",
+                            "items": { "enum": ["small", "medium", "large", "extra-large", "lock-circle", "lock-rectangle", "lock-line"] },
+                            "minItems": 1,
+                            "uniqueItems": true,
+                            "default": ["small", "medium"],
+                            "description": "The sizes it comes in. Android starts with the first of `small`, `medium`, and `large`, and has no other."
+                        }
+                    },
+                    "required": ["name", "title"],
+                    "additionalProperties": false
+                },
+                "maxItems": 10,
+                "description": "Widgets for the Home Screen and the Lock Screen, which `@crosstive/widgets` fills."
+            },
             "alternateIcons": {
                 "type": "object",
                 "propertyNames": { "pattern": "^(?!appicon$)[a-z][a-z0-9]*$" },
@@ -1422,6 +1521,17 @@ mod tests {
     ],
     "maxFiles": 5
   },
+  "widgets": [
+    {
+      "name": "Steps",
+      "title": "Steps",
+      "description": "How far you went today.",
+      "sizes": [
+        "small",
+        "lock-circle"
+      ]
+    }
+  ],
   "splash": {
     "backgroundColor": "#1E90FF",
     "image": "assets/splash.png",

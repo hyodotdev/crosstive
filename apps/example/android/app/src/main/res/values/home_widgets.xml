@@ -1,0 +1,4 @@
+<resources>
+    <string name="home_widget_water_title">Water</string>
+    <string name="home_widget_water_description">The glasses you drank today.</string>
+</resources>

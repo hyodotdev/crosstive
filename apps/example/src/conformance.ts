@@ -73,6 +73,7 @@ import { VideoThumbnails } from "@crosstive/video-thumbnails";
 import { VisualEffects } from "@crosstive/visual-effects";
 import { WebBrowser } from "@crosstive/web-browser";
 import { WebViews } from "@crosstive/web-views";
+import { Widgets } from "@crosstive/widgets";
 import { Zip } from "@crosstive/zip";
 
 import { hasAdMobAppId } from "./adMob";
@@ -319,6 +320,7 @@ export async function runConformance(
     ...(await runSuite(suites.Nfc, Nfc, host)),
     ...(await runSuite(suites.Health, Health, host)),
     ...(await runSuite(suites.LiveActivities, LiveActivities, host)),
+    ...(await runSuite(suites.Widgets, Widgets, host)),
   ];
 }
 

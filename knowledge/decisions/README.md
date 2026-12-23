@@ -36,6 +36,7 @@ change.
 | [0028](0028-a-view-is-declared-in-the-spec.md)               | Accepted | A spec declares views; one container hosts them and the module carries props, commands, and events   |
 | [0029](0029-javascript-runs-without-a-screen.md)             | Proposed | A module can start the app's JavaScript in the background; lists in `Info.plist` add up              |
 | [0030](0030-a-module-can-bring-an-app-extension.md)          | Proposed | A module can bring an iOS app extension, and a build adds its target                                 |
+| [0031](0031-an-app-names-its-widgets.md)                     | Proposed | An app lists its widgets in `crosstive.json`, and what they show is data                             |
 
 ## Format
 

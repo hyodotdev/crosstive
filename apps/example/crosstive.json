@@ -12,6 +12,14 @@
       }
     }
   },
+  "widgets": [
+    {
+      "name": "Water",
+      "title": "Water",
+      "description": "The glasses you drank today.",
+      "sizes": ["small", "medium", "large", "lock-circle"]
+    }
+  ],
   "splash": {
     "backgroundColor": "#FFFFFF",
     "image": "assets/splash.png",

@@ -55,6 +55,10 @@
 	<string>group.io.github.hyodotdev.crosstive.example</string>
 	<key>CrosstiveAppScheme</key>
 	<string>crosstive.io.github.hyodotdev.crosstive.example</string>
+	<key>CrosstiveWidgets</key>
+	<array>
+		<string>Water</string>
+	</array>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
 	<key>FirebaseAutomaticScreenReportingEnabled</key>

@@ -166,13 +166,14 @@ framework and when Expo fits better.
 | [`@crosstive/share-receiver`](https://crosstive.hyo.dev/modules/share-receiver)   | The app in the share sheet of other apps                        |
 | [`@crosstive/pdf`](https://crosstive.hyo.dev/modules/pdf)                         | PDF files shown in the app, read as text, and saved as pictures |
 
-| Notifications and Firebase                                                                  |                                                               |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [`@crosstive/notifications`](https://crosstive.hyo.dev/modules/notifications)               | Local notifications, permission, and push tokens              |
-| [`@crosstive/firebase-messaging`](https://crosstive.hyo.dev/modules/firebase-messaging)     | Push messages from Firebase Cloud Messaging                   |
-| [`@crosstive/firebase-crashlytics`](https://crosstive.hyo.dev/modules/firebase-crashlytics) | Crash and error reports in Firebase Crashlytics               |
-| [`@crosstive/firebase-analytics`](https://crosstive.hyo.dev/modules/firebase-analytics)     | Events and user properties in Google Analytics for Firebase   |
-| [`@crosstive/live-activities`](https://crosstive.hyo.dev/modules/live-activities)           | Live Activities, the Dynamic Island, and Android Live Updates |
+| Notifications and Firebase                                                                  |                                                                        |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`@crosstive/notifications`](https://crosstive.hyo.dev/modules/notifications)               | Local notifications, permission, and push tokens                       |
+| [`@crosstive/firebase-messaging`](https://crosstive.hyo.dev/modules/firebase-messaging)     | Push messages from Firebase Cloud Messaging                            |
+| [`@crosstive/firebase-crashlytics`](https://crosstive.hyo.dev/modules/firebase-crashlytics) | Crash and error reports in Firebase Crashlytics                        |
+| [`@crosstive/firebase-analytics`](https://crosstive.hyo.dev/modules/firebase-analytics)     | Events and user properties in Google Analytics for Firebase            |
+| [`@crosstive/live-activities`](https://crosstive.hyo.dev/modules/live-activities)           | Live Activities, the Dynamic Island, and Android Live Updates          |
+| [`@crosstive/widgets`](https://crosstive.hyo.dev/modules/widgets)                           | Widgets on the Home Screen and the Lock Screen, filled from TypeScript |
 
 | Ads                                                                                   |                                                   |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------- |

@@ -11,18 +11,29 @@
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		1690CEE19DF8460D834421BE /* LiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAA991279A50CEDD824EE31E /* LiveActivityWidget.swift */; };
 		393350C0EE31EE4EFE32FBA9 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5AEEE20E6CD5C267146AD05 /* ShareViewController.swift */; };
+		3B8FA3B8261BE0A634E3CFCD /* CrosstiveExampleWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 78B361545971BDC4A84C9FEF /* CrosstiveExampleWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5E5B1E5AB817A2F53C510AA1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
+		7227F769AC8376AC00B6FC4D /* AppWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E660BBA3BA2847101B8F3F4D /* AppWidgets.swift */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EE2CA45674006654EF /* SceneDelegate.swift */; };
 		761780F12CA45674006654F0 /* CrosstiveAppHooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780F02CA45674006654F0 /* CrosstiveAppHooks.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		8FE31477F262B663944BEC4E /* StoredWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ABEFC53AC4DAE872A57A74E /* StoredWidget.swift */; };
 		BB948493322553D0D99191BD /* CrosstiveExampleLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BEDED23A515BBCE60A68CDDF /* CrosstiveExampleLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C849420CED6DC5942155D603 /* CrosstiveExampleShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B2940641D6E8194AAF47D715 /* CrosstiveExampleShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D5B0C9C4E66BF6B3FC60BB96 /* CrosstiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 613A79ECB659A5A32563BEB6 /* CrosstiveActivity.swift */; };
+		E6B0E99C7AB9592449E00CFF /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EAA231B89B34508E759E5FF /* WidgetViews.swift */; };
 		FD9C3C2E0E343942FF3044BD /* StoredShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13AA88F3DBE74A6AE7619869 /* StoredShare.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		30EFCC9504DF83B33A9CBE30 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 748340BB3FBA9B20DEC4DE69;
+			remoteInfo = CrosstiveExampleWidgets;
+		};
 		6B108C41CED67501A79199A0 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
@@ -48,6 +59,7 @@
 			files = (
 				BB948493322553D0D99191BD /* CrosstiveExampleLiveActivity.appex in Embed Foundation Extensions */,
 				C849420CED6DC5942155D603 /* CrosstiveExampleShare.appex in Embed Foundation Extensions */,
+				3B8FA3B8261BE0A634E3CFCD /* CrosstiveExampleWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -56,19 +68,24 @@
 
 /* Begin PBXFileReference section */
 		00471408823FF3360040029F /* CrosstiveExampleLiveActivity.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CrosstiveExampleLiveActivity.entitlements; sourceTree = "<group>"; };
+		04094875369C10C860F6BAB9 /* CrosstiveExampleWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CrosstiveExampleWidgets.entitlements; sourceTree = "<group>"; };
 		13AA88F3DBE74A6AE7619869 /* StoredShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredShare.swift; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* CrosstiveExample.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CrosstiveExample.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = CrosstiveExample/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = CrosstiveExample/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = CrosstiveExample/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		20EF674EA70B818DDE6A8A28 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		2EAA231B89B34508E759E5FF /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetViews.swift; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-CrosstiveExample.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-CrosstiveExample.debug.xcconfig"; path = "Target Support Files/Pods-CrosstiveExample/Pods-CrosstiveExample.debug.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-CrosstiveExample.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-CrosstiveExample.release.xcconfig"; path = "Target Support Files/Pods-CrosstiveExample/Pods-CrosstiveExample.release.xcconfig"; sourceTree = "<group>"; };
+		5ABEFC53AC4DAE872A57A74E /* StoredWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredWidget.swift; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-CrosstiveExample.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-CrosstiveExample.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E5BB9C611559893E447D1AE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		613A79ECB659A5A32563BEB6 /* CrosstiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrosstiveActivity.swift; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = CrosstiveExample/AppDelegate.swift; sourceTree = "<group>"; };
 		761780EE2CA45674006654EF /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = CrosstiveExample/SceneDelegate.swift; sourceTree = "<group>"; };
 		761780F02CA45674006654F0 /* CrosstiveAppHooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CrosstiveAppHooks.swift; path = CrosstiveExample/CrosstiveAppHooks.swift; sourceTree = "<group>"; };
+		78B361545971BDC4A84C9FEF /* CrosstiveExampleWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CrosstiveExampleWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = CrosstiveExample/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		AAA991279A50CEDD824EE31E /* LiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityWidget.swift; sourceTree = "<group>"; };
 		AF8DB145099AAEC087DA0561 /* CrosstiveExampleShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CrosstiveExampleShare.entitlements; sourceTree = "<group>"; };
@@ -76,6 +93,7 @@
 		BEDED23A515BBCE60A68CDDF /* CrosstiveExampleLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CrosstiveExampleLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C5AEEE20E6CD5C267146AD05 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		E153660C33E71DB14B291D5E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		E660BBA3BA2847101B8F3F4D /* AppWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWidgets.swift; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -85,6 +103,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				0C80B921A6F3F58F76C31292 /* libPods-CrosstiveExample.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		16F2FA1A1324E29009FAC041 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -139,6 +164,18 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		40AAEFB0936F53C4C11849C3 /* CrosstiveExampleWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				2EAA231B89B34508E759E5FF /* WidgetViews.swift */,
+				5ABEFC53AC4DAE872A57A74E /* StoredWidget.swift */,
+				E660BBA3BA2847101B8F3F4D /* AppWidgets.swift */,
+				5E5BB9C611559893E447D1AE /* Info.plist */,
+				04094875369C10C860F6BAB9 /* CrosstiveExampleWidgets.entitlements */,
+			);
+			path = CrosstiveExampleWidgets;
+			sourceTree = "<group>";
+		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
 			isa = PBXGroup;
 			children = (
@@ -150,6 +187,7 @@
 			isa = PBXGroup;
 			children = (
 				13B07FAE1A68108700A75B9A /* CrosstiveExample */,
+				40AAEFB0936F53C4C11849C3 /* CrosstiveExampleWidgets */,
 				12ACC5D309E5F7CA708E1A31 /* CrosstiveExampleShare */,
 				A34B06890FE8BEDE679387D3 /* CrosstiveExampleLiveActivity */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
@@ -166,6 +204,7 @@
 			isa = PBXGroup;
 			children = (
 				13B07F961A680F5B00A75B9A /* CrosstiveExample.app */,
+				78B361545971BDC4A84C9FEF /* CrosstiveExampleWidgets.appex */,
 				B2940641D6E8194AAF47D715 /* CrosstiveExampleShare.appex */,
 				BEDED23A515BBCE60A68CDDF /* CrosstiveExampleLiveActivity.appex */,
 			);
@@ -201,7 +240,7 @@
 			buildPhases = (
 				C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */,
 				00C0557E1BD5951E006B06BC /* Check that the native project is up to date */,
-				0EEF5F503BFAE27AA4DF9079 /* [CP-User] Link each Swift package once */,
+				CED2040FBBF5F0416EF4F967 /* [CP-User] Link each Swift package once */,
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
@@ -213,6 +252,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				382920FB6E26A8BCDB925541 /* PBXTargetDependency */,
 				26161F4DC4B6A416C86B00BB /* PBXTargetDependency */,
 				569589B2F48CFC62378C5691 /* PBXTargetDependency */,
 			);
@@ -255,6 +295,23 @@
 			productReference = BEDED23A515BBCE60A68CDDF /* CrosstiveExampleLiveActivity.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		748340BB3FBA9B20DEC4DE69 /* CrosstiveExampleWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 349A192D0B45CD365220CFD3 /* Build configuration list for PBXNativeTarget "CrosstiveExampleWidgets" */;
+			buildPhases = (
+				A69618C5059943290AEAB382 /* Sources */,
+				16F2FA1A1324E29009FAC041 /* Frameworks */,
+				5A166EE234104F4A84CF6EE5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CrosstiveExampleWidgets;
+			productName = CrosstiveExampleWidgets;
+			productReference = 78B361545971BDC4A84C9FEF /* CrosstiveExampleWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -282,6 +339,7 @@
 			projectRoot = "";
 			targets = (
 				13B07F861A680F5B00A75B9A /* CrosstiveExample */,
+				748340BB3FBA9B20DEC4DE69 /* CrosstiveExampleWidgets */,
 				43322CEC4EF19E768739A76F /* CrosstiveExampleShare */,
 				6136CCBE1C9440BA99D20759 /* CrosstiveExampleLiveActivity */,
 			);
@@ -300,6 +358,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		23DCBB0D88AFFF847CDEDD2F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A166EE234104F4A84CF6EE5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -364,26 +429,6 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-CrosstiveExample/Pods-CrosstiveExample-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		0EEF5F503BFAE27AA4DF9079 /* [CP-User] Link each Swift package once */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-CrosstiveExample/crosstive-link-inputs.xcfilelist",
-			);
-			inputPaths = (
-				"$(SRCROOT)/../node_modules/crosstive/bin/link-packages-once.js",
-			);
-			name = "[CP-User] Link each Swift package once";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-CrosstiveExample/crosstive-link-outputs.xcfilelist",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "set -e\n. \"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\n\"$NODE_BINARY\" \"$SRCROOT/../node_modules/crosstive/bin/link-packages-once.js\" \"$PODS_CONFIGURATION_BUILD_DIR\" \"$SCRIPT_INPUT_FILE_LIST_0\"\n";
-		};
 		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -405,6 +450,26 @@
 			shellPath = /bin/sh;
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
+		};
+		CED2040FBBF5F0416EF4F967 /* [CP-User] Link each Swift package once */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-CrosstiveExample/crosstive-link-inputs.xcfilelist",
+			);
+			inputPaths = (
+				"$(SRCROOT)/../node_modules/crosstive/bin/link-packages-once.js",
+			);
+			name = "[CP-User] Link each Swift package once";
+			outputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-CrosstiveExample/crosstive-link-outputs.xcfilelist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\n. \"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\n\"$NODE_BINARY\" \"$SRCROOT/../node_modules/crosstive/bin/link-packages-once.js\" \"$PODS_CONFIGURATION_BUILD_DIR\" \"$SCRIPT_INPUT_FILE_LIST_0\"\n";
 		};
 		E235C05ADACE081382539298 /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -454,6 +519,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A69618C5059943290AEAB382 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E6B0E99C7AB9592449E00CFF /* WidgetViews.swift in Sources */,
+				8FE31477F262B663944BEC4E /* StoredWidget.swift in Sources */,
+				7227F769AC8376AC00B6FC4D /* AppWidgets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -461,6 +536,11 @@
 			isa = PBXTargetDependency;
 			target = 43322CEC4EF19E768739A76F /* CrosstiveExampleShare */;
 			targetProxy = D8454AEB8278472DD1DCA7DA /* PBXContainerItemProxy */;
+		};
+		382920FB6E26A8BCDB925541 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 748340BB3FBA9B20DEC4DE69 /* CrosstiveExampleWidgets */;
+			targetProxy = 30EFCC9504DF83B33A9CBE30 /* PBXContainerItemProxy */;
 		};
 		569589B2F48CFC62378C5691 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -495,6 +575,31 @@
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
+		};
+		0308E7F63EA3EF364F9A5EFD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = CrosstiveExampleWidgets/CrosstiveExampleWidgets.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CrosstiveExampleWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.hyodotdev.crosstive.example.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Release;
 		};
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -741,6 +846,32 @@
 			};
 			name = Release;
 		};
+		9E538D6452E67CA0D88D36C7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = CrosstiveExampleWidgets/CrosstiveExampleWidgets.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = CrosstiveExampleWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.hyodotdev.crosstive.example.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Debug;
+		};
 		EB2EF7C29E2DD900C1F4EF27 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -800,6 +931,15 @@
 			buildConfigurations = (
 				13B07F941A680F5B00A75B9A /* Debug */,
 				13B07F951A680F5B00A75B9A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		349A192D0B45CD365220CFD3 /* Build configuration list for PBXNativeTarget "CrosstiveExampleWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9E538D6452E67CA0D88D36C7 /* Debug */,
+				0308E7F63EA3EF364F9A5EFD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

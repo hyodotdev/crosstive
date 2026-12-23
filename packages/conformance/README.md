@@ -230,6 +230,8 @@ A case can be limited with two fields:
 | `video-cancel`              | The host calls `VideoCompressor.cancel()` at the first `progress`                          |
 | `video-compression`         | The host starts compressing `values.video` in `onStart`                                    |
 | `walking`                   | The user allows the motion data and walks                                                  |
+| `widgets`                   | The app lists a widget `Water` in `crosstive.json`, from iOS 16                            |
+| `widgets-screen`            | The launcher's question may cover the app                                                  |
 | `zip-files`                 | `values` has `zip-folder`, a folder `conformance-zip` with `letter.txt`, and paths to use  |
 | `zip-progress`              | The host packs `zip-folder` a second after the case starts                                 |
 

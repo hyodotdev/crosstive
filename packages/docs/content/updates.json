@@ -89,6 +89,7 @@
           "[Bluetooth](/modules/bluetooth) finds Bluetooth Low Energy devices, such as sensors and locks, connects to them, and reads, writes, and watches their values, also in Chrome and Edge.",
           "[Health](/modules/health) reads and writes the user's health data in Apple Health and Health Connect: steps, heart rate, sleep, workouts, and 13 more kinds, with totals for each hour, day, week, or month.",
           "[Live activities](/modules/live-activities) keep a delivery, a ride, or a timer on the Lock Screen and in the Dynamic Island, and in Android's status bar as a Live Update, without Swift or Kotlin in the app.",
+          "[Widgets](/modules/widgets) puts widgets on the Home Screen and the iOS Lock Screen: list them in `crosstive.json` and fill them from TypeScript, also for later in the day.",
           "[Nfc](/modules/nfc) reads and writes NFC tags, and sends commands to cards.",
           "[Zip](/modules/zip) makes, opens, and reads ZIP files, with passwords and progress, from one Rust implementation on every platform.",
           "[Symbols](/modules/symbols) draws Apple's SF Symbols with their weights, colors, levels, and movements on iOS and Apple TV.",
@@ -203,7 +204,8 @@
       "@crosstive/text-recognition",
       "@crosstive/translator",
       "@crosstive/share-receiver",
-      "@crosstive/zip"
+      "@crosstive/zip",
+      "@crosstive/widgets"
     ],
     "example": "```ts\nimport { KakaoLogin } from \"@crosstive/kakao-login\";\n\n// The app key comes from crosstive.json\nconst token = await KakaoLogin.signIn();\nif (token) await signInOnServer(token.idToken);\n```"
   },

@@ -19,6 +19,7 @@ use crate::native::{self, Phase};
 use crate::output::Failure;
 use crate::project::{self, InstalledModule};
 use crate::template::{self, Rendered};
+use crate::widgets;
 
 /// In each native directory: the files a build wrote there. Its presence
 /// marks the directory as managed.
@@ -169,6 +170,10 @@ pub fn render(
             android_intent_filters(config, modules),
         ),
         ("__ANDROID_LAUNCHER_ALIASES__", launcher_aliases(config)),
+        (
+            "__ANDROID_WIDGETS__",
+            widgets::android_receivers(config, modules),
+        ),
         (
             "__IOS_ALTERNATE_ICONS__",
             match config.alternate_icons.is_empty() {
@@ -335,7 +340,7 @@ pub fn render(
     }
     let extra = match platform {
         "ios" => ios_files(root, config, modules, &owned, tvos, &mut files)?,
-        "android" => android_files(root, config, &mut files)?,
+        "android" => android_files(root, config, modules, &mut files)?,
         _ => copied(root, "web/fonts", &config.fonts)?,
     };
     for file in extra {
@@ -629,7 +634,7 @@ fn change(files: &mut [Rendered], path: &str, change: impl FnOnce(String) -> Str
 
 /// `text` as the value of an Android string resource, which also reads `'`
 /// and `"`, and a leading `?` or `@`, as syntax.
-fn android_string(text: &str) -> String {
+pub fn android_string(text: &str) -> String {
     let escaped = template::xml_text(text)
         .replace('\\', "\\\\")
         .replace('\'', "\\'")
@@ -642,7 +647,7 @@ fn android_string(text: &str) -> String {
 }
 
 /// `package` as Kotlin declares it: `in.shop.app` becomes `` `in`.shop.app ``.
-fn kotlin_package(package: &str) -> String {
+pub fn kotlin_package(package: &str) -> String {
     const KEYWORDS: &[&str] = &[
         "as",
         "fun",
@@ -900,9 +905,9 @@ fn ios_files(
         // The project already bundles a template file this one replaces.
         .filter(|path| !files.iter().any(|file| file.path == format!("ios/{path}")))
         .collect();
-    let extensions: Vec<_> = extension::all(modules).filter(|_| !tvos).collect();
-    for (module, extension) in &extensions {
-        extra.extend(extension::files(config, module, extension)?);
+    let extensions: Vec<_> = extension::all(config, modules).filter(|_| !tvos).collect();
+    for extension in &extensions {
+        extra.extend(extension::files(config, extension)?);
     }
     let project = format!("ios/{0}.xcodeproj/project.pbxproj", config.name);
     change(files, &project, |mut text| {
@@ -916,7 +921,7 @@ fn ios_files(
             let languages: Vec<&str> = languages.keys().copied().collect();
             text = native::xcode_locales(&text, &config.name, &languages);
         }
-        for (_, extension) in &extensions {
+        for extension in &extensions {
             text = extension::add_target(&text, config, extension);
         }
         text
@@ -1000,6 +1005,7 @@ fn adaptive_launcher_icon(
 fn android_files(
     root: &Path,
     config: &Config,
+    modules: &[InstalledModule],
     files: &mut [Rendered],
 ) -> Result<Vec<Rendered>, Failure> {
     let res = "android/app/src/main/res";
@@ -1090,6 +1096,7 @@ fn android_files(
         &config.fonts,
     )?);
     extra.extend(copied(root, "android/app", &config.android.files)?);
+    extra.extend(widgets::android_files(config, modules));
     Ok(extra)
 }
 
@@ -1305,7 +1312,7 @@ fn entitlements<'a>(
         })
         .map(|(key, value)| (key.as_str(), value.clone()))
         .collect();
-    if extension::all(modules).any(|_| !tvos) {
+    if extension::all(config, modules).any(|_| !tvos) {
         let groups = entries
             .entry(extension::APP_GROUPS)
             .or_insert_with(|| json!([]));
@@ -1445,8 +1452,13 @@ fn info_plist<'a>(
             schemes.push(module_url_scheme(scheme, module, &config.ios.info_plist)?);
         }
     }
-    if extension::all(modules).any(|_| !tvos) {
+    if extension::all(config, modules).any(|_| !tvos) {
         entries.extend(extension::shared_info_plist(config));
+        let widgets = widgets::all(config, modules).iter();
+        let widgets: Vec<&str> = widgets.map(|widget| widget.name.as_str()).collect();
+        if !widgets.is_empty() {
+            entries.insert("CrosstiveWidgets", json!(widgets));
+        }
         schemes.push(extension::app_scheme(config));
     }
     let mut seen = BTreeSet::new();
