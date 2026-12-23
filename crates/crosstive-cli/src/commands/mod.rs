@@ -11,3 +11,4 @@ pub mod module_new;
 pub mod modules;
 pub mod run;
 pub mod schema;
+pub mod updates;

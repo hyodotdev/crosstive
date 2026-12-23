@@ -174,7 +174,7 @@ Crosstive.
 | Native projects          | Written by every build                                                                                                                                    | Written by `expo prebuild`, or your own | Your own                  |
 | File-based routing       | [Yes](/guides/navigation)                                                                                                                                 | Yes                                     | With a library            |
 | Official modules         | The device APIs an app needs: [ready now](/modules) and [coming next](https://github.com/hyodotdev/crosstive/blob/main/modules/README.md#planned-modules) | The Expo SDK                            | Core components and APIs  |
-| Store builds and updates | Your machine or CI, and [the update service you pick](/concepts/how-it-works#updating-an-app-people-already-have)                                         | Your machine, or EAS                    | Your machine or CI        |
+| Store builds and updates | Your machine or CI, and [updates from a host of your own](/concepts/how-it-works#updating-an-app-people-already-have)                                     | Your machine, or EAS                    | Your machine or CI        |
 
 ### Choose Crosstive when
 
@@ -846,8 +846,8 @@ the library reads a Podfile global for that:
 }
 ```
 
-**Over-the-air updates with Hot Updater.** Give a release build the bundle it
-downloaded:
+**Another update tool than [`Updates`](/modules/updates), such as Hot Updater.** Give a
+release build the bundle it downloaded:
 
 ```swift
 override func bundleURL() -> URL? { HotUpdater.bundleURL() }
@@ -1779,8 +1779,12 @@ archive, so turn it on for the App ID in the Apple Developer portal first.
 
 New JavaScript can reach installed apps without a store release; new native
 code cannot.
-[Updating an app people already have](/concepts/how-it-works#updating-an-app-people-already-have)
-explains the difference and names a tool for it.
+[`Updates`](/modules/updates) does it, from files on your own host. An update runs only on
+the native code it was made for, so note the ID of each release:
+
+```bash
+npx crosstive updates runtime ios
+```
 
 ---
 
@@ -2137,14 +2141,16 @@ An installed app has two parts, and they are updated in different ways:
 - **JavaScript and images**: your screens and logic. The app can download new
   ones itself, without a store release. This is called an over-the-air update.
 
-Crosstive has no over-the-air updates and does not stand in their way, because a
-Crosstive app is an ordinary React Native app. Add a tool made for it, such as
-[Hot Updater](https://hot-updater.dev), and a place to host the files.
+The [`Updates`](/modules/updates) module does this. `npx crosstive updates export`
+writes the new files and signs them, any web host serves them, and the app gets them
+while people use it. There is no service to sign up for.
 
 An update must fit the native code already on the phone. JavaScript that calls a
-module the installed app lacks fails, so release the module through the store
-first. The [`InAppUpdates`](/modules/in-app-updates) module is something else:
-it installs a new store version from Google Play.
+module the installed app lacks fails, so each update names the native code it was made
+for, and other apps do not get it. An update that fails to start is taken back.
+
+The [`InAppUpdates`](/modules/in-app-updates) module is something else: it installs a
+new store version from Google Play.
 
 ## A real app
 
@@ -2311,6 +2317,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [Health](/modules/health)                              | `@crosstive/health`                | Swift, Kotlin                 | Steps, sleep, workouts, and other data of Apple Health and Health Connect |
 | [LiveActivities](/modules/live-activities)             | `@crosstive/live-activities`       | Swift, Kotlin                 | Live Activities, the Dynamic Island, and Android Live Updates             |
 | [Widgets](/modules/widgets)                            | `@crosstive/widgets`               | Swift, Kotlin                 | Widgets on the Home Screen and the Lock Screen, filled from TypeScript    |
+| [Updates](/modules/updates)                            | `@crosstive/updates`               | Swift, Kotlin                 | New JavaScript and images without a store release, from your own host     |
 
 [Where each one works](#platforms) is the last table on this page.
 
@@ -2417,6 +2424,7 @@ has the reasons.
 | [AgeRange](/modules/age-range#platforms) | ✓ | ✓ | – | – |
 | [Passkeys](/modules/passkeys#platforms) | ✓ | ✓ | – | ✓ |
 | [InAppUpdates](/modules/in-app-updates#platforms) | – | ✓ | – | – |
+| [Updates](/modules/updates#platforms) | ✓ | ✓ | ✓ | – |
 | [Images](/modules/image#platforms) | ✓ | ✓ | ✓ | In part |
 | [VideoPlayer](/modules/video#platforms) | ✓ | ✓ | ✓ | ✓ |
 | [DatePicker](/modules/date-picker#platforms) | ✓ | ✓ | – | ✓ |
@@ -17889,6 +17897,436 @@ Why an InAppUpdates operation failed.
 
 ---
 
+# Updates
+
+Page: https://crosstive.hyo.dev/modules/updates
+
+New JavaScript and images for an app people already have, without a store release, signed by you and served from any web host. Implemented in Swift and Kotlin.
+
+```bash
+npx crosstive add updates
+```
+
+Make the key that signs your updates, once for the app:
+
+```bash
+npx crosstive updates key
+```
+
+It writes the private key to `crosstive-updates.key` and prints the public one. Put
+that in `crosstive.json`, with the address your files will have:
+
+```json title="crosstive.json"
+{
+  "updates": {
+    "url": "https://updates.example.com",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE..."
+  }
+}
+```
+
+Build the app again and release it in the store. From then on, a change to your screens
+reaches people in two steps:
+
+```bash
+npx crosstive updates export ios android --message "Fixes the checkout"
+```
+
+```bash
+aws s3 sync build/updates s3://updates.example.com
+```
+
+That is all. The app looks for an update when it opens, gets it while people use the app,
+and runs it from the next start. The upload is an example: any host that serves files
+over HTTPS will do, such as Cloudflare R2, GitHub Pages, or your own server.
+
+## Keep the private key
+
+Installed apps take only updates signed with your key. Whoever has it can run code in
+your app, and without it you cannot update the apps people have, so:
+
+- Keep a copy outside the project, where you keep the keys for the stores.
+- `updates key` lists the file in `.gitignore`. Do not commit it.
+- On a build server, put the text of the file in the variable `$CROSSTIVE_UPDATES_KEY`.
+
+## What an update can change
+
+An update holds JavaScript and the images it uses. Native code comes only from the store,
+so each update names the native code it was made for, its **runtime**, and only apps with
+that runtime get it. You do not manage it: the CLI works it out from your packages with
+native code and your native settings.
+
+So a new module, a React Native upgrade, or a new permission text is a store release. If
+you export an update after such a change, the apps in the store do not get it. Let the
+CLI stop you. Note the runtime of each release:
+
+```bash
+npx crosstive updates runtime ios
+```
+
+```bash
+npx crosstive updates export ios --runtime 8c1f0a52be79d364
+```
+
+The second command fails with `UPDATES_RUNTIME` when the native code is another one now.
+
+Both stores allow updates that fix and improve the app. Neither allows one that makes it
+another app than the one they reviewed.
+
+## Ask people to restart
+
+To run an update at once, tell people that one is ready:
+
+```tsx
+import { useEffect, useState } from "react";
+import { Button } from "react-native";
+
+import { Updates, type Update } from "@crosstive/updates";
+
+export function RestartButton() {
+  const [update, setUpdate] = useState<Update>();
+
+  useEffect(() => {
+    const listener = Updates.onDownloaded(setUpdate);
+    // One that came before this screen.
+    Updates.check().then(
+      (found) => found?.isDownloaded && setUpdate(found),
+      () => {}, // offline
+    );
+    return () => listener.remove();
+  }, []);
+
+  if (!update) return null;
+  return <Button title="Restart to update" onPress={() => Updates.reload()} />;
+}
+```
+
+`reload` starts your JavaScript again. The app stays open, but what its screens hold in
+memory is lost, so do not call it while someone types.
+
+## Update before the app opens
+
+An app that must not run old code waits for the update, behind a screen of its own:
+
+```tsx
+import { useEffect, useState, type ReactNode } from "react";
+import { Text } from "react-native";
+
+import { Updates } from "@crosstive/updates";
+
+export function UpToDate({ children }: { children: ReactNode }) {
+  const [percent, setPercent] = useState(0);
+  const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    const listener = Updates.onProgress(({ receivedBytes, totalBytes }) =>
+      setPercent(Math.round((100 * receivedBytes) / totalBytes)),
+    );
+    Updates.download()
+      .then((update) => (update ? Updates.reload() : setIsReady(true)))
+      .catch(() => setIsReady(true)); // offline: go on with what is there
+    return () => listener.remove();
+  }, []);
+
+  return isReady ? children : <Text>Updating {percent}%</Text>;
+}
+```
+
+## When an update is broken
+
+An update that crashes the app at its start is taken back by itself. If the app ends
+within ten seconds of the first screen, or before it, while someone looks at it, the next
+start runs the last update that worked, or the JavaScript in the app. The broken one does
+not run on that device again. `failedId` of `running()` names it, for a crash report.
+
+For any other mistake, export a fixed update. To go back to the JavaScript in the store
+version at once:
+
+```bash
+npx crosstive updates export ios android --built-in
+```
+
+To go back to an earlier state of your code, check it out and export it again. Apps take
+only an update that was made after the one they have, so putting old files on the host
+does nothing.
+
+## Channels
+
+A channel is a line of updates of its own. The app follows `production` unless
+`updates.channel` in `crosstive.json` says otherwise. Give testers another one:
+
+```bash
+npx crosstive updates export ios android --channel beta
+```
+
+```ts
+import { Updates } from "@crosstive/updates";
+
+export async function joinBeta(isTester: boolean) {
+  await Updates.setChannel(isTester ? "beta" : null);
+  await Updates.download();
+  await Updates.reload();
+}
+```
+
+The choice stays on the device.
+
+## What runs now
+
+```ts
+import { Updates } from "@crosstive/updates";
+
+const running = Updates.running(); // null on the web
+console.log(running?.source, running?.update?.message, running?.runtime);
+```
+
+`source` is `built-in` for the JavaScript in the app, `update` for a downloaded one, and
+`development` in a debug build, which gets its JavaScript from Metro and runs no updates.
+To try updates, use a release build:
+
+```bash
+npm run ios -- --mode Release
+```
+
+## The files on the host
+
+`updates export` writes this, and changes no file that is there from earlier:
+
+```text
+build/updates/
+  production/ios-8c1f0a52be79d364.json      the newest update for one runtime
+  production/android-41d6e09b7ac25f88.json
+  files/9b74c989…                           JavaScript and images, named by their content
+```
+
+- **Upload `files/` first**, or the app may ask for a file that is not there yet. It
+  tries again later when that happens.
+- **Keep the files of earlier updates** as long as apps may still get them. They never
+  change, so browsers and networks may keep them forever.
+- **The `.json` files change with every export.** Let nothing keep them for long:
+  `Cache-Control: no-cache`.
+- **Turn on compression** for `files/` if your host has it. JavaScript gets less than half
+  as big.
+- **A missing file must answer 404.** Amazon S3 answers 403 unless the app may list the
+  bucket, and `check` then rejects with `network`.
+- **An app gets only what it lacks**: not an image that is in the app or in the update
+  it runs.
+
+`build/updates-source-maps/` has the source map of each update, for your crash reports.
+Do not upload it to the host.
+
+## Without the automatic check
+
+The app looks for an update when it opens, and when it returns to the screen an hour or
+more after the last time. To decide yourself, turn that off and call `download`:
+
+```json title="crosstive.json"
+{
+  "updates": {
+    "url": "https://updates.example.com",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE...",
+    "automatic": false
+  }
+}
+```
+
+Leave it on if you can. It runs before your JavaScript, so it still gets the fix when an
+update is too broken to ask for one.
+
+## Setup
+
+An app whose native projects you maintain by hand copies the bundle's choice from a new
+app: `SceneDelegate.swift` and `CrosstiveAppHooks.swift` on iOS, and
+`MainApplication.kt` and `CrosstiveAppHooks.kt` on Android, with the `updates` entries in
+`Info.plist` and `AndroidManifest.xml`.
+
+On the web there is nothing to do: a browser gets the newest version when the page loads.
+
+## Errors
+
+| Code             | When                                                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `not-configured` | `crosstive.json` has no `updates` in this build, or the name given to `setChannel` is not one.             |
+| `network`        | The device is offline, or the host did not answer with the file. `message` has the address and the status. |
+| `untrusted`      | The update is not signed with your key, or a file is not the one that was signed. Nothing of it runs.      |
+| `failed`         | The device could not store the update, such as with a full disk.                                           |
+| `unavailable`    | Every member on the web.                                                                                   |
+
+## Coming from Expo
+
+- `eas update` becomes `crosstive updates export` and an upload. There is no server and no
+  account.
+- `runtimeVersion` with the `fingerprint` policy is how it always works, with nothing to
+  set.
+- `checkForUpdateAsync` and `fetchUpdateAsync` are `check` and `download`, `reloadAsync` is
+  `reload`, and what `useUpdates` returns is in `running()`, `onProgress`, and
+  `onDownloaded`.
+- A rollout to a part of the users is not built in. Use a channel.
+
+## Platforms
+
+|  | iOS | Android | Apple TV | Web |
+| --- | --- | --- | --- | --- |
+| `Updates` | ✓ | ✓ | ✓ | – |
+
+Importing `Updates` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
+
+## API reference
+
+### Methods
+
+#### `running`
+
+```ts
+Updates.running(): RunningUpdate | null
+```
+
+The JavaScript that runs now.
+
+Available on Android, iOS, and tvOS only. On other platforms it returns `null`.
+
+#### `check`
+
+```ts
+Updates.check(): Promise<Update | null>
+```
+
+Asks the host for an update this app can run. `null` when it already
+runs the newest one.
+
+Throws [`UpdatesError`](#updateserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `download`
+
+```ts
+Updates.download(): Promise<Update | null>
+```
+
+Gets the newest update, which runs from the next start of the app or
+`reload`. `null` when the app already runs it. Files the app has are
+not downloaded again.
+
+Throws [`UpdatesError`](#updateserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `reload`
+
+```ts
+Updates.reload(): Promise<void>
+```
+
+Starts JavaScript again, with the downloaded update if there is one.
+What the screens show and hold in memory is lost.
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `setChannel`
+
+```ts
+Updates.setChannel(channel?: string | null): Promise<void>
+```
+
+Follows another channel from now on, such as `beta` for testers. `null`
+goes back to the one in `crosstive.json`. The update of the old channel
+runs until the next start or `reload`.
+
+Throws [`UpdatesError`](#updateserror).
+
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+### Events
+
+#### `onProgress`
+
+```ts
+Updates.onProgress(listener: (event: UpdateProgress) => void): Subscription
+```
+
+How far a download is, also one that the app started by itself.
+
+Available on Android, iOS, and tvOS only. On other platforms the listener is
+never called.
+
+#### `onDownloaded`
+
+```ts
+Updates.onDownloaded(listener: (event: Update) => void): Subscription
+```
+
+An update is ready to run, also one that the app got by itself. One
+that came before anyone listens is not sent again; `check` has it.
+
+Available on Android, iOS, and tvOS only. On other platforms the listener is
+never called.
+
+### Types
+
+#### `RunningUpdate`
+
+What runs now, for a screen about the app or a crash report.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `source` | `UpdateSource` | Where it came from. |
+| `update` | `Update \| null` | The running update. Missing for the JavaScript in the app. |
+| `channel` | `string \| null` | The channel the app follows. Missing without `updates` in `crosstive.json`. |
+| `runtime` | `string \| null` | Names the native code of the app. An update runs only on the native code it was made for. Missing without `updates` in `crosstive.json`. |
+| `failedId` | `string \| null` | The last update that failed to start here. It does not run again. |
+
+#### `Update`
+
+JavaScript and images from `npx crosstive updates export`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Names it. No other export has the same. |
+| `createdMs` | `number` | When it was made, in milliseconds since 1970. |
+| `message` | `string \| null` | The text of `--message`. |
+| `sizeBytes` | `number` | The size of all its files, of which the app gets only those it lacks. |
+| `isBuiltIn` | `boolean` | It goes back to the JavaScript in the app: `updates export --built-in`. |
+| `isDownloaded` | `boolean` | It is on the device, and runs from the next start. |
+
+#### `UpdateProgress`
+
+How far a download is.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `receivedBytes` | `number` | What came so far. |
+| `totalBytes` | `number` | What has to be downloaded, without the files the app already has. |
+
+#### `UpdateSource`
+
+Where the running JavaScript came from.
+
+| Value | Description |
+| --- | --- |
+| `built-in` | It is the one in the installed app. |
+| `update` | It is an update. |
+| `development` | Metro serves it to a debug build, which runs no updates. |
+
+### Errors
+
+#### `UpdatesError`
+
+Errors of the Updates module.
+
+| `code` | Fields | Description |
+| --- | --- | --- |
+| `not-configured` | `message: string` | `crosstive.json` has no `updates`, or the channel's name is not one. |
+| `network` | `message: string` | The host did not answer, or not with the file. |
+| `untrusted` | `message: string` | An update is not signed with the app's key, or a file differs from what was signed. Nothing of it runs. |
+| `failed` | `message: string` | The device could not store the update. |
+
+---
+
 # Image
 
 Page: https://crosstive.hyo.dev/modules/image
@@ -30576,19 +31014,20 @@ toolchain.
 
 ## Commands
 
-| Command                                | Does                                                               | Writes files                              |
-| -------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
-| [`create <dir>`](/cli/create)          | Creates a React Native app with the Crosstive runtime              | The new app directory                     |
-| [`build <platform>`](/cli/build)       | Builds the app for Android, iOS, Apple TV, or the web              | That platform's native directory          |
-| [`run <platform>`](/cli/run)           | Builds the app and starts it on a simulator, emulator, or device   | `ios/` or `android/`                      |
-| [`add <modules...>`](/cli/add)         | Adds official modules at the version of the app's `crosstive`      | `package.json`                            |
-| [`modules list`](/cli/modules-list)    | Lists the installed modules and what each requires                 | No                                        |
-| [`doctor`](/cli/doctor)                | Checks the tools and the project                                   | No                                        |
-| [`module new <name>`](/cli/module-new) | Scaffolds a module                                                 | `modules/<name>/` and a conformance suite |
-| [`generate`](/cli/generate)            | Writes every module's bindings from its Rust spec                  | Each module's generated files             |
-| [`build-rust`](/cli/build-rust)        | Builds the prebuilt libraries of modules implemented in Rust       | Each module's `rust/dist/`                |
-| [`init --role <role>`](/cli/init)      | Prints a brief for an AI coding agent                              | No                                        |
-| [`schema [command]`](/cli/schema)      | Prints the JSON Schema of a command's input or of `crosstive.json` | No                                        |
+| Command                                         | Does                                                               | Writes files                              |
+| ----------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| [`create <dir>`](/cli/create)                   | Creates a React Native app with the Crosstive runtime              | The new app directory                     |
+| [`build <platform>`](/cli/build)                | Builds the app for Android, iOS, Apple TV, or the web              | That platform's native directory          |
+| [`run <platform>`](/cli/run)                    | Builds the app and starts it on a simulator, emulator, or device   | `ios/` or `android/`                      |
+| [`add <modules...>`](/cli/add)                  | Adds official modules at the version of the app's `crosstive`      | `package.json`                            |
+| [`updates export <platforms...>`](/cli/updates) | Writes a signed update of the app's JavaScript, for a web host     | `build/updates/`                          |
+| [`modules list`](/cli/modules-list)             | Lists the installed modules and what each requires                 | No                                        |
+| [`doctor`](/cli/doctor)                         | Checks the tools and the project                                   | No                                        |
+| [`module new <name>`](/cli/module-new)          | Scaffolds a module                                                 | `modules/<name>/` and a conformance suite |
+| [`generate`](/cli/generate)                     | Writes every module's bindings from its Rust spec                  | Each module's generated files             |
+| [`build-rust`](/cli/build-rust)                 | Builds the prebuilt libraries of modules implemented in Rust       | Each module's `rust/dist/`                |
+| [`init --role <role>`](/cli/init)               | Prints a brief for an AI coding agent                              | No                                        |
+| [`schema [command]`](/cli/schema)               | Prints the JSON Schema of a command's input or of `crosstive.json` | No                                        |
 
 There is no `start` or `submit` command. Start Metro with `npm start`, and
 upload a store build with the store's own tools.
@@ -30656,6 +31095,8 @@ same between runs.
 | `CONFIG_NOT_FOUND` | The project has no `crosstive.json`. |
 | `CONFIG_INVALID` | `crosstive.json` is not valid JSON, has an unknown key, or holds a value that breaks its rule. |
 | `DEPENDENCIES_NOT_INSTALLED` | A dependency in `package.json` is not in `node_modules`, so installed modules cannot be read. |
+| `UPDATES_KEY` | The private key of the app's updates is missing, is not one, or does not belong to `updates.publicKey`. |
+| `UPDATES_RUNTIME` | The app's native code is not the one `updates export --runtime` names, so installed apps cannot run the update. |
 | `MODULE_UNKNOWN` | `add` was given a name that is not an official module. |
 | `MODULE_INVALID` | An installed module's `spec.ir.json` is not a module IR this CLI version reads, or its `crosstive-module.json` breaks a rule. |
 | `IOS_INFO_PLIST_KEY_MISSING` | An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set. |
@@ -30945,6 +31386,10 @@ returns the same list without writing.
   "alternateIcons": { "dark": { "icon": "assets/icon-dark.png" } },
   "shareReceiver": { "types": ["image", "link"], "maxFiles": 5 },
   "widgets": [{ "name": "Steps", "title": "Steps", "sizes": ["small"] }],
+  "updates": {
+    "url": "https://example.com/updates",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA=="
+  },
   "splash": {
     "backgroundColor": "#FFFFFF",
     "image": "assets/splash.png",
@@ -31051,37 +31496,38 @@ npx crosstive build ios --no-compile --clean --yes
 
 ### What each setting changes
 
-| Setting                     | iOS                                                                                          | Android                                                                                              |
-| --------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `scheme`                    | `CFBundleURLTypes` in `Info.plist`                                                           | An intent filter on the main activity for each scheme                                                |
-| `orientation`               | iPhone orientations in `Info.plist`; iPad keeps all four                                     | `android:screenOrientation` on the main activity                                                     |
-| `icon`                      | A 1024-pixel `AppIcon`, drawn on white because the App Store refuses transparency            | `ic_launcher` and a round `ic_launcher_round` at every density                                       |
-| `alternateIcons`            | An icon beside `AppIcon` for each name                                                       | `app_icon_<name>`, and an entry for the launcher that the module turns on                            |
-| `shareReceiver`             | When the share sheet shows the app; [ShareReceiver](/modules/share-receiver)                 | An intent filter on the main activity for what the app takes                                         |
-| `widgets`                   | An entry of the app extension that draws them; [Widgets](/modules/widgets)                   | A receiver, and its texts and sizes                                                                  |
-| `splash`                    | `LaunchScreen.storyboard`: the color, and the image centered at `imageWidth` points          | A start theme: the color and image before Android 12, the system splash screen from Android 12 on    |
-| `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                   | -                                                                                                    |
-| `ios.entitlements`          | `<name>.entitlements`, and the target's Code Signing Entitlements build setting points at it | -                                                                                                    |
-| `ios.files`                 | Each file copied into the app folder and added to the bundle's resources                     | -                                                                                                    |
-| `android.adaptiveIcon`      | -                                                                                            | The adaptive launcher icon of Android 8 and later                                                    |
-| `android.permissions`       | -                                                                                            | A `<uses-permission>` for each, beside the ones modules require                                      |
-| `android.metaData`          | -                                                                                            | A `<meta-data>` in `<application>` for each entry                                                    |
-| `android.files`             | -                                                                                            | Each file copied into `android/app/`                                                                 |
-| `android.gradlePlugins`     | -                                                                                            | The plugin's `classpath` in `android/build.gradle`, and `apply plugin` in `android/app/build.gradle` |
-| `splash.dark`               | The color of the launch screen in dark mode                                                  | The color of the splash screen in dark mode                                                          |
-| `fonts`                     | Each file in the bundle, and `UIAppFonts` in `Info.plist`                                    | Each file in `assets/fonts/`                                                                         |
-| `locales`                   | `InfoPlist.strings` of each language                                                         | The app name of each language                                                                        |
-| `ios.teamId`                | The development team that signs the app                                                      | -                                                                                                    |
-| `ios.scheme`                | URL schemes added to `scheme`                                                                | -                                                                                                    |
-| `ios.packageManager`        | The project file and `Podfile` of [SwiftPM or CocoaPods](#swiftpm-or-cocoapods)              | -                                                                                                    |
-| `ios.useFrameworks`         | CocoaPods only: `use_frameworks!` in the `Podfile`, `static` or `dynamic`                    | -                                                                                                    |
-| `ios.staticPods`            | CocoaPods only: pods that stay static libraries under `ios.useFrameworks`                    | -                                                                                                    |
-| `ios.podfileVariables`      | CocoaPods only: a Ruby global in the `Podfile` for each, which podspecs read                 | -                                                                                                    |
-| `android.minify`            | -                                                                                            | R8 for release builds                                                                                |
-| `android.mavenRepositories` | -                                                                                            | A repository for each, as a URL or a path inside the app                                             |
-| `android.gradleProperties`  | -                                                                                            | Lines of `gradle.properties`, added to or replacing the template's                                   |
-| `android.values`            | -                                                                                            | A string resource for each, also usable as `${name}` in `native/android/AndroidManifest.xml`         |
-| `android.signing`           | -                                                                                            | The key of a release build; see [above](#the-android-release-key)                                    |
+| Setting                     | iOS                                                                                            | Android                                                                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `scheme`                    | `CFBundleURLTypes` in `Info.plist`                                                             | An intent filter on the main activity for each scheme                                                |
+| `orientation`               | iPhone orientations in `Info.plist`; iPad keeps all four                                       | `android:screenOrientation` on the main activity                                                     |
+| `icon`                      | A 1024-pixel `AppIcon`, drawn on white because the App Store refuses transparency              | `ic_launcher` and a round `ic_launcher_round` at every density                                       |
+| `alternateIcons`            | An icon beside `AppIcon` for each name                                                         | `app_icon_<name>`, and an entry for the launcher that the module turns on                            |
+| `shareReceiver`             | When the share sheet shows the app; [ShareReceiver](/modules/share-receiver)                   | An intent filter on the main activity for what the app takes                                         |
+| `widgets`                   | An entry of the app extension that draws them; [Widgets](/modules/widgets)                     | A receiver, and its texts and sizes                                                                  |
+| `updates`                   | The host, the key, and the ID of the native code, in `Info.plist`; [Updates](/modules/updates) | The same, in a `<meta-data>` of the manifest                                                         |
+| `splash`                    | `LaunchScreen.storyboard`: the color, and the image centered at `imageWidth` points            | A start theme: the color and image before Android 12, the system splash screen from Android 12 on    |
+| `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                     | -                                                                                                    |
+| `ios.entitlements`          | `<name>.entitlements`, and the target's Code Signing Entitlements build setting points at it   | -                                                                                                    |
+| `ios.files`                 | Each file copied into the app folder and added to the bundle's resources                       | -                                                                                                    |
+| `android.adaptiveIcon`      | -                                                                                              | The adaptive launcher icon of Android 8 and later                                                    |
+| `android.permissions`       | -                                                                                              | A `<uses-permission>` for each, beside the ones modules require                                      |
+| `android.metaData`          | -                                                                                              | A `<meta-data>` in `<application>` for each entry                                                    |
+| `android.files`             | -                                                                                              | Each file copied into `android/app/`                                                                 |
+| `android.gradlePlugins`     | -                                                                                              | The plugin's `classpath` in `android/build.gradle`, and `apply plugin` in `android/app/build.gradle` |
+| `splash.dark`               | The color of the launch screen in dark mode                                                    | The color of the splash screen in dark mode                                                          |
+| `fonts`                     | Each file in the bundle, and `UIAppFonts` in `Info.plist`                                      | Each file in `assets/fonts/`                                                                         |
+| `locales`                   | `InfoPlist.strings` of each language                                                           | The app name of each language                                                                        |
+| `ios.teamId`                | The development team that signs the app                                                        | -                                                                                                    |
+| `ios.scheme`                | URL schemes added to `scheme`                                                                  | -                                                                                                    |
+| `ios.packageManager`        | The project file and `Podfile` of [SwiftPM or CocoaPods](#swiftpm-or-cocoapods)                | -                                                                                                    |
+| `ios.useFrameworks`         | CocoaPods only: `use_frameworks!` in the `Podfile`, `static` or `dynamic`                      | -                                                                                                    |
+| `ios.staticPods`            | CocoaPods only: pods that stay static libraries under `ios.useFrameworks`                      | -                                                                                                    |
+| `ios.podfileVariables`      | CocoaPods only: a Ruby global in the `Podfile` for each, which podspecs read                   | -                                                                                                    |
+| `android.minify`            | -                                                                                              | R8 for release builds                                                                                |
+| `android.mavenRepositories` | -                                                                                              | A repository for each, as a URL or a path inside the app                                             |
+| `android.gradleProperties`  | -                                                                                              | Lines of `gradle.properties`, added to or replacing the template's                                   |
+| `android.values`            | -                                                                                              | A string resource for each, also usable as `${name}` in `native/android/AndroidManifest.xml`         |
+| `android.signing`           | -                                                                                              | The key of a release build; see [above](#the-android-release-key)                                    |
 
 Paths are relative to the app. A build resizes the images itself: give it
 a square PNG of at least 1024 pixels for `icon`, and one of at least 432
@@ -31188,6 +31634,10 @@ crosstive build <platform> [arguments] [flags]
 | `splash.dark.backgroundColor` |  | `#RRGGBB`. |
 | `splash.image` |  | PNG drawn in the middle. |
 | `splash.imageWidth` | integer | Width of the image in points (iOS) and dp (Android). |
+| `updates.automatic` | boolean | Whether the app looks for updates by itself, when it opens. |
+| `updates.channel` | string | The line of updates the app follows. |
+| `updates.publicKey` | string | What `crosstive updates key` prints. The app takes only updates signed with the private key that belongs to it. |
+| `updates.url` | string | Where you upload what `crosstive updates export` writes. Installed apps keep it, so do not change it lightly. |
 | `version` | string | Version users see: `CFBundleShortVersionString` and `versionName`. |
 | `web.output` |  | What `web/dist/` holds. `single`: one page that draws every screen in the browser. `static`: an HTML file for each page. `server`: files for `web/server.mjs`, which renders the page of each request. The last two need `@crosstive/router`. |
 | `widgets` | array | Widgets for the Home Screen and the Lock Screen, which `@crosstive/widgets` fills. |
@@ -31362,6 +31812,159 @@ crosstive add <modules> [flags]
 | Argument | Value | Meaning |
 | --- | --- | --- |
 | `<modules>` | string, repeatable | Module names, such as `kv` or `@crosstive/kv`. |
+
+### Flags
+
+| Flag | Value | Meaning |
+| --- | --- | --- |
+| `--json` | boolean | Print one JSON object on stdout: `{ok, data}` or `{ok, error}`. |
+| `--root` | string | Project or repository directory. Default: the current directory. |
+
+---
+
+# crosstive updates
+
+Page: https://crosstive.hyo.dev/cli/updates
+
+Make the key, the files, and the runtime ID of the updates that installed apps get without a store release.
+
+```bash
+npx crosstive updates key
+npx crosstive updates export ios android --message "Fixes the checkout"
+npx crosstive updates runtime ios
+```
+
+These commands make updates for the [`Updates`](/modules/updates) module, whose page
+walks through an update from the key to the phone.
+
+## `updates key`
+
+Writes `crosstive-updates.key`, the private key, once, and lists it in `.gitignore`.
+Prints the public key with the entry for `crosstive.json`. Run again, it changes nothing
+and prints the same key.
+
+## `updates export`
+
+For each platform:
+
+1. Bundles the JavaScript and the images as a release build does, and compiles the
+   JavaScript with the Hermes that React Native brings.
+2. Adds the files to `build/updates/files/`, each named by its SHA-256.
+3. Writes `build/updates/<channel>/<platform>-<runtime>.json`: the list of files, signed
+   with the private key.
+4. Writes the source map to `build/updates-source-maps/<platform>-<id>.map`.
+
+The private key comes from `$CROSSTIVE_UPDATES_KEY` when that variable is set, else from
+`crosstive-updates.key`. Upload everything in `build/updates/` to the address of
+`updates.url`.
+
+## `updates runtime`
+
+Prints the ID of the app's native code on a platform. An update runs only on an app with
+the same ID, which is in `Updates.running()?.runtime` there.
+
+The ID changes with:
+
+- the native project a build writes, from the template, `crosstive.json`, and your
+  modules
+- the version of any package with native code, React Native among them
+- the files in `native/`
+
+It does not change with the version of the app, its PNG files, or `updates` itself. With
+`--json`, `parts` lists everything the ID is made of. Compare two such lists to see why
+an ID changed.
+
+A package that your app links from a folder counts with its version only, so raise that
+version when you change its native code.
+
+## When a step fails
+
+- `crosstive.json` has no `updates`, or `@crosstive/updates` is not installed:
+  `CONFIG_INVALID`.
+- The private key is missing, or does not belong to `updates.publicKey`: `UPDATES_KEY`.
+- The native code is not the one `--runtime` names: `UPDATES_RUNTIME`. Nothing is
+  written.
+- Metro or Hermes failed: `COMMAND_FAILED`. The tool's own output, printed above the
+  error, says why.
+
+## What it does not do
+
+- It uploads nothing and deletes nothing. Files of earlier exports stay in
+  `build/updates/`.
+- It does not build the native app. [`build`](/cli/build) does, and a store release brings
+  it to people.
+
+## Output
+
+`updates export --json` returns the directory, the channel, and each update:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "output": "build/updates",
+    "channel": "production",
+    "updates": [
+      {
+        "platform": "ios",
+        "id": "5f0c1e6d93a7b248",
+        "runtime": "8c1f0a52be79d364",
+        "files": 42,
+        "sizeBytes": 5120394
+      }
+    ]
+  }
+}
+```
+
+## Usage
+
+```
+crosstive updates key [flags]
+```
+
+### Flags
+
+| Flag | Value | Meaning |
+| --- | --- | --- |
+| `--json` | boolean | Print one JSON object on stdout: `{ok, data}` or `{ok, error}`. |
+| `--root` | string | Project or repository directory. Default: the current directory. |
+
+## Usage
+
+```
+crosstive updates export <platforms> [flags]
+```
+
+### Arguments
+
+| Argument | Value | Meaning |
+| --- | --- | --- |
+| `<platforms>` | string, repeatable | `android`, `ios`, or `tvos`, one or more. |
+
+### Flags
+
+| Flag | Value | Meaning |
+| --- | --- | --- |
+| `--built-in` | boolean | Take the apps back to the JavaScript they were installed with. |
+| `--channel` | string | The channel the update is for. Default: `updates.channel` in crosstive.json, else `production`. |
+| `--json` | boolean | Print one JSON object on stdout: `{ok, data}` or `{ok, error}`. |
+| `--message` | string | What changed. The app gets it with the update. |
+| `--output` | string | Directory to add the files to. Default: `build/updates`. |
+| `--root` | string | Project or repository directory. Default: the current directory. |
+| `--runtime` | string | Fail with `UPDATES_RUNTIME` unless the app's native code is still the one `updates runtime` named. |
+
+## Usage
+
+```
+crosstive updates runtime <platform> [flags]
+```
+
+### Arguments
+
+| Argument | Value | Meaning |
+| --- | --- | --- |
+| `<platform>` | string | `android`, `ios`, or `tvos`. |
 
 ### Flags
 
@@ -33191,6 +33794,8 @@ if (token) await signInOnServer(token.idToken);
 - The router exports [`useSegments`, `useIsFocused`, and `useHeaderHeight`](/guides/navigation#read-params).
 - On Android, a permission request no longer waits forever when another library asks for a permission at the same time.
 - On Android a link, or a tap on a notification, that brings back an app the system had stopped now opens its screen; `Linking.getInitialURL` gave the link of the earlier start.
+- [`crosstive updates`](/cli/updates) makes the key, the signed files, and the runtime ID of updates that installed apps get without a store release.
+- A release build asks for its JavaScript at every start on Android too, so an update tool that sets `jsBundleFile` in `AppHooks` no longer needs a new process to run what it downloaded.
 
 ### Modules
 
@@ -33260,6 +33865,7 @@ if (token) await signInOnServer(token.idToken);
 - [Passkeys](/modules/passkeys) creates a passkey and signs in with it, in the JSON your WebAuthn server library reads.
 - [Crypto](/modules/crypto) encrypts with AES-GCM, signs with HMAC, makes UUIDs, and knows SHA-1 and MD5 for a service that asks for them.
 - [`FirebaseMessaging.onMessage`](/modules/firebase-messaging#in-the-background) also reports a data message that arrives while the app is closed.
+- [Updates](/modules/updates) brings new JavaScript and images to the apps people have, from files on your own host. Each update is signed, runs only on the native code it was made for, and is taken back when it fails to start.
 
 ### Integration notes
 
@@ -33353,6 +33959,7 @@ if (token) await signInOnServer(token.idToken);
 - `@crosstive/share-receiver`
 - `@crosstive/zip`
 - `@crosstive/widgets`
+- `@crosstive/updates`
 
 ## Modules on more platforms, and no crash where one is missing (2026-12-20)
 

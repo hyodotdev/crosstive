@@ -189,6 +189,10 @@ returns the same list without writing.
   "alternateIcons": { "dark": { "icon": "assets/icon-dark.png" } },
   "shareReceiver": { "types": ["image", "link"], "maxFiles": 5 },
   "widgets": [{ "name": "Steps", "title": "Steps", "sizes": ["small"] }],
+  "updates": {
+    "url": "https://example.com/updates",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA=="
+  },
   "splash": {
     "backgroundColor": "#FFFFFF",
     "image": "assets/splash.png",
@@ -295,37 +299,38 @@ npx crosstive build ios --no-compile --clean --yes
 
 ### What each setting changes
 
-| Setting                     | iOS                                                                                          | Android                                                                                              |
-| --------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `scheme`                    | `CFBundleURLTypes` in `Info.plist`                                                           | An intent filter on the main activity for each scheme                                                |
-| `orientation`               | iPhone orientations in `Info.plist`; iPad keeps all four                                     | `android:screenOrientation` on the main activity                                                     |
-| `icon`                      | A 1024-pixel `AppIcon`, drawn on white because the App Store refuses transparency            | `ic_launcher` and a round `ic_launcher_round` at every density                                       |
-| `alternateIcons`            | An icon beside `AppIcon` for each name                                                       | `app_icon_<name>`, and an entry for the launcher that the module turns on                            |
-| `shareReceiver`             | When the share sheet shows the app; [ShareReceiver](/modules/share-receiver)                 | An intent filter on the main activity for what the app takes                                         |
-| `widgets`                   | An entry of the app extension that draws them; [Widgets](/modules/widgets)                   | A receiver, and its texts and sizes                                                                  |
-| `splash`                    | `LaunchScreen.storyboard`: the color, and the image centered at `imageWidth` points          | A start theme: the color and image before Android 12, the system splash screen from Android 12 on    |
-| `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                   | -                                                                                                    |
-| `ios.entitlements`          | `<name>.entitlements`, and the target's Code Signing Entitlements build setting points at it | -                                                                                                    |
-| `ios.files`                 | Each file copied into the app folder and added to the bundle's resources                     | -                                                                                                    |
-| `android.adaptiveIcon`      | -                                                                                            | The adaptive launcher icon of Android 8 and later                                                    |
-| `android.permissions`       | -                                                                                            | A `<uses-permission>` for each, beside the ones modules require                                      |
-| `android.metaData`          | -                                                                                            | A `<meta-data>` in `<application>` for each entry                                                    |
-| `android.files`             | -                                                                                            | Each file copied into `android/app/`                                                                 |
-| `android.gradlePlugins`     | -                                                                                            | The plugin's `classpath` in `android/build.gradle`, and `apply plugin` in `android/app/build.gradle` |
-| `splash.dark`               | The color of the launch screen in dark mode                                                  | The color of the splash screen in dark mode                                                          |
-| `fonts`                     | Each file in the bundle, and `UIAppFonts` in `Info.plist`                                    | Each file in `assets/fonts/`                                                                         |
-| `locales`                   | `InfoPlist.strings` of each language                                                         | The app name of each language                                                                        |
-| `ios.teamId`                | The development team that signs the app                                                      | -                                                                                                    |
-| `ios.scheme`                | URL schemes added to `scheme`                                                                | -                                                                                                    |
-| `ios.packageManager`        | The project file and `Podfile` of [SwiftPM or CocoaPods](#swiftpm-or-cocoapods)              | -                                                                                                    |
-| `ios.useFrameworks`         | CocoaPods only: `use_frameworks!` in the `Podfile`, `static` or `dynamic`                    | -                                                                                                    |
-| `ios.staticPods`            | CocoaPods only: pods that stay static libraries under `ios.useFrameworks`                    | -                                                                                                    |
-| `ios.podfileVariables`      | CocoaPods only: a Ruby global in the `Podfile` for each, which podspecs read                 | -                                                                                                    |
-| `android.minify`            | -                                                                                            | R8 for release builds                                                                                |
-| `android.mavenRepositories` | -                                                                                            | A repository for each, as a URL or a path inside the app                                             |
-| `android.gradleProperties`  | -                                                                                            | Lines of `gradle.properties`, added to or replacing the template's                                   |
-| `android.values`            | -                                                                                            | A string resource for each, also usable as `${name}` in `native/android/AndroidManifest.xml`         |
-| `android.signing`           | -                                                                                            | The key of a release build; see [above](#the-android-release-key)                                    |
+| Setting                     | iOS                                                                                            | Android                                                                                              |
+| --------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `scheme`                    | `CFBundleURLTypes` in `Info.plist`                                                             | An intent filter on the main activity for each scheme                                                |
+| `orientation`               | iPhone orientations in `Info.plist`; iPad keeps all four                                       | `android:screenOrientation` on the main activity                                                     |
+| `icon`                      | A 1024-pixel `AppIcon`, drawn on white because the App Store refuses transparency              | `ic_launcher` and a round `ic_launcher_round` at every density                                       |
+| `alternateIcons`            | An icon beside `AppIcon` for each name                                                         | `app_icon_<name>`, and an entry for the launcher that the module turns on                            |
+| `shareReceiver`             | When the share sheet shows the app; [ShareReceiver](/modules/share-receiver)                   | An intent filter on the main activity for what the app takes                                         |
+| `widgets`                   | An entry of the app extension that draws them; [Widgets](/modules/widgets)                     | A receiver, and its texts and sizes                                                                  |
+| `updates`                   | The host, the key, and the ID of the native code, in `Info.plist`; [Updates](/modules/updates) | The same, in a `<meta-data>` of the manifest                                                         |
+| `splash`                    | `LaunchScreen.storyboard`: the color, and the image centered at `imageWidth` points            | A start theme: the color and image before Android 12, the system splash screen from Android 12 on    |
+| `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                     | -                                                                                                    |
+| `ios.entitlements`          | `<name>.entitlements`, and the target's Code Signing Entitlements build setting points at it   | -                                                                                                    |
+| `ios.files`                 | Each file copied into the app folder and added to the bundle's resources                       | -                                                                                                    |
+| `android.adaptiveIcon`      | -                                                                                              | The adaptive launcher icon of Android 8 and later                                                    |
+| `android.permissions`       | -                                                                                              | A `<uses-permission>` for each, beside the ones modules require                                      |
+| `android.metaData`          | -                                                                                              | A `<meta-data>` in `<application>` for each entry                                                    |
+| `android.files`             | -                                                                                              | Each file copied into `android/app/`                                                                 |
+| `android.gradlePlugins`     | -                                                                                              | The plugin's `classpath` in `android/build.gradle`, and `apply plugin` in `android/app/build.gradle` |
+| `splash.dark`               | The color of the launch screen in dark mode                                                    | The color of the splash screen in dark mode                                                          |
+| `fonts`                     | Each file in the bundle, and `UIAppFonts` in `Info.plist`                                      | Each file in `assets/fonts/`                                                                         |
+| `locales`                   | `InfoPlist.strings` of each language                                                           | The app name of each language                                                                        |
+| `ios.teamId`                | The development team that signs the app                                                        | -                                                                                                    |
+| `ios.scheme`                | URL schemes added to `scheme`                                                                  | -                                                                                                    |
+| `ios.packageManager`        | The project file and `Podfile` of [SwiftPM or CocoaPods](#swiftpm-or-cocoapods)                | -                                                                                                    |
+| `ios.useFrameworks`         | CocoaPods only: `use_frameworks!` in the `Podfile`, `static` or `dynamic`                      | -                                                                                                    |
+| `ios.staticPods`            | CocoaPods only: pods that stay static libraries under `ios.useFrameworks`                      | -                                                                                                    |
+| `ios.podfileVariables`      | CocoaPods only: a Ruby global in the `Podfile` for each, which podspecs read                   | -                                                                                                    |
+| `android.minify`            | -                                                                                              | R8 for release builds                                                                                |
+| `android.mavenRepositories` | -                                                                                              | A repository for each, as a URL or a path inside the app                                             |
+| `android.gradleProperties`  | -                                                                                              | Lines of `gradle.properties`, added to or replacing the template's                                   |
+| `android.values`            | -                                                                                              | A string resource for each, also usable as `${name}` in `native/android/AndroidManifest.xml`         |
+| `android.signing`           | -                                                                                              | The key of a release build; see [above](#the-android-release-key)                                    |
 
 Paths are relative to the app. A build resizes the images itself: give it
 a square PNG of at least 1024 pixels for `icon`, and one of at least 432

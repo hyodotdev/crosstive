@@ -55,6 +55,19 @@
 	<string>group.io.github.hyodotdev.crosstive.example</string>
 	<key>CrosstiveAppScheme</key>
 	<string>crosstive.io.github.hyodotdev.crosstive.example</string>
+	<key>CrosstiveUpdates</key>
+	<dict>
+		<key>automatic</key>
+		<true/>
+		<key>channel</key>
+		<string>production</string>
+		<key>publicKey</key>
+		<string>MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA==</string>
+		<key>runtime</key>
+		<string>38771407d5487d45</string>
+		<key>url</key>
+		<string>https://crosstive.hyo.dev/app-updates</string>
+	</dict>
 	<key>CrosstiveWidgets</key>
 	<array>
 		<string>Water</string>

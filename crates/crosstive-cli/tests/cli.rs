@@ -3044,3 +3044,122 @@ fn build_adds_the_widgets_of_the_app() {
         assert!(message.contains(problem), "{message}");
     }
 }
+
+#[test]
+fn updates_are_signed_for_the_native_code_of_the_app() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let updates = |arguments: &[&str]| {
+        let mut words = vec!["updates"];
+        words.extend(arguments);
+        words.push("--json");
+        crosstive(&app, &words)
+    };
+
+    // The key is made once, and never lands in Git.
+    let made = updates(&["key"]);
+    assert_eq!(made.code, 0, "{}", made.stdout);
+    let public = made.data()["publicKey"].as_str().unwrap().to_owned();
+    assert_eq!(made.data()["created"], true);
+    let private = temp.read("my-app/crosstive-updates.key");
+    assert!(private.starts_with("-----BEGIN PRIVATE KEY-----"));
+    assert!(
+        temp.read("my-app/.gitignore")
+            .contains("crosstive-updates.key")
+    );
+    let again = updates(&["key"]);
+    assert_eq!(again.data()["created"], false);
+    assert_eq!(again.data()["publicKey"], public.as_str());
+
+    let export = ["export", "ios", "android", "--built-in"];
+    assert_eq!(updates(&export).error_code(), "CONFIG_INVALID");
+    let configure = |version: &str, key: &str| {
+        temp.write(
+            "my-app/crosstive.json",
+            &format!(
+                r#"{{ "name": "MyApp", "version": "{version}", "updates": {{ "url": "https://example.com/u", "publicKey": "{key}" }} }}"#
+            ),
+        );
+    };
+    configure("1.0.0", &public);
+    // Without the module, nothing in the app would ask for an update.
+    assert_eq!(
+        build(&app, "ios", &["--json"]).error_code(),
+        "CONFIG_INVALID"
+    );
+    let read =
+        |file: &str| fs::read_to_string(repository().join("modules/updates").join(file)).unwrap();
+    let files = [
+        "spec.ir.json",
+        "crosstive-module.json",
+        "CrosstiveUpdates.podspec",
+    ]
+    .map(|file| (file, read(file)));
+    install(&app, "@crosstive/updates", "0.0.0", &files);
+    for platform in ["ios", "android"] {
+        let run = build(&app, platform, &["--json"]);
+        assert_eq!(run.code, 0, "{}", run.stdout);
+        assert_eq!(build(&app, platform, &["--check", "--json"]).code, 0);
+    }
+
+    let runtime = |platform: &str| {
+        let run = updates(&["runtime", platform]);
+        assert_eq!(run.code, 0, "{}", run.stdout);
+        run.data()["runtime"].as_str().unwrap().to_owned()
+    };
+    let ios = runtime("ios");
+    assert_ne!(ios, runtime("android"));
+    assert!(temp.read("my-app/ios/MyApp/Info.plist").contains(&ios));
+    let manifest = temp.read("my-app/android/app/src/main/AndroidManifest.xml");
+    assert!(manifest.contains(&runtime("android")));
+
+    // The version of the app says nothing about its native code; that of a module does.
+    configure("2.0.0", &public);
+    assert_eq!(runtime("ios"), ios);
+    install(&app, "@crosstive/updates", "0.0.1", &files);
+    assert_ne!(runtime("ios"), ios);
+    let refused = updates(&["export", "ios", "--built-in", "--runtime", &ios]);
+    assert_eq!(refused.error_code(), "UPDATES_RUNTIME");
+    install(&app, "@crosstive/updates", "0.0.0", &files);
+
+    let run = updates(&["export", "ios", "--built-in", "--message", "Goes \"back\""]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    let id = run.data()["updates"][0]["id"].clone();
+    let written = temp.read(&format!("my-app/build/updates/production/ios-{ios}.json"));
+    let envelope: Value = serde_json::from_str(&written).unwrap();
+    let text = envelope["update"].as_str().unwrap();
+    let update: Value = serde_json::from_str(text).unwrap();
+    assert_eq!(update["id"], id);
+    assert_eq!(update["message"], "Goes \"back\"");
+    assert_eq!(update["runtime"], ios.as_str());
+    assert_eq!(update["version"], "2.0.0");
+    assert_eq!(update["bundle"], Value::Null);
+    assert!(signed(
+        &public,
+        text,
+        envelope["signature"].as_str().unwrap()
+    ));
+
+    // Installed apps would refuse what another key signed.
+    fs::remove_file(app.join("crosstive-updates.key")).unwrap();
+    assert_eq!(
+        updates(&["export", "ios", "--built-in"]).error_code(),
+        "UPDATES_KEY"
+    );
+    updates(&["key"]);
+    assert_eq!(
+        updates(&["export", "ios", "--built-in"]).error_code(),
+        "UPDATES_KEY"
+    );
+}
+
+fn signed(public: &str, text: &str, signature: &str) -> bool {
+    use base64ct::{Base64, Encoding};
+    use p256::ecdsa::signature::Verifier;
+    use p256::ecdsa::{Signature, VerifyingKey};
+    use p256::pkcs8::DecodePublicKey;
+    let key = VerifyingKey::from_public_key_der(&Base64::decode_vec(public).unwrap()).unwrap();
+    let signature = Signature::from_der(&Base64::decode_vec(signature).unwrap()).unwrap();
+    key.verify(text.as_bytes(), &signature).is_ok()
+}

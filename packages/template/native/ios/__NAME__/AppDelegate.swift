@@ -1,4 +1,5 @@
 import CrosstiveRuntime
+import React
 import UIKit
 
 @main
@@ -11,6 +12,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       AppEvents.shared.start()
       AppEvents.shared.javaScriptStarter = { ReactNativeApp.shared.startWithoutScreen() }
     #endif
+    JavaScriptBundle.reloader = { RCTTriggerReloadCommandListeners("The app asked for it") }
 __IOS_LAUNCH_MODULES__    CrosstiveAppHooks.shared.didFinishLaunching(application, options: launchOptions)
     return true
   }

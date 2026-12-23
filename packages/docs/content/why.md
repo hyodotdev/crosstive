@@ -163,7 +163,7 @@ Crosstive.
 | Native projects          | Written by every build                                                                                                                                    | Written by `expo prebuild`, or your own | Your own                  |
 | File-based routing       | [Yes](/guides/navigation)                                                                                                                                 | Yes                                     | With a library            |
 | Official modules         | The device APIs an app needs: [ready now](/modules) and [coming next](https://github.com/hyodotdev/crosstive/blob/main/modules/README.md#planned-modules) | The Expo SDK                            | Core components and APIs  |
-| Store builds and updates | Your machine or CI, and [the update service you pick](/concepts/how-it-works#updating-an-app-people-already-have)                                         | Your machine, or EAS                    | Your machine or CI        |
+| Store builds and updates | Your machine or CI, and [updates from a host of your own](/concepts/how-it-works#updating-an-app-people-already-have)                                     | Your machine, or EAS                    | Your machine or CI        |
 
 ### Choose Crosstive when
 

@@ -153,8 +153,8 @@ the library reads a Podfile global for that:
 }
 ```
 
-**Over-the-air updates with Hot Updater.** Give a release build the bundle it
-downloaded:
+**Another update tool than [`Updates`](/modules/updates), such as Hot Updater.** Give a
+release build the bundle it downloaded:
 
 ```swift
 override func bundleURL() -> URL? { HotUpdater.bundleURL() }

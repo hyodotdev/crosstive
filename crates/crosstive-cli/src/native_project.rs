@@ -18,6 +18,7 @@ use crate::extension;
 use crate::native::{self, Phase};
 use crate::output::Failure;
 use crate::project::{self, InstalledModule};
+use crate::runtime_id;
 use crate::template::{self, Rendered};
 use crate::widgets;
 
@@ -40,12 +41,16 @@ pub fn render(
     platform: &str,
 ) -> Result<Vec<Rendered>, Failure> {
     // tvOS renders the iOS project, then retargets it.
-    let tvos = platform == "tvos";
+    let (id, tvos, web) = (platform, platform == "tvos", platform == "web");
     let platform = if tvos { "ios" } else { platform };
     let ios = platform == "ios";
     if platform == "android" {
         check_android_values(config, modules)?;
     }
+    let updates = match &config.updates {
+        Some(settings) if !web => Some(updates(root, config, settings, modules, id)?),
+        _ => None,
+    };
     let owned = app_owned(root, platform)?;
     let has = |name: &str| owned.iter().any(|entry| entry == name);
     // The class whose hooks run: the app's, when it has one.
@@ -102,7 +107,9 @@ pub fn render(
             // Android does not wait for text only iOS shows.
             match ios {
                 true => {
-                    let entries = info_plist(config, modules, tvos)?;
+                    let updates = updates.as_ref();
+                    let mut entries = info_plist(config, modules, tvos)?;
+                    entries.extend(updates.map(|updates| ("CrosstiveUpdates", updates.clone())));
                     native::plist_entries(entries.iter().map(|(key, value)| (*key, value)), 1)
                 }
                 false => String::new(),
@@ -133,6 +140,7 @@ pub fn render(
                 .iter()
                 .map(|(name, value)| (name.as_str(), value.clone()))
                 .chain(android_launch_modules(modules))
+                .chain(updates.iter().map(|value| (ANDROID_UPDATES, value.to_string())))
                 .map(|(name, value)| {
                     format!(
                         "      <meta-data android:name=\"{name}\" android:value=\"{}\" />\n",
@@ -521,6 +529,29 @@ fn android_maven_repositories(config: &Config, modules: &[InstalledModule]) -> S
 /// Name of the `<meta-data>` that lists the bridges of the modules the Android
 /// runtime creates when the app starts. `Crosstive.kt` reads the same name.
 const ANDROID_LAUNCH_MODULES: &str = "io.github.hyodotdev.crosstive.startsAtLaunch";
+
+/// Name of the `<meta-data>` with what the Updates module needs, as JSON.
+/// `UpdateStore.kt` reads the same name.
+const ANDROID_UPDATES: &str = "io.github.hyodotdev.crosstive.updates";
+
+/// What the Updates module reads in the app: `updates` of `crosstive.json`,
+/// and the native code this project has.
+fn updates(
+    root: &Path,
+    config: &Config,
+    settings: &config::Updates,
+    modules: &[InstalledModule],
+    platform: &str,
+) -> Result<Value, Failure> {
+    if !modules.iter().any(|module| module.ir.name == "Updates") {
+        return Err(Failure::new(
+            "CONFIG_INVALID",
+            "`updates` needs `@crosstive/updates`. Run `npx crosstive add updates` and install it, or remove the key.",
+        ));
+    }
+    let runtime = runtime_id::of(root, config, modules, platform)?;
+    Ok(settings.for_app(&runtime.id))
+}
 
 /// The installed modules that start with the app on `platform`.
 fn launched<'a>(

@@ -142,6 +142,7 @@ framework and when Expo fits better.
 | [`@crosstive/app-icon`](https://crosstive.hyo.dev/modules/app-icon)                           | Another icon for the app on the home screen                               |
 | [`@crosstive/passkeys`](https://crosstive.hyo.dev/modules/passkeys)                           | Sign in with a passkey instead of a password                              |
 | [`@crosstive/health`](https://crosstive.hyo.dev/modules/health)                               | Steps, sleep, workouts, and other data of Apple Health and Health Connect |
+| [`@crosstive/updates`](https://crosstive.hyo.dev/modules/updates)                             | New JavaScript and images without a store release, from your own host     |
 
 | Views                                                                             |                                                               |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------- |

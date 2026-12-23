@@ -57,6 +57,7 @@ Compiled from `knowledge/internal/`, `knowledge/external/`, and
 - `knowledge/decisions/0029-javascript-runs-without-a-screen.md`: 0029: JavaScript runs without a screen
 - `knowledge/decisions/0030-a-module-can-bring-an-app-extension.md`: 0030: A module can bring an iOS app extension
 - `knowledge/decisions/0031-an-app-names-its-widgets.md`: 0031: An app names its widgets, and the build adds them
+- `knowledge/decisions/0032-an-app-updates-its-javascript-from-its-own-host.md`: 0032: An app updates its JavaScript from a host of its own
 - `knowledge/decisions/README.md`: Decisions
 
 ---
@@ -1750,8 +1751,9 @@ The steps:
 
 1. `node scripts/release.mjs bump <flags> --plan <file>` writes the versions
    into every file that states one. Then `cargo update --workspace`,
-   `bun run generate`, and `compile:ai` bring `Cargo.lock` and the generated
-   files up to date.
+   `bun run generate`, `compile:ai`, and `bun run native` in `apps/example`
+   bring `Cargo.lock` and the generated files up to date. The example's native
+   projects name the versions of the packages in their runtime ID.
 2. The versions are committed with the `release` scope on a `release/<id>`
    branch and pushed. The docs audit fails when no release card covers the new
    version.
@@ -5712,6 +5714,87 @@ descriptions of a few kinds of views.
 
 ---
 
+<!-- Source: knowledge/decisions/0032-an-app-updates-its-javascript-from-its-own-host.md -->
+
+# 0032: An app updates its JavaScript from a host of its own
+
+## Status
+
+Proposed. Hyo reviews it with the pull request that adds `@crosstive/updates`.
+
+## Context
+
+A React Native app can run JavaScript that came after its store release. Expo sells
+this as a service; the open protocol behind it needs a server that answers each app.
+Crosstive has no service, and its apps run a build command that knows all of their
+native code.
+
+Two mistakes make such updates dangerous. An update may call native code that the
+installed app lacks, and an update may break the start of the app, and with it the code
+that would get the next one.
+
+## Decision
+
+1. **An update is files on any web host.** `crosstive updates export` writes one JSON
+   file for each channel, platform, and runtime, and the files it names by their
+   SHA-256. The app asks for one address; no server decides anything.
+
+   ```json
+   {
+     "updates": {
+       "url": "https://updates.example.com",
+       "publicKey": "MFkwEwYH..."
+     }
+   }
+   ```
+
+2. **Every update is signed.** `crosstive updates key` makes a P-256 key, the curve that
+   CryptoKit and every Android version check without a library. The app holds the public
+   half. There is no way to turn the check off.
+
+3. **The CLI works out what an update runs on.** The runtime is a hash of the native
+   project as a build writes it and of the versions of the packages with native code. The
+   app's version, its pictures, and `updates` itself are left out. The developer chooses
+   nothing, so nothing can be chosen wrongly.
+
+4. **The module starts with the app and chooses the bundle**, through
+   `JavaScriptBundle` in the runtime on both platforms. The app template asks it at every
+   start of JavaScript. `CrosstiveAppHooks.bundleURL` and `jsBundleFile` still go first,
+   so another update tool can take over.
+
+5. **An update is on trial.** If the app ends within ten seconds of its first screen
+   while someone looks at it, the next start runs the last update that worked. The check
+   for updates runs in native code, so a broken update cannot stop it.
+
+6. **On Android the template makes the React host with the runtime's
+   `JavaScriptBundle.createHost`**, because React Native's own function fixes the path of
+   the bundle for the life of the process. A reload could not run a new one.
+
+## Consequences
+
+- `updates` in `crosstive.json`, three `updates` commands, the files on the host, and
+  `JavaScriptBundle` are public contracts. Installed apps read the files for years.
+- A new version of Crosstive changes the native project and so the runtime, as does any
+  package with native code. The update after it needs a store release first.
+- A package that is linked from a folder counts with its version only. A change of its
+  native code without a new version is not seen.
+- A lost private key ends the updates of the installed apps. The next store release can
+  bring a new one.
+
+## Alternatives
+
+- **Hot Updater**, which the docs named so far. It works beside Crosstive and still can,
+  but it needs a server function or a database, and its plugins for hosts.
+- **Expo's update protocol.** Every host would need a program that picks the manifest and
+  signs it, and the client is part of `expo-modules-core`.
+- **A runtime version the developer writes.** Expo offers it, and forgetting to raise it
+  crashes installed apps.
+- **Binary patches between two updates.** They make downloads smaller, but need every
+  earlier update at export and native patch code. The files of an unchanged image are
+  not downloaded either way. It can come later as an optional field.
+
+---
+
 <!-- Source: knowledge/decisions/README.md -->
 
 # Decisions
@@ -5720,39 +5803,40 @@ Architecture decision records. An ADR states why a design was chosen; the rule
 that follows from it lives in `knowledge/internal/` and is updated in the same
 change.
 
-| ADR                                                          | Status   | Decision                                                                                             |
-| ------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------- |
-| [0001](0001-spec-source-is-rust.md)                          | Accepted | Rust source is the module contract; every other language is generated                                |
-| [0002](0002-thin-module-call-path.md)                        | Accepted | Thin modules call C++ → Swift / Kotlin with no Rust in the path                                      |
-| [0003](0003-binding-backend.md)                              | Accepted | Own generator that reuses proven designs, not an adopted tool                                        |
-| [0004](0004-e2e-tool.md)                                     | Accepted | Maestro drives device end-to-end and conformance runs                                                |
-| [0005](0005-minimum-platform-versions.md)                    | Accepted | Minimum iOS, Android, and toolchain versions follow React Native 0.88                                |
-| [0006](0006-spec-and-implementation-split.md)                | Accepted | A module's spec is its own declarations-only crate, approved before implementation                   |
-| [0007](0007-module-c-abi-and-platform-plugins.md)            | Accepted | One generated C ABI per module is the seam; a platform is a registry row plus plugins                |
-| [0008](0008-wire-format-below-the-c-abi.md)                  | Accepted | Below the C ABI, compound values cross in an internal binary format; JS never serializes             |
-| [0009](0009-react-native-packaging.md)                       | Accepted | The generator writes the build files that let React Native autolinking install a module              |
-| [0010](0010-conformance-suites-as-data.md)                   | Accepted | A module's behavior is one JSON suite that the Rust and the device runners both read                 |
-| [0011](0011-runtime-and-cli-distribution.md)                 | Accepted | The npm `crosstive` package carries every runtime and launches a prebuilt CLI binary                 |
-| [0012](0012-prebuild-owns-native-directories.md)             | Accepted | `prebuild` renders and owns `ios/` and `android/` from `crosstive.json`; no hook at `prebuild` time  |
-| [0013](0013-docs-on-github-pages.md)                         | Accepted | The docs site deploys to GitHub Pages from the repository's only workflow                            |
-| [0014](0014-native-settings-in-crosstive-json.md)            | Accepted | Icons, start screens, URL schemes, entitlements, files, and Gradle plugins are `crosstive.json` keys |
-| [0015](0015-one-official-module-set.md)                      | Accepted | Every module lives in this repository and arrives by pull request; no third-party module ecosystem   |
-| [0016](0016-one-release-version.md)                          | Accepted | The runtime, the CLI, and every module share one version; `crosstive add` installs modules at it     |
-| [0017](0017-platforms-beyond-mobile-and-web.md)              | Accepted | Every platform from one spec, starting with the web: Rust modules as WebAssembly, thin ones in TS    |
-| [0018](0018-app-owned-native-folder.md)                      | Accepted | An app keeps its own native code and merged files in `native/`; `ios/` and `android/` stay generated |
-| [0019](0019-swiftpm-and-one-run-command.md)                  | Accepted | iOS builds with SwiftPM from a generated `Package.swift`; `crosstive run` leaves no step to remember |
-| [0020](0020-file-based-router.md)                            | Accepted | `@crosstive/router`: files under `app/` are the screens, on React Navigation                         |
-| [0021](0021-build-is-one-step.md)                            | Accepted | No `prebuild`: `crosstive build` and `crosstive run` write the native project as their first step    |
-| [0022](0022-native-project-checks-itself.md)                 | Accepted | A build started in Xcode or Android Studio stops on a native project that is out of date             |
-| [0023](0023-release-workflow.md)                             | Accepted | A workflow started by hand publishes every npm package; npm trusts it instead of a token             |
-| [0024](0024-typed-routes-and-rendered-pages.md)              | Accepted | Paths are type-checked from the files; catch-all routes, a drawer, and pages rendered to HTML        |
-| [0025](0025-missing-members-do-not-throw.md)                 | Accepted | A member the platform lacks returns `null` or stays silent instead of throwing; modules widened      |
-| [0026](0026-modules-declare-sdk-needs.md)                    | Accepted | A module declares the Swift packages, URL schemes, and Android values its SDK needs                  |
-| [0027](0027-app-events-reach-modules-through-the-runtime.md) | Accepted | The runtime owns notification and push events of the app, and modules subscribe                      |
-| [0028](0028-a-view-is-declared-in-the-spec.md)               | Accepted | A spec declares views; one container hosts them and the module carries props, commands, and events   |
-| [0029](0029-javascript-runs-without-a-screen.md)             | Proposed | A module can start the app's JavaScript in the background; lists in `Info.plist` add up              |
-| [0030](0030-a-module-can-bring-an-app-extension.md)          | Proposed | A module can bring an iOS app extension, and a build adds its target                                 |
-| [0031](0031-an-app-names-its-widgets.md)                     | Proposed | An app lists its widgets in `crosstive.json`, and what they show is data                             |
+| ADR                                                             | Status   | Decision                                                                                             |
+| --------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| [0001](0001-spec-source-is-rust.md)                             | Accepted | Rust source is the module contract; every other language is generated                                |
+| [0002](0002-thin-module-call-path.md)                           | Accepted | Thin modules call C++ → Swift / Kotlin with no Rust in the path                                      |
+| [0003](0003-binding-backend.md)                                 | Accepted | Own generator that reuses proven designs, not an adopted tool                                        |
+| [0004](0004-e2e-tool.md)                                        | Accepted | Maestro drives device end-to-end and conformance runs                                                |
+| [0005](0005-minimum-platform-versions.md)                       | Accepted | Minimum iOS, Android, and toolchain versions follow React Native 0.88                                |
+| [0006](0006-spec-and-implementation-split.md)                   | Accepted | A module's spec is its own declarations-only crate, approved before implementation                   |
+| [0007](0007-module-c-abi-and-platform-plugins.md)               | Accepted | One generated C ABI per module is the seam; a platform is a registry row plus plugins                |
+| [0008](0008-wire-format-below-the-c-abi.md)                     | Accepted | Below the C ABI, compound values cross in an internal binary format; JS never serializes             |
+| [0009](0009-react-native-packaging.md)                          | Accepted | The generator writes the build files that let React Native autolinking install a module              |
+| [0010](0010-conformance-suites-as-data.md)                      | Accepted | A module's behavior is one JSON suite that the Rust and the device runners both read                 |
+| [0011](0011-runtime-and-cli-distribution.md)                    | Accepted | The npm `crosstive` package carries every runtime and launches a prebuilt CLI binary                 |
+| [0012](0012-prebuild-owns-native-directories.md)                | Accepted | `prebuild` renders and owns `ios/` and `android/` from `crosstive.json`; no hook at `prebuild` time  |
+| [0013](0013-docs-on-github-pages.md)                            | Accepted | The docs site deploys to GitHub Pages from the repository's only workflow                            |
+| [0014](0014-native-settings-in-crosstive-json.md)               | Accepted | Icons, start screens, URL schemes, entitlements, files, and Gradle plugins are `crosstive.json` keys |
+| [0015](0015-one-official-module-set.md)                         | Accepted | Every module lives in this repository and arrives by pull request; no third-party module ecosystem   |
+| [0016](0016-one-release-version.md)                             | Accepted | The runtime, the CLI, and every module share one version; `crosstive add` installs modules at it     |
+| [0017](0017-platforms-beyond-mobile-and-web.md)                 | Accepted | Every platform from one spec, starting with the web: Rust modules as WebAssembly, thin ones in TS    |
+| [0018](0018-app-owned-native-folder.md)                         | Accepted | An app keeps its own native code and merged files in `native/`; `ios/` and `android/` stay generated |
+| [0019](0019-swiftpm-and-one-run-command.md)                     | Accepted | iOS builds with SwiftPM from a generated `Package.swift`; `crosstive run` leaves no step to remember |
+| [0020](0020-file-based-router.md)                               | Accepted | `@crosstive/router`: files under `app/` are the screens, on React Navigation                         |
+| [0021](0021-build-is-one-step.md)                               | Accepted | No `prebuild`: `crosstive build` and `crosstive run` write the native project as their first step    |
+| [0022](0022-native-project-checks-itself.md)                    | Accepted | A build started in Xcode or Android Studio stops on a native project that is out of date             |
+| [0023](0023-release-workflow.md)                                | Accepted | A workflow started by hand publishes every npm package; npm trusts it instead of a token             |
+| [0024](0024-typed-routes-and-rendered-pages.md)                 | Accepted | Paths are type-checked from the files; catch-all routes, a drawer, and pages rendered to HTML        |
+| [0025](0025-missing-members-do-not-throw.md)                    | Accepted | A member the platform lacks returns `null` or stays silent instead of throwing; modules widened      |
+| [0026](0026-modules-declare-sdk-needs.md)                       | Accepted | A module declares the Swift packages, URL schemes, and Android values its SDK needs                  |
+| [0027](0027-app-events-reach-modules-through-the-runtime.md)    | Accepted | The runtime owns notification and push events of the app, and modules subscribe                      |
+| [0028](0028-a-view-is-declared-in-the-spec.md)                  | Accepted | A spec declares views; one container hosts them and the module carries props, commands, and events   |
+| [0029](0029-javascript-runs-without-a-screen.md)                | Proposed | A module can start the app's JavaScript in the background; lists in `Info.plist` add up              |
+| [0030](0030-a-module-can-bring-an-app-extension.md)             | Proposed | A module can bring an iOS app extension, and a build adds its target                                 |
+| [0031](0031-an-app-names-its-widgets.md)                        | Proposed | An app lists its widgets in `crosstive.json`, and what they show is data                             |
+| [0032](0032-an-app-updates-its-javascript-from-its-own-host.md) | Proposed | An app takes signed updates of its JavaScript from its own web host                                  |
 
 ## Format
 

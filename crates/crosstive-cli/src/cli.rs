@@ -95,6 +95,8 @@ const ROOT: Flag = value(
 const YES: Flag = switch("yes", "Confirm the destructive part of the command.");
 
 pub const PLATFORMS: &[&str] = &["android", "ios", "tvos", "web"];
+/// Platforms whose installed apps can get new JavaScript.
+pub const UPDATE_PLATFORMS: &[&str] = &["android", "ios", "tvos"];
 pub const ANDROID_ABIS: &[&str] = &["arm64-v8a", "armeabi-v7a", "x86", "x86_64"];
 pub const PACKAGE_MANAGERS: &[&str] = &["npm", "yarn", "pnpm", "bun"];
 pub const TEMPLATES: &[&str] = &["default"];
@@ -190,6 +192,65 @@ pub const COMMANDS: &[Command] = &[
             help: "Module names, such as `kv` or `@crosstive/kv`.",
             required: true,
             rest: true,
+        }],
+        flags: &[ROOT, JSON],
+    },
+    Command {
+        words: &["updates", "key"],
+        summary: "Make the key that signs the app's updates, and print its public half for crosstive.json.",
+        positionals: &[],
+        flags: &[ROOT, JSON],
+    },
+    Command {
+        words: &["updates", "export"],
+        summary: "Write a signed update of the app's JavaScript and images, for a web host.",
+        positionals: &[Positional {
+            name: "platforms",
+            help: "`android`, `ios`, or `tvos`, one or more.",
+            required: true,
+            rest: true,
+        }],
+        flags: &[
+            value(
+                "channel",
+                "name",
+                &[],
+                "The channel the update is for. Default: `updates.channel` in crosstive.json, else `production`.",
+            ),
+            value(
+                "message",
+                "text",
+                &[],
+                "What changed. The app gets it with the update.",
+            ),
+            value(
+                "runtime",
+                "id",
+                &[],
+                "Fail with `UPDATES_RUNTIME` unless the app's native code is still the one `updates runtime` named.",
+            ),
+            switch(
+                "built-in",
+                "Take the apps back to the JavaScript they were installed with.",
+            ),
+            value(
+                "output",
+                "dir",
+                &[],
+                "Directory to add the files to. Default: `build/updates`.",
+            ),
+            ROOT,
+            JSON,
+        ],
+    },
+    Command {
+        words: &["updates", "runtime"],
+        summary: "Name the app's native code, which an update has to fit.",
+        positionals: &[Positional {
+            name: "platform",
+            help: "`android`, `ios`, or `tvos`.",
+            required: true,
+            rest: false,
         }],
         flags: &[ROOT, JSON],
     },

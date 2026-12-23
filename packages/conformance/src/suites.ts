@@ -75,6 +75,7 @@ import nfc from "../suites/nfc.json";
 import health from "../suites/health.json";
 import liveActivities from "../suites/live-activities.json";
 import widgets from "../suites/widgets.json";
+import updates from "../suites/updates.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -153,4 +154,5 @@ export const suites = {
   Health: health as Suite,
   LiveActivities: liveActivities as Suite,
   Widgets: widgets as Suite,
+  Updates: updates as Suite,
 };

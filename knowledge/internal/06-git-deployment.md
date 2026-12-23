@@ -181,8 +181,9 @@ The steps:
 
 1. `node scripts/release.mjs bump <flags> --plan <file>` writes the versions
    into every file that states one. Then `cargo update --workspace`,
-   `bun run generate`, and `compile:ai` bring `Cargo.lock` and the generated
-   files up to date.
+   `bun run generate`, `compile:ai`, and `bun run native` in `apps/example`
+   bring `Cargo.lock` and the generated files up to date. The example's native
+   projects name the versions of the packages in their runtime ID.
 2. The versions are committed with the `release` scope on a `release/<id>`
    branch and pushed. The docs audit fails when no release card covers the new
    version.

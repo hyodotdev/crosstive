@@ -605,6 +605,17 @@
     "platforms": ["android", "ios"]
   },
   {
+    "id": "live-update",
+    "screen": "LiveUpdate",
+    "title": "Live Update",
+    "summary": "See which JavaScript runs, and get a newer one without the store.",
+    "group": "Device",
+    "modules": ["updates"],
+    "icon": "refresh",
+    "tint": "teal",
+    "platforms": ["android", "ios"]
+  },
+  {
     "id": "date-and-time",
     "screen": "DateAndTime",
     "title": "Date and Time",

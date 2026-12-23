@@ -37,7 +37,9 @@
           "The router has the [system's own tab bar](/guides/navigation#native-tabs), with Liquid Glass on iOS 26, as `NativeTabs` from `@crosstive/router/native-tabs`.",
           "The router exports [`useSegments`, `useIsFocused`, and `useHeaderHeight`](/guides/navigation#read-params).",
           "On Android, a permission request no longer waits forever when another library asks for a permission at the same time.",
-          "On Android a link, or a tap on a notification, that brings back an app the system had stopped now opens its screen; `Linking.getInitialURL` gave the link of the earlier start."
+          "On Android a link, or a tap on a notification, that brings back an app the system had stopped now opens its screen; `Linking.getInitialURL` gave the link of the earlier start.",
+          "[`crosstive updates`](/cli/updates) makes the key, the signed files, and the runtime ID of updates that installed apps get without a store release.",
+          "A release build asks for its JavaScript at every start on Android too, so an update tool that sets `jsBundleFile` in `AppHooks` no longer needs a new process to run what it downloaded."
         ]
       },
       {
@@ -108,7 +110,8 @@
           "[Controls](/modules/controls) draws the system's own slider, segmented control, and picker, and opens the system's menu over your content.",
           "[Passkeys](/modules/passkeys) creates a passkey and signs in with it, in the JSON your WebAuthn server library reads.",
           "[Crypto](/modules/crypto) encrypts with AES-GCM, signs with HMAC, makes UUIDs, and knows SHA-1 and MD5 for a service that asks for them.",
-          "[`FirebaseMessaging.onMessage`](/modules/firebase-messaging#in-the-background) also reports a data message that arrives while the app is closed."
+          "[`FirebaseMessaging.onMessage`](/modules/firebase-messaging#in-the-background) also reports a data message that arrives while the app is closed.",
+          "[Updates](/modules/updates) brings new JavaScript and images to the apps people have, from files on your own host. Each update is signed, runs only on the native code it was made for, and is taken back when it fails to start."
         ]
       },
       {
@@ -205,7 +208,8 @@
       "@crosstive/translator",
       "@crosstive/share-receiver",
       "@crosstive/zip",
-      "@crosstive/widgets"
+      "@crosstive/widgets",
+      "@crosstive/updates"
     ],
     "example": "```ts\nimport { KakaoLogin } from \"@crosstive/kakao-login\";\n\n// The app key comes from crosstive.json\nconst token = await KakaoLogin.signIn();\nif (token) await signInOnServer(token.idToken);\n```"
   },

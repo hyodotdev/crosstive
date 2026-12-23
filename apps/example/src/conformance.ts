@@ -68,6 +68,7 @@ import { TextRecognition } from "@crosstive/text-recognition";
 import { TrackingTransparency } from "@crosstive/tracking-transparency";
 import { Transfer } from "@crosstive/transfer";
 import { Translator } from "@crosstive/translator";
+import { Updates } from "@crosstive/updates";
 import { VideoCompressor } from "@crosstive/video-compressor";
 import { VideoThumbnails } from "@crosstive/video-thumbnails";
 import { VisualEffects } from "@crosstive/visual-effects";
@@ -321,6 +322,7 @@ export async function runConformance(
     ...(await runSuite(suites.Health, Health, host)),
     ...(await runSuite(suites.LiveActivities, LiveActivities, host)),
     ...(await runSuite(suites.Widgets, Widgets, host)),
+    ...(await runSuite(suites.Updates, Updates, host)),
   ];
 }
 

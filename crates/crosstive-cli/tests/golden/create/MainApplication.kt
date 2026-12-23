@@ -5,21 +5,22 @@ import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
-import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
+import io.github.hyodotdev.crosstive.JavaScriptBundle
 
 class MainApplication : Application(), ReactApplication {
 
   override val reactHost: ReactHost by lazy {
-    getDefaultReactHost(
+    JavaScriptBundle.createHost(
       context = applicationContext,
-      packageList =
+      packages =
         PackageList(this).packages.apply {
           // Packages that cannot be autolinked yet can be added manually here, for example:
           // add(MyReactNativePackage())
         },
-      jsBundleFilePath =
-        if (BuildConfig.DEBUG) null else CrosstiveAppHooks.shared.jsBundleFile(this),
-    )
+      useDevSupport = BuildConfig.DEBUG,
+    ) {
+      if (BuildConfig.DEBUG) null else CrosstiveAppHooks.shared.jsBundleFile(this)
+    }
   }
 
   override fun onCreate() {

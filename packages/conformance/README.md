@@ -225,6 +225,10 @@ A case can be limited with two fields:
 | `translator`                | The device has the system's translator: iOS 18 on a device, or Android                     |
 | `translator-download`       | The host is online, and the user accepts the download of Spanish                           |
 | `update-notice`             | The user acknowledges the notice                                                           |
+| `updates`                   | The app has `updates` in `crosstive.json`, and runs its own JavaScript                     |
+| `updates-host`              | `updates.url` answers, and has an update that is newer than the app                        |
+| `updates-new`               | The app lacks that update, and the host calls `download` when the case starts              |
+| `updates-restart`           | The host expects JavaScript to start again, which ends the run                             |
 | `video`                     | `values.video` is the URI of a short video                                                 |
 | `video-camera-missing`      | The device has no camera that records video, as an iOS simulator                           |
 | `video-cancel`              | The host calls `VideoCompressor.cancel()` at the first `progress`                          |

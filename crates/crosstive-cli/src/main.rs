@@ -11,6 +11,7 @@ mod native;
 mod native_project;
 mod output;
 mod project;
+mod runtime_id;
 mod semver;
 mod template;
 mod widgets;
@@ -34,6 +35,9 @@ fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
         ["doctor"] => commands::doctor::run(invocation),
         ["init"] => commands::init::run(invocation),
         ["schema"] => commands::schema::run(invocation),
+        ["updates", "key"] => commands::updates::key(invocation),
+        ["updates", "export"] => commands::updates::export(invocation),
+        ["updates", "runtime"] => commands::updates::runtime(invocation),
         other => unreachable!("`{}` is in the table without a handler", other.join(" ")),
     }
 }

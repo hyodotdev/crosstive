@@ -12,6 +12,10 @@
       }
     }
   },
+  "updates": {
+    "url": "https://crosstive.hyo.dev/app-updates",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA=="
+  },
   "widgets": [
     {
       "name": "Water",

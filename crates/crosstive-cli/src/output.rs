@@ -138,6 +138,14 @@ pub const ERROR_CODES: &[(&str, &str)] = &[
         "A dependency in `package.json` is not in `node_modules`, so installed modules cannot be read.",
     ),
     (
+        "UPDATES_KEY",
+        "The private key of the app's updates is missing, is not one, or does not belong to `updates.publicKey`.",
+    ),
+    (
+        "UPDATES_RUNTIME",
+        "The app's native code is not the one `updates export --runtime` names, so installed apps cannot run the update.",
+    ),
+    (
         "MODULE_UNKNOWN",
         "`add` was given a name that is not an official module.",
     ),

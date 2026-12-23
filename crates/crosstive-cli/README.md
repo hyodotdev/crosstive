@@ -27,19 +27,22 @@ start.
 
 ## Commands
 
-| Command                        | Writes files                              | For            |
-| ------------------------------ | ----------------------------------------- | -------------- |
-| `crosstive create <dir>`       | The new app directory                     | App developers |
-| `crosstive build <platform>`   | That platform's native directory          | App developers |
-| `crosstive run <platform>`     | `ios/` or `android/`                      | App developers |
-| `crosstive add <modules...>`   | `package.json`                            | App developers |
-| `crosstive modules list`       | No                                        | App developers |
-| `crosstive doctor`             | No                                        | Everyone       |
-| `crosstive module new <name>`  | `modules/<name>/` and a conformance suite | Contributors   |
-| `crosstive generate`           | Each module's generated files             | Contributors   |
-| `crosstive build-rust`         | Each Rust module's `rust/dist/`           | Contributors   |
-| `crosstive init --role <role>` | No                                        | AI agents      |
-| `crosstive schema [command]`   | No                                        | Scripts, docs  |
+| Command                                   | Writes files                              | For            |
+| ----------------------------------------- | ----------------------------------------- | -------------- |
+| `crosstive create <dir>`                  | The new app directory                     | App developers |
+| `crosstive build <platform>`              | That platform's native directory          | App developers |
+| `crosstive run <platform>`                | `ios/` or `android/`                      | App developers |
+| `crosstive add <modules...>`              | `package.json`                            | App developers |
+| `crosstive updates key`                   | `crosstive-updates.key`, `.gitignore`     | App developers |
+| `crosstive updates export <platforms...>` | `build/updates/`                          | App developers |
+| `crosstive updates runtime <platform>`    | No                                        | App developers |
+| `crosstive modules list`                  | No                                        | App developers |
+| `crosstive doctor`                        | No                                        | Everyone       |
+| `crosstive module new <name>`             | `modules/<name>/` and a conformance suite | Contributors   |
+| `crosstive generate`                      | Each module's generated files             | Contributors   |
+| `crosstive build-rust`                    | Each Rust module's `rust/dist/`           | Contributors   |
+| `crosstive init --role <role>`            | No                                        | AI agents      |
+| `crosstive schema [command]`              | No                                        | Scripts, docs  |
 
 Every command takes `--json` and `--help`. Commands that read a project take
 `--root <dir>` (default: the current directory).
@@ -184,6 +187,35 @@ builds. An app without a `crosstive.json` gets `doctor` instead, and on macOS
 npx crosstive add kv device
 ```
 
+### `crosstive updates key`
+
+Writes `crosstive-updates.key`, the private key that signs the updates of an
+app with `@crosstive/updates`, and lists it in `.gitignore`. Prints the public
+key for `updates.publicKey` in `crosstive.json`. When the file exists it only
+prints.
+
+### `crosstive updates export <platforms...>`
+
+Writes the JavaScript and the images of the app as a signed update into
+`build/updates/`, which goes to the web host that `updates.url` names. It
+starts the app's React Native CLI and the Hermes compiler, and uploads
+nothing. `--built-in` writes an update without files, which sends apps back
+to the JavaScript they were installed with. `--runtime <id>` stops with
+`UPDATES_RUNTIME` when the native code here is not the one in the store.
+
+```bash
+npx crosstive updates export ios android --message "Fixes the checkout"
+```
+
+The private key comes from the environment variable `CROSSTIVE_UPDATES_KEY`,
+or from `crosstive-updates.key`.
+
+### `crosstive updates runtime <platform>`
+
+Prints the ID of the app's native code. An update runs only in apps with the
+ID it was exported for. `--json` adds `parts`, the files and package versions
+the ID is made of.
+
 ### `crosstive modules list`
 
 Lists the Crosstive modules among the app's `dependencies` and
@@ -325,6 +357,8 @@ Warnings never change the exit code.
 | `MODULE_INVALID`             | An installed module's `spec.ir.json` is not a module IR this CLI version reads, or its `crosstive-module.json` breaks a rule |
 | `IOS_INFO_PLIST_KEY_MISSING` | An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set                          |
 | `ANDROID_VALUE_MISSING`      | An installed module needs a value that `android.values` in `crosstive.json` does not set                                     |
+| `UPDATES_KEY`                | The private key of the app's updates is missing, is not one, or does not belong to `updates.publicKey`                       |
+| `UPDATES_RUNTIME`            | The app's native code is not the one `updates export --runtime` names, so installed apps cannot run the update               |
 | `NATIVE_DIR_NOT_MANAGED`     | `ios/` or `android/` exists but Crosstive did not create it                                                                  |
 | `MODULE_EXISTS`              | `module new` found the module directory or one of its files already there                                                    |
 | `NO_MODULES`                 | No module directory with a `spec/` crate exists under the root                                                               |

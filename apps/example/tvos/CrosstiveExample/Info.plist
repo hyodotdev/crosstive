@@ -50,6 +50,19 @@
 			</array>
 		</dict>
 	</array>
+	<key>CrosstiveUpdates</key>
+	<dict>
+		<key>automatic</key>
+		<true/>
+		<key>channel</key>
+		<string>production</string>
+		<key>publicKey</key>
+		<string>MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA==</string>
+		<key>runtime</key>
+		<string>15a8ffd8e95c05b6</string>
+		<key>url</key>
+		<string>https://crosstive.hyo.dev/app-updates</string>
+	</dict>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
 	<key>FirebaseAutomaticScreenReportingEnabled</key>

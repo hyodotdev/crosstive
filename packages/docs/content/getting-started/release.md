@@ -107,5 +107,9 @@ archive, so turn it on for the App ID in the Apple Developer portal first.
 
 New JavaScript can reach installed apps without a store release; new native
 code cannot.
-[Updating an app people already have](/concepts/how-it-works#updating-an-app-people-already-have)
-explains the difference and names a tool for it.
+[`Updates`](/modules/updates) does it, from files on your own host. An update runs only on
+the native code it was made for, so note the ID of each release:
+
+```bash
+npx crosstive updates runtime ios
+```

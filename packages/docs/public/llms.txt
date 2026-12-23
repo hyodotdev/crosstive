@@ -105,6 +105,7 @@ Versions: crosstive 0.0.3.
 ## App updates
 
 - [InAppUpdates](https://crosstive.hyo.dev/modules/in-app-updates): Updates from Google Play while the app is in use, implemented in Kotlin.
+- [Updates](https://crosstive.hyo.dev/modules/updates): New JavaScript and images for an app people already have, without a store release, signed by you and served from any web host. Implemented in Swift and Kotlin.
 
 ## Views
 
@@ -163,6 +164,7 @@ Versions: crosstive 0.0.3.
 - [crosstive build](https://crosstive.hyo.dev/cli/build): Build the app for Android, iOS, Apple TV, or the web from crosstive.json and the installed modules.
 - [crosstive run](https://crosstive.hyo.dev/cli/run): Build the app and start it on a simulator, emulator, or device.
 - [crosstive add](https://crosstive.hyo.dev/cli/add): Add official modules to an app, pinned to the one version Crosstive releases everything at.
+- [crosstive updates](https://crosstive.hyo.dev/cli/updates): Make the key, the files, and the runtime ID of the updates that installed apps get without a store release.
 - [crosstive modules list](https://crosstive.hyo.dev/cli/modules-list): List the installed Crosstive modules and what each one requires from the app.
 - [crosstive doctor](https://crosstive.hyo.dev/cli/doctor): Check the tools and the project, with a stable ID for every problem found.
 

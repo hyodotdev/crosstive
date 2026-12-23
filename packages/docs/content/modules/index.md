@@ -82,6 +82,7 @@ generated: platforms
 | [Health](/modules/health)                              | `@crosstive/health`                | Swift, Kotlin                 | Steps, sleep, workouts, and other data of Apple Health and Health Connect |
 | [LiveActivities](/modules/live-activities)             | `@crosstive/live-activities`       | Swift, Kotlin                 | Live Activities, the Dynamic Island, and Android Live Updates             |
 | [Widgets](/modules/widgets)                            | `@crosstive/widgets`               | Swift, Kotlin                 | Widgets on the Home Screen and the Lock Screen, filled from TypeScript    |
+| [Updates](/modules/updates)                            | `@crosstive/updates`               | Swift, Kotlin                 | New JavaScript and images without a store release, from your own host     |
 
 [Where each one works](#platforms) is the last table on this page.
 

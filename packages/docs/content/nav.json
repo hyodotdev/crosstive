@@ -122,7 +122,7 @@
   {
     "tab": "Modules",
     "title": "App updates",
-    "pages": ["modules/in-app-updates"]
+    "pages": ["modules/in-app-updates", "modules/updates"]
   },
   {
     "tab": "Modules",
@@ -197,6 +197,7 @@
       "cli/build",
       "cli/run",
       "cli/add",
+      "cli/updates",
       "cli/modules-list",
       "cli/doctor"
     ]

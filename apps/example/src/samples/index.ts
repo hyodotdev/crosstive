@@ -63,6 +63,7 @@ import { VoiceMemos } from "./VoiceMemos";
 import { Mixtape } from "./Mixtape";
 import { HealthDiary } from "./HealthDiary";
 import { HeartRate } from "./HeartRate";
+import { LiveUpdate } from "./LiveUpdate";
 import { OrderTracker } from "./OrderTracker";
 import { Sky } from "./Sky";
 import { TagWriter } from "./TagWriter";
@@ -154,6 +155,7 @@ const screens: Record<string, ComponentType> = {
   HealthDiary,
   OrderTracker,
   WaterWidget,
+  LiveUpdate,
   WebPage,
   Writer,
 };

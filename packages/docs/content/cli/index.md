@@ -14,19 +14,20 @@ toolchain.
 
 ## Commands
 
-| Command                                | Does                                                               | Writes files                              |
-| -------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
-| [`create <dir>`](/cli/create)          | Creates a React Native app with the Crosstive runtime              | The new app directory                     |
-| [`build <platform>`](/cli/build)       | Builds the app for Android, iOS, Apple TV, or the web              | That platform's native directory          |
-| [`run <platform>`](/cli/run)           | Builds the app and starts it on a simulator, emulator, or device   | `ios/` or `android/`                      |
-| [`add <modules...>`](/cli/add)         | Adds official modules at the version of the app's `crosstive`      | `package.json`                            |
-| [`modules list`](/cli/modules-list)    | Lists the installed modules and what each requires                 | No                                        |
-| [`doctor`](/cli/doctor)                | Checks the tools and the project                                   | No                                        |
-| [`module new <name>`](/cli/module-new) | Scaffolds a module                                                 | `modules/<name>/` and a conformance suite |
-| [`generate`](/cli/generate)            | Writes every module's bindings from its Rust spec                  | Each module's generated files             |
-| [`build-rust`](/cli/build-rust)        | Builds the prebuilt libraries of modules implemented in Rust       | Each module's `rust/dist/`                |
-| [`init --role <role>`](/cli/init)      | Prints a brief for an AI coding agent                              | No                                        |
-| [`schema [command]`](/cli/schema)      | Prints the JSON Schema of a command's input or of `crosstive.json` | No                                        |
+| Command                                         | Does                                                               | Writes files                              |
+| ----------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| [`create <dir>`](/cli/create)                   | Creates a React Native app with the Crosstive runtime              | The new app directory                     |
+| [`build <platform>`](/cli/build)                | Builds the app for Android, iOS, Apple TV, or the web              | That platform's native directory          |
+| [`run <platform>`](/cli/run)                    | Builds the app and starts it on a simulator, emulator, or device   | `ios/` or `android/`                      |
+| [`add <modules...>`](/cli/add)                  | Adds official modules at the version of the app's `crosstive`      | `package.json`                            |
+| [`updates export <platforms...>`](/cli/updates) | Writes a signed update of the app's JavaScript, for a web host     | `build/updates/`                          |
+| [`modules list`](/cli/modules-list)             | Lists the installed modules and what each requires                 | No                                        |
+| [`doctor`](/cli/doctor)                         | Checks the tools and the project                                   | No                                        |
+| [`module new <name>`](/cli/module-new)          | Scaffolds a module                                                 | `modules/<name>/` and a conformance suite |
+| [`generate`](/cli/generate)                     | Writes every module's bindings from its Rust spec                  | Each module's generated files             |
+| [`build-rust`](/cli/build-rust)                 | Builds the prebuilt libraries of modules implemented in Rust       | Each module's `rust/dist/`                |
+| [`init --role <role>`](/cli/init)               | Prints a brief for an AI coding agent                              | No                                        |
+| [`schema [command]`](/cli/schema)               | Prints the JSON Schema of a command's input or of `crosstive.json` | No                                        |
 
 There is no `start` or `submit` command. Start Metro with `npm start`, and
 upload a store build with the store's own tools.

@@ -84,6 +84,7 @@
     "@crosstive/tracking-transparency": "link:../../modules/tracking-transparency",
     "@crosstive/transfer": "link:../../modules/transfer",
     "@crosstive/translator": "link:../../modules/translator",
+    "@crosstive/updates": "link:../../modules/updates",
     "@crosstive/video": "link:../../modules/video",
     "@crosstive/video-compressor": "link:../../modules/video-compressor",
     "@crosstive/video-thumbnails": "link:../../modules/video-thumbnails",

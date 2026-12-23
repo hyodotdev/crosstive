@@ -39,6 +39,9 @@ pub struct Config {
     /// The widgets people can add to their screens, which the Widgets module fills.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub widgets: Vec<Widget>,
+    /// Where the Updates module gets new JavaScript from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updates: Option<Updates>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub splash: Option<Splash>,
     /// Font files, each named after the font's PostScript name.
@@ -73,6 +76,45 @@ pub enum WebOutput {
 pub struct Web {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output: Option<WebOutput>,
+}
+
+/// The host of an app's updates, and the key they are signed with.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Updates {
+    /// Where `updates export` files are, without what it names inside.
+    pub url: String,
+    /// The public half of the key `updates key` made: base64 of its DER form.
+    pub public_key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<String>,
+    /// Whether the app looks for updates by itself. It does unless this is `false`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub automatic: Option<bool>,
+}
+
+impl Updates {
+    pub fn channel(&self) -> &str {
+        self.channel.as_deref().unwrap_or("production")
+    }
+
+    pub fn is_channel(name: &str) -> bool {
+        (1..=64).contains(&name.len())
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+    }
+
+    /// What the module reads in the installed app.
+    pub fn for_app(&self, runtime: &str) -> Value {
+        json!({
+            "url": self.url,
+            "publicKey": self.public_key,
+            "channel": self.channel(),
+            "runtime": runtime,
+            "automatic": self.automatic.unwrap_or(true),
+        })
+    }
 }
 
 /// A widget of the Home Screen or the Lock Screen.
@@ -364,6 +406,7 @@ impl Config {
             alternate_icons: BTreeMap::new(),
             share_receiver: ShareReceiver::default(),
             widgets: Vec::new(),
+            updates: None,
             splash: None,
             fonts: Vec::new(),
             locales: BTreeMap::new(),
@@ -377,6 +420,16 @@ impl Config {
             },
             web: Web::default(),
         }
+    }
+
+    /// The app without what may change while its native code stays the same.
+    pub fn for_runtime_id(&self) -> Self {
+        let mut config = self.clone();
+        config.version = None;
+        config.ios.build_number = None;
+        config.android.version_code = None;
+        config.updates = None;
+        config
     }
 
     /// Reads `text`, with `${env.NAME}` replaced by what `env` returns.
@@ -569,6 +622,31 @@ impl Config {
                 is_line(&widget.title) && widget.description.as_deref().is_none_or(is_line),
                 format!(
                     "The `title` and `description` of `{name}` in `widgets` must be visible text on one line."
+                ),
+            );
+        }
+        if let Some(updates) = &self.updates {
+            let host = updates.url.strip_prefix("https://");
+            // A server on the same machine, to try updates in a simulator.
+            let local = updates.url.strip_prefix("http://localhost");
+            check(
+                host.is_some_and(|host| host.starts_with(|c: char| c.is_ascii_alphanumeric()))
+                    || local.is_some_and(|rest| rest.is_empty() || rest.starts_with([':', '/'])),
+                format!(
+                    "`updates.url` must be an `https://` address. Got `{}`.",
+                    updates.url
+                ),
+            );
+            check(
+                is_public_key(&updates.public_key),
+                "`updates.publicKey` must be the key that `npx crosstive updates key` prints."
+                    .into(),
+            );
+            check(
+                Updates::is_channel(updates.channel()),
+                format!(
+                    "`updates.channel` must hold only letters, digits, `-`, and `_`. Got `{}`.",
+                    updates.channel()
                 ),
             );
         }
@@ -1052,6 +1130,14 @@ pub fn is_name(name: &str) -> bool {
         && name.chars().all(|c| c.is_ascii_alphanumeric())
 }
 
+/// The base64 of a P-256 public key in DER form, as `updates key` prints it.
+fn is_public_key(text: &str) -> bool {
+    use base64ct::Encoding;
+    use p256::pkcs8::DecodePublicKey;
+    base64ct::Base64::decode_vec(text)
+        .is_ok_and(|der| p256::PublicKey::from_public_key_der(&der).is_ok())
+}
+
 fn is_dotted_number(text: &str, min: usize, max: usize) -> bool {
     let parts: Vec<&str> = text.split('.').collect();
     (min..=max).contains(&parts.len())
@@ -1260,6 +1346,34 @@ pub fn schema() -> Value {
                 },
                 "maxItems": 10,
                 "description": "Widgets for the Home Screen and the Lock Screen, which `@crosstive/widgets` fills."
+            },
+            "updates": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "pattern": "^(https://[A-Za-z0-9]|http://localhost([:/]|$))",
+                        "description": "Where you upload what `crosstive updates export` writes. Installed apps keep it, so do not change it lightly."
+                    },
+                    "publicKey": {
+                        "type": "string",
+                        "description": "What `crosstive updates key` prints. The app takes only updates signed with the private key that belongs to it."
+                    },
+                    "channel": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                        "default": "production",
+                        "description": "The line of updates the app follows."
+                    },
+                    "automatic": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Whether the app looks for updates by itself, when it opens."
+                    }
+                },
+                "required": ["url", "publicKey"],
+                "additionalProperties": false,
+                "description": "Where the app gets new JavaScript from without a store release, with `@crosstive/updates`."
             },
             "alternateIcons": {
                 "type": "object",
@@ -1532,6 +1646,12 @@ mod tests {
       ]
     }
   ],
+  "updates": {
+    "url": "https://example.com/updates",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA==",
+    "channel": "beta",
+    "automatic": false
+  },
   "splash": {
     "backgroundColor": "#1E90FF",
     "image": "assets/splash.png",
@@ -1682,6 +1802,10 @@ mod tests {
             r#"{ "name": "A", "android": { "versionCode": 2100000001 } }"#,
             r#"{ "name": "A", "android": { "files": ["gradle/build.gradle"] } }"#,
             r#"{ "name": "A", "scheme": ["My App"] }"#,
+            r#"{ "name": "A", "updates": { "url": "http://example.com", "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA==" } }"#,
+            r#"{ "name": "A", "updates": { "url": "http://localhost.example.com", "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA==" } }"#,
+            r#"{ "name": "A", "updates": { "url": "https://example.com", "publicKey": "c2hvcnQ=" } }"#,
+            r#"{ "name": "A", "updates": { "url": "https://example.com", "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA==", "channel": "a/b" } }"#,
             r#"{ "name": "A", "orientation": "sideways" }"#,
             r#"{ "name": "A", "icon": "../icon.png" }"#,
             r#"{ "name": "A", "icon": "/icon.png" }"#,

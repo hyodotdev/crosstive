@@ -7,3 +7,4 @@ void cts_firebase_crashlytics_launch(void);
 void cts_firebase_messaging_launch(void);
 void cts_host_launch(void);
 void cts_image_picker_launch(void);
+void cts_updates_launch(void);

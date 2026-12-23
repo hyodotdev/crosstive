@@ -381,6 +381,112 @@
       "required": [],
       "title": "crosstive schema",
       "type": "object"
+    },
+    "updates export": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Write a signed update of the app's JavaScript and images, for a web host.",
+      "properties": {
+        "builtIn": {
+          "default": false,
+          "description": "Take the apps back to the JavaScript they were installed with.",
+          "type": "boolean",
+          "x-flag": "--built-in"
+        },
+        "channel": {
+          "description": "The channel the update is for. Default: `updates.channel` in crosstive.json, else `production`.",
+          "type": "string",
+          "x-flag": "--channel"
+        },
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "message": {
+          "description": "What changed. The app gets it with the update.",
+          "type": "string",
+          "x-flag": "--message"
+        },
+        "output": {
+          "description": "Directory to add the files to. Default: `build/updates`.",
+          "type": "string",
+          "x-flag": "--output"
+        },
+        "platforms": {
+          "description": "`android`, `ios`, or `tvos`, one or more.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-position": 0
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        },
+        "runtime": {
+          "description": "Fail with `UPDATES_RUNTIME` unless the app's native code is still the one `updates runtime` named.",
+          "type": "string",
+          "x-flag": "--runtime"
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "title": "crosstive updates export",
+      "type": "object"
+    },
+    "updates key": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Make the key that signs the app's updates, and print its public half for crosstive.json.",
+      "properties": {
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        }
+      },
+      "required": [],
+      "title": "crosstive updates key",
+      "type": "object"
+    },
+    "updates runtime": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Name the app's native code, which an update has to fit.",
+      "properties": {
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "platform": {
+          "description": "`android`, `ios`, or `tvos`.",
+          "type": "string",
+          "x-position": 0
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        }
+      },
+      "required": [
+        "platform"
+      ],
+      "title": "crosstive updates runtime",
+      "type": "object"
     }
   },
   "config": {
@@ -851,6 +957,37 @@
         ],
         "type": "object"
       },
+      "updates": {
+        "additionalProperties": false,
+        "description": "Where the app gets new JavaScript from without a store release, with `@crosstive/updates`.",
+        "properties": {
+          "automatic": {
+            "default": true,
+            "description": "Whether the app looks for updates by itself, when it opens.",
+            "type": "boolean"
+          },
+          "channel": {
+            "default": "production",
+            "description": "The line of updates the app follows.",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+            "type": "string"
+          },
+          "publicKey": {
+            "description": "What `crosstive updates key` prints. The app takes only updates signed with the private key that belongs to it.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Where you upload what `crosstive updates export` writes. Installed apps keep it, so do not change it lightly.",
+            "pattern": "^(https://[A-Za-z0-9]|http://localhost([:/]|$))|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "publicKey"
+        ],
+        "type": "object"
+      },
       "version": {
         "default": "1.0.0",
         "description": "Version users see: `CFBundleShortVersionString` and `versionName`.",
@@ -948,6 +1085,14 @@
     {
       "code": "DEPENDENCIES_NOT_INSTALLED",
       "meaning": "A dependency in `package.json` is not in `node_modules`, so installed modules cannot be read."
+    },
+    {
+      "code": "UPDATES_KEY",
+      "meaning": "The private key of the app's updates is missing, is not one, or does not belong to `updates.publicKey`."
+    },
+    {
+      "code": "UPDATES_RUNTIME",
+      "meaning": "The app's native code is not the one `updates export --runtime` names, so installed apps cannot run the update."
     },
     {
       "code": "MODULE_UNKNOWN",

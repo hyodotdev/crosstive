@@ -90,6 +90,7 @@ const MODULE_ICONS: Record<string, IconName> = {
   "modules/health": "person",
   "modules/live-activities": "bell",
   "modules/widgets": "window",
+  "modules/updates": "refresh",
 };
 
 /** The sidebar's module groups; a group's tiles share one color. */
