@@ -231,7 +231,8 @@ ID from `register`.
   `register` runs again. Subscribe to topics again after that `register`.
 - **`subscribe`** and **`unsubscribe`** take a topic name of letters, digits,
   and `-_.~%`; they register the app first when needed. Send to a topic with
-  `{ topic: "news", ... }` on the server.
+  `{ topic: "news", ... }` on the server. Without a network they fail after 30
+  seconds, and Firebase makes the change once there is one.
 - **`onMessage`** receives a data message, also while the app is
   [closed or in the background](#in-the-background), and a notification
   message that arrives while the app is in front. `title`,

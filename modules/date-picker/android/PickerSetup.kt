@@ -40,8 +40,14 @@ internal class PickerSetup private constructor(
             picker.minDate = low
             picker.maxDate = high
         }
-        // The calendar takes the language of its context, but its header that of the device
-        // until it hears of a configuration change.
+        nameHeader(picker, context)
+    }
+
+    /**
+     * The calendar takes the language of its [context], but its header that of the last configuration
+     * change it heard of, and that of the device before the first.
+     */
+    fun nameHeader(picker: DatePicker, context: Context) {
         if (locale != null) picker.dispatchConfigurationChanged(context.resources.configuration)
     }
 

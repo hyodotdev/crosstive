@@ -13,14 +13,34 @@ final class VideoCompressorModule: VideoCompressorSpec {
     /// One compression: `cancel` and the progress ticker reach it from other threads.
     private final class Job: @unchecked Sendable {
         private let lock = NSLock()
-        private var cancelled = false
+        private var reason: VideoCompressorError?
         private var done = 0.0
 
-        var isCancelled: Bool { lock.withLock { cancelled } }
+        /// Why it has to stop.
+        var stopped: VideoCompressorError? { lock.withLock { reason } }
         var fraction: Double { lock.withLock { done } }
 
-        func cancel() { lock.withLock { cancelled = true } }
+        func stop(_ why: VideoCompressorError) { lock.withLock { reason = reason ?? why } }
         func advance(to fraction: Double) { lock.withLock { done = max(done, fraction) } }
+    }
+
+    /// The time the app gets in the background. The system ends an app that keeps it for longer.
+    @MainActor
+    private final class BackgroundTime {
+        private var id = UIBackgroundTaskIdentifier.invalid
+
+        init(isOver: @escaping @Sendable () -> Void) {
+            id = UIApplication.shared.beginBackgroundTask { [self] in
+                isOver()
+                end()
+            }
+        }
+
+        func end() {
+            guard id != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(id)
+            id = .invalid
+        }
     }
 
     /// A video file and what its first video track says.
@@ -86,13 +106,15 @@ final class VideoCompressorModule: VideoCompressorSpec {
         }
         var problem: VideoCompressorError?
         // The system fails a writer whose app is in the background without asking for time.
-        let time = await UIApplication.shared.beginBackgroundTask()
+        let time = await BackgroundTime {
+            job.stop(.failed(message: "The app was in the background for too long."))
+        }
         do throws(VideoCompressorError) {
             try await encode(source, to: file, target, job)
         } catch {
             problem = error
         }
-        await UIApplication.shared.endBackgroundTask(time)
+        await time.end()
         ticker.cancel()
         await ticker.value
         if problem == nil { progressEvents.send(CompressProgress(fraction: 1)) }
@@ -105,7 +127,7 @@ final class VideoCompressorModule: VideoCompressorSpec {
     }
 
     func cancel() {
-        lock.withLock { job }?.cancel()
+        lock.withLock { job }?.stop(.cancelled)
     }
 
     func progress() -> AsyncStream<CompressProgress> {
@@ -191,10 +213,10 @@ final class VideoCompressorModule: VideoCompressorSpec {
             try await legacyCopy(tracks, from: reader, to: writer, job, seconds: source.seconds)
         }
 
-        guard !job.isCancelled, reader.status == .completed, writer.status == .writing else {
+        guard job.stopped == nil, reader.status == .completed, writer.status == .writing else {
             reader.cancelReading()
             writer.cancelWriting()
-            throw job.isCancelled ? .cancelled : failure(reader, writer)
+            throw job.stopped ?? failure(reader, writer)
         }
         await writer.finishWriting()
         guard writer.status == .completed else { throw failure(reader, writer) }
@@ -300,7 +322,7 @@ final class VideoCompressorModule: VideoCompressorSpec {
 
         // A reader or writer that fails throws here and keeps the error for `failure`.
         do {
-            while !open.isEmpty, !job.isCancelled, writer.status == .writing {
+            while !open.isEmpty, job.stopped == nil, writer.status == .writing {
                 var idle = true
                 for lane in open {
                     let next: Sample?
@@ -352,7 +374,7 @@ final class VideoCompressorModule: VideoCompressorSpec {
         writer.startSession(atSourceTime: .zero)
 
         var open = tracks
-        while !open.isEmpty, !job.isCancelled, writer.status == .writing {
+        while !open.isEmpty, job.stopped == nil, writer.status == .writing {
             var idle = true
             for track in open where track.input.isReadyForMoreMediaData {
                 idle = false

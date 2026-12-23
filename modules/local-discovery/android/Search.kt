@@ -7,6 +7,7 @@ import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** What an error number of [NsdManager] means. */
 internal fun reason(code: Int): LocalDiscoveryError = when (code) {
@@ -60,8 +61,13 @@ internal class Search(
 }
 
 /** One service that Android announces for the app. */
-internal class Registration(private val manager: NsdManager) : NsdManager.RegistrationListener {
+internal class Registration(
+    private val manager: NsdManager,
+    /** The name, the type, and the port the app gave. */
+    val asked: List<Any>
+) : NsdManager.RegistrationListener {
     private var waiting: CancellableContinuation<String>? = null
+    private val ended = CompletableDeferred<Unit>()
 
     /** Returns the name it got. */
     suspend fun start(info: NsdServiceInfo): String = suspendCancellableCoroutine {
@@ -75,7 +81,13 @@ internal class Registration(private val manager: NsdManager) : NsdManager.Regist
 
     fun stop() {
         // Android throws for one that is gone already.
-        runCatching { manager.unregisterService(this) }
+        runCatching { manager.unregisterService(this) }.onFailure { ended.complete(Unit) }
+    }
+
+    /** Stops it, and returns once Android is done with it. */
+    suspend fun end() {
+        stop()
+        withTimeoutOrNull(5_000) { ended.await() }
     }
 
     override fun onServiceRegistered(info: NsdServiceInfo) {
@@ -89,7 +101,11 @@ internal class Registration(private val manager: NsdManager) : NsdManager.Regist
         waiting = null
     }
 
-    override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
+    override fun onServiceUnregistered(info: NsdServiceInfo) {
+        ended.complete(Unit)
+    }
 
-    override fun onUnregistrationFailed(info: NsdServiceInfo, code: Int) = Unit
+    override fun onUnregistrationFailed(info: NsdServiceInfo, code: Int) {
+        ended.complete(Unit)
+    }
 }

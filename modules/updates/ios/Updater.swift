@@ -52,7 +52,10 @@ actor Updater {
             // Again when the app changes the channel meanwhile.
             while true {
                 let turn = store.turn
-                guard let update = try await newest() else { return nil }
+                guard let update = try await newest() else {
+                    if store.turn != turn { continue }
+                    return nil
+                }
                 if store.wants(update).isDownloaded { return update }
                 try await get(update)
                 if try storing({ try store.accept(update, turn: turn) }) {

@@ -25,12 +25,15 @@ type Listener = Arc<Mutex<Option<Emitter<ZipProgress>>>>;
 
 pub struct Implementation {
     listener: Listener,
+    /// One pack at a time: two to the same file would write into each other's `.part`.
+    packing: Mutex<()>,
 }
 
 impl Create for Implementation {
     fn create(_: &Context) -> Result<Self, String> {
         Ok(Self {
             listener: Arc::default(),
+            packing: Mutex::default(),
         })
     }
 }
@@ -294,6 +297,7 @@ impl Zip for Implementation {
         options: Option<PackOptions>,
     ) -> Result<(), ZipError> {
         let target = path(&to)?;
+        let _turn = self.packing.lock().unwrap_or_else(PoisonError::into_inner);
         // A pack that fails leaves the file that was there.
         let mut part = target.clone().into_os_string();
         part.push(".part");

@@ -77,27 +77,36 @@ private final class PassScreen: NSObject, PKAddPassesViewControllerDelegate,
     /// The key under which Apple's screen owns its delegate.
     private static var owned: UInt8 = 0
 
-    private var closed: (@Sendable () -> Void)?
+    private enum End { case refused, closed, busy }
 
-    private init(_ closed: @escaping @Sendable () -> Void) { self.closed = closed }
+    /// Set when Apple's screen is there.
+    private var isShown = false
+    private var reply: (@Sendable (End) -> Void)?
+
+    private init(_ reply: @escaping @Sendable (End) -> Void) { self.reply = reply }
 
     static func show(_ passes: [PKPass]) async throws(WalletPassesError) {
         guard open == nil, let presenter = AppScreen.top else { throw .busy }
-        let isShown = await withCheckedContinuation { continuation in
+        let end = await withCheckedContinuation { continuation in
             // Made here, so only UIKit keeps it.
             guard let controller = PKAddPassesViewController(passes: passes) else {
-                return continuation.resume(returning: false)
+                return continuation.resume(returning: End.refused)
             }
-            let screen = PassScreen { continuation.resume(returning: true) }
+            let screen = PassScreen { continuation.resume(returning: $0) }
             controller.delegate = screen
             controller.presentationController?.delegate = screen
             objc_setAssociatedObject(controller, &owned, screen, .OBJC_ASSOCIATION_RETAIN)
             open = screen
-            presenter.present(controller, animated: true)
+            presenter.present(controller, animated: true) { [weak screen] in
+                screen?.isShown = true
+            }
         }
         open = nil
-        guard isShown else {
-            throw .failed(message: "Apple Wallet does not show these passes.")
+        switch end {
+        case .closed: return
+        // UIKit did not present it, as when another screen just opened.
+        case .busy: throw .busy
+        case .refused: throw .failed(message: "Apple Wallet does not show these passes.")
         }
     }
 
@@ -111,9 +120,9 @@ private final class PassScreen: NSObject, PKAddPassesViewControllerDelegate,
     func presentationControllerDidDismiss(_: UIPresentationController) { finish() }
 
     private func finish() {
-        closed?()
-        closed = nil
+        reply?(.closed)
+        reply = nil
     }
 
-    deinit { closed?() }
+    deinit { reply?(isShown ? .closed : .busy) }
 }

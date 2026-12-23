@@ -166,6 +166,61 @@
       ]
     },
     {
+      "name": "the same announcement again replaces the one before",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["local-network"],
+      "steps": [
+        {
+          "call": "announce",
+          "args": [
+            {
+              "name": "Crosstive again",
+              "serviceType": "_crosstive-test._tcp",
+              "port": 4042
+            }
+          ],
+          "saves": "me",
+          "returns": {
+            "$contains": {
+              "serviceType": "_crosstive-test._tcp"
+            }
+          }
+        },
+        {
+          "call": "announce",
+          "args": [
+            {
+              "name": "Crosstive again",
+              "serviceType": "_crosstive-test._tcp",
+              "port": 4042
+            }
+          ],
+          "returns": {
+            "$saved": "me"
+          }
+        },
+        {
+          "call": "stopAnnouncing",
+          "args": [
+            {
+              "$saved": "me"
+            }
+          ]
+        },
+        {
+          "call": "resolve",
+          "args": [
+            {
+              "$saved": "me"
+            }
+          ],
+          "throws": {
+            "code": "not-found"
+          }
+        }
+      ]
+    },
+    {
       "name": "a service that nobody announces is not found",
       "platforms": ["ios", "android", "tvos"],
       "needs": ["local-network"],

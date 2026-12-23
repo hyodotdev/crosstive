@@ -73,11 +73,13 @@ final class Microphone {
         observers.forEach(NotificationCenter.default.removeObserver)
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
+        defer { AudioUse.microphone.end(self) }
+        // A recording that began meanwhile needs the session as it is.
+        guard !AudioUse.microphone.isOn(besides: self) else { return }
         let session = AVAudioSession.sharedInstance()
         if othersWait { try? session.setActive(false, options: .notifyOthersOnDeactivation) }
         try? session.setCategory(before.0, mode: before.1, options: before.2)
         // Lets the options apply, so that sounds in a session that mixes are not kept quiet.
         if !othersWait { try? session.setActive(true) }
-        AudioUse.microphone.end(self)
     }
 }

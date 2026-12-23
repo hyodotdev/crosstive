@@ -21,6 +21,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -188,6 +189,9 @@ internal class PageFullscreen {
     private var shown: View? = null
     val isShown get() = shown != null
     private var ended: WebChromeClient.CustomViewCallback? = null
+
+    /** The system's bars that were there before. The app may have hidden one. */
+    private var bars = 0
     private val back = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() = leave()
     }
@@ -203,6 +207,10 @@ internal class PageFullscreen {
         shown = cover
         ended = callback
         activity.onBackPressedDispatcher.addCallback(back)
+        val insets = ViewCompat.getRootWindowInsets(activity.window.decorView)
+        bars = listOf(WindowInsetsCompat.Type.statusBars(), WindowInsetsCompat.Type.navigationBars())
+            .filter { insets?.isVisible(it) != false }
+            .fold(0, Int::or)
         WindowCompat.getInsetsController(activity.window, cover).run {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
@@ -214,7 +222,7 @@ internal class PageFullscreen {
         shown = null
         back.remove()
         (cover.context as? Activity)?.let {
-            WindowCompat.getInsetsController(it.window, cover).show(WindowInsetsCompat.Type.systemBars())
+            WindowCompat.getInsetsController(it.window, cover).show(bars)
         }
         (cover.parent as? ViewGroup)?.removeView(cover)
         ended?.onCustomViewHidden()

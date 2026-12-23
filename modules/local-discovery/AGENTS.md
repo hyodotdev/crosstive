@@ -8,6 +8,9 @@ This file holds what is specific to LocalDiscovery.
   allowed the local network. The address and the announcement come from `dnssd`: the
   Network framework tells an address only of an open connection, and announces only
   its own port.
+- **The same announcement again replaces the one before**, which has to end first. iOS
+  does not answer one that repeats another within a second, and Android keeps both, the
+  second as `Name (2)`.
 - **iOS does not tell a refusal from an open question.** The app is inactive while
   the question is on the screen, so one that stays active for 3 seconds without an
   answer was refused.

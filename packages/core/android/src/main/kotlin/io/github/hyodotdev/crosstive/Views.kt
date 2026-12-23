@@ -7,8 +7,8 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.core.content.OnConfigurationChangedProvider
 import androidx.core.util.Consumer
-import androidx.lifecycle.findViewTreeLifecycleOwner
 import com.facebook.react.bridge.Dynamic
+import com.facebook.react.bridge.ReactContext
 import com.facebook.react.uimanager.BackgroundStyleApplicator
 import com.facebook.react.uimanager.LengthPercentage
 import com.facebook.react.uimanager.SimpleViewManager
@@ -162,20 +162,28 @@ class ViewContainer(context: Context) : FrameLayout(context) {
             invalidate()
         }
 
-    /** Whether the view shows the dark appearance; `null` before the container is on a window. */
-    private var isDark: Boolean? = null
+    /** Whether the app was dark when the view was made or last told; `null` before there can be one. */
+    private var wasDark: Boolean? = null
     private var activity: OnConfigurationChangedProvider? = null
-    private val activityChanged = Consumer<Configuration> { followAppearance() }
+
+    // Later, since AppCompat first shows its listeners the system's appearance, not the app's own.
+    private val activityChanged = Consumer<Configuration> {
+        post {
+            if (isAttachedToWindow &&
+                followAppearance()
+            ) {
+                dispatchConfigurationChanged(resources.configuration)
+            }
+        }
+    }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         // An app that turns dark by itself changes its activity, which tells no view.
-        // Under a permission prompt none is current.
-        val owner = Crosstive.currentActivity ?: findViewTreeLifecycleOwner()
-        activity = owner as? OnConfigurationChangedProvider
+        activity = (madeWith as? ReactContext)?.currentActivity as? OnConfigurationChangedProvider
         activity?.addOnConfigurationChangedListener(activityChanged)
         // It may have changed while another screen was in front.
-        followAppearance()
+        if (followAppearance()) dispatchConfigurationChanged(resources.configuration)
     }
 
     override fun onDetachedFromWindow() {
@@ -189,14 +197,18 @@ class ViewContainer(context: Context) : FrameLayout(context) {
         followAppearance()
     }
 
-    private fun followAppearance() {
-        val configuration = resources.configuration
-        val now = configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val before = isDark
-        isDark = now
-        if (before == null || before == now) return
-        dispatchConfigurationChanged(configuration)
+    /** Has a view that needs it made again after the app turned light or dark, and returns whether it did. */
+    private fun followAppearance(): Boolean {
+        val isDark = isDark()
+        if (isDark == wasDark) return false
+        wasDark = isDark
         host?.appearanceChanged(attachedId)
+        return true
+    }
+
+    private fun isDark(): Boolean {
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return night == Configuration.UI_MODE_NIGHT_YES
     }
 
     override fun dispatchDraw(canvas: Canvas) {
@@ -223,6 +235,8 @@ class ViewContainer(context: Context) : FrameLayout(context) {
         detach()
         host = next
         attachedId = viewId
+        // The view can be made long before its screen is on a window.
+        if (wasDark == null) wasDark = isDark()
         next?.attach(viewId, this)
     }
 

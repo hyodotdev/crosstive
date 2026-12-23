@@ -38,7 +38,7 @@
     {
       "name": "join",
       "kind": "async",
-      "docs": "Asks the user to connect to the Wi-Fi of a device nearby, such as a\ncamera or a lamp that is not set up yet, and returns when the app can\nreach it. The app's traffic goes there until `leave`. It needs\nAndroid 10, and on iOS the entitlements\n`com.apple.developer.networking.HotspotConfiguration` and\n`com.apple.developer.networking.wifi-info`.",
+      "docs": "Asks the user to connect to the Wi-Fi of a device nearby, such as a\ncamera or a lamp that is not set up yet, and returns when the app can\nreach it. The app's traffic goes there until `leave`. iOS also ends it\nafter 15 seconds of the app in the background. It needs\nAndroid 10, and on iOS the entitlements\n`com.apple.developer.networking.HotspotConfiguration` and\n`com.apple.developer.networking.wifi-info`.",
       "params": [
         {
           "name": "network",

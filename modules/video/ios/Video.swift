@@ -207,6 +207,7 @@ public final class Video: UIView, VideoSpec {
         guard props.paused != true else {
             pausedForWindow = false
             pausedForBackground = false
+            pausedForCall = false
             player.pause()
             return
         }
@@ -610,7 +611,7 @@ public final class Video: UIView, VideoSpec {
         interruptions = AudioInterruptions { [weak self] change in
             guard change == .mayResume else { return }
             Task { @MainActor in
-                if self?.pausedForCall == true { self?.applyPlayback() }
+                if self?.pausedForCall == true { self?.resume() }
             }
         }
     }

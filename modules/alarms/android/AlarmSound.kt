@@ -13,6 +13,8 @@ import kotlinx.coroutines.withContext
 
 /** A sound of the app, copied so that it is there when the alarm rings. */
 internal object AlarmSound {
+    private const val TIMEOUT_MS = 30_000
+
     fun folder(context: Context) = File(context.filesDir, "crosstive-alarms")
 
     /** The name of the copy, or nothing without a sound. */
@@ -47,7 +49,12 @@ internal object AlarmSound {
 
     private fun open(context: Context, uri: Uri): InputStream? = when (uri.scheme) {
         // Also `http`, where a development build has its files.
-        "http", "https" -> URL(uri.toString()).openStream()
+        "http", "https" -> {
+            val connection = URL(uri.toString()).openConnection()
+            connection.connectTimeout = TIMEOUT_MS
+            connection.readTimeout = TIMEOUT_MS
+            connection.getInputStream()
+        }
 
         else -> context.contentResolver.openInputStream(uri)
     }

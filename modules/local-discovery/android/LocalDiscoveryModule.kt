@@ -10,6 +10,8 @@ import io.github.hyodotdev.crosstive.Crosstive
 import io.github.hyodotdev.crosstive.Stops
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** The Kotlin implementation of the LocalDiscovery module. */
 class LocalDiscoveryModule : LocalDiscoverySpec {
@@ -21,6 +23,9 @@ class LocalDiscoveryModule : LocalDiscoverySpec {
     private val lost = Broadcast<Service>(waits = true)
     private val searches = ConcurrentHashMap<String, Search>()
     private val announcements = ConcurrentHashMap<Service, Registration>()
+
+    /** An announcement that replaces another one waits until that one began. */
+    private val turn = Mutex()
 
     /** For what still begins while the JavaScript that asked for it ends. */
     private val reloads = Stops()
@@ -58,22 +63,28 @@ class LocalDiscoveryModule : LocalDiscoverySpec {
             ?: Build.MODEL
         if (name.isEmpty()) throw LocalDiscoveryError.Failed("The name is empty.")
         if (options.port == 0.toUShort()) throw LocalDiscoveryError.Failed("The port is 0.")
-        val registration = Registration(manager)
-        val given = try {
-            registration.start(
-                NsdServiceInfo().apply {
-                    serviceName = name
-                    serviceType = options.serviceType
-                    port = options.port.toInt()
-                    options.details?.forEach { (key, value) -> setAttribute(key, value) }
+        val registration = Registration(manager, listOf(name, options.serviceType, options.port))
+        val service = try {
+            val info = NsdServiceInfo().apply {
+                serviceName = name
+                serviceType = options.serviceType
+                port = options.port.toInt()
+                options.details?.forEach { (key, value) -> setAttribute(key, value) }
+            }
+            turn.withLock {
+                // Both would stay, the new one as `Name (2)`.
+                announcements.filterValues { it.asked == registration.asked }.forEach { (service, before) ->
+                    announcements.remove(service)
+                    before.end()
                 }
-            )
+                Service(registration.start(info), options.serviceType).also {
+                    announcements[it] = registration
+                }
+            }
         } catch (error: IllegalArgumentException) {
             // Such as a detail that is too long, or a name of one with `=`.
             throw LocalDiscoveryError.Failed(error.message ?: "Android refused the service.")
         }
-        val service = Service(given, options.serviceType)
-        announcements[service] = registration
         if (reloads.cameAfter(call)) stopAnnouncing(service)
         return service
     }

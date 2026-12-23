@@ -4,16 +4,31 @@ import dnssd
 /// What others can find of this app.
 actor Announcements {
     private var running: [Service: Registration] = [:]
+    /// The one before ends first, since they begin one after the other.
+    private var last: Task<Void, Never>?
 
     func add(
         _ name: String, _ type: String, _ port: UInt16, _ details: [String: String]
     ) async throws(LocalDiscoveryError) -> Service {
         guard !name.isEmpty else { throw .failed(message: "The name is empty.") }
         guard port != 0 else { throw .failed(message: "The port is 0.") }
-        let registration = Registration()
-        let service = try await registration.begin(name, type, port, try Details.write(details))
-        running[service] = registration
-        return service
+        let registration = Registration(name, type, port, try Details.write(details))
+        let task = Task { [last] in
+            await last?.value
+            return await begin(registration)
+        }
+        last = Task { _ = await task.value }
+        return try await task.value.get()
+    }
+
+    private func begin(
+        _ registration: Registration
+    ) async -> Result<Service, LocalDiscoveryError> {
+        // The system does not answer a service that it began to announce a moment ago.
+        for (service, other) in running where other.isLike(registration) { remove(service) }
+        let result = await registration.begin()
+        if case .success(let service) = result { running[service] = registration }
+        return result
     }
 
     func remove(_ service: Service) { running.removeValue(forKey: service)?.end() }
@@ -37,27 +52,40 @@ final class Registration: @unchecked Sendable {
     private let queue = DispatchQueue(label: "crosstive.local-discovery.announce")
     private var request: DNSServiceRef?
     private var continuation: CheckedContinuation<Result<Service, LocalDiscoveryError>, Never>?
+    private let name: String
+    private let type: String
+    private let port: UInt16
+    private let details: Data
 
-    func begin(
-        _ name: String, _ type: String, _ port: UInt16, _ details: Data
-    ) async throws(LocalDiscoveryError) -> Service {
-        let result = await withCheckedContinuation { continuation in
-            queue.async {
-                self.continuation = continuation
-                self.register(name, type, port, details)
-            }
-        }
-        return try result.get()
+    init(_ name: String, _ type: String, _ port: UInt16, _ details: Data) {
+        self.name = name
+        self.type = type
+        self.port = port
+        self.details = details
     }
 
+    func isLike(_ other: Registration) -> Bool {
+        name == other.name && type == other.type && port == other.port
+    }
+
+    func begin() async -> Result<Service, LocalDiscoveryError> {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                self.continuation = continuation
+                self.register()
+            }
+        }
+    }
+
+    /// The system knows it ended once this returns, so that the same one may begin again.
     func end() {
-        queue.async {
+        queue.sync {
             if let request = self.request { DNSServiceRefDeallocate(request) }
             self.request = nil
         }
     }
 
-    private func register(_ name: String, _ type: String, _ port: UInt16, _ details: Data) {
+    private func register() {
         let error = details.withUnsafeBytes { bytes in
             DNSServiceRegister(
                 &request, 0, 0, name, type, nil, nil, port.bigEndian, UInt16(bytes.count),

@@ -15,11 +15,16 @@ import java.io.IOException
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** The Kotlin implementation of the QuickActions module. */
 class QuickActionsModule : QuickActionsSpec {
     private val context: Context get() = Crosstive.applicationContext
+
+    /** Pictures take a moment to load, and the last call counts. */
+    private val turn = Mutex()
 
     /** Keeps the action that started the app until JavaScript listens. */
     private val chosenActions = Broadcast<ChosenAction>(waits = true)
@@ -35,7 +40,11 @@ class QuickActionsModule : QuickActionsSpec {
         }
     }
 
-    override suspend fun set(actions: List<QuickAction>) = withContext(Dispatchers.IO) {
+    override suspend fun set(actions: List<QuickAction>) = turn.withLock {
+        withContext(Dispatchers.IO) { show(actions) }
+    }
+
+    private fun show(actions: List<QuickAction>) {
         val limit = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context)
         if (actions.size > limit) throw QuickActionsError.TooMany(limit.toUInt())
         val shortcuts = actions.mapIndexed { rank, action -> shortcut(action, rank) }
@@ -66,7 +75,10 @@ class QuickActionsModule : QuickActionsSpec {
         if (drawable != 0) return IconCompat.createWithResource(context, drawable)
         val picture = try {
             val stream = if (uri.startsWith("http")) {
-                URL(uri).openStream()
+                val connection = URL(uri).openConnection()
+                connection.connectTimeout = TIMEOUT_MS
+                connection.readTimeout = TIMEOUT_MS
+                connection.getInputStream()
             } else {
                 context.contentResolver.openInputStream(Uri.parse(uri))
             }
@@ -82,5 +94,6 @@ class QuickActionsModule : QuickActionsSpec {
     private companion object {
         const val ID = "crosstive.quick-action.id"
         const val DATA = "crosstive.quick-action.data"
+        const val TIMEOUT_MS = 30_000
     }
 }

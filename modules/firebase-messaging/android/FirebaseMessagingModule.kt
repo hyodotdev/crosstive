@@ -54,12 +54,20 @@ class FirebaseMessagingModule : FirebaseMessagingSpec {
     }
 
     // Firebase registers the app before it changes a topic.
-    override suspend fun subscribe(topic: String) {
-        turn.withLock { messaging().subscribeToTopic(topic).answer() }
-    }
+    override suspend fun subscribe(topic: String) = change { subscribeToTopic(topic) }
 
-    override suspend fun unsubscribe(topic: String) {
-        turn.withLock { messaging().unsubscribeFromTopic(topic).answer() }
+    override suspend fun unsubscribe(topic: String) = change { unsubscribeFromTopic(topic) }
+
+    /** Without a network Firebase keeps the change and answers only once it is made. */
+    private suspend fun change(request: FirebaseMessaging.() -> Task<Void>) = turn.withLock {
+        val task = messaging().request()
+        withTimeoutOrNull(REPORT_TIMEOUT_MS) {
+            task.answer()
+            true
+        } ?: throw FirebaseMessagingError.Failed(
+            "Firebase did not answer in 30 seconds. It makes the change once there is a network."
+        )
+        Unit
     }
 
     override fun registered(): Flow<FirebaseRegistration> = Received.registrations

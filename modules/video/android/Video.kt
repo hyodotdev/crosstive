@@ -586,7 +586,10 @@ class Video(context: Context) :
     private fun decode(uri: String): Bitmap? {
         val parsed = Crosstive.uri(uri, "drawable")
         val stream = if (parsed.scheme == "http" || parsed.scheme == "https") {
-            URL(uri).openStream()
+            val connection = URL(uri).openConnection()
+            connection.connectTimeout = POSTER_TIMEOUT_MS
+            connection.readTimeout = POSTER_TIMEOUT_MS
+            connection.getInputStream()
         } else {
             context.contentResolver.openInputStream(parsed) ?: return null
         }
@@ -722,6 +725,7 @@ class Video(context: Context) :
     private companion object {
         const val MATCH = LayoutParams.MATCH_PARENT
         const val POSTER_SIZE = 2048
+        const val POSTER_TIMEOUT_MS = 30_000
         val STARTED = setOf(VideoState.PLAYING, VideoState.BUFFERING)
 
         val ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()

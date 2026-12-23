@@ -72,6 +72,10 @@ export async function setUpCamera(home: { name: string; password: string }) {
 `leave` takes the same `name` as `join`, also when it is only the beginning. On Android it ends the
 question too while the user has not answered: `join` then fails with `not-joined`.
 
+iOS ends the connection by itself when the app was in the background for more
+than 15 seconds, or when the phone sleeps. Call `join` again when the user
+comes back, before you send the device something secret.
+
 Until `leave`, all traffic of the app goes to the device, so it has no internet. On Android the other apps
 keep theirs, and `join` needs Android 10.
 

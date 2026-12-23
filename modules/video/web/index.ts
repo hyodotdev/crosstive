@@ -30,7 +30,7 @@ interface Playback {
   ready: boolean;
   loadSent: boolean;
   pendingSeek: number | null;
-  seeks: number;
+  seeking: boolean;
 }
 
 /** What a URL holds, told from the ending of its path. */
@@ -65,7 +65,7 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
   // False once the view is removed, so nothing is reported after that.
   const mounted = useRef(false);
   const emit = (): Partial<VideoEvents> => (mounted.current ? latest.current : {});
-  const playback = useRef<Playback>({ready: false, loadSent: false, pendingSeek: null, seeks: 0});
+  const playback = useRef<Playback>({ready: false, loadSent: false, pendingSeek: null, seeking: false});
   const state = useRef<VideoState>('idle');
   const fullscreen = useRef(false);
   const pausedForHidden = useRef(false);
@@ -109,7 +109,7 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
           const seek = current.pendingSeek;
           current.pendingSeek = null;
           if (seek !== null) {
-            current.seeks += 1;
+            current.seeking = true;
             element.currentTime = seek;
           } else if ((on().startAt ?? 0) > 0) {
             element.currentTime = on().startAt ?? 0;
@@ -143,10 +143,10 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
         'seeked',
         () => {
           const current = playback.current;
-          if (current.seeks === 0) return;
-          current.seeks -= 1;
-          // Only the last of several quick seeks reports.
-          if (current.seeks === 0) on().onSeeked?.({position: position()});
+          // Only the last of several quick seeks reports: a new one gives up the one before.
+          if (!current.seeking || element.seeking) return;
+          current.seeking = false;
+          on().onSeeked?.({position: position()});
         },
       ],
       [element, 'emptied', () => report('idle')],
@@ -213,7 +213,7 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
   useEffect(() => {
     const element = video.current;
     if (element === null) return;
-    playback.current = {ready: false, loadSent: false, pendingSeek: null, seeks: 0};
+    playback.current = {ready: false, loadSent: false, pendingSeek: null, seeking: false};
     pausedForHidden.current = false;
     report('idle');
     // The old source stops before the new one, or nothing, takes its place.
@@ -422,7 +422,7 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
           return;
         }
         const resume = element.ended;
-        current.seeks += 1;
+        current.seeking = true;
         element.currentTime = Math.max(0, seconds);
         if (resume && latest.current.paused !== true) play();
       },

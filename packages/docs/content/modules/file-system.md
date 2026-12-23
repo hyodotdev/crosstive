@@ -104,10 +104,32 @@ try {
 - **Save a file's name, not its whole URI.** iOS may move the app's directories when it
   updates the app, so build the URI from `documentDirectory()` each time.
 
+## Write a file again and again
+
+Calls run at the same time. Await one write before you start the next to the
+same file, or the older text can land last. A write that the end of the app
+cuts off leaves half a file, so write one that must stay whole beside it, and
+rename it:
+
+```ts
+import { FileSystem } from "@crosstive/file-system";
+
+const draft = FileSystem.documentDirectory() + "draft.txt";
+
+async function save(text: string) {
+  await FileSystem.writeText(draft + ".new", text);
+  await FileSystem.rename(draft + ".new", draft);
+}
+
+await save("Dear Mina,");
+```
+
 ## Platform notes
 
 - **On the web** the browser stores the files of the document directory, and
   the cache directory lasts as long as the page. An empty directory is gone
   after a reload. A `blob:` URL is not a location: read it with `fetch`.
+  Only Transfer, Zip, and Sqlite understand its `file://` URIs. For a picture
+  or a sound make a `blob:` URL from `readBytes`.
 - **On Android** a `content://` URI is not a location. The modules that hand
   out files copy them and return `file://` URIs.

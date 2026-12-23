@@ -375,7 +375,8 @@ An iOS app has one `AVAudioSession`, which its modules share. A module that play
 sound with a category of its own calls `AudioUse.sound.begin(_:)` and `end(_:)`
 of `CrosstiveRuntime`, and one that listens the same of `AudioUse.microphone`.
 While `AudioUse.microphone.isOn`, no other module changes the category, and each
-sets the session up again in `AudioUse.microphone.whenEnded`. Audio gives other
+sets the session up again in `AudioUse.microphone.whenEnded`. That runs inside
+`end(_:)`, so take a lock or change the session in a `Task`. Audio gives other
 apps their sound back only once neither is on. `AudioInterruptions` tells when a
 phone call takes the session away, and when the sound may go on.
 

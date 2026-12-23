@@ -1,6 +1,7 @@
 package io.github.hyodotdev.crosstive.datepicker
 
 import android.content.Context
+import android.content.res.Configuration
 import android.text.format.DateFormat
 import android.util.Log
 import android.view.Gravity
@@ -91,6 +92,11 @@ class DatePickerView(context: Context) :
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> touching = false
         }
         return super.dispatchTouchEvent(event)
+    }
+
+    override fun dispatchConfigurationChanged(configuration: Configuration) {
+        super.dispatchConfigurationChanged(configuration)
+        calendar?.let { setup?.nameHeader(it, it.context) }
     }
 
     override fun onAttachedToWindow() {

@@ -53,7 +53,8 @@ LocalDiscovery.announce(options: Announcement): Promise<Service>
 
 Lets others find this app under a name, until `stopAnnouncing`, while
 the app is on the screen. Returns the service with the name it got: the
-system changes one that another device has already, to `Name (2)`.
+system changes one that another device has already, to `Name (2)`. The
+same name, type, and port again replaces the one before.
 
 Throws [`LocalDiscoveryError`](#localdiscoveryerror).
 

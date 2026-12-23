@@ -13,6 +13,13 @@ public enum AudioUse: Sendable {
     /// Whether anything in the app does this now.
     public var isOn: Bool { Self.lock.withLock { Self.users[self]?.isEmpty == false } }
 
+    /// Whether anything but `user` does this now.
+    public func isOn(besides user: AnyObject) -> Bool {
+        Self.lock.withLock {
+            Self.users[self]?.contains { $0 != ObjectIdentifier(user) } ?? false
+        }
+    }
+
     /// Call it before setting up the session.
     public func begin(_ user: AnyObject) {
         Self.lock.withLock { _ = Self.users[self, default: []].insert(ObjectIdentifier(user)) }

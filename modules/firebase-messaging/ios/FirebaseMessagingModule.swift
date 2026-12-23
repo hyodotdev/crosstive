@@ -187,10 +187,20 @@ private final class Push: NSObject, MessagingDelegate {
     ) async throws(FirebaseMessagingError) {
         try await inTurn { () throws(FirebaseMessagingError) in
             if self.installationID == nil { _ = try await self.connect() }
-            let failure = await withCheckedContinuation { continuation in
-                change(topic) { continuation.resume(returning: $0) }
+            // Without a network Firebase keeps the change and answers only once it is made.
+            let (answers, answer) = AsyncStream<String?>.makeStream()
+            change(topic) { answer.yield($0?.localizedDescription) }
+            let limit = Task {
+                try? await Task.sleep(nanoseconds: 30 * NSEC_PER_SEC)
+                answer.yield(
+                    "Firebase did not answer in 30 seconds. It makes the change once there is a network."
+                )
             }
-            if let failure { throw .failed(message: failure.localizedDescription) }
+            defer { limit.cancel() }
+            for await failure in answers {
+                if let failure { throw .failed(message: failure) }
+                return
+            }
         }
     }
 

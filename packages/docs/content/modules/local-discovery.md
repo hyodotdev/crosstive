@@ -143,7 +143,8 @@ A search in the same app finds its own announcement too. Compare the name that
 ## Platform notes
 
 - **In the background** iOS stops both: others lose the service, and a search tells
-  nothing. Start again when the app comes back.
+  nothing. Start again when the app comes back: a service with the same name, type, and
+  port replaces the one before.
 - **A guest Wi-Fi** often keeps its devices from each other, and then nothing is found.
 - **When the app's JavaScript starts again**, searches and announcements end.
 - **Without a `name`**, `announce` uses the name of the device. From iOS 16 on apps see

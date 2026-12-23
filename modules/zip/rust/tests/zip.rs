@@ -101,6 +101,21 @@ fn what_an_ended_pack_left_is_not_packed() {
 }
 
 #[test]
+fn packs_to_the_same_file_take_turns() {
+    let (module, folder) = open("turns");
+    let zip = files::uri(&folder.join("album.zip"));
+    let album = files::uri(&folder.join("album")) + "/";
+    std::thread::scope(|scope| {
+        for _ in 0..8 {
+            scope.spawn(|| {
+                ready(module.pack(vec![album.clone()], zip.clone(), None)).unwrap();
+                assert_eq!(names(&module, &zip), ["list.txt", "süd", "süd/one.bin"]);
+            });
+        }
+    });
+}
+
+#[test]
 fn a_password_locks_the_files() {
     let (module, folder) = open("password");
     let zip = files::uri(&folder.join("album.zip"));

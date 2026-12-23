@@ -11,6 +11,8 @@ final class Session: @unchecked Sendable {
     private var isOn = false
     /// Other apps played when the app took the session, and go on once it is given back.
     private var othersWait = false
+    /// Counts what began here: an end that was decided before is void.
+    private var starts = 0
     private var rest: Task<Void, Never>?
     /// Set while another module of the app keeps the session from its end here.
     private var waiting: (@Sendable () -> Bool)?
@@ -31,6 +33,7 @@ final class Session: @unchecked Sendable {
         defer { lock.unlock() }
         rest?.cancel()
         waiting = nil
+        starts += 1
         do {
             try configure()
             if mode.mix != .mix, session.isOtherAudioPlaying { othersWait = true }
@@ -49,25 +52,25 @@ final class Session: @unchecked Sendable {
             rest?.cancel()
             rest = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: 700_000_000)
-                self?.lock.withLock {
-                    if !Task.isCancelled { self?.end(ifStill: isSilent) }
-                }
+                guard let self else { return }
+                let start = lock.withLock { self.starts }
+                if !Task.isCancelled { end(ifStill: isSilent, since: start) }
             }
         }
     }
 
-    private func end(ifStill isSilent: @escaping @Sendable () -> Bool) {
+    private func end(ifStill isSilent: @escaping @Sendable () -> Bool, since start: Int) {
+        // It takes the module's lock, which comes before this one.
+        guard isSilent() else { return }
         lock.withLock {
-            waiting = nil
-            guard isOn, microphones.isEmpty, isSilent() else { return }
+            guard start == starts, isOn, microphones.isEmpty else { return }
+            // Set before the question, or an end in between would find nothing that waits.
+            waiting = isSilent
             // Deactivating stops every sound of the app, also a video's.
-            guard !AudioUse.sound.isOn, !AudioUse.microphone.isOn else {
-                waiting = isSilent
-                return
-            }
+            guard !AudioUse.sound.isOn, !AudioUse.microphone.isOn else { return }
+            waiting = nil
             isOn = false
-            // A call that another library of the app carries.
-            guard ![.voiceChat, .videoChat, .gameChat].contains(session.mode) else { return }
+            guard !isInCall else { return }
             if othersWait {
                 othersWait = false
                 try? session.setActive(false, options: .notifyOthersOnDeactivation)
@@ -77,6 +80,9 @@ final class Session: @unchecked Sendable {
             }
         }
     }
+
+    /// Whether a call set the session up, also one that another library of the app carries.
+    private var isInCall: Bool { [.voiceChat, .videoChat, .gameChat].contains(session.mode) }
 
     private func configure() throws {
         // Without the category of whoever listens, such as SpeechRecognition, the microphone is gone.
@@ -112,26 +118,26 @@ final class Session: @unchecked Sendable {
         }
     }
 
-    /// Sets the session up for a sound that began while another module listened. After a recording
-    /// of this module, `release` does it.
+    /// Gives a sound that plays on the session it asked for, once nobody uses the microphone.
     private func settle() {
+        endIfWaiting()
         lock.withLock {
-            endIfWaiting()
-            if isOn, session.category != .playAndRecord { try? configure() }
+            if isOn { try? configure() }
         }
     }
 
     private func endIfWaiting() {
-        lock.withLock {
-            if let waiting { end(ifStill: waiting) }
-        }
+        let (start, waiting) = lock.withLock { (starts, waiting) }
+        if let waiting { end(ifStill: waiting, since: start) }
     }
 
     private func set(
         _ category: AVAudioSession.Category, _ options: AVAudioSession.CategoryOptions
     ) throws {
         guard session.category != category || session.categoryOptions != options else { return }
-        try session.setCategory(category, options: options)
+        // A call keeps its mode, but nothing else that used the session leaves one.
+        let mode = category == .playAndRecord && isInCall ? session.mode : .default
+        try session.setCategory(category, mode: mode, options: options)
     }
 
     #if os(iOS)
@@ -194,11 +200,9 @@ final class Session: @unchecked Sendable {
 
     /// Calls `changed` when the system ends the session, as for a phone call, and afterwards.
     func watch(_ changed: @escaping @Sendable (AudioInterruptions.Change) -> Void) {
-        AudioUse.microphone.whenEnded { [weak self] in self?.settle() }
-        AudioUse.sound.whenEnded { [weak self] in
-            // Ending the session can block.
-            Task { self?.endIfWaiting() }
-        }
+        // Setting up or ending the session can block, and whoever is done may hold a lock.
+        AudioUse.microphone.whenEnded { [weak self] in Task { self?.settle() } }
+        AudioUse.sound.whenEnded { [weak self] in Task { self?.endIfWaiting() } }
         interruptions = AudioInterruptions(changed)
     }
 }

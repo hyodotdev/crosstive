@@ -2836,11 +2836,33 @@ try {
 - **Save a file's name, not its whole URI.** iOS may move the app's directories when it
   updates the app, so build the URI from `documentDirectory()` each time.
 
+## Write a file again and again
+
+Calls run at the same time. Await one write before you start the next to the
+same file, or the older text can land last. A write that the end of the app
+cuts off leaves half a file, so write one that must stay whole beside it, and
+rename it:
+
+```ts
+import { FileSystem } from "@crosstive/file-system";
+
+const draft = FileSystem.documentDirectory() + "draft.txt";
+
+async function save(text: string) {
+  await FileSystem.writeText(draft + ".new", text);
+  await FileSystem.rename(draft + ".new", draft);
+}
+
+await save("Dear Mina,");
+```
+
 ## Platform notes
 
 - **On the web** the browser stores the files of the document directory, and
   the cache directory lasts as long as the page. An empty directory is gone
   after a reload. A `blob:` URL is not a location: read it with `fetch`.
+  Only Transfer, Zip, and Sqlite understand its `file://` URIs. For a picture
+  or a sound make a `blob:` URL from `readBytes`.
 - **On Android** a `content://` URI is not a location. The modules that hand
   out files copy them and return `file://` URIs.
 
@@ -12144,6 +12166,10 @@ export async function setUpCamera(home: { name: string; password: string }) {
 `leave` takes the same `name` as `join`, also when it is only the beginning. On Android it ends the
 question too while the user has not answered: `join` then fails with `not-joined`.
 
+iOS ends the connection by itself when the app was in the background for more
+than 15 seconds, or when the phone sleeps. Call `join` again when the user
+comes back, before you send the device something secret.
+
 Until `leave`, all traffic of the app goes to the device, so it has no internet. On Android the other apps
 keep theirs, and `join` needs Android 10.
 
@@ -12250,7 +12276,8 @@ Wifi.join(network: WifiCredentials): Promise<void>
 
 Asks the user to connect to the Wi-Fi of a device nearby, such as a
 camera or a lamp that is not set up yet, and returns when the app can
-reach it. The app's traffic goes there until `leave`. It needs
+reach it. The app's traffic goes there until `leave`. iOS also ends it
+after 15 seconds of the app in the background. It needs
 Android 10, and on iOS the entitlements
 `com.apple.developer.networking.HotspotConfiguration` and
 `com.apple.developer.networking.wifi-info`.
@@ -28718,7 +28745,8 @@ ID from `register`.
   `register` runs again. Subscribe to topics again after that `register`.
 - **`subscribe`** and **`unsubscribe`** take a topic name of letters, digits,
   and `-_.~%`; they register the app first when needed. Send to a topic with
-  `{ topic: "news", ... }` on the server.
+  `{ topic: "news", ... }` on the server. Without a network they fail after 30
+  seconds, and Firebase makes the change once there is one.
 - **`onMessage`** receives a data message, also while the app is
   [closed or in the background](#in-the-background), and a notification
   message that arrives while the app is in front. `title`,
@@ -35342,7 +35370,8 @@ A search in the same app finds its own announcement too. Compare the name that
 ## Platform notes
 
 - **In the background** iOS stops both: others lose the service, and a search tells
-  nothing. Start again when the app comes back.
+  nothing. Start again when the app comes back: a service with the same name, type, and
+  port replaces the one before.
 - **A guest Wi-Fi** often keeps its devices from each other, and then nothing is found.
 - **When the app's JavaScript starts again**, searches and announcements end.
 - **Without a `name`**, `announce` uses the name of the device. From iOS 16 on apps see
@@ -35409,7 +35438,8 @@ LocalDiscovery.announce(options: Announcement): Promise<Service>
 
 Lets others find this app under a name, until `stopAnnouncing`, while
 the app is on the screen. Returns the service with the name it got: the
-system changes one that another device has already, to `Name (2)`.
+system changes one that another device has already, to `Name (2)`. The
+same name, type, and port again replaces the one before.
 
 Throws [`LocalDiscoveryError`](#localdiscoveryerror).
 
