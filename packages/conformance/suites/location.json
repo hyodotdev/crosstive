@@ -506,9 +506,7 @@
         },
         {
           "call": "unwatch",
-          "throws": {
-            "code": "unavailable"
-          }
+          "returns": null
         }
       ]
     }
