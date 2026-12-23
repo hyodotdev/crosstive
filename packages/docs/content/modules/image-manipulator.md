@@ -47,7 +47,7 @@ async function avatar(uri: string, width: number, height: number) {
       },
       { type: "resize", width: 256 },
     ],
-    { format: "webp", quality: 0.8 },
+    { quality: 0.8 },
   );
 }
 ```

@@ -1,5 +1,8 @@
 package io.github.hyodotdev.crosstive
 
+import org.json.JSONArray
+import org.json.JSONObject
+
 /**
  * A JSON value, the spec type `crosstive::Json`: what a member takes or
  * returns when the spec does not fix its shape.
@@ -40,11 +43,12 @@ sealed interface Json {
         /**
          * Converts plain Kotlin: `null`, a `Boolean`, any `kotlin.Number`, a
          * `String`, an `Iterable` or an array of these, or a `Map` with string keys.
+         * Also what `org.json` reads.
          *
          * @throws IllegalArgumentException when `value` holds anything else.
          */
         fun from(value: Any?): Json = when (value) {
-            null -> Null
+            null, JSONObject.NULL -> Null
 
             is Json -> value
 
@@ -57,6 +61,10 @@ sealed interface Json {
             is Iterable<*> -> Array(value.map(::from))
 
             is kotlin.Array<*> -> Array(value.map(::from))
+
+            is JSONArray -> Array(List(value.length()) { from(value.opt(it)) })
+
+            is JSONObject -> Object(value.keys().asSequence().associateWith { from(value.opt(it)) })
 
             is Map<*, *> -> Object(
                 value.entries.associate { (key, item) ->

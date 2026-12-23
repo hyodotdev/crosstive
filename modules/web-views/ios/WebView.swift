@@ -41,9 +41,9 @@ final class WebView: UIView, WebViewSpec {
     private var isReady = false
     /// Whether the page that is there finished, also while another one is asked for.
     private var isWhole = false
-    /// Whether the app asked for another place in the page that is there. WebKit goes there without
-    /// a load that would finish.
-    private var moves = false
+    /// What the app asked for and WebKit has not started to load. When it is only another place in
+    /// the page that is there, WebKit goes there without a load.
+    private var unstarted: (request: URLRequest, load: WKNavigation?)?
     private var waiting: [() -> Void] = []
 
     func update(_ props: WebViewProps) {
@@ -96,6 +96,7 @@ final class WebView: UIView, WebViewSpec {
     }
 
     func stop() {
+        unstarted = nil
         web?.stopLoading()
         web?.scrollView.refreshControl?.endRefreshing()
     }
@@ -228,7 +229,7 @@ final class WebView: UIView, WebViewSpec {
     private func load(_ props: WebViewProps, in web: WKWebView) {
         isReady = false
         asked = nil
-        moves = false
+        unstarted = nil
         ownBase = nil
         if props.html != nil { isOwnPage = true }
         reveal()
@@ -248,11 +249,16 @@ final class WebView: UIView, WebViewSpec {
             request.setValue(value, forHTTPHeaderField: name)
         }
         asked = url
-        moves = isWhole && isInPage(url)
-        open(request, in: web)
+        // Moving inside the page does not end the load of another one.
+        if isWhole, web.isLoading { web.stopLoading() }
+        // A page that still loads finishes by itself.
+        let mayMove = url.fragment != nil && (isWhole || !web.isLoading)
+        let load = open(request, in: web)
+        if mayMove { unstarted = (request, load) }
     }
 
-    private func open(_ request: URLRequest, in web: WKWebView) {
+    @discardableResult
+    private func open(_ request: URLRequest, in web: WKWebView) -> WKNavigation? {
         if let url = request.url, url.isFileURL {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         } else {
@@ -275,7 +281,7 @@ final class WebView: UIView, WebViewSpec {
             // The page may have changed its own address, which is no load.
             shown = web.url
         }
-        defer { if !web.isLoading, moves { arrive() } }
+        defer { if !web.isLoading, unstarted != nil { arrive() } }
         let page = WebPage(
             url: failed?.address ?? address,
             title: failed == nil ? web.title ?? "" : "",
@@ -447,12 +453,16 @@ extension WebView: WKNavigationDelegate {
         }
     }
 
+    func webView(_: WKWebView, didStartProvisionalNavigation load: WKNavigation!) {
+        if load === unstarted?.load { unstarted = nil }
+    }
+
     func webView(_: WKWebView, didCommit load: WKNavigation!) {
         isOwnPage = ownLoad != nil && load === ownLoad
         if isOwnPage { ownBase = nil }
         shown = web?.url
         isWhole = false
-        moves = false
+        unstarted = nil
         reveal()
     }
 
@@ -462,7 +472,13 @@ extension WebView: WKNavigationDelegate {
 
     /// The page that the app asked for, or the one that a link led to, is there.
     private func arrive() {
-        moves = false
+        let place = unstarted?.request
+        unstarted = nil
+        if let place, isOwnPage, let web {
+            // It is the page from `html` with this address. Asked again, WebKit loads the real one.
+            open(place, in: web)
+            return
+        }
         isReady = true
         isWhole = true
         events.loaded(WebLoad(url: address))
@@ -496,6 +512,7 @@ extension WebView: WKNavigationDelegate {
     func webViewWebContentProcessDidTerminate(_ web: WKWebView) {
         isReady = false
         isWhole = false
+        unstarted = nil
         let request = failed?.request ?? (isOwnPage ? nil : web.url.map { URLRequest(url: $0) })
         fail(request, .stopped, "The system ended the page's process")
     }

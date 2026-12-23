@@ -4,6 +4,9 @@ import { routeUrl } from "./routes";
 
 type Listener = (url: string) => void;
 
+/** What KakaoTalk and the Naver app answer a sign-in with on iOS. It is for their modules. */
+const SIGN_IN_ANSWER = /^(kakao[^:]*:\/\/oauth|nidlogin\.)/i;
+
 /**
  * The links that open the app. React Navigation drops one that arrives before
  * its first screen is there, as when a tapped notification that started the app
@@ -23,6 +26,7 @@ export function appLinks(
     listener(url);
   };
   Linking.addEventListener("url", ({ url }) => {
+    if (SIGN_IN_ANSWER.test(url)) return;
     waiting = routeUrl(url);
     deliver();
   });
@@ -30,7 +34,7 @@ export function appLinks(
   return {
     async getInitialURL(): Promise<string | null> {
       const url = await Linking.getInitialURL();
-      return url ? routeUrl(url) : null;
+      return url && !SIGN_IN_ANSWER.test(url) ? routeUrl(url) : null;
     },
     subscribe(next: Listener) {
       listener = next;

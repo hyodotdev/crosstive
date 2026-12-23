@@ -28,7 +28,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -309,17 +308,10 @@ class OnDeviceAiModule : OnDeviceAiSpec {
             val value = tokens.nextValue()
             // It also takes a text without quotes, up to its first space.
             val isJson = tokens.nextClean() == END && (value !is String || bare.startsWith('"'))
-            if (isJson) Json.from(plain(value)) else null
+            if (isJson) Json.from(value) else null
         } catch (_: JSONException) {
             null
         }
-    }
-
-    private fun plain(value: Any?): Any? = when (value) {
-        JSONObject.NULL -> null
-        is JSONObject -> value.keys().asSequence().associateWith { plain(value.get(it)) }
-        is JSONArray -> List(value.length()) { plain(value.get(it)) }
-        else -> value
     }
 
     private companion object {

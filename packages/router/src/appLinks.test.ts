@@ -37,3 +37,17 @@ test("the link that started the app is the initial one", async () => {
   const { links } = start("my-app://plants");
   expect(await links.getInitialURL()).toEndWith("/plants");
 });
+
+test("the answer of a sign-in app is no link", async () => {
+  const answer = "kakao0123://oauth?code=secret";
+  const { links, open } = start(answer);
+  expect(await links.getInitialURL()).toBeNull();
+  const opened: string[] = [];
+  links.subscribe((url) => opened.push(url));
+  links.ready();
+  open(answer);
+  open("nidlogin.com.example.app://thirdPartyLoginResult?code=0");
+  expect(opened).toEqual([]);
+  open("kakao0123://kakaolink?item=42");
+  expect(opened).toHaveLength(1);
+});

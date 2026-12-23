@@ -439,7 +439,7 @@ class WebView(context: Context) :
 
             // A frame without a site could be anyone's.
             "message" -> if (mayTalk(site) && (isMain || site != null)) {
-                events.message(WebMessage(PageScripts.value(parts.opt(1)), site?.toString() ?: "null"))
+                events.message(WebMessage(Json.from(parts.opt(1)), site?.toString() ?: "null"))
             }
         }
     }

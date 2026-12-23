@@ -1,7 +1,6 @@
 package io.github.hyodotdev.crosstive.webviews
 
 import io.github.hyodotdev.crosstive.Json
-import org.json.JSONArray
 import org.json.JSONObject
 
 /** The JavaScript the view adds to its pages. */
@@ -53,13 +52,5 @@ internal object PageScripts {
             // `__proto__` as a computed key is a key like any other.
             "[${JSONObject.quote(key)}]:${text(value)}"
         }
-    }
-
-    /** The value [read] holds, as `org.json` read it. */
-    fun value(read: Any?): Json = when (read) {
-        null, JSONObject.NULL -> Json.Null
-        is JSONArray -> Json.Array(List(read.length()) { value(read.get(it)) })
-        is JSONObject -> Json.Object(read.keys().asSequence().associateWith { value(read.get(it)) })
-        else -> Json.from(read)
     }
 }

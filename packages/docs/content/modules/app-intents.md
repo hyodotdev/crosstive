@@ -71,7 +71,7 @@ The user waits for the answer. iOS allows 30 seconds, so after 25 the module say
 An intent that no listener took by then is dropped, and does not run when the app opens later.
 
 An intent whose `opensApp` is `true` brings the app to the front instead, and expects no answer. Use one
-for what needs a screen, and listen for it where your app decides which screen to show:
+for what needs a screen:
 
 ```json
 {
@@ -83,6 +83,37 @@ for what needs a screen, and listen for it where your app decides which screen t
       "opensApp": true
     }
   ]
+}
+```
+
+The first listener takes every intent that waited while the app started, and one added later gets none of
+them. So take this one in the listener of `index.js` too, and keep it until your first screen is there:
+
+```ts
+import { AppIntents } from "@crosstive/app-intents";
+import { useEffect } from "react";
+
+let isWanted = false;
+let show = () => {
+  isWanted = true;
+};
+
+AppIntents.onAsked(({ intent }) => {
+  if (intent === "OpenOrders") show();
+  // Answer your other intents here.
+});
+
+/** Call it in your root component, with what shows the orders. */
+export function useOrdersIntent(showOrders: () => void) {
+  useEffect(() => {
+    const keep = show;
+    show = showOrders;
+    if (isWanted) showOrders();
+    isWanted = false;
+    return () => {
+      show = keep;
+    };
+  }, [showOrders]);
 }
 ```
 
