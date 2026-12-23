@@ -201,6 +201,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-app-intents-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-apple-authentication-spec"
 version = "0.0.0"
 dependencies = [
@@ -462,6 +469,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-fixture-swatch-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-foldable-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
@@ -764,6 +778,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-spotlight-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-sqlite-spec"
 version = "0.0.0"
 dependencies = [
@@ -855,6 +876,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "crosstive-wallet-passes-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
 name = "crosstive-web-browser-spec"
 version = "0.0.0"
 dependencies = [
@@ -870,6 +898,13 @@ dependencies = [
 
 [[package]]
 name = "crosstive-widgets-spec"
+version = "0.0.0"
+dependencies = [
+ "crosstive",
+]
+
+[[package]]
+name = "crosstive-wifi-spec"
 version = "0.0.0"
 dependencies = [
  "crosstive",
