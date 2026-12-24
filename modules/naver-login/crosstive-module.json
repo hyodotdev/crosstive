@@ -1,0 +1,17 @@
+{
+  "status": "implemented",
+  "ios": {
+    "packages": [
+      {
+        "url": "https://github.com/naver/naveridlogin-sdk-ios-swift",
+        "version": "6.0.0",
+        "products": ["NidThirdPartyLogin"]
+      }
+    ],
+    "urlSchemes": ["nidlogin.$(PRODUCT_BUNDLE_IDENTIFIER)"],
+    "queriedSchemes": ["naversearchapp", "naversearchthirdlogin"]
+  },
+  "android": {
+    "values": ["naver_client_id"]
+  }
+}

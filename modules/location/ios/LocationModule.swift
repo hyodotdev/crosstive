@@ -1,11 +1,30 @@
 import CoreLocation
+import CrosstiveRuntime
 
 /// The Swift implementation of the Location module.
 final class LocationModule: LocationSpec {
+    #if os(iOS)
+        private let tracker = Tracker()
+    #endif
+
     init() {}
 
-    func requestPermission() async -> Bool {
-        await LocationRequest().permission()
+    // iOS offers the exact position with every question.
+    func requestPermission(options: LocationPermissionOptions?) async -> LocationAccess {
+        await LocationRequest().isPermitted() ? .granted : .denied
+    }
+
+    func permission() async -> LocationAccess {
+        switch CLLocationManager().authorizationStatus {
+        case .authorizedAlways, .authorizedWhenInUse: .granted
+        case .notDetermined: .notAsked
+        default: .denied
+        }
+    }
+
+    func precise() async -> Bool {
+        let manager = CLLocationManager()
+        return await permission() == .granted && manager.accuracyAuthorization == .fullAccuracy
     }
 
     func servicesEnabled() async -> Bool {
@@ -13,19 +32,60 @@ final class LocationModule: LocationSpec {
         await Task.detached { CLLocationManager.locationServicesEnabled() }.value
     }
 
-    func current() async throws(LocationError) -> Position {
+    func current(options: CurrentOptions?) async throws(LocationError) -> Position {
+        try await check()
+        let accuracy = options?.accuracy ?? .balanced
+        return Position(try await LocationRequest(accuracy.meters).location())
+    }
+
+    func lastKnown() async throws(LocationError) -> Position? {
+        try await check()
+        return CLLocationManager().location.map(Position.init)
+    }
+
+    #if os(iOS)
+        func watch(options: WatchOptions?) async throws(LocationError) {
+            let call = CallOrder.current
+            try await check()
+            await tracker.watch(
+                accuracy: options?.accuracy ?? .balanced, distance: options?.distance ?? 0,
+                after: call)
+        }
+
+        func unwatch() { tracker.unwatch() }
+
+        func moved() -> AsyncStream<Position> { tracker.moved.stream() }
+        func lost() -> AsyncStream<LocationLoss> { tracker.lost.stream() }
+        func turned() -> AsyncStream<Heading> { tracker.headings() }
+        func javaScriptStopped() { unwatch() }
+    #endif
+
+    private func check() async throws(LocationError) {
         guard await servicesEnabled() else { throw .unavailable }
-        let location = try await LocationRequest().location()
-        return Position(
-            latitude: location.coordinate.latitude,
-            longitude: location.coordinate.longitude,
-            accuracy: location.horizontalAccuracy
-        )
+        guard await permission() == .granted else { throw .permissionDenied }
+    }
+
+    func find(address: String) async throws(LocationError) -> [Coordinates] {
+        do {
+            return try await CLGeocoder().geocodeAddressString(address).compactMap { place in
+                place.location.map {
+                    Coordinates(
+                        latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude)
+                }
+            }
+        } catch CLError.geocodeFoundNoResult, CLError.geocodeFoundPartialResult {
+            return []
+        } catch CLError.network {
+            throw .network
+        } catch {
+            throw .failed(message: error.localizedDescription)
+        }
     }
 
     func address(latitude: Double, longitude: Double) async throws(LocationError) -> Address? {
         do {
             let location = CLLocation(latitude: latitude, longitude: longitude)
+            // MapKit's replacement returns no region, district, street, or postal code.
             return try await CLGeocoder().reverseGeocodeLocation(location).first.map { place in
                 Address(
                     countryCode: place.isoCountryCode,
@@ -54,10 +114,10 @@ private final class LocationRequest: NSObject, CLLocationManagerDelegate {
     private var permission: CheckedContinuation<Void, Never>?
     private var location: CheckedContinuation<Result<CLLocation, LocationError>, Never>?
 
-    override init() {
+    init(_ accuracy: CLLocationAccuracy = kCLLocationAccuracyHundredMeters) {
         super.init()
         manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        manager.desiredAccuracy = accuracy
     }
 
     private var isAllowed: Bool {
@@ -65,7 +125,8 @@ private final class LocationRequest: NSObject, CLLocationManagerDelegate {
             || manager.authorizationStatus == .authorizedAlways
     }
 
-    func permission() async -> Bool {
+    /// Asks when the user has not answered yet.
+    func isPermitted() async -> Bool {
         if manager.authorizationStatus == .notDetermined {
             await withCheckedContinuation { continuation in
                 permission = continuation

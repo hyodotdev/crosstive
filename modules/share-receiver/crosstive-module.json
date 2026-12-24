@@ -1,0 +1,18 @@
+{
+  "status": "implemented",
+  "ios": {
+    "extension": {
+      "name": "Share",
+      "sources": [
+        "ios-extension/ShareViewController.swift",
+        "ios/StoredShare.swift"
+      ],
+      "infoPlist": {
+        "NSExtension": {
+          "NSExtensionPointIdentifier": "com.apple.share-services",
+          "NSExtensionPrincipalClass": "ShareViewController"
+        }
+      }
+    }
+  }
+}

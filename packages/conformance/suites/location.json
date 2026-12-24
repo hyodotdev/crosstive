@@ -2,10 +2,22 @@
   "module": "Location",
   "cases": [
     {
-      "name": "servicesEnabled says whether location is on",
+      "name": "servicesEnabled, permission, and precise answer without asking",
       "steps": [
         {
           "call": "servicesEnabled",
+          "returns": {
+            "$type": "boolean"
+          }
+        },
+        {
+          "call": "permission",
+          "returns": {
+            "$oneOf": ["granted", "denied", "not-asked"]
+          }
+        },
+        {
+          "call": "precise",
           "returns": {
             "$type": "boolean"
           }
@@ -13,17 +25,52 @@
       ]
     },
     {
-      "name": "current finds the device and its address",
-      "platforms": ["ios", "tvos", "android"],
+      "name": "every read refuses without permission",
+      "needs": ["location-denied"],
+      "platforms": ["android", "ios", "web"],
+      "steps": [
+        {
+          "call": "permission",
+          "returns": "denied"
+        },
+        {
+          "call": "precise",
+          "returns": false
+        },
+        {
+          "call": "current",
+          "throws": {
+            "code": "permission-denied"
+          }
+        },
+        {
+          "call": "lastKnown",
+          "throws": {
+            "code": "permission-denied"
+          }
+        },
+        {
+          "call": "watch",
+          "throws": {
+            "code": "permission-denied"
+          }
+        }
+      ]
+    },
+    {
+      "name": "current finds the device, and lastKnown remembers it",
       "needs": ["location"],
       "steps": [
         {
           "call": "requestPermission",
-          "returns": true
+          "returns": "granted"
+        },
+        {
+          "call": "permission",
+          "returns": "granted"
         },
         {
           "call": "current",
-          "saves": "here",
           "returns": {
             "latitude": {
               "$type": "number"
@@ -33,51 +80,433 @@
             },
             "accuracy": {
               "$type": "number"
+            },
+            "altitude": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "speed": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "course": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "time": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "lastKnown",
+          "returns": {
+            "latitude": {
+              "$type": "number"
+            },
+            "longitude": {
+              "$type": "number"
+            },
+            "accuracy": {
+              "$type": "number"
+            },
+            "altitude": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "speed": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "course": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "time": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "current takes every accuracy",
+      "needs": ["location"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": "granted"
+        },
+        {
+          "call": "current",
+          "args": [
+            {
+              "accuracy": "low"
+            }
+          ],
+          "returns": {
+            "latitude": {
+              "$type": "number"
+            },
+            "longitude": {
+              "$type": "number"
+            },
+            "accuracy": {
+              "$type": "number"
+            },
+            "altitude": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "speed": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "course": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "time": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "current",
+          "args": [
+            {
+              "accuracy": "balanced"
+            }
+          ],
+          "returns": {
+            "latitude": {
+              "$type": "number"
+            },
+            "longitude": {
+              "$type": "number"
+            },
+            "accuracy": {
+              "$type": "number"
+            },
+            "altitude": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "speed": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "course": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "time": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "current",
+          "args": [
+            {
+              "accuracy": "high"
+            }
+          ],
+          "returns": {
+            "latitude": {
+              "$type": "number"
+            },
+            "longitude": {
+              "$type": "number"
+            },
+            "accuracy": {
+              "$type": "number"
+            },
+            "altitude": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "speed": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "course": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "time": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "watch reports the position until unwatch",
+      "platforms": ["android", "ios", "web"],
+      "needs": ["location"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": "granted"
+        },
+        {
+          "call": "watch",
+          "args": [
+            {
+              "accuracy": "high"
+            }
+          ]
+        },
+        {
+          "event": "moved",
+          "within": 30000,
+          "emits": {
+            "latitude": {
+              "$type": "number"
+            },
+            "longitude": {
+              "$type": "number"
+            },
+            "accuracy": {
+              "$type": "number"
+            },
+            "altitude": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "speed": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "course": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "time": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "watch",
+          "args": [
+            {
+              "distance": 10
+            }
+          ]
+        },
+        {
+          "call": "unwatch"
+        },
+        {
+          "call": "unwatch"
+        }
+      ]
+    },
+    {
+      "name": "lost reports that location was turned off",
+      "platforms": ["android", "ios"],
+      "needs": ["location", "location-off"],
+      "steps": [
+        {
+          "call": "watch"
+        },
+        {
+          "event": "lost",
+          "within": 30000,
+          "emits": {
+            "reason": "unavailable",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "turned reports the compass",
+      "platforms": ["android", "ios"],
+      "needs": ["compass"],
+      "steps": [
+        {
+          "event": "turned",
+          "within": 10000,
+          "emits": {
+            "magnetic": {
+              "$type": "number"
+            },
+            "geographic": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "accuracy": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "find and address turn a place into a position and back",
+      "platforms": ["android", "ios", "tvos"],
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "find",
+          "args": ["Seoul City Hall"],
+          "returns": {
+            "$contains": [
+              {
+                "latitude": {
+                  "$type": "number"
+                },
+                "longitude": {
+                  "$type": "number"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "call": "address",
+          "args": [37.5663, 126.9779],
+          "returns": {
+            "$contains": {
+              "countryCode": "KR"
             }
           }
         },
         {
           "call": "address",
-          "args": [
-            {
-              "$saved": "here.latitude"
-            },
-            {
-              "$saved": "here.longitude"
-            }
-          ]
+          "args": [0, -150],
+          "returns": {
+            "$oneOf": [
+              null,
+              {
+                "$contains": {
+                  "city": null
+                }
+              }
+            ]
+          }
         }
       ]
     },
     {
-      "name": "current finds the browser, which has no address lookup",
+      "name": "browsers have no address lookup and no compass",
       "platforms": ["web"],
-      "needs": ["location"],
       "steps": [
-        {
-          "call": "requestPermission",
-          "returns": true
-        },
-        {
-          "call": "current",
-          "returns": {
-            "latitude": {
-              "$type": "number"
-            },
-            "longitude": {
-              "$type": "number"
-            },
-            "accuracy": {
-              "$type": "number"
-            }
-          }
-        },
         {
           "call": "address",
           "args": [37.5, 127],
           "throws": {
             "code": "unavailable"
           }
+        },
+        {
+          "call": "find",
+          "args": ["Seoul"],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "watch is unavailable on Apple TV",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "watch",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "unwatch",
+          "returns": null
         }
       ]
     }

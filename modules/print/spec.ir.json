@@ -1,0 +1,228 @@
+{
+  "irVersion": 1,
+  "name": "Print",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Prints a page or a file with the system's print screen, and makes a PDF\nfrom HTML. Implemented in Swift and Kotlin, and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "html",
+      "kind": "async",
+      "docs": "Opens the print screen for HTML. Returns whether the user printed it\nor saved it; a browser does not tell and returns `None`. Scripts in\nthe HTML do not run.",
+      "params": [
+        {
+          "name": "html",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "PrintOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "bool"
+        }
+      },
+      "error": "PrintError"
+    },
+    {
+      "name": "file",
+      "kind": "async",
+      "docs": "Opens the print screen for a PDF or a picture: a `file://` URI, or a\n`blob:` or `https://` URL on the web. Returns what `html` returns.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "PrintOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "bool"
+        }
+      },
+      "error": "PrintError"
+    },
+    {
+      "name": "pdf",
+      "kind": "async",
+      "docs": "Makes a PDF from HTML, without a screen, in the cache directory.\nPictures and styles the HTML links to are loaded first.",
+      "params": [
+        {
+          "name": "html",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "PdfOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "PdfFile"
+      },
+      "error": "PrintError",
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "PrintOptions",
+      "docs": "How to print.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Name of the job, which becomes the name of a saved PDF. The app's\nname unless set. A browser uses it as the title of the page."
+        },
+        {
+          "name": "landscape",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the page starts on its side. The user can change it. Upright\nunless set."
+        }
+      ]
+    },
+    {
+      "name": "PdfOptions",
+      "docs": "The name and pages of a PDF. Lengths are in points, 72 to an inch.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Name of the file, which people see who get it, without `.pdf`. The\napp's name unless set. A character a file name cannot have becomes `-`."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Width of a page. `595`, A4, unless set."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Height of a page. `842`, A4, unless set."
+        },
+        {
+          "name": "margin",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Space on every side. `36`, half an inch, unless set."
+        }
+      ]
+    },
+    {
+      "name": "PdfFile",
+      "docs": "A PDF that was made.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "`file://` URI in the cache directory."
+        },
+        {
+          "name": "pages",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "How many pages it has."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "PrintError",
+      "docs": "Why a Print operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "This device or browser cannot print. Use another one."
+        },
+        {
+          "name": "Busy",
+          "docs": "Close the open print screen, or return to the app, and try again."
+        },
+        {
+          "name": "Unreadable",
+          "docs": "The file could not be read. Choose a PDF without a password, or a picture."
+        },
+        {
+          "name": "InvalidSize",
+          "docs": "The page size does not work. Use smaller margins, and sides of 14,400\npoints at most."
+        },
+        {
+          "name": "Failed",
+          "docs": "Printing failed. Try again.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

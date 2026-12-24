@@ -1,0 +1,134 @@
+{
+  "module": "Spotlight",
+  "cases": [
+    {
+      "name": "items come and go",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "isAvailable",
+          "returns": true
+        },
+        {
+          "call": "set",
+          "args": [
+            [
+              {
+                "id": "conformance-1",
+                "title": "Conformance tea"
+              },
+              {
+                "id": "conformance-2",
+                "title": "Conformance lemonade",
+                "text": "With mint",
+                "keywords": ["drink"],
+                "group": "conformance.cold",
+                "expiresAtMs": 4102444800000
+              }
+            ]
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [["conformance-1", "never-added"]]
+        },
+        {
+          "call": "removeGroup",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "items that cannot be used",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "set",
+          "args": [
+            [
+              {
+                "id": "",
+                "title": "Tea"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "set",
+          "args": [
+            [
+              {
+                "id": "conformance-1",
+                "title": ""
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "set",
+          "args": [
+            [
+              {
+                "id": "conformance-1",
+                "title": "Tea",
+                "pictureUri": "file:///no/such.png"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        }
+      ]
+    },
+    {
+      "name": "removing everything",
+      "platforms": ["ios"],
+      "needs": ["empty-search"],
+      "steps": [
+        {
+          "call": "removeAll",
+          "args": []
+        }
+      ]
+    },
+    {
+      "name": "someone finds an item",
+      "platforms": ["ios"],
+      "needs": ["search-tap"],
+      "steps": [
+        {
+          "event": "opened",
+          "within": 60000,
+          "emits": {
+            "id": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "someone searches on in the app",
+      "platforms": ["ios"],
+      "needs": ["search-continue"],
+      "steps": [
+        {
+          "event": "searched",
+          "within": 60000,
+          "emits": {
+            "text": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

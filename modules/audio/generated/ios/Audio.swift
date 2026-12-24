@@ -3,6 +3,174 @@
 import CrosstiveRuntime
 import Foundation
 
+/// A microphone.
+public struct Microphone: Equatable, Sendable {
+    /// Chooses it in the options of a recording.
+    public var id: String
+    /// Its name, to show. Empty in a browser before the user allowed the
+    /// microphone.
+    public var name: String
+
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+extension Microphone: Wire {
+    public init(from reader: inout WireReader) throws {
+        id = try String(from: &reader)
+        name = try String(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        id.write(to: &writer)
+        name.write(to: &writer)
+    }
+}
+
+/// How to record.
+public struct RecordingOptions: Equatable, Sendable {
+    /// How the sound is kept. `Standard` unless set. A browser records in its
+    /// own way.
+    public var quality: RecordingQuality?
+    /// Ends the recording after this many seconds, which
+    /// `recording_interrupted` tells.
+    public var maxDuration: Double?
+    /// The `id` of a microphone. The system chooses unless set, and when it is
+    /// gone.
+    public var microphone: String?
+    /// Records on when the app leaves the screen, with this notification on
+    /// Android. Unset, Android silences the recording there. iOS needs the
+    /// `audio` background mode and shows its own sign.
+    public var backgroundNotification: RecordingNotification?
+
+    public init(quality: RecordingQuality?, maxDuration: Double?, microphone: String?, backgroundNotification: RecordingNotification?) {
+        self.quality = quality
+        self.maxDuration = maxDuration
+        self.microphone = microphone
+        self.backgroundNotification = backgroundNotification
+    }
+}
+
+extension RecordingOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        quality = try Optional<RecordingQuality>(from: &reader)
+        maxDuration = try Optional<Double>(from: &reader)
+        microphone = try Optional<String>(from: &reader)
+        backgroundNotification = try Optional<RecordingNotification>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        quality.write(to: &writer)
+        maxDuration.write(to: &writer)
+        microphone.write(to: &writer)
+        backgroundNotification.write(to: &writer)
+    }
+}
+
+/// The notification that Android shows while the app records in the background.
+public struct RecordingNotification: Equatable, Sendable {
+    /// Its title.
+    public var title: String
+    /// Its text.
+    public var text: String?
+
+    public init(title: String, text: String?) {
+        self.title = title
+        self.text = text
+    }
+}
+
+extension RecordingNotification: Wire {
+    public init(from reader: inout WireReader) throws {
+        title = try String(from: &reader)
+        text = try Optional<String>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        title.write(to: &writer)
+        text.write(to: &writer)
+    }
+}
+
+/// How to listen.
+public struct ListeningOptions: Equatable, Sendable {
+    /// Samples a second of `heard`. `16000` unless set, which is what speech
+    /// models expect.
+    public var sampleRate: UInt32?
+    /// The `id` of a microphone. The system chooses unless set, and when it is
+    /// gone.
+    public var microphone: String?
+
+    public init(sampleRate: UInt32?, microphone: String?) {
+        self.sampleRate = sampleRate
+        self.microphone = microphone
+    }
+}
+
+extension ListeningOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        sampleRate = try Optional<UInt32>(from: &reader)
+        microphone = try Optional<String>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        sampleRate.write(to: &writer)
+        microphone.write(to: &writer)
+    }
+}
+
+/// A moment of what the microphone hears.
+public struct HeardSound: Equatable, Sendable {
+    /// The samples in mono, each a signed 16-bit number, low byte first (PCM).
+    public var samples: Data
+    /// Samples a second.
+    public var sampleRate: UInt32
+    /// Loudness of the moment, from `0.0` (silence) to `1.0`.
+    public var level: Float
+
+    public init(samples: Data, sampleRate: UInt32, level: Float) {
+        self.samples = samples
+        self.sampleRate = sampleRate
+        self.level = level
+    }
+}
+
+extension HeardSound: Wire {
+    public init(from reader: inout WireReader) throws {
+        samples = try Data(from: &reader)
+        sampleRate = try UInt32(from: &reader)
+        level = try Float(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        samples.write(to: &writer)
+        sampleRate.write(to: &writer)
+        level.write(to: &writer)
+    }
+}
+
+/// Listening that ended before it was stopped.
+public struct ListeningInterruption: Equatable, Sendable {
+    /// Why it ended, for logs. The text differs between platforms.
+    public var message: String
+
+    public init(message: String) {
+        self.message = message
+    }
+}
+
+extension ListeningInterruption: Wire {
+    public init(from reader: inout WireReader) throws {
+        message = try String(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        message.write(to: &writer)
+    }
+}
+
 /// A finished recording.
 public struct Recording: Equatable, Sendable {
     /// `file://` URI of the recording. On the web, a `blob:` URL that lasts
@@ -79,11 +247,52 @@ extension RecordingInterruption: Wire {
     }
 }
 
+/// One of the sounds that play one after another, and what the controls show
+/// of it.
+public struct Track: Equatable, Sendable {
+    /// A `file://` URI or an `https://` URL.
+    public var uri: String
+    /// The title in the controls. The app's name unless set.
+    public var title: String?
+    /// Who made it.
+    public var artist: String?
+    /// What it is part of, such as an album or a podcast.
+    public var album: String?
+    /// The picture in the controls: a `file://` URI or an `https://` URL.
+    public var artwork: String?
+
+    public init(uri: String, title: String?, artist: String?, album: String?, artwork: String?) {
+        self.uri = uri
+        self.title = title
+        self.artist = artist
+        self.album = album
+        self.artwork = artwork
+    }
+}
+
+extension Track: Wire {
+    public init(from reader: inout WireReader) throws {
+        uri = try String(from: &reader)
+        title = try Optional<String>(from: &reader)
+        artist = try Optional<String>(from: &reader)
+        album = try Optional<String>(from: &reader)
+        artwork = try Optional<String>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        uri.write(to: &writer)
+        title.write(to: &writer)
+        artist.write(to: &writer)
+        album.write(to: &writer)
+        artwork.write(to: &writer)
+    }
+}
+
 /// A sound ready to play.
 public struct Sound: Equatable, Sendable {
     /// Identifies the sound in the other calls.
     public var id: UInt32
-    /// Length in seconds.
+    /// Length in seconds of the first track. `0` for a live stream.
     public var duration: Double
 
     public init(id: UInt32, duration: Double) {
@@ -104,24 +313,117 @@ extension Sound: Wire {
     }
 }
 
+/// How a sound plays.
+public struct PlaybackOptions: Equatable, Sendable {
+    /// From `0`, silent, to `1`, as loud as the device is set. A browser on an
+    /// iPhone or iPad ignores it.
+    public var volume: Double?
+    /// How fast it plays, with the same pitch: `1` is as recorded. From `0.25`
+    /// to `4`.
+    public var rate: Double?
+    /// What plays after the end.
+    public var repeats: Repeat?
+
+    public init(volume: Double?, rate: Double?, repeats: Repeat?) {
+        self.volume = volume
+        self.rate = rate
+        self.repeats = repeats
+    }
+}
+
+extension PlaybackOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        volume = try Optional<Double>(from: &reader)
+        rate = try Optional<Double>(from: &reader)
+        repeats = try Optional<Repeat>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        volume.write(to: &writer)
+        rate.write(to: &writer)
+        repeats.write(to: &writer)
+    }
+}
+
+/// How the app's sounds go with the device's.
+public struct AudioMode: Equatable, Sendable {
+    /// What happens to the sound of other apps. `Solo` unless set.
+    public var mix: AudioMix?
+    /// Whether the silent switch of an iPhone silences the app. Recording and
+    /// playback in the background are not possible with it. `false` unless
+    /// set.
+    public var obeysSilentSwitch: Bool?
+    /// Plays through the earpiece at the ear, as in a call, on a phone that
+    /// has one. `false` unless set.
+    public var usesEarpiece: Bool?
+
+    public init(mix: AudioMix?, obeysSilentSwitch: Bool?, usesEarpiece: Bool?) {
+        self.mix = mix
+        self.obeysSilentSwitch = obeysSilentSwitch
+        self.usesEarpiece = usesEarpiece
+    }
+}
+
+extension AudioMode: Wire {
+    public init(from reader: inout WireReader) throws {
+        mix = try Optional<AudioMix>(from: &reader)
+        obeysSilentSwitch = try Optional<Bool>(from: &reader)
+        usesEarpiece = try Optional<Bool>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        mix.write(to: &writer)
+        obeysSilentSwitch.write(to: &writer)
+        usesEarpiece.write(to: &writer)
+    }
+}
+
+/// Which buttons the controls have, besides play, pause, and the position.
+public struct ControlOptions: Equatable, Sendable {
+    /// Shows buttons that go this many seconds back and ahead, for speech, in
+    /// place of the ones for the tracks.
+    public var skipSeconds: Double?
+
+    public init(skipSeconds: Double?) {
+        self.skipSeconds = skipSeconds
+    }
+}
+
+extension ControlOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        skipSeconds = try Optional<Double>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        skipSeconds.write(to: &writer)
+    }
+}
+
 /// Where a sound is and whether it plays.
 public struct PlaybackStatus: Equatable, Sendable {
     /// The sound's `id`.
     public var sound: UInt32
-    /// Seconds from the start.
+    /// The position of the track among the sound's, from `0`.
+    public var track: UInt32
+    /// Seconds from the start of the track.
     public var position: Double
-    /// Length in seconds.
+    /// Length of the track in seconds. `0` for a live stream, and until the
+    /// track is loaded.
     public var duration: Double
-    /// Whether it is playing now.
+    /// Whether it is playing now, or waiting for the network to go on.
     public var playing: Bool
+    /// Whether it is waiting for the network.
+    public var waiting: Bool
     /// Whether it played to the end.
     public var finished: Bool
 
-    public init(sound: UInt32, position: Double, duration: Double, playing: Bool, finished: Bool) {
+    public init(sound: UInt32, track: UInt32, position: Double, duration: Double, playing: Bool, waiting: Bool, finished: Bool) {
         self.sound = sound
+        self.track = track
         self.position = position
         self.duration = duration
         self.playing = playing
+        self.waiting = waiting
         self.finished = finished
     }
 }
@@ -129,17 +431,21 @@ public struct PlaybackStatus: Equatable, Sendable {
 extension PlaybackStatus: Wire {
     public init(from reader: inout WireReader) throws {
         sound = try UInt32(from: &reader)
+        track = try UInt32(from: &reader)
         position = try Double(from: &reader)
         duration = try Double(from: &reader)
         playing = try Bool(from: &reader)
+        waiting = try Bool(from: &reader)
         finished = try Bool(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         sound.write(to: &writer)
+        track.write(to: &writer)
         position.write(to: &writer)
         duration.write(to: &writer)
         playing.write(to: &writer)
+        waiting.write(to: &writer)
         finished.write(to: &writer)
     }
 }
@@ -169,6 +475,137 @@ extension PlaybackFailure: Wire {
     }
 }
 
+/// Whether the app may record.
+public enum MicrophoneAccess: Equatable, Sendable {
+    /// It may.
+    case granted
+    /// It may not. The user said no, or closed the question.
+    case denied
+    /// The user was not asked yet. `request_recording_permission` never
+    /// returns it.
+    case notAsked
+}
+
+extension MicrophoneAccess: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .granted
+        case 1: self = .denied
+        case 2: self = .notAsked
+        default: throw WireError("unknown `MicrophoneAccess` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .granted:
+            UInt32(0).write(to: &writer)
+        case .denied:
+            UInt32(1).write(to: &writer)
+        case .notAsked:
+            UInt32(2).write(to: &writer)
+        }
+    }
+}
+
+/// How much of the sound a recording keeps.
+public enum RecordingQuality: Equatable, Sendable {
+    /// For speech in small files: 16,000 samples a second, about 0.25 MB a
+    /// minute.
+    case voice
+    /// 44,100 samples a second in mono, about 0.7 MB a minute.
+    case standard
+    /// For music: 48,000 samples a second in stereo, where the microphone has
+    /// it, about 1.9 MB a minute.
+    case high
+}
+
+extension RecordingQuality: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .voice
+        case 1: self = .standard
+        case 2: self = .high
+        default: throw WireError("unknown `RecordingQuality` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .voice:
+            UInt32(0).write(to: &writer)
+        case .standard:
+            UInt32(1).write(to: &writer)
+        case .high:
+            UInt32(2).write(to: &writer)
+        }
+    }
+}
+
+/// What plays after the end of a track.
+public enum Repeat: Equatable, Sendable {
+    /// The next track, and nothing after the last.
+    case off
+    /// The same track again.
+    case track
+    /// The next track, and the first after the last.
+    case all
+}
+
+extension Repeat: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .off
+        case 1: self = .track
+        case 2: self = .all
+        default: throw WireError("unknown `Repeat` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .off:
+            UInt32(0).write(to: &writer)
+        case .track:
+            UInt32(1).write(to: &writer)
+        case .all:
+            UInt32(2).write(to: &writer)
+        }
+    }
+}
+
+/// How the app's sound mixes with other apps'.
+public enum AudioMix: Equatable, Sendable {
+    /// Other apps' sound stops, and theirs pauses the app's.
+    case solo
+    /// Plays along with other apps' sound.
+    case mix
+    /// Other apps' sound gets quieter while the app's plays.
+    case duck
+}
+
+extension AudioMix: Wire {
+    public init(from reader: inout WireReader) throws {
+        switch try UInt32(from: &reader) {
+        case 0: self = .solo
+        case 1: self = .mix
+        case 2: self = .duck
+        default: throw WireError("unknown `AudioMix` variant")
+        }
+    }
+
+    public func write(to writer: inout WireWriter) {
+        switch self {
+        case .solo:
+            UInt32(0).write(to: &writer)
+        case .mix:
+            UInt32(1).write(to: &writer)
+        case .duck:
+            UInt32(2).write(to: &writer)
+        }
+    }
+}
+
 /// Why an Audio operation failed.
 public enum AudioError: Error, Equatable, Sendable {
     /// The user did not allow the microphone.
@@ -179,6 +616,8 @@ public enum AudioError: Error, Equatable, Sendable {
     case notRecording
     /// No loaded sound has this id.
     case notLoaded
+    /// The sound has no track at this position.
+    case noSuchTrack
     /// The sound could not be opened.
     ///
     /// - `message`: What the operating system reported.
@@ -196,11 +635,12 @@ extension AudioError: Wire {
         case 1: self = .busy
         case 2: self = .notRecording
         case 3: self = .notLoaded
-        case 4:
+        case 4: self = .noSuchTrack
+        case 5:
             self = .cannotLoad(
                 message: try String(from: &reader)
             )
-        case 5:
+        case 6:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -218,11 +658,13 @@ extension AudioError: Wire {
             UInt32(2).write(to: &writer)
         case .notLoaded:
             UInt32(3).write(to: &writer)
-        case let .cannotLoad(message):
+        case .noSuchTrack:
             UInt32(4).write(to: &writer)
+        case let .cannotLoad(message):
+            UInt32(5).write(to: &writer)
             message.write(to: &writer)
         case let .failed(message):
-            UInt32(5).write(to: &writer)
+            UInt32(6).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -233,19 +675,41 @@ extension AudioError: Wire {
 ///
 /// Implement this protocol in a class named `AudioModule`.
 public protocol AudioSpec: AnyObject {
-    /// Runs the first time JavaScript uses the module. An error thrown here
-    /// reaches JavaScript from every member.
+    /// Runs the first time JavaScript uses the module, or when the app starts
+    /// for a module that sets `startsAtLaunch`. An error thrown here reaches
+    /// JavaScript from every member.
     init() throws
 
 #if os(iOS)
-    /// Asks for the microphone the first time and returns whether the app
-    /// may record. Later calls return the user's answer without asking.
-    func requestRecordingPermission() async throws(AudioError) -> Bool
+    /// Asks for the microphone the first time and returns the user's answer.
+    /// Later calls return it without asking.
+    func requestRecordingPermission() async throws(AudioError) -> MicrophoneAccess
+#endif
+
+#if os(iOS)
+    /// Returns the access to the microphone without asking.
+    func recordingPermission() async throws(AudioError) -> MicrophoneAccess
+#endif
+
+#if os(iOS)
+    /// The microphones the device has now, such as one in a headset.
+    func microphones() async throws(AudioError) -> [Microphone]
 #endif
 
 #if os(iOS)
     /// Starts recording from the microphone into a new file.
-    func startRecording() async throws(AudioError)
+    func startRecording(options: RecordingOptions?) async throws(AudioError)
+#endif
+
+#if os(iOS)
+    /// Pauses the recording. What is said until `resume_recording` is left
+    /// out.
+    func pauseRecording() async throws(AudioError)
+#endif
+
+#if os(iOS)
+    /// Goes on with a paused recording, in the same file.
+    func resumeRecording() async throws(AudioError)
 #endif
 
 #if os(iOS)
@@ -263,17 +727,62 @@ public protocol AudioSpec: AnyObject {
 
 #if os(iOS)
     /// Emits when a recording ends before `stop_recording`, such as when a
-    /// phone call or another app takes the microphone. `stop_recording` then
-    /// returns what was recorded.
+    /// phone call or another app takes the microphone, or at `max_duration`.
+    /// `stop_recording` then returns what was recorded.
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.
     func recordingInterrupted() -> AsyncStream<RecordingInterruption>
 #endif
 
+#if os(iOS)
+    /// Starts to give what the microphone hears to `heard`, without a file.
+    func startListening(options: ListeningOptions?) async throws(AudioError)
+#endif
+
+#if os(iOS)
+    /// Stops what `start_listening` started. Without it, nothing happens.
+    func stopListening() async throws(AudioError)
+#endif
+
+#if os(iOS)
+    /// Emits about ten times a second between `start_listening` and
+    /// `stop_listening`.
+    ///
+    /// Called when the first listener subscribes. The stream ends when the
+    /// last one leaves; stop the source in the stream's `onTermination`.
+    func heard() -> AsyncStream<HeardSound>
+#endif
+
+#if os(iOS)
+    /// Emits when listening ends before `stop_listening`, such as when a phone
+    /// call takes the microphone.
+    ///
+    /// Called when the first listener subscribes. The stream ends when the
+    /// last one leaves; stop the source in the stream's `onTermination`.
+    func listeningInterrupted() -> AsyncStream<ListeningInterruption>
+#endif
+
     /// Opens a sound for playback: a `file://` URI, such as a recording's,
     /// or an `https://` URL. Different sounds play at the same time.
     func load(uri: String) async throws(AudioError) -> Sound
+
+    /// Opens several tracks as one sound that plays them one after another,
+    /// also while the app is in the background. Resolves once the first is
+    /// ready.
+    func loadTracks(tracks: [Track]) async throws(AudioError) -> Sound
+
+    /// Adds tracks to a sound: before the track at `position`, or at the end
+    /// without it.
+    func addTracks(sound: UInt32, tracks: [Track], position: UInt32?) throws(AudioError)
+
+    /// Takes a track out of a sound. When it is the one that plays, the next
+    /// one follows. The last track stays.
+    func removeTrack(sound: UInt32, track: UInt32) throws(AudioError)
+
+    /// Goes to the start of the track at this position, from `0`. The sound
+    /// goes on when it plays, and stays paused when not.
+    func skipTo(sound: UInt32, track: UInt32) throws(AudioError)
 
     /// Plays the sound from its position. A sound that finished plays from
     /// the start.
@@ -282,8 +791,12 @@ public protocol AudioSpec: AnyObject {
     /// Pauses the sound and keeps its position.
     func pause(sound: UInt32) throws(AudioError)
 
-    /// Moves the sound to `seconds` from its start.
+    /// Moves the sound to `seconds` from the start of its track.
     func seek(sound: UInt32, seconds: Double) throws(AudioError)
+
+    /// Changes how the sound plays, also while it does. What is not set stays
+    /// as it is.
+    func adjust(sound: UInt32, options: PlaybackOptions) throws(AudioError)
 
     /// Where the sound is and whether it plays.
     func status(sound: UInt32) throws(AudioError) -> PlaybackStatus
@@ -291,8 +804,21 @@ public protocol AudioSpec: AnyObject {
     /// Stops the sound and releases it. An unknown sound is ignored.
     func unload(sound: UInt32)
 
-    /// Emits when a sound starts, pauses, finishes, or fails, and about four
-    /// times a second while it plays.
+    /// Decides how the app's sounds go with the sounds of other apps, for all
+    /// sounds from now on. What is not set is as if it was never called.
+    func setMode(mode: AudioMode)
+
+    /// Shows the sound on the lock screen, in the notification center or
+    /// shade, and on a headset or car, and lets the user control it there. On
+    /// the web, where the browser and its device do so. One sound has them at
+    /// a time.
+    func showControls(sound: UInt32, options: ControlOptions?) throws(AudioError)
+
+    /// Takes the controls away. `unload` of their sound does so too.
+    func hideControls()
+
+    /// Emits when a sound starts, pauses, waits, finishes, fails, or goes to
+    /// another place or track, and about four times a second while it plays.
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.

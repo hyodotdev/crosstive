@@ -37,6 +37,11 @@ struct TickCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
+struct DocumentCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
 struct ShapeCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
@@ -88,12 +93,31 @@ void TickCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writ
   auto object = crosstive::asObject(rt, value, what);
   crosstive::U32::write(rt, object.getProperty(rt, "count"), w, "count");
   crosstive::Str::write(rt, object.getProperty(rt, "label"), w, "label");
+  crosstive::Json::write(rt, object.getProperty(rt, "detail"), w, "detail");
 }
 
 jsi::Value TickCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "count", crosstive::U32::read(rt, r));
   object.setProperty(rt, "label", crosstive::Str::read(rt, r));
+  object.setProperty(rt, "detail", crosstive::Json::read(rt, r));
+  return object;
+}
+
+void DocumentCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Json::write(rt, object.getProperty(rt, "body"), w, "body");
+  crosstive::Opt<crosstive::Json>::write(rt, object.getProperty(rt, "note"), w, "note");
+  crosstive::List<crosstive::Json>::write(rt, object.getProperty(rt, "items"), w, "items");
+  crosstive::Map<crosstive::Json>::write(rt, object.getProperty(rt, "named"), w, "named");
+}
+
+jsi::Value DocumentCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "body", crosstive::Json::read(rt, r));
+  object.setProperty(rt, "note", crosstive::Opt<crosstive::Json>::read(rt, r));
+  object.setProperty(rt, "items", crosstive::List<crosstive::Json>::read(rt, r));
+  object.setProperty(rt, "named", crosstive::Map<crosstive::Json>::read(rt, r));
   return object;
 }
 
@@ -335,9 +359,9 @@ jsi::Value xorBytes_(jsi::Runtime &rt, react::TurboModule &turboModule, const js
 }
 
 jsi::Value echoOption_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 1, "Host.echoOption");
+  crosstive::requireArgs(rt, count, 0, "Host.echoOption");
   crosstive::Writer a0;
-  crosstive::Opt<crosstive::Str>::write(rt, args[0], a0, "value");
+  crosstive::Opt<crosstive::Str>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "value");
   crosstive::Owned out(Abi::free);
   crosstive::Owned error(Abi::free);
   int32_t status = cts_host_echo_option(a0.data(), a0.size(), out.ptr(), out.len(), error.ptr(), error.len());
@@ -418,6 +442,60 @@ jsi::Value echoColor_(jsi::Runtime &rt, react::TurboModule &turboModule, const j
   return ColorCodec::read(rt, reader);
 }
 
+jsi::Value echoJson_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "Host.echoJson");
+  crosstive::Writer a0;
+  crosstive::Json::write(rt, args[0], a0, "value");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_host_echo_json(a0.data(), a0.size(), out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  crosstive::Reader reader(out);
+  return crosstive::Json::read(rt, reader);
+}
+
+jsi::Value echoOptionalJson_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "Host.echoOptionalJson");
+  crosstive::Writer a0;
+  crosstive::Opt<crosstive::Json>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "value");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_host_echo_optional_json(a0.data(), a0.size(), out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  crosstive::Reader reader(out);
+  return crosstive::Opt<crosstive::Json>::read(rt, reader);
+}
+
+jsi::Value echoDocument_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "Host.echoDocument");
+  crosstive::Writer a0;
+  DocumentCodec::write(rt, args[0], a0, "value");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_host_echo_document(a0.data(), a0.size(), out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  crosstive::Reader reader(out);
+  return DocumentCodec::read(rt, reader);
+}
+
+jsi::Value sampleJson_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "Host.sampleJson");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_host_sample_json(out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  crosstive::Reader reader(out);
+  return crosstive::Json::read(rt, reader);
+}
+
 jsi::Value fail_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
   crosstive::requireArgs(rt, count, 1, "Host.fail");
   auto a0 = crosstive::I32::fromJs(rt, args[0], "code");
@@ -458,6 +536,27 @@ jsi::Value failLater_(jsi::Runtime &rt, react::TurboModule &turboModule, const j
   return crosstive::promise(rt, invoker, [&](void *context) {
     cts_host_fail_later(a0, context, &crosstive::complete<Abi, crosstive::I32, HostErrorCodec>);
   });
+}
+
+jsi::Value note_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "Host.note");
+  auto a0 = crosstive::U32::fromJs(rt, args[0], "value");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_host_note(a0, context, &crosstive::complete<Abi, crosstive::Unit, crosstive::NoError>);
+  });
+}
+
+jsi::Value takeNotes_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "Host.takeNotes");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_host_take_notes(out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  crosstive::Reader reader(out);
+  return crosstive::List<crosstive::U32>::read(rt, reader);
 }
 
 jsi::Value onTick_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
@@ -522,6 +621,36 @@ jsi::Value crashAndroid_(jsi::Runtime &rt, react::TurboModule &turboModule, cons
 #endif
 }
 
+jsi::Value startedAtLaunch_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
+  crosstive::requireArgs(rt, count, 0, "Host.startedAtLaunch");
+  bool out{};
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_host_started_at_launch(&out, error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return crosstive::Bool::toJs(rt, out);
+#else
+  return jsi::Value::null();
+#endif
+}
+
+jsi::Value buildIdAndroid_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_ANDROID
+  crosstive::requireArgs(rt, count, 0, "Host.buildIdAndroid");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_host_build_id_android(out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return crosstive::Str::toJs(rt, out);
+#else
+  return jsi::Value::null();
+#endif
+}
+
 jsi::Value hasCamera_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
   crosstive::requireArgs(rt, count, 0, "Host.hasCamera");
   bool out{};
@@ -558,14 +687,22 @@ CrosstiveHost::CrosstiveHost(std::shared_ptr<facebook::react::CallInvoker> jsInv
   methodMap_["echoProfile"] = MethodMetadata{1, crosstive::generated::host::echoProfile_};
   methodMap_["echoShape"] = MethodMetadata{1, crosstive::generated::host::echoShape_};
   methodMap_["echoColor"] = MethodMetadata{1, crosstive::generated::host::echoColor_};
+  methodMap_["echoJson"] = MethodMetadata{1, crosstive::generated::host::echoJson_};
+  methodMap_["echoOptionalJson"] = MethodMetadata{1, crosstive::generated::host::echoOptionalJson_};
+  methodMap_["echoDocument"] = MethodMetadata{1, crosstive::generated::host::echoDocument_};
+  methodMap_["sampleJson"] = MethodMetadata{0, crosstive::generated::host::sampleJson_};
   methodMap_["fail"] = MethodMetadata{1, crosstive::generated::host::fail_};
   methodMap_["delayedAdd"] = MethodMetadata{3, crosstive::generated::host::delayedAdd_};
   methodMap_["delayedProfile"] = MethodMetadata{1, crosstive::generated::host::delayedProfile_};
   methodMap_["failLater"] = MethodMetadata{1, crosstive::generated::host::failLater_};
+  methodMap_["note"] = MethodMetadata{1, crosstive::generated::host::note_};
+  methodMap_["takeNotes"] = MethodMetadata{0, crosstive::generated::host::takeNotes_};
   methodMap_["onTick"] = MethodMetadata{1, crosstive::generated::host::onTick_};
   methodMap_["bundleIdIOS"] = MethodMetadata{0, crosstive::generated::host::bundleIdIOS_};
   methodMap_["sdkIntAndroid"] = MethodMetadata{0, crosstive::generated::host::sdkIntAndroid_};
   methodMap_["sdkIntLaterAndroid"] = MethodMetadata{0, crosstive::generated::host::sdkIntLaterAndroid_};
   methodMap_["crashAndroid"] = MethodMetadata{0, crosstive::generated::host::crashAndroid_};
+  methodMap_["startedAtLaunch"] = MethodMetadata{0, crosstive::generated::host::startedAtLaunch_};
+  methodMap_["buildIdAndroid"] = MethodMetadata{0, crosstive::generated::host::buildIdAndroid_};
   methodMap_["hasCamera"] = MethodMetadata{0, crosstive::generated::host::hasCamera_};
 }

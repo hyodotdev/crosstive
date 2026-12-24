@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Serves the picture setImage puts on the clipboard to the app that pastes it. -->
+        <provider
+            android:name="io.github.hyodotdev.crosstive.clipboard.ClipboardFileProvider"
+            android:authorities="${applicationId}.crosstive.clipboard"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

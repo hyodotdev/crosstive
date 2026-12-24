@@ -1,0 +1,62 @@
+{
+  "name": "@crosstive/google-mobile-ads",
+  "version": "0.0.3",
+  "description": "Google AdMob ads for React Native on iOS and Android: banners, native ads drawn in the app's colors, interstitial, rewarded, and app open ads, and Google's consent form.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/google-mobile-ads",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/google-mobile-ads"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "google-mobile-ads",
+    "admob",
+    "ads",
+    "banner",
+    "native-ads",
+    "interstitial",
+    "rewarded",
+    "app-open",
+    "ump",
+    "consent",
+    "gdpr",
+    "ios",
+    "android"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveGoogleMobileAdsSpec",
+    "type": "all",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveGoogleMobileAds": "CrosstiveGoogleMobileAdsProvider"
+      },
+      "componentProvider": {
+        "CrosstiveGoogleMobileAdsView": "CrosstiveGoogleMobileAdsViewComponentView"
+      }
+    }
+  }
+}

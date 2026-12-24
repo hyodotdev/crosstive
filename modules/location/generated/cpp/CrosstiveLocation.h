@@ -14,4 +14,8 @@ class CrosstiveLocation final : public crosstive::Module {
 
   // Reports the end of this JavaScript runtime to the implementation.
   std::shared_ptr<void> session;
+
+  // Listeners of each event. Defined with the glue.
+  struct Events;
+  std::shared_ptr<Events> events;
 };

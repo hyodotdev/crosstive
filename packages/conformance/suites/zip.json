@@ -1,0 +1,251 @@
+{
+  "module": "Zip",
+  "cases": [
+    {
+      "name": "a directory is packed, listed, and read",
+      "needs": ["zip-files"],
+      "steps": [
+        {
+          "call": "pack",
+          "args": [
+            [
+              {
+                "$saved": "zip-folder"
+              }
+            ],
+            {
+              "$saved": "zip-file"
+            },
+            null
+          ]
+        },
+        {
+          "call": "list",
+          "args": [
+            {
+              "$saved": "zip-file"
+            }
+          ],
+          "returns": [
+            {
+              "name": "conformance-zip",
+              "isDirectory": true,
+              "size": 0,
+              "compressedSize": 0,
+              "isEncrypted": false
+            },
+            {
+              "name": "conformance-zip/letter.txt",
+              "isDirectory": false,
+              "size": 7,
+              "compressedSize": {
+                "$type": "number"
+              },
+              "isEncrypted": false
+            }
+          ]
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "zip-file"
+            },
+            "conformance-zip/letter.txt",
+            null
+          ],
+          "returns": {
+            "$bytes": "68c3a96c6c6f21"
+          }
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "zip-file"
+            },
+            "letter.txt",
+            null
+          ],
+          "throws": {
+            "code": "not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a password locks the files",
+      "needs": ["zip-files"],
+      "steps": [
+        {
+          "call": "pack",
+          "args": [
+            [
+              {
+                "$saved": "zip-folder"
+              }
+            ],
+            {
+              "$saved": "zip-file"
+            },
+            {
+              "password": "sésame",
+              "level": 9
+            }
+          ]
+        },
+        {
+          "call": "unpack",
+          "args": [
+            {
+              "$saved": "zip-file"
+            },
+            {
+              "$saved": "zip-target"
+            },
+            {
+              "password": "wrong",
+              "maxSize": null
+            }
+          ],
+          "throws": {
+            "code": "wrong-password"
+          }
+        },
+        {
+          "call": "unpack",
+          "args": [
+            {
+              "$saved": "zip-file"
+            },
+            {
+              "$saved": "zip-target"
+            },
+            null
+          ],
+          "throws": {
+            "code": "wrong-password"
+          }
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "zip-file"
+            },
+            "conformance-zip/letter.txt",
+            "sésame"
+          ],
+          "returns": {
+            "$bytes": "68c3a96c6c6f21"
+          }
+        }
+      ]
+    },
+    {
+      "name": "unpack stops at maxSize",
+      "needs": ["zip-files"],
+      "steps": [
+        {
+          "call": "pack",
+          "args": [
+            [
+              {
+                "$saved": "zip-folder"
+              }
+            ],
+            {
+              "$saved": "zip-file"
+            },
+            null
+          ]
+        },
+        {
+          "call": "unpack",
+          "args": [
+            {
+              "$saved": "zip-file"
+            },
+            {
+              "$saved": "zip-target"
+            },
+            {
+              "password": null,
+              "maxSize": 6
+            }
+          ],
+          "throws": {
+            "code": "too-large"
+          }
+        },
+        {
+          "call": "unpack",
+          "args": [
+            {
+              "$saved": "zip-file"
+            },
+            {
+              "$saved": "zip-target"
+            },
+            {
+              "password": null,
+              "maxSize": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "packing tells how far it is",
+      "needs": ["zip-progress"],
+      "steps": [
+        {
+          "event": "progress",
+          "within": 5000,
+          "emits": {
+            "uri": {
+              "$type": "string"
+            },
+            "bytes": 7,
+            "total": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "what is no ZIP file is refused",
+      "needs": ["zip-files"],
+      "steps": [
+        {
+          "call": "list",
+          "args": [
+            {
+              "$saved": "zip-letter"
+            }
+          ],
+          "throws": {
+            "code": "invalid-zip"
+          }
+        },
+        {
+          "call": "list",
+          "args": [
+            {
+              "$saved": "zip-missing"
+            }
+          ],
+          "throws": {
+            "code": "not-found"
+          }
+        },
+        {
+          "call": "list",
+          "args": ["https://example.com/a.zip"],
+          "throws": {
+            "code": "invalid-uri"
+          }
+        }
+      ]
+    }
+  ]
+}

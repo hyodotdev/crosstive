@@ -1,0 +1,174 @@
+{
+  "irVersion": 1,
+  "name": "Foldable",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Tells how far a folding device is open and where its fold is. Implemented\nin Swift and Kotlin, and in TypeScript on the web.",
+  "members": [
+    {
+      "name": "state",
+      "kind": "async",
+      "docs": "How the device is folded now. `None` on a device that does not fold,\nand where the system cannot tell: before iOS 27.1, and in a browser\nwhile the device is flat.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "FoldState"
+        }
+      }
+    },
+    {
+      "name": "changed",
+      "kind": "event",
+      "docs": "The device was folded, opened, or bent, or the fold moved in the app's\nwindow because the window changed. It reports changes only: call\n`state` for how it is now.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "FoldChange"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "FoldState",
+      "docs": "How a device is folded.",
+      "fields": [
+        {
+          "name": "posture",
+          "type": {
+            "kind": "enum",
+            "name": "Posture"
+          },
+          "docs": "How far it is open."
+        },
+        {
+          "name": "angle",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u16"
+            }
+          },
+          "docs": "The angle between its two halves in whole degrees: 0 closed, 180 flat,\nmore when it folds back. For effects that follow the hand: how often it\nchanges is up to the system. `None` where the system tells only the\nposture: before Android 11, and on the web."
+        },
+        {
+          "name": "fold",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "Fold"
+            }
+          },
+          "docs": "Where the fold lies in the app's window. `None` while the window is not\nacross it, as on the outer screen of a closed device."
+        }
+      ]
+    },
+    {
+      "name": "FoldChange",
+      "docs": "A change of the fold.",
+      "fields": [
+        {
+          "name": "state",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "FoldState"
+            }
+          },
+          "docs": "How the device is folded now, as `state` returns it."
+        }
+      ]
+    },
+    {
+      "name": "Fold",
+      "docs": "The fold in the app's window, in points from the window's top left corner.",
+      "fields": [
+        {
+          "name": "direction",
+          "type": {
+            "kind": "enum",
+            "name": "FoldDirection"
+          },
+          "docs": "Which way it runs."
+        },
+        {
+          "name": "x",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The distance of its left edge."
+        },
+        {
+          "name": "y",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The distance of its top edge."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Its width. 0 for a vertical fold in one bending screen that hides\nnothing."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Its height. 0 for a horizontal fold in one bending screen that hides\nnothing."
+        },
+        {
+          "name": "parts_window",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it parts the window: the device is bent, or has a gap there.\nLay out both sides on their own then. A fold that parts nothing needs\nno other layout."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "Posture",
+      "docs": "How far a folding device is open.",
+      "variants": [
+        {
+          "name": "Closed",
+          "docs": "Shut."
+        },
+        {
+          "name": "HalfOpen",
+          "docs": "Bent, as a book in the hands or a laptop on a table."
+        },
+        {
+          "name": "Flat",
+          "docs": "Open all the way."
+        }
+      ]
+    },
+    {
+      "name": "FoldDirection",
+      "docs": "Which way a fold runs in the window.",
+      "variants": [
+        {
+          "name": "Vertical",
+          "docs": "From top to bottom, with a half on the left and one on the right."
+        },
+        {
+          "name": "Horizontal",
+          "docs": "From left to right, with a half above and one below."
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

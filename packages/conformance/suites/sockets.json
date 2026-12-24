@@ -1,0 +1,613 @@
+{
+  "module": "Sockets",
+  "cases": [
+    {
+      "name": "two ends of the device talk over TCP",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "listen",
+          "saves": "server",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "connect",
+          "args": [
+            "127.0.0.1",
+            {
+              "$saved": "server.port"
+            }
+          ],
+          "saves": "near",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "host": "127.0.0.1",
+            "port": {
+              "$saved": "server.port"
+            }
+          }
+        },
+        {
+          "call": "accept",
+          "args": [
+            {
+              "$saved": "server.id"
+            }
+          ],
+          "saves": "far",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "host": "127.0.0.1",
+            "port": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "write",
+          "args": [
+            {
+              "$saved": "near.id"
+            },
+            {
+              "$bytes": "68656c6c6f"
+            }
+          ]
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "far.id"
+            }
+          ],
+          "returns": {
+            "$bytes": "68656c6c6f"
+          }
+        },
+        {
+          "call": "finish",
+          "args": [
+            {
+              "$saved": "near.id"
+            }
+          ]
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "far.id"
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "write",
+          "args": [
+            {
+              "$saved": "far.id"
+            },
+            {
+              "$bytes": "010203"
+            }
+          ]
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "near.id"
+            }
+          ],
+          "returns": {
+            "$bytes": "010203"
+          }
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "far.id"
+            }
+          ]
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "near.id"
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "near.id"
+            }
+          ]
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "server.id"
+            }
+          ]
+        },
+        {
+          "call": "accept",
+          "args": [
+            {
+              "$saved": "server.id"
+            }
+          ],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "nothing is left of what was closed",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "close",
+          "args": ["nothing"]
+        },
+        {
+          "call": "read",
+          "args": ["nothing"],
+          "returns": null
+        },
+        {
+          "call": "accept",
+          "args": ["nothing"],
+          "returns": null
+        },
+        {
+          "call": "receive",
+          "args": ["nothing"],
+          "returns": null
+        },
+        {
+          "call": "write",
+          "args": [
+            "nothing",
+            {
+              "$bytes": "01"
+            }
+          ],
+          "throws": {
+            "code": "closed"
+          }
+        },
+        {
+          "call": "finish",
+          "args": ["nothing"],
+          "throws": {
+            "code": "closed"
+          }
+        },
+        {
+          "call": "send",
+          "args": [
+            "nothing",
+            {
+              "$bytes": "01"
+            },
+            "127.0.0.1",
+            9
+          ],
+          "throws": {
+            "code": "closed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a port that nobody listens on refuses",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "listen",
+          "saves": "gone",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "gone.id"
+            }
+          ]
+        },
+        {
+          "call": "connect",
+          "args": [
+            "127.0.0.1",
+            {
+              "$saved": "gone.port"
+            }
+          ],
+          "throws": {
+            "code": "refused"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a port is taken once",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "listen",
+          "saves": "first",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "listen",
+          "args": [
+            {
+              "$saved": "first.port"
+            }
+          ],
+          "throws": {
+            "code": "port-in-use"
+          }
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "first.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a name that does not exist is unreachable",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "connect",
+          "args": ["nowhere.invalid", 80],
+          "throws": {
+            "code": "unreachable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "messages go over UDP and back",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "openUdp",
+          "saves": "a",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "openUdp",
+          "saves": "b",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "send",
+          "args": [
+            {
+              "$saved": "a.id"
+            },
+            {
+              "$bytes": "68656c6c6f"
+            },
+            "127.0.0.1",
+            {
+              "$saved": "b.port"
+            }
+          ]
+        },
+        {
+          "call": "receive",
+          "args": [
+            {
+              "$saved": "b.id"
+            }
+          ],
+          "saves": "message",
+          "returns": {
+            "data": {
+              "$bytes": "68656c6c6f"
+            },
+            "host": "127.0.0.1",
+            "port": {
+              "$saved": "a.port"
+            }
+          }
+        },
+        {
+          "call": "send",
+          "args": [
+            {
+              "$saved": "b.id"
+            },
+            {
+              "$bytes": "07"
+            },
+            {
+              "$saved": "message.host"
+            },
+            {
+              "$saved": "message.port"
+            }
+          ]
+        },
+        {
+          "call": "receive",
+          "args": [
+            {
+              "$saved": "a.id"
+            }
+          ],
+          "returns": {
+            "data": {
+              "$bytes": "07"
+            },
+            "host": "127.0.0.1",
+            "port": {
+              "$saved": "b.port"
+            }
+          }
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "a.id"
+            }
+          ]
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "b.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a UDP socket speaks IPv6 too",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "openUdp",
+          "saves": "a",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "openUdp",
+          "saves": "b",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "port": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "send",
+          "args": [
+            {
+              "$saved": "a.id"
+            },
+            {
+              "$bytes": "68656c6c6f"
+            },
+            "::1",
+            {
+              "$saved": "b.port"
+            }
+          ]
+        },
+        {
+          "call": "receive",
+          "args": [
+            {
+              "$saved": "b.id"
+            }
+          ],
+          "saves": "message",
+          "returns": {
+            "data": {
+              "$bytes": "68656c6c6f"
+            },
+            "host": "::1",
+            "port": {
+              "$saved": "a.port"
+            }
+          }
+        },
+        {
+          "call": "send",
+          "args": [
+            {
+              "$saved": "b.id"
+            },
+            {
+              "$bytes": "07"
+            },
+            {
+              "$saved": "message.host"
+            },
+            {
+              "$saved": "message.port"
+            }
+          ]
+        },
+        {
+          "call": "receive",
+          "args": [
+            {
+              "$saved": "a.id"
+            }
+          ],
+          "returns": {
+            "data": {
+              "$bytes": "07"
+            },
+            "host": "::1",
+            "port": {
+              "$saved": "b.port"
+            }
+          }
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "a.id"
+            }
+          ]
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "b.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TLS reaches a server on the internet",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "connect",
+          "args": [
+            "example.com",
+            443,
+            {
+              "secure": true
+            }
+          ],
+          "saves": "web",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "host": {
+              "$type": "string"
+            },
+            "port": 443
+          }
+        },
+        {
+          "call": "write",
+          "args": [
+            {
+              "$saved": "web.id"
+            },
+            {
+              "$bytes": "48454144202f20485454502f312e300d0a486f73743a206578616d706c652e636f6d0d0a0d0a"
+            }
+          ]
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "web.id"
+            }
+          ],
+          "returns": {
+            "$type": "bytes"
+          }
+        },
+        {
+          "call": "close",
+          "args": [
+            {
+              "$saved": "web.id"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a server without TLS is not trusted",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "connect",
+          "args": [
+            "example.com",
+            80,
+            {
+              "secure": true,
+              "timeoutMs": 8000
+            }
+          ],
+          "throws": {
+            "code": "not-trusted"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "status": "implemented",
+  "ios": {
+    "extension": {
+      "name": "Widgets",
+      "deploymentTarget": "16.0",
+      "sources": ["ios-extension/WidgetViews.swift", "ios/StoredWidget.swift"],
+      "infoPlist": {
+        "NSExtension": {
+          "NSExtensionPointIdentifier": "com.apple.widgetkit-extension"
+        }
+      }
+    }
+  }
+}

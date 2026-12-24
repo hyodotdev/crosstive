@@ -63,3 +63,22 @@ fn random_bytes_rejects_a_length_above_the_limit() {
         })
     );
 }
+
+#[test]
+fn encrypt_uses_a_new_nonce_for_each_call() {
+    let crypto = crypto();
+    let encrypt = || crypto.encrypt(vec![0; 32], b"same".to_vec()).unwrap();
+    assert_ne!(encrypt()[..12], encrypt()[..12]);
+}
+
+#[test]
+fn random_uuid_is_version_4() {
+    let uuid = crypto().random_uuid().unwrap();
+    let parts: Vec<_> = uuid.split('-').collect();
+    assert_eq!(
+        parts.iter().map(|part| part.len()).collect::<Vec<_>>(),
+        [8, 4, 4, 4, 12]
+    );
+    assert!(parts[2].starts_with('4'), "{uuid}");
+    assert!(parts[3].starts_with(['8', '9', 'a', 'b']), "{uuid}");
+}

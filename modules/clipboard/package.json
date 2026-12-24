@@ -1,0 +1,54 @@
+{
+  "name": "@crosstive/clipboard",
+  "version": "0.0.3",
+  "description": "Copy and paste text, HTML, and pictures through the system clipboard in React Native on iOS, Android, and the web.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/clipboard",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/clipboard"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "clipboard",
+    "copy",
+    "paste",
+    "pasteboard",
+    "ios",
+    "android",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveClipboardSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveClipboard": "CrosstiveClipboardProvider"
+      }
+    }
+  }
+}

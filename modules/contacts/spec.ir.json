@@ -1,0 +1,737 @@
+{
+  "irVersion": 1,
+  "name": "Contacts",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Reads and changes the contacts on the device, and lets the user choose\none in the system's own screen, which needs no permission. Implemented\nin Swift and Kotlin.",
+  "members": [
+    {
+      "name": "pick",
+      "kind": "async",
+      "docs": "Shows the system's list and returns the contact the user chose, or\nnothing when they closed it. Needs no permission. Android 17 hands\nover the name, the phones, and the emails; an older one lists phone\nnumbers and hands over the name and the number the user chose, or the\nwhole contact when the app may read the contacts.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Contact"
+        }
+      },
+      "error": "ContactsError"
+    },
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks to read and change the contacts the first time, and returns the\naccess the user gave. Later calls return it without asking, except on\nAndroid, which asks once more after a refusal.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "ContactAccess"
+      },
+      "error": "ContactsError",
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.READ_CONTACTS"
+        },
+        {
+          "platform": "android",
+          "value": "android.permission.WRITE_CONTACTS"
+        },
+        {
+          "platform": "ios",
+          "value": "NSContactsUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "The access the user gave so far, without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "ContactAccess"
+      }
+    },
+    {
+      "name": "show_access_picker_ios",
+      "kind": "async",
+      "docs": "Shows the system's screen in which the user chooses the contacts the\napp may read, while the access is `Limited`. Returns the IDs of those\nthey added, which are none when they closed it. With `Granted`, the\nonly access to read before iOS 18, it returns none at once.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "ContactsError",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "name": "list",
+      "kind": "async",
+      "docs": "The contacts the app may read, by name in the order of the device's\nlanguage.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "ContactQuery"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Contact"
+        }
+      },
+      "error": "ContactsError"
+    },
+    {
+      "name": "find",
+      "kind": "async",
+      "docs": "One contact, or nothing when there is none with this ID.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Contact"
+        }
+      },
+      "error": "ContactsError"
+    },
+    {
+      "name": "picture",
+      "kind": "async",
+      "docs": "The picture of a contact as a `file://` URI in the cache directory,\nor nothing when it has none.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "ContactsError"
+    },
+    {
+      "name": "add",
+      "kind": "async",
+      "docs": "Adds a contact and returns its ID.",
+      "params": [
+        {
+          "name": "contact",
+          "type": {
+            "kind": "record",
+            "name": "ContactDetails"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "ContactsError"
+    },
+    {
+      "name": "update",
+      "kind": "async",
+      "docs": "Replaces the fields of a contact that are set, and keeps the others.\nAn empty text or list clears a field.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "contact",
+          "type": {
+            "kind": "record",
+            "name": "ContactDetails"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "ContactsError"
+    },
+    {
+      "name": "remove",
+      "kind": "async",
+      "docs": "Deletes a contact.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "ContactsError"
+    },
+    {
+      "name": "show_new",
+      "kind": "async",
+      "docs": "Opens the system's screen for a new contact, filled in with `contact`\nwhen it is given, for the user to save. Needs no permission. Returns\nwhether they saved it.",
+      "params": [
+        {
+          "name": "contact",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ContactDetails"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "ContactsError"
+    },
+    {
+      "name": "changed",
+      "kind": "event",
+      "docs": "The contacts changed, in this app or another, while the app runs.\nArrives only after the user allowed the contacts.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "ContactsChange"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "ContactQuery",
+      "docs": "Which contacts `list` returns.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text the name holds, in any case. Every contact unless set."
+        },
+        {
+          "name": "offset",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "How many to skip. `0` unless set."
+        },
+        {
+          "name": "limit",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "The most to return. Every contact unless set."
+        }
+      ]
+    },
+    {
+      "name": "Contact",
+      "docs": "A person or a company in the contacts.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the contact on this device."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The whole name as the system writes it, or the company without one."
+        },
+        {
+          "name": "given_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "First name."
+        },
+        {
+          "name": "family_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Last name."
+        },
+        {
+          "name": "company",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Company."
+        },
+        {
+          "name": "job_title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Role in the company."
+        },
+        {
+          "name": "phones",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "LabeledValue"
+            }
+          },
+          "docs": "Phone numbers, as they were typed."
+        },
+        {
+          "name": "emails",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "LabeledValue"
+            }
+          },
+          "docs": "Email addresses."
+        },
+        {
+          "name": "addresses",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "PostalAddress"
+            }
+          },
+          "docs": "Postal addresses."
+        },
+        {
+          "name": "birthday",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Birthday as `1990-04-01`, or `--04-01` without a year."
+        },
+        {
+          "name": "has_picture",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it has a picture."
+        }
+      ]
+    },
+    {
+      "name": "ContactDetails",
+      "docs": "The fields of a contact to write.",
+      "fields": [
+        {
+          "name": "given_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "First name."
+        },
+        {
+          "name": "family_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Last name."
+        },
+        {
+          "name": "company",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Company."
+        },
+        {
+          "name": "job_title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Role in the company."
+        },
+        {
+          "name": "phones",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "record",
+                "name": "LabeledValueDetails"
+              }
+            }
+          },
+          "docs": "Phone numbers."
+        },
+        {
+          "name": "emails",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "record",
+                "name": "LabeledValueDetails"
+              }
+            }
+          },
+          "docs": "Email addresses."
+        },
+        {
+          "name": "addresses",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "record",
+                "name": "PostalAddressDetails"
+              }
+            }
+          },
+          "docs": "Postal addresses."
+        },
+        {
+          "name": "birthday",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Birthday as `1990-04-01`, or `--04-01` without a year."
+        }
+      ]
+    },
+    {
+      "name": "LabeledValueDetails",
+      "docs": "A phone number or an email address to write.",
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "`home`, `work`, `mobile`, or a word of the user's own. None unless\nset."
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The number or the address."
+        }
+      ]
+    },
+    {
+      "name": "PostalAddressDetails",
+      "docs": "A postal address to write.",
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "`home`, `work`, or a word of the user's own. None unless set."
+        },
+        {
+          "name": "street",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Street and number."
+        },
+        {
+          "name": "city",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "City."
+        },
+        {
+          "name": "region",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "State or province."
+        },
+        {
+          "name": "postal_code",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Postal code."
+        },
+        {
+          "name": "country",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Country."
+        }
+      ]
+    },
+    {
+      "name": "LabeledValue",
+      "docs": "A phone number or an address with what it is for.",
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "`home`, `work`, `mobile`, or a word of the user's own."
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The number or the address."
+        }
+      ]
+    },
+    {
+      "name": "PostalAddress",
+      "docs": "A postal address.",
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "`home`, `work`, or a word of the user's own."
+        },
+        {
+          "name": "street",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Street and number."
+        },
+        {
+          "name": "city",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "City."
+        },
+        {
+          "name": "region",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "State or province."
+        },
+        {
+          "name": "postal_code",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Postal code."
+        },
+        {
+          "name": "country",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Country."
+        }
+      ]
+    },
+    {
+      "name": "ContactsChange",
+      "docs": "Tells that the contacts changed. Read them again to see how.",
+      "fields": [
+        {
+          "name": "at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When, in milliseconds since 1970."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "ContactAccess",
+      "docs": "The access the user gave to the contacts.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "Every contact."
+        },
+        {
+          "name": "Limited",
+          "docs": "Only the contacts the user chose. iOS 18 or later."
+        },
+        {
+          "name": "Denied",
+          "docs": "None."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The app has not asked."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "ContactsError",
+      "docs": "Why a Contacts operation failed.",
+      "variants": [
+        {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow the contacts."
+        },
+        {
+          "name": "NotFound",
+          "docs": "No contact the app may read has this ID."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or another screen of this module is open."
+        },
+        {
+          "name": "InvalidContact",
+          "docs": "A birthday is not in its form, or a contact to add has no field.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which field, and why."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

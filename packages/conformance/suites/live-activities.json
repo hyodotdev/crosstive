@@ -1,0 +1,389 @@
+{
+  "module": "LiveActivities",
+  "cases": [
+    {
+      "name": "the answer of the user is told without asking",
+      "platforms": ["ios", "android"],
+      "needs": ["live-activities-system"],
+      "steps": [
+        {
+          "call": "permission",
+          "returns": {
+            "$oneOf": ["granted", "denied", "not-asked"]
+          }
+        },
+        {
+          "call": "running",
+          "returns": {
+            "$contains": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "an allowed app is not asked again",
+      "platforms": ["ios", "android"],
+      "needs": ["live-activities"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": "granted"
+        }
+      ]
+    },
+    {
+      "name": "one starts, changes, and ends",
+      "platforms": ["ios", "android"],
+      "needs": ["live-activities"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "On the way",
+              "text": "Mina picked up your order",
+              "shortText": "8 min",
+              "symbol": "bicycle",
+              "progress": 0.5,
+              "steps": 4,
+              "color": "#0A7A4B",
+              "url": "https://crosstive.hyo.dev/orders/42",
+              "buttons": [
+                {
+                  "title": "Call",
+                  "url": "https://crosstive.hyo.dev/call"
+                }
+              ]
+            },
+            {
+              "id": "conformance"
+            }
+          ],
+          "returns": "conformance"
+        },
+        {
+          "call": "running",
+          "returns": {
+            "$contains": ["conformance"]
+          }
+        },
+        {
+          "call": "update",
+          "args": [
+            "conformance",
+            {
+              "title": "Arriving soon",
+              "text": "Mina picked up your order",
+              "shortText": null,
+              "symbol": "bicycle",
+              "progress": 0.9,
+              "steps": 4,
+              "color": "#0A7A4B",
+              "url": "https://crosstive.hyo.dev/orders/42",
+              "buttons": [
+                {
+                  "title": "Call",
+                  "url": "https://crosstive.hyo.dev/call"
+                }
+              ]
+            },
+            {
+              "alert": true
+            }
+          ]
+        },
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Started again"
+            },
+            {
+              "id": "conformance"
+            }
+          ],
+          "returns": "conformance"
+        },
+        {
+          "call": "end",
+          "args": ["conformance"]
+        },
+        {
+          "call": "running",
+          "returns": {
+            "$unordered": []
+          }
+        },
+        {
+          "call": "end",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "one without an id gets one, and leaves a result",
+      "platforms": ["ios", "android"],
+      "needs": ["live-activities"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Timer",
+              "startedAtMs": 1735689600000,
+              "endsAtMs": 4102444800000
+            }
+          ],
+          "saves": "timer"
+        },
+        {
+          "call": "running",
+          "returns": [
+            {
+              "$saved": "timer"
+            }
+          ]
+        },
+        {
+          "call": "end",
+          "args": [
+            {
+              "$saved": "timer"
+            },
+            {
+              "content": {
+                "title": "Done"
+              },
+              "keepSeconds": 1
+            }
+          ]
+        },
+        {
+          "call": "running",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "one that does not run cannot change",
+      "platforms": ["ios", "android"],
+      "needs": ["live-activities"],
+      "steps": [
+        {
+          "call": "update",
+          "args": [
+            "nobody",
+            {
+              "title": "Hello"
+            }
+          ],
+          "throws": {
+            "code": "not-running"
+          }
+        }
+      ]
+    },
+    {
+      "name": "content that cannot be shown is refused",
+      "platforms": ["ios", "android"],
+      "needs": ["live-activities"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": ""
+            }
+          ],
+          "throws": {
+            "code": "invalid-content"
+          }
+        },
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Wrong",
+              "progress": 1.5
+            }
+          ],
+          "throws": {
+            "code": "invalid-content"
+          }
+        },
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Wrong",
+              "steps": 1
+            }
+          ],
+          "throws": {
+            "code": "invalid-content"
+          }
+        },
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Wrong",
+              "color": "red"
+            }
+          ],
+          "throws": {
+            "code": "invalid-content"
+          }
+        },
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Wrong",
+              "url": "no link"
+            }
+          ],
+          "throws": {
+            "code": "invalid-content"
+          }
+        },
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Wrong",
+              "buttons": [
+                {
+                  "title": "A",
+                  "url": "https://crosstive.hyo.dev"
+                },
+                {
+                  "title": "B",
+                  "url": "https://crosstive.hyo.dev"
+                },
+                {
+                  "title": "C",
+                  "url": "https://crosstive.hyo.dev"
+                }
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-content"
+          }
+        },
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Wrong",
+              "imageUri": "file:///nowhere.png"
+            }
+          ],
+          "throws": {
+            "code": "image-unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a user who said no sees none",
+      "platforms": ["ios", "android"],
+      "needs": ["live-activities-denied"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Hello"
+            }
+          ],
+          "throws": {
+            "code": "not-permitted"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the user removes one",
+      "platforms": ["ios", "android"],
+      "needs": ["live-activities-removed"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Swipe me away"
+            },
+            {
+              "id": "swiped"
+            }
+          ]
+        },
+        {
+          "event": "removed",
+          "within": 60000,
+          "emits": {
+            "id": "swiped"
+          }
+        },
+        {
+          "call": "running",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "a server gets a token",
+      "platforms": ["ios"],
+      "needs": ["live-activities-push"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Pushed"
+            },
+            {
+              "id": "pushed",
+              "push": true
+            }
+          ]
+        },
+        {
+          "event": "pushTokenIOS",
+          "within": 30000,
+          "emits": {
+            "id": {
+              "$oneOf": ["pushed", null]
+            },
+            "token": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "end",
+          "args": ["pushed"]
+        }
+      ]
+    },
+    {
+      "name": "live activities are unavailable on tvOS and the web",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [
+            {
+              "title": "Hello"
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

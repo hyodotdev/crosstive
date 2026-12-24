@@ -15,10 +15,22 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID requestPermission;
-  jmethodID servicesEnabled;
-  jmethodID current;
-  jmethodID address;
+  jmethodID requestPermission_;
+  jmethodID permission_;
+  jmethodID precise_;
+  jmethodID servicesEnabled_;
+  jmethodID current_;
+  jmethodID lastKnown_;
+  jmethodID watch_;
+  jmethodID unwatch_;
+  jmethodID movedSubscribe;
+  jmethodID movedUnsubscribe;
+  jmethodID lostSubscribe;
+  jmethodID lostUnsubscribe;
+  jmethodID turnedSubscribe;
+  jmethodID turnedUnsubscribe;
+  jmethodID address_;
+  jmethodID find_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -30,10 +42,22 @@ const Bridge &bridge(JNIEnv *env) {
     Bridge found{
         cls,
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
-        env->GetStaticMethodID(cls, "requestPermission", "(JJ)V"),
+        env->GetStaticMethodID(cls, "requestPermission", "([BJJ)V"),
+        env->GetStaticMethodID(cls, "permission", "(JJ)V"),
+        env->GetStaticMethodID(cls, "precise", "(JJ)V"),
         env->GetStaticMethodID(cls, "servicesEnabled", "(JJ)V"),
-        env->GetStaticMethodID(cls, "current", "(JJ)V"),
+        env->GetStaticMethodID(cls, "current", "([BJJ)V"),
+        env->GetStaticMethodID(cls, "lastKnown", "(JJ)V"),
+        env->GetStaticMethodID(cls, "watch", "([BJJ)V"),
+        env->GetStaticMethodID(cls, "unwatch", "()V"),
+        env->GetStaticMethodID(cls, "movedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "movedUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "lostSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "lostUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "turnedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "turnedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "address", "(DDJJ)V"),
+        env->GetStaticMethodID(cls, "find", "([BJJ)V"),
     };
     jni::throwPending(env);
     return found;
@@ -55,11 +79,38 @@ void cts_location_javascript_stopped(void) {
   env->ExceptionClear();
 }
 
-void cts_location_request_permission(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_location_request_permission(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.requestPermission, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  env->CallStaticVoidMethod(b.cls, b.requestPermission_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_location_permission(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.permission_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_location_precise(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.precise_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -72,7 +123,7 @@ void cts_location_services_enabled(void *cts_context, void (*cts_done)(void *, i
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.servicesEnabled, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.servicesEnabled_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -81,24 +132,125 @@ void cts_location_services_enabled(void *cts_context, void (*cts_done)(void *, i
   }
 }
 
-void cts_location_current(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_location_current(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.current, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  env->CallStaticVoidMethod(b.cls, b.current_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
   if (int32_t status = jni::failure(env, &error, &error_len)) {
     cts_done(cts_context, status, error, error_len);
   }
+}
+
+void cts_location_last_known(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.lastKnown_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_location_watch(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  env->CallStaticVoidMethod(b.cls, b.watch_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+int32_t cts_location_unwatch(uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.unwatch_);
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_location_moved_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.movedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  return jni::failure(env, cts_error, cts_error_len);
+}
+
+void cts_location_moved_unsubscribe(void *cts_context) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.movedUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->ExceptionClear();
+}
+
+int32_t cts_location_lost_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.lostSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  return jni::failure(env, cts_error, cts_error_len);
+}
+
+void cts_location_lost_unsubscribe(void *cts_context) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.lostUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->ExceptionClear();
+}
+
+int32_t cts_location_turned_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.turnedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  return jni::failure(env, cts_error, cts_error_len);
+}
+
+void cts_location_turned_unsubscribe(void *cts_context) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.turnedUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->ExceptionClear();
 }
 
 void cts_location_address(double a0, double a1, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.address, static_cast<jdouble>(a0), static_cast<jdouble>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.address_, static_cast<jdouble>(a0), static_cast<jdouble>(a1), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_location_find(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  env->CallStaticVoidMethod(b.cls, b.find_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

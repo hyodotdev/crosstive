@@ -1,0 +1,215 @@
+{
+  "irVersion": 1,
+  "name": "Intents",
+  "kind": "platform",
+  "platforms": [
+    "android"
+  ],
+  "docs": "Opens screens of the system and of other apps on Android, and returns\nwhat they answer. Implemented in Kotlin.",
+  "members": [
+    {
+      "name": "start",
+      "kind": "async",
+      "docs": "Opens the screen that an intent describes, and returns its answer\nwhen the user is back.",
+      "params": [
+        {
+          "name": "intent",
+          "type": {
+            "kind": "record",
+            "name": "Intent"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "IntentResult"
+      },
+      "error": "IntentsError"
+    },
+    {
+      "name": "open_app",
+      "kind": "async",
+      "docs": "Opens another app at its first screen, or where the user left it.",
+      "params": [
+        {
+          "name": "package_name",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "IntentsError"
+    }
+  ],
+  "records": [
+    {
+      "name": "Intent",
+      "docs": "What to open. Android's documentation names what each screen takes.",
+      "fields": [
+        {
+          "name": "action",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What to do, such as `\"android.settings.WIFI_SETTINGS\"`.\n`\"android.intent.action.VIEW\"` unless set."
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What to do it with: a URI such as `\"geo:37.57,126.98\"`. The other app\nmay read a `file://` or `content://` one."
+        },
+        {
+          "name": "mime_type",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The type of the data, such as `\"application/pdf\"`. Found out for a file\nunless set."
+        },
+        {
+          "name": "package_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The app that has to open it, such as `\"com.google.android.apps.maps\"`.\nAndroid chooses unless set."
+        },
+        {
+          "name": "class_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The full name of the screen's class in that app. Needs `package_name`."
+        },
+        {
+          "name": "categories",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Further categories, such as `\"android.intent.category.HOME\"`."
+        },
+        {
+          "name": "extras",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "map",
+              "of": {
+                "kind": "json"
+              }
+            }
+          },
+          "docs": "More values, by their full names. A whole number goes as an `int`, or\nas a `long` when it is too large for one, and a list of texts as a\n`String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`,\nor a `double[]`. A mixed list is refused."
+        },
+        {
+          "name": "flags",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Flags of `android.content.Intent`, added up. With `0x10000000`, a new\ntask, there is no answer to wait for."
+        }
+      ]
+    },
+    {
+      "name": "IntentResult",
+      "docs": "What a screen answers.",
+      "fields": [
+        {
+          "name": "completed",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the screen reports success. Many report nothing, which is\n`false`."
+        },
+        {
+          "name": "code",
+          "type": {
+            "kind": "i32"
+          },
+          "docs": "The result code: `-1` for success, `0` for none, or the screen's own."
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The URI it returns."
+        },
+        {
+          "name": "extras",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "json"
+            }
+          },
+          "docs": "More values it returns. What JSON cannot hold is left out."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "IntentsError",
+      "docs": "Why an Intents operation failed.",
+      "variants": [
+        {
+          "name": "NoApp",
+          "docs": "No app opens this."
+        },
+        {
+          "name": "NotAllowed",
+          "docs": "The screen is not open to other apps, or needs a permission this app\ndoes not have.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What Android reported."
+            }
+          ]
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or a screen that `start` opened still is."
+        },
+        {
+          "name": "FileUnreadable",
+          "docs": "`data` names a file that is not there or cannot be read."
+        }
+      ]
+    }
+  ]
+}

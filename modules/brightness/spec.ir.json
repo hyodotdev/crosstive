@@ -1,0 +1,86 @@
+{
+  "irVersion": 1,
+  "name": "Brightness",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Reads and sets how bright the screen is while the app is in front.\nImplemented in Swift and Kotlin. It never changes the system's own\nsetting, so it needs no permission, and the screen returns to the user's\nbrightness when the app leaves.",
+  "members": [
+    {
+      "name": "brightness",
+      "kind": "async",
+      "docs": "The brightness of the screen now, from `0` to `1`.",
+      "params": [],
+      "returns": {
+        "kind": "f64"
+      },
+      "error": "BrightnessError"
+    },
+    {
+      "name": "set_brightness",
+      "kind": "async",
+      "docs": "Sets the brightness of the screen, from `0` to `1`, as for a ticket's\nbarcode. Values outside are clamped. It holds while the app is in\nfront: the user's brightness is back while the app is not, and the\nset value returns with the app.",
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "f64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "BrightnessError"
+    },
+    {
+      "name": "restore",
+      "kind": "async",
+      "docs": "Gives the brightness back to the system: the value the screen had\nbefore the first `set_brightness`.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "changed",
+      "kind": "event",
+      "docs": "The brightness of the screen changed, by the user, the system, or\nthe app. It carries the new value from `0` to `1`.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "BrightnessChange"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "BrightnessChange",
+      "docs": "A new brightness.",
+      "fields": [
+        {
+          "name": "brightness",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The brightness, from `0` to `1`."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "BrightnessError",
+      "docs": "Why a Brightness operation failed.",
+      "variants": [
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen."
+        }
+      ]
+    }
+  ]
+}

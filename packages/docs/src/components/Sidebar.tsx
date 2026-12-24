@@ -9,7 +9,13 @@ import {
 
 import { routeOf, titleOf } from "../pages";
 import { PLAYGROUND_PAGE, UPDATES_PAGE } from "../../lib/content.mjs";
-import { inBrowser, onDevice, useSample, type Sample } from "../samples";
+import {
+  groupsOf,
+  inBrowser,
+  onDevice,
+  useSample,
+  type Sample,
+} from "../samples";
 import { cards, sections, tabs } from "../site";
 import { remember } from "../storage";
 import { Icon } from "./Icon";
@@ -40,7 +46,7 @@ function PageLink({
 function SampleLinks() {
   const current = useSample();
   const group = (title: string, list: Sample[]) => (
-    <div className="nav-section">
+    <div key={title} className="nav-section">
       <h2>{title}</h2>
       <ul>
         {list.map((sample) => (
@@ -58,7 +64,7 @@ function SampleLinks() {
   );
   return (
     <nav aria-label="Samples">
-      {group("Runs here", inBrowser)}
+      {groupsOf(inBrowser).map(({ title, list }) => group(title, list))}
       {group("Needs a device", onDevice)}
     </nav>
   );

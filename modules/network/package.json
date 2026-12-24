@@ -1,0 +1,61 @@
+{
+  "name": "@crosstive/network",
+  "version": "0.0.3",
+  "description": "Whether and how the device is connected, when that changes, its mobile network, and its IP address, for React Native on iOS, Android, Apple TV, and the web.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/network",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/network"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "network",
+    "connectivity",
+    "netinfo",
+    "offline",
+    "wifi",
+    "cellular",
+    "vpn",
+    "data-saver",
+    "ip-address",
+    "airplane-mode",
+    "ios",
+    "android",
+    "tvos",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveNetworkSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveNetwork": "CrosstiveNetworkProvider"
+      }
+    }
+  }
+}

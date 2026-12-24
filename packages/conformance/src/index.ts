@@ -1,4 +1,4 @@
-import { decode, describe, type Json, matches } from "./match";
+import { decode, describe, fill, type Json, matches } from "./match";
 
 export type { Json } from "./match";
 export { suites } from "./suites";
@@ -60,7 +60,7 @@ export interface Host {
   /** The `needs` this host arranges. */
   provides: readonly string[];
   /** Values every case can read with `{"$saved": "name"}`, such as a file's URI. */
-  values?: Readonly<Record<string, string>>;
+  values?: Readonly<Record<string, string | number>>;
   /** Called before a case runs, so that the host can act during it. */
   onStart?(module: string, name: string): void;
 }
@@ -84,14 +84,11 @@ function timeout(ms: number, what: string): Promise<never> {
   });
 }
 
-/** Results that earlier steps of a case saved, by name. */
-type Saved = Map<string, unknown>;
-
 /** Runs a call step. Returns what is wrong, or `null`. */
 async function runCall(
   module: Members,
   step: CallStep,
-  saved: Saved,
+  saved: Map<string, unknown>,
 ): Promise<string | null> {
   let outcome: { returned: unknown } | { threw: unknown };
   try {
@@ -126,9 +123,13 @@ async function runCall(
   if (step.saves !== undefined) {
     saved.set(step.saves, outcome.returned);
   }
-  return step.returns === undefined || matches(step.returns, outcome.returned)
+  if (step.returns === undefined) {
+    return null;
+  }
+  const want = fill(step.returns, saved);
+  return matches(want, outcome.returned)
     ? null
-    : `returned ${describe(outcome.returned)}, want ${JSON.stringify(step.returns)}`;
+    : `returned ${describe(outcome.returned)}, want ${JSON.stringify(want)}`;
 }
 
 /** Runs an event step. Returns what is wrong, or `null`. */
@@ -160,7 +161,7 @@ async function runCase(
   steps: Step[],
   values: Host["values"] = {},
 ): Promise<string | null> {
-  const saved: Saved = new Map(Object.entries(values));
+  const saved = new Map(Object.entries(values));
   for (const [index, step] of steps.entries()) {
     if ("wait" in step) {
       await new Promise<void>((resolve) => setTimeout(resolve, step.wait));

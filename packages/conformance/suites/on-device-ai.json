@@ -1,0 +1,682 @@
+{
+  "module": "OnDeviceAi",
+  "cases": [
+    {
+      "name": "availability names a state",
+      "platforms": ["android", "ios", "web"],
+      "steps": [
+        {
+          "call": "availability",
+          "returns": {
+            "$oneOf": [
+              "available",
+              "downloadable",
+              "downloading",
+              "turned-off",
+              "unsupported"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "text with nothing in it is refused on every device",
+      "platforms": ["android", "ios", "web"],
+      "steps": [
+        {
+          "call": "generate",
+          "args": [" \n "],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`prompt`"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "",
+            {
+              "type": "string"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`prompt`"
+            }
+          }
+        },
+        {
+          "call": "summarize",
+          "args": [""],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`text`"
+            }
+          }
+        },
+        {
+          "call": "rewrite",
+          "args": [" ", "shorter"],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`text`"
+            }
+          }
+        },
+        {
+          "call": "proofread",
+          "args": [""],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`text`"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an option out of range is refused on every device",
+      "platforms": ["android", "ios", "web"],
+      "steps": [
+        {
+          "call": "generate",
+          "args": [
+            "Hi",
+            {
+              "temperature": 1.5
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`temperature`"
+            }
+          }
+        },
+        {
+          "call": "generate",
+          "args": [
+            "Hi",
+            {
+              "temperature": -0.1
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`temperature`"
+            }
+          }
+        },
+        {
+          "call": "generate",
+          "args": [
+            "Hi",
+            {
+              "maxTokens": 0
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`maxTokens`"
+            }
+          }
+        },
+        {
+          "call": "summarize",
+          "args": [
+            "Some text.",
+            {
+              "maxPoints": 0
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`maxPoints`"
+            }
+          }
+        },
+        {
+          "call": "summarize",
+          "args": [
+            "Some text.",
+            {
+              "maxPoints": 11
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`maxPoints`"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a schema that cannot be used is refused on every device, with its place",
+      "platforms": ["android", "ios", "web"],
+      "steps": [
+        {
+          "call": "generateJson",
+          "args": ["Hi", "string"],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`schema` must be an object"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": ["Hi", {}],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`schema` needs a `type`"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "Hi",
+            {
+              "type": "null"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`schema` needs a `type`"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "Hi",
+            {
+              "type": "string",
+              "pattern": "a+"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`schema` has the key `pattern`"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "Hi",
+            {
+              "type": "string",
+              "enum": []
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`schema` has an empty `enum`"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "Hi",
+            {
+              "type": "string",
+              "enum": [1]
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`enum` that is not a list of strings"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "Hi",
+            {
+              "type": "object"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`schema` needs `properties`"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "Hi",
+            {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "type": "string"
+                }
+              },
+              "required": ["b"]
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "requires `b`"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "Hi",
+            {
+              "type": "object",
+              "properties": {
+                "list": {
+                  "type": "array"
+                }
+              }
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`schema.properties.list` needs `items`"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "Hi",
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 3,
+              "maxItems": 2
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`minItems` above its `maxItems`"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "Hi",
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "description": 1
+              }
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`schema.items` has a `description`"
+            }
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "Hi",
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 1.5
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$contains": "`minItems` that is not a whole number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel does nothing when no answer is being written",
+      "platforms": ["android", "ios", "web"],
+      "steps": [
+        {
+          "call": "cancel"
+        }
+      ]
+    },
+    {
+      "name": "a device without a model says unavailable",
+      "platforms": ["android", "ios", "web"],
+      "needs": ["on-device-model-missing"],
+      "steps": [
+        {
+          "call": "supportsImages",
+          "returns": false
+        },
+        {
+          "call": "prepare",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "generate",
+          "args": ["Hi"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "generateJson",
+          "args": [
+            "Hi",
+            {
+              "type": "string"
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "proofread",
+          "args": ["Hi"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "countTokens",
+          "args": ["Hi"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "tokenLimit",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the model gets ready and tells its size",
+      "platforms": ["android", "ios", "web"],
+      "needs": ["on-device-model"],
+      "steps": [
+        {
+          "call": "prepare"
+        },
+        {
+          "call": "tokenLimit",
+          "returns": {
+            "$type": "number"
+          }
+        },
+        {
+          "call": "countTokens",
+          "args": ["Hello there"],
+          "returns": {
+            "$oneOf": [
+              {
+                "$type": "number"
+              },
+              null
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "generate follows the instructions",
+      "platforms": ["android", "ios", "web"],
+      "needs": ["on-device-answers"],
+      "steps": [
+        {
+          "call": "generate",
+          "args": [
+            "What color is a ripe banana?",
+            {
+              "instructions": "Answer with one lowercase English word and nothing else.",
+              "temperature": 0
+            }
+          ],
+          "returns": {
+            "$contains": "yellow"
+          }
+        }
+      ]
+    },
+    {
+      "name": "generate reads the history",
+      "platforms": ["android", "ios", "web"],
+      "needs": ["on-device-answers"],
+      "steps": [
+        {
+          "call": "generate",
+          "args": [
+            "What is my cat's name? Answer with the name only.",
+            {
+              "history": [
+                {
+                  "role": "user",
+                  "text": "My cat's name is Pretzel."
+                },
+                {
+                  "role": "assistant",
+                  "text": "What a lovely name!"
+                }
+              ],
+              "temperature": 0
+            }
+          ],
+          "returns": {
+            "$contains": "Pretzel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "generateJson answers in the shape of the schema",
+      "platforms": ["android", "ios", "web"],
+      "needs": ["on-device-answers"],
+      "steps": [
+        {
+          "call": "generateJson",
+          "args": [
+            "Fill this in for: Two tickets to Busan on Friday, please.",
+            {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "enum": ["Seoul", "Busan"]
+                },
+                "tickets": {
+                  "type": "integer",
+                  "description": "How many tickets"
+                },
+                "days": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 1
+                }
+              },
+              "required": ["city", "tickets", "days"]
+            },
+            {
+              "temperature": 0
+            }
+          ],
+          "returns": {
+            "city": "Busan",
+            "tickets": 2,
+            "days": [
+              {
+                "$type": "string"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "the helpers change a text",
+      "platforms": ["android", "ios", "web"],
+      "needs": ["on-device-model"],
+      "steps": [
+        {
+          "call": "summarize",
+          "args": [
+            "The library opens at nine. It closes at six on weekdays and at noon on Saturdays. It is closed on Sundays. Members may borrow ten books for three weeks.",
+            {
+              "maxPoints": 2
+            }
+          ],
+          "returns": {
+            "$oneOf": [
+              [
+                {
+                  "$type": "string"
+                }
+              ],
+              [
+                {
+                  "$type": "string"
+                },
+                {
+                  "$type": "string"
+                }
+              ]
+            ]
+          }
+        },
+        {
+          "call": "rewrite",
+          "args": ["send me the file now", "professional"],
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "proofread",
+          "args": ["She dont like apples."],
+          "returns": {
+            "$oneOf": [
+              {
+                "$contains": "doesn't"
+              },
+              {
+                "$contains": "doesn’t"
+              },
+              {
+                "$contains": "does not"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "an answer being written reports its text and keeps others out",
+      "platforms": ["android", "ios", "web"],
+      "needs": ["on-device-answers", "on-device-answer"],
+      "steps": [
+        {
+          "event": "text",
+          "within": 20000,
+          "emits": {
+            "text": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "generate",
+          "args": ["Hi"],
+          "throws": {
+            "code": "busy"
+          }
+        },
+        {
+          "call": "cancel"
+        }
+      ]
+    },
+    {
+      "name": "cancel fails the answer being written with cancelled",
+      "platforms": ["android", "ios", "web"],
+      "needs": ["on-device-answers", "on-device-cancel"],
+      "steps": [
+        {
+          "call": "generate",
+          "args": ["Write a story of ten long paragraphs about a lighthouse."],
+          "throws": {
+            "code": "cancelled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a download reports how far it is",
+      "platforms": ["android", "web"],
+      "needs": ["on-device-model-download"],
+      "steps": [
+        {
+          "event": "downloadProgress",
+          "within": 60000,
+          "emits": {
+            "bytes": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            },
+            "fraction": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

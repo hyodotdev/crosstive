@@ -10,6 +10,7 @@ import {
 import { Kv } from "@crosstive/kv";
 
 import {
+  Button,
   Card,
   clock,
   content,
@@ -84,6 +85,7 @@ export function VoiceMemos() {
   const colors = useColors();
   const [memos, saveMemos] = useMemos();
   const [recording, setRecording] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState<RecordingProgress[]>([]);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -102,6 +104,7 @@ export function VoiceMemos() {
 
   const stop = async () => {
     setRecording(false);
+    setPaused(false);
     const finished = await Audio.stopRecording();
     saveMemos([{ ...finished, created: Date.now() }, ...readMemos()]);
   };
@@ -147,7 +150,7 @@ export function VoiceMemos() {
   );
 
   const start = async () => {
-    if (!(await Audio.requestRecordingPermission())) {
+    if ((await Audio.requestRecordingPermission()) === "denied") {
       setMessage("Allow the microphone in Settings to record.");
       return;
     }
@@ -160,6 +163,12 @@ export function VoiceMemos() {
     setMessage(null);
     return attempt(recording ? stop : start);
   };
+
+  const pause = () =>
+    attempt(async () => {
+      await (paused ? Audio.resumeRecording() : Audio.pauseRecording());
+      setPaused(!paused);
+    });
 
   const toggle = async (memo: Memo) => {
     setMessage(null);
@@ -222,6 +231,14 @@ export function VoiceMemos() {
               size={30}
             />
           </Pressable>
+          {recording && (
+            <Button
+              quiet
+              icon={paused ? "microphone" : "pause"}
+              title={paused ? "Go on" : "Pause"}
+              onPress={pause}
+            />
+          )}
           <Label kind="muted" style={styles.message}>
             {message ?? (recording ? "Tap to stop" : "Tap to record")}
           </Label>

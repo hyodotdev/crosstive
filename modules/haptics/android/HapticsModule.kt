@@ -35,5 +35,11 @@ class HapticsModule : HapticsSpec {
 
     /** Pauses and pulses in turn, in milliseconds, each with its strength from 0 to 255. */
     private fun play(timings: LongArray, strengths: IntArray) =
-        vibrator.vibrate(VibrationEffect.createWaveform(timings, strengths, -1))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createWaveform(timings, strengths, -1))
+        } else {
+            // Android 7 knows one strength only.
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(timings, -1)
+        }
 }

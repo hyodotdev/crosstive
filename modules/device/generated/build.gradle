@@ -15,6 +15,10 @@ android {
 
     defaultConfig {
         minSdk rootProject.ext.minSdkVersion
+        // Rules a shrunk release build of the app needs for the implementation.
+        if (file('../android/consumer-rules.pro').exists()) {
+            consumerProguardFiles '../android/consumer-rules.pro'
+        }
     }
 
     sourceSets.main {
@@ -22,6 +26,10 @@ android {
         // Permissions and components the implementation declares.
         if (file('../android/AndroidManifest.xml').exists()) {
             manifest.srcFile '../android/AndroidManifest.xml'
+        }
+        // Resources the implementation ships.
+        if (file('../android/res').exists()) {
+            res.srcDirs = ['../android/res']
         }
     }
 }

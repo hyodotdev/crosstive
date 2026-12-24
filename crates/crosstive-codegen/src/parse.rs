@@ -8,10 +8,14 @@ use std::fmt;
 
 use crosstive_ir::{
     Enum, Field, IR_VERSION, Member, MemberKind, Module, ModuleKind, PLATFORMS, Record,
-    Requirement, Type, Variant, platform,
+    Requirement, Type, Variant, View, platform,
 };
 use proc_macro2::Span;
 use syn::spanned::Spanned;
+
+use crate::lang::ts::is_rows;
+use crate::names::camel;
+use crate::{abi, views};
 
 /// One source file of a spec crate.
 #[derive(Debug, Clone)]
@@ -65,7 +69,18 @@ enum Declared {
     Record,
     Enum,
     Error,
+    View,
 }
+
+/// Where an item was declared, for a problem found once the whole spec is read.
+#[derive(Clone)]
+struct Site {
+    file: String,
+    span: Span,
+}
+
+/// Prop names React and React Native give every component.
+const RESERVED_PROPS: &[&str] = &["children", "key", "ref", "style"];
 
 /// A use of a named type, checked once every declaration is known.
 struct NamedUse {
@@ -80,7 +95,10 @@ struct NamedUse {
 struct Parser {
     file: String,
     errors: Vec<SpecError>,
-    module: Option<Module>,
+    module: Option<(Module, Site)>,
+    /// Where each member of the module is, in their order.
+    member_sites: Vec<Site>,
+    views: Vec<(View, Site)>,
     records: Vec<Record>,
     enums: Vec<Enum>,
     error_types: Vec<Enum>,
@@ -107,7 +125,7 @@ impl Parser {
                 syn::Item::Mod(module) if module.content.is_none() => {}
                 syn::Item::Struct(item) => self.record(item),
                 syn::Item::Enum(item) => self.enumeration(item),
-                syn::Item::Trait(item) => self.module_trait(item),
+                syn::Item::Trait(item) => self.spec_trait(item),
                 other => self.error(
                     other.span(),
                     format!("A spec holds declarations only: found {}", describe(other)),
@@ -184,6 +202,13 @@ impl Parser {
                 None,
             );
         }
+        if name == "Json" {
+            self.error(
+                ident.span(),
+                "Type name `Json` is taken by `crosstive::Json`",
+                None,
+            );
+        }
         if self.declared.insert(name.clone(), declared).is_some() {
             self.error(
                 ident.span(),
@@ -256,6 +281,10 @@ impl Parser {
             }
             if let Some((_, value)) = &variant.discriminant {
                 self.error(value.span(), "Explicit discriminants are not allowed", None);
+            }
+            if declared == Declared::Error {
+                // It is the message of the error.
+                self.require_docs(&variant_docs, variant.ident.span(), "A variant of an error");
             }
             let name = variant.ident.to_string();
             if !is_pascal_case(&name) {
@@ -374,25 +403,186 @@ impl Parser {
         parsed
     }
 
-    fn module_trait(&mut self, item: &syn::ItemTrait) {
+    /// A trait is the module, or a view when it carries `#[crosstive::view]`.
+    fn spec_trait(&mut self, item: &syn::ItemTrait) {
         let (docs, marks) = self.attributes(&item.attrs);
-        if !self.only_mark(&marks, "module", item.ident.span(), "trait") {
-            return;
+        if marks.iter().any(|(name, _)| name == "view") {
+            self.view_trait(item, docs, &marks);
+        } else {
+            self.module_trait(item, docs, &marks);
         }
-        let attr = marks[0].1;
-        self.require_public(&item.vis, item.ident.span(), "A module trait");
+    }
+
+    /// What a module trait and a view trait share. `what` is `module` or `view`.
+    fn check_trait(&mut self, item: &syn::ItemTrait, docs: &Option<String>, what: &str) {
+        let span = item.ident.span();
+        self.require_public(&item.vis, span, &format!("A {what} trait"));
         self.reject_generics(&item.generics);
-        self.require_docs(&docs, item.ident.span(), "A module");
+        self.require_docs(docs, span, &format!("A {what}"));
         if !item.supertraits.is_empty() {
             self.error(
                 item.supertraits.span(),
-                "A module trait cannot have supertraits",
+                format!("A {what} trait cannot have supertraits"),
                 None,
             );
         }
         if item.unsafety.is_some() {
-            self.error(item.ident.span(), "A module trait cannot be `unsafe`", None);
+            self.error(span, format!("A {what} trait cannot be `unsafe`"), None);
         }
+    }
+
+    fn site(&self, span: Span) -> Site {
+        Site {
+            file: self.file.clone(),
+            span,
+        }
+    }
+
+    fn error_at(&mut self, site: &Site, message: impl Into<String>, help: Option<&str>) {
+        self.file = site.file.clone();
+        self.error(site.span, message, help);
+    }
+
+    fn view_trait(&mut self, item: &syn::ItemTrait, docs: Option<String>, marks: &Marks<'_>) {
+        let mut attr = None;
+        let mut platforms = None;
+        let mut problems = Vec::new();
+        for (mark, found) in marks {
+            let parsed = match mark.as_str() {
+                "view" if attr.is_none() => {
+                    attr = Some(*found);
+                    Ok(())
+                }
+                "platforms" if platforms.is_none() => found.parse_nested_meta(|meta| {
+                    let id = meta.path.require_ident()?.to_string();
+                    check_platform(&id, meta.path.span(), &mut problems);
+                    platforms.get_or_insert_with(Vec::new).push(id);
+                    Ok(())
+                }),
+                _ => {
+                    self.error(
+                        found.span(),
+                        format!("`#[crosstive::{mark}]` is not allowed on this view"),
+                        Some("A view trait takes `view(...)` once and `platforms(...)` once."),
+                    );
+                    Ok(())
+                }
+            };
+            if let Err(error) = parsed {
+                self.error(error.span(), error.to_string(), None);
+            }
+        }
+        let attr = attr.expect("a view trait carries `#[crosstive::view]`");
+        self.check_trait(item, &docs, "view");
+
+        let mut name = item.ident.to_string();
+        let mut props = None;
+        let parsed = attr.parse_nested_meta(|meta| {
+            if meta.path.is_ident("name") {
+                name = meta.value()?.parse::<syn::LitStr>()?.value();
+            } else if meta.path.is_ident("props") {
+                props = Some(meta.value()?.parse::<syn::Ident>()?);
+            } else {
+                return Err(meta.error("Unknown `#[crosstive::view]` argument"));
+            }
+            Ok(())
+        });
+        if let Err(error) = parsed {
+            self.error(error.span(), error.to_string(), None);
+        }
+        for (problem_span, message, help) in problems {
+            self.error(problem_span, message, help);
+        }
+        if item.ident != name.as_str() {
+            self.error(
+                attr.span(),
+                format!(
+                    "View name `{name}` must match the trait name `{}`",
+                    item.ident
+                ),
+                Some("Generated code names the component and the view class after it."),
+            );
+        }
+        let Some(props) = props else {
+            self.error(
+                attr.span(),
+                "`#[crosstive::view]` needs `props`",
+                Some("Name the record that holds the props: `props = ImageProps`."),
+            );
+            return;
+        };
+        if let Some(list) = &mut platforms {
+            list.sort();
+            list.dedup();
+        }
+
+        let every: Vec<String> = PLATFORMS.iter().map(|p| p.id.to_owned()).collect();
+        let mut members = Vec::new();
+        let mut seen = BTreeSet::new();
+        for trait_item in &item.items {
+            let syn::TraitItem::Fn(function) = trait_item else {
+                self.error(trait_item.span(), "A view trait holds functions only", None);
+                continue;
+            };
+            let Some(member) = self.member(function, &every) else {
+                continue;
+            };
+            let member_span = function.sig.ident.span();
+            if member.platforms.is_some() || !member.requires.is_empty() {
+                self.error(
+                    member_span,
+                    format!(
+                        "`{}` cannot be limited or require anything by itself",
+                        member.name
+                    ),
+                    Some("Put `#[crosstive::platforms(...)]` on the view trait."),
+                );
+            }
+            let command = member.kind != MemberKind::Event;
+            if command
+                && (member.kind == MemberKind::Async
+                    || member.returns != Type::Unit
+                    || member.error.is_some())
+            {
+                self.error(
+                    member_span,
+                    format!(
+                        "Command `{}` must be a plain `fn` that returns nothing",
+                        member.name
+                    ),
+                    Some("A view reports back through an event."),
+                );
+            }
+            if !seen.insert(member.name.clone()) {
+                self.error(
+                    member_span,
+                    format!("Member `{}` is declared twice", member.name),
+                    None,
+                );
+            }
+            members.push(member);
+        }
+        if self.declare(&item.ident, Declared::View) {
+            let site = self.site(props.span());
+            self.views.push((
+                View {
+                    name,
+                    docs,
+                    props: props.to_string(),
+                    members,
+                    platforms,
+                },
+                site,
+            ));
+        }
+    }
+
+    fn module_trait(&mut self, item: &syn::ItemTrait, docs: Option<String>, marks: &Marks<'_>) {
+        if !self.only_mark(marks, "module", item.ident.span(), "trait") {
+            return;
+        }
+        let attr = marks[0].1;
+        self.check_trait(item, &docs, "module");
 
         let mut name = item.ident.to_string();
         let mut kind = None;
@@ -468,6 +658,13 @@ impl Parser {
                 continue;
             };
             if let Some(member) = self.member(function, &platforms) {
+                if member.kind == MemberKind::Event && member.returns == Type::Unit {
+                    self.error(
+                        function.sig.ident.span(),
+                        "An event needs a payload type",
+                        Some("Return the value listeners receive: `fn changed(&self) -> Change;`."),
+                    );
+                }
                 if !seen.insert(member.name.clone()) {
                     self.error(
                         function.sig.ident.span(),
@@ -475,15 +672,8 @@ impl Parser {
                         None,
                     );
                 }
-                members.push(member);
+                members.push((member, self.site(function.sig.ident.span())));
             }
-        }
-        if members.is_empty() {
-            self.error(
-                item.ident.span(),
-                "A module needs at least one member",
-                None,
-            );
         }
         if self.module.is_some() {
             self.error(
@@ -493,17 +683,86 @@ impl Parser {
             );
             return;
         }
-        self.module = Some(Module {
-            ir_version: IR_VERSION,
-            name,
-            kind,
-            platforms,
-            docs,
-            members,
-            records: Vec::new(),
-            enums: Vec::new(),
-            errors: Vec::new(),
-        });
+        let site = self.site(item.ident.span());
+        let (members, member_sites) = members.into_iter().unzip();
+        self.member_sites = member_sites;
+        self.module = Some((
+            Module {
+                ir_version: IR_VERSION,
+                name,
+                kind,
+                platforms,
+                docs,
+                members,
+                views: Vec::new(),
+                records: Vec::new(),
+                enums: Vec::new(),
+                errors: Vec::new(),
+            },
+            site,
+        ));
+    }
+
+    /// Checks one view against the rest of the spec and returns it as the IR
+    /// holds it.
+    fn finish_view(&mut self, mut view: View, site: &Site, module: &Module) -> View {
+        let name = view.name.clone();
+        if module.kind == ModuleKind::Rust {
+            self.error_at(
+                site,
+                format!("View `{name}` is in a module implemented in Rust"),
+                Some("Swift, Kotlin, and TypeScript draw a view: use `kind = \"platform\"`."),
+            );
+        }
+        if self.declared.get(&view.props) != Some(&Declared::Record) {
+            self.error_at(
+                site,
+                format!("`props` of view `{name}` must name a record"),
+                Some("Declare it in this spec crate with `#[crosstive::record]`."),
+            );
+        }
+        let handlers: BTreeSet<String> = view.events().map(views::handler_name).collect();
+        let fields = self.records.iter().find(|r| r.name == view.props);
+        let taken: Vec<String> = fields
+            .into_iter()
+            .flat_map(|record| &record.fields)
+            .map(|field| camel(&field.name))
+            .filter(|prop| RESERVED_PROPS.contains(&prop.as_str()) || handlers.contains(prop))
+            .collect();
+        for prop in taken {
+            self.error_at(
+                site,
+                format!("Prop `{prop}` of view `{name}` is already a prop of its component"),
+                Some("Rename the field of the props record."),
+            );
+        }
+        let mut reserved = vec![views::events_type(&view), views::handle_type(&view)];
+        reserved.extend(view.events().map(|event| views::event_record(&view, event)));
+        if view.events().next().is_some() {
+            reserved.push("Broadcast".to_owned());
+        }
+        for ty in reserved {
+            if self.declared.contains_key(&ty) {
+                self.error_at(
+                    site,
+                    format!("Type name `{ty}` is taken by view `{name}`"),
+                    Some("Generated code declares a type of that name."),
+                );
+            }
+        }
+        if let Some(list) = &view.platforms {
+            for id in list.iter().filter(|id| !module.platforms.contains(id)) {
+                self.error_at(
+                    site,
+                    format!("View `{name}` targets `{id}`, which the module does not"),
+                    None,
+                );
+            }
+            if *list == module.platforms {
+                view.platforms = None;
+            }
+        }
+        view
     }
 
     fn member(
@@ -642,13 +901,6 @@ impl Parser {
             }
             if error.is_some() {
                 self.error(span, "An event cannot return `Result`", None);
-            }
-            if returns == Some(Type::Unit) {
-                self.error(
-                    span,
-                    "An event needs a payload type",
-                    Some("Return the value listeners receive: `fn changed(&self) -> Change;`."),
-                );
             }
             MemberKind::Event
         } else if sig.asyncness.is_some() {
@@ -794,6 +1046,7 @@ impl Parser {
             "f32" => Some(Type::F32),
             "f64" => Some(Type::F64),
             "String" => Some(Type::String),
+            "Json" => Some(Type::Json),
             _ => None,
         };
         if let Some(scalar) = scalar {
@@ -912,6 +1165,11 @@ impl Parser {
                     format!("Error type `{}` cannot be used as a value", named.name),
                     Some("Return it through `Result<T, E>`."),
                 ),
+                (Some(Declared::View), false) => self.error(
+                    named.span,
+                    format!("View `{}` cannot be used as a value", named.name),
+                    None,
+                ),
                 (Some(_), true) => self.error(
                     named.span,
                     format!("`{}` is not marked `#[crosstive::error]`", named.name),
@@ -950,7 +1208,7 @@ impl Parser {
             });
         }
 
-        let Some(mut module) = self.module.take() else {
+        let Some((mut module, module_site)) = self.module.take() else {
             if self.errors.is_empty() {
                 self.errors.push(SpecError {
                     file: "the spec".into(),
@@ -962,9 +1220,59 @@ impl Parser {
             }
             return Err(self.errors);
         };
-        for member in &mut module.members {
+        let found = std::mem::take(&mut self.views);
+        if module.members.is_empty() && found.is_empty() {
+            self.error_at(&module_site, "A module needs at least one member", None);
+        }
+        self.records = records;
+        for (view, site) in found {
+            let view = self.finish_view(view, &site, &module);
+            module.views.push(view);
+        }
+        let rows = module
+            .members
+            .iter()
+            .any(|member| member.kind != MemberKind::Event && is_rows(&member.returns));
+        if rows && self.declared.contains_key("Row") {
+            self.error_at(
+                &module_site,
+                "Type name `Row` is taken: a caller names the type of the rows a member returns",
+                Some("Rename the type."),
+            );
+        }
+        let records = std::mem::take(&mut self.records);
+        let members = module
+            .members
+            .iter_mut()
+            .chain(module.views.iter_mut().flat_map(|view| &mut view.members));
+        for member in members {
             member.params.iter_mut().for_each(|p| resolve(&mut p.ty));
             resolve(&mut member.returns);
+        }
+        let mut taken = generated_names(&module);
+        for hidden in views::hidden(&module) {
+            for name in names_of(&hidden.member, module.kind) {
+                taken.insert(name, "a view of the module".to_owned());
+            }
+        }
+        let mut seen = BTreeSet::new();
+        for (member, site) in module.members.iter().zip(&self.member_sites.clone()) {
+            // A member declared twice is reported as that.
+            if !seen.insert(&member.name) {
+                continue;
+            }
+            let names = names_of(member, module.kind);
+            if let Some(owner) = names.iter().find_map(|name| taken.get(name)) {
+                let message = format!("Member name `{}` is taken by {owner}", member.name);
+                self.error_at(site, message, Some("Rename the member."));
+            }
+            let owner = match member.kind {
+                MemberKind::Event => format!("event `{}`", member.name),
+                MemberKind::Sync | MemberKind::Async => format!("member `{}`", member.name),
+            };
+            for name in names {
+                taken.entry(name).or_insert_with(|| owner.clone());
+            }
         }
         module.records = records;
         module.enums = enums;
@@ -976,6 +1284,67 @@ impl Parser {
             Err(self.errors)
         }
     }
+}
+
+/// A name in generated code that only one thing can have.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum Taken {
+    /// The end of a C symbol, after `cts_<module>_`.
+    Symbol(String),
+    /// A property of the module in JavaScript.
+    Js(String),
+    /// A method of the module's Swift and Kotlin class.
+    Method(String),
+    /// A static of the Rust glue.
+    Static(String),
+}
+
+/// The names generated code gives `member` in a module of `kind`.
+fn names_of(member: &Member, kind: ModuleKind) -> Vec<Taken> {
+    let name = &member.name;
+    let mut names = vec![Taken::Js(abi::js_name(member))];
+    match member.kind {
+        MemberKind::Event => {
+            names.push(Taken::Symbol(format!("{name}_subscribe")));
+            names.push(Taken::Symbol(format!("{name}_unsubscribe")));
+            if kind == ModuleKind::Rust {
+                names.push(Taken::Static(name.to_ascii_uppercase()));
+            }
+        }
+        MemberKind::Sync | MemberKind::Async => names.push(Taken::Symbol(name.clone())),
+    }
+    if kind == ModuleKind::Platform {
+        names.push(Taken::Method(camel(name)));
+    }
+    names
+}
+
+/// The names the generated code of `module` has beside those of its members.
+fn generated_names(module: &Module) -> BTreeMap<Taken, String> {
+    let mut symbols = vec!["free"];
+    let mut names = Vec::new();
+    match module.kind {
+        ModuleKind::Rust => {
+            symbols.extend(["init", "alloc", "web_done", "web_emit"]);
+            names.push(Taken::Static("MODULE".to_owned()));
+        }
+        ModuleKind::Platform => {
+            symbols.extend(["javascript_stopped", "launch"]);
+            names.push(Taken::Method("javaScriptStopped".to_owned()));
+        }
+    }
+    if !module.views.is_empty() {
+        symbols.extend(["view_attach", "view_detach"]);
+    }
+    names.extend(
+        symbols
+            .into_iter()
+            .map(|symbol| Taken::Symbol(symbol.to_owned())),
+    );
+    names
+        .into_iter()
+        .map(|name| (name, "the generated bridge".to_owned()))
+        .collect()
 }
 
 type Marks<'a> = Vec<(String, &'a syn::Attribute)>;

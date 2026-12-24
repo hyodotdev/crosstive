@@ -1,0 +1,3 @@
+dependencies {
+    implementation 'com.google.android.gms:play-services-pay:16.5.0'
+}

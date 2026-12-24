@@ -5,6 +5,7 @@ package io.github.hyodotdev.crosstive.location
 import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
+import kotlinx.coroutines.flow.Flow
 
 /** A position on Earth. */
 data class Position(
@@ -14,6 +15,17 @@ data class Position(
     val longitude: Double,
     /** Radius in meters the device is probably within. */
     val accuracy: Double,
+    /** Meters above sea level, when known. */
+    val altitude: Double?,
+    /** Meters per second, when the device moves and the system knows it. */
+    val speed: Double?,
+    /**
+     * The direction of the movement, in degrees clockwise from north, when
+     * known.
+     */
+    val course: Double?,
+    /** When the device was there, in milliseconds since 1970. */
+    val time: Double,
 )
 
 /** The parts of an address the system knows. */
@@ -34,6 +46,92 @@ data class Address(
     val postalCode: String?,
 )
 
+/** What to ask the user for. */
+data class LocationPermissionOptions(
+    /** Asks for the exact position. `false` unless set. */
+    val precise: Boolean?,
+)
+
+/** How to find the device once. */
+data class CurrentOptions(
+    /** `Balanced` unless set. */
+    val accuracy: LocationAccuracy?,
+)
+
+/** How to follow the device. */
+data class WatchOptions(
+    /** `Balanced` unless set. */
+    val accuracy: LocationAccuracy?,
+    /**
+     * Meters the device moves before `moved` reports it again. `0` unless
+     * set, which reports every change.
+     */
+    val distance: Double?,
+)
+
+/** A point on the earth. */
+data class Coordinates(
+    /** Degrees north of the equator. */
+    val latitude: Double,
+    /** Degrees east of Greenwich. */
+    val longitude: Double,
+)
+
+/** Where the top of the device points. */
+data class Heading(
+    /** Degrees clockwise from magnetic north. */
+    val magnetic: Double,
+    /**
+     * Degrees clockwise from the North Pole, or `null` while the position
+     * is not known.
+     */
+    val geographic: Double?,
+    /**
+     * How far off it can be, in degrees, or `null` when the system does not
+     * tell.
+     */
+    val accuracy: Double?,
+)
+
+/** Why `watch` ended. */
+data class LocationLoss(
+    /**
+     * What to do about it: ask for the permission, or for location to be
+     * turned on.
+     */
+    val reason: LocationLossReason,
+    /** What the system reported. */
+    val message: String,
+)
+
+/** Whether the app may read the location. */
+enum class LocationAccess {
+    /** It may. */
+    GRANTED,
+    /** It may not. The user said no, or closed the question. */
+    DENIED,
+    /** The user has not answered. Only `permission` returns it. */
+    NOT_ASKED,
+}
+
+/** How exact a position must be. More exact takes longer and more battery. */
+enum class LocationAccuracy {
+    /** About a kilometer. */
+    LOW,
+    /** About a hundred meters. */
+    BALANCED,
+    /** As exact as the device can. */
+    HIGH,
+}
+
+/** What stopped `watch`. */
+enum class LocationLossReason {
+    /** The user took the permission back. */
+    PERMISSION_DENIED,
+    /** The user turned location off, or the device has no source for it. */
+    UNAVAILABLE,
+}
+
 /** Why a Location operation failed. */
 sealed class LocationError : Exception() {
     /** The user did not allow the location. */
@@ -50,31 +148,80 @@ sealed class LocationError : Exception() {
 }
 
 /**
- * Where the device is, while the app is in use. Implemented in Swift and
- * Kotlin, and in TypeScript on the web.
+ * Reads where the device is while the app is in use, and turns positions
+ * into addresses and back. Implemented in Swift and Kotlin, and in
+ * TypeScript on the web with the Geolocation API.
  *
  * Implement this interface in a class named `LocationModule` with a constructor
- * that takes no arguments. It runs the first time JavaScript uses the module.
+ * that takes no arguments. It runs the first time JavaScript uses the module,
+ * or when the app starts for a module that sets `startsAtLaunch`.
  */
 interface LocationSpec {
     /**
-     * Asks for the approximate location the first time and returns whether
-     * the user allowed it. Later calls return the answer without asking.
+     * Asks the user for the location while the app is in use, once, and
+     * returns the answer. With `precise`, Android offers the exact position
+     * beside the approximate one; iOS and browsers always do.
      */
-    suspend fun requestPermission(): Boolean
+    suspend fun requestPermission(options: LocationPermissionOptions?): LocationAccess
+
+    /** Returns the access without asking. */
+    suspend fun permission(): LocationAccess
 
     /**
-     * Whether location is on in the device's settings. On the web, whether
-     * the page may ask for it.
+     * Whether the app gets the exact position rather than an area of a few
+     * kilometers. The user chooses, also later in the settings.
+     */
+    suspend fun precise(): Boolean
+
+    /**
+     * Whether location is turned on for the device. Browsers answer whether
+     * the page may use it at all.
      */
     suspend fun servicesEnabled(): Boolean
 
+    /** Finds the device once, which can take half a minute indoors. */
+    @Throws(LocationError::class)
+    suspend fun current(options: CurrentOptions?): Position
+
+    /** Returns the last position the system found, at once, or `null`. */
+    @Throws(LocationError::class)
+    suspend fun lastKnown(): Position?
+
     /**
-     * Finds where the device is, to about a hundred meters when the device
-     * and the user allow it.
+     * Follows the device until `unwatch`, and reports it with `moved`.
+     * Calling it again changes the options. It pauses while the app is in
+     * the background.
      */
     @Throws(LocationError::class)
-    suspend fun current(): Position
+    suspend fun watch(options: WatchOptions?)
+
+    /** Ends `watch`. */
+    fun unwatch()
+
+    /**
+     * The device moved, while `watch` follows it.
+     *
+     * Collected while at least one listener is subscribed, and cancelled when
+     * the last one leaves.
+     */
+    fun moved(): Flow<Position>
+
+    /**
+     * `watch` cannot go on, for example because the user turned location off.
+     *
+     * Collected while at least one listener is subscribed, and cancelled when
+     * the last one leaves.
+     */
+    fun lost(): Flow<LocationLoss>
+
+    /**
+     * The device turned to another direction. Reported while someone
+     * listens.
+     *
+     * Collected while at least one listener is subscribed, and cancelled when
+     * the last one leaves.
+     */
+    fun turned(): Flow<Heading>
 
     /**
      * Looks up the address at a position, in the user's language, or returns
@@ -83,6 +230,13 @@ interface LocationSpec {
      */
     @Throws(LocationError::class)
     suspend fun address(latitude: Double, longitude: Double): Address?
+
+    /**
+     * Finds the positions of an address or a place name, the best match
+     * first. The list is empty when nothing matches.
+     */
+    @Throws(LocationError::class)
+    suspend fun find(address: String): List<Coordinates>
 
     /**
      * Runs when the JavaScript that used the module is gone, such as on a
@@ -96,12 +250,20 @@ internal fun WireWriter.position(value: Position) {
     f64(value.latitude)
     f64(value.longitude)
     f64(value.accuracy)
+    option(value.altitude) { f64(it) }
+    option(value.speed) { f64(it) }
+    option(value.course) { f64(it) }
+    f64(value.time)
 }
 
 internal fun WireReader.position(): Position = Position(
     latitude = f64(),
     longitude = f64(),
     accuracy = f64(),
+    altitude = option { f64() },
+    speed = option { f64() },
+    course = option { f64() },
+    time = f64(),
 )
 
 internal fun WireWriter.address(value: Address) {
@@ -123,6 +285,79 @@ internal fun WireReader.address(): Address = Address(
     street = option { string() },
     postalCode = option { string() },
 )
+
+internal fun WireWriter.locationPermissionOptions(value: LocationPermissionOptions) {
+    option(value.precise) { bool(it) }
+}
+
+internal fun WireReader.locationPermissionOptions(): LocationPermissionOptions = LocationPermissionOptions(
+    precise = option { bool() },
+)
+
+internal fun WireWriter.currentOptions(value: CurrentOptions) {
+    option(value.accuracy) { locationAccuracy(it) }
+}
+
+internal fun WireReader.currentOptions(): CurrentOptions = CurrentOptions(
+    accuracy = option { locationAccuracy() },
+)
+
+internal fun WireWriter.watchOptions(value: WatchOptions) {
+    option(value.accuracy) { locationAccuracy(it) }
+    option(value.distance) { f64(it) }
+}
+
+internal fun WireReader.watchOptions(): WatchOptions = WatchOptions(
+    accuracy = option { locationAccuracy() },
+    distance = option { f64() },
+)
+
+internal fun WireWriter.coordinates(value: Coordinates) {
+    f64(value.latitude)
+    f64(value.longitude)
+}
+
+internal fun WireReader.coordinates(): Coordinates = Coordinates(
+    latitude = f64(),
+    longitude = f64(),
+)
+
+internal fun WireWriter.heading(value: Heading) {
+    f64(value.magnetic)
+    option(value.geographic) { f64(it) }
+    option(value.accuracy) { f64(it) }
+}
+
+internal fun WireReader.heading(): Heading = Heading(
+    magnetic = f64(),
+    geographic = option { f64() },
+    accuracy = option { f64() },
+)
+
+internal fun WireWriter.locationLoss(value: LocationLoss) {
+    locationLossReason(value.reason)
+    string(value.message)
+}
+
+internal fun WireReader.locationLoss(): LocationLoss = LocationLoss(
+    reason = locationLossReason(),
+    message = string(),
+)
+
+internal fun WireWriter.locationAccess(value: LocationAccess) = i32(value.ordinal)
+
+internal fun WireReader.locationAccess(): LocationAccess =
+    LocationAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `LocationAccess` variant")
+
+internal fun WireWriter.locationAccuracy(value: LocationAccuracy) = i32(value.ordinal)
+
+internal fun WireReader.locationAccuracy(): LocationAccuracy =
+    LocationAccuracy.entries.getOrNull(i32()) ?: throw WireException("unknown `LocationAccuracy` variant")
+
+internal fun WireWriter.locationLossReason(value: LocationLossReason) = i32(value.ordinal)
+
+internal fun WireReader.locationLossReason(): LocationLossReason =
+    LocationLossReason.entries.getOrNull(i32()) ?: throw WireException("unknown `LocationLossReason` variant")
 
 internal fun WireWriter.locationError(value: LocationError) {
     when (value) {

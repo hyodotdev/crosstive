@@ -7,13 +7,20 @@ final class LocalizationModule: LocalizationSpec {
     func locales() -> [Locale] {
         let tags = Foundation.Locale.preferredLanguages
         return (tags.isEmpty ? ["en"] : tags).map { tag in
-            // `Locale.Language` needs iOS 16.
+            let (language, region) = Self.parts(of: tag)
+            return Locale(tag: tag, language: language ?? tag, region: region)
+        }
+    }
+
+    /// The language and region codes of a language tag.
+    private static func parts(of tag: String) -> (language: String?, region: String?) {
+        guard #available(iOS 16.0, tvOS 16.0, *) else {
             let parts = Foundation.Locale.components(fromIdentifier: tag)
-            return Locale(
-                tag: tag,
-                language: parts[NSLocale.Key.languageCode.rawValue] ?? tag,
-                region: parts[NSLocale.Key.countryCode.rawValue]
+            return (
+                parts[NSLocale.Key.languageCode.rawValue], parts[NSLocale.Key.countryCode.rawValue]
             )
         }
+        let parts = Foundation.Locale.Components(identifier: tag).languageComponents
+        return (parts.languageCode?.identifier, parts.region?.identifier)
     }
 }

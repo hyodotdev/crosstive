@@ -1,0 +1,4 @@
+<resources>
+    <string name="home_widget_steps_title">Steps \\(\"today\")</string>
+    <string name="home_widget_steps_description">How far you\'ve walked.</string>
+</resources>

@@ -34,27 +34,132 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>crosstive.background-refresh</string>
+		<string>crosstive.background-processing</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>crosstive-example</string>
+				<string>kakao00000000000000000000000000000000</string>
+				<string>nidlogin.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+				<string>crosstive.io.github.hyodotdev.crosstive.example</string>
 			</array>
 		</dict>
 	</array>
+	<key>CoreSpotlightContinuation</key>
+	<true/>
+	<key>CrosstiveAppGroup</key>
+	<string>group.io.github.hyodotdev.crosstive.example</string>
+	<key>CrosstiveAppScheme</key>
+	<string>crosstive.io.github.hyodotdev.crosstive.example</string>
+	<key>CrosstiveUpdates</key>
+	<dict>
+		<key>automatic</key>
+		<true/>
+		<key>channel</key>
+		<string>production</string>
+		<key>publicKey</key>
+		<string>MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA==</string>
+		<key>runtime</key>
+		<string>e7cfa6181f8de3e3</string>
+		<key>url</key>
+		<string>https://crosstive.hyo.dev/app-updates</string>
+	</dict>
+	<key>CrosstiveWidgets</key>
+	<array>
+		<string>Water</string>
+	</array>
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
+	<key>FirebaseAutomaticScreenReportingEnabled</key>
+	<false/>
+	<key>FirebaseMessagingAutoInitEnabled</key>
+	<false/>
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>GADDelayInitialization</key>
+	<true/>
+	<key>GIDClientID</key>
+	<string>000000000000-example.apps.googleusercontent.com</string>
+	<key>KAKAO_APP_KEY</key>
+	<string>00000000000000000000000000000000</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>naversearchapp</string>
+		<string>naversearchthirdlogin</string>
+	</array>
+	<key>NFCReaderUsageDescription</key>
+	<string>Tag Writer reads and writes the tag you hold to the phone.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Rings when it is time to get up or the tea is ready.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Heart Rate finds the sensors near you.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_ipp._tcp</string>
+		<string>_airplay._tcp</string>
+		<string>_googlecast._tcp</string>
+		<string>_crosstive-test._tcp</string>
+	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Agenda shows the week ahead.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Agenda shows the week ahead.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>The example reads whether this device has a camera.</string>
+	<string>Camera takes photos and videos, and Scanner reads codes.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Module checks add, change, and remove a contact of their own.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Vault opens after Face ID confirms it is you.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Health Diary shows your steps, water, heart rate, and sleep.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Health Diary notes the water you drink.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>The samples find printers and players on your Wi-Fi.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Run Tracker records your run while the phone is locked, and tells when you come back to a place.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Where Am I finds this device.</string>
+	<string>Where Am I finds this device, and Run Tracker records your run.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Voice Memos records from the microphone.</string>
+	<string>Voice Memos records from the microphone, Camera records the sound of a video, Dictation listens to you, and Tuner hears your instrument.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Level counts your steps.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Camera saves what you take to your photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Gallery shows the photos in your library.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Dictation turns what you say into text.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>The example shows this question. It tracks nothing.</string>
+	<string>Google's test ads may use this device's advertising ID. Nothing else here tracks you.</string>
+	<key>NidClientID</key>
+	<string>example-client-id</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+		<string>voip</string>
+		<string>location</string>
+		<string>fetch</string>
+		<string>processing</string>
+		<string>remote-notification</string>
+	</array>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -99,8 +99,92 @@ dependencies in `android/dependencies.gradle`; both are optional. A thin
 module that leaves something running stops it in `javaScriptStopped()`, in
 Swift and in Kotlin; a reload calls it.
 
+The glue creates the class at the first call from JavaScript, or when the app
+starts for a module that sets [`startsAtLaunch`](#starting-with-the-app). Its
+members run on any thread, so the class guards its own state.
+
+Async members of one module start in the order JavaScript called them, away
+from the JavaScript thread: each runs up to its first suspension before the
+next one starts. So `start(); stop(); start()` without `await` reaches the
+module in that order, and a member that works for long before it first
+suspends holds back the calls behind it; move that work off with
+`withContext(Dispatchers.IO)` in Kotlin or a detached `Task` in Swift. The
+order holds on Android and on iOS and tvOS 26. On iOS and tvOS 18 to 25 the
+members also start in order, and their code that no actor owns runs one piece
+at a time. Before 18, Swift cannot order tasks and members start as they
+come. A Rust module runs its async members on a thread pool, in no order.
+
+Ask for an Android permission with `Crosstive.requestPermissions`: a call made
+while the prompt is open returns the answer to that one.
+`Crosstive.permissionAccess` tells what the user said without asking, also after
+a second refusal, which Android reports like a permission nobody asked for.
+
+A member that asks for a permission, or tells it, returns an enumeration, never a
+`bool`. Every module uses the same words: `Granted`, `Denied`, `NotAsked`, and
+`Limited` for a part of the data. A word only one platform has, such as
+`Provisional`, comes on top. Declare only the words the member can return.
+
+Send the events of a thin module with the runtime's `Broadcast`, in Swift and in
+Kotlin. A member that reports progress awaits `delivered()` before it returns or
+throws; without it the last event can reach JavaScript after the result.
+
 `specs/module-spec/fixtures/echo` (thick) and `fixtures/host` (thin) are
 complete examples of each kind.
+
+### What A View Needs
+
+A thin module that declares a view with `#[crosstive::view]`
+([spec syntax](../../specs/module-spec/CONVENTION.md#views)) provides one
+class per view, named after it. The generated glue creates it when the
+component appears and calls it on the main thread.
+
+| Where               | What the glue creates                                                                          |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `ios/<View>.swift`  | `final class <View>: UIView, <View>Spec`, created with `init()`                                |
+| `android/<View>.kt` | `class <View>(context: Context) : <an android.view.View>, <View>Spec`, in the module's package |
+| `web/index.ts`      | `export const <View>: WebView<<Props>, <View>Events, <View>Handle>`, a React component         |
+
+`<View>Spec` asks for three things:
+
+- `update(props)` shows the props record. It runs right after the view is
+  created and on every change.
+- One method per command.
+- `events`, declared as `var events = <View>Events()`. The glue replaces it
+  with one that reaches the component, and the view emits with
+  `events.<event>(payload)`.
+
+A view that must let go of something, such as a browser, frees it in `deinit`
+on iOS, and implements `AutoCloseable` on Android: the runtime calls `close()`
+once its component is gone. Leaving the window is not that moment, because a
+screen under another one leaves it too and comes back.
+
+The view does not size itself: it fills the component, whose size comes from
+`style`. On the web the component gets the props, the handlers as
+`on<Event>`, and the `ref` for the commands, and fills its parent.
+
+The component clips the view to its box and to the corners of `borderRadius`,
+so a view never clips itself to the style. `overflow: 'visible'` in `style`
+turns that off.
+
+The module's hand-written `package.json` names the view container, which the
+generator writes, in `codegenConfig`; `bun run audit:parity` prints the exact
+value:
+
+```json
+"codegenConfig": {
+  "name": "Crosstive<Name>Spec",
+  "type": "all",
+  "jsSrcsDir": "src",
+  "ios": {
+    "modulesProvider": {"Crosstive<Name>": "Crosstive<Name>Provider"},
+    "componentProvider": {"Crosstive<Name>View": "Crosstive<Name>ViewComponentView"}
+  }
+}
+```
+
+A module whose trait is empty has no `<Name>Module` class.
+`specs/module-spec/fixtures/swatch` is a complete example, and
+`apps/example/src/viewFixtures.tsx` checks it on every platform.
 
 ## Workflow
 
@@ -116,7 +200,10 @@ No implementation exists or is needed in this phase.
    `"status": "spec"`.
 2. Write the trait and its types in `spec/`, with a `///` comment on every
    item. Declare permissions and native dependencies (see
-   [Native Declarations](#native-declarations)).
+   [Native Declarations](#native-declarations)). The types are the ones in the
+   [Type Mapping](../../specs/module-spec/CONVENTION.md#type-mapping) table;
+   use `crosstive::Json` only where the shape of a value belongs to the app
+   or to an SDK, such as event parameters, and a record everywhere else.
 3. Set `"status": "spec"` in `crosstive-module.json`.
 4. Run `bun run generate`. It checks the spec and writes the IR snapshot and
    every generated file.
@@ -202,6 +289,168 @@ it, `crosstive doctor` reports one that is missing, and
 `crosstive modules list` prints them
 ([ADR 0012](../decisions/0012-prebuild-owns-native-directories.md)). A module
 must not ship a script that edits the host app's native files.
+
+### What An SDK Needs From The App
+
+A module that wraps a third-party SDK declares the rest in
+`crosstive-module.json`
+([ADR 0026](../decisions/0026-modules-declare-sdk-needs.md)):
+
+| Field                | Holds                                                                                                                                                | Applied by                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `ios.packages`       | Swift packages the implementation imports: `url`, `version`, `products`                                                                              | `bun run generate`, into `Package.swift` and the podspec                  |
+| `ios.urlSchemes`     | Schemes that return to the app; `${Key}` is the text of an `Info.plist` key                                                                          | Every build, into `CFBundleURLTypes`                                      |
+| `ios.queriedSchemes` | Schemes of other apps the module opens                                                                                                               | Every build, into `LSApplicationQueriesSchemes`                           |
+| `ios.extension`      | An app extension: a name, Swift files of the module, and `Info.plist` entries ([ADR 0030](../decisions/0030-a-module-can-bring-an-app-extension.md)) | Every build, as a target of its own that shares an app group with the app |
+| `ios.infoPlist`      | `Info.plist` entries the implementation relies on; a list joins the lists of the app and other modules                                               | Every build; an app that sets another value gets `CONFIG_INVALID`         |
+| `android.values`     | Names the app sets in `android.values`; the module's manifest reads `${name}`                                                                        | Every build; without one it fails with `ANDROID_VALUE_MISSING`            |
+| `android.buildIds`   | String resources that hold an ID of the build, such as a mapping file's                                                                              | Every Android build, with a new ID in each                                |
+
+`android.mavenRepositories` lists `https://` Maven repositories that hold the
+module's dependencies; every build adds them after the app's own. Rules a
+shrunk release build needs go in `android/consumer-rules.pro`, which the
+generated Gradle file applies. Resources the implementation ships go in
+`android/res/`, which the same file adds to the library.
+
+A build ID is 32 lowercase hexadecimal digits, new in every Gradle build of
+every variant. The build writes them to
+`android/app/build/generated/res/write<Variant>BuildIds/values/build_ids.xml`,
+where a tool that uploads the build's symbols reads the ID.
+
+Two installed modules may name the same Swift package, as the Firebase
+modules do. Xcode puts a package into the library of every pod that uses it,
+which would give the app duplicate symbols, so the app's `Podfile` runs
+`bin/link-packages-once.js` of the `crosstive` package before the app links.
+`post_install` lists the libraries of the pods that use a package; the script
+writes a copy of each into `crosstive-linked-libraries/` of the build
+directory, and the app links the copies. Of the object files two libraries
+both hold, only the first library by name keeps its copy. The pods' own
+libraries are only read, so a build after a module was removed starts from
+what Xcode built. The script also lists the package's binary frameworks,
+which no pod's library can hold, in a file of linker arguments the app's link
+reads. It takes them from the build directory, so the framework of a removed
+package is linked until the directory is cleaned. Modules that share a
+package name the same version of it.
+
+A scheme may also hold an Xcode build setting, such as
+`nidlogin.$(PRODUCT_BUNDLE_IDENTIFIER)`, which Xcode fills in.
+
+A key that `${Key}` names is also one the module requires with
+`#[crosstive::requires]`, so the app sets it once.
+
+A build checks each declaration before it writes anything and fails with
+`MODULE_INVALID` on one that breaks a rule: a repository that is not plain
+`https://` text, an `ios.infoPlist` value with a `null`, a key the app
+template fixes (such as `RCTNewArchEnabled`), or two modules that set one key
+to different values. An entry with the key of another template entry
+replaces it, as the app's own would. A `${Key}` the app has not set as text
+fails with `IOS_INFO_PLIST_KEY_MISSING`.
+
+### Starting With The App
+
+A module is created at its first call from JavaScript. One that must run
+before that, such as a crash reporter, sets `"startsAtLaunch": true` in
+`crosstive-module.json`, next to `status`. The app then creates it on the
+main thread when it starts: on iOS in `didFinishLaunching`, before the app's
+own hooks and before React starts, and on Android while the process starts,
+before `Application.onCreate`. Only a module implemented in Swift and Kotlin
+that has at least one member can set it; `bun run generate` refuses it on a
+Rust module and on a module that only has views. Keep `init` short:
+the app waits for it.
+
+The generated bridge of every such module has `cts_<name>_launch()` in Swift
+and `<Name>Bridge.launch()` in Kotlin. A build lists the installed modules
+that set the field in the app: `ios/<App>/CrosstiveModules.h`, which
+`AppDelegate` calls, and a `<meta-data>` in the Android manifest, which
+`Crosstive` reads.
+
+### State From The Start
+
+A push, a call, or a place can start an app on iOS after a restart of the device,
+before the user unlocked it once. `UserDefaults` and files read as empty then, and
+a module that writes back what it read loses the rest. Keep state that a module
+changes or needs right at the start in `EarlyState` from `CrosstiveRuntime`, which
+is a file without protection, and nothing private in it. Never delete something
+because its record cannot be read.
+
+### A Screen Over The App
+
+On iOS a module presents its screen on `await AppScreen.ready()` from
+`CrosstiveRuntime`, and rejects with `busy` when that is `nil`. It waits a moment
+for a question of the system or a closing screen to go, so an app may open a
+screen right after the user allowed something. Look at the module's own open
+screen after it, since two calls can wait at once.
+
+### The App's Audio Session
+
+An iOS app has one `AVAudioSession`, which its modules share. A module that plays
+sound with a category of its own calls `AudioUse.sound.begin(_:)` and `end(_:)`
+of `CrosstiveRuntime`, and one that listens the same of `AudioUse.microphone`.
+While `AudioUse.microphone.isOn`, no other module changes the category, and each
+sets the session up again in `AudioUse.microphone.whenEnded`. That runs inside
+`end(_:)`, so take a lock or change the session in a `Task`. Audio gives other
+apps their sound back only once neither is on. `AudioInterruptions` tells when a
+phone call takes the session away, and when the sound may go on.
+
+### Light and Dark on Android
+
+A view that draws its own colors reads them again in `onConfigurationChanged`.
+One whose widget takes its theme only when it is made implements
+`MadeForAppearance`, and its host makes it again. The runtime calls both also
+when the app sets its appearance itself, and when the view comes back on screen.
+
+### App Events
+
+iOS and Android hand some events only to the app: a tap on a notification,
+the device's push token, a remote notification, a new intent. The runtime
+receives them and a module subscribes
+([ADR 0027](../decisions/0027-app-events-reach-modules-through-the-runtime.md)):
+
+- **iOS:** `AppEvents.shared` in `CrosstiveRuntime`. It keeps the newest
+  device token and the newest eight taps, such as the one that started the
+  app, and gives them to every subscriber that comes later.
+  A module limits the interface orientations by setting
+  `interfaceOrientationLimit`, then asks the view controllers to update
+  their supported orientations. `nil` means what `Info.plist` allows, which
+  `declaredInterfaceOrientations` reads; a limit that the screen on top
+  allows none of gives way to that. The template's delegates return
+  `supportedInterfaceOrientations(for:)`. One module owns the limit.
+- **Android:** `Crosstive.onIntent`, for the intent each activity starts with
+  and every later one, but not the one an activity had when Android made it
+  again. It keeps the newest eight and gives them to every
+  listener that comes later. A listener runs on the main thread, also one
+  that subscribed from another thread. Services and receivers go in the module's
+  `android/AndroidManifest.xml`.
+  A notification, a widget, or a shortcut opens the app with `Crosstive.launchIntent()`,
+  since the system's own launch intent names an icon that the app may turn off later.
+
+A member such as `stop`, and a reload, can overtake an async member that still
+begins. A module that has both keeps a `Stops` of the runtime: `stop` and
+`javaScriptStopped` call `add()` first, and the async member reads
+`CallOrder.current` first and asks `came(after:)` (Kotlin `cameAfter`) once its
+work has begun or right before.
+
+A subscriber receives each tap or intent once, and also ones that another
+module already saw, so it checks that the tap or intent is its own.
+
+A module never sets a system delegate such as the one of
+`UNUserNotificationCenter`, and never replaces a method of the app delegate.
+A module that needs another app-level event adds it to the runtime by
+decision.
+
+### JavaScript Without A Screen
+
+The system starts a closed app for work in the background, and then nothing has
+started JavaScript. A module that hands such work to JavaScript asks the runtime
+([ADR 0029](../decisions/0029-javascript-runs-without-a-screen.md)):
+
+- **iOS:** `AppEvents.shared.startJavaScript()`, on the main thread. It returns
+  at once.
+- **Android:** `Crosstive.withJavaScript { }`. JavaScript and its timers run
+  until the block returns.
+
+Keep what JavaScript must get until a listener is there, since the event is what
+started JavaScript.
 
 ### What A Module Publishes
 

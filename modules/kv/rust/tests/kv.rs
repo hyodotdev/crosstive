@@ -140,6 +140,24 @@ fn a_large_stale_file_is_compacted_when_it_opens() {
 }
 
 #[test]
+fn a_file_that_cannot_be_compacted_still_opens() {
+    let directory = data_dir("no_room_to_compact");
+    let kv = open(&directory);
+    let value = "v".repeat(1024);
+    for _ in 0..100 {
+        kv.set("key".into(), value.clone()).unwrap();
+    }
+    drop(kv);
+    // A directory in the place of the new file fails like a full disk.
+    fs::create_dir(log(&directory).with_extension("log.tmp")).unwrap();
+
+    let kv = open(&directory);
+    assert_eq!(kv.get("key".into()), Ok(Some(value)));
+    kv.set("after".into(), "1".into()).unwrap();
+    assert_eq!(kv.get("after".into()), Ok(Some("1".into())));
+}
+
+#[test]
 fn an_unfinished_append_is_cut_off() {
     let directory = data_dir("torn");
     let kv = open(&directory);
@@ -160,6 +178,22 @@ fn an_unfinished_append_is_cut_off() {
     kv.set("b".into(), "2".into()).unwrap();
     drop(kv);
     assert_eq!(open(&directory).get("b".into()), Ok(Some("2".into())));
+}
+
+#[test]
+fn zeros_after_the_last_record_are_cut_off() {
+    let directory = data_dir("zeros");
+    let kv = open(&directory);
+    kv.set("a".into(), "1".into()).unwrap();
+    drop(kv);
+    let mut data = fs::read(log(&directory)).unwrap();
+    let complete = data.len() as u64;
+    data.extend([0; 300]);
+    fs::write(log(&directory), data).unwrap();
+
+    let kv = open(&directory);
+    assert_eq!(kv.get("a".into()), Ok(Some("1".into())));
+    assert_eq!(fs::metadata(log(&directory)).unwrap().len(), complete);
 }
 
 #[test]

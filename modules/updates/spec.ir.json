@@ -1,0 +1,308 @@
+{
+  "irVersion": 1,
+  "name": "Updates",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos"
+  ],
+  "docs": "New JavaScript and images for an app people already have, without a store\nrelease. `npx crosstive updates export` writes and signs them, any web host\nserves them, and this module gets them, checks them, and runs them. An\nupdate that fails to start is taken back. Implemented in Swift and Kotlin.",
+  "members": [
+    {
+      "name": "running",
+      "kind": "sync",
+      "docs": "The JavaScript that runs now.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "RunningUpdate"
+      }
+    },
+    {
+      "name": "check",
+      "kind": "async",
+      "docs": "Asks the host for an update this app can run. `null` when it already\nruns the newest one, and in a debug build, which runs no updates.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Update"
+        }
+      },
+      "error": "UpdatesError"
+    },
+    {
+      "name": "download",
+      "kind": "async",
+      "docs": "Gets the newest update, which runs from the next start of the app or\n`reload`. `null` when the app already runs it, and in a debug build.\nFiles the app has are not downloaded again.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Update"
+        }
+      },
+      "error": "UpdatesError"
+    },
+    {
+      "name": "reload",
+      "kind": "async",
+      "docs": "Starts JavaScript again, with the downloaded update if there is one.\nWhat the screens show and hold in memory is lost.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "set_channel",
+      "kind": "async",
+      "docs": "Follows another channel from now on, such as `beta` for testers. `null`\ngoes back to the one in `crosstive.json`. The update of the old channel\nruns until the next start or `reload`.",
+      "params": [
+        {
+          "name": "channel",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "UpdatesError"
+    },
+    {
+      "name": "progress",
+      "kind": "event",
+      "docs": "How far a download is, also one that the app started by itself.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "UpdateProgress"
+      }
+    },
+    {
+      "name": "downloaded",
+      "kind": "event",
+      "docs": "An update is ready to run, also one that the app got by itself. One\nthat came before anyone listens is not sent again; `check` has it.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Update"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "RunningUpdate",
+      "docs": "What runs now, for a screen about the app or a crash report.",
+      "fields": [
+        {
+          "name": "source",
+          "type": {
+            "kind": "enum",
+            "name": "UpdateSource"
+          },
+          "docs": "Where it came from."
+        },
+        {
+          "name": "update",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "Update"
+            }
+          },
+          "docs": "The running update. Missing for the JavaScript in the app."
+        },
+        {
+          "name": "channel",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The channel the app follows. Missing without `updates` in `crosstive.json`."
+        },
+        {
+          "name": "runtime",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Names the native code of the app. An update runs only on the native\ncode it was made for. Missing without `updates` in `crosstive.json`."
+        },
+        {
+          "name": "failed_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The last update that failed to start here. It does not run again."
+        }
+      ]
+    },
+    {
+      "name": "Update",
+      "docs": "JavaScript and images from `npx crosstive updates export`.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Names it. No other export has the same."
+        },
+        {
+          "name": "created_ms",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it was made, in milliseconds since 1970."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The text of `--message`."
+        },
+        {
+          "name": "size_bytes",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The size of all its files, of which the app gets only those it lacks."
+        },
+        {
+          "name": "is_built_in",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "It goes back to the JavaScript in the app: `updates export --built-in`."
+        },
+        {
+          "name": "is_downloaded",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "It is on the device, and runs from the next start."
+        }
+      ]
+    },
+    {
+      "name": "UpdateProgress",
+      "docs": "How far a download is.",
+      "fields": [
+        {
+          "name": "received_bytes",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "What came so far."
+        },
+        {
+          "name": "total_bytes",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "What has to be downloaded, without the files the app already has."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "UpdateSource",
+      "docs": "Where the running JavaScript came from.",
+      "variants": [
+        {
+          "name": "BuiltIn",
+          "docs": "It is the one in the installed app."
+        },
+        {
+          "name": "Update",
+          "docs": "It is an update."
+        },
+        {
+          "name": "Development",
+          "docs": "Metro serves it to a debug build, which runs no updates."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "UpdatesError",
+      "docs": "Errors of the Updates module.",
+      "variants": [
+        {
+          "name": "NotConfigured",
+          "docs": "`crosstive.json` has no `updates`, or the channel's name is not one.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which of the two it is."
+            }
+          ]
+        },
+        {
+          "name": "Network",
+          "docs": "The host did not answer, or not with the file.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "The address, and the status or what went wrong."
+            }
+          ]
+        },
+        {
+          "name": "Untrusted",
+          "docs": "An update is not signed with the app's key, or a file differs from\nwhat was signed. Nothing of it runs.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which part it was."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The device could not store the update.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

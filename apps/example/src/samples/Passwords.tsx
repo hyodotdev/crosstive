@@ -66,13 +66,16 @@ function Password({ text }: { text: string }) {
   );
 }
 
-/** Generates passwords and hashes text with Crypto. */
+/** Generates passwords, hashes text, and encrypts a note with Crypto. */
 export function Passwords() {
   const colors = useColors();
   const [length, setLength] = useState(16);
   const [password, setPassword] = useState(() => generate(16));
   const [text, setText] = useState("crosstive");
   const [algorithm, setAlgorithm] = useState<DigestAlgorithm>("sha256");
+  const [note, setNote] = useState("Meet at noon");
+  const [key] = useState(() => Crypto.randomBytes(32));
+  const encrypted = Crypto.encrypt(key, note);
   const bits = Math.floor(length * Math.log2(LETTERS.length));
 
   return (
@@ -113,6 +116,17 @@ export function Passwords() {
         <Label kind="mono" selectable>
           {hex(Crypto.digest(algorithm, text))}
         </Label>
+      </Card>
+      <Card>
+        <Label kind="title">Encrypt a note</Label>
+        <Field
+          value={note}
+          onChangeText={setNote}
+          accessibilityLabel="Note to encrypt"
+        />
+        <Label kind="mono">{hex(encrypted)}</Label>
+        <Label kind="muted">Opened again with the key</Label>
+        <Label>{Crypto.decryptText(key, encrypted)}</Label>
       </Card>
     </Screen>
   );

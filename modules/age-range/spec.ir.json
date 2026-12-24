@@ -1,0 +1,239 @@
+{
+  "irVersion": 1,
+  "name": "AgeRange",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Asks for the user's age range, which the user or a guardian told Apple or\nGoogle Play. Implemented in Swift with Declared Age Range, from iOS 26,\nand in Kotlin with Play Age Signals. No birthday is shared.",
+  "members": [
+    {
+      "name": "requirements",
+      "kind": "async",
+      "docs": "Returns what the law where the user lives asks of the app. The list is\nempty where nothing applies, and before iOS 26.2.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "enum",
+          "name": "AgeRequirement"
+        }
+      },
+      "error": "AgeRangeError"
+    },
+    {
+      "name": "request",
+      "kind": "async",
+      "docs": "Asks for the user's age range, and returns nothing when it is not\nshared. The system asks the user where it has to, and remembers the\nanswer. `ages` are the one to three ages that matter to the app, at\nleast two years apart, such as `[13, 16, 18]`. Google Play takes them\nfrom the Play Console instead.",
+      "params": [
+        {
+          "name": "ages",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "u32"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "UserAge"
+        }
+      },
+      "error": "AgeRangeError"
+    },
+    {
+      "name": "show_update_notice_ios",
+      "kind": "async",
+      "docs": "Tells the user about a significant change of the app, where\n`requirements` holds `\"update-notice\"`. It returns when the user has\nacknowledged it. Needs iOS 26.4.",
+      "params": [
+        {
+          "name": "description",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AgeRangeError",
+      "platforms": [
+        "ios"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "UserAge",
+      "docs": "The age range of a user.",
+      "fields": [
+        {
+          "name": "at_least",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "The user is this old or older; `0` below the lowest of the ages."
+        },
+        {
+          "name": "under",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "The user is younger than this. Nothing from the highest age on."
+        },
+        {
+          "name": "source",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "AgeSource"
+            }
+          },
+          "docs": "Where the age comes from. Nothing when the system does not tell."
+        },
+        {
+          "name": "limits_communication",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether a guardian limits who the user communicates with. Always\n`false` on Android."
+        },
+        {
+          "name": "change_approval",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "ChangeApproval"
+            }
+          },
+          "docs": "On Android, whether a guardian allows the last significant change of\nthe app. Nothing where no such change needs it."
+        },
+        {
+          "name": "install_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "On Android, the ID by which Google Play tells your server that a\nguardian no longer allows the app. Nothing for other users."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "AgeSource",
+      "docs": "Where an age comes from.",
+      "variants": [
+        {
+          "name": "User",
+          "docs": "The user said so."
+        },
+        {
+          "name": "Guardian",
+          "docs": "A parent or guardian said so."
+        },
+        {
+          "name": "Estimated",
+          "docs": "Google estimated it."
+        },
+        {
+          "name": "Verified",
+          "docs": "It was checked, for example with an ID card."
+        }
+      ]
+    },
+    {
+      "name": "ChangeApproval",
+      "docs": "A guardian's answer to a significant change of the app.",
+      "variants": [
+        {
+          "name": "Approved",
+          "docs": "The guardian allows it."
+        },
+        {
+          "name": "Pending",
+          "docs": "The guardian has not answered."
+        },
+        {
+          "name": "Declined",
+          "docs": "The guardian refuses it."
+        }
+      ]
+    },
+    {
+      "name": "AgeRequirement",
+      "docs": "What a law asks of the app for this user.",
+      "variants": [
+        {
+          "name": "AgeRange",
+          "docs": "The app has to ask for the age range."
+        },
+        {
+          "name": "UpdateNotice",
+          "docs": "The app has to tell an adult about a significant change."
+        },
+        {
+          "name": "ParentalConsent",
+          "docs": "A guardian has to allow a significant change."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "AgeRangeError",
+      "docs": "Why an AgeRange operation failed.",
+      "variants": [
+        {
+          "name": "NotVisible",
+          "docs": "The app is not on screen, so the question cannot be shown."
+        },
+        {
+          "name": "InvalidAges",
+          "docs": "`ages` are not one to three ages at least two years apart."
+        },
+        {
+          "name": "Unsupported",
+          "docs": "The system is too old, or Google Play does not support the device."
+        },
+        {
+          "name": "VerificationRequired",
+          "docs": "The law asks the user to confirm their age in Google Play first."
+        },
+        {
+          "name": "PlayUnavailable",
+          "docs": "Google Play is missing or too old, or did not install the app."
+        },
+        {
+          "name": "TryLater",
+          "docs": "Apple or Google cannot be reached now. Try again later."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -96,7 +96,8 @@ fixture.
 
 **Audit:** an import from `crosstive` or `@crosstive/*` names a package that
 exists and names it exports. A page may import the module it scaffolds with
-`crosstive module new <name>`. Argument types and return values are not
+`crosstive module new <name>`. A module's page says `npx crosstive add <name>`
+for every module its examples import. Argument types and return values are not
 checked; an example still needs a real build.
 
 ### R8 — Async platform-only members are guarded

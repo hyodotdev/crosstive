@@ -6,11 +6,12 @@
 use std::collections::BTreeSet;
 use std::fmt::Write;
 
-use crosstive_ir::{Enum, Field, Member, MemberKind, Module, ModuleKind, Type};
+use crosstive_ir::{Enum, Field, Member, MemberKind, Module, ModuleKind, Type, View};
 
 use super::Generate;
 use crate::abi::{js_name, prefix};
 use crate::names::{camel, kebab};
+use crate::views::{draws, events_type, handle_type};
 use crate::{GENERATED_NOTICE, Output, manifest};
 
 pub struct Web;
@@ -39,6 +40,7 @@ fn codec(ty: &Type) -> String {
         Type::List { of } => format!("c.list({})", codec(of)),
         Type::Map { of } => format!("c.map({})", codec(of)),
         Type::Record { name } | Type::Enum { name } => name.clone(),
+        Type::Json => "c.json".into(),
     }
 }
 
@@ -68,6 +70,11 @@ fn params(member: &Member) -> String {
         .map(|p| format!("['{}', {}]", camel(&p.name), codec(&p.ty)))
         .collect();
     format!("[{}]", items.join(", "))
+}
+
+/// The views the web draws.
+fn web_views(module: &Module) -> impl Iterator<Item = &View> {
+    module.views.iter().filter(|view| draws(module, view, WEB))
 }
 
 fn on_web(module: &Module, member: &Member) -> bool {
@@ -179,10 +186,25 @@ fn glue(module: &Module) -> String {
             "//\n// The {name} module on the web: its TypeScript implementation in `web/`.\n"
         )
         .unwrap();
-        out.push_str("import {c, type PlatformModule} from 'crosstive/src/web';\n\n");
+        let has_views = web_views(module).next().is_some();
         writeln!(
             out,
-            "import type {{{name}Module}} from '../../src';\nimport * as web from '../../web';\n"
+            "import {{c, type PlatformModule{}}} from 'crosstive/src/web';\n",
+            if has_views { ", type WebView" } else { "" }
+        )
+        .unwrap();
+        // What the compiler checks `web/` against.
+        let mut checked: Vec<String> = web_views(module)
+            .flat_map(|v| [v.props.clone(), events_type(v), handle_type(v)])
+            .collect();
+        if !module.members.is_empty() {
+            checked.push(format!("{name}Module"));
+        }
+        checked.sort_unstable();
+        writeln!(
+            out,
+            "import type {{{}}} from '../../src';\nimport * as web from '../../web';\n",
+            checked.join(", ")
         )
         .unwrap();
     } else {
@@ -252,11 +274,30 @@ fn glue(module: &Module) -> String {
                 names.join(" | ")
             };
             // The compiler checks that `web/` has every member the web runs.
-            writeln!(
-                out,
-                "  implementation: web satisfies Pick<{name}Module, {names}>,"
-            )
-            .unwrap();
+            if module.members.is_empty() {
+                out.push_str("  implementation: web,\n");
+            } else {
+                writeln!(
+                    out,
+                    "  implementation: web satisfies Pick<{name}Module, {names}>,"
+                )
+                .unwrap();
+            }
+            let views: Vec<String> = web_views(module)
+                .map(|v| {
+                    format!(
+                        "{0}: web.{0} satisfies WebView<{1}, {2}, {3}>",
+                        v.name,
+                        v.props,
+                        events_type(v),
+                        handle_type(v)
+                    )
+                })
+                .collect();
+            if !views.is_empty() {
+                // Each view is the component `web/` exports under its name.
+                writeln!(out, "  views: {{{}}},", views.join(", ")).unwrap();
+            }
         } else {
             out.push_str("  implementation: {},\n");
         }

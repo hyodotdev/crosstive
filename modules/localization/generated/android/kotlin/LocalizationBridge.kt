@@ -2,20 +2,26 @@
 
 package io.github.hyodotdev.crosstive.localization
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
 /**
  * What the JNI glue calls: `LocalizationModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object LocalizationBridge {
     private val module: LocalizationSpec by lazy { LocalizationModule() }
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
 
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()

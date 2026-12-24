@@ -36,7 +36,8 @@ enum class Outcome {
  * a browser that cannot vibrate play nothing.
  *
  * Implement this interface in a class named `HapticsModule` with a constructor
- * that takes no arguments. It runs the first time JavaScript uses the module.
+ * that takes no arguments. It runs the first time JavaScript uses the module,
+ * or when the app starts for a module that sets `startsAtLaunch`.
  */
 interface HapticsSpec {
     /** Plays one tap, as when two things touch on screen. */

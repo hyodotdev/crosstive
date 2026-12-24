@@ -1,0 +1,67 @@
+{
+  "module": "WalletPasses",
+  "cases": [
+    {
+      "name": "a phone with a wallet",
+      "platforms": ["ios", "android"],
+      "needs": ["wallet-passes"],
+      "steps": [
+        {
+          "call": "canAdd",
+          "args": [],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "a file that is no pass",
+      "platforms": ["ios"],
+      "needs": ["wallet-passes"],
+      "steps": [
+        {
+          "call": "addIOS",
+          "args": [["file:///no/such.pkpass"]],
+          "throws": {
+            "code": "invalid-pass"
+          }
+        },
+        {
+          "call": "addIOS",
+          "args": [[]],
+          "throws": {
+            "code": "invalid-pass"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a pass that is not there",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "hasIOS",
+          "args": ["pass.com.example.none", "1"],
+          "returns": false
+        },
+        {
+          "call": "openIOS",
+          "args": ["pass.com.example.none", "1"],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "a text that is no token",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "addAndroid",
+          "args": ["ticket"],
+          "throws": {
+            "code": "invalid-pass"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Keeps the processor and Wi-Fi on while a video with `playsInBackground` plays and the screen is off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <application>
+        <!-- Runs only in an app that asks for the permission of its type. -->
+        <service
+            android:name=".PlaybackService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+        <!-- Merged into the app's activity, which the template names `MainActivity` in the app's package:
+             Picture in Picture needs the activity to allow it. -->
+        <activity
+            android:name="${applicationId}.MainActivity"
+            android:supportsPictureInPicture="true" />
+    </application>
+</manifest>

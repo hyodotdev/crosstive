@@ -15,36 +15,44 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID ping;
-  jmethodID add;
-  jmethodID echoBool;
-  jmethodID echoI8;
-  jmethodID echoI16;
-  jmethodID echoI32;
-  jmethodID echoI64;
-  jmethodID echoU8;
-  jmethodID echoU16;
-  jmethodID echoU32;
-  jmethodID echoU64;
-  jmethodID echoF32;
-  jmethodID echoString;
-  jmethodID xorBytes;
-  jmethodID echoOption;
-  jmethodID echoList;
-  jmethodID echoMap;
-  jmethodID echoProfile;
-  jmethodID echoShape;
-  jmethodID echoColor;
-  jmethodID fail;
-  jmethodID delayedAdd;
-  jmethodID delayedProfile;
-  jmethodID failLater;
+  jmethodID ping_;
+  jmethodID add_;
+  jmethodID echoBool_;
+  jmethodID echoI8_;
+  jmethodID echoI16_;
+  jmethodID echoI32_;
+  jmethodID echoI64_;
+  jmethodID echoU8_;
+  jmethodID echoU16_;
+  jmethodID echoU32_;
+  jmethodID echoU64_;
+  jmethodID echoF32_;
+  jmethodID echoString_;
+  jmethodID xorBytes_;
+  jmethodID echoOption_;
+  jmethodID echoList_;
+  jmethodID echoMap_;
+  jmethodID echoProfile_;
+  jmethodID echoShape_;
+  jmethodID echoColor_;
+  jmethodID echoJson_;
+  jmethodID echoOptionalJson_;
+  jmethodID echoDocument_;
+  jmethodID sampleJson_;
+  jmethodID fail_;
+  jmethodID delayedAdd_;
+  jmethodID delayedProfile_;
+  jmethodID failLater_;
+  jmethodID note_;
+  jmethodID takeNotes_;
   jmethodID tickSubscribe;
   jmethodID tickUnsubscribe;
-  jmethodID sdkIntAndroid;
-  jmethodID sdkIntLaterAndroid;
-  jmethodID crashAndroid;
-  jmethodID hasCamera;
+  jmethodID sdkIntAndroid_;
+  jmethodID sdkIntLaterAndroid_;
+  jmethodID crashAndroid_;
+  jmethodID startedAtLaunch_;
+  jmethodID buildIdAndroid_;
+  jmethodID hasCamera_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -76,15 +84,23 @@ const Bridge &bridge(JNIEnv *env) {
         env->GetStaticMethodID(cls, "echoProfile", "([B)[B"),
         env->GetStaticMethodID(cls, "echoShape", "([B)[B"),
         env->GetStaticMethodID(cls, "echoColor", "([B)[B"),
+        env->GetStaticMethodID(cls, "echoJson", "([B)[B"),
+        env->GetStaticMethodID(cls, "echoOptionalJson", "([B)[B"),
+        env->GetStaticMethodID(cls, "echoDocument", "([B)[B"),
+        env->GetStaticMethodID(cls, "sampleJson", "()[B"),
         env->GetStaticMethodID(cls, "fail", "(I)I"),
         env->GetStaticMethodID(cls, "delayedAdd", "(DDIJJ)V"),
         env->GetStaticMethodID(cls, "delayedProfile", "([BJJ)V"),
         env->GetStaticMethodID(cls, "failLater", "(IJJ)V"),
+        env->GetStaticMethodID(cls, "note", "(IJJ)V"),
+        env->GetStaticMethodID(cls, "takeNotes", "()[B"),
         env->GetStaticMethodID(cls, "tickSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "tickUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "sdkIntAndroid", "()I"),
         env->GetStaticMethodID(cls, "sdkIntLaterAndroid", "(JJ)V"),
         env->GetStaticMethodID(cls, "crashAndroid", "()V"),
+        env->GetStaticMethodID(cls, "startedAtLaunch", "()Z"),
+        env->GetStaticMethodID(cls, "buildIdAndroid", "()[B"),
         env->GetStaticMethodID(cls, "hasCamera", "()Z"),
     };
     jni::throwPending(env);
@@ -111,7 +127,7 @@ int32_t cts_host_ping(uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.ping);
+  env->CallStaticVoidMethod(b.cls, b.ping_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -122,7 +138,7 @@ int32_t cts_host_add(double a0, double a1, double *cts_out, uint8_t **cts_error,
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jdouble value = env->CallStaticDoubleMethod(b.cls, b.add, static_cast<jdouble>(a0), static_cast<jdouble>(a1));
+  jdouble value = env->CallStaticDoubleMethod(b.cls, b.add_, static_cast<jdouble>(a0), static_cast<jdouble>(a1));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -134,7 +150,7 @@ int32_t cts_host_echo_bool(bool a0, bool *cts_out, uint8_t **cts_error, size_t *
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jboolean value = env->CallStaticBooleanMethod(b.cls, b.echoBool, static_cast<jboolean>(a0));
+  jboolean value = env->CallStaticBooleanMethod(b.cls, b.echoBool_, static_cast<jboolean>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -146,7 +162,7 @@ int32_t cts_host_echo_i8(int8_t a0, int8_t *cts_out, uint8_t **cts_error, size_t
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jbyte value = env->CallStaticByteMethod(b.cls, b.echoI8, static_cast<jbyte>(a0));
+  jbyte value = env->CallStaticByteMethod(b.cls, b.echoI8_, static_cast<jbyte>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -158,7 +174,7 @@ int32_t cts_host_echo_i16(int16_t a0, int16_t *cts_out, uint8_t **cts_error, siz
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jshort value = env->CallStaticShortMethod(b.cls, b.echoI16, static_cast<jshort>(a0));
+  jshort value = env->CallStaticShortMethod(b.cls, b.echoI16_, static_cast<jshort>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -170,7 +186,7 @@ int32_t cts_host_echo_i32(int32_t a0, int32_t *cts_out, uint8_t **cts_error, siz
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jint value = env->CallStaticIntMethod(b.cls, b.echoI32, static_cast<jint>(a0));
+  jint value = env->CallStaticIntMethod(b.cls, b.echoI32_, static_cast<jint>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -182,7 +198,7 @@ int32_t cts_host_echo_i64(int64_t a0, int64_t *cts_out, uint8_t **cts_error, siz
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jlong value = env->CallStaticLongMethod(b.cls, b.echoI64, static_cast<jlong>(a0));
+  jlong value = env->CallStaticLongMethod(b.cls, b.echoI64_, static_cast<jlong>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -194,7 +210,7 @@ int32_t cts_host_echo_u8(uint8_t a0, uint8_t *cts_out, uint8_t **cts_error, size
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jbyte value = env->CallStaticByteMethod(b.cls, b.echoU8, static_cast<jbyte>(a0));
+  jbyte value = env->CallStaticByteMethod(b.cls, b.echoU8_, static_cast<jbyte>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -206,7 +222,7 @@ int32_t cts_host_echo_u16(uint16_t a0, uint16_t *cts_out, uint8_t **cts_error, s
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jshort value = env->CallStaticShortMethod(b.cls, b.echoU16, static_cast<jshort>(a0));
+  jshort value = env->CallStaticShortMethod(b.cls, b.echoU16_, static_cast<jshort>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -218,7 +234,7 @@ int32_t cts_host_echo_u32(uint32_t a0, uint32_t *cts_out, uint8_t **cts_error, s
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jint value = env->CallStaticIntMethod(b.cls, b.echoU32, static_cast<jint>(a0));
+  jint value = env->CallStaticIntMethod(b.cls, b.echoU32_, static_cast<jint>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -230,7 +246,7 @@ int32_t cts_host_echo_u64(uint64_t a0, uint64_t *cts_out, uint8_t **cts_error, s
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jlong value = env->CallStaticLongMethod(b.cls, b.echoU64, static_cast<jlong>(a0));
+  jlong value = env->CallStaticLongMethod(b.cls, b.echoU64_, static_cast<jlong>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -242,7 +258,7 @@ int32_t cts_host_echo_f32(float a0, float *cts_out, uint8_t **cts_error, size_t 
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jfloat value = env->CallStaticFloatMethod(b.cls, b.echoF32, static_cast<jfloat>(a0));
+  jfloat value = env->CallStaticFloatMethod(b.cls, b.echoF32_, static_cast<jfloat>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -255,7 +271,7 @@ int32_t cts_host_echo_string(const uint8_t *a0, size_t a0_len, uint8_t **cts_out
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoString, v0));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoString_, v0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -268,7 +284,7 @@ int32_t cts_host_xor_bytes(const uint8_t *a0, size_t a0_len, uint8_t a1, uint8_t
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.xorBytes, v0, static_cast<jbyte>(a1)));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.xorBytes_, v0, static_cast<jbyte>(a1)));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -281,7 +297,7 @@ int32_t cts_host_echo_option(const uint8_t *a0, size_t a0_len, uint8_t **cts_out
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoOption, v0));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoOption_, v0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -294,7 +310,7 @@ int32_t cts_host_echo_list(const uint8_t *a0, size_t a0_len, uint8_t **cts_out, 
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoList, v0));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoList_, v0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -307,7 +323,7 @@ int32_t cts_host_echo_map(const uint8_t *a0, size_t a0_len, uint8_t **cts_out, s
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoMap, v0));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoMap_, v0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -320,7 +336,7 @@ int32_t cts_host_echo_profile(const uint8_t *a0, size_t a0_len, uint8_t **cts_ou
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoProfile, v0));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoProfile_, v0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -333,7 +349,7 @@ int32_t cts_host_echo_shape(const uint8_t *a0, size_t a0_len, uint8_t **cts_out,
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoShape, v0));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoShape_, v0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -346,7 +362,58 @@ int32_t cts_host_echo_color(const uint8_t *a0, size_t a0_len, uint8_t **cts_out,
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoColor, v0));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoColor_, v0));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  jni::give(env, value, cts_out, cts_out_len);
+  return 0;
+}
+
+int32_t cts_host_echo_json(const uint8_t *a0, size_t a0_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoJson_, v0));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  jni::give(env, value, cts_out, cts_out_len);
+  return 0;
+}
+
+int32_t cts_host_echo_optional_json(const uint8_t *a0, size_t a0_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoOptionalJson_, v0));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  jni::give(env, value, cts_out, cts_out_len);
+  return 0;
+}
+
+int32_t cts_host_echo_document(const uint8_t *a0, size_t a0_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.echoDocument_, v0));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  jni::give(env, value, cts_out, cts_out_len);
+  return 0;
+}
+
+int32_t cts_host_sample_json(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.sampleJson_));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -358,7 +425,7 @@ int32_t cts_host_fail(int32_t a0, int32_t *cts_out, uint8_t **cts_error, size_t 
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jint value = env->CallStaticIntMethod(b.cls, b.fail, static_cast<jint>(a0));
+  jint value = env->CallStaticIntMethod(b.cls, b.fail_, static_cast<jint>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -370,7 +437,7 @@ void cts_host_delayed_add(double a0, double a1, uint32_t a2, void *cts_context, 
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.delayedAdd, static_cast<jdouble>(a0), static_cast<jdouble>(a1), static_cast<jint>(a2), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.delayedAdd_, static_cast<jdouble>(a0), static_cast<jdouble>(a1), static_cast<jint>(a2), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -384,7 +451,7 @@ void cts_host_delayed_profile(const uint8_t *a0, size_t a0_len, void *cts_contex
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.delayedProfile, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.delayedProfile_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -397,13 +464,38 @@ void cts_host_fail_later(int32_t a0, void *cts_context, void (*cts_done)(void *,
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.failLater, static_cast<jint>(a0), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.failLater_, static_cast<jint>(a0), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
   if (int32_t status = jni::failure(env, &error, &error_len)) {
     cts_done(cts_context, status, error, error_len);
   }
+}
+
+void cts_host_note(uint32_t a0, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.note_, static_cast<jint>(a0), reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+int32_t cts_host_take_notes(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.takeNotes_));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  jni::give(env, value, cts_out, cts_out_len);
+  return 0;
 }
 
 int32_t cts_host_tick_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
@@ -426,7 +518,7 @@ int32_t cts_host_sdk_int_android(uint32_t *cts_out, uint8_t **cts_error, size_t 
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jint value = env->CallStaticIntMethod(b.cls, b.sdkIntAndroid);
+  jint value = env->CallStaticIntMethod(b.cls, b.sdkIntAndroid_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -438,7 +530,7 @@ void cts_host_sdk_int_later_android(void *cts_context, void (*cts_done)(void *, 
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.sdkIntLaterAndroid, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.sdkIntLaterAndroid_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -451,10 +543,34 @@ int32_t cts_host_crash_android(uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.crashAndroid);
+  env->CallStaticVoidMethod(b.cls, b.crashAndroid_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
+  return 0;
+}
+
+int32_t cts_host_started_at_launch(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jboolean value = env->CallStaticBooleanMethod(b.cls, b.startedAtLaunch_);
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  *cts_out = static_cast<bool>(value);
+  return 0;
+}
+
+int32_t cts_host_build_id_android(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.buildIdAndroid_));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  jni::give(env, value, cts_out, cts_out_len);
   return 0;
 }
 
@@ -462,7 +578,7 @@ int32_t cts_host_has_camera(bool *cts_out, uint8_t **cts_error, size_t *cts_erro
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jboolean value = env->CallStaticBooleanMethod(b.cls, b.hasCamera);
+  jboolean value = env->CallStaticBooleanMethod(b.cls, b.hasCamera_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

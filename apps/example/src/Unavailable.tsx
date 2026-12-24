@@ -13,11 +13,11 @@ export const platformNames = (platforms: string[]) =>
   Object.keys(NAMES)
     .filter((platform) => platforms.includes(platform))
     .map((platform) => NAMES[platform])
-    .join(", ");
+    .join(", ")
+    .replace(/, ([^,]+)$/, " and $1");
 
 /** Stands in for a sample whose modules do not work on this platform. */
 export function Unavailable({ sample }: { sample: Sample }) {
-  const packages = sample.modules.map((module) => `@crosstive/${module}`);
   return (
     <Screen>
       <Empty
@@ -25,8 +25,7 @@ export function Unavailable({ sample }: { sample: Sample }) {
         color={useColors()[sample.tint]}
         title={`This one works on ${platformNames(sample.platforms)}`}
       >
-        {sample.summary} It is built on {packages.join(" and ")}, which this
-        platform has nothing to run with.
+        {sample.summary} This platform does not have what it needs.
       </Empty>
     </Screen>
   );

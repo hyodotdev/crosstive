@@ -17,6 +17,22 @@ target 'CrosstiveExample' do
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
 
+  # Xcode puts a Swift package into the library of every pod that uses it.
+  # Before the app links, a copy of each such library is written in which
+  # only the first holds the package, and the app links the copies.
+  # `post_install` writes the lists. Xcode runs the phase in every build:
+  # the package frameworks it also lists are found in the products directory,
+  # which no input names. A run that changes nothing writes nothing.
+  link_lists = '${PODS_ROOT}/Target Support Files/Pods-CrosstiveExample/crosstive-link'
+  link_script = '$SRCROOT/../node_modules/crosstive/bin/link-packages-once.js'
+  script_phase :name => 'Link each Swift package once',
+    :script => %(set -e\n. "$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh"\n"$NODE_BINARY" "#{link_script}" "$PODS_CONFIGURATION_BUILD_DIR" "$SCRIPT_INPUT_FILE_LIST_0"\n),
+    :input_files => [link_script.sub('$SRCROOT', '$(SRCROOT)')],
+    :input_file_lists => ["#{link_lists}-inputs.xcfilelist"],
+    :output_file_lists => ["#{link_lists}-outputs.xcfilelist"],
+    :always_out_of_date => '1',
+    :execution_position => :before_compile
+
   post_install do |installer|
     react_native_post_install(
       installer,
@@ -24,6 +40,37 @@ target 'CrosstiveExample' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+    # React Native builds a static library that uses a Swift package into the
+    # products directory itself.
+    products = '${PODS_CONFIGURATION_BUILD_DIR}'
+    packaged = installer.pods_project.native_targets.select do |native|
+      native.product_type == 'com.apple.product-type.library.static' && !native.package_product_dependencies.empty?
+    end.map(&:name)
+    installer.aggregate_targets.each do |target|
+      libraries = target.pod_targets.select { |pod| packaged.include?(pod.name) }.map(&:product_basename).sort
+      target.xcconfigs.each do |name, config|
+        flags = config.other_linker_flags
+        # No pod's library can hold a Swift package's binary framework, so the
+        # app links the ones `link-packages-once.js` lists.
+        flags[:simple] << %("@#{products}/crosstive-package-frameworks.txt")
+        libraries.each do |library|
+          flags[:libraries].delete(library)
+          flags[:simple] << %("#{products}/crosstive-linked-libraries/lib#{library}.a")
+        end
+        config.save_as(target.xcconfig_path(name))
+      end
+      lists = "#{target.support_files_dir}/crosstive-link"
+      File.write("#{lists}-inputs.xcfilelist", libraries.map { |library| "#{products}/lib#{library}.a\n" }.join)
+      File.write("#{lists}-outputs.xcfilelist", "#{products}/crosstive-package-frameworks.txt\n" +
+        libraries.map { |library| "#{products}/crosstive-linked-libraries/lib#{library}.a\n" }.join)
+    end
+    # React Native builds every pod with a Swift package into one directory,
+    # where two module maps with an umbrella header cannot both stand.
+    installer.pod_targets.each do |pod|
+      next unless pod.name.start_with?('Crosstive') && pod.module_map_path.exist?
+      map = pod.module_map_path.read
+      pod.module_map_path.write(map.sub(/^\s*umbrella header .*\n/, '').sub(/^\s*module \* \{ export \* \}\n/, ''))
+    end
   end
 end
 

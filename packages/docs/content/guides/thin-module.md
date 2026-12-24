@@ -5,8 +5,8 @@ description: Build a module in Swift, Kotlin, and TypeScript from a short Rust s
 
 Every Crosstive module lives in the
 [Crosstive repository](https://github.com/hyodotdev/crosstive) and arrives by
-pull request, so this guide works in a clone of it. Pick a module from the
-planned catalog in `modules/README.md`, or open an issue first.
+pull request, so this guide works in a clone of it. Open an issue first, so
+that its API is agreed on before you write it.
 
 A thin module wraps a platform API. You declare its API once as a Rust trait
 and implement it in Swift and Kotlin, and in TypeScript for the web. You do
@@ -39,15 +39,15 @@ bun run crosstive module new region --kind platform
 
 It writes `modules/region/` with one working member wired through every layer:
 
-| Path                                                                                                   | Holds                                        | Written by           |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------- | -------------------- |
-| `spec/src/lib.rs`                                                                                      | The API                                      | You                  |
-| `ios/RegionModule.swift`                                                                               | The Swift implementation                     | You                  |
-| `android/RegionModule.kt`                                                                              | The Kotlin implementation                    | You                  |
-| `web/index.ts`                                                                                         | The TypeScript implementation for the web    | You                  |
-| `package.json`, `README.md`, `AGENTS.md`                                                               | Package metadata and notes                   | You                  |
-| `crosstive-module.json`                                                                                | The module's status: `spec` or `implemented` | You                  |
-| `src/`, `types/`, `generated/`, `spec.ir.json`, the podspec, `Package.swift`, `react-native.config.js` | Bindings and build files                     | `crosstive generate` |
+| Path                                                                                                   | Holds                                                    | Written by           |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | -------------------- |
+| `spec/src/lib.rs`                                                                                      | The API                                                  | You                  |
+| `ios/RegionModule.swift`                                                                               | The Swift implementation                                 | You                  |
+| `android/RegionModule.kt`                                                                              | The Kotlin implementation                                | You                  |
+| `web/index.ts`                                                                                         | The TypeScript implementation for the web                | You                  |
+| `package.json`, `README.md`, `AGENTS.md`                                                               | Package metadata and notes                               | You                  |
+| `crosstive-module.json`                                                                                | The module's status, and what its SDK needs from the app | You                  |
+| `src/`, `types/`, `generated/`, `spec.ir.json`, the podspec, `Package.swift`, `react-native.config.js` | Bindings and build files                                 | `crosstive generate` |
 
 It also writes `packages/conformance/suites/region.json`, the module's
 behavior as data; see [Test a module](/guides/testing).
@@ -92,6 +92,9 @@ The Rust you need:
 - `async fn` makes the member return a `Promise`.
 - `Result<T, MyError>` makes it able to fail with an error you declare with
   `#[crosstive::error]`.
+- Parameters at the end that are an `Option`, or a record named `options` with
+  only `Option` fields, may be left out in TypeScript. Put what is required
+  first.
 - `#[crosstive::event]` makes it an event whose return type is the payload.
 - The types you can use are in
   [How names and types map](/concepts/rust-as-source#how-names-and-types-map).
@@ -214,8 +217,11 @@ class RegionModule : RegionSpec {
   exception class.
 
 A synchronous member runs on the JavaScript thread on every platform, so keep
-it short. [The JS boundary and threads](/concepts/js-boundary-and-threads)
-has the details.
+it short. Async members of a module start in the order JavaScript called
+them, each up to its first suspension, so move long work off with
+`withContext(Dispatchers.IO)` or a detached `Task`.
+[The JS boundary and threads](/concepts/js-boundary-and-threads) has the
+details.
 
 ## Stop when JavaScript does
 
@@ -307,8 +313,13 @@ async fn authenticate(&self, reason: String) -> Result<bool, DeviceError>;
 
 The iOS value is an `Info.plist` key whose text the app supplies; the Android
 value is a permission. Every `crosstive build` applies both in the app, and
-`crosstive doctor` reports one that is missing. A module cannot yet declare
-other native settings, such as a Gradle or CocoaPods dependency.
+`crosstive doctor` reports one that is missing.
+
+What an SDK needs goes in `crosstive-module.json`: its Swift packages, URL
+schemes, and Maven repositories, and the names of the keys the app sets. Its
+Gradle dependencies go in `android/dependencies.gradle`. The
+[module rules](https://github.com/hyodotdev/crosstive/blob/main/knowledge/internal/04-modules.md)
+list every field.
 
 ## Platform-only members
 

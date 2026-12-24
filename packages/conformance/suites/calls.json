@@ -1,0 +1,348 @@
+{
+  "module": "Calls",
+  "cases": [
+    {
+      "name": "a call needs a UUID and a name",
+      "platforms": ["ios", "android"],
+      "needs": ["calls"],
+      "steps": [
+        {
+          "call": "showIncoming",
+          "args": [
+            {
+              "id": "one",
+              "name": "A",
+              "handle": "a"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "startOutgoing",
+          "args": [
+            {
+              "id": "6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90",
+              "name": "",
+              "handle": "a"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "answer",
+          "args": ["one"],
+          "throws": {
+            "code": "invalid-input"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a call that is not there",
+      "platforms": ["ios", "android"],
+      "needs": ["calls"],
+      "steps": [
+        {
+          "call": "answer",
+          "args": ["0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81"],
+          "throws": {
+            "code": "no-such-call"
+          }
+        },
+        {
+          "call": "setConnected",
+          "args": ["0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81"],
+          "throws": {
+            "code": "no-such-call"
+          }
+        },
+        {
+          "call": "setMuted",
+          "args": ["0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81", true],
+          "throws": {
+            "code": "no-such-call"
+          }
+        },
+        {
+          "call": "setOnHold",
+          "args": ["0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81", true],
+          "throws": {
+            "code": "no-such-call"
+          }
+        },
+        {
+          "call": "end",
+          "args": ["0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81"]
+        },
+        {
+          "call": "active",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "an outgoing call from its start to its end",
+      "platforms": ["ios", "android"],
+      "needs": ["calls", "calls-stay"],
+      "steps": [
+        {
+          "call": "startOutgoing",
+          "args": [
+            {
+              "id": "6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90",
+              "name": "Crosstive test",
+              "handle": "test"
+            }
+          ]
+        },
+        {
+          "call": "active",
+          "returns": [
+            {
+              "id": "6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90",
+              "state": "dialing",
+              "muted": false
+            }
+          ]
+        },
+        {
+          "call": "setConnected",
+          "args": ["6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90"]
+        },
+        {
+          "call": "active",
+          "returns": [
+            {
+              "id": "6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90",
+              "state": "connected",
+              "muted": false
+            }
+          ]
+        },
+        {
+          "call": "end",
+          "args": ["6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90"]
+        },
+        {
+          "call": "active",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "an incoming call that nobody answers",
+      "platforms": ["ios", "android"],
+      "needs": ["calls"],
+      "steps": [
+        {
+          "call": "showIncoming",
+          "args": [
+            {
+              "id": "0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81",
+              "name": "Crosstive test",
+              "handle": "test"
+            }
+          ]
+        },
+        {
+          "call": "active",
+          "returns": [
+            {
+              "id": "0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81",
+              "state": "ringing",
+              "muted": false
+            }
+          ]
+        },
+        {
+          "call": "end",
+          "args": ["0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81", "unanswered"]
+        },
+        {
+          "call": "active",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "an incoming call that the app answers, holds, and mutes",
+      "platforms": ["ios", "android"],
+      "needs": ["calls", "calls-stay"],
+      "steps": [
+        {
+          "call": "showIncoming",
+          "args": [
+            {
+              "id": "6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90",
+              "name": "Crosstive test",
+              "handle": "test"
+            }
+          ]
+        },
+        {
+          "call": "answer",
+          "args": ["6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90"]
+        },
+        {
+          "call": "active",
+          "returns": [
+            {
+              "id": "6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90",
+              "state": "connected",
+              "muted": false
+            }
+          ]
+        },
+        {
+          "call": "setOnHold",
+          "args": ["6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90", true]
+        },
+        {
+          "call": "active",
+          "returns": [
+            {
+              "id": "6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90",
+              "state": "on-hold",
+              "muted": false
+            }
+          ]
+        },
+        {
+          "call": "setOnHold",
+          "args": ["6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90", false]
+        },
+        {
+          "call": "setMuted",
+          "args": ["6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90", true]
+        },
+        {
+          "call": "active",
+          "returns": [
+            {
+              "id": "6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90",
+              "state": "connected",
+              "muted": true
+            }
+          ]
+        },
+        {
+          "call": "setMuted",
+          "args": ["6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90", false]
+        },
+        {
+          "call": "end",
+          "args": ["6f1c2a4e-0d5b-4c8e-9a51-3f2b7c1d8e90", "remote-hung-up"]
+        },
+        {
+          "call": "active",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "answered tells which call",
+      "platforms": ["ios", "android"],
+      "needs": ["call-answer"],
+      "steps": [
+        {
+          "event": "answered",
+          "within": 20000,
+          "emits": {
+            "id": "0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ended tells which call",
+      "platforms": ["ios", "android"],
+      "needs": ["call-hang-up"],
+      "steps": [
+        {
+          "event": "ended",
+          "within": 20000,
+          "emits": {
+            "id": "0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81"
+          }
+        }
+      ]
+    },
+    {
+      "name": "muteChanged tells the microphone",
+      "platforms": ["ios", "android"],
+      "needs": ["call-mute"],
+      "steps": [
+        {
+          "event": "muteChanged",
+          "within": 20000,
+          "emits": {
+            "id": "0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81",
+            "muted": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "holdChanged tells that it waits",
+      "platforms": ["ios", "android"],
+      "needs": ["call-hold"],
+      "steps": [
+        {
+          "event": "holdChanged",
+          "within": 20000,
+          "emits": {
+            "id": "0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81",
+            "onHold": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "audioChanged comes with a call",
+      "platforms": ["ios", "android"],
+      "needs": ["call-sound"],
+      "steps": [
+        {
+          "event": "audioChanged",
+          "within": 20000,
+          "emits": {
+            "active": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "the push address of calls",
+      "platforms": ["ios"],
+      "needs": ["call-push"],
+      "steps": [
+        {
+          "call": "pushTokenIOS",
+          "returns": {
+            "$type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pushTokenChangedIOS tells a new address",
+      "platforms": ["ios"],
+      "needs": ["call-push"],
+      "steps": [
+        {
+          "event": "pushTokenChangedIOS",
+          "within": 20000,
+          "emits": {
+            "token": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

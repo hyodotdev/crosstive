@@ -1,0 +1,266 @@
+{
+  "irVersion": 1,
+  "name": "Composer",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Opens the system's screen for an email or a text message, filled in, for\nthe user to send. The app sends nothing by itself and needs no\npermission. Implemented in Swift and Kotlin.",
+  "members": [
+    {
+      "name": "can_send_mail",
+      "kind": "async",
+      "docs": "Whether the device has an app that writes email, with an account on\niOS.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "can_send_text",
+      "kind": "async",
+      "docs": "Whether the device can send text messages.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "mail",
+      "kind": "async",
+      "docs": "Opens an email and waits until the user is done with it.",
+      "params": [
+        {
+          "name": "mail",
+          "type": {
+            "kind": "record",
+            "name": "Mail"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "enum",
+        "name": "ComposeResult"
+      },
+      "error": "ComposerError"
+    },
+    {
+      "name": "text",
+      "kind": "async",
+      "docs": "Opens a text message and waits until the user is done with it.",
+      "params": [
+        {
+          "name": "message",
+          "type": {
+            "kind": "record",
+            "name": "TextMessage"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "enum",
+        "name": "ComposeResult"
+      },
+      "error": "ComposerError"
+    }
+  ],
+  "records": [
+    {
+      "name": "Mail",
+      "docs": "An email to write.",
+      "fields": [
+        {
+          "name": "to",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Addresses it goes to."
+        },
+        {
+          "name": "cc",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Addresses that get a copy."
+        },
+        {
+          "name": "bcc",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Addresses that get a copy the others do not see."
+        },
+        {
+          "name": "subject",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Subject."
+        },
+        {
+          "name": "body",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text."
+        },
+        {
+          "name": "html",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether `body` is HTML. Many Android apps show its text only."
+        },
+        {
+          "name": "attachments",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "`file://` URIs of files to attach."
+        }
+      ]
+    },
+    {
+      "name": "TextMessage",
+      "docs": "A text message to write.",
+      "fields": [
+        {
+          "name": "to",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Phone numbers it goes to."
+        },
+        {
+          "name": "body",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text."
+        },
+        {
+          "name": "attachments",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "`file://` URIs of files to attach."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "ComposeResult",
+      "docs": "What the user did.",
+      "variants": [
+        {
+          "name": "Sent",
+          "docs": "Sent it, or put it in the outbox."
+        },
+        {
+          "name": "Saved",
+          "docs": "Kept it as a draft."
+        },
+        {
+          "name": "Cancelled",
+          "docs": "Closed it."
+        },
+        {
+          "name": "Unknown",
+          "docs": "Came back to the app. Android does not tell what they did."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "ComposerError",
+      "docs": "Why a Composer operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "No app on the device can write it."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or another one is open."
+        },
+        {
+          "name": "InvalidAttachment",
+          "docs": "An attachment is not a `file://` URI of a file the app can read.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

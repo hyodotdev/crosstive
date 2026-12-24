@@ -7,12 +7,12 @@
     "ios",
     "tvos"
   ],
-  "docs": "Reads the photos in the device's photo library. Implemented in Swift and\nKotlin; browsers have no photo library.",
+  "docs": "Reads the photos and videos in the device's photo library, adds to it, and deletes from it.\nImplemented in Swift and Kotlin; browsers have no photo library.",
   "members": [
     {
       "name": "request_permission",
       "kind": "async",
-      "docs": "Asks for the photos the first time and returns the access the user\ngave. Later calls return it without asking.",
+      "docs": "Asks for the photos and videos the first time and returns the access the\nuser gave. Later calls return it without asking.",
       "params": [],
       "returns": {
         "kind": "enum",
@@ -62,9 +62,36 @@
       "error": "MediaLibraryError"
     },
     {
+      "name": "videos",
+      "kind": "async",
+      "docs": "Up to `limit` videos the app may read, newest first, after skipping\nthe first `offset`. An Android app declares\n`android.permission.READ_MEDIA_VIDEO` itself; without it this fails on\nAndroid 13 and later.",
+      "params": [
+        {
+          "name": "offset",
+          "type": {
+            "kind": "u32"
+          }
+        },
+        {
+          "name": "limit",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "LibraryVideo"
+        }
+      },
+      "error": "MediaLibraryError"
+    },
+    {
       "name": "thumbnail",
       "kind": "async",
-      "docs": "A JPEG of the photo scaled to fit `size` pixels on its longer side, as\na `file://` URI an `Image` shows. The copy lives in the cache\ndirectory.",
+      "docs": "A JPEG of the photo, or of a picture in the video, scaled to fit `size`\npixels on its longer side, as a `file://` URI an `Image` shows. The\ncopy lives in the cache directory.",
       "params": [
         {
           "name": "id",
@@ -83,9 +110,97 @@
         "kind": "string"
       },
       "error": "MediaLibraryError"
+    },
+    {
+      "name": "save",
+      "kind": "async",
+      "docs": "Adds a copy of a photo or a video, given by its `file://` URI, and\nreturns its ID. Asks to add to the library the first time, which is\na smaller permission than reading it. With an album, iOS asks to read\nthe library instead and needs access to all of it.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "SaveOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "MediaLibraryError",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.WRITE_EXTERNAL_STORAGE"
+        },
+        {
+          "platform": "ios",
+          "value": "NSPhotoLibraryAddUsageDescription"
+        },
+        {
+          "platform": "ios",
+          "value": "NSPhotoLibraryUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "remove",
+      "kind": "async",
+      "docs": "Deletes the photos and videos with these IDs after the system asked the\nuser. Returns whether all of them are gone; `false` means the user\ndeclined. Android 9 and older delete without asking.",
+      "params": [
+        {
+          "name": "ids",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "MediaLibraryError",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.WRITE_EXTERNAL_STORAGE"
+        }
+      ]
     }
   ],
   "records": [
+    {
+      "name": "SaveOptions",
+      "docs": "Where `save` puts a photo or a video.",
+      "fields": [
+        {
+          "name": "album",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Name of the album to add it to. The album is created when it is missing."
+        }
+      ]
+    },
     {
       "name": "Photo",
       "docs": "A photo in the library.",
@@ -116,7 +231,48 @@
           "type": {
             "kind": "f64"
           },
-          "docs": "When it was taken or added, in seconds since 1970."
+          "docs": "When it was taken or added, in seconds since 1970, not milliseconds:\n`new Date(photo.created * 1000)`."
+        }
+      ]
+    },
+    {
+      "name": "LibraryVideo",
+      "docs": "A video in the library.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the video on this device."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width in pixels."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height in pixels."
+        },
+        {
+          "name": "created",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it was taken or added, in seconds since 1970, as for a photo."
+        },
+        {
+          "name": "duration_ms",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Length in milliseconds."
         }
       ]
     }
@@ -124,7 +280,7 @@
   "enums": [
     {
       "name": "PhotoAccess",
-      "docs": "The access the user gave to the photos.",
+      "docs": "The access the user gave to the photos and videos.",
       "variants": [
         {
           "name": "Granted",
@@ -148,11 +304,15 @@
       "variants": [
         {
           "name": "PermissionDenied",
-          "docs": "The user did not allow the photos."
+          "docs": "The user did not allow the photos and videos."
         },
         {
           "name": "NotFound",
-          "docs": "No photo the app may read has this id."
+          "docs": "No photo or video the app may read has this ID."
+        },
+        {
+          "name": "Unreadable",
+          "docs": "The file to save is not a photo or a video that can be read."
         },
         {
           "name": "Failed",

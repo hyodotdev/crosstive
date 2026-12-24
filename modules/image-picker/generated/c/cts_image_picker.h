@@ -8,8 +8,8 @@
 //   receiver, who returns them through the module's `free` function.
 // - A status is 0 for success, 1 when `cts_error` holds the member's error
 //   in the wire format, and 2 when it holds a UTF-8 message.
-// - A string is UTF-8. A record, enum, option, list, or map is in the wire
-//   format. An async result and an event value are always in the wire format.
+// - A string is UTF-8. A record, enum, option, list, map, or JSON value is in
+//   the wire format. An async result and an event value are always in it.
 #pragma once
 
 #include <stdbool.h>
@@ -28,6 +28,12 @@ void cts_image_picker_javascript_stopped(void);
 void cts_image_picker_pick(const uint8_t *media, size_t media_len, uint32_t limit, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_image_picker_pick_cropped(const uint8_t *aspect, size_t aspect_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios only.
+void cts_image_picker_capture(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android only.
+void cts_image_picker_pending_result_android(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 #ifdef __cplusplus
 }

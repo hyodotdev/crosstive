@@ -1,0 +1,356 @@
+{
+  "irVersion": 1,
+  "name": "Speech",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Reads text aloud with the system's voices. Implemented in Swift and\nKotlin, and in TypeScript on the web with the Web Speech API.",
+  "members": [
+    {
+      "name": "speak",
+      "kind": "async",
+      "docs": "Reads `text` aloud after what is already waiting, and returns its\nid at once. Events carry the id.",
+      "params": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "SpeechOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "SpeechError"
+    },
+    {
+      "name": "stop",
+      "kind": "async",
+      "docs": "Stops reading and drops everything waiting. `stopped` follows for\neach one.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "pause",
+      "kind": "async",
+      "docs": "Holds reading where it is. Android stops instead, since it cannot\npause, and returns `false`.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "resume",
+      "kind": "async",
+      "docs": "Goes on after `pause`. Returns `false` when nothing was paused.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "speaking",
+      "kind": "async",
+      "docs": "Whether something is being read or waits to be.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "voices",
+      "kind": "async",
+      "docs": "The voices on the device.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Voice"
+        }
+      }
+    },
+    {
+      "name": "started",
+      "kind": "event",
+      "docs": "Reading of one text began.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Utterance"
+      }
+    },
+    {
+      "name": "word_reached",
+      "kind": "event",
+      "docs": "The voice reached a word. Not every voice reports it.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "SpokenWord"
+      }
+    },
+    {
+      "name": "finished",
+      "kind": "event",
+      "docs": "One text was read to its end.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Utterance"
+      }
+    },
+    {
+      "name": "stopped",
+      "kind": "event",
+      "docs": "One text was stopped before its end.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Utterance"
+      }
+    },
+    {
+      "name": "failed",
+      "kind": "event",
+      "docs": "One text could not be read.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "SpeechFailure"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "SpeechOptions",
+      "docs": "How a text is read.",
+      "fields": [
+        {
+          "name": "language",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A BCP 47 language tag, such as `ko-KR`. The device's language\nunless set."
+        },
+        {
+          "name": "voice",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The `id` of a voice from `voices`. The system's choice for the\nlanguage unless set."
+        },
+        {
+          "name": "rate",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Speed, where `1` is the voice's normal speed, from `0.1` to `4`."
+        },
+        {
+          "name": "pitch",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Pitch, where `1` is the voice's own, from `0.5` to `2`."
+        },
+        {
+          "name": "volume",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Loudness from `0` to `1`. `1` unless set."
+        },
+        {
+          "name": "interrupt",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether everything waiting is dropped first, so this text is read\nat once. `false` unless set."
+        }
+      ]
+    },
+    {
+      "name": "Voice",
+      "docs": "A voice of the device.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What `SpeechOptions.voice` takes."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The name the system shows."
+        },
+        {
+          "name": "language",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its BCP 47 language tag."
+        },
+        {
+          "name": "quality",
+          "type": {
+            "kind": "enum",
+            "name": "VoiceQuality"
+          },
+          "docs": "How good it sounds."
+        },
+        {
+          "name": "needs_network",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it needs the network."
+        }
+      ]
+    },
+    {
+      "name": "Utterance",
+      "docs": "One text given to `speak`.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The id `speak` returned."
+        }
+      ]
+    },
+    {
+      "name": "SpokenWord",
+      "docs": "A word the voice reached.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The id `speak` returned."
+        },
+        {
+          "name": "start",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Where the word starts in the text, in UTF-16 units as JavaScript\ncounts them."
+        },
+        {
+          "name": "length",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "How many UTF-16 units long it is."
+        }
+      ]
+    },
+    {
+      "name": "SpeechFailure",
+      "docs": "A text that could not be read.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The id `speak` returned."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What went wrong."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "VoiceQuality",
+      "docs": "How good a voice sounds.",
+      "variants": [
+        {
+          "name": "Default",
+          "docs": "The small voice every device has."
+        },
+        {
+          "name": "Enhanced",
+          "docs": "A larger voice the user downloaded."
+        },
+        {
+          "name": "Premium",
+          "docs": "The best voice the system offers."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "SpeechError",
+      "docs": "Why a Speech operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "The device has no speech engine, or the browser none."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "The text is empty or too long for the engine, or an option is out\nof range.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What is wrong."
+            }
+          ]
+        },
+        {
+          "name": "VoiceNotFound",
+          "docs": "The voice or the language is not on the device."
+        }
+      ]
+    }
+  ]
+}

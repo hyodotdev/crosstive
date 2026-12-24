@@ -1,0 +1,666 @@
+{
+  "module": "FirebaseAnalytics",
+  "cases": [
+    {
+      "name": "events, screens, the user, and consent are accepted",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase"],
+      "steps": [
+        {
+          "call": "setCollectionEnabled",
+          "args": [true]
+        },
+        {
+          "call": "setConsent",
+          "args": [
+            {
+              "analyticsStorage": true,
+              "adStorage": false,
+              "adUserData": false,
+              "adPersonalization": false
+            }
+          ]
+        },
+        {
+          "call": "setConsent",
+          "args": [
+            {
+              "adStorage": null,
+              "analyticsStorage": true
+            }
+          ]
+        },
+        {
+          "call": "logEvent",
+          "args": [
+            "conformance_event",
+            {
+              "text": "a",
+              "count": 3,
+              "ratio": 0.5,
+              "flag": true,
+              "left_out": null
+            }
+          ]
+        },
+        {
+          "call": "logEvent",
+          "args": [
+            "purchase",
+            {
+              "transaction_id": "T-1",
+              "currency": "USD",
+              "value": 12.5,
+              "items": [
+                {
+                  "item_id": "sku-1",
+                  "item_name": "Mug",
+                  "price": 12.5,
+                  "quantity": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "call": "logScreenView",
+          "args": ["/conformance", "ConformanceScreen"]
+        },
+        {
+          "call": "logScreenView",
+          "args": ["/conformance", null]
+        },
+        {
+          "call": "setUserId",
+          "args": ["crosstive-conformance"]
+        },
+        {
+          "call": "setUserId",
+          "args": [null]
+        },
+        {
+          "call": "setUserProperties",
+          "args": [
+            {
+              "plan": "pro"
+            }
+          ]
+        },
+        {
+          "call": "setUserProperties",
+          "args": [
+            {
+              "plan": null
+            }
+          ]
+        },
+        {
+          "call": "setDefaultEventParams",
+          "args": [
+            {
+              "suite": "conformance",
+              "run": 1
+            }
+          ]
+        },
+        {
+          "call": "setDefaultEventParams",
+          "args": [
+            {
+              "suite": null,
+              "run": null
+            }
+          ]
+        },
+        {
+          "call": "setSessionTimeout",
+          "args": [1800]
+        }
+      ]
+    },
+    {
+      "name": "appInstanceId is a string or null, sessionId a number or null",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase"],
+      "steps": [
+        {
+          "call": "appInstanceId",
+          "returns": {
+            "$oneOf": [
+              {
+                "$type": "string"
+              },
+              null
+            ]
+          }
+        },
+        {
+          "call": "sessionId",
+          "returns": {
+            "$oneOf": [
+              {
+                "$type": "number"
+              },
+              null
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "reset clears the data and keeps Analytics working",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase"],
+      "steps": [
+        {
+          "call": "reset"
+        },
+        {
+          "call": "appInstanceId",
+          "returns": {
+            "$oneOf": [
+              {
+                "$type": "string"
+              },
+              null
+            ]
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": ["conformance_after_reset", {}]
+        }
+      ]
+    },
+    {
+      "name": "names Analytics would drop are rejected",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase"],
+      "steps": [
+        {
+          "call": "logEvent",
+          "args": ["1starts_with_digit", {}],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": ["has-dash", {}],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": ["", {}],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", {}],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": ["first_open", {}],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": ["firebase_event", {}],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": [
+            "ok",
+            {
+              "google_param": 1
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": [
+            "ok",
+            {
+              "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": 1
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setUserProperties",
+          "args": [
+            {
+              "ccccccccccccccccccccccccc": "x"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setUserProperties",
+          "args": [
+            {
+              "user_id": "x"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setUserId",
+          "args": [""],
+          "throws": {
+            "code": "invalid-input"
+          }
+        }
+      ]
+    },
+    {
+      "name": "values Analytics would drop are rejected",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase"],
+      "steps": [
+        {
+          "call": "logEvent",
+          "args": [
+            "ok",
+            {
+              "p0": 0,
+              "p1": 1,
+              "p2": 2,
+              "p3": 3,
+              "p4": 4,
+              "p5": 5,
+              "p6": 6,
+              "p7": 7,
+              "p8": 8,
+              "p9": 9,
+              "p10": 10,
+              "p11": 11,
+              "p12": 12,
+              "p13": 13,
+              "p14": 14,
+              "p15": 15,
+              "p16": 16,
+              "p17": 17,
+              "p18": 18,
+              "p19": 19,
+              "p20": 20,
+              "p21": 21,
+              "p22": 22,
+              "p23": 23,
+              "p24": 24,
+              "p25": 25
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": [
+            "ok",
+            {
+              "nested": {
+                "a": 1
+              }
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": [
+            "ok",
+            {
+              "list": [1, 2]
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": [
+            "ok",
+            {
+              "items": [1]
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": [
+            "ok",
+            {
+              "items": [
+                {
+                  "inner": [1]
+                }
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logEvent",
+          "args": [
+            "ok",
+            {
+              "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "logScreenView",
+          "args": [
+            "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+            null
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setUserProperties",
+          "args": [
+            {
+              "plan": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setUserId",
+          "args": [
+            "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setDefaultEventParams",
+          "args": [
+            {
+              "nested": {
+                "a": 1
+              }
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setDefaultEventParams",
+          "args": [
+            {
+              "p0": 0,
+              "p1": 1,
+              "p2": 2,
+              "p3": 3,
+              "p4": 4,
+              "p5": 5,
+              "p6": 6,
+              "p7": 7,
+              "p8": 8,
+              "p9": 9,
+              "p10": 10,
+              "p11": 11,
+              "p12": 12,
+              "p13": 13,
+              "p14": 14,
+              "p15": 15,
+              "p16": 16,
+              "p17": 17,
+              "p18": 18,
+              "p19": 19,
+              "p20": 20,
+              "p21": 21,
+              "p22": 22,
+              "p23": 23,
+              "p24": 24,
+              "p25": 25
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setSessionTimeout",
+          "args": [0],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setSessionTimeout",
+          "args": [-5],
+          "throws": {
+            "code": "invalid-input"
+          }
+        }
+      ]
+    },
+    {
+      "name": "every call needs the Firebase keys",
+      "platforms": ["android", "ios"],
+      "needs": ["firebase-missing"],
+      "steps": [
+        {
+          "call": "logEvent",
+          "args": ["conformance", {}],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "logScreenView",
+          "args": ["/conformance", null],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "setUserId",
+          "args": ["x"],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "setUserProperties",
+          "args": [
+            {
+              "plan": "pro"
+            }
+          ],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "setDefaultEventParams",
+          "args": [
+            {
+              "suite": "conformance"
+            }
+          ],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "setCollectionEnabled",
+          "args": [true],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "setSessionTimeout",
+          "args": [1800],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "setConsent",
+          "args": [
+            {
+              "analyticsStorage": true
+            }
+          ],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "appInstanceId",
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "sessionId",
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "reset",
+          "throws": {
+            "code": "not-configured"
+          }
+        }
+      ]
+    },
+    {
+      "name": "every call is unavailable elsewhere",
+      "platforms": ["web", "tvos"],
+      "steps": [
+        {
+          "call": "logEvent",
+          "args": ["conformance", {}],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "logScreenView",
+          "args": ["/conformance", null],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "setUserId",
+          "args": ["x"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "setUserProperties",
+          "args": [
+            {
+              "plan": "pro"
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "setDefaultEventParams",
+          "args": [
+            {
+              "suite": "conformance"
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "setCollectionEnabled",
+          "args": [true],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "setSessionTimeout",
+          "args": [1800],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "setConsent",
+          "args": [
+            {
+              "analyticsStorage": true
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "appInstanceId",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "sessionId",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "reset",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "name": "@crosstive/camera",
+  "version": "0.0.3",
+  "description": "A camera inside your React Native app: its picture in a view, photos, and videos, with zoom, flash, and focus, on iOS, Android, and the web.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/camera",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/camera"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "camera",
+    "photo",
+    "video",
+    "recording",
+    "ios",
+    "android",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveCameraSpec",
+    "type": "all",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveCamera": "CrosstiveCameraProvider"
+      },
+      "componentProvider": {
+        "CrosstiveCameraView": "CrosstiveCameraViewComponentView"
+      }
+    }
+  }
+}

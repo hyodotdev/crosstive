@@ -108,6 +108,11 @@ pub const FINDINGS: &[(&str, Level, &str)] = &[
         "Android refuses the call the permission protects.",
     ),
     (
+        "modules/android-value-missing",
+        Level::Error,
+        "`crosstive build android` refuses to run, and a hand-run Gradle build stops without saying where the value goes.",
+    ),
+    (
         "modules/prebuilt-library-missing",
         Level::Error,
         "The app fails to link the module's Rust library.",
@@ -254,13 +259,14 @@ fn check_environment(root: &Path, report: &mut Report) {
         },
     }
 
-    // Xcode: the minimum React Native's CocoaPods scripts enforce.
+    // Xcode: the minimum React Native's CocoaPods scripts enforce, or Crosstive's.
     let id = "env/xcode-version-unsupported";
     let minimum = fs::read_to_string(react_native.join("scripts/cocoapods/helpers.rb"))
         .ok()
         .and_then(|text| {
             after(&text, "def self.min_xcode_version_supported", "'", "'").and_then(semver::parse)
-        });
+        })
+        .map(|minimum| minimum.max(XCODE_MINIMUM));
     let installed = cfg!(target_os = "macos")
         .then(|| tool_output("xcodebuild", &["-version"]))
         .flatten()
@@ -272,7 +278,7 @@ fn check_environment(root: &Path, report: &mut Report) {
         (Some(minimum), Some(installed)) if installed < minimum => report.findings.push(Finding {
             id,
             message: format!(
-                "Xcode {} is older than React Native supports.",
+                "Xcode {} is older than React Native and Crosstive support.",
                 show(installed)
             ),
             fix: format!("Install Xcode {} or newer.", show(minimum)),
@@ -314,6 +320,9 @@ fn check_environment(root: &Path, report: &mut Report) {
     check_cocoapods(root, report);
     check_ndk(root, report);
 }
+
+/// The first Xcode with the iOS 26.4 SDK, which has every name the modules use without a check.
+const XCODE_MINIMUM: semver::Version = (26, 4, 0);
 
 /// CocoaPods versions React Native's app template accepts: 1.13 or newer,
 /// except the two releases its `Gemfile` excludes.
@@ -689,6 +698,31 @@ fn check_modules(
                 fix: format!("Add `{key}` to {file} with the text iOS shows the user."),
                 ..Finding::default()
             });
+        }
+    }
+
+    // Values a module's manifest reads, such as an SDK's app key.
+    let id = "modules/android-value-missing";
+    for module in modules {
+        for name in &module.declaration.android.values {
+            match config {
+                Some(config) if !config.android.values.contains_key(name) => {
+                    report.findings.push(Finding {
+                        id,
+                        file: Some(config::FILE.into()),
+                        message: format!("{} needs the value `{name}`.", module.package),
+                        fix: format!(
+                            "Add `{name}` under `android.values` in crosstive.json, then build the app again."
+                        ),
+                        ..Finding::default()
+                    });
+                }
+                Some(_) => {}
+                None => report.skip(
+                    id,
+                    format!("the project has no crosstive.json to read `{name}` from"),
+                ),
+            }
         }
     }
 

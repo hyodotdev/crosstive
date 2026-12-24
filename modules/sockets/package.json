@@ -1,0 +1,55 @@
+{
+  "name": "@crosstive/sockets",
+  "version": "0.0.3",
+  "description": "TCP, TLS, and UDP sockets for React Native on iOS, Android, and Apple TV: talk to printers, sensors, MQTT brokers, and other devices of the network.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/sockets",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/sockets"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "sockets",
+    "tcp",
+    "tls",
+    "udp",
+    "multicast",
+    "local-network",
+    "ios",
+    "android",
+    "tvos"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveSocketsSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveSockets": "CrosstiveSocketsProvider"
+      }
+    }
+  }
+}

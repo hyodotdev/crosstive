@@ -1,5 +1,7 @@
 // The module objects facades get on the web, built from the generated glue.
 
+import type {ElementType} from 'react';
+
 import {CrosstiveError} from '../errors';
 import {
   bytesArgument,
@@ -12,6 +14,7 @@ import {
 } from './codecs';
 import type {Files} from './files';
 import {WasmModule} from './host';
+import {registerViews} from './views';
 import {Reader, Writer} from './wire';
 
 /** One member as the generated glue describes it. `name` is the JavaScript name. */
@@ -52,6 +55,8 @@ export interface PlatformModule {
   readonly name: string;
   readonly members: readonly Member[];
   readonly implementation: Readonly<Record<string, unknown>>;
+  /** The component `web/` exports for each view the web draws. */
+  readonly views?: Readonly<Record<string, ElementType>>;
 }
 
 export type ModuleDefinition = RustModule | PlatformModule;
@@ -70,10 +75,16 @@ export function loadedModule(name: string): unknown {
   return module;
 }
 
-function requireArgs(module: string, member: string, args: readonly unknown[], count: number): void {
-  if (args.length < count) {
-    throw new TypeError(`${module}.${member} takes ${count} arguments, got ${args.length}.`);
+type Params = readonly (readonly [string, Codec])[];
+
+/** Every argument of a call, with those left out at the end filled in. */
+export function allArgs(module: string, member: string, params: Params, args: readonly unknown[]): unknown[] {
+  const leftOut = params.map(([name, codec]) => codec.leftOut?.(name));
+  const required = leftOut.lastIndexOf(undefined) + 1;
+  if (args.length < required) {
+    throw new TypeError(`${module}.${member} takes ${required} arguments, got ${args.length}.`);
   }
+  return leftOut.map((value, index) => (index >= required && args[index] === undefined ? value : args[index]));
 }
 
 function requireListener(listener: unknown): asserts listener is (value: unknown) => void {
@@ -139,8 +150,8 @@ function rustMethods(host: WasmModule, members: readonly Member[]): Record<strin
     } else {
       const call = member.kind === 'sync' ? host.sync.bind(host) : host.async.bind(host);
       methods[member.name] = (...args) => {
-        requireArgs(host.name, member.name, args, member.params.length);
-        return call(member.symbol, member.params, member.returns, member.error, args);
+        const all = allArgs(host.name, member.name, member.params, args);
+        return call(member.symbol, member.params, member.returns, member.error, all);
       };
     }
   }
@@ -171,7 +182,7 @@ function conform(codec: Codec, value: unknown, what: string): unknown {
  * Checks arguments and returns what a web implementation gets: what native
  * code would, so bytes arrive as a new ArrayBuffer.
  */
-function check(params: readonly (readonly [string, Codec])[], args: readonly unknown[]): unknown[] {
+function check(params: Params, args: readonly unknown[]): unknown[] {
   return params.map(([name, codec], index) => {
     const value = args[index];
     if (codec.pass === 'scalar') {
@@ -216,23 +227,20 @@ function platformMethods(definition: PlatformModule): Record<string, Method> {
       );
     } else if (member.kind === 'sync') {
       methods[member.name] = (...args) => {
-        requireArgs(module, member.name, args, member.params.length);
-        const checked = check(member.params, args);
+        const checked = check(member.params, allArgs(module, member.name, member.params, args));
         return settle(module, member.returns, () => run(...checked));
       };
     } else {
       methods[member.name] = (...args) => {
-        requireArgs(module, member.name, args, member.params.length);
-        const checked = check(member.params, args);
-        return Promise.resolve()
-          .then(() => run(...checked))
-          .then(
-            (value) => settle(module, member.returns, () => value),
-            (error) =>
-              settle(module, member.returns, () => {
-                throw error;
-              }),
-          );
+        const checked = check(member.params, allArgs(module, member.name, member.params, args));
+        // It begins at once, so a `stop` right after it finds something to stop.
+        return new Promise((resolve) => resolve(run(...checked))).then(
+          (value) => settle(module, member.returns, () => value),
+          (error) =>
+            settle(module, member.returns, () => {
+              throw error;
+            }),
+        );
       };
     }
   }
@@ -253,6 +261,10 @@ function notLoaded(definition: ModuleDefinition, why: (member: string) => string
         };
   }
   return methods;
+}
+
+function viewsOf(definition: ModuleDefinition): Readonly<Record<string, ElementType>> | undefined {
+  return definition.kind === 'platform' ? definition.views : undefined;
 }
 
 async function methodsOf(
@@ -281,6 +293,7 @@ export async function load(
   files: Files,
   wasmUrl: (asset: unknown) => string,
 ): Promise<void> {
+  registerViews(definition.name, viewsOf(definition));
   let methods: Record<string, Method>;
   try {
     methods = await methodsOf(definition, files, wasmUrl);
@@ -295,6 +308,7 @@ export async function load(
 /** Makes `requireModule` return the module on a server that renders pages. */
 export function loadOnServer(definition: ModuleDefinition): void {
   const {name} = definition;
+  registerViews(name, viewsOf(definition));
   loaded.set(
     name,
     notLoaded(

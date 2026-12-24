@@ -1,3 +1,4 @@
+import CrosstiveRuntime
 import UIKit
 
 /// The points where the app's own Swift runs. To use one, subclass this as
@@ -15,8 +16,8 @@ class CrosstiveAppHooks {
   /// `Linking` then does not receive it, unless it is the URL that started the app.
   func open(_ url: URL) -> Bool { false }
 
-  /// The JavaScript bundle of a release build.
+  /// The JavaScript bundle of a release build: a downloaded update, or the one in the app.
   func bundleURL() -> URL? {
-    Bundle.main.url(forResource: "main", withExtension: "jsbundle")
+    MainActor.assumeIsolated { JavaScriptBundle.url }
   }
 }

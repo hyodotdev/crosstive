@@ -1,11 +1,12 @@
 package io.github.hyodotdev.crosstive.localization
 
-import io.github.hyodotdev.crosstive.Crosstive
+import android.os.LocaleList
 
 /** The Kotlin implementation of the Localization module. */
 class LocalizationModule : LocalizationSpec {
     override fun locales(): List<Locale> {
-        val locales = Crosstive.applicationContext.resources.configuration.locales
+        // The resources' own list begins with a language that the app's libraries have texts in.
+        val locales = LocaleList.getDefault()
         return List(locales.size()) { index ->
             val locale = locales[index]
             Locale(

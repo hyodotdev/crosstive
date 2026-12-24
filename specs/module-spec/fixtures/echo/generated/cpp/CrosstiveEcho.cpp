@@ -50,6 +50,11 @@ struct TickCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
+struct DocumentCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
 struct ShapeCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
@@ -101,12 +106,31 @@ void TickCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writ
   auto object = crosstive::asObject(rt, value, what);
   crosstive::U32::write(rt, object.getProperty(rt, "count"), w, "count");
   crosstive::Str::write(rt, object.getProperty(rt, "label"), w, "label");
+  crosstive::Json::write(rt, object.getProperty(rt, "detail"), w, "detail");
 }
 
 jsi::Value TickCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "count", crosstive::U32::read(rt, r));
   object.setProperty(rt, "label", crosstive::Str::read(rt, r));
+  object.setProperty(rt, "detail", crosstive::Json::read(rt, r));
+  return object;
+}
+
+void DocumentCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Json::write(rt, object.getProperty(rt, "body"), w, "body");
+  crosstive::Opt<crosstive::Json>::write(rt, object.getProperty(rt, "note"), w, "note");
+  crosstive::List<crosstive::Json>::write(rt, object.getProperty(rt, "items"), w, "items");
+  crosstive::Map<crosstive::Json>::write(rt, object.getProperty(rt, "named"), w, "named");
+}
+
+jsi::Value DocumentCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "body", crosstive::Json::read(rt, r));
+  object.setProperty(rt, "note", crosstive::Opt<crosstive::Json>::read(rt, r));
+  object.setProperty(rt, "items", crosstive::List<crosstive::Json>::read(rt, r));
+  object.setProperty(rt, "named", crosstive::Map<crosstive::Json>::read(rt, r));
   return object;
 }
 
@@ -362,10 +386,10 @@ jsi::Value xorBytes_(jsi::Runtime &rt, react::TurboModule &turboModule, const js
 }
 
 jsi::Value echoOption_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-  crosstive::requireArgs(rt, count, 1, "Echo.echoOption");
+  crosstive::requireArgs(rt, count, 0, "Echo.echoOption");
   init();
   crosstive::Writer a0;
-  crosstive::Opt<crosstive::Str>::write(rt, args[0], a0, "value");
+  crosstive::Opt<crosstive::Str>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "value");
   crosstive::Owned out(Abi::free);
   crosstive::Owned error(Abi::free);
   int32_t status = cts_echo_echo_option(a0.data(), a0.size(), out.ptr(), out.len(), error.ptr(), error.len());
@@ -451,6 +475,64 @@ jsi::Value echoColor_(jsi::Runtime &rt, react::TurboModule &turboModule, const j
   return ColorCodec::read(rt, reader);
 }
 
+jsi::Value echoJson_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "Echo.echoJson");
+  init();
+  crosstive::Writer a0;
+  crosstive::Json::write(rt, args[0], a0, "value");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_echo_echo_json(a0.data(), a0.size(), out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  crosstive::Reader reader(out);
+  return crosstive::Json::read(rt, reader);
+}
+
+jsi::Value echoOptionalJson_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "Echo.echoOptionalJson");
+  init();
+  crosstive::Writer a0;
+  crosstive::Opt<crosstive::Json>::write(rt, crosstive::optionalArg(rt, args, count, 0), a0, "value");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_echo_echo_optional_json(a0.data(), a0.size(), out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  crosstive::Reader reader(out);
+  return crosstive::Opt<crosstive::Json>::read(rt, reader);
+}
+
+jsi::Value echoDocument_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 1, "Echo.echoDocument");
+  init();
+  crosstive::Writer a0;
+  DocumentCodec::write(rt, args[0], a0, "value");
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_echo_echo_document(a0.data(), a0.size(), out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  crosstive::Reader reader(out);
+  return DocumentCodec::read(rt, reader);
+}
+
+jsi::Value sampleJson_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+  crosstive::requireArgs(rt, count, 0, "Echo.sampleJson");
+  init();
+  crosstive::Owned out(Abi::free);
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_echo_sample_json(out.ptr(), out.len(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  crosstive::Reader reader(out);
+  return crosstive::Json::read(rt, reader);
+}
+
 jsi::Value fail_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
   crosstive::requireArgs(rt, count, 1, "Echo.fail");
   init();
@@ -511,6 +593,7 @@ jsi::Value dataDir_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi
 
 jsi::Value onTick_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
   crosstive::requireArgs(rt, count, 1, "Echo.onTick");
+  init();
   auto &module = static_cast<CrosstiveEcho &>(turboModule);
   return module.events->tick.add(rt, module.invoker(), args[0]);
 }
@@ -539,6 +622,10 @@ CrosstiveEcho::CrosstiveEcho(std::shared_ptr<facebook::react::CallInvoker> jsInv
   methodMap_["echoProfile"] = MethodMetadata{1, crosstive::generated::echo::echoProfile_};
   methodMap_["echoShape"] = MethodMetadata{1, crosstive::generated::echo::echoShape_};
   methodMap_["echoColor"] = MethodMetadata{1, crosstive::generated::echo::echoColor_};
+  methodMap_["echoJson"] = MethodMetadata{1, crosstive::generated::echo::echoJson_};
+  methodMap_["echoOptionalJson"] = MethodMetadata{1, crosstive::generated::echo::echoOptionalJson_};
+  methodMap_["echoDocument"] = MethodMetadata{1, crosstive::generated::echo::echoDocument_};
+  methodMap_["sampleJson"] = MethodMetadata{0, crosstive::generated::echo::sampleJson_};
   methodMap_["fail"] = MethodMetadata{1, crosstive::generated::echo::fail_};
   methodMap_["delayedAdd"] = MethodMetadata{3, crosstive::generated::echo::delayedAdd_};
   methodMap_["delayedProfile"] = MethodMetadata{1, crosstive::generated::echo::delayedProfile_};

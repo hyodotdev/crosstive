@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any HostSpec, Error> { try (HostModule.self as any HostSpec.Type).init() }
+private let instance = Instance<any HostSpec> { try (HostModule.self as any HostSpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_host_launch")
+public func cts_host_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_host_free")
 public func cts_host_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,7 +22,7 @@ public func cts_host_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
 
 @_cdecl("cts_host_javascript_stopped")
 public func cts_host_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_host_ping")
@@ -165,6 +173,37 @@ public func cts_host_echo_color(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ out
     return Abi.ok
 }
 
+@_cdecl("cts_host_echo_json")
+public func cts_host_echo_json(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ out: Abi.Out, _ outLen: Abi.OutLen, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    guard let v0: Json = Abi.decode(a0, a0Len, errorOut, errorLen) else { return Abi.internalError }
+    Abi.give(wire: module.echoJson(value: v0), out, outLen)
+    return Abi.ok
+}
+
+@_cdecl("cts_host_echo_optional_json")
+public func cts_host_echo_optional_json(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ out: Abi.Out, _ outLen: Abi.OutLen, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    guard let v0: Json? = Abi.decode(a0, a0Len, errorOut, errorLen) else { return Abi.internalError }
+    Abi.give(wire: module.echoOptionalJson(value: v0), out, outLen)
+    return Abi.ok
+}
+
+@_cdecl("cts_host_echo_document")
+public func cts_host_echo_document(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ out: Abi.Out, _ outLen: Abi.OutLen, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    guard let v0: Document = Abi.decode(a0, a0Len, errorOut, errorLen) else { return Abi.internalError }
+    Abi.give(wire: module.echoDocument(value: v0), out, outLen)
+    return Abi.ok
+}
+
+@_cdecl("cts_host_sample_json")
+public func cts_host_sample_json(_ out: Abi.Out, _ outLen: Abi.OutLen, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    Abi.give(wire: module.sampleJson(), out, outLen)
+    return Abi.ok
+}
+
 @_cdecl("cts_host_fail")
 public func cts_host_fail(_ a0: Int32, _ out: UnsafeMutablePointer<Int32>, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
@@ -179,8 +218,8 @@ public func cts_host_fail(_ a0: Int32, _ out: UnsafeMutablePointer<Int32>, _ err
 @_cdecl("cts_host_delayed_add")
 public func cts_host_delayed_add(_ a0: Double, _ a1: Double, _ a2: UInt32, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         completion.resolve(await module.delayedAdd(a: a0, b: a1, delayMs: a2))
     }
 }
@@ -188,9 +227,9 @@ public func cts_host_delayed_add(_ a0: Double, _ a1: Double, _ a2: UInt32, _ con
 @_cdecl("cts_host_delayed_profile")
 public func cts_host_delayed_profile(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     guard let v0: Profile = completion.decode(a0, a0Len) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         completion.resolve(await module.delayedProfile(value: v0))
     }
 }
@@ -198,14 +237,31 @@ public func cts_host_delayed_profile(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, 
 @_cdecl("cts_host_fail_later")
 public func cts_host_fail_later(_ a0: Int32, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(HostError) {
             completion.resolve(try await module.failLater(code: a0))
         } catch {
             completion.reject(error)
         }
     }
+}
+
+@_cdecl("cts_host_note")
+public func cts_host_note(_ a0: UInt32, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        await module.note(value: a0)
+        completion.resolve()
+    }
+}
+
+@_cdecl("cts_host_take_notes")
+public func cts_host_take_notes(_ out: Abi.Out, _ outLen: Abi.OutLen, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    Abi.give(wire: module.takeNotes(), out, outLen)
+    return Abi.ok
 }
 
 private let tickSources = EventSources()
@@ -231,6 +287,13 @@ public func cts_host_bundle_id_ios(_ out: Abi.Out, _ outLen: Abi.OutLen, _ error
     return Abi.ok
 }
 #endif
+
+@_cdecl("cts_host_started_at_launch")
+public func cts_host_started_at_launch(_ out: UnsafeMutablePointer<Bool>, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    out.pointee = module.startedAtLaunch()
+    return Abi.ok
+}
 
 @_cdecl("cts_host_has_camera")
 public func cts_host_has_camera(_ out: UnsafeMutablePointer<Bool>, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {

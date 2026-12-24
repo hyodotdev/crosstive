@@ -1,0 +1,595 @@
+{
+  "irVersion": 1,
+  "name": "Images",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Shows pictures from the network, a file, or the app, and keeps them in a\nmemory and a disk cache. Implemented in Swift and Kotlin, and in\nTypeScript on the web.",
+  "members": [
+    {
+      "name": "prefetch",
+      "kind": "async",
+      "docs": "Downloads pictures into the cache before they are shown. Returns\nwhether every one arrived.",
+      "params": [
+        {
+          "name": "sources",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "PrefetchOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "cache_path",
+      "kind": "async",
+      "docs": "The `file://` URI of a picture in the disk cache. `None` when it is\nnot there.",
+      "params": [
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "name": "disk_cache_size",
+      "kind": "async",
+      "docs": "Bytes the disk cache holds.",
+      "params": [],
+      "returns": {
+        "kind": "f64"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "name": "clear_memory_cache",
+      "kind": "async",
+      "docs": "Empties the memory cache. The system also does so when memory runs\nlow.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "name": "clear_disk_cache",
+      "kind": "async",
+      "docs": "Empties the disk cache.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "tvos"
+      ]
+    }
+  ],
+  "views": [
+    {
+      "name": "Image",
+      "docs": "A picture. Animated pictures (GIF, APNG, WebP) play.",
+      "props": "ImageProps",
+      "members": [
+        {
+          "name": "start_animating",
+          "kind": "sync",
+          "docs": "Plays an animated picture from where it stopped.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "stop_animating",
+          "kind": "sync",
+          "docs": "Stops an animated picture on its current frame.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "load_started",
+          "kind": "event",
+          "docs": "Loading `source` started.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "ImageRequest"
+          }
+        },
+        {
+          "name": "progressed",
+          "kind": "event",
+          "docs": "More of the picture arrived from the network.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "ImageProgress"
+          }
+        },
+        {
+          "name": "loaded",
+          "kind": "event",
+          "docs": "The picture is on screen.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "ImageLoad"
+          }
+        },
+        {
+          "name": "failed",
+          "kind": "event",
+          "docs": "The picture could not be loaded, or `source` is not a URI. The\nplaceholder stays.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "ImageFailure"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "ImageProps",
+      "docs": "What an image shows.",
+      "fields": [
+        {
+          "name": "source",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The picture: an `https://`, `file://`, or `data:` URI, or the `uri`\nReact Native's `Image.resolveAssetSource` gives for a picture of the\napp. Nothing shows while it is `None`."
+        },
+        {
+          "name": "headers",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "map",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "HTTP headers sent with the request, such as `Authorization`."
+        },
+        {
+          "name": "placeholder",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A picture shown until `source` has loaded, as for `source`. It\nshould be one that loads at once: of the app, or cached."
+        },
+        {
+          "name": "blurhash",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A BlurHash shown until `source` has loaded, when `placeholder` is\nnot set."
+        },
+        {
+          "name": "content_fit",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "ContentFit"
+            }
+          },
+          "docs": "How the picture fits the view. `Cover` unless set."
+        },
+        {
+          "name": "content_position",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "ContentPosition"
+            }
+          },
+          "docs": "Which part of the picture stays in view when it is cropped, and\nwhere it sits when it is smaller. `Center` unless set."
+        },
+        {
+          "name": "transition_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Milliseconds the picture takes to fade in over the placeholder.\n`0` unless set. A picture from the memory cache does not fade."
+        },
+        {
+          "name": "recycling_key",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A list item shown again for another picture starts empty when this\ndiffers from before, and keeps the old picture until the new one\nloads when it is the same."
+        },
+        {
+          "name": "priority",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "ImagePriority"
+            }
+          },
+          "docs": "How soon this picture loads among others. `Normal` unless set."
+        },
+        {
+          "name": "cache_policy",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "CachePolicy"
+            }
+          },
+          "docs": "Where the picture is kept. `Disk` unless set."
+        },
+        {
+          "name": "tint_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Draws every opaque pixel in this color, as `#RRGGBB` or\n`#RRGGBBAA`, for a one-color icon. A still picture only on iOS."
+        },
+        {
+          "name": "blur_radius",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Blurs the picture by this radius, in points. A still picture only\non iOS, and on Android before 12."
+        },
+        {
+          "name": "autoplay",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether an animated picture plays when it loads. `true` unless set."
+        },
+        {
+          "name": "downscale",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether a picture larger than the view is decoded at the view's\nsize, which saves memory. `true` unless set."
+        },
+        {
+          "name": "description",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What a screen reader says for the picture."
+        }
+      ]
+    },
+    {
+      "name": "PrefetchOptions",
+      "docs": "How `prefetch` loads.",
+      "fields": [
+        {
+          "name": "headers",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "map",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "HTTP headers sent with each request."
+        },
+        {
+          "name": "cache_policy",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "CachePolicy"
+            }
+          },
+          "docs": "Where the pictures are kept. `Disk` unless set."
+        }
+      ]
+    },
+    {
+      "name": "ImageRequest",
+      "docs": "A picture that started loading.",
+      "fields": [
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `source` asked for."
+        }
+      ]
+    },
+    {
+      "name": "ImageProgress",
+      "docs": "How much of a picture has arrived.",
+      "fields": [
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `source` asked for."
+        },
+        {
+          "name": "loaded",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Bytes received."
+        },
+        {
+          "name": "total",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Bytes in all, or `0` when the server does not say."
+        }
+      ]
+    },
+    {
+      "name": "ImageLoad",
+      "docs": "A picture that loaded.",
+      "fields": [
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `source` asked for."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width of the picture as stored, upright, in pixels."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height of the picture as stored, upright, in pixels."
+        },
+        {
+          "name": "from",
+          "type": {
+            "kind": "enum",
+            "name": "ImageOrigin"
+          },
+          "docs": "Where it came from."
+        },
+        {
+          "name": "animated",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it has more than one frame."
+        }
+      ]
+    },
+    {
+      "name": "ImageFailure",
+      "docs": "A picture that did not load.",
+      "fields": [
+        {
+          "name": "source",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `source` asked for."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What went wrong."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "ContentFit",
+      "docs": "How a picture fits its view.",
+      "variants": [
+        {
+          "name": "Cover",
+          "docs": "Fills the view and crops what does not fit."
+        },
+        {
+          "name": "Contain",
+          "docs": "Shows the whole picture, with empty space beside it."
+        },
+        {
+          "name": "Fill",
+          "docs": "Stretches to the view's size."
+        },
+        {
+          "name": "None",
+          "docs": "Keeps the picture's own size: one pixel of it for each point."
+        },
+        {
+          "name": "ScaleDown",
+          "docs": "As `Contain`, and never larger than the picture's own size."
+        }
+      ]
+    },
+    {
+      "name": "ContentPosition",
+      "docs": "A place in the view.",
+      "variants": [
+        {
+          "name": "Center",
+          "docs": "The middle."
+        },
+        {
+          "name": "Top",
+          "docs": "The middle of the top edge."
+        },
+        {
+          "name": "Bottom",
+          "docs": "The middle of the bottom edge."
+        },
+        {
+          "name": "Left",
+          "docs": "The middle of the left edge."
+        },
+        {
+          "name": "Right",
+          "docs": "The middle of the right edge."
+        },
+        {
+          "name": "TopLeft",
+          "docs": "The top left corner."
+        },
+        {
+          "name": "TopRight",
+          "docs": "The top right corner."
+        },
+        {
+          "name": "BottomLeft",
+          "docs": "The bottom left corner."
+        },
+        {
+          "name": "BottomRight",
+          "docs": "The bottom right corner."
+        }
+      ]
+    },
+    {
+      "name": "ImagePriority",
+      "docs": "How soon a picture loads.",
+      "variants": [
+        {
+          "name": "Low",
+          "docs": "After the others, as for a picture far down a list."
+        },
+        {
+          "name": "Normal",
+          "docs": "In the order asked."
+        },
+        {
+          "name": "High",
+          "docs": "Before the others, as for the picture the screen is about."
+        }
+      ]
+    },
+    {
+      "name": "CachePolicy",
+      "docs": "Where a picture is kept after it loads.",
+      "variants": [
+        {
+          "name": "Disk",
+          "docs": "In memory while the app runs, and on disk."
+        },
+        {
+          "name": "Memory",
+          "docs": "In memory while the app runs."
+        },
+        {
+          "name": "None",
+          "docs": "Nowhere: it loads again each time."
+        }
+      ]
+    },
+    {
+      "name": "ImageOrigin",
+      "docs": "Where a loaded picture came from.",
+      "variants": [
+        {
+          "name": "Memory",
+          "docs": "The memory cache."
+        },
+        {
+          "name": "Disk",
+          "docs": "The disk cache."
+        },
+        {
+          "name": "Source",
+          "docs": "The network, a file, or the app."
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

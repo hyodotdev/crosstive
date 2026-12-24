@@ -3,6 +3,36 @@
 import CrosstiveRuntime
 import Foundation
 
+/// What the camera takes.
+public struct CaptureOptions: Equatable, Sendable {
+    /// A photo or a video. `Image` unless set.
+    public var kind: AssetKind?
+    /// Whether the front camera opens first. Android apps may ignore it.
+    public var front: Bool?
+    /// The longest video, in seconds. The system's limit unless set.
+    public var maxSeconds: UInt32?
+
+    public init(kind: AssetKind?, front: Bool?, maxSeconds: UInt32?) {
+        self.kind = kind
+        self.front = front
+        self.maxSeconds = maxSeconds
+    }
+}
+
+extension CaptureOptions: Wire {
+    public init(from reader: inout WireReader) throws {
+        kind = try Optional<AssetKind>(from: &reader)
+        front = try Optional<Bool>(from: &reader)
+        maxSeconds = try Optional<UInt32>(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        kind.write(to: &writer)
+        front.write(to: &writer)
+        maxSeconds.write(to: &writer)
+    }
+}
+
 /// Width and height of a crop, relative to each other.
 public struct Aspect: Equatable, Sendable {
     /// Width, such as `4`.
@@ -41,13 +71,17 @@ public struct Asset: Equatable, Sendable {
     public var height: UInt32
     /// Length of a video in milliseconds.
     public var durationMs: Double?
+    /// URI of the video of a photo that moves, for `@crosstive/live-photos`.
+    /// Only `LivePhotos` looks for it.
+    public var videoUri: String?
 
-    public init(uri: String, kind: AssetKind, width: UInt32, height: UInt32, durationMs: Double?) {
+    public init(uri: String, kind: AssetKind, width: UInt32, height: UInt32, durationMs: Double?, videoUri: String?) {
         self.uri = uri
         self.kind = kind
         self.width = width
         self.height = height
         self.durationMs = durationMs
+        self.videoUri = videoUri
     }
 }
 
@@ -58,6 +92,7 @@ extension Asset: Wire {
         width = try UInt32(from: &reader)
         height = try UInt32(from: &reader)
         durationMs = try Optional<Double>(from: &reader)
+        videoUri = try Optional<String>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -66,6 +101,7 @@ extension Asset: Wire {
         width.write(to: &writer)
         height.write(to: &writer)
         durationMs.write(to: &writer)
+        videoUri.write(to: &writer)
     }
 }
 
@@ -77,6 +113,10 @@ public enum PickedMedia: Equatable, Sendable {
     case videos
     /// Photos and videos.
     case imagesAndVideos
+    /// Photos that move, each with its video in `video_uri`: Live Photos on
+    /// iOS. Android and the web offer every photo, and find the video in a
+    /// Motion Photo.
+    case livePhotos
 }
 
 extension PickedMedia: Wire {
@@ -85,6 +125,7 @@ extension PickedMedia: Wire {
         case 0: self = .images
         case 1: self = .videos
         case 2: self = .imagesAndVideos
+        case 3: self = .livePhotos
         default: throw WireError("unknown `PickedMedia` variant")
         }
     }
@@ -97,6 +138,8 @@ extension PickedMedia: Wire {
             UInt32(1).write(to: &writer)
         case .imagesAndVideos:
             UInt32(2).write(to: &writer)
+        case .livePhotos:
+            UInt32(3).write(to: &writer)
         }
     }
 }
@@ -132,7 +175,11 @@ extension AssetKind: Wire {
 public enum ImagePickerError: Error, Equatable, Sendable {
     /// The app is not on screen, or another picker is open.
     case busy
-    /// The chosen file could not be read.
+    /// The user did not allow the camera.
+    case permissionDenied
+    /// The device has no camera or no app for it.
+    case unavailable
+    /// The chosen file could not be read, or Android lost it on the way.
     ///
     /// - `message`: What the operating system or the browser reported.
     case failed(message: String)
@@ -142,7 +189,9 @@ extension ImagePickerError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .busy
-        case 1:
+        case 1: self = .permissionDenied
+        case 2: self = .unavailable
+        case 3:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -154,8 +203,12 @@ extension ImagePickerError: Wire {
         switch self {
         case .busy:
             UInt32(0).write(to: &writer)
-        case let .failed(message):
+        case .permissionDenied:
             UInt32(1).write(to: &writer)
+        case .unavailable:
+            UInt32(2).write(to: &writer)
+        case let .failed(message):
+            UInt32(3).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -167,8 +220,9 @@ extension ImagePickerError: Wire {
 ///
 /// Implement this protocol in a class named `ImagePickerModule`.
 public protocol ImagePickerSpec: AnyObject {
-    /// Runs the first time JavaScript uses the module. An error thrown here
-    /// reaches JavaScript from every member.
+    /// Runs the first time JavaScript uses the module, or when the app starts
+    /// for a module that sets `startsAtLaunch`. An error thrown here reaches
+    /// JavaScript from every member.
     init() throws
 
     /// Shows the picker and returns copies of what the user chose, in the
@@ -181,6 +235,11 @@ public protocol ImagePickerSpec: AnyObject {
     /// nothing when they closed either. iOS always crops a square; Android
     /// and the web crop to `aspect`.
     func pickCropped(aspect: Aspect) async throws(ImagePickerError) -> Asset?
+
+    /// Opens the system's camera for one photo or video and returns it, or
+    /// nothing when the user closed it. Asks for the camera the first time.
+    /// It is not added to the photo library.
+    func capture(options: CaptureOptions) async throws(ImagePickerError) -> Asset?
 
     /// Runs when the JavaScript that used the module is gone, such as on a
     /// reload. Stop what it started; the next JavaScript gets the same instance.

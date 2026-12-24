@@ -138,16 +138,28 @@ pub const ERROR_CODES: &[(&str, &str)] = &[
         "A dependency in `package.json` is not in `node_modules`, so installed modules cannot be read.",
     ),
     (
+        "UPDATES_KEY",
+        "The private key of the app's updates is missing, is not one, or does not belong to `updates.publicKey`.",
+    ),
+    (
+        "UPDATES_RUNTIME",
+        "The app's native code is not the one `updates export --runtime` names, so installed apps cannot run the update.",
+    ),
+    (
         "MODULE_UNKNOWN",
         "`add` was given a name that is not an official module.",
     ),
     (
         "MODULE_INVALID",
-        "An installed module's `spec.ir.json` is not a module IR this CLI version reads.",
+        "An installed module's `spec.ir.json` is not a module IR this CLI version reads, or its `crosstive-module.json` breaks a rule.",
     ),
     (
         "IOS_INFO_PLIST_KEY_MISSING",
         "An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set.",
+    ),
+    (
+        "ANDROID_VALUE_MISSING",
+        "An installed module needs a value that `android.values` in `crosstive.json` does not set.",
     ),
     (
         "NATIVE_DIR_NOT_MANAGED",

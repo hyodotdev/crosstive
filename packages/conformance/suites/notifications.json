@@ -1,0 +1,376 @@
+{
+  "module": "Notifications",
+  "cases": [
+    {
+      "name": "permission is one of the four answers",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "permission",
+          "returns": {
+            "$oneOf": ["not-asked", "denied", "granted", "provisional"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel does nothing for an unknown id, and cancelAll leaves nothing scheduled",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "cancel",
+          "args": ["crosstive-unknown"]
+        },
+        {
+          "call": "cancelAll"
+        },
+        {
+          "call": "scheduled",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "setForegroundPresentation accepts every part on",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "setForegroundPresentation",
+          "args": [
+            {
+              "banner": true,
+              "sound": true,
+              "badge": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "show returns the id it was given",
+      "platforms": ["ios", "android"],
+      "needs": ["notifications"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": "granted"
+        },
+        {
+          "call": "show",
+          "args": [
+            {
+              "id": "conformance-shown",
+              "title": "Conformance",
+              "body": "Shown by the conformance suite.",
+              "data": {
+                "screen": "home"
+              }
+            }
+          ],
+          "returns": "conformance-shown"
+        },
+        {
+          "call": "show",
+          "args": [
+            {
+              "body": "A notification without an id."
+            }
+          ],
+          "saves": "generated",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "cancel",
+          "args": ["conformance-shown"]
+        },
+        {
+          "call": "cancel",
+          "args": [
+            {
+              "$saved": "generated"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "schedule keeps a later notification until it is cancelled",
+      "platforms": ["ios", "android"],
+      "needs": ["notifications"],
+      "steps": [
+        {
+          "call": "cancelAll"
+        },
+        {
+          "call": "schedule",
+          "args": [
+            {
+              "id": "conformance-later",
+              "title": "Later"
+            },
+            4102444800000
+          ],
+          "returns": "conformance-later"
+        },
+        {
+          "call": "scheduled",
+          "returns": ["conformance-later"]
+        },
+        {
+          "call": "cancel",
+          "args": ["conformance-later"]
+        },
+        {
+          "call": "scheduled",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "schedule shows a notification for a past time now",
+      "platforms": ["ios", "android"],
+      "needs": ["notifications"],
+      "steps": [
+        {
+          "call": "schedule",
+          "args": [
+            {
+              "id": "conformance-past",
+              "title": "Past"
+            },
+            0
+          ],
+          "returns": "conformance-past"
+        },
+        {
+          "call": "scheduled",
+          "returns": []
+        },
+        {
+          "call": "cancel",
+          "args": ["conformance-past"]
+        }
+      ]
+    },
+    {
+      "name": "show fails on a picture that cannot be read",
+      "platforms": ["ios", "android"],
+      "needs": ["notifications"],
+      "steps": [
+        {
+          "call": "show",
+          "args": [
+            {
+              "title": "Picture",
+              "imageUri": "file:///crosstive-missing/picture.png"
+            }
+          ],
+          "throws": {
+            "code": "image-unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "setBadge sets the number badge returns",
+      "platforms": ["ios", "android"],
+      "needs": ["notifications"],
+      "steps": [
+        {
+          "call": "setBadge",
+          "args": [3]
+        },
+        {
+          "call": "badge",
+          "returns": 3
+        },
+        {
+          "call": "setBadge",
+          "args": [0]
+        },
+        {
+          "call": "badge",
+          "returns": 0
+        }
+      ]
+    },
+    {
+      "name": "a channel is created, used, and deleted",
+      "platforms": ["android"],
+      "needs": ["notifications"],
+      "steps": [
+        {
+          "call": "setChannelAndroid",
+          "args": [
+            {
+              "id": "conformance",
+              "name": "Conformance",
+              "importance": "high"
+            }
+          ]
+        },
+        {
+          "call": "show",
+          "args": [
+            {
+              "id": "conformance-channel",
+              "title": "Channel",
+              "channelId": "conformance"
+            }
+          ],
+          "returns": "conformance-channel"
+        },
+        {
+          "call": "cancel",
+          "args": ["conformance-channel"]
+        },
+        {
+          "call": "deleteChannelAndroid",
+          "args": ["conformance"]
+        },
+        {
+          "call": "show",
+          "args": [
+            {
+              "title": "Channel",
+              "channelId": "conformance"
+            }
+          ],
+          "throws": {
+            "code": "failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "deleteChannelAndroid does nothing for an unknown id",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "deleteChannelAndroid",
+          "args": ["crosstive-unknown"]
+        }
+      ]
+    },
+    {
+      "name": "received reports a notification that arrives in front",
+      "platforms": ["ios", "android"],
+      "needs": ["notifications", "notification-arrival"],
+      "steps": [
+        {
+          "event": "received",
+          "within": 10000,
+          "emits": {
+            "id": "conformance-arrival",
+            "title": "Arrived",
+            "subtitle": null,
+            "body": null,
+            "data": {},
+            "remote": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "opened reports a tap on a notification",
+      "platforms": ["ios", "android"],
+      "needs": ["notifications", "notification-tap"],
+      "steps": [
+        {
+          "call": "show",
+          "args": [
+            {
+              "id": "conformance-tap",
+              "title": "Tap this notification",
+              "data": {
+                "screen": "tap"
+              }
+            }
+          ],
+          "returns": "conformance-tap"
+        },
+        {
+          "event": "opened",
+          "within": 30000,
+          "emits": {
+            "notification": {
+              "id": "conformance-tap",
+              "title": "Tap this notification",
+              "subtitle": null,
+              "body": null,
+              "data": {
+                "screen": "tap"
+              },
+              "remote": false
+            },
+            "actionId": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "openSettings opens the app's notification settings",
+      "platforms": ["ios", "android"],
+      "needs": ["notification-settings"],
+      "steps": [
+        {
+          "call": "openSettings"
+        }
+      ]
+    },
+    {
+      "name": "pushTokenIOS returns the APNs token",
+      "platforms": ["ios"],
+      "needs": ["apns"],
+      "steps": [
+        {
+          "call": "pushTokenIOS",
+          "returns": {
+            "$type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pushTokenIOS fails in an app that is not signed for push",
+      "platforms": ["ios"],
+      "needs": ["apns-missing"],
+      "steps": [
+        {
+          "call": "pushTokenIOS",
+          "throws": {
+            "code": "push-unavailable",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "notifications are unavailable on Apple TV and the web",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "permission",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "show",
+          "args": [
+            {
+              "title": "Unavailable"
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

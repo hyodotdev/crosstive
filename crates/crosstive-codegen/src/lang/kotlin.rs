@@ -5,11 +5,12 @@
 
 use std::fmt::Write;
 
-use crosstive_ir::{Enum, Field, Member, MemberKind, Module, ModuleKind, Record, Type};
+use crosstive_ir::{Enum, Field, Member, MemberKind, Module, ModuleKind, Record, Type, View};
 
-use super::{Generate, Language, block_comment};
+use super::{Generate, Language, block_comment, uses_json};
 use crate::abi::{Pass, pass, prefix, symbol};
 use crate::names::{camel, screaming, snake};
+use crate::views::{self, Hidden, Role};
 use crate::{GENERATED_NOTICE, Output, manifest};
 
 pub struct Kotlin;
@@ -56,6 +57,32 @@ pub(crate) fn package(module: &Module) -> String {
     )
 }
 
+/// The class the JNI glue and the runtime call: the module's bridge.
+pub fn bridge_class(module: &Module) -> String {
+    format!("{}.{}Bridge", package(module), module.name)
+}
+
+/// The views Android draws.
+fn drawn(module: &Module) -> impl Iterator<Item = &View> {
+    module.views.iter().filter(|view| view.runs_on(PLATFORM))
+}
+
+/// What a bridge function runs: a member of the module, or a view's host.
+enum Target<'a> {
+    Module,
+    View(&'a Hidden<'a>),
+}
+
+/// The bridge's host of every `view` on screen: `swatchViews`.
+fn host(view: &View) -> String {
+    format!("{}Views", camel(&snake(&view.name)))
+}
+
+/// What holds the event channels of `view`: `SwatchChannels`.
+fn channels(view: &View) -> String {
+    format!("{}Channels", view.name)
+}
+
 /// How a scalar crosses JNI: the C++ type, the signature character, the name
 /// in `CallStatic<Name>Method`, and the Kotlin type of the bridge parameter.
 struct Jni {
@@ -66,6 +93,13 @@ struct Jni {
     /// Conversions between the bridge type and the spec's Kotlin type.
     from_jvm: &'static str,
     to_jvm: &'static str,
+}
+
+/// The field of the C++ `Bridge` struct that holds a member's method. The
+/// underscore keeps a member named like a C++ keyword, such as `register`,
+/// a valid name, as in the JSI glue.
+fn member_field(method: &str) -> String {
+    format!("{method}_")
 }
 
 fn jni(ty: &Type) -> Jni {
@@ -131,6 +165,7 @@ fn codec(ty: &Type) -> String {
         Type::F64 => "f64".into(),
         Type::String => "string".into(),
         Type::Bytes => "bytes".into(),
+        Type::Json => "json".into(),
         Type::Record { name } | Type::Enum { name } => camel(&snake(name)),
         other => unreachable!("`{other:?}` has no single codec"),
     }
@@ -316,13 +351,20 @@ impl Kotlin {
     }
 
     fn types(&self, module: &Module) -> String {
-        let name = &module.name;
         let has_events = module
             .members_on(PLATFORM)
             .any(|m| m.kind == MemberKind::Event);
+        let views: Vec<&View> = drawn(module).collect();
+        let has_view_events = views.iter().any(|view| view.events().next().is_some());
         let mut out = String::new();
         writeln!(out, "// {GENERATED_NOTICE}\n").unwrap();
         writeln!(out, "package {}\n", package(module)).unwrap();
+        if has_view_events {
+            out.push_str("import io.github.hyodotdev.crosstive.Broadcast\n");
+        }
+        if uses_json(module) {
+            out.push_str("import io.github.hyodotdev.crosstive.Json\n");
+        }
         out.push_str(
             "import io.github.hyodotdev.crosstive.WireException\n\
              import io.github.hyodotdev.crosstive.WireReader\n\
@@ -345,12 +387,120 @@ impl Kotlin {
             out.push('\n');
         }
 
+        for view in &views {
+            self.view(&mut out, view);
+            out.push('\n');
+        }
+        if !module.members.is_empty() {
+            self.interface(&mut out, module);
+        }
+        // The records view events cross in have codecs like any other.
+        let mut wired = module.clone();
+        for view in &views {
+            let events = view.events();
+            wired
+                .records
+                .extend(events.map(|event| views::hidden_record(view, event)));
+        }
+        self.codecs(&mut out, &wired);
+        out.truncate(out.trim_end().len());
+        out.push('\n');
+        out
+    }
+
+    /// The declarations of one view: the interface its class implements, what
+    /// it emits events with, and the record each event crosses in.
+    fn view(&self, out: &mut String, view: &View) {
+        let name = &view.name;
+        let events = views::events_type(view);
+        let docs = format!(
+            "{}\n\nImplement this interface in an `android.view.View` subclass named `{name}`\n\
+             whose constructor takes a `Context`. Every member runs on the main thread,\n\
+             and React sizes the view.",
+            view.docs.as_deref().unwrap_or_default()
+        );
+        block_comment(out, Some(docs.trim()), "");
+        writeln!(
+            out,
+            "interface {name}Spec {{\n    \
+             /** Emits the view's events. Declare it as `override var events = {events}()`. */\n    \
+             var events: {events}\n\n    \
+             /** Shows [props]: the first ones right after the constructor, then every change. */\n    \
+             fun update(props: {})",
+            view.props
+        )
+        .unwrap();
+        for command in view.commands() {
+            out.push('\n');
+            block_comment(out, command.docs.as_deref(), "    ");
+            writeln!(out, "    {}", self.signature(command)).unwrap();
+        }
+        writeln!(
+            out,
+            "}}\n\n\
+             /**\n * Emits the events of one `{name}`. A new one emits nothing; the view gets the\n \
+             * one that does when it appears.\n */\n\
+             class {events} internal constructor(private val viewId: Int?) {{\n    \
+             constructor() : this(null)"
+        )
+        .unwrap();
+        for event in view.events() {
+            out.push('\n');
+            block_comment(out, event.docs.as_deref(), "    ");
+            let method = self.field_name(&event.name);
+            let (param, value) = match &event.returns {
+                Type::Unit => (String::new(), ""),
+                ty => (format!("event: {}", self.map_type(ty)), ", event"),
+            };
+            writeln!(
+                out,
+                "    fun {method}({param}) {{\n        \
+                 viewId?.let {{ {}.{method}.send({}(it{value})) }}\n    }}",
+                channels(view),
+                views::event_record(view, event),
+            )
+            .unwrap();
+        }
+        out.push_str("}\n");
+        if view.events().next().is_none() {
+            return;
+        }
+        writeln!(
+            out,
+            "\n/** Where every `{name}` sends an event, and the bridge reads it. */\n\
+             internal object {} {{",
+            channels(view)
+        )
+        .unwrap();
+        for event in view.events() {
+            writeln!(
+                out,
+                "    val {} = Broadcast<{}>()",
+                self.field_name(&event.name),
+                views::event_record(view, event)
+            )
+            .unwrap();
+        }
+        out.push_str("}\n");
+        for event in view.events() {
+            // Only generated code names the record.
+            let mut record = String::new();
+            self.generate_record(&mut record, &views::hidden_record(view, event));
+            out.push('\n');
+            out.push_str(&record.replace("data class", "internal data class"));
+        }
+    }
+
+    /// The interface the module's class implements.
+    fn interface(&self, out: &mut String, module: &Module) {
+        let name = &module.name;
         let docs = format!(
             "{}\n\nImplement this interface in a class named `{name}Module` with a constructor\n\
-             that takes no arguments. It runs the first time JavaScript uses the module.",
+             that takes no arguments. It runs the first time JavaScript uses the module,\n\
+             or when the app starts for a module that sets `startsAtLaunch`.",
             module.docs.as_deref().unwrap_or_default()
         );
-        block_comment(&mut out, Some(docs.trim()), "");
+        block_comment(out, Some(docs.trim()), "");
         writeln!(out, "interface {name}Spec {{").unwrap();
         for member in module.members_on(PLATFORM) {
             let mut docs = member.docs.clone().unwrap_or_default();
@@ -360,7 +510,7 @@ impl Kotlin {
                      the last one leaves.",
                 );
             }
-            block_comment(&mut out, Some(&docs), "    ");
+            block_comment(out, Some(&docs), "    ");
             if let Some(error) = &member.error {
                 writeln!(out, "    @Throws({error}::class)").unwrap();
             }
@@ -374,21 +524,27 @@ impl Kotlin {
              */\n    \
              fun javaScriptStopped() = Unit\n}\n\n",
         );
-        self.codecs(&mut out, module);
-        out.truncate(out.trim_end().len());
-        out.push('\n');
-        out
     }
 
-    fn bridge_member(&self, out: &mut String, member: &Member) {
+    fn bridge_member(&self, out: &mut String, member: &Member, target: &Target) {
         let name = self.field_name(&member.name);
         if member.kind == MemberKind::Event {
             let sources = format!("{}Sources", camel(&member.name));
+            let flow = match target {
+                Target::Module => format!("module.{name}()"),
+                Target::View(hidden) => {
+                    let Role::Event(event) = hidden.role else {
+                        unreachable!("an event member carries an event");
+                    };
+                    let channel = self.field_name(&event.name);
+                    format!("{}.{channel}.flow", channels(hidden.view))
+                }
+            };
             writeln!(
                 out,
                 "    private val {sources} = EventSources()\n\n    \
                  @JvmStatic\n    fun {}Subscribe(context: Long, emit: Long) =\n        \
-                 {sources}.subscribe(context, emit, module.{name}()) {{ {} }}\n\n    \
+                 {sources}.subscribe(context, emit, {flow}) {{ {} }}\n\n    \
                  @JvmStatic\n    fun {}Unsubscribe(context: Long) = {sources}.unsubscribe(context)",
                 camel(&member.name),
                 write(&member.returns, "it"),
@@ -422,7 +578,22 @@ impl Kotlin {
                 Pass::Nothing => unreachable!("a parameter has a value"),
             }
         }
-        let call = format!("module.{name}({})", args.join(", "));
+        let call = match target {
+            Target::Module => format!("module.{name}({})", args.join(", ")),
+            Target::View(hidden) => {
+                let (host, id) = (host(hidden.view), &args[0]);
+                match hidden.role {
+                    Role::Props => format!("{host}.update({id}, {})", args[1]),
+                    Role::Drop => format!("{host}.drop({id})"),
+                    Role::Command(command) => format!(
+                        "{host}.command({id}) {{ it.{}({}) }}",
+                        self.field_name(&command.name),
+                        args[1..].join(", ")
+                    ),
+                    Role::Event(_) => unreachable!("an event is not called"),
+                }
+            }
+        };
         let guarded = |body: String| match &member.error {
             Some(error) => format!("{}Or {{ {body} }}", camel(&snake(error))),
             None => body,
@@ -438,7 +609,7 @@ impl Kotlin {
             };
             writeln!(
                 out,
-                "    fun {name}({}) = Native.launch(context, done) {{\n        {}\n    }}",
+                "    fun {name}({}) = calls.launch(context, done) {{\n        {}\n    }}",
                 params.join(", "),
                 guarded(encoded)
             )
@@ -484,11 +655,17 @@ impl Kotlin {
         let mut out = String::new();
         writeln!(out, "// {GENERATED_NOTICE}\n").unwrap();
         writeln!(out, "package {}\n", package(module)).unwrap();
+        let views: Vec<&View> = drawn(module).collect();
         out.push_str(
-            "import io.github.hyodotdev.crosstive.EventSources\n\
-             import io.github.hyodotdev.crosstive.ModuleFailure\n\
-             import io.github.hyodotdev.crosstive.Native\n\
-             import io.github.hyodotdev.crosstive.decode\n\
+            "import io.github.hyodotdev.crosstive.CallOrder\n\
+             import io.github.hyodotdev.crosstive.EventSources\n\
+             import io.github.hyodotdev.crosstive.ModuleFailure\n",
+        );
+        if !views.is_empty() {
+            out.push_str("import io.github.hyodotdev.crosstive.ViewHost\n");
+        }
+        out.push_str(
+            "import io.github.hyodotdev.crosstive.decode\n\
              import io.github.hyodotdev.crosstive.encode\n\n",
         );
         for error in &module.errors {
@@ -502,19 +679,78 @@ impl Kotlin {
             )
             .unwrap();
         }
+        // A module that only has views has no class to create.
+        let (instance, mut stopped) = if module.members.is_empty() {
+            (String::new(), Vec::new())
+        } else {
+            let calls = match module
+                .members_on(PLATFORM)
+                .any(|member| member.kind == MemberKind::Async)
+            {
+                true => "    private val calls = CallOrder()\n\n",
+                false => "",
+            };
+            (
+                format!(
+                    "    private val module: {name}Spec by lazy {{ {name}Module() }}\n\n{calls}    \
+                     /** Creates the module. The runtime calls it at launch for a module that starts then. */\n    \
+                     @JvmStatic\n    fun launch() {{\n        module\n    }}\n\n"
+                ),
+                vec!["module.javaScriptStopped()".to_owned()],
+            )
+        };
+        stopped.extend(views.iter().map(|view| format!("{}.reset()", host(view))));
+        let stopped = match stopped.as_slice() {
+            [] => " = Unit".to_owned(),
+            [one] if views.is_empty() => format!(" = {one}"),
+            all => format!(" {{\n        {}\n    }}", all.join("\n        ")),
+        };
         writeln!(
             out,
             "/**\n * What the JNI glue calls: `{name}Module` behind JVM primitives and byte\n \
-             * arrays. A string is UTF-8; a record, enum, option, list, or map is in the\n \
-             * wire format.\n */\n\
-             @Suppress(\"unused\")\ninternal object {name}Bridge {{\n    \
-             private val module: {name}Spec by lazy {{ {name}Module() }}\n\n    \
-             @JvmStatic\n    fun javaScriptStopped() = module.javaScriptStopped()"
+             * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value\n \
+             * is in the wire format.\n */\n\
+             @Suppress(\"unused\")\ninternal object {name}Bridge {{\n{instance}    \
+             @JvmStatic\n    fun javaScriptStopped(){stopped}"
         )
         .unwrap();
         for member in module.members_on(PLATFORM) {
             out.push('\n');
-            self.bridge_member(&mut out, member);
+            self.bridge_member(&mut out, member, &Target::Module);
+        }
+        let hidden = views::hidden(module);
+        for view in &views {
+            let view_name = &view.name;
+            writeln!(
+                out,
+                "\n    private val {} = ViewHost<{view_name}, {}>(\n        \
+                 {{ context, id ->\n            \
+                 {view_name}(context).also {{\n                \
+                 val spec: {view_name}Spec = it\n                \
+                 spec.events = {}(id)\n            }}\n        }},\n        \
+                 {{ view, props -> view.update(props) }},\n    )",
+                host(view),
+                view.props,
+                views::events_type(view),
+            )
+            .unwrap();
+            for hidden in hidden.iter().filter(|hidden| hidden.view == *view) {
+                out.push('\n');
+                self.bridge_member(&mut out, &hidden.member, &Target::View(hidden));
+            }
+        }
+        if !views.is_empty() {
+            let hosts: Vec<String> = views
+                .iter()
+                .map(|view| format!("\"{}\" to {}", view.name, host(view)))
+                .collect();
+            writeln!(
+                out,
+                "\n    /** The host of the views of each type, for the container React Native mounts. */\n    \
+                 val views: Map<String, ViewHost<*, *>> = mapOf({})",
+                hosts.join(", ")
+            )
+            .unwrap();
         }
         out.push_str("}\n");
         out
@@ -540,7 +776,7 @@ impl Kotlin {
 
         let mut params = Vec::new();
         let mut setup = String::new();
-        let mut args = vec!["b.cls".to_owned(), format!("b.{method}")];
+        let mut args = vec!["b.cls".to_owned(), format!("b.{}", member_field(&method))];
         for (index, param) in member.params.iter().enumerate() {
             match pass(&param.ty) {
                 Pass::Scalar => {
@@ -650,18 +886,26 @@ impl Kotlin {
     }
 
     fn jni(&self, module: &Module) -> String {
+        let module = &views::lower(module);
         let name = &module.name;
         let prefix = prefix(module);
         let class = format!("{}/{name}Bridge", package(module).replace('.', "/"));
-        // Bridge methods and their JNI signatures, in declaration order.
-        let mut methods = vec![("javaScriptStopped".to_owned(), "()V".to_owned())];
+        // Bridge methods, the fields that hold them, and their JNI signatures,
+        // in declaration order.
+        let method =
+            |name: &str, signature: &str| (name.to_owned(), name.to_owned(), signature.to_owned());
+        let mut methods = vec![method("javaScriptStopped", "()V")];
         for member in module.members_on(PLATFORM) {
-            let method = camel(&member.name);
+            let name = camel(&member.name);
             if member.kind == MemberKind::Event {
-                methods.push((format!("{method}Subscribe"), "(JJ)V".into()));
-                methods.push((format!("{method}Unsubscribe"), "(J)V".into()));
+                methods.push(method(&format!("{name}Subscribe"), "(JJ)V"));
+                methods.push(method(&format!("{name}Unsubscribe"), "(J)V"));
             } else {
-                methods.push((method, self.jni_signature(member)));
+                methods.push((
+                    name.clone(),
+                    member_field(&name),
+                    self.jni_signature(member),
+                ));
             }
         }
 
@@ -677,8 +921,8 @@ impl Kotlin {
         out.push_str(
             "namespace {\n\nnamespace jni = crosstive::jni;\n\nstruct Bridge {\n  jclass cls;\n",
         );
-        for (method, _) in &methods {
-            writeln!(out, "  jmethodID {method};").unwrap();
+        for (_, field, _) in &methods {
+            writeln!(out, "  jmethodID {field};").unwrap();
         }
         out.push_str("};\n\n");
         writeln!(
@@ -691,7 +935,7 @@ impl Kotlin {
              Bridge found{{\n        cls,"
         )
         .unwrap();
-        for (method, signature) in &methods {
+        for (method, _, signature) in &methods {
             writeln!(
                 out,
                 "        env->GetStaticMethodID(cls, \"{method}\", \"{signature}\"),"
@@ -766,6 +1010,7 @@ impl Language for Kotlin {
             Type::List { of } => format!("List<{}>", self.map_type(of)),
             Type::Map { of } => format!("Map<String, {}>", self.map_type(of)),
             Type::Record { name } | Type::Enum { name } => name.clone(),
+            Type::Json => "Json".into(),
         }
     }
 

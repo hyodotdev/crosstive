@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any ImagePickerSpec, Error> { try (ImagePickerModule.self as any ImagePickerSpec.Type).init() }
+private let instance = Instance<any ImagePickerSpec> { try (ImagePickerModule.self as any ImagePickerSpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_image_picker_launch")
+public func cts_image_picker_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_image_picker_free")
 public func cts_image_picker_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,15 +22,15 @@ public func cts_image_picker_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: 
 
 @_cdecl("cts_image_picker_javascript_stopped")
 public func cts_image_picker_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_image_picker_pick")
 public func cts_image_picker_pick(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a1: UInt32, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     guard let v0: PickedMedia = completion.decode(a0, a0Len) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(ImagePickerError) {
             completion.resolve(try await module.pick(media: v0, limit: a1))
         } catch {
@@ -34,11 +42,25 @@ public func cts_image_picker_pick(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ a
 @_cdecl("cts_image_picker_pick_cropped")
 public func cts_image_picker_pick_cropped(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     guard let v0: Aspect = completion.decode(a0, a0Len) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(ImagePickerError) {
             completion.resolve(try await module.pickCropped(aspect: v0))
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+
+@_cdecl("cts_image_picker_capture")
+public func cts_image_picker_capture(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    guard let v0: CaptureOptions = completion.decode(a0, a0Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(ImagePickerError) {
+            completion.resolve(try await module.capture(options: v0))
         } catch {
             completion.reject(error)
         }

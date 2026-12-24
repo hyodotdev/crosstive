@@ -39,6 +39,12 @@ npx crosstive doctor
 and your project lacks, with the file to change. Add them by hand. See the
 [finding IDs](/cli/doctor#finding-ids) for the full list of checks.
 
+Some modules start with the app or hear of its events: those for push, links, calls,
+Firebase, updates, and work in the background. Your app has to do what Crosstive's
+`AppDelegate.swift`, `SceneDelegate.swift`, `MainApplication.kt`, and `MainActivity.kt` do
+for them. [Create an app](/getting-started) beside yours, build it once, and copy
+these lines from its `ios/` and `android/`.
+
 ## Let Crosstive write the native projects
 
 `crosstive build` and `crosstive run` refuse a native directory they did not

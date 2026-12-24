@@ -5,7 +5,15 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any AudioSpec, Error> { try (AudioModule.self as any AudioSpec.Type).init() }
+private let instance = Instance<any AudioSpec> { try (AudioModule.self as any AudioSpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_audio_launch")
+public func cts_audio_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_audio_free")
 public func cts_audio_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,15 +22,15 @@ public func cts_audio_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
 
 @_cdecl("cts_audio_javascript_stopped")
 public func cts_audio_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 #if os(iOS)
 @_cdecl("cts_audio_request_recording_permission")
 public func cts_audio_request_recording_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(AudioError) {
             completion.resolve(try await module.requestRecordingPermission())
         } catch {
@@ -33,13 +41,76 @@ public func cts_audio_request_recording_permission(_ context: UnsafeMutableRawPo
 #endif
 
 #if os(iOS)
-@_cdecl("cts_audio_start_recording")
-public func cts_audio_start_recording(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+@_cdecl("cts_audio_recording_permission")
+public func cts_audio_recording_permission(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(AudioError) {
-            try await module.startRecording()
+            completion.resolve(try await module.recordingPermission())
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+@_cdecl("cts_audio_microphones")
+public func cts_audio_microphones(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(AudioError) {
+            completion.resolve(try await module.microphones())
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+@_cdecl("cts_audio_start_recording")
+public func cts_audio_start_recording(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    guard let v0: RecordingOptions? = completion.decode(a0, a0Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(AudioError) {
+            try await module.startRecording(options: v0)
+            completion.resolve()
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+@_cdecl("cts_audio_pause_recording")
+public func cts_audio_pause_recording(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(AudioError) {
+            try await module.pauseRecording()
+            completion.resolve()
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+@_cdecl("cts_audio_resume_recording")
+public func cts_audio_resume_recording(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(AudioError) {
+            try await module.resumeRecording()
             completion.resolve()
         } catch {
             completion.reject(error)
@@ -52,8 +123,8 @@ public func cts_audio_start_recording(_ context: UnsafeMutableRawPointer?, _ don
 @_cdecl("cts_audio_stop_recording")
 public func cts_audio_stop_recording(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(AudioError) {
             completion.resolve(try await module.stopRecording())
         } catch {
@@ -97,17 +168,133 @@ public func cts_audio_recording_interrupted_unsubscribe(_ context: UnsafeMutable
 
 #endif
 
+#if os(iOS)
+@_cdecl("cts_audio_start_listening")
+public func cts_audio_start_listening(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    guard let v0: ListeningOptions? = completion.decode(a0, a0Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(AudioError) {
+            try await module.startListening(options: v0)
+            completion.resolve()
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+@_cdecl("cts_audio_stop_listening")
+public func cts_audio_stop_listening(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(AudioError) {
+            try await module.stopListening()
+            completion.resolve()
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+private let heardSources = EventSources()
+
+@_cdecl("cts_audio_heard_subscribe")
+public func cts_audio_heard_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    heardSources.subscribe(context, emit, module.heard())
+    return Abi.ok
+}
+
+@_cdecl("cts_audio_heard_unsubscribe")
+public func cts_audio_heard_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    heardSources.unsubscribe(context)
+}
+
+#endif
+
+#if os(iOS)
+private let listeningInterruptedSources = EventSources()
+
+@_cdecl("cts_audio_listening_interrupted_subscribe")
+public func cts_audio_listening_interrupted_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    listeningInterruptedSources.subscribe(context, emit, module.listeningInterrupted())
+    return Abi.ok
+}
+
+@_cdecl("cts_audio_listening_interrupted_unsubscribe")
+public func cts_audio_listening_interrupted_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    listeningInterruptedSources.unsubscribe(context)
+}
+
+#endif
+
 @_cdecl("cts_audio_load")
 public func cts_audio_load(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
     let v0 = Abi.string(a0, a0Len)
-    Task {
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(AudioError) {
             completion.resolve(try await module.load(uri: v0))
         } catch {
             completion.reject(error)
         }
+    }
+}
+
+@_cdecl("cts_audio_load_tracks")
+public func cts_audio_load_tracks(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    guard let v0: [Track] = completion.decode(a0, a0Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(AudioError) {
+            completion.resolve(try await module.loadTracks(tracks: v0))
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+
+@_cdecl("cts_audio_add_tracks")
+public func cts_audio_add_tracks(_ a0: UInt32, _ a1: UnsafePointer<UInt8>?, _ a1Len: Int, _ a2: UnsafePointer<UInt8>?, _ a2Len: Int, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    guard let v1: [Track] = Abi.decode(a1, a1Len, errorOut, errorLen) else { return Abi.internalError }
+    guard let v2: UInt32? = Abi.decode(a2, a2Len, errorOut, errorLen) else { return Abi.internalError }
+    do throws(AudioError) {
+        try module.addTracks(sound: a0, tracks: v1, position: v2)
+        return Abi.ok
+    } catch {
+        return Abi.fail(error, errorOut, errorLen)
+    }
+}
+
+@_cdecl("cts_audio_remove_track")
+public func cts_audio_remove_track(_ a0: UInt32, _ a1: UInt32, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    do throws(AudioError) {
+        try module.removeTrack(sound: a0, track: a1)
+        return Abi.ok
+    } catch {
+        return Abi.fail(error, errorOut, errorLen)
+    }
+}
+
+@_cdecl("cts_audio_skip_to")
+public func cts_audio_skip_to(_ a0: UInt32, _ a1: UInt32, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    do throws(AudioError) {
+        try module.skipTo(sound: a0, track: a1)
+        return Abi.ok
+    } catch {
+        return Abi.fail(error, errorOut, errorLen)
     }
 }
 
@@ -144,6 +331,18 @@ public func cts_audio_seek(_ a0: UInt32, _ a1: Double, _ errorOut: Abi.Out, _ er
     }
 }
 
+@_cdecl("cts_audio_adjust")
+public func cts_audio_adjust(_ a0: UInt32, _ a1: UnsafePointer<UInt8>?, _ a1Len: Int, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    guard let v1: PlaybackOptions = Abi.decode(a1, a1Len, errorOut, errorLen) else { return Abi.internalError }
+    do throws(AudioError) {
+        try module.adjust(sound: a0, options: v1)
+        return Abi.ok
+    } catch {
+        return Abi.fail(error, errorOut, errorLen)
+    }
+}
+
 @_cdecl("cts_audio_status")
 public func cts_audio_status(_ a0: UInt32, _ out: Abi.Out, _ outLen: Abi.OutLen, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
@@ -159,6 +358,33 @@ public func cts_audio_status(_ a0: UInt32, _ out: Abi.Out, _ outLen: Abi.OutLen,
 public func cts_audio_unload(_ a0: UInt32, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
     guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
     module.unload(sound: a0)
+    return Abi.ok
+}
+
+@_cdecl("cts_audio_set_mode")
+public func cts_audio_set_mode(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    guard let v0: AudioMode = Abi.decode(a0, a0Len, errorOut, errorLen) else { return Abi.internalError }
+    module.setMode(mode: v0)
+    return Abi.ok
+}
+
+@_cdecl("cts_audio_show_controls")
+public func cts_audio_show_controls(_ a0: UInt32, _ a1: UnsafePointer<UInt8>?, _ a1Len: Int, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    guard let v1: ControlOptions? = Abi.decode(a1, a1Len, errorOut, errorLen) else { return Abi.internalError }
+    do throws(AudioError) {
+        try module.showControls(sound: a0, options: v1)
+        return Abi.ok
+    } catch {
+        return Abi.fail(error, errorOut, errorLen)
+    }
+}
+
+@_cdecl("cts_audio_hide_controls")
+public func cts_audio_hide_controls(_ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }
+    module.hideControls()
     return Abi.ok
 }
 

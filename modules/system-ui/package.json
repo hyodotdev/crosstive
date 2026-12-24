@@ -1,7 +1,7 @@
 {
   "name": "@crosstive/system-ui",
   "version": "0.0.3",
-  "description": "The color the system draws behind a React Native app on iOS, Android, Apple TV, and the web.",
+  "description": "The launch screen, the color behind the app, and Android's navigation bar in React Native, written in Swift and Kotlin.",
   "license": "MIT",
   "author": "hyodotdev",
   "homepage": "https://crosstive.hyo.dev/modules/system-ui",
@@ -20,7 +20,10 @@
     "ios",
     "android",
     "tvos",
-    "web"
+    "web",
+    "splash-screen",
+    "launch-screen",
+    "navigation-bar"
   ],
   "main": "src/index.ts",
   "types": "types/index.d.ts",

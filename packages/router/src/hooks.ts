@@ -24,7 +24,13 @@ import type {
   SearchParams,
   SearchValue,
 } from "./href";
-import { hrefPath, pathFromState, searchParams, stateFromPath } from "./routes";
+import {
+  fileInFront,
+  hrefPath,
+  pathFromState,
+  searchParams,
+  stateFromPath,
+} from "./routes";
 import { RouteError } from "./tree";
 
 /** Moves between the app's screens by path. */
@@ -111,23 +117,49 @@ const pathnameOf = (path: string) =>
 const initialPath = () =>
   Platform.OS === "web" ? browser.location.pathname : "/";
 
-/** The path of the screen in front, as the address bar shows it: `/items/42`. */
-export function usePathname(): string {
+type RootState = Parameters<typeof findFocusedRoute>[0];
+
+/** Text read from the screens that are open, or from the URL before there are any. */
+function useOpenScreens(
+  read: (state: RootState | undefined, url: string) => string,
+): string {
   const container = useContainer();
-  const { config } = useRoutes();
   const page = useContext(ServerPageContext);
-  const read = () => {
-    const state = container.isReady() ? container.getRootState() : undefined;
-    if (!state) return pathnameOf(page?.url ?? initialPath());
-    // A route opened by URL keeps it, which is what an unmatched one shows.
-    const path = findFocusedRoute(state)?.path ?? pathFromState(state, config);
-    return pathnameOf(path);
-  };
+  const snapshot = () =>
+    read(
+      container.isReady() ? container.getRootState() : undefined,
+      page?.url ?? initialPath(),
+    );
   return useSyncExternalStore(
     (changed) => container.addListener("state", changed),
-    read,
-    read,
+    snapshot,
+    snapshot,
   );
+}
+
+/** The path of the screen in front, as the address bar shows it: `/items/42`. */
+export function usePathname(): string {
+  const { config } = useRoutes();
+  return useOpenScreens((state, url) => {
+    if (!state) return pathnameOf(url);
+    // A route opened by URL keeps it, which is what an unmatched one shows.
+    return pathnameOf(
+      findFocusedRoute(state)?.path ?? pathFromState(state, config),
+    );
+  });
+}
+
+/**
+ * The folders and the file of the screen in front, with groups and params as
+ * the files write them: `["(tabs)", "items", "[id]"]`. An `index` file adds
+ * nothing, so the first screen of a plain app has none.
+ */
+export function useSegments(): string[] {
+  const { config } = useRoutes();
+  const file = useOpenScreens((state, url) =>
+    fileInFront(state ?? stateFromPath(url, config)),
+  );
+  return useMemo(() => file.split("/").filter(Boolean), [file]);
 }
 
 export { useNavigation };

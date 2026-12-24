@@ -1,0 +1,300 @@
+{
+  "irVersion": 1,
+  "name": "FileSystem",
+  "kind": "rust",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Reads and writes files of the app. Implemented once in Rust. A location\nis a `file://` URI, such as the ones other modules return, or a path. On\nthe web the browser stores the files of the document directory, and the\ncache directory lasts as long as the page.",
+  "members": [
+    {
+      "name": "document_directory",
+      "kind": "sync",
+      "docs": "`file://` URI of the directory for files the app keeps. It ends in `/`.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      }
+    },
+    {
+      "name": "cache_directory",
+      "kind": "sync",
+      "docs": "`file://` URI of the directory the system may clear at any time. It\nends in `/`.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      }
+    },
+    {
+      "name": "info",
+      "kind": "async",
+      "docs": "What is at a location, or nothing when nothing is there.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "FileInfo"
+        }
+      },
+      "error": "FileSystemError"
+    },
+    {
+      "name": "list",
+      "kind": "async",
+      "docs": "The names of what a directory holds, in alphabetical order. A name goes\ninto a URI through `encodeURIComponent`.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "FileSystemError"
+    },
+    {
+      "name": "read_text",
+      "kind": "async",
+      "docs": "Reads a file as UTF-8 text.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "FileSystemError"
+    },
+    {
+      "name": "read_bytes",
+      "kind": "async",
+      "docs": "Reads a file as bytes.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bytes"
+      },
+      "error": "FileSystemError"
+    },
+    {
+      "name": "write_text",
+      "kind": "async",
+      "docs": "Writes text as UTF-8, replacing the file. The directory must exist.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FileSystemError"
+    },
+    {
+      "name": "write_bytes",
+      "kind": "async",
+      "docs": "Writes bytes, replacing the file. The directory must exist.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "bytes",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FileSystemError"
+    },
+    {
+      "name": "make_directory",
+      "kind": "async",
+      "docs": "Creates a directory and the directories above it. Does nothing when\nit exists.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FileSystemError"
+    },
+    {
+      "name": "copy",
+      "kind": "async",
+      "docs": "Copies a file, replacing what is at `to`.",
+      "params": [
+        {
+          "name": "from",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "to",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FileSystemError"
+    },
+    {
+      "name": "rename",
+      "kind": "async",
+      "docs": "Moves or renames a file or a directory, replacing a file at `to`.",
+      "params": [
+        {
+          "name": "from",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "to",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FileSystemError"
+    },
+    {
+      "name": "remove",
+      "kind": "async",
+      "docs": "Deletes a file, or a directory with everything in it. Does nothing\nwhen nothing is there.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FileSystemError"
+    }
+  ],
+  "records": [
+    {
+      "name": "FileInfo",
+      "docs": "A file or a directory.",
+      "fields": [
+        {
+          "name": "is_directory",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it is a directory."
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Size in bytes; `0` for a directory."
+        },
+        {
+          "name": "modified_at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it last changed, in milliseconds since 1970."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "FileSystemError",
+      "docs": "Why a FileSystem operation failed.",
+      "variants": [
+        {
+          "name": "NotFound",
+          "docs": "Nothing is at the location, or a directory above it is missing."
+        },
+        {
+          "name": "PermissionDenied",
+          "docs": "The app may not read or write there."
+        },
+        {
+          "name": "InvalidUri",
+          "docs": "The location is not a `file://` URI or a path."
+        },
+        {
+          "name": "NotText",
+          "docs": "The file is not UTF-8 text."
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

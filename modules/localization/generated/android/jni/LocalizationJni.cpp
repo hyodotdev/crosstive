@@ -15,7 +15,7 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID locales;
+  jmethodID locales_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -53,7 +53,7 @@ int32_t cts_localization_locales(uint8_t **cts_out, size_t *cts_out_len, uint8_t
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.locales));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.locales_));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

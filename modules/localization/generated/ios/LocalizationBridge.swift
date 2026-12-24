@@ -5,7 +5,13 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any LocalizationSpec, Error> { try (LocalizationModule.self as any LocalizationSpec.Type).init() }
+private let instance = Instance<any LocalizationSpec> { try (LocalizationModule.self as any LocalizationSpec.Type).init() }
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_localization_launch")
+public func cts_localization_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_localization_free")
 public func cts_localization_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,7 +20,7 @@ public func cts_localization_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: 
 
 @_cdecl("cts_localization_javascript_stopped")
 public func cts_localization_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_localization_locales")

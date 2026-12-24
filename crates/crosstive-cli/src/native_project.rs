@@ -6,15 +6,22 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-use crosstive_codegen::manifest;
+use crosstive_codegen::lang::kotlin;
+use crosstive_codegen::{abi, manifest};
 use serde_json::{Value, json};
 
+use crate::app_intents;
 use crate::cli::PLATFORMS;
-use crate::config::{self, Config, Linkage, Orientation, PackageManager, PodfileValue};
+use crate::config::{
+    self, AdaptiveIcon, Config, Linkage, Orientation, PackageManager, PodfileValue, ShareType,
+};
+use crate::extension;
 use crate::native::{self, Phase};
 use crate::output::Failure;
 use crate::project::{self, InstalledModule};
+use crate::runtime_id;
 use crate::template::{self, Rendered};
+use crate::widgets;
 
 /// In each native directory: the files a build wrote there. Its presence
 /// marks the directory as managed.
@@ -35,9 +42,16 @@ pub fn render(
     platform: &str,
 ) -> Result<Vec<Rendered>, Failure> {
     // tvOS renders the iOS project, then retargets it.
-    let tvos = platform == "tvos";
+    let (id, tvos, web) = (platform, platform == "tvos", platform == "web");
     let platform = if tvos { "ios" } else { platform };
     let ios = platform == "ios";
+    if platform == "android" {
+        check_android_values(config, modules)?;
+    }
+    let updates = match &config.updates {
+        Some(settings) if !web => Some(updates(root, config, settings, modules, id)?),
+        _ => None,
+    };
     let owned = app_owned(root, platform)?;
     let has = |name: &str| owned.iter().any(|entry| entry == name);
     // The class whose hooks run: the app's, when it has one.
@@ -63,7 +77,7 @@ pub fn render(
         ("__IOS_BUILD_NUMBER__", config.ios_build_number().to_owned()),
         (
             "__IOS_ENTITLEMENTS_SETTING__",
-            match config.ios.entitlements.is_empty() {
+            match ios && entitlements(config, modules, tvos)?.is_empty() {
                 true => String::new(),
                 false => format!(
                     "\t\t\t\tCODE_SIGN_ENTITLEMENTS = {};\n",
@@ -93,7 +107,12 @@ pub fn render(
             "__INFO_PLIST_ENTRIES__",
             // Android does not wait for text only iOS shows.
             match ios {
-                true => info_plist_entries(config, modules)?,
+                true => {
+                    let updates = updates.as_ref();
+                    let mut entries = info_plist(config, modules, tvos)?;
+                    entries.extend(updates.map(|updates| ("CrosstiveUpdates", updates.clone())));
+                    native::plist_entries(entries.iter().map(|(key, value)| (*key, value)), 1)
+                }
                 false => String::new(),
             },
         ),
@@ -120,19 +139,64 @@ pub fn render(
                 .android
                 .meta_data
                 .iter()
+                .map(|(name, value)| (name.as_str(), value.clone()))
+                .chain(android_launch_modules(modules))
+                .chain(updates.iter().map(|value| (ANDROID_UPDATES, value.to_string())))
                 .map(|(name, value)| {
                     format!(
                         "      <meta-data android:name=\"{name}\" android:value=\"{}\" />\n",
-                        template::xml_text(value).replace('"', "&quot;")
+                        template::xml_text(&value).replace('"', "&quot;")
                     )
                 })
                 .collect(),
         ),
         (
+            "__IOS_LAUNCH_DECLARATIONS__",
+            launch_functions(modules, if tvos { "tvos" } else { "ios" })
+                .map(|function| format!("void {function}(void);\n"))
+                .collect(),
+        ),
+        (
+            "__IOS_LAUNCH_MODULES__",
+            launch_functions(modules, if tvos { "tvos" } else { "ios" })
+                .map(|function| format!("    {function}()\n"))
+                .collect(),
+        ),
+        (
+            "__IOS_APP_INTENTS__",
+            match tvos || app_intents::all(config, modules).is_empty() {
+                true => String::new(),
+                false => "    AppIntentsSetup.start()\n".into(),
+            },
+        ),
+        ("__ANDROID_BUILD_IDS__", android_build_ids(modules)),
+        (
             "__ANDROID_ACTIVITY_ATTRIBUTES__",
             android_activity_attributes(config),
         ),
-        ("__ANDROID_INTENT_FILTERS__", android_intent_filters(config)),
+        (
+            "__ANDROID_LAUNCHER_FILTER__",
+            match config.alternate_icons.is_empty() {
+                true => LAUNCHER_FILTER.into(),
+                false => String::new(),
+            },
+        ),
+        (
+            "__ANDROID_INTENT_FILTERS__",
+            android_intent_filters(config, modules),
+        ),
+        ("__ANDROID_LAUNCHER_ALIASES__", launcher_aliases(config)),
+        (
+            "__ANDROID_WIDGETS__",
+            widgets::android_receivers(config, modules),
+        ),
+        (
+            "__IOS_ALTERNATE_ICONS__",
+            match config.alternate_icons.is_empty() {
+                true => String::new(),
+                false => "\t\t\t\tASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;\n".into(),
+            },
+        ),
         (
             "__ANDROID_GRADLE_CLASSPATHS__",
             config
@@ -179,7 +243,7 @@ pub fn render(
         ),
         (
             "__ANDROID_MAVEN_REPOSITORIES__",
-            android_maven_repositories(config),
+            android_maven_repositories(config, modules),
         ),
         ("__ANDROID_MINIFY__", config.android.minify.to_string()),
         (
@@ -291,8 +355,8 @@ pub fn render(
         }
     }
     let extra = match platform {
-        "ios" => ios_files(root, config, &owned, &mut files)?,
-        "android" => android_files(root, config, &mut files)?,
+        "ios" => ios_files(root, config, modules, &owned, tvos, &mut files)?,
+        "android" => android_files(root, config, modules, &mut files)?,
         _ => copied(root, "web/fonts", &config.fonts)?,
     };
     for file in extra {
@@ -443,14 +507,22 @@ fn podfile_settings(config: &Config) -> String {
     text
 }
 
-fn android_maven_repositories(config: &Config) -> String {
-    if config.android.maven_repositories.is_empty() {
+/// The app's Maven repositories, then the ones its modules need.
+fn android_maven_repositories(config: &Config, modules: &[InstalledModule]) -> String {
+    let mut all: Vec<&String> = Vec::new();
+    let needed = modules
+        .iter()
+        .flat_map(|module| &module.declaration.android.maven_repositories);
+    for repository in config.android.maven_repositories.iter().chain(needed) {
+        if !all.contains(&repository) {
+            all.push(repository);
+        }
+    }
+    if all.is_empty() {
         return String::new();
     }
-    let repositories: String = config
-        .android
-        .maven_repositories
-        .iter()
+    let repositories: String = all
+        .into_iter()
         .map(|repository| {
             let place = match repository.contains("://") {
                 true => repository.clone(),
@@ -460,6 +532,76 @@ fn android_maven_repositories(config: &Config) -> String {
         })
         .collect();
     format!("\nallprojects {{\n    repositories {{\n{repositories}    }}\n}}\n")
+}
+
+/// Name of the `<meta-data>` that lists the bridges of the modules the Android
+/// runtime creates when the app starts. `Crosstive.kt` reads the same name.
+const ANDROID_LAUNCH_MODULES: &str = "io.github.hyodotdev.crosstive.startsAtLaunch";
+
+/// Name of the `<meta-data>` with what the Updates module needs, as JSON.
+/// `UpdateStore.kt` reads the same name.
+const ANDROID_UPDATES: &str = "io.github.hyodotdev.crosstive.updates";
+
+/// What the Updates module reads in the app: `updates` of `crosstive.json`,
+/// and the native code this project has.
+fn updates(
+    root: &Path,
+    config: &Config,
+    settings: &config::Updates,
+    modules: &[InstalledModule],
+    platform: &str,
+) -> Result<Value, Failure> {
+    if !modules.iter().any(|module| module.ir.name == "Updates") {
+        return Err(Failure::new(
+            "CONFIG_INVALID",
+            "`updates` needs `@crosstive/updates`. Run `npx crosstive add updates` and install it, or remove the key.",
+        ));
+    }
+    let runtime = runtime_id::of(root, config, modules, platform)?;
+    Ok(settings.for_app(&runtime.id))
+}
+
+/// The installed modules that start with the app on `platform`.
+fn launched<'a>(
+    modules: &'a [InstalledModule],
+    platform: &'a str,
+) -> impl Iterator<Item = &'a InstalledModule> {
+    modules.iter().filter(move |module| {
+        module.declaration.starts_at_launch && module.ir.platforms.iter().any(|id| id == platform)
+    })
+}
+
+/// The `<meta-data>` that names the modules Android starts with the app.
+fn android_launch_modules(modules: &[InstalledModule]) -> Option<(&'static str, String)> {
+    let bridges: Vec<String> = launched(modules, "android")
+        .map(|module| kotlin::bridge_class(&module.ir))
+        .collect();
+    (!bridges.is_empty()).then(|| (ANDROID_LAUNCH_MODULES, bridges.join(",")))
+}
+
+/// The C function that creates each module `platform` starts with the app.
+fn launch_functions<'a>(
+    modules: &'a [InstalledModule],
+    platform: &'a str,
+) -> impl Iterator<Item = String> + 'a {
+    launched(modules, platform).map(|module| format!("{}_launch", abi::prefix(&module.ir)))
+}
+
+/// The Gradle task that fills the string resources modules name in
+/// `android.buildIds`, at the end of `app/build.gradle`.
+fn android_build_ids(modules: &[InstalledModule]) -> String {
+    let names: BTreeSet<&String> = modules
+        .iter()
+        .flat_map(|module| &module.declaration.android.build_ids)
+        .collect();
+    if names.is_empty() {
+        return String::new();
+    }
+    let names: Vec<String> = names.iter().map(|name| format!("\"{name}\"")).collect();
+    replace(
+        template::source("parts/android/build_ids.gradle"),
+        &[("__BUILD_IDS__", names.join(", "))],
+    )
 }
 
 /// Settings at the end of the `android` block of `app/build.gradle`.
@@ -531,7 +673,7 @@ fn change(files: &mut [Rendered], path: &str, change: impl FnOnce(String) -> Str
 
 /// `text` as the value of an Android string resource, which also reads `'`
 /// and `"`, and a leading `?` or `@`, as syntax.
-fn android_string(text: &str) -> String {
+pub fn android_string(text: &str) -> String {
     let escaped = template::xml_text(text)
         .replace('\\', "\\\\")
         .replace('\'', "\\'")
@@ -544,7 +686,7 @@ fn android_string(text: &str) -> String {
 }
 
 /// `package` as Kotlin declares it: `in.shop.app` becomes `` `in`.shop.app ``.
-fn kotlin_package(package: &str) -> String {
+pub fn kotlin_package(package: &str) -> String {
     const KEYWORDS: &[&str] = &[
         "as",
         "fun",
@@ -653,22 +795,29 @@ fn copied(root: &Path, directory: &str, paths: &[String]) -> Result<Vec<Rendered
 fn ios_files(
     root: &Path,
     config: &Config,
+    modules: &[InstalledModule],
     sources: &[String],
+    tvos: bool,
     files: &mut [Rendered],
 ) -> Result<Vec<Rendered>, Failure> {
     let app = format!("ios/{}", config.name);
     let mut extra = Vec::new();
-    if let Some(path) = &config.icon {
-        let icon = native::load_png(root, "icon", path)?;
-        native::require_square(&icon, "icon", 1024)?;
-        let catalog = format!("{app}/Images.xcassets/AppIcon.appiconset");
+    let usual = config.icon.iter().map(|path| ("icon", "AppIcon", path));
+    let alternates = config
+        .alternate_icons
+        .iter()
+        .map(|(name, alternate)| ("alternateIcons", name.as_str(), &alternate.icon));
+    for (field, name, path) in usual.chain(alternates) {
+        let icon = native::load_png(root, field, path)?;
+        native::require_square(&icon, field, 1024)?;
+        let catalog = format!("{app}/Images.xcassets/{name}.appiconset");
         extra.push(file(
-            format!("{catalog}/AppIcon.png"),
+            format!("{catalog}/{name}.png"),
             native::png(&native::opaque(&icon, [255, 255, 255]), 1024, 1024),
         ));
         extra.push(file(
             format!("{catalog}/Contents.json"),
-            "{\n  \"images\" : [\n    {\n      \"filename\" : \"AppIcon.png\",\n      \"idiom\" : \"universal\",\n      \"platform\" : \"ios\",\n      \"size\" : \"1024x1024\"\n    }\n  ],\n  \"info\" : {\n    \"author\" : \"xcode\",\n    \"version\" : 1\n  }\n}\n",
+            format!("{{\n  \"images\" : [\n    {{\n      \"filename\" : \"{name}.png\",\n      \"idiom\" : \"universal\",\n      \"platform\" : \"ios\",\n      \"size\" : \"1024x1024\"\n    }}\n  ],\n  \"info\" : {{\n    \"author\" : \"xcode\",\n    \"version\" : 1\n  }}\n}}\n"),
         ));
     }
     if let Some(splash) = &config.splash {
@@ -743,24 +892,18 @@ fn ios_files(
             ),
         ));
     }
-    if !config.ios.entitlements.is_empty() {
+    let entitlements = entitlements(config, modules, tvos)?;
+    if !entitlements.is_empty() {
         extra.push(file(
             format!("{app}/{}.entitlements", config.name),
-            native::plist_document(
-                config
-                    .ios
-                    .entitlements
-                    .iter()
-                    .map(|(key, value)| (key.as_str(), value)),
-            ),
+            native::plist_document(entitlements.iter().map(|(key, value)| (*key, value))),
         ));
     }
     let template = template::source("native/ios/__NAME__/Info.plist");
+    let entries = info_plist(config, modules, tvos)?;
     let mut plist = String::new();
     change(files, &format!("{app}/Info.plist"), |text| {
-        plist = config
-            .ios
-            .info_plist
+        plist = entries
             .keys()
             .filter_map(|key| native::plist_block(template, key))
             .fold(text, |text, replaced| text.replacen(replaced, "", 1));
@@ -801,6 +944,19 @@ fn ios_files(
         // The project already bundles a template file this one replaces.
         .filter(|path| !files.iter().any(|file| file.path == format!("ios/{path}")))
         .collect();
+    let intents = app_intents::all(config, modules);
+    let intents_file = format!("{}/{}", config.name, app_intents::SWIFT_FILE);
+    let has_intents = !tvos && !intents.is_empty();
+    if has_intents {
+        extra.push(file(
+            format!("ios/{intents_file}"),
+            app_intents::swift(intents),
+        ));
+    }
+    let extensions: Vec<_> = extension::all(config, modules).filter(|_| !tvos).collect();
+    for extension in &extensions {
+        extra.extend(extension::files(config, extension)?);
+    }
     let project = format!("ios/{0}.xcodeproj/project.pbxproj", config.name);
     change(files, &project, |mut text| {
         for path in &bundled {
@@ -809,75 +965,120 @@ fn ios_files(
         for name in sources {
             text = native::xcode_file(&text, Phase::Sources, &format!("../native/ios/{name}"));
         }
+        if has_intents {
+            text = native::xcode_file(&text, Phase::Sources, &intents_file);
+        }
         if !languages.is_empty() {
             let languages: Vec<&str> = languages.keys().copied().collect();
             text = native::xcode_locales(&text, &config.name, &languages);
+        }
+        for extension in &extensions {
+            text = extension::add_target(&text, config, extension);
         }
         text
     });
     Ok(extra)
 }
 
+/// Each density's scale in halves: hdpi is 1.5×.
+const DENSITIES: [(&str, u32); 5] = [
+    ("mdpi", 2),
+    ("hdpi", 3),
+    ("xhdpi", 4),
+    ("xxhdpi", 6),
+    ("xxxhdpi", 8),
+];
+
+/// The size of `dp` in pixels, at a scale of [`DENSITIES`].
+fn pixels(dp: u32, halves: u32) -> u32 {
+    dp * halves / 2
+}
+
+/// The launcher icon `name` at every density, and its round form.
+fn launcher_icon(
+    root: &Path,
+    name: &str,
+    field: &str,
+    path: &str,
+) -> Result<Vec<Rendered>, Failure> {
+    let icon = native::load_png(root, field, path)?;
+    native::require_square(&icon, field, 1024)?;
+    let round = native::circle(&icon);
+    let mut files = Vec::new();
+    for (density, scale) in DENSITIES {
+        let size = pixels(48, scale);
+        for (name, image) in [(name, &icon), (&format!("{name}_round"), &round)] {
+            files.push(file(
+                format!("android/app/src/main/res/mipmap-{density}/{name}.png"),
+                native::png(image, size, size),
+            ));
+        }
+    }
+    Ok(files)
+}
+
+/// The launcher icon `name` as Android 8 and later draw it.
+fn adaptive_launcher_icon(
+    root: &Path,
+    name: &str,
+    field: &str,
+    adaptive: &AdaptiveIcon,
+) -> Result<Vec<Rendered>, Failure> {
+    let res = "android/app/src/main/res";
+    let foreground = native::load_png(root, field, &adaptive.foreground_image)?;
+    native::require_square(&foreground, field, 432)?;
+    let mut files = Vec::new();
+    for (density, scale) in DENSITIES {
+        let size = pixels(108, scale);
+        files.push(file(
+            format!("{res}/mipmap-{density}/{name}_foreground.png"),
+            native::png(&foreground, size, size),
+        ));
+    }
+    let xml = template::source("parts/android/ic_launcher.xml").replace("ic_launcher", name);
+    for name in [name, &format!("{name}_round")] {
+        files.push(file(
+            format!("{res}/mipmap-anydpi-v26/{name}.xml"),
+            xml.clone(),
+        ));
+    }
+    files.push(file(
+        format!("{res}/values/{name}_background.xml"),
+        format!(
+            "<resources>\n    <color name=\"{name}_background\">{}</color>\n</resources>\n",
+            adaptive.background_color
+        ),
+    ));
+    Ok(files)
+}
+
 /// Android files a setting adds or replaces.
 fn android_files(
     root: &Path,
     config: &Config,
+    modules: &[InstalledModule],
     files: &mut [Rendered],
 ) -> Result<Vec<Rendered>, Failure> {
-    // Each density's scale in halves: hdpi is 1.5×.
-    const DENSITIES: [(&str, u32); 5] = [
-        ("mdpi", 2),
-        ("hdpi", 3),
-        ("xhdpi", 4),
-        ("xxhdpi", 6),
-        ("xxxhdpi", 8),
-    ];
-    let pixels = |dp: u32, halves: u32| dp * halves / 2;
     let res = "android/app/src/main/res";
     let mut extra = Vec::new();
     if let Some(path) = &config.icon {
-        let icon = native::load_png(root, "icon", path)?;
-        native::require_square(&icon, "icon", 1024)?;
-        let round = native::circle(&icon);
-        for (density, scale) in DENSITIES {
-            let size = pixels(48, scale);
-            extra.push(file(
-                format!("{res}/mipmap-{density}/ic_launcher.png"),
-                native::png(&icon, size, size),
-            ));
-            extra.push(file(
-                format!("{res}/mipmap-{density}/ic_launcher_round.png"),
-                native::png(&round, size, size),
-            ));
-        }
+        extra.extend(launcher_icon(root, "ic_launcher", "icon", path)?);
     }
     if let Some(adaptive) = &config.android.adaptive_icon {
         let field = "android.adaptiveIcon.foregroundImage";
-        let foreground = native::load_png(root, field, &adaptive.foreground_image)?;
-        native::require_square(&foreground, field, 432)?;
-        for (density, scale) in DENSITIES {
-            let size = pixels(108, scale);
-            extra.push(file(
-                format!("{res}/mipmap-{density}/ic_launcher_foreground.png"),
-                native::png(&foreground, size, size),
-            ));
+        extra.extend(adaptive_launcher_icon(
+            root,
+            "ic_launcher",
+            field,
+            adaptive,
+        )?);
+    }
+    for (name, alternate) in &config.alternate_icons {
+        let (field, name) = ("alternateIcons", format!("app_icon_{name}"));
+        extra.extend(launcher_icon(root, &name, field, &alternate.icon)?);
+        if let Some(adaptive) = &alternate.adaptive_icon {
+            extra.extend(adaptive_launcher_icon(root, &name, field, adaptive)?);
         }
-        let xml = template::source("parts/android/ic_launcher.xml");
-        extra.push(file(
-            format!("{res}/mipmap-anydpi-v26/ic_launcher.xml"),
-            xml,
-        ));
-        extra.push(file(
-            format!("{res}/mipmap-anydpi-v26/ic_launcher_round.xml"),
-            xml,
-        ));
-        extra.push(file(
-            format!("{res}/values/ic_launcher_background.xml"),
-            format!(
-                "<resources>\n    <color name=\"ic_launcher_background\">{}</color>\n</resources>\n",
-                adaptive.background_color
-            ),
-        ));
     }
     if let Some(splash) = &config.splash {
         extra.push(file(
@@ -946,6 +1147,7 @@ fn android_files(
         &config.fonts,
     )?);
     extra.extend(copied(root, "android/app", &config.android.files)?);
+    extra.extend(widgets::android_files(config, modules));
     Ok(extra)
 }
 
@@ -1013,8 +1215,31 @@ fn android_activity_attributes(config: &Config) -> String {
 }
 
 /// An intent filter that opens the app for each URL scheme.
-fn android_intent_filters(config: &Config) -> String {
-    config
+const LAUNCHER_FILTER: &str = "        <intent-filter>\n            <action android:name=\"android.intent.action.MAIN\" />\n            <category android:name=\"android.intent.category.LAUNCHER\" />\n        </intent-filter>\n";
+
+/// The launcher's entries of an app with `alternateIcons`: the usual icon, which is on, and one
+/// for each other icon. The AppIcon module finds them by their names and turns them on and off.
+fn launcher_aliases(config: &Config) -> String {
+    if config.alternate_icons.is_empty() {
+        return String::new();
+    }
+    let alternates = config
+        .alternate_icons
+        .keys()
+        .map(|name| (name.as_str(), format!("app_icon_{name}")));
+    std::iter::once(("", "ic_launcher".to_owned()))
+        .chain(alternates)
+        .map(|(name, icon)| {
+            format!(
+                "      <activity-alias\n        android:name=\".AppIcon_{name}\"\n        android:targetActivity=\".MainActivity\"\n        android:label=\"@string/app_name\"\n        android:icon=\"@mipmap/{icon}\"\n        android:roundIcon=\"@mipmap/{icon}_round\"\n        android:enabled=\"{}\"\n        android:exported=\"true\">\n{LAUNCHER_FILTER}      </activity-alias>\n",
+                name.is_empty()
+            )
+        })
+        .collect()
+}
+
+fn android_intent_filters(config: &Config, modules: &[InstalledModule]) -> String {
+    let links: String = config
         .scheme
         .iter()
         .map(|scheme| {
@@ -1022,7 +1247,49 @@ fn android_intent_filters(config: &Config) -> String {
                 "        <intent-filter>\n            <action android:name=\"android.intent.action.VIEW\" />\n            <category android:name=\"android.intent.category.DEFAULT\" />\n            <category android:name=\"android.intent.category.BROWSABLE\" />\n            <data android:scheme=\"{scheme}\" />\n        </intent-filter>\n"
             )
         })
-        .collect()
+        .collect();
+    let receives = modules
+        .iter()
+        .any(|module| module.package == SHARE_RECEIVER);
+    match receives {
+        true => links + &share_filter(config),
+        false => links,
+    }
+}
+
+/// The module whose apps are in the share sheet.
+const SHARE_RECEIVER: &str = "@crosstive/share-receiver";
+
+/// The intent filter that puts the app in the share sheet.
+fn share_filter(config: &Config) -> String {
+    let mut actions = vec!["SEND"];
+    if config.share_receiver.max_files() > 1 {
+        actions.push("SEND_MULTIPLE");
+    }
+    let actions: String = actions
+        .iter()
+        .map(|action| {
+            format!("            <action android:name=\"android.intent.action.{action}\" />\n")
+        })
+        .collect();
+    let types: BTreeSet<&str> = config
+        .share_receiver
+        .types()
+        .iter()
+        .map(|kind| match kind {
+            ShareType::Image => "image/*",
+            ShareType::Video => "video/*",
+            ShareType::Link | ShareType::Text => "text/plain",
+            ShareType::File => "*/*",
+        })
+        .collect();
+    let types: String = types
+        .iter()
+        .map(|kind| format!("            <data android:mimeType=\"{kind}\" />\n"))
+        .collect();
+    format!(
+        "        <intent-filter>\n{actions}            <category android:name=\"android.intent.category.DEFAULT\" />\n{types}        </intent-filter>\n"
+    )
 }
 
 /// `value` as a string in a `project.pbxproj`: quoted only when it holds more
@@ -1072,6 +1339,62 @@ fn android_permissions(config: &Config, modules: &[InstalledModule]) -> String {
         .collect()
 }
 
+/// Starts of the entitlements that Apple TV does not have, which a signed app
+/// may not carry there.
+const IOS_ONLY_ENTITLEMENTS: &[&str] = &[
+    "com.apple.developer.carplay-",
+    "com.apple.developer.declared-age-range",
+    "com.apple.developer.family-controls",
+    "com.apple.developer.healthkit",
+    "com.apple.developer.in-app-payments",
+    "com.apple.developer.location.push",
+    "com.apple.developer.networking.HotspotConfiguration",
+    "com.apple.developer.networking.wifi-info",
+    "com.apple.developer.nfc.",
+    "com.apple.developer.pass-type-identifiers",
+    "com.apple.developer.siri",
+];
+
+/// The app's own entitlements, and the app group it shares with the extensions
+/// of its modules.
+fn entitlements<'a>(
+    config: &'a Config,
+    modules: &[InstalledModule],
+    tvos: bool,
+) -> Result<BTreeMap<&'a str, Value>, Failure> {
+    let mut entries: BTreeMap<&str, Value> = config
+        .ios
+        .entitlements
+        .iter()
+        .filter(|(key, _)| {
+            !tvos
+                || !IOS_ONLY_ENTITLEMENTS
+                    .iter()
+                    .any(|start| key.starts_with(start))
+        })
+        .map(|(key, value)| (key.as_str(), value.clone()))
+        .collect();
+    if extension::all(config, modules).any(|_| !tvos) {
+        let groups = entries
+            .entry(extension::APP_GROUPS)
+            .or_insert_with(|| json!([]));
+        let Some(groups) = groups.as_array_mut() else {
+            return Err(Failure::new(
+                "CONFIG_INVALID",
+                format!(
+                    "`ios.entitlements.{}` must be a list.",
+                    extension::APP_GROUPS
+                ),
+            ));
+        };
+        let group = json!(extension::app_group(config));
+        if !groups.contains(&group) {
+            groups.push(group);
+        }
+    }
+    Ok(entries)
+}
+
 /// Template entries of `Info.plist` the app cannot run without.
 const FIXED_INFO_PLIST_KEYS: &[&str] = &[
     "RCTNewArchEnabled",
@@ -1079,9 +1402,23 @@ const FIXED_INFO_PLIST_KEYS: &[&str] = &[
     "UILaunchStoryboardName",
 ];
 
-/// The `Info.plist` entries `ios.infoPlist`, `scheme`, and `fonts` add, in key
-/// order.
-fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<String, Failure> {
+/// Whether the app template sets `key` of `Info.plist` to a value the app
+/// cannot run without.
+fn is_fixed_info_plist_key(key: &str) -> bool {
+    let own = template::source("native/ios/__NAME__/Info.plist");
+    // A placeholder or a build setting holds the value of another key.
+    FIXED_INFO_PLIST_KEYS.contains(&key)
+        || native::plist_block(own, key)
+            .is_some_and(|block| block.contains("__") || block.contains("$("))
+}
+
+/// The `Info.plist` entries that `ios.infoPlist`, `scheme`, `fonts`, and the
+/// installed modules add. One with the key of a template entry replaces it.
+fn info_plist<'a>(
+    config: &'a Config,
+    modules: &'a [InstalledModule],
+    tvos: bool,
+) -> Result<BTreeMap<&'a str, Value>, Failure> {
     let missing: Vec<String> = required_info_plist_keys(modules)
         .into_iter()
         .filter(|(key, _)| {
@@ -1102,16 +1439,9 @@ fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<St
             ),
         ));
     }
-    let own = template::source("native/ios/__NAME__/Info.plist");
     let mut entries: BTreeMap<&str, Value> = BTreeMap::new();
     for (key, value) in &config.ios.info_plist {
-        // A placeholder or a build setting holds the value of another key.
-        let fixed = native::plist_block(own, key).is_some_and(|block| {
-            block.contains("__")
-                || block.contains("$(")
-                || FIXED_INFO_PLIST_KEYS.contains(&key.as_str())
-        });
-        if fixed {
+        if is_fixed_info_plist_key(key) {
             return Err(Failure::new(
                 "CONFIG_INVALID",
                 format!("`ios.infoPlist.{key}` is set by the app template and cannot be replaced."),
@@ -1119,14 +1449,111 @@ fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<St
         }
         entries.insert(key, value.clone());
     }
-    let mut schemes: Vec<&String> = config.scheme.iter().collect();
-    schemes.extend(
-        config
-            .ios
-            .scheme
+    let on_ios = || {
+        modules
             .iter()
-            .filter(|own| !config.scheme.contains(own)),
-    );
+            .filter(|module| module.ir.platforms.iter().any(|id| id == "ios"))
+    };
+    // The module that set each key, for the message when another disagrees.
+    let mut setters: BTreeMap<&str, &str> = BTreeMap::new();
+    for module in on_ios() {
+        let package = module.package.as_str();
+        for (key, value) in &module.declaration.ios.info_plist {
+            if is_fixed_info_plist_key(key) {
+                return Err(Failure::new(
+                    "MODULE_INVALID",
+                    format!(
+                        "{package} sets `{key}` in Info.plist, which the app template sets and no module can replace."
+                    ),
+                ));
+            }
+            // A list holds what the app and every module put in it, such as `UIBackgroundModes`.
+            if let (Some(Value::Array(set)), Value::Array(added)) =
+                (entries.get_mut(key.as_str()), value)
+            {
+                for item in added {
+                    if !set.contains(item) {
+                        set.push(item.clone());
+                    }
+                }
+                setters.insert(key, package);
+                continue;
+            }
+            // A module's implementation relies on the value, so another one breaks it.
+            let set = entries.insert(key, value.clone());
+            let other = setters.insert(key, package);
+            match (set, other) {
+                (Some(set), Some(other)) if set != *value => {
+                    return Err(Failure::new(
+                        "MODULE_INVALID",
+                        format!(
+                            "{other} sets `{key}` in Info.plist to `{set}` and {package} sets it to `{value}`. An app cannot hold both modules."
+                        ),
+                    ));
+                }
+                (Some(set), None) if set != *value => {
+                    return Err(Failure::new(
+                        "CONFIG_INVALID",
+                        format!(
+                            "`ios.infoPlist.{key}` is set by {package} to `{value}`; remove it from crosstive.json."
+                        ),
+                    ));
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut schemes: Vec<String> = config
+        .scheme
+        .iter()
+        .chain(&config.ios.scheme)
+        .cloned()
+        .collect();
+    for module in on_ios() {
+        for scheme in &module.declaration.ios.url_schemes {
+            schemes.push(module_url_scheme(scheme, module, &config.ios.info_plist)?);
+        }
+    }
+    if extension::all(config, modules).any(|_| !tvos) {
+        entries.extend(extension::shared_info_plist(config));
+        let widgets = widgets::all(config, modules).iter();
+        let widgets: Vec<&str> = widgets.map(|widget| widget.name.as_str()).collect();
+        if !widgets.is_empty() {
+            entries.insert("CrosstiveWidgets", json!(widgets));
+        }
+        schemes.push(extension::app_scheme(config));
+    }
+    let mut seen = BTreeSet::new();
+    schemes.retain(|scheme| seen.insert(scheme.clone()));
+    for module in on_ios() {
+        for scheme in &module.declaration.ios.queried_schemes {
+            const KEY: &str = "LSApplicationQueriesSchemes";
+            let package = &module.package;
+            let Some(list) = entries
+                .entry(KEY)
+                .or_insert_with(|| json!([]))
+                .as_array_mut()
+            else {
+                return Err(match setters.get(KEY) {
+                    Some(setter) => Failure::new(
+                        "MODULE_INVALID",
+                        format!(
+                            "{setter} sets `{KEY}` in Info.plist to a value that is not a list, and {package} adds `{scheme}` to it. An app cannot hold both modules."
+                        ),
+                    ),
+                    None => Failure::new(
+                        "CONFIG_INVALID",
+                        format!(
+                            "`ios.infoPlist.{KEY}` must be a list: {package} adds `{scheme}` to it."
+                        ),
+                    ),
+                });
+            };
+            if !list.contains(&json!(scheme)) {
+                list.push(json!(scheme));
+            }
+        }
+    }
     let fonts: Vec<&str> = config
         .fonts
         .iter()
@@ -1148,9 +1575,63 @@ fn info_plist_entries(config: &Config, modules: &[InstalledModule]) -> Result<St
             ));
         }
     }
-    Ok(native::plist_entries(
-        entries.iter().map(|(key, value)| (*key, value)),
-        1,
+    Ok(entries)
+}
+
+/// A URL scheme of `module` with the text of each `${Key}` it names.
+fn module_url_scheme(
+    scheme: &str,
+    module: &InstalledModule,
+    info_plist: &BTreeMap<String, Value>,
+) -> Result<String, Failure> {
+    let package = &module.package;
+    let mut keys = Vec::new();
+    let filled = project::fill_placeholders(scheme, ("${", '}'), |key| {
+        keys.push(format!("`{key}`"));
+        Some(info_plist.get(key)?.as_str()?.to_owned())
+    });
+    let Some(filled) = filled else {
+        return Err(Failure::new(
+            "IOS_INFO_PLIST_KEY_MISSING",
+            format!(
+                "Set {} under `ios.infoPlist` in crosstive.json, as text: {package} puts it in the URL scheme `{scheme}`.",
+                keys.last().map_or("the key", String::as_str)
+            ),
+        ));
+    };
+    if !project::is_scheme_with_build_settings(&filled) {
+        return Err(Failure::new(
+            "CONFIG_INVALID",
+            format!(
+                "{package} makes the URL scheme `{filled}` from `{scheme}` and {} of `ios.infoPlist`. A scheme starts with a letter and holds only letters, digits, `+`, `-`, and `.`; correct the text in crosstive.json.",
+                keys.join(", ")
+            ),
+        ));
+    }
+    Ok(filled)
+}
+
+/// Fails when an installed module reads a value the app does not set: Gradle
+/// would stop later, without saying where the value goes.
+fn check_android_values(config: &Config, modules: &[InstalledModule]) -> Result<(), Failure> {
+    let missing: Vec<String> = modules
+        .iter()
+        .flat_map(|module| {
+            let values = module.declaration.android.values.iter();
+            values.map(move |name| (name, &module.package))
+        })
+        .filter(|(name, _)| !config.android.values.contains_key(*name))
+        .map(|(name, package)| format!("`{name}` (needed by {package})"))
+        .collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(Failure::new(
+        "ANDROID_VALUE_MISSING",
+        format!(
+            "Set these under `android.values` in crosstive.json: {}.",
+            missing.join(", ")
+        ),
     ))
 }
 

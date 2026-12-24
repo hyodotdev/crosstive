@@ -1,0 +1,389 @@
+{
+  "irVersion": 1,
+  "name": "Sqlite",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Keeps data in SQLite databases of the app. A database is a name, such as\n`notes`; it is created when a call first uses it, and stays open until\n`close`. Calls to one database run one at a time, in order. On iOS 17\nand older, await each call before the next one that depends on it.\nImplemented in Swift and Kotlin, and in TypeScript on the web, where the\nbrowser keeps the databases for the site.",
+  "members": [
+    {
+      "name": "run",
+      "kind": "async",
+      "docs": "Runs one statement that returns no rows. A parameter stands for\neach `?`, in order; SQL without a `?` needs none.",
+      "params": [
+        {
+          "name": "database",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "sql",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "parameters",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "json"
+              }
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "RunResult"
+      },
+      "error": "SqliteError"
+    },
+    {
+      "name": "query",
+      "kind": "async",
+      "docs": "Runs one statement and returns its rows, each with its columns by\nname. Of two columns with one name, the later one stays: name them\nwith `AS`.",
+      "params": [
+        {
+          "name": "database",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "sql",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "parameters",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "json"
+              }
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "map",
+          "of": {
+            "kind": "json"
+          }
+        }
+      },
+      "error": "SqliteError"
+    },
+    {
+      "name": "transaction",
+      "kind": "async",
+      "docs": "Runs statements in one transaction and returns what each did. When\none fails, none of them has changed anything.",
+      "params": [
+        {
+          "name": "database",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "statements",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "Statement"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "RunResult"
+        }
+      },
+      "error": "SqliteError"
+    },
+    {
+      "name": "migrate",
+      "kind": "async",
+      "docs": "Brings the tables up to date. Each step is SQL, which may hold\nseveral statements, and runs once in the life of the database: the\nsteps an earlier version of the app ran are skipped. Add steps at\nthe end, and never change one that shipped. Returns how many ran.\nAll of them run in one transaction. The count is kept in\n`PRAGMA user_version`.",
+      "params": [
+        {
+          "name": "database",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "steps",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "u32"
+      },
+      "error": "SqliteError"
+    },
+    {
+      "name": "close",
+      "kind": "async",
+      "docs": "Closes a database. The next call opens it again.",
+      "params": [
+        {
+          "name": "database",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SqliteError"
+    },
+    {
+      "name": "remove",
+      "kind": "async",
+      "docs": "Closes a database and deletes it with everything in it. Does\nnothing when there is none.",
+      "params": [
+        {
+          "name": "database",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SqliteError"
+    },
+    {
+      "name": "databases",
+      "kind": "async",
+      "docs": "The names of the databases there are, in alphabetical order.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "SqliteError"
+    },
+    {
+      "name": "import_file",
+      "kind": "async",
+      "docs": "Makes a database from a SQLite file, which stays as it is. `from`\nis a `file://` URI. With a database of this name there, it rejects\nwith `exists`, unless `replace` is set.",
+      "params": [
+        {
+          "name": "database",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "from",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "ImportOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SqliteError"
+    },
+    {
+      "name": "export_file",
+      "kind": "async",
+      "docs": "Writes a database to one SQLite file, replacing it. `to` is a\n`file://` URI in a directory that exists. Fails while a transaction\nthat `BEGIN` started is open.",
+      "params": [
+        {
+          "name": "database",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "to",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SqliteError"
+    }
+  ],
+  "records": [
+    {
+      "name": "Statement",
+      "docs": "One statement of a transaction.",
+      "fields": [
+        {
+          "name": "sql",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The SQL, with a `?` for each parameter."
+        },
+        {
+          "name": "parameters",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "json"
+              }
+            }
+          },
+          "docs": "The value of each `?`, in order. None unless set."
+        }
+      ]
+    },
+    {
+      "name": "ImportOptions",
+      "docs": "How `import_file` treats a database that is there.",
+      "fields": [
+        {
+          "name": "replace",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Replaces the database of this name at once, after the file turned\nout to be one. A failure leaves it as it is. Off unless set."
+        }
+      ]
+    },
+    {
+      "name": "RunResult",
+      "docs": "What a statement did.",
+      "fields": [
+        {
+          "name": "changes",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "How many rows it inserted, changed, or deleted."
+        },
+        {
+          "name": "last_insert_id",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The row ID of the last row inserted into the database, or `0` when\nnone was since it opened."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "SqliteError",
+      "docs": "Why a Sqlite operation failed.",
+      "variants": [
+        {
+          "name": "InvalidName",
+          "docs": "The database name is empty, starts with `.`, or holds something\nother than letters, digits, `-`, `_`, and `.`."
+        },
+        {
+          "name": "InvalidParameter",
+          "docs": "The number of parameters is not the number of `?`, or a parameter\nis a list or an object without `base64`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which parameter, and why."
+            }
+          ]
+        },
+        {
+          "name": "Constraint",
+          "docs": "A row broke a constraint of its table, such as `UNIQUE`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What SQLite reported."
+            }
+          ]
+        },
+        {
+          "name": "NewerDatabase",
+          "docs": "A newer version of the app made the database: it has run more steps\nthan `migrate` was given."
+        },
+        {
+          "name": "Exists",
+          "docs": "A database with this name is there already."
+        },
+        {
+          "name": "InvalidFile",
+          "docs": "The file to import is missing, cut short, or no SQLite database,\nor the file to export to has no directory.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What is wrong with it."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "SQLite reported another failure, such as a mistake in the SQL.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        },
+        {
+          "name": "Unavailable",
+          "docs": "This browser keeps no files for the site."
+        }
+      ]
+    }
+  ]
+}

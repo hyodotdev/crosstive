@@ -114,6 +114,7 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
     } else {
         next_steps(&root, cfg!(target_os = "macos"))
     };
+    let missing = missing_keys(&root, &changes);
     let mut out = String::new();
     for change in &changes {
         match &change.from {
@@ -129,6 +130,14 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
             "package.json already has these modules at {version}.\n"
         ));
     } else {
+        if !missing.is_empty() {
+            out.push_str("\nSet in crosstive.json before you build:\n");
+            for (key, module) in &missing {
+                out.push_str(&format!(
+                    "  {key}  https://crosstive.hyo.dev/modules/{module}\n"
+                ));
+            }
+        }
         out.push_str("\nNext:\n");
         for step in &next {
             out.push_str(&format!("  {step}\n"));
@@ -145,6 +154,7 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
                     "to": change.to,
                 }))
                 .collect::<Vec<_>>(),
+            "configure": missing.iter().map(|(key, _)| key).collect::<Vec<_>>(),
             "next": next,
         }),
         out,
@@ -157,6 +167,37 @@ fn declared(manifest: &Value, package: &str) -> Option<String> {
         .iter()
         .find_map(|table| manifest[table][package].as_str())
         .map(str::to_owned)
+}
+
+/// The keys the modules in `changes` need and `crosstive.json` does not set,
+/// each with its module. An app without the file keeps its native projects by
+/// hand, and `doctor` says what they need.
+fn missing_keys(root: &Path, changes: &[Change]) -> Vec<(String, &'static str)> {
+    if !root.join(config::FILE).is_file() {
+        return Vec::new();
+    }
+    // A file with a mistake is the next build's to report.
+    let Ok(config) = config::Config::load(root) else {
+        return Vec::new();
+    };
+    let mut missing: Vec<(String, &'static str)> = Vec::new();
+    for (module, keys) in template::REQUIRED {
+        let package = format!("@crosstive/{module}");
+        if !changes.iter().any(|change| change.package == package) {
+            continue;
+        }
+        for (table, key) in *keys {
+            let is_set = match *table {
+                "ios.infoPlist" => config.ios.info_plist.contains_key(*key),
+                _ => config.android.values.contains_key(*key),
+            };
+            let path = format!("{table}.{key}");
+            if !is_set && !missing.iter().any(|(known, _)| *known == path) {
+                missing.push((path, module));
+            }
+        }
+    }
+    missing
 }
 
 /// The commands that build the new modules into the app. An app without a

@@ -1,0 +1,53 @@
+{
+  "name": "@crosstive/file-system",
+  "version": "0.0.3",
+  "description": "Read and write the app's files in React Native, implemented in Rust, on iOS, Android, Apple TV, and the web.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/file-system",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/file-system"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "file-system",
+    "files",
+    "fs",
+    "ios",
+    "android",
+    "tvos",
+    "web",
+    "rust"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "rust/dist",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveFileSystemSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveFileSystem": "CrosstiveFileSystemProvider"
+      }
+    }
+  }
+}

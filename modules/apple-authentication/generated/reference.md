@@ -2,12 +2,31 @@
 
 ## API reference
 
+### Views
+
+#### `AppleButton`
+
+Apple's own button for signing in, drawn by the system in the user's
+language. Apple's guidelines accept it as it is.
+
+Available on iOS and tvOS only. On other platforms it draws nothing.
+
+It also takes the props of React Native's `View`, and its size comes from
+`style`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `title?` | `AppleButtonTitle \| null` | What the button says. `"sign-in"` unless set. |
+| `color?` | `AppleButtonColor \| null` | Its colors. `"black"` in the light appearance and `"white"` in the dark one unless set. |
+| `cornerRadius?` | `number \| null` | Radius of the corners in points. Apple's own unless set, and always on Apple TV. |
+| `onPressed?` | `() => void` | The user pressed the button. |
+
 ### Methods
 
 #### `signIn`
 
 ```ts
-AppleAuthentication.signIn(): Promise<AppleCredential | null>
+AppleAuthentication.signIn(options?: AppleSignInOptions): Promise<AppleCredential | null>
 ```
 
 Shows Apple's sign-in sheet, asking for the user's name and email, and
@@ -18,7 +37,40 @@ Throws [`AppleAuthenticationError`](#appleauthenticationerror).
 Available on iOS and tvOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
+#### `credentialState`
+
+```ts
+AppleAuthentication.credentialState(user: string): Promise<AppleCredentialState>
+```
+
+Whether a user who signed in still lets the app sign them in. `user` is
+the one of their credential. Ask when the app starts, and sign the
+user out unless the answer is `"authorized"`.
+
+Throws [`AppleAuthenticationError`](#appleauthenticationerror).
+
+Available on iOS and tvOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
 ### Types
+
+#### `AppleSignInOptions`
+
+Options of `signIn`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `nonce` | `string \| null` | Text that comes back inside the identity token, which proves the token was issued for this sign-in. |
+
+#### `AppleButtonProps`
+
+How an `AppleButton` looks.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `title` | `AppleButtonTitle \| null` | What the button says. `"sign-in"` unless set. |
+| `color` | `AppleButtonColor \| null` | Its colors. `"black"` in the light appearance and `"white"` in the dark one unless set. |
+| `cornerRadius` | `number \| null` | Radius of the corners in points. Apple's own unless set, and always on Apple TV. |
 
 #### `AppleCredential`
 
@@ -32,6 +84,37 @@ What Apple returns for a signed-in user.
 | `email` | `string \| null` | Email address, only the first time the user signs in. |
 | `givenName` | `string \| null` | Given name, only the first time the user signs in. |
 | `familyName` | `string \| null` | Family name, only the first time the user signs in. |
+
+#### `AppleCredentialState`
+
+What a user's Apple account says about the app.
+
+| Value | Description |
+| --- | --- |
+| `authorized` | The user signed in and has not changed their mind. |
+| `revoked` | The user took the access away in the settings of their account. |
+| `not-found` | This device's Apple account never signed in to the app. |
+| `transferred` | The app moved to another team, and the user has a new `user` there. |
+
+#### `AppleButtonTitle`
+
+The texts Apple allows on its button.
+
+| Value | Description |
+| --- | --- |
+| `sign-in` | "Sign in with Apple". |
+| `continue` | "Continue with Apple". |
+| `sign-up` | "Sign up with Apple". |
+
+#### `AppleButtonColor`
+
+The colors Apple allows for its button.
+
+| Value | Description |
+| --- | --- |
+| `black` | White on black, for a light background. |
+| `white` | Black on white, for a dark background. |
+| `white-outline` | Black on white with an outline, for a white background. |
 
 ### Errors
 

@@ -1,0 +1,47 @@
+{
+  "module": "VideoThumbnails",
+  "cases": [
+    {
+      "name": "a video that is not there is unreadable",
+      "steps": [
+        {
+          "call": "generate",
+          "args": ["file:///crosstive-missing/video.mp4"],
+          "throws": {
+            "code": "unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "generate saves a frame no larger than maxSize",
+      "needs": ["video"],
+      "steps": [
+        {
+          "call": "generate",
+          "args": [
+            {
+              "$saved": "video"
+            },
+            {
+              "timeMs": 0,
+              "maxSize": 64,
+              "quality": 0.8
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

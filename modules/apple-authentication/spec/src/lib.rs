@@ -6,7 +6,83 @@
 pub trait AppleAuthentication {
     /// Shows Apple's sign-in sheet, asking for the user's name and email, and
     /// returns what they shared, or nothing when they closed the sheet.
-    async fn sign_in(&self) -> Result<Option<AppleCredential>, AppleAuthenticationError>;
+    async fn sign_in(
+        &self,
+        options: AppleSignInOptions,
+    ) -> Result<Option<AppleCredential>, AppleAuthenticationError>;
+
+    /// Whether a user who signed in still lets the app sign them in. `user` is
+    /// the one of their credential. Ask when the app starts, and sign the
+    /// user out unless the answer is `Authorized`.
+    async fn credential_state(
+        &self,
+        user: String,
+    ) -> Result<AppleCredentialState, AppleAuthenticationError>;
+}
+
+/// Options of `sign_in`.
+#[crosstive::record]
+pub struct AppleSignInOptions {
+    /// Text that comes back inside the identity token, which proves the token
+    /// was issued for this sign-in.
+    pub nonce: Option<String>,
+}
+
+/// What a user's Apple account says about the app.
+#[crosstive::enumeration]
+pub enum AppleCredentialState {
+    /// The user signed in and has not changed their mind.
+    Authorized,
+    /// The user took the access away in the settings of their account.
+    Revoked,
+    /// This device's Apple account never signed in to the app.
+    NotFound,
+    /// The app moved to another team, and the user has a new `user` there.
+    Transferred,
+}
+
+/// Apple's own button for signing in, drawn by the system in the user's
+/// language. Apple's guidelines accept it as it is.
+#[crosstive::view(name = "AppleButton", props = AppleButtonProps)]
+pub trait AppleButton {
+    /// The user pressed the button.
+    #[crosstive::event]
+    fn pressed(&self);
+}
+
+/// How an `AppleButton` looks.
+#[crosstive::record]
+pub struct AppleButtonProps {
+    /// What the button says. `SignIn` unless set.
+    pub title: Option<AppleButtonTitle>,
+    /// Its colors. `Black` in the light appearance and `White` in the dark
+    /// one unless set.
+    pub color: Option<AppleButtonColor>,
+    /// Radius of the corners in points. Apple's own unless set, and always
+    /// on Apple TV.
+    pub corner_radius: Option<f64>,
+}
+
+/// The texts Apple allows on its button.
+#[crosstive::enumeration]
+pub enum AppleButtonTitle {
+    /// "Sign in with Apple".
+    SignIn,
+    /// "Continue with Apple".
+    Continue,
+    /// "Sign up with Apple".
+    SignUp,
+}
+
+/// The colors Apple allows for its button.
+#[crosstive::enumeration]
+pub enum AppleButtonColor {
+    /// White on black, for a light background.
+    Black,
+    /// Black on white, for a dark background.
+    White,
+    /// Black on white with an outline, for a white background.
+    WhiteOutline,
 }
 
 /// What Apple returns for a signed-in user.

@@ -10,17 +10,19 @@
 use crosstive_ir::Module;
 
 use crate::lang::Generate;
-use crate::{GENERATED_NOTICE, Output, manifest};
+use crate::{Declaration, GENERATED_NOTICE, Output, manifest};
 
 pub mod android;
 pub mod ios;
 
 /// Every registered packaging plugin.
-pub fn plugins() -> Vec<Box<dyn Generate>> {
+pub fn plugins(declaration: &Declaration) -> Vec<Box<dyn Generate>> {
     vec![
         Box::new(Autolinking),
         Box::new(android::Android),
-        Box::new(ios::Ios),
+        Box::new(ios::Ios {
+            packages: declaration.ios.packages.clone(),
+        }),
     ]
 }
 

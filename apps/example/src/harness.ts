@@ -3,6 +3,8 @@ export interface Result {
   name: string;
   ok: boolean;
   detail: string;
+  /** Set when the check could not run. It did not pass. */
+  blocked?: true;
 }
 
 /** Spells a value so two equal values give the same text. */
@@ -44,6 +46,16 @@ export class Checks {
       name: `${this.prefix} ${name}`,
       ok,
       detail: ok ? got : `got ${got}, want ${want}`,
+    });
+  }
+
+  /** Records a check this run could not arrange. */
+  blocked(name: string, detail: string): void {
+    this.results.push({
+      name: `${this.prefix} ${name}`,
+      ok: false,
+      detail,
+      blocked: true,
     });
   }
 

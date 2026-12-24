@@ -137,7 +137,11 @@ app's `native/` folder. `crosstive schema config` prints its JSON Schema;
   through the `spec.ir.json` it ships. An Android value is a permission and
   becomes a `<uses-permission>`. An iOS value is an Info.plist key whose text
   the app must supply in `ios.infoPlist`; without it a build writes nothing
-  and fails with `IOS_INFO_PLIST_KEY_MISSING`.
+  and fails with `IOS_INFO_PLIST_KEY_MISSING`. What a module's SDK needs
+  (URL schemes, queried schemes, Android values) comes from its
+  `crosstive-module.json`; a missing Android value fails with
+  `ANDROID_VALUE_MISSING`
+  ([ADR 0026](../decisions/0026-modules-declare-sdk-needs.md)).
 - Native settings are data: the app icon and start screen, URL schemes,
   orientation, any `Info.plist` and entitlements entry, files copied into the
   bundle or `android/app/`, Android permissions and `<meta-data>`, and Gradle

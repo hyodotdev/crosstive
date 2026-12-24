@@ -22,11 +22,10 @@ and publishes as `@crosstive/<name>`.
 
 ## Check that it fits first
 
-Crosstive modules are functions, events, and plain data. Before you start,
-look for what has no equivalent:
+Crosstive modules are functions, events, plain data, and
+[native views](/concepts/rust-as-source). Before you start, look for what has no
+equivalent:
 
-- **Native views.** Crosstive generates modules, not view components. Keep a
-  view in its current library.
 - **Functions as arguments.** A member cannot take a callback. A callback
   that fires once becomes an `async fn`; one that fires many times becomes an
   event.
@@ -34,10 +33,12 @@ look for what has no equivalent:
   maps, bytes. It cannot return an object JavaScript then calls. Model it as
   an identifier the app passes back.
 - **Untyped values.** There is no `any`. A map is `HashMap<String, T>` with
-  one value type.
-- **Native build settings.** A module can declare `Info.plist` keys and
-  Android permissions. It cannot yet declare a CocoaPods or Gradle dependency
-  or another manifest entry, so a module that needs one cannot move yet.
+  one value type, and a value whose shape only the app knows is
+  [`Json`](/concepts/rust-as-source#how-names-and-types-map).
+- **Native build settings.** A module can
+  [declare](/guides/thin-module#declare-what-the-app-must-provide) `Info.plist`
+  keys, permissions, and what an SDK needs. Anything else a config plugin
+  changes has no equivalent.
 
 ## Translate the API
 

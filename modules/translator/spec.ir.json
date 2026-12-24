@@ -1,0 +1,283 @@
+{
+  "irVersion": 1,
+  "name": "Translator",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Translates text and tells its language, on the device. Implemented in Swift\nwith the Translation and Natural Language frameworks, in Kotlin with ML\nKit, and in TypeScript with the browser's own translator.\n\nLanguages are BCP 47 tags such as `ko` or `pt-BR`.",
+  "members": [
+    {
+      "name": "translate",
+      "kind": "async",
+      "docs": "Translates `text`. Downloads what is missing as `prepare` does. A text\nthat is in the language already comes back as it is.",
+      "params": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "TranslateOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "TranslatorError"
+    },
+    {
+      "name": "translate_all",
+      "kind": "async",
+      "docs": "Translates many texts of one language, in one go, and returns them in\nthe same order.",
+      "params": [
+        {
+          "name": "texts",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "TranslateOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "TranslatorError"
+    },
+    {
+      "name": "identify",
+      "kind": "async",
+      "docs": "The languages `text` may be in, the likeliest first. Empty when it has\ntoo little to tell.",
+      "params": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "LanguageGuess"
+        }
+      },
+      "error": "TranslatorError"
+    },
+    {
+      "name": "languages",
+      "kind": "async",
+      "docs": "The languages this device can translate. Empty before iOS 18, and in a\nbrowser, which does not list them: ask `availability` there.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "TranslatorError"
+    },
+    {
+      "name": "availability",
+      "kind": "async",
+      "docs": "Whether the device can translate from `from` to `to`.",
+      "params": [
+        {
+          "name": "from",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "to",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "enum",
+        "name": "TranslatorAvailability"
+      },
+      "error": "TranslatorError"
+    },
+    {
+      "name": "prepare",
+      "kind": "async",
+      "docs": "Downloads what a translation from `from` to `to` needs, so that it later\nworks without a connection. iOS asks the user first. A browser downloads\nonly after the user pressed something.",
+      "params": [
+        {
+          "name": "from",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "to",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "TranslatorError"
+    },
+    {
+      "name": "remove_android",
+      "kind": "async",
+      "docs": "Deletes the download of a language. iOS leaves this to the user, in\nSettings.",
+      "params": [
+        {
+          "name": "language",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "TranslatorError",
+      "platforms": [
+        "android"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "TranslateOptions",
+      "docs": "What to translate between.",
+      "fields": [
+        {
+          "name": "from",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The language of the text. Found from the text unless set."
+        },
+        {
+          "name": "to",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The language to translate to. That of the device unless set."
+        }
+      ]
+    },
+    {
+      "name": "LanguageGuess",
+      "docs": "A language a text may be in.",
+      "fields": [
+        {
+          "name": "language",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its tag."
+        },
+        {
+          "name": "confidence",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "How likely it is, from `0` to `1`."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "TranslatorAvailability",
+      "docs": "Whether two languages can be translated.",
+      "variants": [
+        {
+          "name": "Available",
+          "docs": "It works now, also without a connection."
+        },
+        {
+          "name": "Downloadable",
+          "docs": "`prepare` or the first translation downloads what is missing."
+        },
+        {
+          "name": "Downloading",
+          "docs": "It is being downloaded."
+        },
+        {
+          "name": "Unsupported",
+          "docs": "This device cannot translate the two, or cannot translate at all."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "TranslatorError",
+      "docs": "Why a translation failed.",
+      "variants": [
+        {
+          "name": "UnknownLanguage",
+          "docs": "The language of the text could not be found. Set `from`."
+        },
+        {
+          "name": "UnsupportedLanguages",
+          "docs": "The device cannot translate the two languages."
+        },
+        {
+          "name": "NotDownloaded",
+          "docs": "What is missing could not be downloaded: the user refused, the device is\noffline, the app is not on screen, or the browser waits for the user to\npress something."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "This device or browser cannot do it."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system failed.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

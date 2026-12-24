@@ -1,0 +1,172 @@
+{
+  "irVersion": 1,
+  "name": "Swatches",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Draws colored boxes. It has no members: everything it offers is a view.",
+  "members": [],
+  "views": [
+    {
+      "name": "Swatch",
+      "docs": "A colored box with a label.",
+      "props": "SwatchProps",
+      "members": [
+        {
+          "name": "flash",
+          "kind": "sync",
+          "docs": "Blinks the box `times` times, then emits `flashed`.",
+          "params": [
+            {
+              "name": "times",
+              "type": {
+                "kind": "u32"
+              }
+            }
+          ],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "pressed",
+          "kind": "event",
+          "docs": "The box was pressed.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "SwatchPress"
+          }
+        },
+        {
+          "name": "started",
+          "kind": "event",
+          "docs": "A flash started.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "flashed",
+          "kind": "event",
+          "docs": "A flash ended.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "SwatchReport"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "SwatchProps",
+      "docs": "What a swatch shows.",
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Text in the middle of the box."
+        },
+        {
+          "name": "corner_radius",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Radius of the box's corners, in points."
+        },
+        {
+          "name": "note",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Smaller text under the label."
+        },
+        {
+          "name": "tone",
+          "type": {
+            "kind": "enum",
+            "name": "Tone"
+          },
+          "docs": "Color of the box."
+        }
+      ]
+    },
+    {
+      "name": "SwatchPress",
+      "docs": "A press on a swatch.",
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Label of the pressed swatch."
+        }
+      ]
+    },
+    {
+      "name": "SwatchReport",
+      "docs": "What a swatch shows when a flash ends, as the native view holds it.",
+      "fields": [
+        {
+          "name": "props",
+          "type": {
+            "kind": "record",
+            "name": "SwatchProps"
+          },
+          "docs": "The props the view was last given."
+        },
+        {
+          "name": "times",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "The `times` of the flash."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Width of the view, in points."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Height of the view, in points."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "Tone",
+      "docs": "The colors a swatch comes in.",
+      "variants": [
+        {
+          "name": "Warm",
+          "docs": "Orange."
+        },
+        {
+          "name": "Cool",
+          "docs": "Blue."
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

@@ -7,5 +7,15 @@
             android:exported="false"
             android:theme="@style/Theme.AppCompat.DayNight"
             tools:replace="android:exported" />
+        <!-- Lets the camera app and the crop screen write a file. -->
+        <provider
+            android:name="io.github.hyodotdev.crosstive.imagepicker.CaptureFileProvider"
+            android:authorities="${applicationId}.crosstive.imagepicker"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/crosstive_image_picker_paths" />
+        </provider>
     </application>
 </manifest>

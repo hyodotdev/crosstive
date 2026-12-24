@@ -95,6 +95,37 @@ export default function Item() {
 }
 ```
 
+## Open a screen in a sheet
+
+With `presentation: "formSheet"` a screen comes up from the bottom, in the
+system's own sheet, and the user pulls it down to close it:
+
+```tsx
+import { Stack } from "@crosstive/router";
+
+export default function Layout() {
+  return (
+    <Stack>
+      <Stack.Screen
+        name="share"
+        options={{
+          presentation: "formSheet",
+          headerShown: false,
+          sheetAllowedDetents: "fitToContents",
+          sheetGrabberVisible: true,
+        }}
+      />
+    </Stack>
+  );
+}
+```
+
+`sheetAllowedDetents` is the sheet's height: that of its content, or the parts
+of the screen where it can rest, such as `[0.5, 1]`. Do not give the content
+of a `fitToContents` sheet `flex: 1`, which has no height of its own. Open and
+close it like any screen, with `router.push("/share")` and `router.back()`. In
+a browser it is a page like the others.
+
 ## Tabs
 
 Put the tab screens in a folder with its own layout. Parentheses keep the
@@ -141,6 +172,58 @@ Tabs appear in the order of the `Tabs.Screen` elements, then the rest by
 name. Hide the stack's header over the tabs as above, or the screen shows two
 headers. The options are React Navigation's
 [bottom tab options](https://reactnavigation.org/docs/bottom-tab-navigator#options).
+
+## Native tabs
+
+`Tabs` are drawn in JavaScript, so they look the same everywhere and every part
+can be replaced. `NativeTabs` is the tab bar of the system instead: Liquid
+Glass on iOS 26, Material on Android, a second tap that scrolls to the top, and
+the sidebar on iPad. Only the import and the icons differ:
+
+```tsx
+// app/(tabs)/_layout.tsx
+import { NativeTabs } from "@crosstive/router/native-tabs";
+import { Platform } from "react-native";
+
+export default function TabsLayout() {
+  return (
+    <NativeTabs>
+      <NativeTabs.Screen
+        name="index"
+        options={{
+          title: "Home",
+          tabBarIcon: Platform.select({
+            ios: { type: "sfSymbol", name: "house" },
+            default: {
+              type: "image",
+              source: require("../../assets/home.png"),
+            },
+          }),
+        }}
+      />
+      <NativeTabs.Screen
+        name="settings"
+        options={{ title: "Settings", tabBarBadge: 3 }}
+      />
+    </NativeTabs>
+  );
+}
+```
+
+- **An icon is a picture or, on iOS, an
+  [SF Symbol](https://developer.apple.com/sf-symbols/)**, not a component. A
+  picture takes the color of the bar; `tinted: false` keeps its own. iOS draws
+  it at its own size, so save it at 24 × 24 with `@2x` and `@3x` files beside it.
+- **A tab has no header of its own.** Put a `Stack` layout in the tab's folder
+  for one, as `app/(tabs)/items/_layout.tsx`, or set `headerShown: true`.
+- **Content runs under the bar.** A list or scroll view at the top of a screen
+  gets the space below it by itself on iOS; elsewhere use the safe area.
+- **A browser has no tab bar of its own**, so there `NativeTabs` draws the one
+  of `Tabs`. Title, label, badge, colors, and picture icons carry over.
+
+The options are React Navigation's
+[native bottom tab options](https://reactnavigation.org/docs/native-bottom-tab-navigator#options).
+It calls this navigator unstable, so an update of the router may rename one.
 
 ## A drawer
 
@@ -263,8 +346,37 @@ const { id, tab } = useLocalSearchParams<"/items/[id]", { tab?: string }>();
 
 The second type is the query string, and optional. A value is a string. A
 `[...name]` part and a name the query repeats are arrays of strings.
-`usePathname()` returns the path of
-the screen in front, such as `/items/42`.
+
+Four more hooks say where the user is:
+
+| Hook                | What it returns                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `usePathname()`     | The path of the screen in front: `/items/42`                                                                              |
+| `useSegments()`     | The folders and file of the screen in front, as the files write them: `["(tabs)", "items", "[id]"]`; `index` adds nothing |
+| `useIsFocused()`    | Whether the screen that calls it is in front                                                                              |
+| `useHeaderHeight()` | The height of the header above the screen that calls it, to offset a keyboard or a transparent header                     |
+
+`useSegments` answers which part of the app is open. A root layout uses it to
+keep a signed-out user in the `(auth)` folder:
+
+```tsx
+// app/_layout.tsx
+import { Stack, useRouter, useSegments } from "@crosstive/router";
+import { useEffect } from "react";
+
+export default function Layout() {
+  const router = useRouter();
+  const [group] = useSegments();
+  const signedIn = false; // your session
+
+  useEffect(() => {
+    if (!signedIn && group !== "(auth)") router.replace("/sign-in");
+    if (signedIn && group === "(auth)") router.replace("/");
+  }, [router, signedIn, group]);
+
+  return <Stack />;
+}
+```
 
 ## Open a screen from a link
 
@@ -315,13 +427,14 @@ import { Head } from "@crosstive/router";
 `App.tsx` renders the router, so providers go around it there:
 
 ```tsx
-import { Router } from "@crosstive/router";
+import { DarkTheme, Router } from "@crosstive/router";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <Router routes={require.context("./app")} theme={navigationTheme} />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <Router routes={require.context("./app")} theme={DarkTheme} />
+    </SafeAreaProvider>
   );
 }
 ```

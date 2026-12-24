@@ -8,8 +8,9 @@ import Foundation
 ///
 /// Implement this protocol in a class named `ApplicationModule`.
 public protocol ApplicationSpec: AnyObject {
-    /// Runs the first time JavaScript uses the module. An error thrown here
-    /// reaches JavaScript from every member.
+    /// Runs the first time JavaScript uses the module, or when the app starts
+    /// for a module that sets `startsAtLaunch`. An error thrown here reaches
+    /// JavaScript from every member.
     init() throws
 
     /// Bundle identifier or package name, such as `dev.example.myapp`.

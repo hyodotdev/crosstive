@@ -2,6 +2,16 @@
 
 import {CrosstiveError, requireModule} from 'crosstive';
 
+/** What the camera takes. */
+export interface CaptureOptions {
+  /** A photo or a video. `Image` unless set. */
+  kind?: AssetKind | null;
+  /** Whether the front camera opens first. Android apps may ignore it. */
+  front?: boolean | null;
+  /** The longest video, in seconds. The system's limit unless set. */
+  maxSeconds?: number | null;
+}
+
 /** Width and height of a crop, relative to each other. */
 export interface Aspect {
   /** Width, such as `4`. */
@@ -25,6 +35,11 @@ export interface Asset {
   height: number;
   /** Length of a video in milliseconds. */
   durationMs: number | null;
+  /**
+   * URI of the video of a photo that moves, for `@crosstive/live-photos`.
+   * Only `"live-photos"` looks for it.
+   */
+  videoUri: string | null;
 }
 
 /** What the picker offers. */
@@ -34,7 +49,13 @@ export type PickedMedia =
   /** Videos only. */
   | 'videos'
   /** Photos and videos. */
-  | 'images-and-videos';
+  | 'images-and-videos'
+  /**
+   * Photos that move, each with its video in `videoUri`: Live Photos on
+   * iOS. Android and the web offer every photo, and find the video in a
+   * Motion Photo.
+   */
+  | 'live-photos';
 
 /** Whether an asset is a photo or a video. */
 export type AssetKind =
@@ -47,7 +68,11 @@ export type AssetKind =
 export type ImagePickerErrorCode =
   /** The app is not on screen, or another picker is open. */
   | 'busy'
-  /** The chosen file could not be read. */
+  /** The user did not allow the camera. */
+  | 'permission-denied'
+  /** The device has no camera or no app for it. */
+  | 'unavailable'
+  /** The chosen file could not be read, or Android lost it on the way. */
   | 'failed';
 
 /** Why an ImagePicker operation failed. */
@@ -86,6 +111,31 @@ export interface ImagePickerModule {
    * @throws {ImagePickerError}
    */
   pickCropped(aspect: Aspect): Promise<Asset | null>;
+
+  /**
+   * Opens the system's camera for one photo or video and returns it, or
+   * nothing when the user closed it. Asks for the camera the first time.
+   * It is not added to the photo library.
+   *
+   * Available on Android and iOS only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   *
+   * @throws {ImagePickerError}
+   */
+  capture(options?: CaptureOptions): Promise<Asset | null>;
+
+  /**
+   * Returns what the user chose or took when Android ended the app while a
+   * picker or the camera was open, so the call that opened it never
+   * answered. Returns it once, and an empty list when nothing is waiting.
+   * Call it when the app starts.
+   *
+   * Available on Android only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   *
+   * @throws {ImagePickerError}
+   */
+  pendingResultAndroid(): Promise<Asset[]>;
 }
 
 /**
@@ -93,4 +143,10 @@ export interface ImagePickerModule {
  * needs no permission: the app receives only what they chose. Implemented in
  * Swift and Kotlin, and in TypeScript on the web. Apple TV has no picker.
  */
-export const ImagePicker: ImagePickerModule = requireModule<ImagePickerModule>('ImagePicker', {ImagePickerError});
+export const ImagePicker: ImagePickerModule = requireModule<ImagePickerModule>('ImagePicker', {ImagePickerError}, {
+  ImagePickerError: {
+    "busy": "The app is not on screen, or another picker is open.",
+    "permission-denied": "The user did not allow the camera.",
+    "unavailable": "The device has no camera or no app for it.",
+  },
+});

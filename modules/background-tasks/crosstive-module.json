@@ -1,0 +1,13 @@
+{
+  "status": "implemented",
+  "startsAtLaunch": true,
+  "ios": {
+    "infoPlist": {
+      "BGTaskSchedulerPermittedIdentifiers": [
+        "crosstive.background-refresh",
+        "crosstive.background-processing"
+      ],
+      "UIBackgroundModes": ["fetch", "processing"]
+    }
+  }
+}

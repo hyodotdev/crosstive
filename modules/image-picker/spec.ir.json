@@ -58,9 +58,99 @@
         }
       },
       "error": "ImagePickerError"
+    },
+    {
+      "name": "capture",
+      "kind": "async",
+      "docs": "Opens the system's camera for one photo or video and returns it, or\nnothing when the user closed it. Asks for the camera the first time.\nIt is not added to the photo library.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "CaptureOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Asset"
+        }
+      },
+      "error": "ImagePickerError",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "NSCameraUsageDescription"
+        },
+        {
+          "platform": "ios",
+          "value": "NSMicrophoneUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "pending_result_android",
+      "kind": "async",
+      "docs": "Returns what the user chose or took when Android ended the app while a\npicker or the camera was open, so the call that opened it never\nanswered. Returns it once, and an empty list when nothing is waiting.\nCall it when the app starts.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Asset"
+        }
+      },
+      "error": "ImagePickerError",
+      "platforms": [
+        "android"
+      ]
     }
   ],
   "records": [
+    {
+      "name": "CaptureOptions",
+      "docs": "What the camera takes.",
+      "fields": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "AssetKind"
+            }
+          },
+          "docs": "A photo or a video. `Image` unless set."
+        },
+        {
+          "name": "front",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the front camera opens first. Android apps may ignore it."
+        },
+        {
+          "name": "max_seconds",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "The longest video, in seconds. The system's limit unless set."
+        }
+      ]
+    },
     {
       "name": "Aspect",
       "docs": "Width and height of a crop, relative to each other.",
@@ -123,6 +213,16 @@
             }
           },
           "docs": "Length of a video in milliseconds."
+        },
+        {
+          "name": "video_uri",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "URI of the video of a photo that moves, for `@crosstive/live-photos`.\nOnly `LivePhotos` looks for it."
         }
       ]
     }
@@ -143,6 +243,10 @@
         {
           "name": "ImagesAndVideos",
           "docs": "Photos and videos."
+        },
+        {
+          "name": "LivePhotos",
+          "docs": "Photos that move, each with its video in `video_uri`: Live Photos on\niOS. Android and the web offer every photo, and find the video in a\nMotion Photo."
         }
       ]
     },
@@ -171,8 +275,16 @@
           "docs": "The app is not on screen, or another picker is open."
         },
         {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow the camera."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device has no camera or no app for it."
+        },
+        {
           "name": "Failed",
-          "docs": "The chosen file could not be read.",
+          "docs": "The chosen file could not be read, or Android lost it on the way.",
           "fields": [
             {
               "name": "message",

@@ -9,14 +9,16 @@ import * as web from '../../web';
 
 const Aspect: c.Codec = c.record([['width', () => c.u32], ['height', () => c.u32]]);
 
-const Asset: c.Codec = c.record([['uri', () => c.string], ['kind', () => AssetKind], ['width', () => c.u32], ['height', () => c.u32], ['durationMs', () => c.option(c.f64)]]);
+const Asset: c.Codec = c.record([['uri', () => c.string], ['kind', () => AssetKind], ['width', () => c.u32], ['height', () => c.u32], ['durationMs', () => c.option(c.f64)], ['videoUri', () => c.option(c.string)]]);
 
-const PickedMedia: c.Codec = c.plainEnum(['images', 'videos', 'images-and-videos']);
+const PickedMedia: c.Codec = c.plainEnum(['images', 'videos', 'images-and-videos', 'live-photos']);
 
 const AssetKind: c.Codec = c.plainEnum(['image', 'video']);
 
 const ImagePickerError = c.error('ImagePickerError', [
   ['busy', []],
+  ['permission-denied', []],
+  ['unavailable', []],
   ['failed', [['message', () => c.string]]],
 ]);
 
@@ -41,6 +43,8 @@ const module: PlatformModule = {
       returns: c.option(Asset),
       error: ImagePickerError,
     },
+    {kind: 'unavailable', name: 'capture', call: 'async'},
+    {kind: 'unavailable', name: 'pendingResultAndroid', call: 'async'},
   ],
 };
 

@@ -1,0 +1,53 @@
+{
+  "name": "@crosstive/text-recognition",
+  "version": "0.0.3",
+  "description": "Text recognition in pictures for React Native on iOS, Android, and Apple TV, on the device.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/text-recognition",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/text-recognition"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "text-recognition",
+    "ocr",
+    "vision",
+    "mlkit",
+    "ios",
+    "android",
+    "tvos"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveTextRecognitionSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveTextRecognition": "CrosstiveTextRecognitionProvider"
+      }
+    }
+  }
+}

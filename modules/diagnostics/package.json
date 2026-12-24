@@ -1,0 +1,56 @@
+{
+  "name": "@crosstive/diagnostics",
+  "version": "0.0.3",
+  "description": "Tells why a React Native app crashed or froze, how long it takes to start, and how much memory it uses, without any service.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/diagnostics",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/diagnostics"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "diagnostics",
+    "crash-reporting",
+    "performance",
+    "startup",
+    "memory",
+    "ios",
+    "android",
+    "tvos",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveDiagnosticsSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveDiagnostics": "CrosstiveDiagnosticsProvider"
+      }
+    }
+  }
+}

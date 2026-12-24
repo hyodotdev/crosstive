@@ -13,12 +13,16 @@ android {
         // Covers every module too: they share the package prefix.
         consumerProguardFiles 'consumer-rules.pro'
     }
+
+    // On the JVM an Android method does nothing instead of throwing, so a
+    // test can hold an `Intent` or a `View`.
+    testOptions.unitTests.returnDefaultValues = true
 }
 
 dependencies {
     implementation 'com.facebook.react:react-android'
     // Generated bridges and module implementations use coroutines and flows.
     api 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
-    // `bun run test:android` runs the wire-format tests on the JVM.
+    // `bun run test:android` runs the unit tests on the JVM.
     testImplementation 'junit:junit:4.13.2'
 }

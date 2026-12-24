@@ -1,0 +1,98 @@
+{
+  "irVersion": 1,
+  "name": "StoreReview",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Asks the user to rate the app with the store's own prompt, and opens the\napp's store page. Implemented in Swift and Kotlin: StoreKit on iOS, and\nthe Play In-App Review API on Android.",
+  "members": [
+    {
+      "name": "request",
+      "kind": "async",
+      "docs": "Asks the store to show its rating prompt. The store decides whether\nit shows: it limits how often a user sees it, and neither store tells\nthe app whether it showed or what the user did. So call it after a\ngood moment in the app, never from a button.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "StoreReviewError"
+    },
+    {
+      "name": "open_store_page",
+      "kind": "async",
+      "docs": "Opens the app's page in the store app, where a button can send the\nuser. With `write_review` the App Store opens its review form; Google\nPlay has none, so it opens the page.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "StorePageOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "StoreReviewError"
+    }
+  ],
+  "records": [
+    {
+      "name": "StorePageOptions",
+      "docs": "Which page to open.",
+      "fields": [
+        {
+          "name": "app_store_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The app's numeric App Store ID, such as `\"1234567890\"`. iOS needs\nit: an app cannot read its own ID. Android uses the app's package\nname and ignores it."
+        },
+        {
+          "name": "write_review",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether to open the form that writes a review. `false` unless set."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "StoreReviewError",
+      "docs": "Why a StoreReview operation failed.",
+      "variants": [
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device has no store that can do it: no Google Play, or\n`app_store_id` is missing or not a number on iOS."
+        },
+        {
+          "name": "Failed",
+          "docs": "The store reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "module": "Updates",
+  "cases": [
+    {
+      "name": "running tells what runs",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["updates"],
+      "steps": [
+        {
+          "call": "running",
+          "args": [],
+          "returns": {
+            "$contains": {
+              "source": {
+                "$oneOf": ["built-in", "update", "development"]
+              },
+              "channel": "production",
+              "runtime": {
+                "$type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a channel without updates has nothing",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["updates-host"],
+      "steps": [
+        {
+          "call": "setChannel",
+          "args": ["empty"]
+        },
+        {
+          "call": "check",
+          "args": [],
+          "returns": null
+        },
+        {
+          "call": "download",
+          "args": [],
+          "returns": null
+        },
+        {
+          "call": "setChannel",
+          "args": [null]
+        }
+      ]
+    },
+    {
+      "name": "a download reports its progress",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["updates-new"],
+      "steps": [
+        {
+          "event": "progress",
+          "within": 30000,
+          "emits": {
+            "receivedBytes": {
+              "$type": "number"
+            },
+            "totalBytes": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "event": "downloaded",
+          "within": 30000,
+          "emits": {
+            "$contains": {
+              "isDownloaded": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a download is there afterwards",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["updates-host"],
+      "steps": [
+        {
+          "call": "download",
+          "args": [],
+          "returns": {
+            "$contains": {
+              "isBuiltIn": false,
+              "isDownloaded": true
+            }
+          }
+        },
+        {
+          "call": "check",
+          "args": [],
+          "returns": {
+            "$contains": {
+              "isDownloaded": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a channel's name is checked",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["updates"],
+      "steps": [
+        {
+          "call": "setChannel",
+          "args": ["no spaces"],
+          "throws": {
+            "code": "not-configured"
+          }
+        }
+      ]
+    },
+    {
+      "name": "JavaScript starts again",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["updates-restart"],
+      "steps": [
+        {
+          "call": "reload",
+          "args": []
+        }
+      ]
+    }
+  ]
+}

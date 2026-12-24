@@ -1,0 +1,438 @@
+{
+  "irVersion": 1,
+  "name": "Pdf",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Shows PDF files and reads what is in them: PDFKit on iOS, Android's own\n`PdfRenderer`, and pdf.js on the web. To make a PDF, use\n`@crosstive/print`.",
+  "members": [
+    {
+      "name": "info",
+      "kind": "async",
+      "docs": "What a file says about itself, and how many pages it has. `uri` is a\n`file://` URI, or an `https://` URL, which every call loads again. The\nweb takes `https://` and `blob:` URLs.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "password",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "PdfInfo"
+      },
+      "error": "PdfError"
+    },
+    {
+      "name": "text",
+      "kind": "async",
+      "docs": "The text of one page, which is empty for a scanned one. Read such a\npage with `render` and `@crosstive/text-recognition`. The first page\nis `0`. Android before 15 needs a recent system update for it, and\nthrows `unavailable` without one.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "page",
+          "type": {
+            "kind": "u32"
+          }
+        },
+        {
+          "name": "password",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "PdfError"
+    },
+    {
+      "name": "render",
+      "kind": "async",
+      "docs": "Saves one page as a PNG on white in the cache directory. The first page\nis `0`.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "page",
+          "type": {
+            "kind": "u32"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "PdfRenderOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "PdfPicture"
+      },
+      "error": "PdfError"
+    }
+  ],
+  "views": [
+    {
+      "name": "PdfView",
+      "docs": "The pages of a PDF file below each other. The user scrolls and zooms them.\nGive it a size with `style`.",
+      "props": "PdfViewProps",
+      "members": [
+        {
+          "name": "go_to_page",
+          "kind": "sync",
+          "docs": "Shows the top of a page. The first page is `0`.",
+          "params": [
+            {
+              "name": "page",
+              "type": {
+                "kind": "u32"
+              }
+            }
+          ],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "loaded",
+          "kind": "event",
+          "docs": "The file is open.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "PdfInfo"
+          }
+        },
+        {
+          "name": "failed",
+          "kind": "event",
+          "docs": "The file did not open. The view is empty.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "PdfFailure"
+          }
+        },
+        {
+          "name": "page_changed",
+          "kind": "event",
+          "docs": "Another page fills most of the view.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "PdfPosition"
+          }
+        },
+        {
+          "name": "link_pressed",
+          "kind": "event",
+          "docs": "The user tapped a link to an address. The view does not open it. A\nlink to a page of the file goes there by itself.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "PdfLink"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "PdfViewProps",
+      "docs": "Which file a view shows, and how.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "A `file://` URI or an `https://` URL; `https://` or `blob:` on the web.\nA new value opens the new file."
+        },
+        {
+          "name": "password",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The password that opens the file."
+        },
+        {
+          "name": "initial_page",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "The page to begin with. The first, `0`, unless set."
+        },
+        {
+          "name": "page_gap",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Space between the pages, in points. `8` unless set."
+        },
+        {
+          "name": "max_zoom",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How far the user can zoom in, where `1` fits the width. `4` unless\nset, and `1` turns zooming off."
+        }
+      ]
+    },
+    {
+      "name": "PdfInfo",
+      "docs": "What a PDF file says about itself.",
+      "fields": [
+        {
+          "name": "page_count",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "How many pages it has."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The size of the first page as it shows, in points of 1/72 inch."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The height that belongs to `width`."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The title in the file, which Android does not tell."
+        },
+        {
+          "name": "author",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The author in the file, which Android does not tell."
+        }
+      ]
+    },
+    {
+      "name": "PdfRenderOptions",
+      "docs": "How to save a page.",
+      "fields": [
+        {
+          "name": "max_size",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Longest side of the picture in pixels, 16384 at most. `2048` unless set."
+        },
+        {
+          "name": "password",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The password that opens the file."
+        }
+      ]
+    },
+    {
+      "name": "PdfPicture",
+      "docs": "A page saved as a picture.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "`file://` URI of the PNG; a `blob:` URL on the web."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width in pixels."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height in pixels."
+        }
+      ]
+    },
+    {
+      "name": "PdfPosition",
+      "docs": "Where the user is in a file.",
+      "fields": [
+        {
+          "name": "page",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "The page, where the first is `0`."
+        },
+        {
+          "name": "page_count",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "How many pages the file has."
+        }
+      ]
+    },
+    {
+      "name": "PdfLink",
+      "docs": "A link in a file.",
+      "fields": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its address. It comes from the file, so check it before opening it."
+        }
+      ]
+    },
+    {
+      "name": "PdfFailure",
+      "docs": "Why a view shows no file.",
+      "fields": [
+        {
+          "name": "reason",
+          "type": {
+            "kind": "enum",
+            "name": "PdfFailureReason"
+          },
+          "docs": "What went wrong."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "PdfFailureReason",
+      "docs": "What kept a view from showing a file.",
+      "variants": [
+        {
+          "name": "NotFound",
+          "docs": "There is no such file, or the app cannot read or load it."
+        },
+        {
+          "name": "WrongPassword",
+          "docs": "The file needs a password, or another one."
+        },
+        {
+          "name": "Unreadable",
+          "docs": "The file is not a PDF, or it is damaged."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The file has a password, which this Android version cannot open."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "PdfError",
+      "docs": "Why a Pdf operation failed.",
+      "variants": [
+        {
+          "name": "NotFound",
+          "docs": "There is no such file, or the app cannot read or load it."
+        },
+        {
+          "name": "WrongPassword",
+          "docs": "The file needs a password, or another one."
+        },
+        {
+          "name": "Unreadable",
+          "docs": "The file is not a PDF, or it is damaged."
+        },
+        {
+          "name": "NoSuchPage",
+          "docs": "The file has no page with this number."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "This Android version cannot do it."
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

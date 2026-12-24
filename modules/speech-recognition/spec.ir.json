@@ -1,0 +1,342 @@
+{
+  "irVersion": 1,
+  "name": "SpeechRecognition",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Turns speech into text. Implemented in Swift and Kotlin with the\nsystem's recognizer, and in TypeScript on the web with the Web Speech API.",
+  "members": [
+    {
+      "name": "available",
+      "kind": "async",
+      "docs": "Returns whether the device can recognize speech.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "locales",
+      "kind": "async",
+      "docs": "Returns the languages it can recognize, as BCP 47 tags such as\n`\"ko-KR\"`. The list is empty where the system does not tell: in\nbrowsers, and before Android 13.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      }
+    },
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks for what `listen` needs, and returns the answer: the microphone,\nand before iOS 26 also speech recognition.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "SpeechAccess"
+      },
+      "error": "SpeechRecognitionError",
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.RECORD_AUDIO"
+        },
+        {
+          "platform": "ios",
+          "value": "NSMicrophoneUsageDescription"
+        },
+        {
+          "platform": "ios",
+          "value": "NSSpeechRecognitionUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "Returns the access without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "SpeechAccess"
+      }
+    },
+    {
+      "name": "listen",
+      "kind": "async",
+      "docs": "Listens to the microphone, and returns the text when the user stops\nspeaking, or when `stop` is called. The text is empty when nothing was\nsaid. `heard` reports it as it grows.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ListenOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "SpeechRecognitionError"
+    },
+    {
+      "name": "stop",
+      "kind": "sync",
+      "docs": "Ends listening. `listen` returns what was said.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "transcribe_ios",
+      "kind": "async",
+      "docs": "Turns the speech of a sound or video file into text.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "TranscribeOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Transcript"
+      },
+      "error": "SpeechRecognitionError",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "name": "heard",
+      "kind": "event",
+      "docs": "Emits all text of the current `listen` each time it changes. Later\ntext can correct what came before.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "ListenOptions",
+      "docs": "How to listen.",
+      "fields": [
+        {
+          "name": "locale",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The language as a BCP 47 tag, such as `\"ko-KR\"`. The device's\nlanguage unless set."
+        },
+        {
+          "name": "continuous",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Goes on over pauses, until `stop`."
+        },
+        {
+          "name": "phrases",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Words that are likely, such as names, which the recognizer then\nprefers. Browsers ignore them."
+        },
+        {
+          "name": "on_device",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Fails rather than sending the sound to a server."
+        }
+      ]
+    },
+    {
+      "name": "TranscribeOptions",
+      "docs": "How to read a file.",
+      "fields": [
+        {
+          "name": "locale",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The language as a BCP 47 tag. The device's language unless set."
+        },
+        {
+          "name": "phrases",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Words that are likely, such as names."
+        }
+      ]
+    },
+    {
+      "name": "Transcript",
+      "docs": "The speech of a file.",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "All of it."
+        },
+        {
+          "name": "lines",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "TimedText"
+            }
+          },
+          "docs": "The text in lines short enough for subtitles. A sentence and a pause\nend a line."
+        },
+        {
+          "name": "words",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "TimedText"
+            }
+          },
+          "docs": "Each word, for example to highlight it while the sound plays."
+        }
+      ]
+    },
+    {
+      "name": "TimedText",
+      "docs": "A part of a transcript, and when it is said.",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What is said."
+        },
+        {
+          "name": "start",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Where it starts, in seconds from the start of the file."
+        },
+        {
+          "name": "end",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Where it ends, in seconds."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "SpeechAccess",
+      "docs": "Whether the app may listen.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "The app may listen."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user refused."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The user has not answered."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "SpeechRecognitionError",
+      "docs": "Why a SpeechRecognition operation failed.",
+      "variants": [
+        {
+          "name": "PermissionDenied",
+          "docs": "The app may not use the microphone or speech recognition."
+        },
+        {
+          "name": "Busy",
+          "docs": "It listens already, or the app is not on screen."
+        },
+        {
+          "name": "LocaleUnsupported",
+          "docs": "The recognizer does not know this language, or not on the device."
+        },
+        {
+          "name": "Offline",
+          "docs": "The recognizer needs a network here, and there is none."
+        },
+        {
+          "name": "FileUnreadable",
+          "docs": "The file is not there, or holds no sound the system can read."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

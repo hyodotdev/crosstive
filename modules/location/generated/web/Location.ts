@@ -7,7 +7,21 @@ import {c, type PlatformModule} from 'crosstive/src/web';
 import type {LocationModule} from '../../src';
 import * as web from '../../web';
 
-const Position: c.Codec = c.record([['latitude', () => c.f64], ['longitude', () => c.f64], ['accuracy', () => c.f64]]);
+const Position: c.Codec = c.record([['latitude', () => c.f64], ['longitude', () => c.f64], ['accuracy', () => c.f64], ['altitude', () => c.option(c.f64)], ['speed', () => c.option(c.f64)], ['course', () => c.option(c.f64)], ['time', () => c.f64]]);
+
+const LocationPermissionOptions: c.Codec = c.record([['precise', () => c.option(c.bool)]]);
+
+const CurrentOptions: c.Codec = c.record([['accuracy', () => c.option(LocationAccuracy)]]);
+
+const WatchOptions: c.Codec = c.record([['accuracy', () => c.option(LocationAccuracy)], ['distance', () => c.option(c.f64)]]);
+
+const LocationLoss: c.Codec = c.record([['reason', () => LocationLossReason], ['message', () => c.string]]);
+
+const LocationAccess: c.Codec = c.plainEnum(['granted', 'denied', 'not-asked']);
+
+const LocationAccuracy: c.Codec = c.plainEnum(['low', 'balanced', 'high']);
+
+const LocationLossReason: c.Codec = c.plainEnum(['permission-denied', 'unavailable']);
 
 const LocationError = c.error('LocationError', [
   ['permission-denied', []],
@@ -19,12 +33,28 @@ const LocationError = c.error('LocationError', [
 const module: PlatformModule = {
   kind: 'platform',
   name: 'Location',
-  implementation: web satisfies Pick<LocationModule, 'requestPermission' | 'servicesEnabled' | 'current'>,
+  implementation: web satisfies Pick<LocationModule, 'requestPermission' | 'permission' | 'precise' | 'servicesEnabled' | 'current' | 'lastKnown' | 'watch' | 'unwatch' | 'onMoved' | 'onLost'>,
   members: [
     {
       kind: 'async',
       name: 'requestPermission',
       symbol: 'request_permission',
+      params: [['options', c.option(LocationPermissionOptions)]],
+      returns: LocationAccess,
+      error: null,
+    },
+    {
+      kind: 'async',
+      name: 'permission',
+      symbol: 'permission',
+      params: [],
+      returns: LocationAccess,
+      error: null,
+    },
+    {
+      kind: 'async',
+      name: 'precise',
+      symbol: 'precise',
       params: [],
       returns: c.bool,
       error: null,
@@ -41,11 +71,39 @@ const module: PlatformModule = {
       kind: 'async',
       name: 'current',
       symbol: 'current',
-      params: [],
+      params: [['options', c.option(CurrentOptions)]],
       returns: Position,
       error: LocationError,
     },
+    {
+      kind: 'async',
+      name: 'lastKnown',
+      symbol: 'last_known',
+      params: [],
+      returns: c.option(Position),
+      error: LocationError,
+    },
+    {
+      kind: 'async',
+      name: 'watch',
+      symbol: 'watch',
+      params: [['options', c.option(WatchOptions)]],
+      returns: c.unit,
+      error: LocationError,
+    },
+    {
+      kind: 'sync',
+      name: 'unwatch',
+      symbol: 'unwatch',
+      params: [],
+      returns: c.unit,
+      error: null,
+    },
+    {kind: 'event', name: 'onMoved', symbol: 'moved', payload: Position},
+    {kind: 'event', name: 'onLost', symbol: 'lost', payload: LocationLoss},
+    {kind: 'unavailable', name: 'onTurned', call: 'event'},
     {kind: 'unavailable', name: 'address', call: 'async'},
+    {kind: 'unavailable', name: 'find', call: 'async'},
   ],
 };
 

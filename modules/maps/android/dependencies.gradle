@@ -1,0 +1,4 @@
+dependencies {
+    // MapLibre draws the map; its own license is BSD-2-Clause.
+    implementation "org.maplibre.gl:android-sdk:13.8.1"
+}

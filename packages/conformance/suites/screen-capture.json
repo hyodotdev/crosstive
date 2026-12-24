@@ -1,0 +1,161 @@
+{
+  "module": "ScreenCapture",
+  "cases": [
+    {
+      "name": "tags prevent capture until each is allowed",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "prevent",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "prevent",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "prevent",
+          "args": ["conformance-b"]
+        },
+        {
+          "call": "preventedTags",
+          "returns": ["conformance-a", "conformance-b"]
+        },
+        {
+          "call": "allow",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "preventedTags",
+          "returns": ["conformance-b"]
+        },
+        {
+          "call": "allow",
+          "args": ["conformance-b"]
+        },
+        {
+          "call": "preventedTags",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "allowing a tag that was not prevented does nothing",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "allow",
+          "args": ["conformance-never-prevented"]
+        },
+        {
+          "call": "preventedTags",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "recording answers whether the screen is recorded",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "recording",
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "screenshotTaken reports a screenshot",
+      "platforms": ["android", "ios"],
+      "needs": ["screenshot"],
+      "steps": [
+        {
+          "event": "screenshotTaken",
+          "within": 20000,
+          "emits": {
+            "takenAt": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "recordingChanged reports a recording that starts",
+      "platforms": ["android", "ios"],
+      "needs": ["screen-recording"],
+      "steps": [
+        {
+          "event": "recordingChanged",
+          "within": 30000,
+          "emits": {
+            "recording": true
+          }
+        },
+        {
+          "call": "recording",
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "capture draws the app's window",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "capture",
+          "args": [],
+          "returns": {
+            "uri": {
+              "$contains": ".png"
+            },
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "capture",
+          "args": [
+            {
+              "format": "jpeg",
+              "quality": 0.5
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$contains": ".jpg"
+            },
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "capture finds no view with an unknown name",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "capture",
+          "args": [
+            {
+              "view": "no such view"
+            }
+          ],
+          "throws": {
+            "code": "not-found"
+          }
+        }
+      ]
+    }
+  ]
+}

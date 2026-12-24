@@ -1,0 +1,19 @@
+{
+  "status": "implemented",
+  "ios": {
+    "infoPlist": { "NSSupportsLiveActivities": true },
+    "extension": {
+      "name": "Alarms",
+      "deploymentTarget": "26.0",
+      "sources": [
+        "ios-extension/AlarmWidget.swift",
+        "ios/CrosstiveAlarm.swift"
+      ],
+      "infoPlist": {
+        "NSExtension": {
+          "NSExtensionPointIdentifier": "com.apple.widgetkit-extension"
+        }
+      }
+    }
+  }
+}

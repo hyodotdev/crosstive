@@ -1,0 +1,20 @@
+{
+  "status": "implemented",
+  "ios": {
+    "packages": [
+      {
+        "url": "https://github.com/googleads/swift-package-manager-google-mobile-ads",
+        "version": "13.13.0",
+        "products": ["GoogleMobileAds"]
+      },
+      {
+        "url": "https://github.com/googleads/swift-package-manager-google-user-messaging-platform",
+        "version": "3.1.0",
+        "products": ["GoogleUserMessagingPlatform"]
+      }
+    ],
+    "infoPlist": {
+      "GADDelayInitialization": true
+    }
+  }
+}

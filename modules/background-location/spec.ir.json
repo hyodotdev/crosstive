@@ -1,0 +1,406 @@
+{
+  "irVersion": 1,
+  "name": "BackgroundLocation",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Follows the device while the app is closed or in the background, and tells\nwhen it enters or leaves an area. Implemented in Swift with CoreLocation,\nand in Kotlin with a foreground service and the geofences of Google Play\nservices. An app that needs the location only on its screen uses the Location\nmodule, which asks for less.",
+  "members": [
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks for the location all the time, and returns the answer. The user\nmust have allowed the location while the app is in use before, or is\nasked for that first. Android 11 and later opens the settings.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "BackgroundLocationAccess"
+      },
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.ACCESS_BACKGROUND_LOCATION"
+        },
+        {
+          "platform": "android",
+          "value": "android.permission.ACCESS_COARSE_LOCATION"
+        },
+        {
+          "platform": "android",
+          "value": "android.permission.ACCESS_FINE_LOCATION"
+        },
+        {
+          "platform": "ios",
+          "value": "NSLocationAlwaysAndWhenInUseUsageDescription"
+        },
+        {
+          "platform": "ios",
+          "value": "NSLocationWhenInUseUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "Returns the access without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "BackgroundLocationAccess"
+      }
+    },
+    {
+      "name": "start",
+      "kind": "async",
+      "docs": "Follows the device until `stop`, also in the background, and reports it\nwith `moved`. Call it while the app is on screen: `WhileInUse` is enough\nthen. Calling it again changes the options.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "TrackingOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "BackgroundLocationError"
+    },
+    {
+      "name": "stop",
+      "kind": "async",
+      "docs": "Ends `start`.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "tracking",
+      "kind": "async",
+      "docs": "Whether `start` still follows the device.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "moved",
+      "kind": "event",
+      "docs": "The device moved. Listen in a file that `index.js` imports, not in a\ncomponent: no screen exists in the background. Positions from before\nthe listener are reported to it together.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "TrackedPosition"
+        }
+      }
+    },
+    {
+      "name": "set_areas",
+      "kind": "async",
+      "docs": "Watches these areas in place of the ones before, also after the app was\nclosed or the device restarted. An empty list ends it. Needs `Always`,\nand on Android the exact location.",
+      "params": [
+        {
+          "name": "areas",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "Area"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "BackgroundLocationError"
+    },
+    {
+      "name": "areas",
+      "kind": "async",
+      "docs": "Returns the areas that are watched.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Area"
+        }
+      }
+    },
+    {
+      "name": "crossed",
+      "kind": "event",
+      "docs": "The device entered or left an area. Listen in a file that `index.js`\nimports.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "AreaCrossing"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "TrackingOptions",
+      "docs": "How to follow the device.",
+      "fields": [
+        {
+          "name": "notification_title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The title of the notification that Android shows while it goes on."
+        },
+        {
+          "name": "notification_text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Its text."
+        },
+        {
+          "name": "accuracy",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "TrackingAccuracy"
+            }
+          },
+          "docs": "How exact the positions are. `Balanced` unless set."
+        },
+        {
+          "name": "distance",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Meters the device moves before `moved` reports it again. `10` unless\nset."
+        }
+      ]
+    },
+    {
+      "name": "TrackedPosition",
+      "docs": "Where the device was.",
+      "fields": [
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Degrees north of the equator."
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Degrees east of Greenwich."
+        },
+        {
+          "name": "accuracy",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Radius in meters the device was probably within."
+        },
+        {
+          "name": "altitude",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Meters above sea level, when known."
+        },
+        {
+          "name": "speed",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Meters per second, when known."
+        },
+        {
+          "name": "course",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The direction of the movement, in degrees clockwise from north, when\nknown."
+        },
+        {
+          "name": "time",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When the device was there, in milliseconds since 1970."
+        }
+      ]
+    },
+    {
+      "name": "Area",
+      "docs": "A circle on the map.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Your name for it, which `crossed` returns: up to 100 characters. Each area\nhas its own."
+        },
+        {
+          "name": "latitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Degrees north of the equator."
+        },
+        {
+          "name": "longitude",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Degrees east of Greenwich."
+        },
+        {
+          "name": "radius",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Its radius in meters. Under `100` the system often misses it."
+        }
+      ]
+    },
+    {
+      "name": "AreaCrossing",
+      "docs": "The device crossed the edge of an area.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The id of the area."
+        },
+        {
+          "name": "entered",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "`true` when it entered, `false` when it left."
+        },
+        {
+          "name": "time",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When, in milliseconds since 1970."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "BackgroundLocationAccess",
+      "docs": "When the app may read the location.",
+      "variants": [
+        {
+          "name": "Always",
+          "docs": "Always, also when the app is closed."
+        },
+        {
+          "name": "WhileInUse",
+          "docs": "While the app is on screen, and while `start` goes on."
+        },
+        {
+          "name": "Denied",
+          "docs": "Never."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The user has not answered."
+        }
+      ]
+    },
+    {
+      "name": "TrackingAccuracy",
+      "docs": "How exact a position must be. More exact takes more battery.",
+      "variants": [
+        {
+          "name": "Low",
+          "docs": "About a kilometer."
+        },
+        {
+          "name": "Balanced",
+          "docs": "About a hundred meters."
+        },
+        {
+          "name": "High",
+          "docs": "As exact as the device can."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "BackgroundLocationError",
+      "docs": "Why a BackgroundLocation operation failed.",
+      "variants": [
+        {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow what the call needs."
+        },
+        {
+          "name": "NotVisible",
+          "docs": "`start` was called while the app is not on screen."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "Location is turned off, or the device has no source for it."
+        },
+        {
+          "name": "InvalidArea",
+          "docs": "An area is not valid, or there are more than the system takes: 20 on\niOS, 100 on Android.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

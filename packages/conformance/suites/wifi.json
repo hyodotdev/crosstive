@@ -1,0 +1,83 @@
+{
+  "module": "Wifi",
+  "cases": [
+    {
+      "name": "networks that cannot exist",
+      "platforms": ["ios", "android"],
+      "needs": ["wifi-join"],
+      "steps": [
+        {
+          "call": "join",
+          "args": [{ "name": "" }],
+          "throws": { "code": "invalid-input" }
+        },
+        {
+          "call": "join",
+          "args": [{ "name": "Tea House", "password": "short" }],
+          "throws": { "code": "invalid-input" }
+        },
+        {
+          "call": "save",
+          "args": [{ "name": "A name that is longer than thirty-two bytes" }],
+          "throws": { "code": "invalid-input" }
+        }
+      ]
+    },
+    {
+      "name": "leaving a network the app never joined",
+      "platforms": ["ios", "android"],
+      "steps": [{ "call": "leave", "args": ["Nowhere"] }]
+    },
+    {
+      "name": "a device that cannot join",
+      "platforms": ["ios", "android"],
+      "needs": ["no-wifi-join"],
+      "steps": [
+        { "call": "canSave", "returns": false },
+        {
+          "call": "join",
+          "args": [{ "name": "Tea House" }],
+          "throws": { "code": "unsupported" }
+        },
+        { "call": "current", "returns": null }
+      ]
+    },
+    {
+      "name": "the current network",
+      "platforms": ["ios", "android"],
+      "needs": ["wifi-name"],
+      "steps": [
+        {
+          "call": "current",
+          "returns": {
+            "$contains": {
+              "name": { "$type": "string" },
+              "accessPoint": { "$type": "string" }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "joining and leaving",
+      "platforms": ["ios", "android"],
+      "needs": ["wifi-tap"],
+      "steps": [
+        { "call": "join", "args": [{ "name": "AndroidWifi" }] },
+        { "call": "leave", "args": ["AndroidWifi"] }
+      ]
+    },
+    {
+      "name": "a network that comes from a device that is turned off",
+      "platforms": ["android"],
+      "needs": ["wifi-lost"],
+      "steps": [
+        {
+          "event": "lostAndroid",
+          "within": 60000,
+          "emits": { "name": { "$type": "string" } }
+        }
+      ]
+    }
+  ]
+}

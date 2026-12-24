@@ -1,0 +1,6 @@
+{
+  "startsAtLaunch": true,
+  "android": {
+    "buildIds": ["crosstive_fixture_host_build_id"]
+  }
+}

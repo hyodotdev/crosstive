@@ -10,6 +10,13 @@
           "throws": {
             "code": "unreadable"
           }
+        },
+        {
+          "call": "edit",
+          "args": ["file:///missing.jpg", []],
+          "throws": {
+            "code": "unreadable"
+          }
         }
       ]
     },
@@ -24,17 +31,420 @@
             {
               "$saved": "photo"
             },
-            16,
+            4,
             0.8
           ],
           "returns": {
             "uri": {
               "$type": "string"
             },
-            "width": 16,
+            "width": 4,
             "height": {
               "$type": "number"
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "edit applies its steps in order, each to what the last one made",
+      "needs": ["picture"],
+      "steps": [
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            []
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 8,
+            "height": 4
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "crop",
+                "x": 1,
+                "y": 1,
+                "width": 4,
+                "height": 2
+              }
+            ]
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "rotate",
+                "degrees": 90
+              }
+            ]
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "rotate",
+                "degrees": -450
+              }
+            ]
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 4,
+            "height": 8
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "rotate",
+                "degrees": 45
+              }
+            ],
+            {
+              "format": "png"
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 8,
+            "height": 8
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "flip",
+                "direction": "horizontal"
+              },
+              {
+                "type": "flip",
+                "direction": "vertical"
+              }
+            ]
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 8,
+            "height": 4
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "resize",
+                "width": 16
+              }
+            ]
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 16,
+            "height": 8
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "resize",
+                "height": 2
+              }
+            ]
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "resize",
+                "width": 3,
+                "height": 9
+              }
+            ]
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 3,
+            "height": 9
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "rotate",
+                "degrees": 90
+              },
+              {
+                "type": "crop",
+                "x": 0,
+                "y": 5,
+                "width": 4,
+                "height": 3
+              },
+              {
+                "type": "resize",
+                "width": 40
+              }
+            ],
+            {
+              "format": "png"
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 40,
+            "height": 30
+          }
+        }
+      ]
+    },
+    {
+      "name": "edit names the step that cannot be done",
+      "needs": ["picture"],
+      "steps": [
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "crop",
+                "x": 5,
+                "y": 0,
+                "width": 4,
+                "height": 4
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-step",
+            "message": {
+              "$contains": "Step 1"
+            }
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "rotate",
+                "degrees": 90
+              },
+              {
+                "type": "crop",
+                "x": 0,
+                "y": 0,
+                "width": 8,
+                "height": 4
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-step",
+            "message": {
+              "$contains": "Step 2"
+            }
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "crop",
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 4
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-step",
+            "message": {
+              "$contains": "no pixels"
+            }
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "resize"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-step",
+            "message": {
+              "$contains": "`width`"
+            }
+          }
+        },
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [
+              {
+                "type": "resize",
+                "width": 16385
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-step",
+            "message": {
+              "$contains": "16384"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "edit writes webp where the device can",
+      "platforms": ["android"],
+      "needs": ["picture"],
+      "steps": [
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [],
+            {
+              "format": "webp",
+              "quality": 0.5
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": 8,
+            "height": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "edit says that apple's platforms cannot write webp",
+      "platforms": ["ios", "tvos"],
+      "needs": ["picture"],
+      "steps": [
+        {
+          "call": "edit",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            [],
+            {
+              "format": "webp"
+            }
+          ],
+          "throws": {
+            "code": "unsupported-format"
           }
         }
       ]

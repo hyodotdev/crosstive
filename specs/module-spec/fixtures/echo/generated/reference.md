@@ -119,7 +119,7 @@ Returns `value` with every byte XORed with `key`.
 #### `echoOption`
 
 ```ts
-Echo.echoOption(value: string | null): string | null
+Echo.echoOption(value?: string | null): string | null
 ```
 
 Returns `value`.
@@ -164,14 +164,47 @@ Echo.echoColor(value: Color): Color
 
 Returns `value`.
 
+#### `echoJson`
+
+```ts
+Echo.echoJson(value: Json): Json
+```
+
+Returns `value`.
+
+#### `echoOptionalJson`
+
+```ts
+Echo.echoOptionalJson(value?: Json | null): Json | null
+```
+
+Returns `value`.
+
+#### `echoDocument`
+
+```ts
+Echo.echoDocument(value: Document): Document
+```
+
+Returns `value`.
+
+#### `sampleJson`
+
+```ts
+Echo.sampleJson(): Json
+```
+
+Returns `{"nan": NaN, "list": [1, "two", null]}`, built by the
+implementation.
+
 #### `fail`
 
 ```ts
 Echo.fail(code: number): number
 ```
 
-Returns `code` when it is `0`, fails with `NotReady` for `1` and
-`Rejected` for `2`, and breaks an internal invariant for any other
+Returns `code` when it is `0`, fails with `"not-ready"` for `1` and
+`"rejected"` for `2`, and breaks an internal invariant for any other
 value.
 
 Throws [`EchoError`](#echoerror).
@@ -182,7 +215,7 @@ Throws [`EchoError`](#echoerror).
 Echo.delayedAdd(a: number, b: number, delayMs: number): Promise<number>
 ```
 
-Returns `a + b` after `delay_ms` milliseconds.
+Returns `a + b` after `delayMs` milliseconds.
 
 #### `delayedProfile`
 
@@ -251,12 +284,24 @@ A point in two dimensions.
 
 #### `Tick`
 
-Payload of the `tick` event.
+Payload of the `onTick` event.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `count` | `number` | Number of ticks since the first listener subscribed, starting at 1. |
 | `label` | `string` | The count as text. |
+| `detail` | `Json` | `{"count": count, "odd": whether it is odd}`. |
+
+#### `Document`
+
+A record that holds JSON values.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `body` | `Json` | Any JSON value. |
+| `note` | `Json \| null` | An optional JSON value. |
+| `items` | `Json[]` | A list of JSON values. |
+| `named` | `Record<string, Json>` | JSON values by name. |
 
 #### `Shape`
 

@@ -8,8 +8,8 @@
 //   receiver, who returns them through the module's `free` function.
 // - A status is 0 for success, 1 when `cts_error` holds the member's error
 //   in the wire format, and 2 when it holds a UTF-8 message.
-// - A string is UTF-8. A record, enum, option, list, or map is in the wire
-//   format. An async result and an event value are always in the wire format.
+// - A string is UTF-8. A record, enum, option, list, map, or JSON value is in
+//   the wire format. An async result and an event value are always in it.
 #pragma once
 
 #include <stdbool.h>
@@ -26,6 +26,16 @@ void cts_crypto_init(const uint8_t *data_dir, size_t data_dir_len, const uint8_t
 void cts_crypto_free(uint8_t *data, size_t size);
 
 int32_t cts_crypto_digest(const uint8_t *algorithm, size_t algorithm_len, const uint8_t *data, size_t data_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_crypto_hmac(const uint8_t *algorithm, size_t algorithm_len, const uint8_t *key, size_t key_len, const uint8_t *data, size_t data_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_crypto_encrypt(const uint8_t *key, size_t key_len, const uint8_t *data, size_t data_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_crypto_decrypt(const uint8_t *key, size_t key_len, const uint8_t *encrypted, size_t encrypted_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_crypto_decrypt_text(const uint8_t *key, size_t key_len, const uint8_t *encrypted, size_t encrypted_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_crypto_random_uuid(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_crypto_random_bytes(uint32_t length, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
 

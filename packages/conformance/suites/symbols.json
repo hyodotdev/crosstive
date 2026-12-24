@@ -1,0 +1,37 @@
+{
+  "module": "Symbols",
+  "cases": [
+    {
+      "name": "exists knows the system's symbols",
+      "platforms": ["ios", "tvos"],
+      "steps": [
+        {
+          "call": "exists",
+          "args": ["heart.fill"],
+          "returns": true
+        },
+        {
+          "call": "exists",
+          "args": ["crosstive.nothing"],
+          "returns": false
+        },
+        {
+          "call": "exists",
+          "args": [""],
+          "returns": false
+        }
+      ]
+    },
+    {
+      "name": "exists is unavailable elsewhere",
+      "platforms": ["android", "web"],
+      "steps": [
+        {
+          "call": "exists",
+          "args": ["heart.fill"],
+          "returns": null
+        }
+      ]
+    }
+  ]
+}

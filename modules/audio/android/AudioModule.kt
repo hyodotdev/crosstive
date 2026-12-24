@@ -2,292 +2,244 @@ package io.github.hyodotdev.crosstive.audio
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.media.AudioAttributes
-import android.media.AudioManager
-import android.media.AudioRecordingConfiguration
-import android.media.MediaPlayer
-import android.media.MediaRecorder
-import android.net.Uri
-import android.os.Build
-import android.os.SystemClock
+import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.Crosstive
-import java.io.File
-import java.util.concurrent.ConcurrentHashMap
+import io.github.hyodotdev.crosstive.PermissionAccess
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.coroutines.resume
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.asExecutor
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
 
 /** The Kotlin implementation of the Audio module. */
 class AudioModule : AudioSpec {
     private val context get() = Crosstive.applicationContext
-    private val progress = MutableSharedFlow<RecordingProgress>(extraBufferCapacity = 16)
-    private val interruptions = MutableSharedFlow<RecordingInterruption>(extraBufferCapacity = 16)
-    private val playback = MutableSharedFlow<PlaybackStatus>(extraBufferCapacity = 64)
-    private val failures = MutableSharedFlow<PlaybackFailure>(extraBufferCapacity = 16)
-    private val sounds = ConcurrentHashMap<UInt, Entry>()
+    private val progress = Broadcast<RecordingProgress>()
+    private val interruptions = Broadcast<RecordingInterruption>()
+    private val heardSounds = Broadcast<HeardSound>()
+    private val listeningEnds = Broadcast<ListeningInterruption>()
+    private val playback = Broadcast<PlaybackStatus>()
+    private val failures = Broadcast<PlaybackFailure>()
+
+    /** The recording that [stopRecording] returns. */
+    private var recorder: Recorder? = null
+    private var listener: Listener? = null
+
+    // What follows is used on `PlayerThread` only.
+    private val sounds = mutableMapOf<UInt, LoadedSound>()
+    private val focus = Focus(context, ::focusChanged)
+    private val controls = Controls(context) { focus.take() }
     private val nextSound = AtomicInteger(1)
-    private var recording: Recorder? = null
-    private var ticker: Job? = null
 
-    /** A recording that [stopRecording] has not returned yet. */
-    private class Recorder(val recorder: MediaRecorder, val file: File, val ticker: Job, started: Long) {
-        var interrupted = false
-        var silenced: AudioManager.AudioRecordingCallback? = null
+    /** Counts the reloads: nobody could unload a sound that was still loading at one. */
+    private var reloads = 0
 
-        private val result: Recording? by lazy {
-            ticker.cancel()
-            val duration = secondsSince(started)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                silenced?.let(recorder::unregisterAudioRecordingCallback)
-            }
-            try {
-                recorder.stop()
-                Recording(Uri.fromFile(file).toString(), duration)
-            } catch (error: RuntimeException) {
-                // Stopping before any sound was encoded leaves no file.
-                file.delete()
-                null
-            } finally {
-                recorder.release()
-            }
+    override suspend fun requestRecordingPermission(): MicrophoneAccess =
+        if (Crosstive.requestPermissions(Manifest.permission.RECORD_AUDIO)) {
+            MicrophoneAccess.GRANTED
+        } else {
+            MicrophoneAccess.DENIED
         }
 
-        /** Stops the microphone the first time. Returns `null` when it recorded no sound. */
-        fun finish(): Recording? = result
-    }
+    override suspend fun recordingPermission(): MicrophoneAccess =
+        when (Crosstive.permissionAccess(Manifest.permission.RECORD_AUDIO)) {
+            PermissionAccess.GRANTED -> MicrophoneAccess.GRANTED
+            PermissionAccess.DENIED -> MicrophoneAccess.DENIED
+            PermissionAccess.NOT_ASKED -> MicrophoneAccess.NOT_ASKED
+        }
 
-    /** A loaded sound. */
-    private class Entry(val player: MediaPlayer, val duration: Double) {
-        @Volatile var finished = false
-
-        /** Why the sound cannot play any more. */
-        @Volatile var failure: String? = null
-    }
-
-    override suspend fun requestRecordingPermission(): Boolean =
-        Crosstive.requestPermissions(Manifest.permission.RECORD_AUDIO)
-
-    override suspend fun startRecording() {
+    private fun requirePermission() {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
             PackageManager.PERMISSION_GRANTED
         ) {
             throw AudioError.PermissionDenied()
         }
-        val file = File(context.cacheDir, "recording-${System.currentTimeMillis()}.m4a")
-        val recorder = (
-            if (Build.VERSION.SDK_INT >=
-                Build.VERSION_CODES.S
-            ) {
-                MediaRecorder(context)
-            } else {
-                MediaRecorder()
-            }
-            )
+    }
+
+    override suspend fun microphones(): List<Microphone> = Microphones(context).all()
+
+    override suspend fun startRecording(options: RecordingOptions?) {
+        requirePermission()
         synchronized(this) {
-            if (recording != null) {
-                recorder.release()
-                throw AudioError.Busy()
+            if (recorder != null) throw AudioError.Busy()
+            val notification = options?.backgroundNotification
+            if (notification != null) RecordingService.requirePermission(context)
+            val new = Recorder(context, options, progress) {
+                // Waits until the service was asked to start.
+                synchronized(this) { RecordingService.stop() }
+                interruptions.send(it)
             }
             try {
-                recorder.apply {
-                    setAudioSource(MediaRecorder.AudioSource.MIC)
-                    setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-                    setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                    setAudioSamplingRate(44_100)
-                    setAudioEncodingBitRate(96_000)
-                    setOutputFile(file.absolutePath)
-                    prepare()
-                    start()
-                }
-            } catch (error: Exception) {
-                recorder.release()
-                throw AudioError.Failed(error.message ?: "The microphone did not start.")
+                notification?.let { RecordingService.start(context, it) }
+            } catch (error: AudioError) {
+                new.discard()
+                throw error
             }
-            val started = SystemClock.elapsedRealtime()
-            val ticker = Crosstive.scope.launch {
-                while (isActive) {
-                    delay(100)
-                    // The loudest sample since the last call, out of 16-bit full scale.
-                    val level = runCatching { recorder.maxAmplitude }.getOrDefault(0) / 32_767f
-                    progress.tryEmit(RecordingProgress(secondsSince(started), level.coerceIn(0f, 1f)))
-                }
-            }
-            recording = Recorder(recorder, file, ticker, started).also(::watch)
+            recorder = new
         }
     }
 
-    /** Ends the recording when the microphone fails or the system silences it. */
-    private fun watch(current: Recorder) {
-        current.recorder.setOnErrorListener { _, what, extra ->
-            interrupt(current, "The recorder failed: $what/$extra.")
-        }
-        // Older versions do not tell an app that a call silenced it.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        val silenced = object : AudioManager.AudioRecordingCallback() {
-            override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
-                if (configs.any { it.isClientSilenced }) {
-                    interrupt(current, "A call or another app took the microphone.")
-                }
-            }
-        }
-        current.silenced = silenced
-        current.recorder.registerAudioRecordingCallback(Dispatchers.Default.asExecutor(), silenced)
-    }
+    private fun recording(): Recorder = synchronized(this) { recorder } ?: throw AudioError.NotRecording()
 
-    /** Stops the microphone and keeps the file for [stopRecording]. */
-    private fun interrupt(current: Recorder, message: String) {
-        synchronized(this) {
-            if (recording !== current || current.interrupted) return
-            current.interrupted = true
-        }
-        val duration = current.finish()?.duration ?: 0.0
-        interruptions.tryEmit(RecordingInterruption(duration, message))
-    }
+    override suspend fun pauseRecording() = recording().pause()
 
-    private fun takeRecorder(): Recorder? = synchronized(this) { recording.also { recording = null } }
+    override suspend fun resumeRecording() = recording().resume()
+
+    private fun takeRecorder(): Recorder? = synchronized(this) {
+        // In the same step, since the next recording may start its own service right after it.
+        RecordingService.stop()
+        recorder.also { recorder = null }
+    }
 
     override suspend fun stopRecording(): Recording {
         val current = takeRecorder() ?: throw AudioError.NotRecording()
-        return current.finish() ?: throw AudioError.Failed("The recording ended before it held any sound.")
+        val file = current.stop()
+        progress.delivered()
+        return file ?: throw AudioError.Failed("The recording ended before it held any sound.")
     }
 
-    override fun recordingProgress(): Flow<RecordingProgress> = progress
+    override fun recordingProgress(): Flow<RecordingProgress> = progress.flow
 
-    override fun recordingInterrupted(): Flow<RecordingInterruption> = interruptions
+    override fun recordingInterrupted(): Flow<RecordingInterruption> = interruptions.flow
 
-    override suspend fun load(uri: String): Sound {
-        val player = MediaPlayer()
-        val prepared = withContext(Dispatchers.Main) {
-            suspendCancellableCoroutine<String?> { continuation ->
-                try {
-                    player.setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                            .build()
-                    )
-                    player.setDataSource(context, Uri.parse(uri))
-                    player.setOnPreparedListener { continuation.resume(null) }
-                    player.setOnErrorListener { _, what, extra ->
-                        if (continuation.isActive) continuation.resume("The player failed: $what/$extra.")
-                        true
-                    }
-                    player.prepareAsync()
-                } catch (error: Exception) {
-                    continuation.resume(error.message ?: "$uri cannot be opened.")
-                }
+    override suspend fun startListening(options: ListeningOptions?) {
+        requirePermission()
+        synchronized(this) {
+            if (listener != null) throw AudioError.Busy()
+            listener = Listener(context, options, heardSounds) { message ->
+                if (takeListener()) listeningEnds.send(ListeningInterruption(message))
             }
         }
-        if (prepared != null) {
-            player.release()
-            throw AudioError.CannotLoad(prepared)
+    }
+
+    override suspend fun stopListening() {
+        if (takeListener()) heardSounds.delivered()
+    }
+
+    private fun takeListener(): Boolean {
+        val current = synchronized(this) { listener.also { listener = null } }
+        current?.stop()
+        return current != null
+    }
+
+    override fun heard(): Flow<HeardSound> = heardSounds.flow
+
+    override fun listeningInterrupted(): Flow<ListeningInterruption> = listeningEnds.flow
+
+    override suspend fun load(uri: String): Sound = loadTracks(listOf(Track(uri, null, null, null, null)))
+
+    override suspend fun loadTracks(tracks: List<Track>): Sound {
+        if (tracks.isEmpty()) throw AudioError.NoSuchTrack()
+        val (sound, reload) = PlayerThread.run {
+            LoadedSound(context, nextSound.getAndIncrement().toUInt(), tracks, events) to reloads
         }
-        val id = nextSound.getAndIncrement().toUInt()
-        // A live stream has no length, which the player reports as -1.
-        val entry = Entry(player, player.duration.coerceAtLeast(0) / 1000.0)
-        player.setOnCompletionListener {
-            entry.finished = true
-            playback.tryEmit(status(id, entry))
+        val problem = try {
+            sound.open()
+        } catch (error: Throwable) {
+            PlayerThread.run { sound.close() }
+            throw error
         }
-        player.setOnErrorListener { _, what, extra ->
-            if (entry.failure == null) {
-                val message = "The player failed: $what/$extra."
-                entry.failure = message
-                playback.tryEmit(status(id, entry))
-                failures.tryEmit(PlaybackFailure(id, message))
+        return PlayerThread.run {
+            if (problem != null) {
+                sound.close()
+                throw AudioError.CannotLoad(problem)
             }
-            true
+            if (reload != reloads) {
+                sound.close()
+                throw AudioError.CannotLoad("The app reloaded.")
+            }
+            sound.use(focus.attributes)
+            sounds[sound.id] = sound
+            Sound(sound.id, sound.status().duration)
         }
-        sounds[id] = entry
-        return Sound(id, entry.duration)
     }
 
-    override fun play(sound: UInt) {
-        val entry = findPlayable(sound)
-        if (entry.finished) {
-            entry.finished = false
-            entry.player.seekTo(0)
+    /** Does [work] with the sound, on the thread of the players. */
+    private fun <T> with(sound: UInt, work: LoadedSound.() -> T): T = PlayerThread.run {
+        (sounds[sound] ?: throw AudioError.NotLoaded()).work()
+    }
+
+    override fun addTracks(sound: UInt, tracks: List<Track>, position: UInt?) =
+        with(sound) { add(context, tracks, position) }
+
+    override fun removeTrack(sound: UInt, track: UInt) = with(sound) { remove(track) }
+
+    override fun skipTo(sound: UInt, track: UInt) = with(sound) { skip(track) }
+
+    override fun play(sound: UInt) = with(sound) {
+        checkPlayable()
+        if (!focus.take()) throw AudioError.Failed("A call or another app keeps the sound.")
+        play()
+    }
+
+    override fun pause(sound: UInt) = with(sound) { pause() }
+
+    override fun seek(sound: UInt, seconds: Double) = with(sound) {
+        checkPlayable()
+        seek(seconds)
+    }
+
+    override fun adjust(sound: UInt, options: PlaybackOptions) = with(sound) { adjust(options) }
+
+    override fun status(sound: UInt): PlaybackStatus = with(sound) { status() }
+
+    override fun unload(sound: UInt) = PlayerThread.run {
+        val old = sounds.remove(sound) ?: return@run
+        if (controls.shown === old) controls.hide()
+        old.close()
+        restIfSilent()
+    }
+
+    override fun setMode(mode: AudioMode) = PlayerThread.run {
+        focus.setMode(mode, isPlaying)
+        for (sound in sounds.values) sound.use(focus.attributes)
+    }
+
+    override fun showControls(sound: UInt, options: ControlOptions?) =
+        with(sound) { controls.show(this, options) }
+
+    override fun hideControls() = PlayerThread.run {
+        controls.hide()
+        restIfSilent()
+    }
+
+    private val isPlaying get() = sounds.values.any { it.status().playing }
+
+    /** Lets other apps go on once no sound plays. */
+    private fun restIfSilent() {
+        if (!isPlaying) focus.release()
+    }
+
+    private fun focusChanged(change: Focus.Change) {
+        for (sound in sounds.values) {
+            when (change) {
+                Focus.Change.ENDED -> sound.pause()
+                Focus.Change.INTERRUPTED -> sound.interrupt()
+                Focus.Change.MAY_RESUME -> if (sound.isInterrupted) sound.play()
+            }
         }
-        entry.player.start()
-        playback.tryEmit(status(sound, entry))
-        tick()
+        // The app may have paused or unloaded the sound that waited.
+        restIfSilent()
     }
 
-    override fun pause(sound: UInt) {
-        val entry = find(sound)
-        if (entry.player.isPlaying) entry.player.pause()
-        playback.tryEmit(status(sound, entry))
+    private val events = object : LoadedSound.Events {
+        override fun changed(sound: LoadedSound, status: PlaybackStatus, isTick: Boolean) {
+            playback.send(status)
+            if (!isTick) restIfSilent()
+        }
+
+        override fun failed(failure: PlaybackFailure) = failures.send(failure)
     }
 
-    override fun seek(sound: UInt, seconds: Double) {
-        val entry = findPlayable(sound)
-        entry.finished = false
-        entry.player.seekTo((seconds * 1000).toInt().coerceAtLeast(0))
-    }
+    override fun playbackChanged(): Flow<PlaybackStatus> = playback.flow
 
-    override fun status(sound: UInt): PlaybackStatus = status(sound, find(sound))
-
-    override fun unload(sound: UInt) {
-        sounds.remove(sound)?.player?.release()
-    }
-
-    override fun playbackChanged(): Flow<PlaybackStatus> = playback
-
-    override fun playbackFailed(): Flow<PlaybackFailure> = failures
+    override fun playbackFailed(): Flow<PlaybackFailure> = failures.flow
 
     override fun javaScriptStopped() {
         // Only the JavaScript that is gone could ask for the file.
-        takeRecorder()?.run {
-            finish()
-            file.delete()
-        }
-        sounds.keys.forEach(::unload)
-    }
-
-    private fun find(sound: UInt): Entry = sounds[sound] ?: throw AudioError.NotLoaded()
-
-    /** A sound that failed has to be loaded again. */
-    private fun findPlayable(sound: UInt): Entry =
-        find(sound).also { entry -> entry.failure?.let { throw AudioError.Failed(it) } }
-
-    private fun status(id: UInt, entry: Entry): PlaybackStatus {
-        // A released player throws; it reports where it stopped.
-        val position = if (entry.finished) {
-            entry.duration
-        } else {
-            runCatching {
-                entry.player.currentPosition /
-                    1000.0
-            }.getOrDefault(0.0)
-        }
-        val playing = runCatching { entry.player.isPlaying }.getOrDefault(false)
-        return PlaybackStatus(id, position, entry.duration, playing, entry.finished)
-    }
-
-    /** Reports every playing sound four times a second until none plays. */
-    @Synchronized
-    private fun tick() {
-        if (ticker?.isActive == true) return
-        ticker = Crosstive.scope.launch {
-            while (isActive) {
-                delay(250)
-                val playing = sounds.filter { (_, entry) ->
-                    runCatching { entry.player.isPlaying }.getOrDefault(false)
-                }
-                if (playing.isEmpty()) break
-                playing.forEach { (id, entry) -> playback.tryEmit(status(id, entry)) }
-            }
+        takeRecorder()?.discard()
+        takeListener()
+        PlayerThread.run {
+            reloads++
+            sounds.keys.toList().forEach(::unload)
+            setMode(AudioMode(null, null, null))
         }
     }
 }
-
-private fun secondsSince(start: Long) = (SystemClock.elapsedRealtime() - start) / 1000.0

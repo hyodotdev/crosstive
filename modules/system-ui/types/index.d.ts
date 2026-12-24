@@ -2,6 +2,13 @@
 
 import {CrosstiveError} from 'crosstive';
 
+/** What the navigation bar is drawn over. */
+export type BarStyle =
+  /** Dark buttons, for a light app. */
+  | 'light'
+  /** Light buttons, for a dark app. */
+  | 'dark';
+
 /** Code of a {@link SystemUiError}. */
 export type SystemUiErrorCode =
   /** The color is not `#RRGGBB`. */
@@ -26,6 +33,36 @@ export interface SystemUiModule {
    * @throws {SystemUiError}
    */
   setBackgroundColor(color: string): void;
+
+  /**
+   * Keeps the launch screen up after the first render, until
+   * `hideLaunchScreen`. Call it outside of any component, so it runs
+   * before the first render. A page on the web has no launch screen, and
+   * nothing happens there.
+   */
+  keepLaunchScreen(): void;
+
+  /**
+   * Shows the app after `keepLaunchScreen`. Does nothing when the launch
+   * screen is gone.
+   */
+  hideLaunchScreen(): void;
+
+  /**
+   * Hides Android's navigation bar, or shows it again. While it is hidden,
+   * a swipe from the edge shows it for a moment.
+   *
+   * Available on Android only. On other platforms it does nothing.
+   */
+  setNavigationBarHiddenAndroid(hidden: boolean): void;
+
+  /**
+   * Sets whether the buttons or the handle of Android's navigation bar are
+   * drawn for a light or a dark app behind them. Android 8 and later.
+   *
+   * Available on Android only. On other platforms it does nothing.
+   */
+  setNavigationBarStyleAndroid(style: BarStyle): void;
 }
 
 /**

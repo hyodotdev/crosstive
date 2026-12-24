@@ -13,7 +13,8 @@
 //! compacted.
 //!
 //! A record that runs past the end of the file is an append the process did
-//! not finish; it is cut off on open. A complete record with a wrong checksum
+//! not finish; it is cut off on open, and so are zeros up to the end of the
+//! file, which a power loss can leave. Any other record with a wrong checksum
 //! makes the store `Corrupted`.
 //!
 //! Writes are not synced one by one: they survive the app being killed, and a
@@ -93,7 +94,8 @@ impl Store {
         };
         let stale = size - HEADER.len() as u64 - live;
         if stale > live.max(COMPACT_ON_OPEN_ABOVE) {
-            store.compact()?;
+            // Every entry is read already: a phone without room for a second file keeps this one.
+            let _ = store.compact();
         }
         Ok(store)
     }
@@ -159,15 +161,11 @@ impl Store {
             Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(io_error(error)),
             _ => {}
         }
-        let mut file = OpenOptions::new()
-            .append(true)
-            .create_new(true)
-            .open(&temporary)
-            .map_err(io_error)?;
-        file.write_all(&data).map_err(io_error)?;
-        file.sync_all().map_err(io_error)?;
-        fs::rename(&temporary, &self.path).map_err(io_error)?;
-        self.file = file;
+        self.file = self.swap_in(&data, &temporary).map_err(|error| {
+            // Takes room on a disk that may have none left.
+            let _ = fs::remove_file(&temporary);
+            io_error(error)
+        })?;
 
         let size = data.len() as u64;
         let freed_bytes = self.size.saturating_sub(size);
@@ -176,6 +174,18 @@ impl Store {
             freed_bytes,
             live_keys: self.entries.len() as u32,
         })
+    }
+
+    /// Writes `data` beside the file and puts it in the file's place.
+    fn swap_in(&self, data: &[u8], temporary: &Path) -> io::Result<File> {
+        let mut file = OpenOptions::new()
+            .append(true)
+            .create_new(true)
+            .open(temporary)?;
+        file.write_all(data)?;
+        file.sync_all()?;
+        fs::rename(temporary, &self.path)?;
+        Ok(file)
     }
 
     fn append(&mut self, record: &[u8]) -> Result<(), KvError> {
@@ -227,7 +237,12 @@ impl<'a> Record<'a> {
         };
         let len = record.len();
         if crc32(&record[4..]) != checksum {
-            return Err(KvError::Corrupted);
+            let is_unwritten = data.iter().all(|byte| *byte == 0);
+            return if is_unwritten {
+                Ok(None)
+            } else {
+                Err(KvError::Corrupted)
+            };
         }
 
         let (key, value) = record[RECORD_HEADER..].split_at(key_len);

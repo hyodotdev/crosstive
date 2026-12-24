@@ -1,0 +1,237 @@
+{
+  "irVersion": 1,
+  "name": "ScreenCapture",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Keeps the screen out of screenshots and recordings, tells the app when\nthe user takes one, and draws a view of the app into a picture. Implemented in Swift and Kotlin.",
+  "members": [
+    {
+      "name": "prevent",
+      "kind": "async",
+      "docs": "Hides the app's screen until every tag is allowed again, as for a\nscreen with a card number. Each part of the app uses its own `tag`.\nAndroid keeps the screen out of screenshots, recordings, and the\napp switcher. iOS cannot block a screenshot: it shows the launch\nscreen in the app switcher and while the screen is recorded or\nmirrored.",
+      "params": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "allow",
+      "kind": "async",
+      "docs": "Ends `prevent` for `tag`. Does nothing when it was not prevented.",
+      "params": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "prevented_tags",
+      "kind": "async",
+      "docs": "The tags that prevent capture now, in the order they were prevented.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      }
+    },
+    {
+      "name": "recording",
+      "kind": "async",
+      "docs": "Whether the screen is being recorded or mirrored now. Android\nanswers from Android 15 on and `false` before.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "capture",
+      "kind": "async",
+      "docs": "Draws one view of the app, or all of it, into a picture file in the\ncache directory. `prevent` does not stop it. What the system draws\noutside of the app's own drawing stays blank: a video, a map, a web\npage, or a camera.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "CaptureOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "CapturedImage"
+      },
+      "error": "ScreenCaptureError"
+    },
+    {
+      "name": "screenshot_taken",
+      "kind": "event",
+      "docs": "The user took a screenshot. Android sends it from Android 14 on.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Screenshot"
+      }
+    },
+    {
+      "name": "recording_changed",
+      "kind": "event",
+      "docs": "A recording or mirroring of the screen started or stopped. Android\nsends it from Android 15 on.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "RecordingChange"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "CaptureOptions",
+      "docs": "What `capture` draws, and how it writes the file.",
+      "fields": [
+        {
+          "name": "view",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The `nativeID` of the view to draw. A part of it that is scrolled out\nof the screen is drawn too. Without it, the app's whole window."
+        },
+        {
+          "name": "format",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "CaptureFormat"
+            }
+          },
+          "docs": "The format of the file. `Png` unless set."
+        },
+        {
+          "name": "quality",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f32"
+            }
+          },
+          "docs": "Quality of a JPEG from `0.0` to `1.0`. `0.9` unless set."
+        }
+      ]
+    },
+    {
+      "name": "CapturedImage",
+      "docs": "A picture of a view.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "`file://` URI of the file."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width in pixels."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height in pixels."
+        }
+      ]
+    },
+    {
+      "name": "Screenshot",
+      "docs": "A screenshot the user took.",
+      "fields": [
+        {
+          "name": "taken_at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When, in milliseconds since 1970."
+        }
+      ]
+    },
+    {
+      "name": "RecordingChange",
+      "docs": "Whether the screen is being recorded.",
+      "fields": [
+        {
+          "name": "recording",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "`true` while a recording or mirroring runs."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "CaptureFormat",
+      "docs": "A format of a picture file.",
+      "variants": [
+        {
+          "name": "Png",
+          "docs": "Without loss, and transparent where the view is."
+        },
+        {
+          "name": "Jpeg",
+          "docs": "A smaller file for a view with photos. Transparent parts become\nwhite."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "ScreenCaptureError",
+      "docs": "Why `capture` failed.",
+      "variants": [
+        {
+          "name": "NotFound",
+          "docs": "No view on the screen has this `nativeID`, or the app shows no\nwindow."
+        },
+        {
+          "name": "Failed",
+          "docs": "The view could not be drawn, or the file not written.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What went wrong."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

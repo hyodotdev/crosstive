@@ -11,14 +11,37 @@ ImageManipulator.resize(uri: string, maxWidth: number, quality: number): Promise
 ```
 
 Writes the picture at `uri` as a JPEG into the cache directory, or the
-page's memory on the web, at most `max_width` pixels wide and never
+page's memory on the web, at most `maxWidth` pixels wide and never
 enlarged. `quality` is from `0.0` to
 `1.0`. The picture is turned upright, and what the original says about
 itself, such as where it was taken, is left out.
 
 Throws [`ImageManipulatorError`](#imagemanipulatorerror).
 
+#### `edit`
+
+```ts
+ImageManipulator.edit(uri: string, steps: EditStep[], options?: EditOptions): Promise<ImageFile>
+```
+
+Applies `steps` to the picture at `uri`, in order, and writes the result
+into the cache directory, or the page's memory on the web. Each step
+works on what the one before it made, and the first one on the picture
+turned upright. Without steps only the format changes. What the original
+says about itself is left out.
+
+Throws [`ImageManipulatorError`](#imagemanipulatorerror).
+
 ### Types
+
+#### `EditOptions`
+
+How `edit` writes its result.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `format` | `ImageFormat \| null` | The format of the file. Without it, `jpeg`. |
+| `quality` | `number \| null` | From `0.0` to `1.0`, for `jpeg` and `webp`. Without it, `0.8`. |
 
 #### `ImageFile`
 
@@ -30,6 +53,36 @@ A picture the module wrote.
 | `width` | `number` | Width in pixels. |
 | `height` | `number` | Height in pixels. |
 
+#### `EditStep`
+
+One change to a picture. Lengths are in pixels.
+
+| `type` | Fields | Description |
+| --- | --- | --- |
+| `crop` | `x: number`, `y: number`, `width: number`, `height: number` | Keeps only a part of the picture. |
+| `rotate` | `degrees: number` | Turns the picture clockwise. Unless `degrees` is a multiple of 90, the result is larger, so that the corners fit. |
+| `flip` | `direction: FlipDirection` | Mirrors the picture. |
+| `resize` | `width: number \| null`, `height: number \| null` | Makes the picture this size, also larger. With one length, the other one follows; with both, the picture is stretched to fit. |
+
+#### `FlipDirection`
+
+A direction to mirror a picture in.
+
+| Value | Description |
+| --- | --- |
+| `horizontal` | Left becomes right, as in a mirror. |
+| `vertical` | Top becomes bottom. |
+
+#### `ImageFormat`
+
+A format of a picture file.
+
+| Value | Description |
+| --- | --- |
+| `jpeg` | The smallest file for a photo. Transparent parts become white. |
+| `png` | Without loss, and with transparency. |
+| `webp` | Smaller than both, with transparency. Android and most browsers write it; Apple's platforms and Safari do not. |
+
 ### Errors
 
 #### `ImageManipulatorError`
@@ -39,4 +92,6 @@ Why an ImageManipulator operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `unreadable` |  | The file is missing or is not a picture. |
+| `invalid-step` | `message: string` | A step of `edit` cannot be done, such as a part outside of the picture. |
+| `unsupported-format` |  | This device cannot write the format. |
 | `failed` | `message: string` | The result could not be written. |

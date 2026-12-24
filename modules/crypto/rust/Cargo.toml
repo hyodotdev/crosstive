@@ -11,9 +11,13 @@ publish.workspace = true
 crate-type = ["staticlib", "lib"]
 
 [dependencies]
+aes-gcm = "0.11.1"
 crosstive = { version = "0.0.3", path = "../../../crates/crosstive" }
 crosstive-crypto-spec = { version = "0.0.0", path = "../spec" }
 getrandom = "0.4.4"
+hmac = "0.13.0"
+md-5 = "0.11.0"
+sha1 = "0.11.0"
 sha2 = "0.11.3"
 
 [dev-dependencies]

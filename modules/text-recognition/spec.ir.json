@@ -1,0 +1,194 @@
+{
+  "irVersion": 1,
+  "name": "TextRecognition",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos"
+  ],
+  "docs": "Reads the text in a picture, on the device. Implemented in Swift with\nVision, and in Kotlin with ML Kit, whose models Google Play services\ndownloads at the first `read`.",
+  "members": [
+    {
+      "name": "read",
+      "kind": "async",
+      "docs": "The text in a picture: a `file://` URI, or a `content://` one on\nAndroid. The result is empty when it has none.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ReadOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "RecognizedText"
+      },
+      "error": "TextRecognitionError"
+    },
+    {
+      "name": "languages",
+      "kind": "async",
+      "docs": "The languages `read` knows, as BCP 47 tags such as `ko-KR` or `en`.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "ReadOptions",
+      "docs": "How to read.",
+      "fields": [
+        {
+          "name": "languages",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "The languages the text may be in, as BCP 47 tags with or without a\nregion, the likeliest first. Those of the device unless set. Android\nreads Latin letters, and those of the first language that has others,\nsuch as `ko`."
+        }
+      ]
+    },
+    {
+      "name": "RecognizedText",
+      "docs": "The text of a picture.",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "All of it, with a line break between lines."
+        },
+        {
+          "name": "lines",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "TextLine"
+            }
+          },
+          "docs": "The lines, in the order one reads them."
+        }
+      ]
+    },
+    {
+      "name": "TextLine",
+      "docs": "One line of text.",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its text."
+        },
+        {
+          "name": "confidence",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "How sure the reader is, from `0` to `1`."
+        },
+        {
+          "name": "frame",
+          "type": {
+            "kind": "record",
+            "name": "TextFrame"
+          },
+          "docs": "Where it is."
+        }
+      ]
+    },
+    {
+      "name": "TextFrame",
+      "docs": "A place in the picture as it is shown, in pixels from its top left corner.",
+      "fields": [
+        {
+          "name": "x",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "From the left."
+        },
+        {
+          "name": "y",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "From the top."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Width."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Height."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "TextRecognitionError",
+      "docs": "Why a picture could not be read.",
+      "variants": [
+        {
+          "name": "ImageUnreadable",
+          "docs": "There is no picture at the URI, or it cannot be opened."
+        },
+        {
+          "name": "UnknownLanguage",
+          "docs": "None of the languages is one of `languages`."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "Android could not download the reader: the device is offline, or has\nno Google Play services."
+        },
+        {
+          "name": "Failed",
+          "docs": "Reading failed.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

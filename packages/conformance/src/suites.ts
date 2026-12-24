@@ -5,17 +5,89 @@ import application from "../suites/application.json";
 import audio from "../suites/audio.json";
 import crypto from "../suites/crypto.json";
 import device from "../suites/device.json";
+import fileSystem from "../suites/file-system.json";
+import googleSignIn from "../suites/google-sign-in.json";
 import haptics from "../suites/haptics.json";
 import imageManipulator from "../suites/image-manipulator.json";
 import imagePicker from "../suites/image-picker.json";
 import inAppUpdates from "../suites/in-app-updates.json";
+import kakaoLogin from "../suites/kakao-login.json";
 import kv from "../suites/kv.json";
 import localization from "../suites/localization.json";
 import location from "../suites/location.json";
 import mediaLibrary from "../suites/media-library.json";
+import naverLogin from "../suites/naver-login.json";
 import secureStore from "../suites/secure-store.json";
 import systemUi from "../suites/system-ui.json";
 import trackingTransparency from "../suites/tracking-transparency.json";
+import videoCompressor from "../suites/video-compressor.json";
+import videoThumbnails from "../suites/video-thumbnails.json";
+import clipboard from "../suites/clipboard.json";
+import keepAwake from "../suites/keep-awake.json";
+import network from "../suites/network.json";
+import brightness from "../suites/brightness.json";
+import screenOrientation from "../suites/screen-orientation.json";
+import screenCapture from "../suites/screen-capture.json";
+import images from "../suites/images.json";
+import videoPlayer from "../suites/video-player.json";
+import datePicker from "../suites/date-picker.json";
+import speech from "../suites/speech.json";
+import documentPicker from "../suites/document-picker.json";
+import sharing from "../suites/sharing.json";
+import webBrowser from "../suites/web-browser.json";
+import storeReview from "../suites/store-review.json";
+import notifications from "../suites/notifications.json";
+import firebaseMessaging from "../suites/firebase-messaging.json";
+import firebaseCrashlytics from "../suites/firebase-crashlytics.json";
+import googleMobileAds from "../suites/google-mobile-ads.json";
+import firebaseAnalytics from "../suites/firebase-analytics.json";
+import sqlite from "../suites/sqlite.json";
+import sensors from "../suites/sensors.json";
+import contacts from "../suites/contacts.json";
+import calendar from "../suites/calendar.json";
+import barcodeScanner from "../suites/barcode-scanner.json";
+import composer from "../suites/composer.json";
+import print from "../suites/print.json";
+import transfer from "../suites/transfer.json";
+import onDeviceAi from "../suites/on-device-ai.json";
+import visualEffects from "../suites/visual-effects.json";
+import backgroundTasks from "../suites/background-tasks.json";
+import camera from "../suites/camera.json";
+import appIntegrity from "../suites/app-integrity.json";
+import ageRange from "../suites/age-range.json";
+import speechRecognition from "../suites/speech-recognition.json";
+import intents from "../suites/intents.json";
+import quickActions from "../suites/quick-actions.json";
+import symbols from "../suites/symbols.json";
+import backgroundLocation from "../suites/background-location.json";
+import appIcon from "../suites/app-icon.json";
+import passkeys from "../suites/passkeys.json";
+import maps from "../suites/maps.json";
+import webViews from "../suites/web-views.json";
+import documentScanner from "../suites/document-scanner.json";
+import textRecognition from "../suites/text-recognition.json";
+import translator from "../suites/translator.json";
+import zip from "../suites/zip.json";
+import shareReceiver from "../suites/share-receiver.json";
+import pdf from "../suites/pdf.json";
+import bluetooth from "../suites/bluetooth.json";
+import nfc from "../suites/nfc.json";
+import health from "../suites/health.json";
+import liveActivities from "../suites/live-activities.json";
+import widgets from "../suites/widgets.json";
+import updates from "../suites/updates.json";
+import diagnostics from "../suites/diagnostics.json";
+import sockets from "../suites/sockets.json";
+import localDiscovery from "../suites/local-discovery.json";
+import firebaseRemoteConfig from "../suites/firebase-remote-config.json";
+import calls from "../suites/calls.json";
+import payments from "../suites/payments.json";
+import alarms from "../suites/alarms.json";
+import appIntents from "../suites/app-intents.json";
+import spotlight from "../suites/spotlight.json";
+import wifi from "../suites/wifi.json";
+import foldable from "../suites/foldable.json";
+import walletPasses from "../suites/wallet-passes.json";
 
 /** The suite of every official module, by module name. */
 export const suites = {
@@ -24,15 +96,87 @@ export const suites = {
   Audio: audio as Suite,
   Crypto: crypto as Suite,
   Device: device as Suite,
+  FileSystem: fileSystem as Suite,
+  GoogleSignIn: googleSignIn as Suite,
   Haptics: haptics as Suite,
   ImageManipulator: imageManipulator as Suite,
   ImagePicker: imagePicker as Suite,
   InAppUpdates: inAppUpdates as Suite,
+  KakaoLogin: kakaoLogin as Suite,
   Kv: kv as Suite,
   Localization: localization as Suite,
   Location: location as Suite,
   MediaLibrary: mediaLibrary as Suite,
+  NaverLogin: naverLogin as Suite,
   SecureStore: secureStore as Suite,
   SystemUi: systemUi as Suite,
   TrackingTransparency: trackingTransparency as Suite,
+  VideoCompressor: videoCompressor as Suite,
+  VideoThumbnails: videoThumbnails as Suite,
+  Clipboard: clipboard as Suite,
+  KeepAwake: keepAwake as Suite,
+  Network: network as Suite,
+  Brightness: brightness as Suite,
+  ScreenOrientation: screenOrientation as Suite,
+  ScreenCapture: screenCapture as Suite,
+  Images: images as Suite,
+  VideoPlayer: videoPlayer as Suite,
+  DatePicker: datePicker as Suite,
+  Speech: speech as Suite,
+  DocumentPicker: documentPicker as Suite,
+  Sharing: sharing as Suite,
+  WebBrowser: webBrowser as Suite,
+  StoreReview: storeReview as Suite,
+  Notifications: notifications as Suite,
+  FirebaseMessaging: firebaseMessaging as Suite,
+  FirebaseCrashlytics: firebaseCrashlytics as Suite,
+  GoogleMobileAds: googleMobileAds as Suite,
+  FirebaseAnalytics: firebaseAnalytics as Suite,
+  Sqlite: sqlite as Suite,
+  Sensors: sensors as Suite,
+  Contacts: contacts as Suite,
+  Calendar: calendar as Suite,
+  BarcodeScanner: barcodeScanner as Suite,
+  Composer: composer as Suite,
+  Print: print as Suite,
+  Transfer: transfer as Suite,
+  OnDeviceAi: onDeviceAi as Suite,
+  VisualEffects: visualEffects as Suite,
+  BackgroundTasks: backgroundTasks as Suite,
+  Camera: camera as Suite,
+  AppIntegrity: appIntegrity as Suite,
+  AgeRange: ageRange as Suite,
+  SpeechRecognition: speechRecognition as Suite,
+  Intents: intents as Suite,
+  QuickActions: quickActions as Suite,
+  Symbols: symbols as Suite,
+  BackgroundLocation: backgroundLocation as Suite,
+  AppIcon: appIcon as Suite,
+  Passkeys: passkeys as Suite,
+  Maps: maps as Suite,
+  WebViews: webViews as Suite,
+  DocumentScanner: documentScanner as Suite,
+  TextRecognition: textRecognition as Suite,
+  Translator: translator as Suite,
+  Zip: zip as Suite,
+  ShareReceiver: shareReceiver as Suite,
+  Pdf: pdf as Suite,
+  Bluetooth: bluetooth as Suite,
+  Nfc: nfc as Suite,
+  Health: health as Suite,
+  LiveActivities: liveActivities as Suite,
+  Widgets: widgets as Suite,
+  Updates: updates as Suite,
+  Diagnostics: diagnostics as Suite,
+  Sockets: sockets as Suite,
+  LocalDiscovery: localDiscovery as Suite,
+  FirebaseRemoteConfig: firebaseRemoteConfig as Suite,
+  Calls: calls as Suite,
+  Payments: payments as Suite,
+  Alarms: alarms as Suite,
+  AppIntents: appIntents as Suite,
+  Spotlight: spotlight as Suite,
+  Wifi: wifi as Suite,
+  Foldable: foldable as Suite,
+  WalletPasses: walletPasses as Suite,
 };

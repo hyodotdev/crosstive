@@ -8,8 +8,8 @@
 //   receiver, who returns them through the module's `free` function.
 // - A status is 0 for success, 1 when `cts_error` holds the member's error
 //   in the wire format, and 2 when it holds a UTF-8 message.
-// - A string is UTF-8. A record, enum, option, list, or map is in the wire
-//   format. An async result and an event value are always in the wire format.
+// - A string is UTF-8. A record, enum, option, list, map, or JSON value is in
+//   the wire format. An async result and an event value are always in it.
 #pragma once
 
 #include <stdbool.h>
@@ -65,6 +65,14 @@ int32_t cts_host_echo_shape(const uint8_t *value, size_t value_len, uint8_t **ct
 
 int32_t cts_host_echo_color(const uint8_t *value, size_t value_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
 
+int32_t cts_host_echo_json(const uint8_t *value, size_t value_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_host_echo_optional_json(const uint8_t *value, size_t value_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_host_echo_document(const uint8_t *value, size_t value_len, uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_host_sample_json(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
+
 int32_t cts_host_fail(int32_t code, int32_t *cts_out, uint8_t **cts_error, size_t *cts_error_len);
 
 void cts_host_delayed_add(double a, double b, uint32_t delay_ms, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
@@ -72,6 +80,10 @@ void cts_host_delayed_add(double a, double b, uint32_t delay_ms, void *cts_conte
 void cts_host_delayed_profile(const uint8_t *value, size_t value_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_host_fail_later(int32_t code, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+void cts_host_note(uint32_t value, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+int32_t cts_host_take_notes(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_host_tick_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
 void cts_host_tick_unsubscribe(void *cts_context);
@@ -87,6 +99,12 @@ void cts_host_sdk_int_later_android(void *cts_context, void (*cts_done)(void *co
 
 // Defined on android only.
 int32_t cts_host_crash_android(uint8_t **cts_error, size_t *cts_error_len);
+
+// Defined on android, ios, tvos only.
+int32_t cts_host_started_at_launch(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len);
+
+// Defined on android only.
+int32_t cts_host_build_id_android(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_error, size_t *cts_error_len);
 
 int32_t cts_host_has_camera(bool *cts_out, uint8_t **cts_error, size_t *cts_error_len);
 

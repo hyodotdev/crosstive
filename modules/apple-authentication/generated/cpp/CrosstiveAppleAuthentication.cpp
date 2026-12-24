@@ -16,10 +16,69 @@ struct Abi {
   static constexpr crosstive::FreeFn free = &cts_apple_authentication_free;
 };
 
+struct AppleCredentialStateNames {
+  static constexpr const char *names[] = {"authorized", "revoked", "not-found", "transferred"};
+  static constexpr const char *expected = "'authorized', 'revoked', 'not-found', or 'transferred'";
+};
+using AppleCredentialStateCodec = crosstive::PlainEnum<AppleCredentialStateNames>;
+
+struct AppleButtonTitleNames {
+  static constexpr const char *names[] = {"sign-in", "continue", "sign-up"};
+  static constexpr const char *expected = "'sign-in', 'continue', or 'sign-up'";
+};
+using AppleButtonTitleCodec = crosstive::PlainEnum<AppleButtonTitleNames>;
+
+struct AppleButtonColorNames {
+  static constexpr const char *names[] = {"black", "white", "white-outline"};
+  static constexpr const char *expected = "'black', 'white', or 'white-outline'";
+};
+using AppleButtonColorCodec = crosstive::PlainEnum<AppleButtonColorNames>;
+
+struct AppleSignInOptionsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct AppleButtonPropsCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
 struct AppleCredentialCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
+
+struct AppleButtonPressedEventCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+void AppleSignInOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "nonce"), w, "nonce");
+}
+
+jsi::Value AppleSignInOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "nonce", crosstive::Opt<crosstive::Str>::read(rt, r));
+  return object;
+}
+
+void AppleButtonPropsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Opt<AppleButtonTitleCodec>::write(rt, object.getProperty(rt, "title"), w, "title");
+  crosstive::Opt<AppleButtonColorCodec>::write(rt, object.getProperty(rt, "color"), w, "color");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "cornerRadius"), w, "cornerRadius");
+}
+
+jsi::Value AppleButtonPropsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "title", crosstive::Opt<AppleButtonTitleCodec>::read(rt, r));
+  object.setProperty(rt, "color", crosstive::Opt<AppleButtonColorCodec>::read(rt, r));
+  object.setProperty(rt, "cornerRadius", crosstive::Opt<crosstive::F64>::read(rt, r));
+  return object;
+}
 
 void AppleCredentialCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
@@ -42,6 +101,17 @@ jsi::Value AppleCredentialCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   return object;
 }
 
+void AppleButtonPressedEventCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::I32::write(rt, object.getProperty(rt, "viewId"), w, "viewId");
+}
+
+jsi::Value AppleButtonPressedEventCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "viewId", crosstive::I32::read(rt, r));
+  return object;
+}
+
 struct AppleAuthenticationErrorCodec {
   [[noreturn]] static void raise(jsi::Runtime &rt, const char *module, crosstive::Reader &r) {
     jsi::Object fields(rt);
@@ -57,28 +127,97 @@ struct AppleAuthenticationErrorCodec {
   }
 };
 
+using AppleButtonViewEventPressedEvent = crosstive::Event<Abi, AppleButtonPressedEventCodec>;
+
 } // namespace crosstive::generated::apple_authentication
+
+struct CrosstiveAppleAuthentication::Events {
+#if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
+  crosstive::generated::apple_authentication::AppleButtonViewEventPressedEvent appleButtonViewEventPressed{&cts_apple_authentication_apple_button_view_event_pressed_subscribe, &cts_apple_authentication_apple_button_view_event_pressed_unsubscribe};
+#endif
+};
 
 namespace crosstive::generated::apple_authentication {
 
 jsi::Value signIn_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
 #if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
   crosstive::requireArgs(rt, count, 0, "AppleAuthentication.signIn");
+  crosstive::Writer a0;
+  AppleSignInOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
   auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
   return crosstive::promise(rt, invoker, [&](void *context) {
-    cts_apple_authentication_sign_in(context, &crosstive::complete<Abi, crosstive::Opt<AppleCredentialCodec>, AppleAuthenticationErrorCodec>);
+    cts_apple_authentication_sign_in(a0.data(), a0.size(), context, &crosstive::complete<Abi, crosstive::Opt<AppleCredentialCodec>, AppleAuthenticationErrorCodec>);
   });
 #else
   return crosstive::rejectUnavailable(rt, Abi::name, "signIn");
 #endif
 }
 
+jsi::Value credentialState_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
+  crosstive::requireArgs(rt, count, 1, "AppleAuthentication.credentialState");
+  std::string a0 = crosstive::Str::fromJs(rt, args[0], "user");
+  auto &invoker = static_cast<crosstive::Module &>(turboModule).invoker();
+  return crosstive::promise(rt, invoker, [&](void *context) {
+    cts_apple_authentication_credential_state(crosstive::utf8(a0), a0.size(), context, &crosstive::complete<Abi, AppleCredentialStateCodec, AppleAuthenticationErrorCodec>);
+  });
+#else
+  return crosstive::rejectUnavailable(rt, Abi::name, "credentialState");
+#endif
+}
+
+jsi::Value appleButtonViewProps_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
+  crosstive::requireArgs(rt, count, 2, "AppleAuthentication.appleButtonViewProps");
+  auto a0 = crosstive::I32::fromJs(rt, args[0], "viewId");
+  crosstive::Writer a1;
+  AppleButtonPropsCodec::write(rt, args[1], a1, "props");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_apple_authentication_apple_button_view_props(a0, a1.data(), a1.size(), error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+#else
+  return jsi::Value::null();
+#endif
+}
+
+jsi::Value appleButtonViewDrop_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
+  crosstive::requireArgs(rt, count, 1, "AppleAuthentication.appleButtonViewDrop");
+  auto a0 = crosstive::I32::fromJs(rt, args[0], "viewId");
+  crosstive::Owned error(Abi::free);
+  int32_t status = cts_apple_authentication_apple_button_view_drop(a0, error.ptr(), error.len());
+  if (status != crosstive::kOk) {
+    crosstive::fail<Abi, crosstive::NoError>(rt, status, error);
+  }
+  return jsi::Value::undefined();
+#else
+  return jsi::Value::null();
+#endif
+}
+
+jsi::Value onAppleButtonViewEventPressed_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
+#if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
+  crosstive::requireArgs(rt, count, 1, "AppleAuthentication.onAppleButtonViewEventPressed");
+  auto &module = static_cast<CrosstiveAppleAuthentication &>(turboModule);
+  return module.events->appleButtonViewEventPressed.add(rt, module.invoker(), args[0]);
+#else
+  return crosstive::silentSubscription(rt);
+#endif
+}
+
 } // namespace crosstive::generated::apple_authentication
 
 CrosstiveAppleAuthentication::CrosstiveAppleAuthentication(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
-    : crosstive::Module(kModuleName, std::move(jsInvoker)) {
+    : crosstive::Module(kModuleName, std::move(jsInvoker)), events(std::make_shared<Events>()) {
 #if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
   session = std::make_shared<crosstive::Session<&cts_apple_authentication_javascript_stopped>>();
 #endif
-  methodMap_["signIn"] = MethodMetadata{0, crosstive::generated::apple_authentication::signIn_};
+  methodMap_["signIn"] = MethodMetadata{1, crosstive::generated::apple_authentication::signIn_};
+  methodMap_["credentialState"] = MethodMetadata{1, crosstive::generated::apple_authentication::credentialState_};
+  methodMap_["appleButtonViewProps"] = MethodMetadata{2, crosstive::generated::apple_authentication::appleButtonViewProps_};
+  methodMap_["appleButtonViewDrop"] = MethodMetadata{1, crosstive::generated::apple_authentication::appleButtonViewDrop_};
+  methodMap_["onAppleButtonViewEventPressed"] = MethodMetadata{1, crosstive::generated::apple_authentication::onAppleButtonViewEventPressed_};
 }

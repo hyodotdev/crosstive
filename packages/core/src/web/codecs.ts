@@ -28,6 +28,8 @@ export interface Codec {
   fromJs(value: unknown, what: string): number | bigint | boolean | Uint8Array;
   write(w: Writer, value: unknown, what: string): void;
   read(r: Reader): unknown;
+  /** What the argument `name` stands for when it is left out at the end; `undefined` when it is required. */
+  leftOut?(name: string): unknown;
 }
 
 const encoder = new TextEncoder();
@@ -218,17 +220,20 @@ function wire(
 
 /** `null` and `undefined` both mean "no value"; results use `null`. */
 export function option(of: Codec): Codec {
-  return wire(
-    (w, value, what) => {
-      if (value === null || value === undefined) {
-        w.u8(0);
-      } else {
-        w.u8(1);
-        of.write(w, value, what);
-      }
-    },
-    (r) => (r.u8() !== 0 ? of.read(r) : null),
-  );
+  return {
+    ...wire(
+      (w, value, what) => {
+        if (value === null || value === undefined) {
+          w.u8(0);
+        } else {
+          w.u8(1);
+          of.write(w, value, what);
+        }
+      },
+      (r) => (r.u8() !== 0 ? of.read(r) : null),
+    ),
+    leftOut: () => null,
+  };
 }
 
 export function list(of: Codec): Codec {
@@ -277,6 +282,128 @@ export function map(of: Codec): Codec {
   );
 }
 
+/** Arrays and objects of a `Json` nest at most this deep: `Json::MAX_DEPTH`. */
+const JSON_MAX_DEPTH = 128;
+
+const JSON_NULL = 0;
+const JSON_FALSE = 1;
+const JSON_TRUE = 2;
+const JSON_NUMBER = 3;
+const JSON_STRING = 4;
+const JSON_ARRAY = 5;
+const JSON_OBJECT = 6;
+
+function writeJson(w: Writer, value: unknown, what: string, depth: number): void {
+  if (value === null) {
+    w.u8(JSON_NULL);
+  } else if (typeof value === 'boolean') {
+    w.u8(value ? JSON_TRUE : JSON_FALSE);
+  } else if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      typeError('a JSON value whose numbers are finite', what);
+    }
+    w.u8(JSON_NUMBER);
+    w.f64(value);
+  } else if (typeof value === 'string') {
+    w.u8(JSON_STRING);
+    w.string(value);
+  } else if (typeof value === 'object' && !(value instanceof ArrayBuffer)) {
+    if (depth === 0) {
+      typeError(`a JSON value nested at most ${JSON_MAX_DEPTH} levels deep`, what);
+    }
+    if (Array.isArray(value)) {
+      w.u8(JSON_ARRAY);
+      w.u32(value.length);
+      // By index, so a hole becomes `null` like any other `undefined`.
+      for (let i = 0; i < value.length; i++) {
+        const item: unknown = value[i];
+        if (item === undefined) {
+          w.u8(JSON_NULL);
+        } else {
+          writeJson(w, item, what, depth - 1);
+        }
+      }
+      return;
+    }
+    w.u8(JSON_OBJECT);
+    const countAt = w.reserveU32();
+    let written = 0;
+    // `for...in` gives the names JSI gives the C++ glue.
+    for (const key in value) {
+      const property = (value as Record<string, unknown>)[key];
+      if (property === undefined) {
+        continue;
+      }
+      w.string(key);
+      writeJson(w, property, what, depth - 1);
+      written++;
+    }
+    w.setU32(countAt, written);
+  } else {
+    // `undefined`, a function, a symbol, or a bigint.
+    typeError('a JSON value', what);
+  }
+}
+
+function readJson(r: Reader, depth: number): unknown {
+  switch (r.u8()) {
+    case JSON_NULL:
+      return null;
+    case JSON_FALSE:
+      return false;
+    case JSON_TRUE:
+      return true;
+    case JSON_NUMBER: {
+      // JSON has no NaN or infinity; a module that sends one gets `null`.
+      const value = r.f64();
+      return Number.isFinite(value) ? value : null;
+    }
+    case JSON_STRING:
+      return r.string();
+    case JSON_ARRAY: {
+      if (depth === 0) {
+        malformed();
+      }
+      const size = r.count();
+      const out: unknown[] = [];
+      for (let i = 0; i < size; i++) {
+        out.push(readJson(r, depth - 1));
+      }
+      return out;
+    }
+    case JSON_OBJECT: {
+      if (depth === 0) {
+        malformed();
+      }
+      const size = r.count();
+      const out: Record<string, unknown> = {};
+      for (let i = 0; i < size; i++) {
+        const key = r.string();
+        // Assigning `__proto__` would replace the prototype; this makes it a key.
+        Object.defineProperty(out, key, {
+          value: readJson(r, depth - 1),
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
+      }
+      return out;
+    }
+    default:
+      return malformed();
+  }
+}
+
+/**
+ * `crosstive::Json`: null, a boolean, a finite number, a string, an array, or
+ * an object of them. A property that holds `undefined` is left out and
+ * `undefined` in an array becomes `null`, as `JSON.stringify` does.
+ */
+export const json: Codec = wire(
+  (w, value, what) => writeJson(w, value, what, JSON_MAX_DEPTH),
+  (r) => readJson(r, JSON_MAX_DEPTH),
+);
+
 function asObject(value: unknown, what: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null) {
     typeError('an object', what);
@@ -301,10 +428,15 @@ function readFields(r: Reader, fields: Fields, into: Record<string, unknown>): R
 }
 
 export function record(fields: Fields): Codec {
-  return wire(
-    (w, value, what) => writeFields(w, asObject(value, what), fields),
-    (r) => readFields(r, fields, {}),
-  );
+  return {
+    ...wire(
+      (w, value, what) => writeFields(w, asObject(value, what), fields),
+      (r) => readFields(r, fields, {}),
+    ),
+    // The rule of `required_params` in `abi.rs`.
+    leftOut: (name) =>
+      name === 'options' && fields.every(([field, codec]) => codec().leftOut?.(field) === null) ? {} : undefined,
+  };
 }
 
 /** `'a'`, `'a' or 'b'`, `'a', 'b', or 'c'`. */

@@ -124,9 +124,11 @@ Everything else **implements or derives from** the spec:
 | Rust glue over the trait (thick module)                     | Generated                                                  |
 | Swift types, protocols, C ABI bridge                        | Generated                                                  |
 | Kotlin types, interfaces, JNI bridge                        | Generated                                                  |
+| View container: C++ props, Objective-C++ view (view module) | Generated                                                  |
 | Podspec, `Package.swift`, CMake, Gradle, autolinking config | Generated                                                  |
 | Rust implementation `modules/<name>/rust/`                  | Hand-written; thick module only; implements the trait      |
 | Swift and Kotlin implementation (thin module)               | Hand-written; implements the generated protocol/interface  |
+| Swift, Kotlin, and web view classes (view module)           | Hand-written; one per declared view, named after it        |
 | TypeScript web implementation `web/index.ts`                | Hand-written; thin module only; checked against the facade |
 | Web glue `generated/web/<Module>.ts`                        | Generated                                                  |
 | API reference pages                                         | Generated from the IR                                      |
@@ -258,7 +260,8 @@ Supported spec types: integers, floats, `bool`, `String`, `Vec<u8>`
 (`ArrayBuffer` in JS; a parameter also takes a typed array, a `DataView`, or a
 string as its UTF-8 bytes),
 `Option`, `Vec`, `HashMap<String, _>`, records, enums with or without data,
-errors, and events.
+errors, events, and `crosstive::Json` for a value whose shape the spec cannot
+fix ([JSON Values](../../specs/module-spec/CONVENTION.md#json-values)).
 
 ## JS Boundary
 
@@ -286,6 +289,10 @@ errors, and events.
 - **Reload.** The one instance of a thin module outlives the JavaScript
   runtime. The C++ glue calls its `javaScriptStopped()` once per runtime, when
   the runtime is destroyed or the next one starts, whichever comes first.
+  A module's views are forgotten then, and a container still mounted shows
+  no view again: it belongs to the earlier JavaScript, whose ids the next
+  one reuses. A view's component starts its module while it renders, so the
+  containers of the next JavaScript mount after that.
 - **Errors** are thrown as a JS `Error` subclass carrying the kebab-case code
   generated from `#[crosstive::error]` and the variant's fields. A Rust panic
   or an exception the spec does not describe is caught at the boundary and

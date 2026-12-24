@@ -34,6 +34,10 @@
       "types": "./src/drawer.tsx",
       "default": "./src/drawer.tsx"
     },
+    "./native-tabs": {
+      "types": "./src/native-tabs.tsx",
+      "default": "./src/native-tabs.tsx"
+    },
     "./metro": {
       "types": "./src/metro.d.ts",
       "default": "./src/metro.js"
@@ -54,8 +58,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@react-navigation/bottom-tabs": "^7.23.0",
+    "@react-navigation/bottom-tabs": "~7.23.0",
     "@react-navigation/core": "^7.25.2",
+    "@react-navigation/elements": "^2.9.48",
     "@react-navigation/native": "^7.5.4",
     "@react-navigation/native-stack": "^7.21.3"
   },

@@ -326,21 +326,51 @@ pub fn object_id(seed: &str) -> String {
     )
 }
 
-/// `line` added to the one-line objects of a pbxproj section, in id order as
-/// CocoaPods writes them.
-fn insert_sorted(text: &str, section: &str, line: &str) -> String {
+/// `line`, an object on one line, added to a pbxproj section in id order as
+/// CocoaPods writes them. Other objects of the section can span lines.
+pub fn insert_sorted(text: &str, section: &str, line: &str) -> String {
     let begin = format!("/* Begin {section} section */\n");
     let end = format!("/* End {section} section */\n");
     let start = text.find(&begin).expect("the template has the section") + begin.len();
     let stop = text.find(&end).expect("the template ends the section");
-    let mut lines: Vec<&str> = text[start..stop].split_inclusive('\n').collect();
-    lines.push(line);
-    lines.sort_unstable();
-    format!("{}{}{}", &text[..start], lines.concat(), &text[stop..])
+    let mut objects: Vec<String> = Vec::new();
+    for own in text[start..stop].split_inclusive('\n') {
+        // An object begins with its id; its other lines are indented further or close it.
+        let begins = own
+            .strip_prefix("\t\t")
+            .is_some_and(|own| own.starts_with(|c: char| c.is_ascii_hexdigit()));
+        match objects.last_mut() {
+            Some(last) if !begins => last.push_str(own),
+            _ => objects.push(own.to_owned()),
+        }
+    }
+    objects.push(line.to_owned());
+    objects.sort_unstable();
+    format!("{}{}{}", &text[..start], objects.concat(), &text[stop..])
 }
 
-/// `line` added right after the one occurrence of `anchor`.
-fn append_after(text: &str, anchor: &str, line: &str) -> String {
+/// `object` added at the end of a pbxproj section, which is made when it is
+/// missing.
+pub fn insert_section(text: &str, section: &str, object: &str) -> String {
+    let end = format!("/* End {section} section */\n");
+    if text.contains(&end) {
+        return text.replacen(&end, &format!("{object}{end}"), 1);
+    }
+    let native = "/* Begin PBXNativeTarget section */\n";
+    append_before(
+        text,
+        native,
+        &format!("/* Begin {section} section */\n{object}{end}\n"),
+    )
+}
+
+fn append_before(text: &str, anchor: &str, line: &str) -> String {
+    let at = text.find(anchor).expect("the template has the anchor");
+    format!("{}{line}{}", &text[..at], &text[at..])
+}
+
+/// `line` added right after the first occurrence of `anchor`.
+pub fn append_after(text: &str, anchor: &str, line: &str) -> String {
     let at = text.find(anchor).expect("the template has the anchor") + anchor.len();
     format!("{}{line}{}", &text[..at], &text[at..])
 }

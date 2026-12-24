@@ -1,0 +1,134 @@
+{
+  "module": "Brightness",
+  "cases": [
+    {
+      "name": "brightness is a number, and restore gives the user's brightness back",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "restore"
+        },
+        {
+          "call": "brightness",
+          "returns": {
+            "$type": "number"
+          }
+        },
+        {
+          "call": "setBrightness",
+          "args": [1]
+        },
+        {
+          "call": "restore"
+        },
+        {
+          "call": "restore"
+        },
+        {
+          "call": "brightness",
+          "returns": {
+            "$type": "number"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the window reads back the brightness set, clamped to 0 through 1",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "setBrightness",
+          "args": [0.25]
+        },
+        {
+          "call": "brightness",
+          "returns": 0.25
+        },
+        {
+          "call": "setBrightness",
+          "args": [0.75]
+        },
+        {
+          "call": "brightness",
+          "returns": 0.75
+        },
+        {
+          "call": "setBrightness",
+          "args": [-1]
+        },
+        {
+          "call": "brightness",
+          "returns": 0
+        },
+        {
+          "call": "setBrightness",
+          "args": [2]
+        },
+        {
+          "call": "brightness",
+          "returns": 1
+        },
+        {
+          "call": "restore"
+        },
+        {
+          "call": "brightness",
+          "returns": {
+            "$type": "number"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the screen reads back the brightness set, clamped to 0 through 1",
+      "platforms": ["ios"],
+      "needs": ["screen-brightness"],
+      "steps": [
+        {
+          "call": "setBrightness",
+          "args": [-1]
+        },
+        {
+          "call": "brightness",
+          "returns": 0
+        },
+        {
+          "call": "setBrightness",
+          "args": [2]
+        },
+        {
+          "call": "brightness",
+          "returns": 1
+        },
+        {
+          "call": "restore"
+        },
+        {
+          "call": "brightness",
+          "returns": {
+            "$type": "number"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a change of the screen's brightness reaches the listener",
+      "platforms": ["android", "ios"],
+      "needs": ["brightness-change"],
+      "steps": [
+        {
+          "call": "restore"
+        },
+        {
+          "event": "changed",
+          "within": 30000,
+          "emits": {
+            "brightness": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

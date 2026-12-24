@@ -1,0 +1,9 @@
+dependencies {
+    // The same Media3 release as @crosstive/video-compressor, so an app with both gets one copy.
+    implementation 'androidx.media3:media3-exoplayer:1.11.2'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.11.2'
+    implementation 'androidx.media3:media3-exoplayer-dash:1.11.2'
+    implementation 'androidx.media3:media3-session:1.11.2'
+    implementation 'androidx.media3:media3-ui:1.11.2'
+    implementation 'androidx.core:core:1.20.0'
+}

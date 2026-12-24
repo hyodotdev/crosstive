@@ -60,6 +60,24 @@
       ]
     },
     {
+      "name": "videos past the end are empty",
+      "platforms": ["ios", "tvos", "android"],
+      "needs": ["photos"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": {
+            "$oneOf": ["granted", "limited"]
+          }
+        },
+        {
+          "call": "videos",
+          "args": [100000000, 5],
+          "returns": []
+        }
+      ]
+    },
+    {
       "name": "thumbnail of an unknown photo fails",
       "platforms": ["ios", "tvos", "android"],
       "needs": ["photos"],
@@ -88,6 +106,425 @@
           "args": [0, 1],
           "throws": {
             "code": "unavailable"
+          }
+        },
+        {
+          "call": "videos",
+          "args": [0, 1],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "save rejects a file that is not a photo or a video",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "save",
+          "args": ["file:///crosstive-missing/picture.png"],
+          "throws": {
+            "code": "unreadable"
+          }
+        },
+        {
+          "call": "save",
+          "args": ["file:///"],
+          "throws": {
+            "code": "unreadable"
+          }
+        },
+        {
+          "call": "save",
+          "args": ["https://example.com/a.jpg"],
+          "throws": {
+            "code": "unreadable"
+          }
+        },
+        {
+          "call": "save",
+          "args": [""],
+          "throws": {
+            "code": "unreadable"
+          }
+        },
+        {
+          "call": "save",
+          "args": [
+            {
+              "$saved": "broken-sound"
+            }
+          ],
+          "throws": {
+            "code": "unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a saved photo is in the library",
+      "platforms": ["ios", "android"],
+      "needs": ["photos", "photo-saving", "picture"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": {
+            "$oneOf": ["granted", "limited"]
+          }
+        },
+        {
+          "call": "save",
+          "args": [
+            {
+              "$saved": "picture"
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "thumbnail",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            64
+          ],
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "photos",
+          "args": [0, 1],
+          "saves": "page",
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "width": {
+                "$type": "number"
+              },
+              "height": {
+                "$type": "number"
+              },
+              "created": {
+                "$type": "number"
+              }
+            }
+          ]
+        },
+        {
+          "call": "thumbnail",
+          "args": [
+            {
+              "$saved": "page.0.id"
+            },
+            32
+          ],
+          "returns": {
+            "$type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "save adds a video",
+      "platforms": ["ios", "android"],
+      "needs": ["photo-saving", "video"],
+      "steps": [
+        {
+          "call": "save",
+          "args": [
+            {
+              "$saved": "video"
+            }
+          ],
+          "returns": {
+            "$type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a saved video is in the library",
+      "platforms": ["ios", "android"],
+      "needs": ["photos", "photo-saving", "video"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": {
+            "$oneOf": ["granted", "limited"]
+          }
+        },
+        {
+          "call": "save",
+          "args": [
+            {
+              "$saved": "video"
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "thumbnail",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            64
+          ],
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "thumbnail",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            1000
+          ],
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "videos",
+          "args": [0, 1],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "width": {
+                "$type": "number"
+              },
+              "height": {
+                "$type": "number"
+              },
+              "created": {
+                "$type": "number"
+              },
+              "durationMs": {
+                "$type": "number"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "save adds to an album, new or not",
+      "platforms": ["ios", "android"],
+      "needs": ["photos", "photo-saving", "picture"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": {
+            "$oneOf": ["granted", "limited"]
+          }
+        },
+        {
+          "call": "save",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            {
+              "album": "Crosstive"
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "thumbnail",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            64
+          ],
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "save",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            {
+              "album": "Crosstive"
+            }
+          ],
+          "returns": {
+            "$type": "string"
+          }
+        }
+      ]
+    },
+    {
+      "name": "save and remove are unavailable on Apple TV and the web",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "save",
+          "args": ["file:///crosstive-missing/picture.png"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [["1"]],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "remove of an unknown ID fails",
+      "platforms": ["ios", "android"],
+      "needs": ["photos"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": {
+            "$oneOf": ["granted", "limited"]
+          }
+        },
+        {
+          "call": "remove",
+          "args": [["999999999"]],
+          "throws": {
+            "code": "not-found"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [[]],
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "remove deletes a saved photo",
+      "platforms": ["ios", "android"],
+      "needs": ["photos", "photo-saving", "picture", "photo-delete"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": {
+            "$oneOf": ["granted", "limited"]
+          }
+        },
+        {
+          "call": "save",
+          "args": [
+            {
+              "$saved": "picture"
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "thumbnail",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            64
+          ],
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            [
+              {
+                "$saved": "id"
+              }
+            ]
+          ],
+          "returns": true
+        },
+        {
+          "call": "thumbnail",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            64
+          ],
+          "throws": {
+            "code": "not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "remove keeps a photo when the user declines",
+      "platforms": ["ios", "android"],
+      "needs": ["photos", "photo-saving", "picture", "photo-delete-declined"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "returns": {
+            "$oneOf": ["granted", "limited"]
+          }
+        },
+        {
+          "call": "save",
+          "args": [
+            {
+              "$saved": "picture"
+            }
+          ],
+          "saves": "id",
+          "returns": {
+            "$type": "string"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            [
+              {
+                "$saved": "id"
+              }
+            ]
+          ],
+          "returns": false
+        },
+        {
+          "call": "thumbnail",
+          "args": [
+            {
+              "$saved": "id"
+            },
+            64
+          ],
+          "returns": {
+            "$type": "string"
           }
         }
       ]

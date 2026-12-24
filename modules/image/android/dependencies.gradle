@@ -1,0 +1,4 @@
+dependencies {
+    // 5.0.9 is the newest Glide whose Kotlin standard library (2.2.10) React Native's Kotlin 2.2 reads.
+    implementation 'com.github.bumptech.glide:glide:5.0.9'
+}

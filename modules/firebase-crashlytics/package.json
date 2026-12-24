@@ -1,0 +1,52 @@
+{
+  "name": "@crosstive/firebase-crashlytics",
+  "version": "0.0.3",
+  "description": "Firebase Crashlytics for React Native on Android and iOS: native crashes, JavaScript errors with their stacks, logs, user IDs, and keys.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/firebase-crashlytics",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/firebase-crashlytics"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "firebase",
+    "crashlytics",
+    "crash-reporting",
+    "error-reporting",
+    "ios",
+    "android"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveFirebaseCrashlyticsSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveFirebaseCrashlytics": "CrosstiveFirebaseCrashlyticsProvider"
+      }
+    }
+  }
+}

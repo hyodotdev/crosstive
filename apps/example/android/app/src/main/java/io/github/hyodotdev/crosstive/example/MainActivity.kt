@@ -1,18 +1,20 @@
 package io.github.hyodotdev.crosstive.example
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
-import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import io.github.hyodotdev.crosstive.Crosstive
 
 class MainActivity : ReactActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     setTheme(R.style.AppTheme)
+    if (savedInstanceState != null) Crosstive.onRestored(this)
     // Native screen libraries cannot restore their fragments from a saved state.
     super.onCreate(null)
     keepStartScreenUntilFirstRender()
@@ -36,6 +38,14 @@ class MainActivity : ReactActivity() {
     )
   }
 
+  /** Modules receive the intent of a tap on a notification through `Crosstive.onIntent`. */
+  override fun onNewIntent(intent: Intent) {
+    // A link can bring back an app that Android stopped, before JavaScript asks for its first URL.
+    setIntent(intent)
+    super.onNewIntent(intent)
+    Crosstive.onNewIntent(intent)
+  }
+
   /** Back on the first screen leaves the app running, as Android 12 and later do by themselves. */
   override fun invokeDefaultOnBackPressed() {
     if (Build.VERSION.SDK_INT > Build.VERSION_CODES.R || !moveTaskToBack(false)) {
@@ -49,10 +59,6 @@ class MainActivity : ReactActivity() {
    */
   override fun getMainComponentName(): String = "CrosstiveExample"
 
-  /**
-   * Returns the instance of the [ReactActivityDelegate]. We use [DefaultReactActivityDelegate]
-   * which allows you to enable New Architecture with a single boolean flags [fabricEnabled]
-   */
   override fun createReactActivityDelegate(): ReactActivityDelegate =
-      DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
+      DefaultReactActivityDelegate(this, mainComponentName)
 }

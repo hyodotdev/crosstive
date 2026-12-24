@@ -2,6 +2,80 @@
 
 import {CrosstiveError, type Subscription} from 'crosstive';
 
+/** A microphone. */
+export interface Microphone {
+  /** Chooses it in the options of a recording. */
+  id: string;
+  /**
+   * Its name, to show. Empty in a browser before the user allowed the
+   * microphone.
+   */
+  name: string;
+}
+
+/** How to record. */
+export interface RecordingOptions {
+  /**
+   * How the sound is kept. `"standard"` unless set. A browser records in its
+   * own way.
+   */
+  quality?: RecordingQuality | null;
+  /**
+   * Ends the recording after this many seconds, which
+   * `onRecordingInterrupted` tells.
+   */
+  maxDuration?: number | null;
+  /**
+   * The `id` of a microphone. The system chooses unless set, and when it is
+   * gone.
+   */
+  microphone?: string | null;
+  /**
+   * Records on when the app leaves the screen, with this notification on
+   * Android. Unset, Android silences the recording there. iOS needs the
+   * `audio` background mode and shows its own sign.
+   */
+  backgroundNotification?: RecordingNotification | null;
+}
+
+/** The notification that Android shows while the app records in the background. */
+export interface RecordingNotification {
+  /** Its title. */
+  title: string;
+  /** Its text. */
+  text?: string | null;
+}
+
+/** How to listen. */
+export interface ListeningOptions {
+  /**
+   * Samples a second of `onHeard`. `16000` unless set, which is what speech
+   * models expect.
+   */
+  sampleRate?: number | null;
+  /**
+   * The `id` of a microphone. The system chooses unless set, and when it is
+   * gone.
+   */
+  microphone?: string | null;
+}
+
+/** A moment of what the microphone hears. */
+export interface HeardSound {
+  /** The samples in mono, each a signed 16-bit number, low byte first (PCM). */
+  samples: ArrayBuffer;
+  /** Samples a second. */
+  sampleRate: number;
+  /** Loudness of the moment, from `0.0` (silence) to `1.0`. */
+  level: number;
+}
+
+/** Listening that ended before it was stopped. */
+export interface ListeningInterruption {
+  /** Why it ended, for logs. The text differs between platforms. */
+  message: string;
+}
+
 /** A finished recording. */
 export interface Recording {
   /**
@@ -29,24 +103,90 @@ export interface RecordingInterruption {
   message: string;
 }
 
+/**
+ * One of the sounds that play one after another, and what the controls show
+ * of it.
+ */
+export interface Track {
+  /** A `file://` URI or an `https://` URL. */
+  uri: string;
+  /** The title in the controls. The app's name unless set. */
+  title?: string | null;
+  /** Who made it. */
+  artist?: string | null;
+  /** What it is part of, such as an album or a podcast. */
+  album?: string | null;
+  /** The picture in the controls: a `file://` URI or an `https://` URL. */
+  artwork?: string | null;
+}
+
 /** A sound ready to play. */
 export interface Sound {
   /** Identifies the sound in the other calls. */
   id: number;
-  /** Length in seconds. */
+  /** Length in seconds of the first track. `0` for a live stream. */
   duration: number;
+}
+
+/** How a sound plays. */
+export interface PlaybackOptions {
+  /**
+   * From `0`, silent, to `1`, as loud as the device is set. A browser on an
+   * iPhone or iPad ignores it.
+   */
+  volume?: number | null;
+  /**
+   * How fast it plays, with the same pitch: `1` is as recorded. From `0.25`
+   * to `4`.
+   */
+  rate?: number | null;
+  /** What plays after the end. */
+  repeats?: Repeat | null;
+}
+
+/** How the app's sounds go with the device's. */
+export interface AudioMode {
+  /** What happens to the sound of other apps. `"solo"` unless set. */
+  mix?: AudioMix | null;
+  /**
+   * Whether the silent switch of an iPhone silences the app. Recording and
+   * playback in the background are not possible with it. `false` unless
+   * set.
+   */
+  obeysSilentSwitch?: boolean | null;
+  /**
+   * Plays through the earpiece at the ear, as in a call, on a phone that
+   * has one. `false` unless set.
+   */
+  usesEarpiece?: boolean | null;
+}
+
+/** Which buttons the controls have, besides play, pause, and the position. */
+export interface ControlOptions {
+  /**
+   * Shows buttons that go this many seconds back and ahead, for speech, in
+   * place of the ones for the tracks.
+   */
+  skipSeconds?: number | null;
 }
 
 /** Where a sound is and whether it plays. */
 export interface PlaybackStatus {
   /** The sound's `id`. */
   sound: number;
-  /** Seconds from the start. */
+  /** The position of the track among the sound's, from `0`. */
+  track: number;
+  /** Seconds from the start of the track. */
   position: number;
-  /** Length in seconds. */
+  /**
+   * Length of the track in seconds. `0` for a live stream, and until the
+   * track is loaded.
+   */
   duration: number;
-  /** Whether it is playing now. */
+  /** Whether it is playing now, or waiting for the network to go on. */
   playing: boolean;
+  /** Whether it is waiting for the network. */
+  waiting: boolean;
   /** Whether it played to the end. */
   finished: boolean;
 }
@@ -59,6 +199,51 @@ export interface PlaybackFailure {
   message: string;
 }
 
+/** Whether the app may record. */
+export type MicrophoneAccess =
+  /** It may. */
+  | 'granted'
+  /** It may not. The user said no, or closed the question. */
+  | 'denied'
+  /**
+   * The user was not asked yet. `requestRecordingPermission` never
+   * returns it.
+   */
+  | 'not-asked';
+
+/** How much of the sound a recording keeps. */
+export type RecordingQuality =
+  /**
+   * For speech in small files: 16,000 samples a second, about 0.25 MB a
+   * minute.
+   */
+  | 'voice'
+  /** 44,100 samples a second in mono, about 0.7 MB a minute. */
+  | 'standard'
+  /**
+   * For music: 48,000 samples a second in stereo, where the microphone has
+   * it, about 1.9 MB a minute.
+   */
+  | 'high';
+
+/** What plays after the end of a track. */
+export type Repeat =
+  /** The next track, and nothing after the last. */
+  | 'off'
+  /** The same track again. */
+  | 'track'
+  /** The next track, and the first after the last. */
+  | 'all';
+
+/** How the app's sound mixes with other apps'. */
+export type AudioMix =
+  /** Other apps' sound stops, and theirs pauses the app's. */
+  | 'solo'
+  /** Plays along with other apps' sound. */
+  | 'mix'
+  /** Other apps' sound gets quieter while the app's plays. */
+  | 'duck';
+
 /** Code of a {@link AudioError}. */
 export type AudioErrorCode =
   /** The user did not allow the microphone. */
@@ -69,6 +254,8 @@ export type AudioErrorCode =
   | 'not-recording'
   /** No loaded sound has this id. */
   | 'not-loaded'
+  /** The sound has no track at this position. */
+  | 'no-such-track'
   /** The sound could not be opened. */
   | 'cannot-load'
   /** The operating system reported a failure. */
@@ -86,15 +273,35 @@ export interface AudioError {
  */
 export interface AudioModule {
   /**
-   * Asks for the microphone the first time and returns whether the app
-   * may record. Later calls return the user's answer without asking.
+   * Asks for the microphone the first time and returns the user's answer.
+   * Later calls return it without asking.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {AudioError}
    */
-  requestRecordingPermission(): Promise<boolean>;
+  requestRecordingPermission(): Promise<MicrophoneAccess>;
+
+  /**
+   * Returns the access to the microphone without asking.
+   *
+   * Available on Android, iOS, and Web only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   *
+   * @throws {AudioError}
+   */
+  recordingPermission(): Promise<MicrophoneAccess>;
+
+  /**
+   * The microphones the device has now, such as one in a headset.
+   *
+   * Available on Android, iOS, and Web only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   *
+   * @throws {AudioError}
+   */
+  microphones(): Promise<Microphone[]>;
 
   /**
    * Starts recording from the microphone into a new file.
@@ -104,7 +311,28 @@ export interface AudioModule {
    *
    * @throws {AudioError}
    */
-  startRecording(): Promise<void>;
+  startRecording(options?: RecordingOptions | null): Promise<void>;
+
+  /**
+   * Pauses the recording. What is said until `resumeRecording` is left
+   * out.
+   *
+   * Available on Android, iOS, and Web only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   *
+   * @throws {AudioError}
+   */
+  pauseRecording(): Promise<void>;
+
+  /**
+   * Goes on with a paused recording, in the same file.
+   *
+   * Available on Android, iOS, and Web only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   *
+   * @throws {AudioError}
+   */
+  resumeRecording(): Promise<void>;
 
   /**
    * Stops recording and returns the file.
@@ -125,14 +353,52 @@ export interface AudioModule {
   onRecordingProgress(listener: (event: RecordingProgress) => void): Subscription;
 
   /**
-   * Emits when a recording ends before `stop_recording`, such as when a
-   * phone call or another app takes the microphone. `stop_recording` then
-   * returns what was recorded.
+   * Emits when a recording ends before `stopRecording`, such as when a
+   * phone call or another app takes the microphone, or at `maxDuration`.
+   * `stopRecording` then returns what was recorded.
    *
    * Available on Android, iOS, and Web only. On other platforms the listener is
    * never called.
    */
   onRecordingInterrupted(listener: (event: RecordingInterruption) => void): Subscription;
+
+  /**
+   * Starts to give what the microphone hears to `onHeard`, without a file.
+   *
+   * Available on Android, iOS, and Web only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   *
+   * @throws {AudioError}
+   */
+  startListening(options?: ListeningOptions | null): Promise<void>;
+
+  /**
+   * Stops what `startListening` started. Without it, nothing happens.
+   *
+   * Available on Android, iOS, and Web only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   *
+   * @throws {AudioError}
+   */
+  stopListening(): Promise<void>;
+
+  /**
+   * Emits about ten times a second between `startListening` and
+   * `stopListening`.
+   *
+   * Available on Android, iOS, and Web only. On other platforms the listener is
+   * never called.
+   */
+  onHeard(listener: (event: HeardSound) => void): Subscription;
+
+  /**
+   * Emits when listening ends before `stopListening`, such as when a phone
+   * call takes the microphone.
+   *
+   * Available on Android, iOS, and Web only. On other platforms the listener is
+   * never called.
+   */
+  onListeningInterrupted(listener: (event: ListeningInterruption) => void): Subscription;
 
   /**
    * Opens a sound for playback: a `file://` URI, such as a recording's,
@@ -141,6 +407,39 @@ export interface AudioModule {
    * @throws {AudioError}
    */
   load(uri: string): Promise<Sound>;
+
+  /**
+   * Opens several tracks as one sound that plays them one after another,
+   * also while the app is in the background. Resolves once the first is
+   * ready.
+   *
+   * @throws {AudioError}
+   */
+  loadTracks(tracks: Track[]): Promise<Sound>;
+
+  /**
+   * Adds tracks to a sound: before the track at `position`, or at the end
+   * without it.
+   *
+   * @throws {AudioError}
+   */
+  addTracks(sound: number, tracks: Track[], position?: number | null): void;
+
+  /**
+   * Takes a track out of a sound. When it is the one that plays, the next
+   * one follows. The last track stays.
+   *
+   * @throws {AudioError}
+   */
+  removeTrack(sound: number, track: number): void;
+
+  /**
+   * Goes to the start of the track at this position, from `0`. The sound
+   * goes on when it plays, and stays paused when not.
+   *
+   * @throws {AudioError}
+   */
+  skipTo(sound: number, track: number): void;
 
   /**
    * Plays the sound from its position. A sound that finished plays from
@@ -158,11 +457,19 @@ export interface AudioModule {
   pause(sound: number): void;
 
   /**
-   * Moves the sound to `seconds` from its start.
+   * Moves the sound to `seconds` from the start of its track.
    *
    * @throws {AudioError}
    */
   seek(sound: number, seconds: number): void;
+
+  /**
+   * Changes how the sound plays, also while it does. What is not set stays
+   * as it is.
+   *
+   * @throws {AudioError}
+   */
+  adjust(sound: number, options?: PlaybackOptions): void;
 
   /**
    * Where the sound is and whether it plays.
@@ -175,8 +482,27 @@ export interface AudioModule {
   unload(sound: number): void;
 
   /**
-   * Emits when a sound starts, pauses, finishes, or fails, and about four
-   * times a second while it plays.
+   * Decides how the app's sounds go with the sounds of other apps, for all
+   * sounds from now on. What is not set is as if it was never called.
+   */
+  setMode(mode: AudioMode): void;
+
+  /**
+   * Shows the sound on the lock screen, in the notification center or
+   * shade, and on a headset or car, and lets the user control it there. On
+   * the web, where the browser and its device do so. One sound has them at
+   * a time.
+   *
+   * @throws {AudioError}
+   */
+  showControls(sound: number, options?: ControlOptions | null): void;
+
+  /** Takes the controls away. `unload` of their sound does so too. */
+  hideControls(): void;
+
+  /**
+   * Emits when a sound starts, pauses, waits, finishes, fails, or goes to
+   * another place or track, and about four times a second while it plays.
    */
   onPlaybackChanged(listener: (event: PlaybackStatus) => void): Subscription;
 

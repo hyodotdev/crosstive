@@ -8,3 +8,7 @@ export function setBackgroundColor(color: string): void {
   }
   document.documentElement.style.backgroundColor = color;
 }
+
+// A page has no launch screen: the browser shows what it has.
+export function keepLaunchScreen(): void {}
+export function hideLaunchScreen(): void {}

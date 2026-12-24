@@ -1,0 +1,462 @@
+{
+  "irVersion": 1,
+  "name": "Sockets",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos"
+  ],
+  "docs": "Talks to devices and servers that do not speak HTTP, such as printers,\nsensors, and MQTT brokers: TCP, with TLS if you like, and UDP. Implemented\nin Swift with the Network framework, and in Kotlin.",
+  "members": [
+    {
+      "name": "connect",
+      "kind": "async",
+      "docs": "Opens a TCP connection.",
+      "params": [
+        {
+          "name": "host",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "port",
+          "type": {
+            "kind": "u16"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ConnectOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Connection"
+      },
+      "error": "SocketsError"
+    },
+    {
+      "name": "read",
+      "kind": "async",
+      "docs": "The next bytes that came over a connection, as many as are there. Waits\nfor them, and returns `None` once the other side has sent everything, or\nafter `close`. Bytes wait in the system until you read them. Await one\n`read` before the next.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "bytes"
+        }
+      },
+      "error": "SocketsError"
+    },
+    {
+      "name": "write",
+      "kind": "async",
+      "docs": "Sends bytes, after those of earlier calls. On iOS before 18 only when\nthe app awaited them. Resolves once the system has\ntaken them, so awaiting it does not send faster than the network.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SocketsError"
+    },
+    {
+      "name": "finish",
+      "kind": "async",
+      "docs": "Tells the other side that nothing more comes. Reading goes on.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SocketsError"
+    },
+    {
+      "name": "listen",
+      "kind": "async",
+      "docs": "Waits for TCP connections from other devices. `port` is free to choose\nfrom `1024`; when left out, the system picks one.",
+      "params": [
+        {
+          "name": "port",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u16"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Endpoint"
+      },
+      "error": "SocketsError"
+    },
+    {
+      "name": "accept",
+      "kind": "async",
+      "docs": "The next device that connected to what `listen` opened. Waits for it,\nand returns `None` once `close` ended the listening.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Connection"
+        }
+      },
+      "error": "SocketsError"
+    },
+    {
+      "name": "open_udp",
+      "kind": "async",
+      "docs": "Opens a UDP socket, to send and receive single messages.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "UdpOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Endpoint"
+      },
+      "error": "SocketsError"
+    },
+    {
+      "name": "send",
+      "kind": "async",
+      "docs": "Sends one message over UDP. It may get lost on its way, which nobody\ntells. More than about 1400 bytes often do.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "bytes"
+          }
+        },
+        {
+          "name": "host",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "port",
+          "type": {
+            "kind": "u16"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SocketsError"
+    },
+    {
+      "name": "receive",
+      "kind": "async",
+      "docs": "The next message that came over UDP. Waits for it, and returns `None`\nonce `close` ended the socket.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Datagram"
+        }
+      },
+      "error": "SocketsError"
+    },
+    {
+      "name": "close",
+      "kind": "async",
+      "docs": "Closes a connection, a listener, or a UDP socket, and ends the calls that\nwait for it. Closing one that is closed does nothing.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "ConnectOptions",
+      "docs": "How to open a connection.",
+      "fields": [
+        {
+          "name": "secure",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Encrypts with TLS, and checks the server's certificate as a browser\ndoes. Not unless set."
+        },
+        {
+          "name": "timeout_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How long to try, in milliseconds. `30000` unless set."
+        }
+      ]
+    },
+    {
+      "name": "Connection",
+      "docs": "An open TCP connection.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Names the connection for the other members."
+        },
+        {
+          "name": "host",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The IP address of the other side."
+        },
+        {
+          "name": "port",
+          "type": {
+            "kind": "u16"
+          },
+          "docs": "The port of the other side."
+        }
+      ]
+    },
+    {
+      "name": "Endpoint",
+      "docs": "Something that waits for other devices.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Names it for the other members."
+        },
+        {
+          "name": "port",
+          "type": {
+            "kind": "u16"
+          },
+          "docs": "The port of this device that others send to."
+        }
+      ]
+    },
+    {
+      "name": "UdpOptions",
+      "docs": "How to open a UDP socket.",
+      "fields": [
+        {
+          "name": "port",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u16"
+            }
+          },
+          "docs": "The port to receive on. The system picks one when left out, which is\nright for an app that sends first."
+        },
+        {
+          "name": "broadcast",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether it may send to every device of the network, such as to\n`255.255.255.255`. Not unless set. iOS also wants Apple's multicast\nentitlement."
+        },
+        {
+          "name": "group",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The address of a multicast group to receive from, such as\n`239.255.255.250`. iOS also wants Apple's multicast entitlement."
+        }
+      ]
+    },
+    {
+      "name": "Datagram",
+      "docs": "One message that came over UDP.",
+      "fields": [
+        {
+          "name": "data",
+          "type": {
+            "kind": "bytes"
+          },
+          "docs": "The message."
+        },
+        {
+          "name": "host",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The IP address of the sender."
+        },
+        {
+          "name": "port",
+          "type": {
+            "kind": "u16"
+          },
+          "docs": "The port of the sender, to answer to."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "SocketsError",
+      "docs": "Why a Sockets operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "This platform has no sockets."
+        },
+        {
+          "name": "Unreachable",
+          "docs": "There is no device with this name or address, or no network.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        },
+        {
+          "name": "Refused",
+          "docs": "The device is there, but nothing listens on the port."
+        },
+        {
+          "name": "TimedOut",
+          "docs": "The other side did not answer in time."
+        },
+        {
+          "name": "NotTrusted",
+          "docs": "The server's certificate is not trusted, or it speaks no TLS.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        },
+        {
+          "name": "PortInUse",
+          "docs": "Another app, or this one, uses the port."
+        },
+        {
+          "name": "NotAllowed",
+          "docs": "The system or the user does not let the app do this, such as when the\nuser said no to the local network on iOS.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        },
+        {
+          "name": "Closed",
+          "docs": "The connection broke, or `close` was called before."
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported another failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

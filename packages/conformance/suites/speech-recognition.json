@@ -1,0 +1,106 @@
+{
+  "module": "SpeechRecognition",
+  "cases": [
+    {
+      "name": "available, permission, and locales answer without asking",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        { "call": "available", "returns": { "$type": "boolean" } },
+        {
+          "call": "permission",
+          "returns": { "$oneOf": ["granted", "denied", "not-asked"] }
+        },
+        { "call": "locales" }
+      ]
+    },
+    {
+      "name": "the user allows it, and is asked once",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["microphone-allowed"],
+      "steps": [
+        { "call": "requestPermission", "returns": "granted" },
+        { "call": "permission", "returns": "granted" }
+      ]
+    },
+    {
+      "name": "stop without listening does nothing",
+      "platforms": ["ios", "android", "web"],
+      "steps": [{ "call": "stop" }]
+    },
+    {
+      "name": "listen refuses without permission",
+      "platforms": ["ios", "android"],
+      "needs": ["microphone-denied"],
+      "steps": [
+        {
+          "call": "listen",
+          "args": [{}],
+          "throws": { "code": "permission-denied" }
+        }
+      ]
+    },
+    {
+      "name": "listen refuses a language it does not know on the device",
+      "platforms": ["ios", "android"],
+      "needs": ["microphone-allowed"],
+      "steps": [
+        {
+          "call": "listen",
+          "args": [{ "locale": "tlh-KX", "onDevice": true }],
+          "throws": { "code": "locale-unsupported" }
+        }
+      ]
+    },
+    {
+      "name": "heard reports the words while the user speaks",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["microphone-allowed", "speech-heard"],
+      "steps": [
+        { "event": "heard", "within": 10000, "emits": { "$type": "string" } }
+      ]
+    },
+    {
+      "name": "transcribeIOS refuses what is not a sound",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "transcribeIOS",
+          "args": ["file:///crosstive/missing.m4a"],
+          "throws": { "code": "file-unreadable" }
+        },
+        {
+          "call": "transcribeIOS",
+          "args": ["https://example.com/sound.m4a"],
+          "throws": { "code": "file-unreadable" }
+        }
+      ]
+    },
+    {
+      "name": "transcribeIOS is unavailable elsewhere",
+      "platforms": ["android", "web"],
+      "steps": [
+        {
+          "call": "transcribeIOS",
+          "args": ["file:///crosstive/missing.m4a"],
+          "throws": { "code": "unavailable" }
+        }
+      ]
+    },
+    {
+      "name": "every call is unavailable on Apple TV",
+      "platforms": ["tvos"],
+      "steps": [
+        { "call": "available", "throws": { "code": "unavailable" } },
+        { "call": "locales", "throws": { "code": "unavailable" } },
+        { "call": "permission", "throws": { "code": "unavailable" } },
+        { "call": "requestPermission", "throws": { "code": "unavailable" } },
+        { "call": "listen", "throws": { "code": "unavailable" } },
+        {
+          "call": "transcribeIOS",
+          "args": ["file:///a.m4a"],
+          "throws": { "code": "unavailable" }
+        }
+      ]
+    }
+  ]
+}

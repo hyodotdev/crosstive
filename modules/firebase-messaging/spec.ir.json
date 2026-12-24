@@ -1,0 +1,196 @@
+{
+  "irVersion": 1,
+  "name": "FirebaseMessaging",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Receives Firebase Cloud Messaging: the ID a server sends to, and the\nmessages. Implemented in Swift and Kotlin with Firebase's SDK. It shows\nnothing itself: the system shows a notification message while the app is\nin the background, and `@crosstive/notifications` reports its tap.",
+  "members": [
+    {
+      "name": "register",
+      "kind": "async",
+      "docs": "Registers this app on this device with Firebase and returns its\nFirebase installation ID, which a server sends to as `fid`. On iOS it\nregisters with Apple's push service first, which needs no permission.\nCall it at every start and send the ID to the server each time.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "FirebaseMessagingError"
+    },
+    {
+      "name": "unregister",
+      "kind": "async",
+      "docs": "Ends the registration, so a message sent to the ID fails until\n`register` is called again.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseMessagingError"
+    },
+    {
+      "name": "subscribe",
+      "kind": "async",
+      "docs": "Receives the messages sent to a topic. The name has letters, digits,\nand `-_.~%`.",
+      "params": [
+        {
+          "name": "topic",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseMessagingError"
+    },
+    {
+      "name": "unsubscribe",
+      "kind": "async",
+      "docs": "Stops receiving the messages of a topic.",
+      "params": [
+        {
+          "name": "topic",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseMessagingError"
+    },
+    {
+      "name": "registered",
+      "kind": "event",
+      "docs": "Firebase registered the app, at a start or after the ID changed. Send\nthe ID to the server.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "FirebaseRegistration"
+      }
+    },
+    {
+      "name": "message",
+      "kind": "event",
+      "docs": "A message arrived. Android does not show a notification message that\narrives while the app is in front; show it with\n`@crosstive/notifications`. iOS shows it and also reports it there. A\ndata message also starts an app that is closed, without a screen, so\nlisten in a file that `index.js` imports, not in a component. A message\nfrom before the listener is reported to it. The app has about ten\nseconds for it in the background.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "RemoteMessage"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "FirebaseRegistration",
+      "docs": "A registration with Firebase.",
+      "fields": [
+        {
+          "name": "installation_id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The Firebase installation ID."
+        }
+      ]
+    },
+    {
+      "name": "RemoteMessage",
+      "docs": "A message from Firebase Cloud Messaging.",
+      "fields": [
+        {
+          "name": "message_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The id Firebase gave the message."
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The `data` of the message. Values that are not strings arrive as\nJSON."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Title of the `notification` part, when the message has one."
+        },
+        {
+          "name": "body",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Body of the `notification` part."
+        },
+        {
+          "name": "image_uri",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Picture of the `notification` part."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "FirebaseMessagingError",
+      "docs": "Why a FirebaseMessaging operation failed.",
+      "variants": [
+        {
+          "name": "NotConfigured",
+          "docs": "`crosstive.json` lacks the Firebase keys of the app."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device has no push service: Google Play services are missing, or\nan iOS simulator has no connection to Apple's.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "Firebase reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -8,7 +8,9 @@ const Profile: c.Codec = c.record([['name', () => c.string], ['age', () => c.u8]
 
 const Point: c.Codec = c.record([['x', () => c.f64], ['y', () => c.f64]]);
 
-const Tick: c.Codec = c.record([['count', () => c.u32], ['label', () => c.string]]);
+const Tick: c.Codec = c.record([['count', () => c.u32], ['label', () => c.string], ['detail', () => c.json]]);
+
+const Document: c.Codec = c.record([['body', () => c.json], ['note', () => c.option(c.json)], ['items', () => c.list(c.json)], ['named', () => c.map(c.json)]]);
 
 const Shape: c.Codec = c.dataEnum([
   ['circle', [['radius', () => c.f64]]],
@@ -187,6 +189,38 @@ const module: RustModule = {
       symbol: 'echo_color',
       params: [['value', Color]],
       returns: Color,
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'echoJson',
+      symbol: 'echo_json',
+      params: [['value', c.json]],
+      returns: c.json,
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'echoOptionalJson',
+      symbol: 'echo_optional_json',
+      params: [['value', c.option(c.json)]],
+      returns: c.option(c.json),
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'echoDocument',
+      symbol: 'echo_document',
+      params: [['value', Document]],
+      returns: Document,
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'sampleJson',
+      symbol: 'sample_json',
+      params: [],
+      returns: c.json,
       error: null,
     },
     {

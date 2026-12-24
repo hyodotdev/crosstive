@@ -9,6 +9,46 @@
         "prettier": "^3.10.2",
       },
     },
+    "modules/age-range": {
+      "name": "@crosstive/age-range",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/alarms": {
+      "name": "@crosstive/alarms",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/app-icon": {
+      "name": "@crosstive/app-icon",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/app-integrity": {
+      "name": "@crosstive/app-integrity",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/app-intents": {
+      "name": "@crosstive/app-intents",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
     "modules/apple-authentication": {
       "name": "@crosstive/apple-authentication",
       "version": "0.0.3",
@@ -33,8 +73,112 @@
         "react-native": ">=0.88.0",
       },
     },
+    "modules/background-location": {
+      "name": "@crosstive/background-location",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/background-tasks": {
+      "name": "@crosstive/background-tasks",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/barcode-scanner": {
+      "name": "@crosstive/barcode-scanner",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/bluetooth": {
+      "name": "@crosstive/bluetooth",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/brightness": {
+      "name": "@crosstive/brightness",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/calendar": {
+      "name": "@crosstive/calendar",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/calls": {
+      "name": "@crosstive/calls",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/camera": {
+      "name": "@crosstive/camera",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/clipboard": {
+      "name": "@crosstive/clipboard",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/composer": {
+      "name": "@crosstive/composer",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/contacts": {
+      "name": "@crosstive/contacts",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/controls": {
+      "name": "@crosstive/controls",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
     "modules/crypto": {
       "name": "@crosstive/crypto",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/date-picker": {
+      "name": "@crosstive/date-picker",
       "version": "0.0.3",
       "peerDependencies": {
         "crosstive": "0.0.3",
@@ -49,8 +193,112 @@
         "react-native": ">=0.88.0",
       },
     },
+    "modules/diagnostics": {
+      "name": "@crosstive/diagnostics",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/document-picker": {
+      "name": "@crosstive/document-picker",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/document-scanner": {
+      "name": "@crosstive/document-scanner",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/file-system": {
+      "name": "@crosstive/file-system",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/firebase-analytics": {
+      "name": "@crosstive/firebase-analytics",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/firebase-crashlytics": {
+      "name": "@crosstive/firebase-crashlytics",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/firebase-messaging": {
+      "name": "@crosstive/firebase-messaging",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/firebase-remote-config": {
+      "name": "@crosstive/firebase-remote-config",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/foldable": {
+      "name": "@crosstive/foldable",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/google-mobile-ads": {
+      "name": "@crosstive/google-mobile-ads",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/google-sign-in": {
+      "name": "@crosstive/google-sign-in",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
     "modules/haptics": {
       "name": "@crosstive/haptics",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/health": {
+      "name": "@crosstive/health",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/image": {
+      "name": "@crosstive/image",
       "version": "0.0.3",
       "peerDependencies": {
         "crosstive": "0.0.3",
@@ -81,8 +329,56 @@
         "react-native": ">=0.88.0",
       },
     },
+    "modules/intents": {
+      "name": "@crosstive/intents",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/kakao-login": {
+      "name": "@crosstive/kakao-login",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/keep-awake": {
+      "name": "@crosstive/keep-awake",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
     "modules/kv": {
       "name": "@crosstive/kv",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/live-activities": {
+      "name": "@crosstive/live-activities",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/live-photos": {
+      "name": "@crosstive/live-photos",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/local-discovery": {
+      "name": "@crosstive/local-discovery",
       "version": "0.0.3",
       "peerDependencies": {
         "crosstive": "0.0.3",
@@ -105,8 +401,112 @@
         "react-native": ">=0.88.0",
       },
     },
+    "modules/maps": {
+      "name": "@crosstive/maps",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
     "modules/media-library": {
       "name": "@crosstive/media-library",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/naver-login": {
+      "name": "@crosstive/naver-login",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/network": {
+      "name": "@crosstive/network",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/nfc": {
+      "name": "@crosstive/nfc",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/notifications": {
+      "name": "@crosstive/notifications",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/on-device-ai": {
+      "name": "@crosstive/on-device-ai",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/passkeys": {
+      "name": "@crosstive/passkeys",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/payments": {
+      "name": "@crosstive/payments",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/pdf": {
+      "name": "@crosstive/pdf",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/print": {
+      "name": "@crosstive/print",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/quick-actions": {
+      "name": "@crosstive/quick-actions",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/screen-capture": {
+      "name": "@crosstive/screen-capture",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/screen-orientation": {
+      "name": "@crosstive/screen-orientation",
       "version": "0.0.3",
       "peerDependencies": {
         "crosstive": "0.0.3",
@@ -121,6 +521,86 @@
         "react-native": ">=0.88.0",
       },
     },
+    "modules/sensors": {
+      "name": "@crosstive/sensors",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/share-receiver": {
+      "name": "@crosstive/share-receiver",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/sharing": {
+      "name": "@crosstive/sharing",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/sockets": {
+      "name": "@crosstive/sockets",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/speech": {
+      "name": "@crosstive/speech",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/speech-recognition": {
+      "name": "@crosstive/speech-recognition",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/spotlight": {
+      "name": "@crosstive/spotlight",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/sqlite": {
+      "name": "@crosstive/sqlite",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/store-review": {
+      "name": "@crosstive/store-review",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/symbols": {
+      "name": "@crosstive/symbols",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
     "modules/system-ui": {
       "name": "@crosstive/system-ui",
       "version": "0.0.3",
@@ -129,8 +609,120 @@
         "react-native": ">=0.88.0",
       },
     },
+    "modules/text-recognition": {
+      "name": "@crosstive/text-recognition",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
     "modules/tracking-transparency": {
       "name": "@crosstive/tracking-transparency",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/transfer": {
+      "name": "@crosstive/transfer",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/translator": {
+      "name": "@crosstive/translator",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/updates": {
+      "name": "@crosstive/updates",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/video": {
+      "name": "@crosstive/video",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/video-compressor": {
+      "name": "@crosstive/video-compressor",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/video-thumbnails": {
+      "name": "@crosstive/video-thumbnails",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/visual-effects": {
+      "name": "@crosstive/visual-effects",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/wallet-passes": {
+      "name": "@crosstive/wallet-passes",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/web-browser": {
+      "name": "@crosstive/web-browser",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/web-views": {
+      "name": "@crosstive/web-views",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/widgets": {
+      "name": "@crosstive/widgets",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/wifi": {
+      "name": "@crosstive/wifi",
+      "version": "0.0.3",
+      "peerDependencies": {
+        "crosstive": "0.0.3",
+        "react-native": ">=0.88.0",
+      },
+    },
+    "modules/zip": {
+      "name": "@crosstive/zip",
       "version": "0.0.3",
       "peerDependencies": {
         "crosstive": "0.0.3",
@@ -159,9 +751,11 @@
         "@crosstive/cli-win32-x64": "0.0.3",
       },
       "peerDependencies": {
+        "react": ">=19.0.0",
         "react-native": ">=0.88.0",
       },
       "optionalPeers": [
+        "react",
         "react-native",
       ],
     },
@@ -191,8 +785,9 @@
       "name": "@crosstive/router",
       "version": "0.0.3",
       "dependencies": {
-        "@react-navigation/bottom-tabs": "^7.23.0",
+        "@react-navigation/bottom-tabs": "~7.23.0",
         "@react-navigation/core": "^7.25.2",
+        "@react-navigation/elements": "^2.9.48",
         "@react-navigation/native": "^7.5.4",
         "@react-navigation/native-stack": "^7.21.3",
       },
@@ -349,21 +944,93 @@
 
     "@babel/types": ["@babel/types@7.29.17", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.17", "@babel/helper-validator-identifier": "^7.29.17" } }, "sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q=="],
 
+    "@crosstive/age-range": ["@crosstive/age-range@workspace:modules/age-range"],
+
+    "@crosstive/alarms": ["@crosstive/alarms@workspace:modules/alarms"],
+
+    "@crosstive/app-icon": ["@crosstive/app-icon@workspace:modules/app-icon"],
+
+    "@crosstive/app-integrity": ["@crosstive/app-integrity@workspace:modules/app-integrity"],
+
+    "@crosstive/app-intents": ["@crosstive/app-intents@workspace:modules/app-intents"],
+
     "@crosstive/apple-authentication": ["@crosstive/apple-authentication@workspace:modules/apple-authentication"],
 
     "@crosstive/application": ["@crosstive/application@workspace:modules/application"],
 
     "@crosstive/audio": ["@crosstive/audio@workspace:modules/audio"],
 
+    "@crosstive/background-location": ["@crosstive/background-location@workspace:modules/background-location"],
+
+    "@crosstive/background-tasks": ["@crosstive/background-tasks@workspace:modules/background-tasks"],
+
+    "@crosstive/barcode-scanner": ["@crosstive/barcode-scanner@workspace:modules/barcode-scanner"],
+
+    "@crosstive/bluetooth": ["@crosstive/bluetooth@workspace:modules/bluetooth"],
+
+    "@crosstive/brightness": ["@crosstive/brightness@workspace:modules/brightness"],
+
+    "@crosstive/calendar": ["@crosstive/calendar@workspace:modules/calendar"],
+
+    "@crosstive/calls": ["@crosstive/calls@workspace:modules/calls"],
+
+    "@crosstive/camera": ["@crosstive/camera@workspace:modules/camera"],
+
+    "@crosstive/cli-darwin-arm64": ["@crosstive/cli-darwin-arm64@0.0.3", "", { "os": "darwin", "cpu": "arm64" }, "sha512-vUEU+CvR0jhvKnpbY++wVw9p4OkSBfTovrvxXYq+pI1I6ILEKM9woIwaHxvjqwM2VyxK9YgX1C0mQY7towc2hw=="],
+
+    "@crosstive/cli-darwin-x64": ["@crosstive/cli-darwin-x64@0.0.3", "", { "os": "darwin", "cpu": "x64" }, "sha512-Wyyk8hgAlXvNli/TZG1LtuuzTJs2LXifC9Zyy/BWVbF1Bu/TFEvUHqD1t6rJRpO+IxwiteVfItyQytzNe2ID2w=="],
+
+    "@crosstive/cli-linux-arm64": ["@crosstive/cli-linux-arm64@0.0.3", "", { "os": "linux", "cpu": "arm64" }, "sha512-wD85SholvLaZyEmPU0nBKH3gchk+07RfjRgV+4xx3xNZw0YAJjGEvDWvPQM3xk9GvK1EhGfqNL2XHwM0xwfeXQ=="],
+
+    "@crosstive/cli-linux-x64": ["@crosstive/cli-linux-x64@0.0.3", "", { "os": "linux", "cpu": "x64" }, "sha512-vwa8PaqRVwHQHachMjQhBC6bjxc85SZPGIVavQ0YATFfHJS/ykb7YRpku8m/6twUd1ycWzdFD7OQxgQqW6esyQ=="],
+
+    "@crosstive/cli-win32-x64": ["@crosstive/cli-win32-x64@0.0.3", "", { "os": "win32", "cpu": "x64" }, "sha512-AmihUUG2QB7HCom/BmLW+weExaTVTMvk3D1UOOuUgMkwA8gngaJeaDUoWMkT/SynJE8YUGbuStuR0+RHk9QvNw=="],
+
+    "@crosstive/clipboard": ["@crosstive/clipboard@workspace:modules/clipboard"],
+
+    "@crosstive/composer": ["@crosstive/composer@workspace:modules/composer"],
+
     "@crosstive/conformance": ["@crosstive/conformance@workspace:packages/conformance"],
+
+    "@crosstive/contacts": ["@crosstive/contacts@workspace:modules/contacts"],
+
+    "@crosstive/controls": ["@crosstive/controls@workspace:modules/controls"],
 
     "@crosstive/crypto": ["@crosstive/crypto@workspace:modules/crypto"],
 
+    "@crosstive/date-picker": ["@crosstive/date-picker@workspace:modules/date-picker"],
+
     "@crosstive/device": ["@crosstive/device@workspace:modules/device"],
+
+    "@crosstive/diagnostics": ["@crosstive/diagnostics@workspace:modules/diagnostics"],
 
     "@crosstive/docs": ["@crosstive/docs@workspace:packages/docs"],
 
+    "@crosstive/document-picker": ["@crosstive/document-picker@workspace:modules/document-picker"],
+
+    "@crosstive/document-scanner": ["@crosstive/document-scanner@workspace:modules/document-scanner"],
+
+    "@crosstive/file-system": ["@crosstive/file-system@workspace:modules/file-system"],
+
+    "@crosstive/firebase-analytics": ["@crosstive/firebase-analytics@workspace:modules/firebase-analytics"],
+
+    "@crosstive/firebase-crashlytics": ["@crosstive/firebase-crashlytics@workspace:modules/firebase-crashlytics"],
+
+    "@crosstive/firebase-messaging": ["@crosstive/firebase-messaging@workspace:modules/firebase-messaging"],
+
+    "@crosstive/firebase-remote-config": ["@crosstive/firebase-remote-config@workspace:modules/firebase-remote-config"],
+
+    "@crosstive/foldable": ["@crosstive/foldable@workspace:modules/foldable"],
+
+    "@crosstive/google-mobile-ads": ["@crosstive/google-mobile-ads@workspace:modules/google-mobile-ads"],
+
+    "@crosstive/google-sign-in": ["@crosstive/google-sign-in@workspace:modules/google-sign-in"],
+
     "@crosstive/haptics": ["@crosstive/haptics@workspace:modules/haptics"],
+
+    "@crosstive/health": ["@crosstive/health@workspace:modules/health"],
+
+    "@crosstive/image": ["@crosstive/image@workspace:modules/image"],
 
     "@crosstive/image-manipulator": ["@crosstive/image-manipulator@workspace:modules/image-manipulator"],
 
@@ -371,21 +1038,107 @@
 
     "@crosstive/in-app-updates": ["@crosstive/in-app-updates@workspace:modules/in-app-updates"],
 
+    "@crosstive/intents": ["@crosstive/intents@workspace:modules/intents"],
+
+    "@crosstive/kakao-login": ["@crosstive/kakao-login@workspace:modules/kakao-login"],
+
+    "@crosstive/keep-awake": ["@crosstive/keep-awake@workspace:modules/keep-awake"],
+
     "@crosstive/kv": ["@crosstive/kv@workspace:modules/kv"],
+
+    "@crosstive/live-activities": ["@crosstive/live-activities@workspace:modules/live-activities"],
+
+    "@crosstive/live-photos": ["@crosstive/live-photos@workspace:modules/live-photos"],
+
+    "@crosstive/local-discovery": ["@crosstive/local-discovery@workspace:modules/local-discovery"],
 
     "@crosstive/localization": ["@crosstive/localization@workspace:modules/localization"],
 
     "@crosstive/location": ["@crosstive/location@workspace:modules/location"],
 
+    "@crosstive/maps": ["@crosstive/maps@workspace:modules/maps"],
+
     "@crosstive/media-library": ["@crosstive/media-library@workspace:modules/media-library"],
+
+    "@crosstive/naver-login": ["@crosstive/naver-login@workspace:modules/naver-login"],
+
+    "@crosstive/network": ["@crosstive/network@workspace:modules/network"],
+
+    "@crosstive/nfc": ["@crosstive/nfc@workspace:modules/nfc"],
+
+    "@crosstive/notifications": ["@crosstive/notifications@workspace:modules/notifications"],
+
+    "@crosstive/on-device-ai": ["@crosstive/on-device-ai@workspace:modules/on-device-ai"],
+
+    "@crosstive/passkeys": ["@crosstive/passkeys@workspace:modules/passkeys"],
+
+    "@crosstive/payments": ["@crosstive/payments@workspace:modules/payments"],
+
+    "@crosstive/pdf": ["@crosstive/pdf@workspace:modules/pdf"],
+
+    "@crosstive/print": ["@crosstive/print@workspace:modules/print"],
+
+    "@crosstive/quick-actions": ["@crosstive/quick-actions@workspace:modules/quick-actions"],
 
     "@crosstive/router": ["@crosstive/router@workspace:packages/router"],
 
+    "@crosstive/screen-capture": ["@crosstive/screen-capture@workspace:modules/screen-capture"],
+
+    "@crosstive/screen-orientation": ["@crosstive/screen-orientation@workspace:modules/screen-orientation"],
+
     "@crosstive/secure-store": ["@crosstive/secure-store@workspace:modules/secure-store"],
+
+    "@crosstive/sensors": ["@crosstive/sensors@workspace:modules/sensors"],
+
+    "@crosstive/share-receiver": ["@crosstive/share-receiver@workspace:modules/share-receiver"],
+
+    "@crosstive/sharing": ["@crosstive/sharing@workspace:modules/sharing"],
+
+    "@crosstive/sockets": ["@crosstive/sockets@workspace:modules/sockets"],
+
+    "@crosstive/speech": ["@crosstive/speech@workspace:modules/speech"],
+
+    "@crosstive/speech-recognition": ["@crosstive/speech-recognition@workspace:modules/speech-recognition"],
+
+    "@crosstive/spotlight": ["@crosstive/spotlight@workspace:modules/spotlight"],
+
+    "@crosstive/sqlite": ["@crosstive/sqlite@workspace:modules/sqlite"],
+
+    "@crosstive/store-review": ["@crosstive/store-review@workspace:modules/store-review"],
+
+    "@crosstive/symbols": ["@crosstive/symbols@workspace:modules/symbols"],
 
     "@crosstive/system-ui": ["@crosstive/system-ui@workspace:modules/system-ui"],
 
+    "@crosstive/text-recognition": ["@crosstive/text-recognition@workspace:modules/text-recognition"],
+
     "@crosstive/tracking-transparency": ["@crosstive/tracking-transparency@workspace:modules/tracking-transparency"],
+
+    "@crosstive/transfer": ["@crosstive/transfer@workspace:modules/transfer"],
+
+    "@crosstive/translator": ["@crosstive/translator@workspace:modules/translator"],
+
+    "@crosstive/updates": ["@crosstive/updates@workspace:modules/updates"],
+
+    "@crosstive/video": ["@crosstive/video@workspace:modules/video"],
+
+    "@crosstive/video-compressor": ["@crosstive/video-compressor@workspace:modules/video-compressor"],
+
+    "@crosstive/video-thumbnails": ["@crosstive/video-thumbnails@workspace:modules/video-thumbnails"],
+
+    "@crosstive/visual-effects": ["@crosstive/visual-effects@workspace:modules/visual-effects"],
+
+    "@crosstive/wallet-passes": ["@crosstive/wallet-passes@workspace:modules/wallet-passes"],
+
+    "@crosstive/web-browser": ["@crosstive/web-browser@workspace:modules/web-browser"],
+
+    "@crosstive/web-views": ["@crosstive/web-views@workspace:modules/web-views"],
+
+    "@crosstive/widgets": ["@crosstive/widgets@workspace:modules/widgets"],
+
+    "@crosstive/wifi": ["@crosstive/wifi@workspace:modules/wifi"],
+
+    "@crosstive/zip": ["@crosstive/zip@workspace:modules/zip"],
 
     "@emnapi/runtime": ["@emnapi/runtime@1.11.3", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA=="],
 

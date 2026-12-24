@@ -1,0 +1,278 @@
+{
+  "irVersion": 1,
+  "name": "Clipboard",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Reads and writes the system clipboard: text, HTML, and one picture.\nImplemented in Swift and Kotlin, and in TypeScript on the web. Apple TV\nhas no clipboard.",
+  "members": [
+    {
+      "name": "text",
+      "kind": "async",
+      "docs": "The text on the clipboard, or `None` when it holds none. iOS asks the\nuser whether the app may paste, unless the user copied it in this\napp; Android shows that the app read the clipboard.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "ClipboardError"
+    },
+    {
+      "name": "set_text",
+      "kind": "async",
+      "docs": "Puts text on the clipboard, replacing what it holds.",
+      "params": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "CopyOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "ClipboardError"
+    },
+    {
+      "name": "html",
+      "kind": "async",
+      "docs": "The HTML on the clipboard, or `None` when it holds none.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      },
+      "error": "ClipboardError"
+    },
+    {
+      "name": "set_html",
+      "kind": "async",
+      "docs": "Puts HTML on the clipboard with the text an app that reads no HTML\npastes instead.",
+      "params": [
+        {
+          "name": "html",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "CopyOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "ClipboardError"
+    },
+    {
+      "name": "image",
+      "kind": "async",
+      "docs": "The picture on the clipboard as a PNG file in the cache directory, or\n`None` when it holds none.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "ClipboardImage"
+        }
+      },
+      "error": "ClipboardError"
+    },
+    {
+      "name": "set_image",
+      "kind": "async",
+      "docs": "Puts the picture of a `file://` URI on the clipboard.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "CopyOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "ClipboardError"
+    },
+    {
+      "name": "contents",
+      "kind": "async",
+      "docs": "What the clipboard holds, without reading it: the user is not asked\nand sees nothing.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "ClipboardContents"
+      },
+      "error": "ClipboardError"
+    },
+    {
+      "name": "clear",
+      "kind": "async",
+      "docs": "Empties the clipboard.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "ClipboardError"
+    },
+    {
+      "name": "changed",
+      "kind": "event",
+      "docs": "The clipboard changed while the app was in front. It carries no\ncontent: read it when the user asks to paste.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "ClipboardContents"
+      },
+      "platforms": [
+        "android",
+        "ios"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "CopyOptions",
+      "docs": "How a value is copied.",
+      "fields": [
+        {
+          "name": "sensitive",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether it is a secret, such as a password: Android 13 and later hide\nit in the preview they show, and iOS keeps it off the user's other\ndevices. `false` unless set."
+        },
+        {
+          "name": "expires_after_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Milliseconds after which iOS removes it. Android and the web keep it."
+        }
+      ]
+    },
+    {
+      "name": "ClipboardContents",
+      "docs": "What kinds of content the clipboard holds.",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it holds text."
+        },
+        {
+          "name": "html",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it holds HTML."
+        },
+        {
+          "name": "image",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it holds a picture."
+        }
+      ]
+    },
+    {
+      "name": "ClipboardImage",
+      "docs": "A picture read from the clipboard.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `file://` URI of the PNG file; a `blob:` URL on the web."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width in pixels."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height in pixels."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "ClipboardError",
+      "docs": "Why a Clipboard operation failed.",
+      "variants": [
+        {
+          "name": "NotAllowed",
+          "docs": "The user did not let the app paste, or the app is not in front: Android\nand browsers give the clipboard only to the app the user looks at."
+        },
+        {
+          "name": "ImageUnreadable",
+          "docs": "The file is missing or is not a picture."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

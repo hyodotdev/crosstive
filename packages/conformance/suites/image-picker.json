@@ -68,6 +68,179 @@
           }
         }
       ]
+    },
+    {
+      "name": "capture is unavailable on a device without a camera",
+      "platforms": ["ios", "android"],
+      "needs": ["camera-missing"],
+      "steps": [
+        {
+          "call": "capture",
+          "args": [{}],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "capture",
+          "args": [
+            {
+              "kind": "video",
+              "maxSeconds": 5
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "capture is unavailable for a video without a video camera",
+      "platforms": ["ios", "android"],
+      "needs": ["video-camera-missing"],
+      "steps": [
+        {
+          "call": "capture",
+          "args": [
+            {
+              "kind": "video",
+              "maxSeconds": 5
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "capture returns the photo the user takes",
+      "platforms": ["ios", "android"],
+      "needs": ["camera-photo"],
+      "steps": [
+        {
+          "call": "capture",
+          "args": [{}],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "kind": "image",
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            },
+            "durationMs": null
+          }
+        },
+        {
+          "call": "capture",
+          "args": [
+            {
+              "kind": "image",
+              "front": true
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "kind": "image",
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            },
+            "durationMs": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "capture returns the video the user records",
+      "platforms": ["ios", "android"],
+      "needs": ["camera-video"],
+      "steps": [
+        {
+          "call": "capture",
+          "args": [
+            {
+              "kind": "video",
+              "maxSeconds": 5
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "kind": "video",
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            },
+            "durationMs": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "capture returns null when the user closes the camera",
+      "platforms": ["ios", "android"],
+      "needs": ["camera-closed"],
+      "steps": [
+        {
+          "call": "capture",
+          "args": [{}],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "capture is unavailable on Apple TV and the web",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "capture",
+          "args": [{}],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pendingResultAndroid is empty when nothing was interrupted",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "pendingResultAndroid",
+          "returns": []
+        },
+        {
+          "call": "pendingResultAndroid",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "pendingResultAndroid is unavailable outside Android",
+      "platforms": ["ios", "tvos", "web"],
+      "steps": [
+        {
+          "call": "pendingResultAndroid",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,117 @@
+{
+  "irVersion": 1,
+  "name": "ShareReceiver",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Puts the app in the share sheet of other apps, and hands it what they\nshare. Implemented in Swift and Kotlin.",
+  "members": [
+    {
+      "name": "received",
+      "kind": "event",
+      "docs": "The user shared something to the app from another one. The first\nlistener also receives what started the app.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "ReceivedShare"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "ReceivedShare",
+      "docs": "What another app shared. At least one of `url`, `text`, and `files` holds\nsomething.",
+      "fields": [
+        {
+          "name": "url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The link, alone or the first one in the text."
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The text, unless it is only the link."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A title the other app gave, such as the name of the page."
+        },
+        {
+          "name": "files",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "ReceivedFile"
+            }
+          },
+          "docs": "The files, copied into the app's cache directory."
+        },
+        {
+          "name": "unreadable_files",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "How many files the other app offered but the app could not read."
+        }
+      ]
+    },
+    {
+      "name": "ReceivedFile",
+      "docs": "A file another app shared.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The copy, as a `file://` URI. It is deleted a day later, so move what\nthe app keeps."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its name with the extension."
+        },
+        {
+          "name": "mime_type",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Its MIME type, when the system tells."
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Its size in bytes."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": []
+}

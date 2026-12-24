@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Crosstive example sign-in</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: light-dark(#fbfaf7, #131210);
+        --ink: light-dark(#1d1b18, #ebe7df);
+        --muted: light-dark(#65605a, #a39d94);
+        --accent: light-dark(#a83c0d, #f08a4b);
+        --on-accent: light-dark(#ffffff, #1d1b18);
+      }
+      body {
+        display: grid;
+        place-content: center;
+        gap: 16px;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 22rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: 24px;
+      }
+      p {
+        color: var(--muted);
+      }
+      button {
+        width: 100%;
+        min-height: 48px;
+        margin-top: 8px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--accent);
+        color: var(--on-accent);
+        font:
+          600 16px system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      button.quiet {
+        background: none;
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Example sign-in</h1>
+      <p id="text">
+        This page stands in for a sign-in provider. It asks for nothing and
+        signs nobody in; it only returns to the app with a made-up code.
+      </p>
+      <div id="buttons">
+        <button type="button" data-answer="code">Continue</button>
+        <button type="button" data-answer="error" class="quiet">Refuse</button>
+      </div>
+    </main>
+    <script>
+      const asked = new URLSearchParams(location.search);
+      const redirect = asked.get("redirect_uri") ?? "";
+      // It returns only to the example app: its own scheme, or this site.
+      const known =
+        redirect === "crosstive-example://auth" ||
+        (URL.canParse(redirect) &&
+          new URL(redirect).origin === location.origin);
+      if (!known) {
+        document.getElementById("buttons").remove();
+        document.getElementById("text").textContent =
+          "Open this page from the Web Page sample of the Crosstive example app.";
+      }
+      for (const button of document.querySelectorAll("button")) {
+        button.addEventListener("click", () => {
+          const answer = new URLSearchParams(
+            button.dataset.answer === "code"
+              ? { code: `demo-${Date.now().toString(36)}` }
+              : { error: "access_denied" },
+          );
+          answer.set("state", asked.get("state") ?? "");
+          location.href = `${redirect}?${answer}`;
+        });
+      }
+    </script>
+  </body>
+</html>

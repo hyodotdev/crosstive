@@ -51,6 +51,14 @@ Compiled from `knowledge/internal/`, `knowledge/external/`, and
 - `knowledge/decisions/0023-release-workflow.md`: 0023: npm releases run from a GitHub workflow
 - `knowledge/decisions/0024-typed-routes-and-rendered-pages.md`: 0024: Typed routes, a drawer, and pages rendered to HTML
 - `knowledge/decisions/0025-missing-members-do-not-throw.md`: 0025: A member the platform lacks does not throw
+- `knowledge/decisions/0026-modules-declare-sdk-needs.md`: 0026: A module declares what its SDK needs from the app
+- `knowledge/decisions/0027-app-events-reach-modules-through-the-runtime.md`: 0027: App events reach modules through the runtime
+- `knowledge/decisions/0028-a-view-is-declared-in-the-spec.md`: 0028: A view is declared in the spec and driven through its module
+- `knowledge/decisions/0029-javascript-runs-without-a-screen.md`: 0029: JavaScript runs without a screen
+- `knowledge/decisions/0030-a-module-can-bring-an-app-extension.md`: 0030: A module can bring an iOS app extension
+- `knowledge/decisions/0031-an-app-names-its-widgets.md`: 0031: An app names its widgets, and the build adds them
+- `knowledge/decisions/0032-an-app-updates-its-javascript-from-its-own-host.md`: 0032: An app updates its JavaScript from a host of its own
+- `knowledge/decisions/0033-an-app-lists-its-intents.md`: 0033: An app lists its intents, and JavaScript answers them
 - `knowledge/decisions/README.md`: Decisions
 
 ---
@@ -142,6 +150,14 @@ Do not hand-map a variant in a module.
 Keyword collisions (`type`, `default`, `class`, ...) are escaped by each
 language plugin. Do not rename a spec member to dodge another language's
 keyword.
+
+The parser refuses a member whose name in generated code something else
+has: a C symbol of the bridge (`free`; `launch` and `javascript_stopped` in a
+Swift and Kotlin module; `init`, `alloc`, `web_done`, and `web_emit` in a Rust
+one; `view_attach` and `view_detach` beside views), an event's
+`<event>_subscribe`, `<event>_unsubscribe`, or `on_<event>`, the
+`javaScriptStopped` method of a module class, or another member that reads
+the same in camelCase.
 
 ## Modules, Packages, and Crates
 
@@ -364,9 +380,11 @@ Everything else **implements or derives from** the spec:
 | Rust glue over the trait (thick module)                     | Generated                                                  |
 | Swift types, protocols, C ABI bridge                        | Generated                                                  |
 | Kotlin types, interfaces, JNI bridge                        | Generated                                                  |
+| View container: C++ props, Objective-C++ view (view module) | Generated                                                  |
 | Podspec, `Package.swift`, CMake, Gradle, autolinking config | Generated                                                  |
 | Rust implementation `modules/<name>/rust/`                  | Hand-written; thick module only; implements the trait      |
 | Swift and Kotlin implementation (thin module)               | Hand-written; implements the generated protocol/interface  |
+| Swift, Kotlin, and web view classes (view module)           | Hand-written; one per declared view, named after it        |
 | TypeScript web implementation `web/index.ts`                | Hand-written; thin module only; checked against the facade |
 | Web glue `generated/web/<Module>.ts`                        | Generated                                                  |
 | API reference pages                                         | Generated from the IR                                      |
@@ -498,7 +516,8 @@ Supported spec types: integers, floats, `bool`, `String`, `Vec<u8>`
 (`ArrayBuffer` in JS; a parameter also takes a typed array, a `DataView`, or a
 string as its UTF-8 bytes),
 `Option`, `Vec`, `HashMap<String, _>`, records, enums with or without data,
-errors, and events.
+errors, events, and `crosstive::Json` for a value whose shape the spec cannot
+fix ([JSON Values](../../specs/module-spec/CONVENTION.md#json-values)).
 
 ## JS Boundary
 
@@ -526,6 +545,10 @@ errors, and events.
 - **Reload.** The one instance of a thin module outlives the JavaScript
   runtime. The C++ glue calls its `javaScriptStopped()` once per runtime, when
   the runtime is destroyed or the next one starts, whichever comes first.
+  A module's views are forgotten then, and a container still mounted shows
+  no view again: it belongs to the earlier JavaScript, whose ids the next
+  one reuses. A view's component starts its module while it renders, so the
+  containers of the next JavaScript mount after that.
 - **Errors** are thrown as a JS `Error` subclass carrying the kebab-case code
   generated from `#[crosstive::error]` and the variant's fields. A Rust panic
   or an exception the spec does not describe is caught at the boundary and
@@ -920,8 +943,92 @@ dependencies in `android/dependencies.gradle`; both are optional. A thin
 module that leaves something running stops it in `javaScriptStopped()`, in
 Swift and in Kotlin; a reload calls it.
 
+The glue creates the class at the first call from JavaScript, or when the app
+starts for a module that sets [`startsAtLaunch`](#starting-with-the-app). Its
+members run on any thread, so the class guards its own state.
+
+Async members of one module start in the order JavaScript called them, away
+from the JavaScript thread: each runs up to its first suspension before the
+next one starts. So `start(); stop(); start()` without `await` reaches the
+module in that order, and a member that works for long before it first
+suspends holds back the calls behind it; move that work off with
+`withContext(Dispatchers.IO)` in Kotlin or a detached `Task` in Swift. The
+order holds on Android and on iOS and tvOS 26. On iOS and tvOS 18 to 25 the
+members also start in order, and their code that no actor owns runs one piece
+at a time. Before 18, Swift cannot order tasks and members start as they
+come. A Rust module runs its async members on a thread pool, in no order.
+
+Ask for an Android permission with `Crosstive.requestPermissions`: a call made
+while the prompt is open returns the answer to that one.
+`Crosstive.permissionAccess` tells what the user said without asking, also after
+a second refusal, which Android reports like a permission nobody asked for.
+
+A member that asks for a permission, or tells it, returns an enumeration, never a
+`bool`. Every module uses the same words: `Granted`, `Denied`, `NotAsked`, and
+`Limited` for a part of the data. A word only one platform has, such as
+`Provisional`, comes on top. Declare only the words the member can return.
+
+Send the events of a thin module with the runtime's `Broadcast`, in Swift and in
+Kotlin. A member that reports progress awaits `delivered()` before it returns or
+throws; without it the last event can reach JavaScript after the result.
+
 `specs/module-spec/fixtures/echo` (thick) and `fixtures/host` (thin) are
 complete examples of each kind.
+
+### What A View Needs
+
+A thin module that declares a view with `#[crosstive::view]`
+([spec syntax](../../specs/module-spec/CONVENTION.md#views)) provides one
+class per view, named after it. The generated glue creates it when the
+component appears and calls it on the main thread.
+
+| Where               | What the glue creates                                                                          |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `ios/<View>.swift`  | `final class <View>: UIView, <View>Spec`, created with `init()`                                |
+| `android/<View>.kt` | `class <View>(context: Context) : <an android.view.View>, <View>Spec`, in the module's package |
+| `web/index.ts`      | `export const <View>: WebView<<Props>, <View>Events, <View>Handle>`, a React component         |
+
+`<View>Spec` asks for three things:
+
+- `update(props)` shows the props record. It runs right after the view is
+  created and on every change.
+- One method per command.
+- `events`, declared as `var events = <View>Events()`. The glue replaces it
+  with one that reaches the component, and the view emits with
+  `events.<event>(payload)`.
+
+A view that must let go of something, such as a browser, frees it in `deinit`
+on iOS, and implements `AutoCloseable` on Android: the runtime calls `close()`
+once its component is gone. Leaving the window is not that moment, because a
+screen under another one leaves it too and comes back.
+
+The view does not size itself: it fills the component, whose size comes from
+`style`. On the web the component gets the props, the handlers as
+`on<Event>`, and the `ref` for the commands, and fills its parent.
+
+The component clips the view to its box and to the corners of `borderRadius`,
+so a view never clips itself to the style. `overflow: 'visible'` in `style`
+turns that off.
+
+The module's hand-written `package.json` names the view container, which the
+generator writes, in `codegenConfig`; `bun run audit:parity` prints the exact
+value:
+
+```json
+"codegenConfig": {
+  "name": "Crosstive<Name>Spec",
+  "type": "all",
+  "jsSrcsDir": "src",
+  "ios": {
+    "modulesProvider": {"Crosstive<Name>": "Crosstive<Name>Provider"},
+    "componentProvider": {"Crosstive<Name>View": "Crosstive<Name>ViewComponentView"}
+  }
+}
+```
+
+A module whose trait is empty has no `<Name>Module` class.
+`specs/module-spec/fixtures/swatch` is a complete example, and
+`apps/example/src/viewFixtures.tsx` checks it on every platform.
 
 ## Workflow
 
@@ -937,7 +1044,10 @@ No implementation exists or is needed in this phase.
    `"status": "spec"`.
 2. Write the trait and its types in `spec/`, with a `///` comment on every
    item. Declare permissions and native dependencies (see
-   [Native Declarations](#native-declarations)).
+   [Native Declarations](#native-declarations)). The types are the ones in the
+   [Type Mapping](../../specs/module-spec/CONVENTION.md#type-mapping) table;
+   use `crosstive::Json` only where the shape of a value belongs to the app
+   or to an SDK, such as event parameters, and a record everywhere else.
 3. Set `"status": "spec"` in `crosstive-module.json`.
 4. Run `bun run generate`. It checks the spec and writes the IR snapshot and
    every generated file.
@@ -1023,6 +1133,168 @@ it, `crosstive doctor` reports one that is missing, and
 `crosstive modules list` prints them
 ([ADR 0012](../decisions/0012-prebuild-owns-native-directories.md)). A module
 must not ship a script that edits the host app's native files.
+
+### What An SDK Needs From The App
+
+A module that wraps a third-party SDK declares the rest in
+`crosstive-module.json`
+([ADR 0026](../decisions/0026-modules-declare-sdk-needs.md)):
+
+| Field                | Holds                                                                                                                                                | Applied by                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `ios.packages`       | Swift packages the implementation imports: `url`, `version`, `products`                                                                              | `bun run generate`, into `Package.swift` and the podspec                  |
+| `ios.urlSchemes`     | Schemes that return to the app; `${Key}` is the text of an `Info.plist` key                                                                          | Every build, into `CFBundleURLTypes`                                      |
+| `ios.queriedSchemes` | Schemes of other apps the module opens                                                                                                               | Every build, into `LSApplicationQueriesSchemes`                           |
+| `ios.extension`      | An app extension: a name, Swift files of the module, and `Info.plist` entries ([ADR 0030](../decisions/0030-a-module-can-bring-an-app-extension.md)) | Every build, as a target of its own that shares an app group with the app |
+| `ios.infoPlist`      | `Info.plist` entries the implementation relies on; a list joins the lists of the app and other modules                                               | Every build; an app that sets another value gets `CONFIG_INVALID`         |
+| `android.values`     | Names the app sets in `android.values`; the module's manifest reads `${name}`                                                                        | Every build; without one it fails with `ANDROID_VALUE_MISSING`            |
+| `android.buildIds`   | String resources that hold an ID of the build, such as a mapping file's                                                                              | Every Android build, with a new ID in each                                |
+
+`android.mavenRepositories` lists `https://` Maven repositories that hold the
+module's dependencies; every build adds them after the app's own. Rules a
+shrunk release build needs go in `android/consumer-rules.pro`, which the
+generated Gradle file applies. Resources the implementation ships go in
+`android/res/`, which the same file adds to the library.
+
+A build ID is 32 lowercase hexadecimal digits, new in every Gradle build of
+every variant. The build writes them to
+`android/app/build/generated/res/write<Variant>BuildIds/values/build_ids.xml`,
+where a tool that uploads the build's symbols reads the ID.
+
+Two installed modules may name the same Swift package, as the Firebase
+modules do. Xcode puts a package into the library of every pod that uses it,
+which would give the app duplicate symbols, so the app's `Podfile` runs
+`bin/link-packages-once.js` of the `crosstive` package before the app links.
+`post_install` lists the libraries of the pods that use a package; the script
+writes a copy of each into `crosstive-linked-libraries/` of the build
+directory, and the app links the copies. Of the object files two libraries
+both hold, only the first library by name keeps its copy. The pods' own
+libraries are only read, so a build after a module was removed starts from
+what Xcode built. The script also lists the package's binary frameworks,
+which no pod's library can hold, in a file of linker arguments the app's link
+reads. It takes them from the build directory, so the framework of a removed
+package is linked until the directory is cleaned. Modules that share a
+package name the same version of it.
+
+A scheme may also hold an Xcode build setting, such as
+`nidlogin.$(PRODUCT_BUNDLE_IDENTIFIER)`, which Xcode fills in.
+
+A key that `${Key}` names is also one the module requires with
+`#[crosstive::requires]`, so the app sets it once.
+
+A build checks each declaration before it writes anything and fails with
+`MODULE_INVALID` on one that breaks a rule: a repository that is not plain
+`https://` text, an `ios.infoPlist` value with a `null`, a key the app
+template fixes (such as `RCTNewArchEnabled`), or two modules that set one key
+to different values. An entry with the key of another template entry
+replaces it, as the app's own would. A `${Key}` the app has not set as text
+fails with `IOS_INFO_PLIST_KEY_MISSING`.
+
+### Starting With The App
+
+A module is created at its first call from JavaScript. One that must run
+before that, such as a crash reporter, sets `"startsAtLaunch": true` in
+`crosstive-module.json`, next to `status`. The app then creates it on the
+main thread when it starts: on iOS in `didFinishLaunching`, before the app's
+own hooks and before React starts, and on Android while the process starts,
+before `Application.onCreate`. Only a module implemented in Swift and Kotlin
+that has at least one member can set it; `bun run generate` refuses it on a
+Rust module and on a module that only has views. Keep `init` short:
+the app waits for it.
+
+The generated bridge of every such module has `cts_<name>_launch()` in Swift
+and `<Name>Bridge.launch()` in Kotlin. A build lists the installed modules
+that set the field in the app: `ios/<App>/CrosstiveModules.h`, which
+`AppDelegate` calls, and a `<meta-data>` in the Android manifest, which
+`Crosstive` reads.
+
+### State From The Start
+
+A push, a call, or a place can start an app on iOS after a restart of the device,
+before the user unlocked it once. `UserDefaults` and files read as empty then, and
+a module that writes back what it read loses the rest. Keep state that a module
+changes or needs right at the start in `EarlyState` from `CrosstiveRuntime`, which
+is a file without protection, and nothing private in it. Never delete something
+because its record cannot be read.
+
+### A Screen Over The App
+
+On iOS a module presents its screen on `await AppScreen.ready()` from
+`CrosstiveRuntime`, and rejects with `busy` when that is `nil`. It waits a moment
+for a question of the system or a closing screen to go, so an app may open a
+screen right after the user allowed something. Look at the module's own open
+screen after it, since two calls can wait at once.
+
+### The App's Audio Session
+
+An iOS app has one `AVAudioSession`, which its modules share. A module that plays
+sound with a category of its own calls `AudioUse.sound.begin(_:)` and `end(_:)`
+of `CrosstiveRuntime`, and one that listens the same of `AudioUse.microphone`.
+While `AudioUse.microphone.isOn`, no other module changes the category, and each
+sets the session up again in `AudioUse.microphone.whenEnded`. That runs inside
+`end(_:)`, so take a lock or change the session in a `Task`. Audio gives other
+apps their sound back only once neither is on. `AudioInterruptions` tells when a
+phone call takes the session away, and when the sound may go on.
+
+### Light and Dark on Android
+
+A view that draws its own colors reads them again in `onConfigurationChanged`.
+One whose widget takes its theme only when it is made implements
+`MadeForAppearance`, and its host makes it again. The runtime calls both also
+when the app sets its appearance itself, and when the view comes back on screen.
+
+### App Events
+
+iOS and Android hand some events only to the app: a tap on a notification,
+the device's push token, a remote notification, a new intent. The runtime
+receives them and a module subscribes
+([ADR 0027](../decisions/0027-app-events-reach-modules-through-the-runtime.md)):
+
+- **iOS:** `AppEvents.shared` in `CrosstiveRuntime`. It keeps the newest
+  device token and the newest eight taps, such as the one that started the
+  app, and gives them to every subscriber that comes later.
+  A module limits the interface orientations by setting
+  `interfaceOrientationLimit`, then asks the view controllers to update
+  their supported orientations. `nil` means what `Info.plist` allows, which
+  `declaredInterfaceOrientations` reads; a limit that the screen on top
+  allows none of gives way to that. The template's delegates return
+  `supportedInterfaceOrientations(for:)`. One module owns the limit.
+- **Android:** `Crosstive.onIntent`, for the intent each activity starts with
+  and every later one, but not the one an activity had when Android made it
+  again. It keeps the newest eight and gives them to every
+  listener that comes later. A listener runs on the main thread, also one
+  that subscribed from another thread. Services and receivers go in the module's
+  `android/AndroidManifest.xml`.
+  A notification, a widget, or a shortcut opens the app with `Crosstive.launchIntent()`,
+  since the system's own launch intent names an icon that the app may turn off later.
+
+A member such as `stop`, and a reload, can overtake an async member that still
+begins. A module that has both keeps a `Stops` of the runtime: `stop` and
+`javaScriptStopped` call `add()` first, and the async member reads
+`CallOrder.current` first and asks `came(after:)` (Kotlin `cameAfter`) once its
+work has begun or right before.
+
+A subscriber receives each tap or intent once, and also ones that another
+module already saw, so it checks that the tap or intent is its own.
+
+A module never sets a system delegate such as the one of
+`UNUserNotificationCenter`, and never replaces a method of the app delegate.
+A module that needs another app-level event adds it to the runtime by
+decision.
+
+### JavaScript Without A Screen
+
+The system starts a closed app for work in the background, and then nothing has
+started JavaScript. A module that hands such work to JavaScript asks the runtime
+([ADR 0029](../decisions/0029-javascript-runs-without-a-screen.md)):
+
+- **iOS:** `AppEvents.shared.startJavaScript()`, on the main thread. It returns
+  at once.
+- **Android:** `Crosstive.withJavaScript { }`. JavaScript and its timers run
+  until the block returns.
+
+Keep what JavaScript must get until a listener is there, since the event is what
+started JavaScript.
 
 ### What A Module Publishes
 
@@ -1452,18 +1724,18 @@ Without a tag, the first letter is uppercase: `Add kotlin plugin`.
 `.husky/pre-commit` runs only the checks the staged paths can affect; the
 full set is in [Deployment](#deployment). Never pass `--no-verify`.
 
-| Staged change                                   | Check                                                    |
-| ----------------------------------------------- | -------------------------------------------------------- |
-| `package.json` or `bun.lock`                    | Installed Bun equals the `packageManager` pin            |
-| A directory added, removed, or renamed          | `bun run audit:layout`                                   |
-| Agent adapters, the plugin, or `AGENTS.md`      | `bun run audit:agents`                                   |
-| Rust source                                     | `cargo fmt --all --check`                                |
-| A spec, a module, or the generator              | `bun run generate:check`, `bun run audit:spec-semver`    |
-| A module, a conformance suite, or the example   | `bun run audit:parity`                                   |
-| The example app, the template, or the CLI       | `bun run native:check`                                   |
-| Docs pages, the CLI, or a module's public face  | The CLI schema snapshot is current; `bun run audit:docs` |
-| The version mirror or a manifest with a version | `bun run audit:versions`                                 |
-| `knowledge/`, docs pages, or what they render   | `compile:ai` output is current and staged                |
+| Staged change                                   | Check                                                                                        |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `package.json` or `bun.lock`                    | Installed Bun equals the `packageManager` pin; a frozen install finds both lockfiles current |
+| A directory added, removed, or renamed          | `bun run audit:layout`                                                                       |
+| Agent adapters, the plugin, or `AGENTS.md`      | `bun run audit:agents`                                                                       |
+| Rust source                                     | `cargo fmt --all --check`                                                                    |
+| A spec, a module, or the generator              | `bun run generate:check`, `bun run audit:spec-semver`                                        |
+| A module, a conformance suite, or the example   | `bun run audit:parity`                                                                       |
+| The example app, the template, or the CLI       | `bun run native:check`                                                                       |
+| Docs pages, the CLI, or a module's public face  | The CLI schema snapshot is current; `bun run audit:docs`                                     |
+| The version mirror or a manifest with a version | `bun run audit:versions`                                                                     |
+| `knowledge/`, docs pages, or what they render   | `compile:ai` output is current and staged                                                    |
 
 A row takes effect when its script exists; `.husky/pre-commit` is the
 executable list.
@@ -1519,8 +1791,9 @@ The steps:
 
 1. `node scripts/release.mjs bump <flags> --plan <file>` writes the versions
    into every file that states one. Then `cargo update --workspace`,
-   `bun run generate`, and `compile:ai` bring `Cargo.lock` and the generated
-   files up to date.
+   `bun install`, `bun run generate`, `compile:ai`, and `bun run native` in
+   `apps/example` bring the lockfiles and the generated files up to date. The example's native
+   projects name the versions of the packages in their runtime ID.
 2. The versions are committed with the `release` scope on a `release/<id>`
    branch and pushed. The docs audit fails when no release card covers the new
    version.
@@ -1778,7 +2051,8 @@ fixture.
 
 **Audit:** an import from `crosstive` or `@crosstive/*` names a package that
 exists and names it exports. A page may import the module it scaffolds with
-`crosstive module new <name>`. Argument types and return values are not
+`crosstive module new <name>`. A module's page says `npx crosstive add <name>`
+for every module its examples import. Argument types and return values are not
 checked; an example still needs a real build.
 
 ### R8 — Async platform-only members are guarded
@@ -2014,7 +2288,11 @@ app's `native/` folder. `crosstive schema config` prints its JSON Schema;
   through the `spec.ir.json` it ships. An Android value is a permission and
   becomes a `<uses-permission>`. An iOS value is an Info.plist key whose text
   the app must supply in `ios.infoPlist`; without it a build writes nothing
-  and fails with `IOS_INFO_PLIST_KEY_MISSING`.
+  and fails with `IOS_INFO_PLIST_KEY_MISSING`. What a module's SDK needs
+  (URL schemes, queried schemes, Android values) comes from its
+  `crosstive-module.json`; a missing Android value fails with
+  `ANDROID_VALUE_MISSING`
+  ([ADR 0026](../decisions/0026-modules-declare-sdk-needs.md)).
 - Native settings are data: the app icon and start screen, URL schemes,
   orientation, any `Info.plist` and entitlements entry, files copied into the
   bundle or `android/app/`, Android permissions and `<meta-data>`, and Gradle
@@ -2202,6 +2480,7 @@ Minimum set. Each is a thin workflow over rules that live in `knowledge/`.
 | `/verify-all`   | Claude Code command form of `$verify-all`                                        |
 | `$verify-all`   | Run the full monorepo health check: build, test, lint, every audit               |
 | `$review-self`  | Review and improve the current work until stable                                 |
+| `$loop-review`  | Take a change to a pull request ready for Hyo, and stop before merging           |
 | `$ship-release` | Plan a release, dry-run it, and publish it with the release workflow             |
 | `$new-module`   | Scaffold a module, stop for spec approval, then walk the Module Parity Checklist |
 | `$generate-doc` | Write docs pages and release note cards to the docs standard                     |
@@ -2210,6 +2489,10 @@ Minimum set. Each is a thin workflow over rules that live in `knowledge/`.
 against the request and the conventions, fixes in-scope findings, and stops
 after two consecutive clean passes or a named blocker. It grants no commit,
 push, PR, merge, or release authority the request did not already give.
+
+`$loop-review` verifies, runs `$review-self`, commits, pushes the task's
+branch, and answers reviews until the pull request's exact head is clean. It
+never merges or releases; Hyo does.
 
 `$ship-release` never bumps a version locally and never publishes from a local
 terminal; see
@@ -4891,6 +5174,738 @@ Keychain, and the module's page says so.
 
 ---
 
+<!-- Source: knowledge/decisions/0026-modules-declare-sdk-needs.md -->
+
+# 0026: A module declares what its SDK needs from the app
+
+## Status
+
+Accepted. Approved by Hyo on 2026-12-21. Hyo planned the next modules on
+2026-12-20: the rest of the feature
+set an app expects, and sign-in with Google, Kakao, and Naver.
+
+## Context
+
+A module's spec already says which permissions a member needs
+([0012](0012-prebuild-owns-native-directories.md)), and every build adds them.
+That covers a camera or a location, not a third-party SDK. Signing in with
+Kakao or Naver needs more from the app:
+
+- **A Swift package.** CocoaPods trunk has been read-only since 2026-12-02, so
+  new versions of these SDKs ship only through Swift Package Manager.
+- **A URL scheme** that brings the user back from the SDK's app, built from
+  the app's own key: Kakao returns to `kakao<app key>://`.
+- **The schemes of other apps** the SDK opens, which iOS answers only when
+  `LSApplicationQueriesSchemes` lists them.
+- **An app key in the Android manifest**, which the SDK reads from a
+  `<meta-data>` entry.
+
+Without a declaration, each app adds these by hand in `native/`, and a
+missing one shows up when a user taps "Sign in".
+
+A sign-in call also takes options: scopes, a nonce, a prompt. Today a record
+field that is `Option<T>` in Rust is `field: T | null` in TypeScript, so every
+caller writes `null` for each option it does not use.
+
+## Decision
+
+1. **`crosstive-module.json` gains six fields**, next to `status`:
+
+   ```json
+   {
+     "status": "implemented",
+     "ios": {
+       "packages": [
+         {
+           "url": "https://github.com/kakao/kakao-ios-sdk",
+           "version": "2.30.0",
+           "products": ["KakaoSDKUser"]
+         }
+       ],
+       "urlSchemes": ["kakao${KakaoAppKey}"],
+       "queriedSchemes": ["kakaokompassauth", "kakaolink"]
+     },
+     "android": {
+       "values": ["kakao_app_key"],
+       "mavenRepositories": [
+         "https://devrepo.kakao.com/nexus/content/groups/public/"
+       ]
+     }
+   }
+   ```
+
+   - `ios.packages`: Swift packages the implementation imports. The generator
+     adds them to the module's `Package.swift` and, for an app on CocoaPods,
+     to its podspec. Any later version of the same major version fits.
+   - `ios.urlSchemes`: schemes a build adds to the app's `Info.plist`.
+     `${Key}` is the text of that key in `ios.infoPlist`, which the module
+     requires, so the app writes its key once.
+   - `ios.queriedSchemes`: added to `LSApplicationQueriesSchemes`, beside the
+     app's own.
+   - `ios.infoPlist`: fixed `Info.plist` entries the implementation relies
+     on, such as `"FirebaseAppDelegateProxyEnabled": false`. A build adds
+     them, and stops with `CONFIG_INVALID` when the app sets another value.
+     Added on 2026-12-22 with Hyo's approval.
+   - `android.values`: names the app sets in `android.values` in
+     `crosstive.json`. The module's manifest reads each as `${name}`.
+   - `android.mavenRepositories`: `https://` repositories that hold the
+     module's dependencies. A build adds them after the app's own.
+
+   - `android.buildIds`: names of string resources. Every Android build
+     writes a new ID, 32 lowercase hexadecimal digits, into each, as
+     Crashlytics needs for `com.google.firebase.crashlytics.mapping_file_id`.
+     Added on 2026-12-22 with Hyo's approval.
+   - `startsAtLaunch`, next to `status`: the app creates the module when it
+     starts instead of at its first call from JavaScript, for a module that
+     must run before JavaScript does, such as a crash reporter. Only a module
+     implemented in Swift and Kotlin can set it. Added on 2026-12-22 with
+     Hyo's approval.
+
+   A module also ships resources in `android/res/`, which its generated
+   Gradle file adds to the library (added on 2026-12-22), and the rules a
+   shrunk release build needs as `android/consumer-rules.pro`, which the same
+   file applies.
+
+2. **A build refuses to run without a value a module reads**, with the new
+   error code `ANDROID_VALUE_MISSING`, as it does for a missing `Info.plist`
+   text. Gradle would otherwise stop later without saying where the value
+   goes. `crosstive doctor` reports it as `modules/android-value-missing`.
+
+3. **An optional field of a record that is only passed in may be left out.**
+   When JavaScript passes a record to a module and no member returns it, its
+   `Option<T>` fields become `field?: T | null`. A record that a member
+   returns keeps `field: T | null`, so code that reads it always finds the
+   field. The C++ and web glue already read `undefined` as no value.
+
+4. **A CLI that does not know a field refuses the module**, with
+   `MODULE_INVALID`, instead of building without what the module needs.
+
+## Evidence
+
+- All 18 modules and fixtures generate the same files with the change; no
+  published module uses the new fields yet.
+- `build_adds_what_a_module_sdk_needs` in `crates/crosstive-cli/tests/cli.rs`
+  builds an app with a module that declares them, checks the error and the
+  doctor finding without the value, and the `Info.plist` with it.
+- Kakao's iOS SDK 2.30.0 and Naver's 6.0.0 are published as Swift packages;
+  React Native 0.88's `spm_dependency` adds a Swift package to a pod.
+
+## Consequences
+
+- The first modules that use the fields are the sign-in modules; their specs
+  are reviewed separately.
+- `crosstive-module.json` becomes a public contract for module authors: the
+  fields are documented in
+  [`04-modules.md`](../internal/04-modules.md#what-an-sdk-needs-from-the-app).
+- An app on Apple TV builds a module with packages without its
+  implementation, as it builds any module that does not target tvOS.
+
+## Alternatives
+
+- **Declaring the SDK needs in the Rust spec**, like permissions. Rejected:
+  they belong to the implementation, not to the API. A Swift package is not
+  part of the contract JavaScript sees.
+- **Leaving them to each app's `native/` folder.** Rejected: every app would
+  repeat the same steps, and a missing one fails only when a user signs in.
+- **Making every optional field optional in TypeScript.** Rejected: code that
+  reads a returned record would have to tell `undefined` from `null`.
+
+---
+
+<!-- Source: knowledge/decisions/0027-app-events-reach-modules-through-the-runtime.md -->
+
+# 0027: App events reach modules through the runtime
+
+## Status
+
+Accepted. Approved by Hyo on 2026-12-21, who asked for every native module Petgu uses, which
+includes notifications and Firebase Cloud Messaging.
+
+## Context
+
+A module is created the first time JavaScript uses it. That is too late for
+three things iOS and Android hand only to the app itself:
+
+- **The tap that started the app.** iOS reports it to the delegate of
+  `UNUserNotificationCenter`, which must be set before the app finishes
+  launching. A module created later never sees it.
+- **The device's push token and silent pushes.** iOS reports them to the app
+  delegate: `didRegisterForRemoteNotificationsWithDeviceToken`,
+  `didFailToRegisterForRemoteNotificationsWithError`, and
+  `didReceiveRemoteNotification`.
+- **A tap while the app runs on Android.** It arrives at the activity's
+  `onNewIntent`, which a module cannot override.
+
+`UNUserNotificationCenter` has one delegate. A module for local notifications
+and a module for Firebase messages both need it, and the one that sets it last
+takes it from the other.
+
+Firebase and similar SDKs solve this by replacing methods of the app delegate
+at run time. That hides which code receives an event, and two SDKs that do it
+depend on the order they load in.
+
+## Decision
+
+1. **The runtime owns these events, and modules subscribe.** On iOS,
+   `CrosstiveRuntime` gains `AppEvents`. On Android, `Crosstive` gains
+   `intents`. No module sets a system delegate or replaces a method.
+
+2. **`AppEvents` on iOS** is the delegate of `UNUserNotificationCenter` and
+   receives what the app delegate forwards:
+
+   | Event                         | What a subscriber gets                               |
+   | ----------------------------- | ---------------------------------------------------- |
+   | A notification arrives        | The notification; the answers decide how it is shown |
+   | The user taps a notification  | The response                                         |
+   | The device token is known     | The token, or the error                              |
+   | A remote notification arrives | The payload, and a result to report when done        |
+
+   It keeps the newest device token and the newest eight taps, such as the
+   one that started the app, so every module created later still receives
+   them once. Until 2026-12-22 only the first subscriber received the taps
+   from before it; a second module that subscribed later missed them. A notification that arrives
+   in the foreground before any module subscribed is shown as a banner with
+   its sound.
+
+3. **The app template forwards.** `AppDelegate` starts `AppEvents` in
+   `didFinishLaunching` and passes on the three remote-notification
+   callbacks. On Android, `MainActivity.onNewIntent` passes the intent to
+   `Crosstive`, which also reports the intent each activity starts with. It
+   keeps the newest eight intents for every listener that comes later, since
+   2026-12-22: before, the first listener took them, and a module created
+   after it never saw the intent that started the app.
+   `native/` hooks of the app ([0018](0018-app-owned-native-folder.md)) are
+   unchanged.
+
+   Since 2026-12-22 the iOS delegates also ask `AppEvents` which interface
+   orientations the app supports: `AppDelegate` in
+   `application(_:supportedInterfaceOrientationsFor:)`, and `SceneDelegate`
+   in `supportedInterfaceOrientations(for:)`, which iOS 27 asks instead. It
+   is a question iOS puts only to the app, and the screen-orientation module
+   answers it by setting `AppEvents.shared.interfaceOrientationLimit`.
+
+4. **Android needs nothing else.** A module declares its services and
+   receivers in its own `android/AndroidManifest.xml`, which the build already
+   merges. The system starts them without JavaScript.
+
+5. **Two modules share the work.**
+   - `@crosstive/notifications` asks for permission, shows and cancels local
+     notifications, manages Android channels, sets the badge, and reports a
+     notification that arrived or was tapped, local or remote.
+   - `@crosstive/firebase-messaging` returns the Firebase token, reports a
+     new one, and reports a data message. It never shows a notification.
+
+## Consequences
+
+- An app that updates Crosstive must build its native projects again; the
+  build reports a stale project
+  ([0021](0021-build-keeps-native-projects-current.md)).
+- An SDK's method replacing must be off where the SDK allows it. The Firebase
+  module sets `FirebaseAppDelegateProxyEnabled` to `false` and gives Firebase
+  the device token from `AppEvents`.
+- A module that needs another app-level event asks for it here. The list
+  grows by decision, not by a module reaching into the app.
+
+## Alternatives
+
+- **Create a module when the app starts**, through a flag in
+  `crosstive-module.json`. It solves the late start but not the single
+  delegate, and it runs module code before the app has a window. The flag
+  exists since 2026-12-22 as `startsAtLaunch`
+  ([0026](0026-modules-declare-sdk-needs.md)), for a module that must run
+  before JavaScript, such as a crash reporter; app events still reach a
+  module through the runtime.
+- **Let each SDK replace the app delegate's methods.** It needs no template
+  change, and it is the behavior this decision removes.
+- **One module for local notifications and Firebase.** An app that shows
+  local notifications would ship Firebase.
+
+---
+
+<!-- Source: knowledge/decisions/0028-a-view-is-declared-in-the-spec.md -->
+
+# 0028: A view is declared in the spec and driven through its module
+
+## Status
+
+Accepted. Approved by Hyo on 2026-12-21, who asked for every native module Petgu uses, which
+includes an image, a video player, and a date picker: modules that draw.
+
+## Context
+
+A spec declares functions and events. It cannot declare something React
+renders, so a module cannot offer `<ImageView source={...} />`.
+
+React Native draws a native view through a Fabric component: a C++ props
+struct, an event emitter, a shadow node, an Objective-C++ view class, and a
+Kotlin view manager, generated from a second kind of spec written in
+TypeScript. Generating that from Rust would add a second path for every
+type: C++ struct to Objective-C to Swift, and `ReadableMap` to Kotlin, next
+to the wire format members already use
+([0002](0002-ffi-wire-format.md)).
+
+Members already carry typed values to Swift and Kotlin, on every platform,
+with tests.
+
+## Decision
+
+1. **A spec may declare views next to its module.**
+
+   ```rust
+   #[crosstive::view(name = "ImageView", props = ImageProps)]
+   pub trait ImageView {
+       /// Starts loading again.
+       fn reload(&self);
+
+       /// The picture is on screen.
+       #[crosstive::event]
+       fn load(&self) -> ImageLoad;
+   }
+   ```
+
+   `props` names a record. A method is a command the app calls on one view.
+   An event is declared as on a module. A module trait may be empty when the
+   package offers only views.
+
+2. **TypeScript gets a React component.** `ImageView` takes the record's
+   fields as props, each event as `onLoad`, the props of React Native's
+   `View`, and a `ref` with the commands. An `Option` field may be left out.
+
+3. **The author writes a view class and nothing about React Native.**
+   - Swift: a `UIView` subclass that adopts the generated `ImageViewSpec`:
+     `init()`, `func update(_ props: ImageProps)`, one method per command,
+     and `var events: ImageViewEvents` to emit with.
+   - Kotlin: an `android.view.View` subclass with the same shape, constructed
+     from a `Context`.
+   - Web: a React component in `web/`, typed by the generated props. It
+     gets the fields, the handlers, and the `ref`, and fills its parent; the
+     generated component puts it in a `View` that takes the `style`.
+
+4. **One Fabric component per module hosts its views.** The generator
+   writes the same small container, `Crosstive<Module>View`, into each
+   module that declares views. It is an empty view with two props, the
+   view's type and an id the component chose. The generated component
+   renders it and sends props, commands, and events through hidden members of
+   the module, addressed by that id. They cross in the wire format like any
+   member.
+
+   The container is in the module, not in `crosstive`, because a module
+   already builds C++ and Objective-C++ against React Native's headers in
+   CocoaPods, in its `Package.swift`, and in its Android CMake target, and
+   React Native finds a component through the package that ships it. What
+   the containers share, the registry of views by id, is in the
+   `crosstive` Swift and Kotlin runtimes.
+
+   The container creates the author's view when both it and the first props
+   exist, in either order, and sizes it to fill the container.
+
+5. **A view takes its size from its style.** The container does not measure
+   the author's view. A view with a natural size documents it.
+
+## Consequences
+
+- A view costs no new type conversion: every type a member can carry, a prop
+  can carry.
+- Props reach the view a moment after React's commit, not inside it. A prop
+  cannot be driven by a native animation. `style` still can, because the
+  container is an ordinary view.
+- Many instances share one event subscription per event, which the generated
+  component splits by id.
+- The IR gains `views`. A language backend that does not know views still
+  generates a working module, because the hidden members are ordinary
+  members.
+
+## Alternatives
+
+- **Generate a Fabric component per view** from the Rust spec. Props would
+  arrive inside the commit and could be animated natively. It needs the
+  second conversion path above for every type, in three languages, and
+  limits props to the types React Native's component generator accepts.
+- **Hand-write each view's Fabric component.** No generator work, and every
+  view module would carry React Native code the rest of the module set does
+  not.
+- **One JSON prop.** A generic container with a single untyped prop needs no
+  hidden members, and loses the wire format's types: bytes, 64-bit integers,
+  and errors on a missing field.
+
+---
+
+<!-- Source: knowledge/decisions/0029-javascript-runs-without-a-screen.md -->
+
+# 0029: JavaScript runs without a screen
+
+## Status
+
+Accepted on 2026-12-24. Hyo read a summary and left the decision to the agent that
+wrote it.
+
+## Context
+
+iOS and Android start a closed app for work in the background: a scheduled
+task, a silent push, a change of location. A module written in Swift and Kotlin
+runs then, but the app's JavaScript does not:
+
+- **On iOS** the app template starts React Native when a scene connects. The
+  system connects one for some starts in the background, such as a silent push
+  to an app that was open before, and does not promise it for any.
+- **On Android** React Native starts with the first activity. Without one, it
+  also stops JavaScript's timers, unless a headless task runs.
+
+## Decision
+
+1. **The runtime starts JavaScript for a module that asks.** Nothing starts it
+   by itself, so an app without such a module behaves as before.
+   - On iOS, `AppEvents.shared.startJavaScript()`. The app template sets how.
+   - On Android, `Crosstive.withJavaScript { }`, which runs its block while
+     JavaScript runs and keeps timers going until the block returns. It uses
+     React Native's headless tasks, with one task that `crosstive` registers.
+
+2. **The app has one React Native.** On iOS, `ReactNativeApp` in the app
+   template owns it in place of `SceneDelegate`. A scene that connects later
+   uses the one that runs. JavaScript reads the first link from the options
+   React Native started with, so those options are an object that the scene
+   still fills in.
+
+3. **`index.js` is the entry in the background too.** It registers the root
+   component, which may never render, and runs the files it imports, where an app
+   listens for background work. There is no second entry file.
+
+4. **A module keeps what JavaScript must get** until a listener is there: the
+   event is what started JavaScript, so it is older than every listener.
+
+5. **Lists in `Info.plist` add up.** Two modules, or a module and the app, may
+   each put values in one list, such as `UIBackgroundModes`. Before, a second
+   value for a key was refused. Any other kind of value still is.
+
+## Consequences
+
+- Only an app built with this template can run JavaScript in the background on
+  iOS. An app that maintains its native projects by hand copies the change.
+- An app that puts heavy work in `index.js` does it at every background start.
+
+## Alternatives
+
+- **Start React Native in `didFinishLaunching` always.** Simpler, but the link
+  that opened the app is known only when the scene connects, and
+  `Linking.getInitialURL` would return `null`.
+- **Start React Native again when a link opens the app.** Tried first: it
+  crashed when JavaScript was still starting, and it ends work in progress.
+- **A second bundle for background work.** Less code to load, but two entry
+  files, two builds, and state that the two do not share.
+- **Tasks written in Swift and Kotlin.** An app would write native code for what
+  it has in JavaScript.
+
+---
+
+<!-- Source: knowledge/decisions/0030-a-module-can-bring-an-app-extension.md -->
+
+# 0030: A module can bring an iOS app extension
+
+## Status
+
+Accepted on 2026-12-24. Hyo read a summary and left the decision to the agent that
+wrote it.
+
+## Context
+
+Some features of iOS run outside the app, in a program of their own that ships
+inside it: an app extension. The share sheet, widgets, Live Activities, and
+pictures in push notifications all work this way. An extension is a separate
+Xcode target with its own bundle ID, `Info.plist`, and entitlements, and it
+exchanges files with the app through an app group.
+
+A build owns the Xcode project ([0012](0012-prebuild-owns-native-directories.md)),
+so a target an app adds by hand is gone after the next build. Without support in
+the build, no module can offer these features.
+
+Android has no such thing: its manifest and the module's own code are enough.
+
+## Decision
+
+1. **A module names its extension in `crosstive-module.json`.**
+
+   ```json
+   {
+     "status": "implemented",
+     "ios": {
+       "extension": {
+         "name": "Share",
+         "sources": ["ios-extension/ShareViewController.swift"],
+         "infoPlist": {
+           "NSExtension": {
+             "NSExtensionPointIdentifier": "com.apple.share-services",
+             "NSExtensionPrincipalClass": "ShareViewController"
+           }
+         }
+       }
+     }
+   }
+   ```
+
+   `sources` are Swift files of the module. The extension holds nothing else: no
+   React Native, no JavaScript, and none of the app's own code.
+
+2. **The build makes the target.** For the app `Shop` with the bundle ID
+   `com.example.shop`, the target is `ShopShare` with the bundle ID
+   `com.example.shop.share`. It has the app's name, version, build number,
+   and team. The app developer writes nothing.
+
+3. **The app and its extensions share one app group**, `group.` and the bundle ID.
+   The build adds it to the entitlements of each, beside the groups the app
+   lists itself, and writes its name as `CrosstiveAppGroup` in each `Info.plist`,
+   where the module's Swift reads it. An app without an extension gets no group.
+
+4. **An extension opens the app with a URL scheme of its own**, `crosstive.` and
+   the bundle ID, in `Info.plist` as `CrosstiveAppScheme`. The app template
+   keeps these URLs from JavaScript's `Linking`, so no router tries to open one.
+
+5. **What an app may choose is a key of `crosstive.json`**, and the module's page
+   documents it. The first is `shareReceiver`:
+
+   ```json
+   { "shareReceiver": { "types": ["image", "link"], "maxFiles": 5 } }
+   ```
+
+   One key sets both platforms: when iOS shows the app in the share sheet, and the
+   intent filters of the Android manifest.
+
+## Consequences
+
+- To sign for a device, Apple's portal needs an ID for the extension and the app
+  group. Xcode's automatic signing makes both. A team that signs by hand makes
+  them, and a provisioning profile for each extension.
+- An extension adds a few hundred kilobytes to the app.
+- An app that keeps its native projects by hand adds the target itself.
+
+## Alternatives
+
+- **The app writes the extension in `native/`.** It keeps the module simple, but
+  every app would repeat the same Swift, and the target would still need the build.
+- **Only `CFBundleDocumentTypes`**, which lists an app in the share sheet for files
+  without an extension. It takes no links and no text, which is most of what
+  people share.
+
+---
+
+<!-- Source: knowledge/decisions/0031-an-app-names-its-widgets.md -->
+
+# 0031: An app names its widgets, and the build adds them
+
+## Status
+
+Accepted on 2026-12-24. Hyo read a summary and left the decision to the agent that
+wrote it.
+
+## Context
+
+A widget needs something from the app before it runs. iOS wants a type for each
+widget in the extension that [0030](0030-a-module-can-bring-an-app-extension.md)
+adds, with its title and sizes. Android wants a receiver class for each in the
+app's manifest, with an XML resource. A module cannot ship them, because only the
+app knows how many widgets it has and what they are called.
+
+Both systems draw a widget while the app is closed. iOS draws it in the extension,
+which may use 30 MB of memory; Android in the launcher, which takes only
+descriptions of a few kinds of views.
+
+## Decision
+
+1. **`widgets` in `crosstive.json` lists the app's widgets**: `name`, `title`,
+   `description`, and `sizes`. One entry makes both platforms' widget.
+
+   ```json
+   {
+     "widgets": [
+       { "name": "Steps", "title": "Steps", "sizes": ["small", "lock-circle"] }
+     ]
+   }
+   ```
+
+2. **The build writes the code that names them**: `AppWidgets.swift` in the
+   extension of `@crosstive/widgets`, and `AppWidgets.kt`, the receivers, and the
+   resources in the Android project. Without an entry, or without the module,
+   it adds nothing.
+
+3. **What a widget shows is data, not code.** `Widgets.show` takes rows of texts,
+   symbols, pictures, times, and progress, for each size and from a time on. The
+   module draws them with SwiftUI and with remote views. The data is flat: a row
+   has no rows in it.
+
+4. **A widget runs no JavaScript.** Its taps open the app with a URL.
+
+## Consequences
+
+- An app cannot draw what the rows do not cover, such as a chart. It can show a
+  picture of one.
+- What a widget shows can change with an update of the JavaScript alone. A new
+  widget, a title, or a size needs a build.
+- The names are saved with the widgets on the user's screens. A renamed widget is
+  a new one, and the old one shows its title only.
+
+## Alternatives
+
+- **React components drawn as widgets**, as `expo-widgets` does with a JavaScript
+  runtime in the extension. It looks like the rest of the app's code, but such a
+  component takes only a few elements, runs apart from the app's state, and costs
+  memory that iOS limits. On Android it needs a second renderer.
+- **SwiftUI and Glance files in the app.** Each app would write every widget
+  twice, in two languages it chose React Native to avoid.
+- **A fixed set of ten widgets in the module**, without anything for the build to
+  write. The unused ones would show in the list where people pick a widget.
+
+---
+
+<!-- Source: knowledge/decisions/0032-an-app-updates-its-javascript-from-its-own-host.md -->
+
+# 0032: An app updates its JavaScript from a host of its own
+
+## Status
+
+Accepted on 2026-12-24. Hyo read a summary and left the decision to the agent that
+wrote it.
+
+## Context
+
+A React Native app can run JavaScript that came after its store release. Expo sells
+this as a service; the open protocol behind it needs a server that answers each app.
+Crosstive has no service, and its apps run a build command that knows all of their
+native code.
+
+Two mistakes make such updates dangerous. An update may call native code that the
+installed app lacks, and an update may break the start of the app, and with it the code
+that would get the next one.
+
+## Decision
+
+1. **An update is files on any web host.** `crosstive updates export` writes one JSON
+   file for each channel, platform, and runtime, and the files it names by their
+   SHA-256. The app asks for one address; no server decides anything.
+
+   ```json
+   {
+     "updates": {
+       "url": "https://updates.example.com",
+       "publicKey": "MFkwEwYH..."
+     }
+   }
+   ```
+
+2. **Every update is signed.** `crosstive updates key` makes a P-256 key, the curve that
+   CryptoKit and every Android version check without a library. The app holds the public
+   half. There is no way to turn the check off.
+
+3. **The CLI works out what an update runs on.** The runtime is a hash of the native
+   project as a build writes it and of the versions of the packages with native code. The
+   app's version, its pictures, and `updates` itself are left out. The developer chooses
+   nothing, so nothing can be chosen wrongly.
+
+4. **The module starts with the app and chooses the bundle**, through
+   `JavaScriptBundle` in the runtime on both platforms. The app template asks it at every
+   start of JavaScript. `CrosstiveAppHooks.bundleURL` and `jsBundleFile` still go first,
+   so another update tool can take over.
+
+5. **An update is on trial.** If the app ends within ten seconds of its first screen
+   while someone looks at it, the next start runs the last update that worked. The check
+   for updates runs in native code, so a broken update cannot stop it.
+
+6. **On Android the template makes the React host with the runtime's
+   `JavaScriptBundle.createHost`**, because React Native's own function fixes the path of
+   the bundle for the life of the process. A reload could not run a new one.
+
+## Consequences
+
+- `updates` in `crosstive.json`, three `updates` commands, the files on the host, and
+  `JavaScriptBundle` are public contracts. Installed apps read the files for years.
+- A new version of Crosstive changes the native project and so the runtime, as does any
+  package with native code. The update after it needs a store release first.
+- A package that is linked from a folder counts with its version only. A change of its
+  native code without a new version is not seen.
+- A lost private key ends the updates of the installed apps. The next store release can
+  bring a new one.
+
+## Alternatives
+
+- **Hot Updater**, which the docs named so far. It works beside Crosstive and still can,
+  but it needs a server function or a database, and its plugins for hosts.
+- **Expo's update protocol.** Every host would need a program that picks the manifest and
+  signs it, and the client is part of `expo-modules-core`.
+- **A runtime version the developer writes.** Expo offers it, and forgetting to raise it
+  crashes installed apps.
+- **Binary patches between two updates.** They make downloads smaller, but need every
+  earlier update at export and native patch code. The files of an unchanged image are
+  not downloaded either way. It can come later as an optional field.
+
+---
+
+<!-- Source: knowledge/decisions/0033-an-app-lists-its-intents.md -->
+
+# 0033: An app lists its intents, and JavaScript answers them
+
+## Status
+
+Accepted on 2026-12-24. Hyo read a summary and left the decision to the agent that
+wrote it.
+
+## Context
+
+Siri, Shortcuts, Spotlight, and the Action button run an app's intents. Xcode reads
+them from the Swift of the app itself while it builds: each is a type, and its title,
+phrases, and parameters must be constants. So a module cannot bring them, and
+JavaScript cannot add one while the app runs.
+
+iOS runs an intent also while the app is closed. It starts the app without a screen
+and allows it 30 seconds.
+
+## Decision
+
+1. **`appIntents` in `crosstive.json` lists what people can ask for**: `name`,
+   `title`, `description`, `phrases`, `symbol`, `opensApp`, `summary`, and
+   `parameters`.
+
+   ```json
+   {
+     "appIntents": [
+       {
+         "name": "OrderDrink",
+         "title": "Order a drink",
+         "phrases": ["Order a drink with {app}"]
+       }
+     ]
+   }
+   ```
+
+2. **The build writes `AppIntents.swift` into the app target.** Without an entry, or
+   without `@crosstive/app-intents`, it adds nothing.
+
+3. **JavaScript answers an intent through the module**, with a text that Siri says.
+   The generated code and the module meet in `AppIntentBridge` of the runtime, so the
+   app target does not import a module.
+
+4. **JavaScript starts without a screen** for an intent that finds the app closed, as
+   [0029](0029-a-module-can-start-javascript.md) allows.
+
+5. **What people choose from is data.** `setChoices` fills a list that a parameter
+   names, and the module keeps it for when the app is closed.
+
+## Consequences
+
+- An answer can change with an update of the JavaScript alone. A new intent, a title,
+  or a phrase needs a build.
+- An intent answers with text. It cannot show a view of its own.
+- People's shortcuts save the names. A renamed intent is a new one, and shortcuts with
+  the old one stop working.
+- Apple's ready-made kinds of intents, such as the ones for mail or photos, are not
+  covered.
+
+## Alternatives
+
+- **Swift files in the app**, as other frameworks ask for. Each app would write Swift
+  and a bridge to JavaScript, which it chose React Native to avoid.
+- **One general intent with the name as a parameter.** It needs no build step, but
+  Siri knows no phrases for it, and people see one entry for everything.
+
+---
+
 <!-- Source: knowledge/decisions/README.md -->
 
 # Decisions
@@ -4899,33 +5914,41 @@ Architecture decision records. An ADR states why a design was chosen; the rule
 that follows from it lives in `knowledge/internal/` and is updated in the same
 change.
 
-| ADR                                               | Status   | Decision                                                                                             |
-| ------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| [0001](0001-spec-source-is-rust.md)               | Accepted | Rust source is the module contract; every other language is generated                                |
-| [0002](0002-thin-module-call-path.md)             | Accepted | Thin modules call C++ → Swift / Kotlin with no Rust in the path                                      |
-| [0003](0003-binding-backend.md)                   | Accepted | Own generator that reuses proven designs, not an adopted tool                                        |
-| [0004](0004-e2e-tool.md)                          | Accepted | Maestro drives device end-to-end and conformance runs                                                |
-| [0005](0005-minimum-platform-versions.md)         | Accepted | Minimum iOS, Android, and toolchain versions follow React Native 0.88                                |
-| [0006](0006-spec-and-implementation-split.md)     | Accepted | A module's spec is its own declarations-only crate, approved before implementation                   |
-| [0007](0007-module-c-abi-and-platform-plugins.md) | Accepted | One generated C ABI per module is the seam; a platform is a registry row plus plugins                |
-| [0008](0008-wire-format-below-the-c-abi.md)       | Accepted | Below the C ABI, compound values cross in an internal binary format; JS never serializes             |
-| [0009](0009-react-native-packaging.md)            | Accepted | The generator writes the build files that let React Native autolinking install a module              |
-| [0010](0010-conformance-suites-as-data.md)        | Accepted | A module's behavior is one JSON suite that the Rust and the device runners both read                 |
-| [0011](0011-runtime-and-cli-distribution.md)      | Accepted | The npm `crosstive` package carries every runtime and launches a prebuilt CLI binary                 |
-| [0012](0012-prebuild-owns-native-directories.md)  | Accepted | `prebuild` renders and owns `ios/` and `android/` from `crosstive.json`; no hook at `prebuild` time  |
-| [0013](0013-docs-on-github-pages.md)              | Accepted | The docs site deploys to GitHub Pages from the repository's only workflow                            |
-| [0014](0014-native-settings-in-crosstive-json.md) | Accepted | Icons, start screens, URL schemes, entitlements, files, and Gradle plugins are `crosstive.json` keys |
-| [0015](0015-one-official-module-set.md)           | Accepted | Every module lives in this repository and arrives by pull request; no third-party module ecosystem   |
-| [0016](0016-one-release-version.md)               | Accepted | The runtime, the CLI, and every module share one version; `crosstive add` installs modules at it     |
-| [0017](0017-platforms-beyond-mobile-and-web.md)   | Accepted | Every platform from one spec, starting with the web: Rust modules as WebAssembly, thin ones in TS    |
-| [0018](0018-app-owned-native-folder.md)           | Accepted | An app keeps its own native code and merged files in `native/`; `ios/` and `android/` stay generated |
-| [0019](0019-swiftpm-and-one-run-command.md)       | Accepted | iOS builds with SwiftPM from a generated `Package.swift`; `crosstive run` leaves no step to remember |
-| [0020](0020-file-based-router.md)                 | Accepted | `@crosstive/router`: files under `app/` are the screens, on React Navigation                         |
-| [0021](0021-build-is-one-step.md)                 | Accepted | No `prebuild`: `crosstive build` and `crosstive run` write the native project as their first step    |
-| [0022](0022-native-project-checks-itself.md)      | Accepted | A build started in Xcode or Android Studio stops on a native project that is out of date             |
-| [0023](0023-release-workflow.md)                  | Accepted | A workflow started by hand publishes every npm package; npm trusts it instead of a token             |
-| [0024](0024-typed-routes-and-rendered-pages.md)   | Accepted | Paths are type-checked from the files; catch-all routes, a drawer, and pages rendered to HTML        |
-| [0025](0025-missing-members-do-not-throw.md)      | Accepted | A member the platform lacks returns `null` or stays silent instead of throwing; modules widened      |
+| ADR                                                             | Status   | Decision                                                                                             |
+| --------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| [0001](0001-spec-source-is-rust.md)                             | Accepted | Rust source is the module contract; every other language is generated                                |
+| [0002](0002-thin-module-call-path.md)                           | Accepted | Thin modules call C++ → Swift / Kotlin with no Rust in the path                                      |
+| [0003](0003-binding-backend.md)                                 | Accepted | Own generator that reuses proven designs, not an adopted tool                                        |
+| [0004](0004-e2e-tool.md)                                        | Accepted | Maestro drives device end-to-end and conformance runs                                                |
+| [0005](0005-minimum-platform-versions.md)                       | Accepted | Minimum iOS, Android, and toolchain versions follow React Native 0.88                                |
+| [0006](0006-spec-and-implementation-split.md)                   | Accepted | A module's spec is its own declarations-only crate, approved before implementation                   |
+| [0007](0007-module-c-abi-and-platform-plugins.md)               | Accepted | One generated C ABI per module is the seam; a platform is a registry row plus plugins                |
+| [0008](0008-wire-format-below-the-c-abi.md)                     | Accepted | Below the C ABI, compound values cross in an internal binary format; JS never serializes             |
+| [0009](0009-react-native-packaging.md)                          | Accepted | The generator writes the build files that let React Native autolinking install a module              |
+| [0010](0010-conformance-suites-as-data.md)                      | Accepted | A module's behavior is one JSON suite that the Rust and the device runners both read                 |
+| [0011](0011-runtime-and-cli-distribution.md)                    | Accepted | The npm `crosstive` package carries every runtime and launches a prebuilt CLI binary                 |
+| [0012](0012-prebuild-owns-native-directories.md)                | Accepted | `prebuild` renders and owns `ios/` and `android/` from `crosstive.json`; no hook at `prebuild` time  |
+| [0013](0013-docs-on-github-pages.md)                            | Accepted | The docs site deploys to GitHub Pages from the repository's only workflow                            |
+| [0014](0014-native-settings-in-crosstive-json.md)               | Accepted | Icons, start screens, URL schemes, entitlements, files, and Gradle plugins are `crosstive.json` keys |
+| [0015](0015-one-official-module-set.md)                         | Accepted | Every module lives in this repository and arrives by pull request; no third-party module ecosystem   |
+| [0016](0016-one-release-version.md)                             | Accepted | The runtime, the CLI, and every module share one version; `crosstive add` installs modules at it     |
+| [0017](0017-platforms-beyond-mobile-and-web.md)                 | Accepted | Every platform from one spec, starting with the web: Rust modules as WebAssembly, thin ones in TS    |
+| [0018](0018-app-owned-native-folder.md)                         | Accepted | An app keeps its own native code and merged files in `native/`; `ios/` and `android/` stay generated |
+| [0019](0019-swiftpm-and-one-run-command.md)                     | Accepted | iOS builds with SwiftPM from a generated `Package.swift`; `crosstive run` leaves no step to remember |
+| [0020](0020-file-based-router.md)                               | Accepted | `@crosstive/router`: files under `app/` are the screens, on React Navigation                         |
+| [0021](0021-build-is-one-step.md)                               | Accepted | No `prebuild`: `crosstive build` and `crosstive run` write the native project as their first step    |
+| [0022](0022-native-project-checks-itself.md)                    | Accepted | A build started in Xcode or Android Studio stops on a native project that is out of date             |
+| [0023](0023-release-workflow.md)                                | Accepted | A workflow started by hand publishes every npm package; npm trusts it instead of a token             |
+| [0024](0024-typed-routes-and-rendered-pages.md)                 | Accepted | Paths are type-checked from the files; catch-all routes, a drawer, and pages rendered to HTML        |
+| [0025](0025-missing-members-do-not-throw.md)                    | Accepted | A member the platform lacks returns `null` or stays silent instead of throwing; modules widened      |
+| [0026](0026-modules-declare-sdk-needs.md)                       | Accepted | A module declares the Swift packages, URL schemes, and Android values its SDK needs                  |
+| [0027](0027-app-events-reach-modules-through-the-runtime.md)    | Accepted | The runtime owns notification and push events of the app, and modules subscribe                      |
+| [0028](0028-a-view-is-declared-in-the-spec.md)                  | Accepted | A spec declares views; one container hosts them and the module carries props, commands, and events   |
+| [0029](0029-javascript-runs-without-a-screen.md)                | Accepted | A module can start the app's JavaScript in the background; lists in `Info.plist` add up              |
+| [0030](0030-a-module-can-bring-an-app-extension.md)             | Accepted | A module can bring an iOS app extension, and a build adds its target                                 |
+| [0031](0031-an-app-names-its-widgets.md)                        | Accepted | An app lists its widgets in `crosstive.json`, and what they show is data                             |
+| [0032](0032-an-app-updates-its-javascript-from-its-own-host.md) | Accepted | An app takes signed updates of its JavaScript from its own web host                                  |
+| [0033](0033-an-app-lists-its-intents.md)                        | Accepted | An app lists what Siri and Shortcuts can ask for in `crosstive.json`, and JavaScript answers         |
 
 ## Format
 

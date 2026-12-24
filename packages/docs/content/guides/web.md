@@ -61,7 +61,8 @@ import type { GenerateStaticParams } from "@crosstive/router";
 export const generateStaticParams: GenerateStaticParams<
   "/items/[id]"
 > = async () => {
-  const items = await fetchItems();
+  const response = await fetch("https://example.com/items.json");
+  const items: { id: string }[] = await response.json();
   return items.map(({ id }) => ({ id }));
 };
 ```
@@ -83,7 +84,7 @@ import { createServer } from "node:http";
 import path from "node:path";
 import app from "./web/server.mjs";
 
-createServer(async (request, response) => {
+async function answer(request, response) {
   const url = new URL(request.url, "http://localhost");
   const file = path.join("web/dist", path.normalize(url.pathname));
   if (path.extname(file)) {
@@ -95,6 +96,14 @@ createServer(async (request, response) => {
   const page = await app.fetch(new Request(url, { method: request.method }));
   response.writeHead(page.status, Object.fromEntries(page.headers));
   response.end(await page.text());
+}
+
+createServer((request, response) => {
+  answer(request, response).catch((error) => {
+    console.error(error);
+    if (!response.headersSent) response.writeHead(500);
+    response.end();
+  });
 }).listen(3000);
 ```
 

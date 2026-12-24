@@ -4,11 +4,14 @@
 
 use std::fmt::Write;
 
-use crosstive_ir::{Enum, Field, Member, MemberKind, Module, ModuleKind, PLATFORMS, Record, Type};
+use crosstive_ir::{
+    Enum, Field, Member, MemberKind, Module, ModuleKind, PLATFORMS, Record, Type, View,
+};
 
 use super::{Generate, Language};
 use crate::abi::{Pass, pass, prefix, symbol};
 use crate::names::{camel, snake};
+use crate::views::{self, Hidden, Role};
 use crate::{GENERATED_NOTICE, Output, manifest};
 
 pub struct Swift;
@@ -16,32 +19,60 @@ pub struct Swift;
 /// Language of the platforms this plugin generates for.
 const LANGUAGE: &str = "swift";
 
-/// The members `module` has on any Swift platform, each with the `#if`
-/// condition of the Swift platforms that have it, or `None` when all of the
-/// module's Swift platforms do.
-fn members(module: &Module) -> Vec<(&Member, Option<String>)> {
+/// Where something that `runs_on` some platforms exists in Swift: `None` when
+/// no Swift platform of `module` has it, otherwise the `#if` condition of the
+/// ones that do, which is `None` when all of them do.
+fn condition(module: &Module, runs_on: impl Fn(&str) -> bool) -> Option<Option<String>> {
     let platforms: Vec<_> = PLATFORMS
         .iter()
         .filter(|p| p.language == LANGUAGE && module.platforms.iter().any(|id| id == p.id))
         .collect();
+    let on: Vec<_> = platforms.iter().filter(|p| runs_on(p.id)).collect();
+    match on.len() {
+        0 => None,
+        n if n == platforms.len() => Some(None),
+        _ => {
+            let os: Vec<String> = on
+                .iter()
+                .map(|p| format!("os({})", p.display_name))
+                .collect();
+            Some(Some(os.join(" || ")))
+        }
+    }
+}
+
+/// The members `module` has on any Swift platform, each with its condition.
+fn members(module: &Module) -> Vec<(&Member, Option<String>)> {
     module
         .members
         .iter()
-        .filter_map(|member| {
-            let on: Vec<_> = platforms.iter().filter(|p| member.runs_on(p.id)).collect();
-            match on.len() {
-                0 => None,
-                n if n == platforms.len() => Some((member, None)),
-                _ => {
-                    let os: Vec<String> = on
-                        .iter()
-                        .map(|p| format!("os({})", p.display_name))
-                        .collect();
-                    Some((member, Some(os.join(" || "))))
-                }
-            }
-        })
+        .filter_map(|member| Some((member, condition(module, |id| member.runs_on(id))?)))
         .collect()
+}
+
+/// The views a Swift platform of `module` draws, each with its condition.
+fn drawn(module: &Module) -> Vec<(&View, Option<String>)> {
+    module
+        .views
+        .iter()
+        .filter_map(|view| Some((view, condition(module, |id| view.runs_on(id))?)))
+        .collect()
+}
+
+/// What a bridge function runs: a member of the module, or a view's host.
+enum Target<'a> {
+    Module,
+    View(&'a Hidden<'a>),
+}
+
+/// The bridge's host of every `view` on screen: `swatchViews`.
+fn host(view: &View) -> String {
+    format!("{}Views", camel(&snake(&view.name)))
+}
+
+/// What holds the event channels of `view`: `SwatchChannels`.
+fn channels(view: &View) -> String {
+    format!("{}Channels", view.name)
 }
 
 /// Writes `text`, inside `#if condition` when there is one.
@@ -249,7 +280,12 @@ impl Swift {
         let name = &module.name;
         let mut out = String::new();
         writeln!(out, "// {GENERATED_NOTICE}\n").unwrap();
-        out.push_str("import CrosstiveRuntime\nimport Foundation\n\n");
+        let views = drawn(module);
+        out.push_str("import CrosstiveRuntime\nimport Foundation\n");
+        if !views.is_empty() {
+            out.push_str("import UIKit\n");
+        }
+        out.push('\n');
         for record in &module.records {
             self.generate_record(&mut out, record);
             out.push('\n');
@@ -263,6 +299,18 @@ impl Swift {
             out.push('\n');
         }
 
+        for (view, condition) in &views {
+            let mut text = String::new();
+            self.view(&mut text, view);
+            guarded(&mut out, condition.as_deref(), &text);
+            out.push('\n');
+        }
+        if module.members.is_empty() {
+            out.truncate(out.trim_end().len());
+            out.push('\n');
+            return out;
+        }
+
         doc_comment(&mut out, module.docs.as_deref(), "");
         writeln!(
             out,
@@ -271,8 +319,9 @@ impl Swift {
         .unwrap();
         writeln!(out, "public protocol {name}Spec: AnyObject {{").unwrap();
         out.push_str(
-            "    /// Runs the first time JavaScript uses the module. An error thrown here\n    \
-             /// reaches JavaScript from every member.\n    init() throws\n",
+            "    /// Runs the first time JavaScript uses the module, or when the app starts\n    \
+             /// for a module that sets `startsAtLaunch`. An error thrown here reaches\n    \
+             /// JavaScript from every member.\n    init() throws\n",
         );
         for (member, condition) in members(module) {
             out.push('\n');
@@ -300,22 +349,116 @@ impl Swift {
         out
     }
 
-    fn bridge_member(&self, out: &mut String, module: &Module, member: &Member) {
+    /// The declarations of one view: the protocol its class adopts, what it
+    /// emits events with, and the record each event crosses in.
+    fn view(&self, out: &mut String, view: &View) {
+        let name = &view.name;
+        let events = views::events_type(view);
+        let props = &view.props;
+        doc_comment(out, view.docs.as_deref(), "");
+        writeln!(
+            out,
+            "///\n/// Implement this protocol in a `UIView` subclass named `{name}`. Every\n\
+             /// requirement runs on the main thread, and React sizes the view.\n\
+             public protocol {name}Spec: UIView {{\n    \
+             /// Runs when the view first appears.\n    \
+             init()\n\n    \
+             /// Emits the view's events. Declare it as `var events = {events}()`.\n    \
+             var events: {events} {{ get set }}\n\n    \
+             /// Shows `props`: the first ones right after `init`, then every change.\n    \
+             func update(_ props: {props})"
+        )
+        .unwrap();
+        for command in view.commands() {
+            out.push('\n');
+            doc_comment(out, command.docs.as_deref(), "    ");
+            writeln!(out, "    {}", self.signature(command)).unwrap();
+        }
+        writeln!(
+            out,
+            "}}\n\n\
+             /// Emits the events of one `{name}`. A new one emits nothing; the view gets\n\
+             /// the one that does when it appears.\n\
+             public struct {events} {{\n    \
+             let viewId: Int32?\n\n    \
+             public init() {{\n        viewId = nil\n    }}\n\n    \
+             init(viewId: Int32) {{\n        self.viewId = viewId\n    }}"
+        )
+        .unwrap();
+        for event in view.events() {
+            out.push('\n');
+            doc_comment(out, event.docs.as_deref(), "    ");
+            let method = self.field_name(&event.name);
+            let (param, value) = match &event.returns {
+                Type::Unit => (String::new(), ""),
+                ty => (format!("_ event: {}", self.map_type(ty)), ", value: event"),
+            };
+            writeln!(
+                out,
+                "    public func {method}({param}) {{\n        \
+                 guard let viewId else {{ return }}\n        \
+                 {}.{method}.send({}(viewId: viewId{value}))\n    }}",
+                channels(view),
+                views::event_record(view, event),
+            )
+            .unwrap();
+        }
+        out.push_str("}\n");
+        if view.events().next().is_none() {
+            return;
+        }
+        writeln!(
+            out,
+            "\n/// Where every `{name}` sends an event, and the bridge reads it.\nenum {} {{",
+            channels(view)
+        )
+        .unwrap();
+        for event in view.events() {
+            writeln!(
+                out,
+                "    static let {} = Broadcast<{}>()",
+                self.field_name(&event.name),
+                views::event_record(view, event)
+            )
+            .unwrap();
+        }
+        out.push_str("}\n");
+        for event in view.events() {
+            // Only generated code names the record, so it is not public.
+            let mut record = String::new();
+            self.generate_record(&mut record, &views::hidden_record(view, event));
+            out.push('\n');
+            out.push_str(&record.replace("public ", ""));
+        }
+    }
+
+    fn bridge_member(&self, out: &mut String, module: &Module, member: &Member, target: &Target) {
         let symbol = symbol(module, member);
         if member.kind == MemberKind::Event {
             let sources = format!("{}Sources", camel(&member.name));
+            let (guard, stream) = match target {
+                Target::Module => (
+                    "guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }\n    ",
+                    format!("module.{}()", self.field_name(&member.name)),
+                ),
+                Target::View(hidden) => {
+                    let Role::Event(event) = hidden.role else {
+                        unreachable!("an event member carries an event");
+                    };
+                    let channel = self.field_name(&event.name);
+                    ("", format!("{}.{channel}.stream()", channels(hidden.view)))
+                }
+            };
             writeln!(
                 out,
                 "private let {sources} = EventSources()\n\n\
                  @_cdecl(\"{symbol}_subscribe\")\n\
                  public func {symbol}_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {{\n    \
-                 guard let module = Abi.module(instance, errorOut, errorLen) else {{ return Abi.internalError }}\n    \
-                 {sources}.subscribe(context, emit, module.{}())\n    \
+                 {guard}{sources}.subscribe(context, emit, {stream})\n    \
                  return Abi.ok\n}}\n\n\
                  @_cdecl(\"{symbol}_unsubscribe\")\n\
                  public func {symbol}_unsubscribe(_ context: UnsafeMutableRawPointer?) {{\n    \
-                 {sources}.unsubscribe(context)\n}}\n",
-                self.field_name(&member.name)
+                 {sources}.unsubscribe(context)\n}}\n"
             )
             .unwrap();
             return;
@@ -331,7 +474,7 @@ impl Swift {
             match pass(&param.ty) {
                 Pass::Scalar => {
                     params.push(format!("_ a{index}: {}", self.map_type(&param.ty)));
-                    args.push(format!("{label}: a{index}"));
+                    args.push((label, format!("a{index}")));
                 }
                 Pass::Text => {
                     params.push(slice);
@@ -341,7 +484,7 @@ impl Swift {
                         "    let v{index} = Abi.string(a{index}, a{index}Len)"
                     )
                     .unwrap();
-                    args.push(format!("{label}: v{index}"));
+                    args.push((label, format!("v{index}")));
                 }
                 Pass::Bytes => {
                     params.push(slice);
@@ -350,7 +493,7 @@ impl Swift {
                         "    let v{index} = Abi.bytes(a{index}, a{index}Len)"
                     )
                     .unwrap();
-                    args.push(format!("{label}: v{index}"));
+                    args.push((label, format!("v{index}")));
                 }
                 Pass::Wire => {
                     params.push(slice);
@@ -370,42 +513,63 @@ impl Swift {
                         self.map_type(&param.ty)
                     )
                     .unwrap();
-                    args.push(format!("{label}: v{index}"));
+                    args.push((label, format!("v{index}")));
                 }
                 Pass::Nothing => unreachable!("a parameter has a value"),
             }
         }
-        let call = format!(
-            "{}{}module.{}({})",
-            if member.error.is_some() { "try " } else { "" },
-            if is_async { "await " } else { "" },
-            self.field_name(&member.name),
+        let labeled = |args: &[(String, String)]| {
+            let args: Vec<String> = args.iter().map(|(l, v)| format!("{l}: {v}")).collect();
             args.join(", ")
-        );
+        };
+        let call = match target {
+            Target::Module => format!(
+                "{}{}module.{}({})",
+                if member.error.is_some() { "try " } else { "" },
+                if is_async { "await " } else { "" },
+                self.field_name(&member.name),
+                labeled(&args)
+            ),
+            Target::View(hidden) => {
+                let (host, id) = (host(hidden.view), &args[0].1);
+                match hidden.role {
+                    Role::Props => format!("{host}.update({id}, {})", args[1].1),
+                    Role::Drop => format!("{host}.drop({id})"),
+                    Role::Command(command) => format!(
+                        "{host}.command({id}) {{ $0.{}({}) }}",
+                        self.field_name(&command.name),
+                        labeled(&args[1..])
+                    ),
+                    Role::Event(_) => unreachable!("an event is not called"),
+                }
+            }
+        };
         let result = pass(&member.returns);
 
         writeln!(out, "@_cdecl(\"{symbol}\")").unwrap();
         if is_async {
             params.push("_ context: UnsafeMutableRawPointer?, _ done: Abi.Done".into());
             writeln!(out, "public func {symbol}({}) {{", params.join(", ")).unwrap();
-            out.push_str(
-                "    let completion = Completion(context, done)\n    \
-                 guard let module = completion.module(instance) else { return }\n",
-            );
+            out.push_str("    let completion = Completion(context, done)\n");
             out.push_str(&guards);
             let settle = match result {
                 Pass::Nothing => format!("{call}\n            completion.resolve()"),
                 _ => format!("completion.resolve({call})"),
             };
+            // The module is found inside: the closure crosses to another thread.
+            out.push_str(
+                "    calls.start {\n        \
+                 guard let module = completion.module(instance) else { return }\n",
+            );
             match &member.error {
                 Some(error) => writeln!(
                     out,
-                    "    Task {{\n        do throws({error}) {{\n            {settle}\n        }} catch {{\n            completion.reject(error)\n        }}\n    }}"
+                    "        do throws({error}) {{\n            {settle}\n        }} catch {{\n            completion.reject(error)\n        }}\n    }}"
                 )
                 .unwrap(),
                 None => writeln!(
                     out,
-                    "    Task {{\n        {}\n    }}",
+                    "        {}\n    }}",
                     settle.replace("\n            ", "\n        ")
                 )
                 .unwrap(),
@@ -429,9 +593,11 @@ impl Swift {
             params.join(", ")
         )
         .unwrap();
-        out.push_str(
-            "    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }\n",
-        );
+        if matches!(target, Target::Module) {
+            out.push_str(
+                "    guard let module = Abi.module(instance, errorOut, errorLen) else { return Abi.internalError }\n",
+            );
+        }
         out.push_str(&guards);
         let store = match result {
             Pass::Nothing => call,
@@ -460,25 +626,106 @@ impl Swift {
             "//\n// Implements the C ABI in `generated/c/{prefix}.h` over `{name}Module`.\n"
         )
         .unwrap();
-        out.push_str("import CrosstiveRuntime\nimport Foundation\n\n");
-        writeln!(
-            out,
-            "private let instance = Result<any {name}Spec, Error> {{ try ({name}Module.self as any {name}Spec.Type).init() }}\n"
-        )
-        .unwrap();
+        let views = drawn(module);
+        out.push_str("import CrosstiveRuntime\nimport Foundation\n");
+        if !views.is_empty() {
+            out.push_str("import UIKit\n");
+        }
+        out.push('\n');
+        // A module that only has views has no class to create.
+        let mut stopped = if module.members.is_empty() {
+            String::new()
+        } else {
+            writeln!(
+                out,
+                "private let instance = Instance<any {name}Spec> {{ try ({name}Module.self as any {name}Spec.Type).init() }}\n"
+            )
+            .unwrap();
+            if members(module)
+                .iter()
+                .any(|(member, _)| member.kind == MemberKind::Async)
+            {
+                out.push_str("private let calls = CallOrder()\n\n");
+            }
+            writeln!(
+                out,
+                "/// Creates the module. The app calls it at launch for a module that starts then.\n\
+                 @_cdecl(\"{prefix}_launch\")\npublic func {prefix}_launch() {{\n    _ = instance.module\n}}\n"
+            )
+            .unwrap();
+            "\n    instance.module?.javaScriptStopped()\n".into()
+        };
+        for (view, condition) in &views {
+            if stopped.is_empty() {
+                stopped.push('\n');
+            }
+            guarded(
+                &mut stopped,
+                condition.as_deref(),
+                &format!("    {}.reset()\n", host(view)),
+            );
+        }
         writeln!(
             out,
             "@_cdecl(\"{prefix}_free\")\npublic func {prefix}_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {{\n    Abi.free(data, size)\n}}\n\n\
-             @_cdecl(\"{prefix}_javascript_stopped\")\npublic func {prefix}_javascript_stopped() {{\n    \
-             if case .success(let module) = instance {{ module.javaScriptStopped() }}\n}}"
+             @_cdecl(\"{prefix}_javascript_stopped\")\npublic func {prefix}_javascript_stopped() {{{stopped}}}"
         )
         .unwrap();
         for (member, condition) in members(module) {
             out.push('\n');
             let mut text = String::new();
-            self.bridge_member(&mut text, module, member);
+            self.bridge_member(&mut text, module, member, &Target::Module);
             guarded(&mut out, condition.as_deref(), &text);
         }
+        if views.is_empty() {
+            return out;
+        }
+
+        let hidden = views::hidden(module);
+        let lowered = views::lower(module);
+        let mut cases = String::new();
+        for (view, condition) in &views {
+            let name = &view.name;
+            let host = host(view);
+            let mut text = format!(
+                "private let {host} = ViewHost<{name}, {}>(\n    \
+                 make: {{ id in\n        \
+                 let view = {name}()\n        \
+                 let spec: any {name}Spec = view\n        \
+                 spec.events = {}(viewId: id)\n        \
+                 return view\n    }},\n    \
+                 update: {{ view, props in view.update(props) }})\n",
+                view.props,
+                views::events_type(view),
+            );
+            for hidden in hidden.iter().filter(|hidden| hidden.view == *view) {
+                text.push('\n');
+                self.bridge_member(&mut text, &lowered, &hidden.member, &Target::View(hidden));
+                text.truncate(text.trim_end().len());
+                text.push('\n');
+            }
+            out.push('\n');
+            guarded(&mut out, condition.as_deref(), &text);
+            guarded(
+                &mut cases,
+                condition.as_deref(),
+                &format!("    case \"{name}\": return {host}\n"),
+            );
+        }
+        writeln!(
+            out,
+            "\n/// The host of the views of one type, for the container React Native mounts.\n\
+             private func viewHost(_ type: UnsafePointer<CChar>) -> (any ViewAttaching)? {{\n    \
+             switch String(cString: type) {{\n{cases}    \
+             default: return nil\n    }}\n}}\n\n\
+             @_cdecl(\"{prefix}_view_attach\")\n\
+             public func {prefix}_view_attach(_ type: UnsafePointer<CChar>, _ id: Int32, _ container: UnsafeMutableRawPointer) {{\n    \
+             viewHost(type)?.attach(id, Unmanaged<UIView>.fromOpaque(container).takeUnretainedValue())\n}}\n\n\
+             @_cdecl(\"{prefix}_view_detach\")\n\
+             public func {prefix}_view_detach(_ type: UnsafePointer<CChar>, _ id: Int32, _ container: UnsafeMutableRawPointer) {{\n    \
+             viewHost(type)?.detach(id, Unmanaged<UIView>.fromOpaque(container).takeUnretainedValue())\n}}"
+        )
+        .unwrap();
         out
     }
 }
@@ -529,6 +776,7 @@ impl Language for Swift {
             Type::List { of } => format!("[{}]", self.map_type(of)),
             Type::Map { of } => format!("[String: {}]", self.map_type(of)),
             Type::Record { name } | Type::Enum { name } => name.clone(),
+            Type::Json => "Json".into(),
         }
     }
 

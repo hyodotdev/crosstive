@@ -3,15 +3,19 @@
 //! `cli` declares every command and flag; `commands` holds one module per
 //! command. Conventions: `knowledge/internal/08-cli.md`.
 
+mod app_intents;
 mod cli;
 mod commands;
 mod config;
+mod extension;
 mod native;
 mod native_project;
 mod output;
 mod project;
+mod runtime_id;
 mod semver;
 mod template;
+mod widgets;
 
 use std::io::{self, Write as _};
 use std::process::ExitCode;
@@ -32,6 +36,9 @@ fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
         ["doctor"] => commands::doctor::run(invocation),
         ["init"] => commands::init::run(invocation),
         ["schema"] => commands::schema::run(invocation),
+        ["updates", "key"] => commands::updates::key(invocation),
+        ["updates", "export"] => commands::updates::export(invocation),
+        ["updates", "runtime"] => commands::updates::runtime(invocation),
         other => unreachable!("`{}` is in the table without a handler", other.join(" ")),
     }
 }

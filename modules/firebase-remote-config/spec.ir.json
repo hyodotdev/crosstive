@@ -1,0 +1,214 @@
+{
+  "irVersion": 1,
+  "name": "FirebaseRemoteConfig",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Reads values that you change in the Firebase console, such as a text, a\nlimit, or whether a feature is on, without a new version of the app.\nImplemented in Swift and Kotlin with the Firebase SDK.",
+  "members": [
+    {
+      "name": "text",
+      "kind": "sync",
+      "docs": "The value of a parameter as text, or `None` while the app has none, such\nas at the first start without a network. Text of the type JSON is for\n`JSON.parse`.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "string"
+        }
+      }
+    },
+    {
+      "name": "number",
+      "kind": "sync",
+      "docs": "The value of a parameter as a number. `None` also when it is not one.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "f64"
+        }
+      }
+    },
+    {
+      "name": "boolean",
+      "kind": "sync",
+      "docs": "Whether a parameter is on. `true`, `1`, `yes`, `y`, `t`, and `on` count\nas on, and `false`, `0`, `no`, `n`, `f`, and `off` as off. `None` also\nfor any other text.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "bool"
+        }
+      }
+    },
+    {
+      "name": "all",
+      "kind": "sync",
+      "docs": "Every parameter that has a value now, as text.",
+      "params": [],
+      "returns": {
+        "kind": "map",
+        "of": {
+          "kind": "string"
+        }
+      }
+    },
+    {
+      "name": "refresh",
+      "kind": "async",
+      "docs": "Gets the newest values and uses them from now on. Returns whether\nanything changed. Firebase is asked only when the values are older than\n`max_age_ms`, which is 12 hours when left out. `0` always asks, which\nis for development: Firebase refuses an app that asks too often.",
+      "params": [
+        {
+          "name": "max_age_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "FirebaseRemoteConfigError"
+    },
+    {
+      "name": "fetch",
+      "kind": "async",
+      "docs": "Gets the newest values as `refresh` does, but keeps the ones in use, so\nthat nothing changes under the user. `activate` puts them to use.",
+      "params": [
+        {
+          "name": "max_age_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "FirebaseRemoteConfigError"
+    },
+    {
+      "name": "activate",
+      "kind": "async",
+      "docs": "Uses the values that `fetch` or an `updated` event brought. Returns\nwhether anything changed.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "FirebaseRemoteConfigError"
+    },
+    {
+      "name": "updated",
+      "kind": "event",
+      "docs": "Someone published new values in the console, and the app has them.\nCall `activate` to use them. The app keeps a connection to Firebase\nopen while anyone listens.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "ConfigUpdate"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "ConfigUpdate",
+      "docs": "New values that wait for `activate`.",
+      "fields": [
+        {
+          "name": "keys",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The parameters that change."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "FirebaseRemoteConfigError",
+      "docs": "Why a FirebaseRemoteConfig operation failed.",
+      "variants": [
+        {
+          "name": "NotConfigured",
+          "docs": "`crosstive.json` lacks the values of your Firebase project, or this\nplatform has no Remote Config."
+        },
+        {
+          "name": "Throttled",
+          "docs": "The app asked too often. The values it has stay in use.",
+          "fields": [
+            {
+              "name": "retry_at_ms",
+              "type": {
+                "kind": "option",
+                "of": {
+                  "kind": "f64"
+                }
+              },
+              "docs": "When Firebase answers again, in milliseconds since 1970."
+            }
+          ]
+        },
+        {
+          "name": "Network",
+          "docs": "Firebase could not be reached. The values the app has stay in use.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the system reported."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "Firebase reported another failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

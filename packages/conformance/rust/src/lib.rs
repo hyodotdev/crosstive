@@ -197,6 +197,18 @@ fn matches(pattern: &Value, actual: &Value) -> bool {
                 found.map(|index| left.remove(index)).is_some()
             });
     }
+    if let Some(pattern) = object.get("$contains") {
+        return match (pattern, actual) {
+            (Value::Array(patterns), Value::Array(values)) => patterns
+                .iter()
+                .all(|pattern| values.iter().any(|value| matches(pattern, value))),
+            (Value::Object(patterns), Value::Object(fields)) => patterns
+                .iter()
+                .all(|(key, pattern)| fields.get(key).is_some_and(|value| matches(pattern, value))),
+            (Value::String(part), Value::String(text)) => text.contains(part.as_str()),
+            _ => false,
+        };
+    }
     if let Some(options) = object.get("$oneOf").and_then(Value::as_array) {
         return options.iter().any(|option| matches(option, actual));
     }
@@ -233,6 +245,15 @@ mod tests {
             &json!({"$unordered": ["a", "a"]}),
             &json!(["a", "b"])
         ));
+        assert!(matches(&json!({"$contains": ["b"]}), &json!(["a", "b"])));
+        assert!(!matches(&json!({"$contains": ["b"]}), &json!(["a"])));
+        assert!(matches(
+            &json!({"$contains": {"a": 1}}),
+            &json!({"a": 1, "b": 2})
+        ));
+        assert!(!matches(&json!({"$contains": {"a": 1}}), &json!({"b": 2})));
+        assert!(matches(&json!({"$contains": "b"}), &json!("abc")));
+        assert!(!matches(&json!({"$contains": "b"}), &json!("ac")));
         assert!(matches(
             &json!({"$oneOf": [null, {"$type": "string"}]}),
             &Value::Null

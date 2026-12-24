@@ -3,6 +3,9 @@ declare class TextEncoder {
   encode(input?: string): Uint8Array<ArrayBuffer>;
 }
 
+// Hermes and browsers provide atob; React Native's types do not declare it.
+declare function atob(base64: string): string;
+
 // What `address.web.ts` uses of the page; React Native's types have no DOM.
 interface PageMessage {
   source: Window | null;

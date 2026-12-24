@@ -13,8 +13,14 @@ const TYPES = {
   ".wasm": "application/wasm",
 };
 /** What this script arranges for the conformance cases that need it. */
-const PROVIDES =
-  "run,battery-changes,microphone,recording-interruption,location";
+const provides = [
+  "run",
+  "battery-changes",
+  "microphone",
+  "recording-interruption",
+  "location",
+  "camera-allowed",
+];
 const TIMEOUT_MS = 180_000;
 
 const server = createServer(async (request, response) => {
@@ -32,7 +38,7 @@ const server = createServer(async (request, response) => {
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 
-// `microphone`: a fake device that plays a tone, allowed without a prompt.
+// `microphone`, `camera-allowed`: fake devices, allowed without a prompt.
 // Playback starts without a user gesture, as it does after a tap.
 const browser = await chromium.launch({
   args: [
@@ -41,12 +47,26 @@ const browser = await chromium.launch({
     "--autoplay-policy=no-user-gesture-required",
   ],
 });
+const permissions = ["microphone", "camera", "geolocation"];
+const place = { latitude: 37.5665, longitude: 126.978 };
 // `location`: a place, allowed without a prompt.
-const context = await browser.newContext({
-  permissions: ["microphone", "geolocation"],
-  geolocation: { latitude: 37.5665, longitude: 126.978 },
-});
+const context = await browser.newContext({ permissions, geolocation: place });
+// Chromium tells a faked place once, until it is set again, which first fails a request that waits.
+const moving = setInterval(() => void context.setGeolocation(place), 1000);
 const page = await context.newPage();
+await page.addInitScript(() => {
+  const { geolocation } = navigator;
+  const ask = geolocation.getCurrentPosition.bind(geolocation);
+  geolocation.getCurrentPosition = (found, failed, options) =>
+    ask(
+      found,
+      (error) =>
+        error.code === error.POSITION_UNAVAILABLE
+          ? ask(found, failed, options)
+          : failed(error),
+      options,
+    );
+});
 // `battery-changes`: the reported level moves while the checks run.
 await page.addInitScript(() => {
   const battery = Object.assign(new EventTarget(), {
@@ -65,11 +85,11 @@ const finished = new Promise((resolve) => {
   page.on("console", (message) => {
     const text = message.text();
     if (text.startsWith("CrosstiveExample ")) {
-      // `recording-interruption`: the permission is revoked while it records.
-      if (/^CrosstiveExample RUN .*interrupted recording/.test(text)) {
+      // `recording-interruption`: the permission is gone for a moment.
+      if (/^CrosstiveExample RUN .*Audio .*interrupt/.test(text)) {
         setTimeout(async () => {
           await context.clearPermissions();
-          await context.grantPermissions(["geolocation"]);
+          await context.grantPermissions(permissions);
         }, 2000);
       }
       lines.push(text);
@@ -84,7 +104,43 @@ const finished = new Promise((resolve) => {
   });
 });
 const { port } = server.address();
-await page.goto(`http://127.0.0.1:${port}/?crosstiveChecks=${PROVIDES}`);
+// `online`: this machine reaches the site the cases load from.
+const site = "https://crosstive.hyo.dev/platforms.webp";
+if (
+  await fetch(site, { method: "HEAD" }).then(
+    (r) => r.ok,
+    () => false,
+  )
+) {
+  provides.push("online");
+}
+// A page of this origin that is not the app answers what the browser has.
+await page.goto(`http://127.0.0.1:${port}/probe`);
+// `page-without-interaction`: nothing taps the page until the checks end, so
+// the browser reads no text aloud and `speech-engine` stays unmet.
+provides.push("page-without-interaction");
+// `screen-wake-lock`: the browser grants one.
+const grantsWakeLock = () =>
+  navigator.wakeLock.request("screen").then(
+    (lock) => lock.release().then(() => true),
+    () => false,
+  );
+if (await page.evaluate(grantsWakeLock)) {
+  provides.push("screen-wake-lock");
+}
+// `translator`: this Chromium has one, which not every build does.
+const translates = () =>
+  Promise.race([
+    globalThis.Translator?.availability({
+      sourceLanguage: "en",
+      targetLanguage: "ko",
+    }),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
+if (await page.evaluate(translates)) {
+  provides.push("translator");
+}
+await page.goto(`http://127.0.0.1:${port}/?crosstiveChecks=${provides}`);
 await Promise.race([
   finished,
   new Promise((resolve) => setTimeout(resolve, TIMEOUT_MS)),
@@ -154,6 +210,7 @@ await check("give up on a crop", async () => {
   await page.getByLabel("Cancel").click();
   await page.getByLabel("Zoom").waitFor({ state: "detached", timeout: 5000 });
 });
+clearInterval(moving);
 const device = `Chromium ${browser.version()} (headless)`;
 await browser.close();
 server.close();
@@ -179,4 +236,5 @@ if (process.env.CROSSTIVE_REPORT_DIR) {
 }
 const passed =
   /^CrosstiveExample DONE/m.test(log) && !/^CrosstiveExample FAIL/m.test(log);
-process.exit(passed ? 0 : 1);
+// `process.exit` would cut off a log that a pipe has not taken yet.
+process.exitCode = passed ? 0 : 1;

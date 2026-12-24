@@ -45,6 +45,7 @@ ios/MyApp.xcodeproj/project.pbxproj
 ios/MyApp.xcodeproj/xcshareddata/xcschemes/MyApp.xcscheme
 ios/MyApp/AppDelegate.swift
 ios/MyApp/CrosstiveAppHooks.swift
+ios/MyApp/CrosstiveModules.h
 ios/MyApp/Images.xcassets/AppIcon.appiconset/Contents.json
 ios/MyApp/Images.xcassets/Contents.json
 ios/MyApp/Info.plist

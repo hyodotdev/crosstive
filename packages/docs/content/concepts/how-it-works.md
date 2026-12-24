@@ -131,14 +131,16 @@ An installed app has two parts, and they are updated in different ways:
 - **JavaScript and images**: your screens and logic. The app can download new
   ones itself, without a store release. This is called an over-the-air update.
 
-Crosstive has no over-the-air updates and does not stand in their way, because a
-Crosstive app is an ordinary React Native app. Add a tool made for it, such as
-[Hot Updater](https://hot-updater.dev), and a place to host the files.
+The [`Updates`](/modules/updates) module does this. `npx crosstive updates export`
+writes the new files and signs them, any web host serves them, and the app gets them
+while people use it. There is no service to sign up for.
 
 An update must fit the native code already on the phone. JavaScript that calls a
-module the installed app lacks fails, so release the module through the store
-first. The [`InAppUpdates`](/modules/in-app-updates) module is something else:
-it installs a new store version from Google Play.
+module the installed app lacks fails, so each update names the native code it was made
+for, and other apps do not get it. An update that fails to start is taken back.
+
+The [`InAppUpdates`](/modules/in-app-updates) module is something else: it installs a
+new store version from Google Play.
 
 ## A real app
 

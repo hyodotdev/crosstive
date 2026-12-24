@@ -8,8 +8,8 @@
 //   receiver, who returns them through the module's `free` function.
 // - A status is 0 for success, 1 when `cts_error` holds the member's error
 //   in the wire format, and 2 when it holds a UTF-8 message.
-// - A string is UTF-8. A record, enum, option, list, or map is in the wire
-//   format. An async result and an event value are always in the wire format.
+// - A string is UTF-8. A record, enum, option, list, map, or JSON value is in
+//   the wire format. An async result and an event value are always in it.
 #pragma once
 
 #include <stdbool.h>
@@ -25,14 +25,41 @@ void cts_location_free(uint8_t *data, size_t size);
 // Tells the module that the JavaScript runtime using it is gone.
 void cts_location_javascript_stopped(void);
 
-void cts_location_request_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_location_request_permission(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+void cts_location_permission(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+void cts_location_precise(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 void cts_location_services_enabled(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
-void cts_location_current(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_location_current(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+void cts_location_last_known(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios, web only.
+void cts_location_watch(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios, web only.
+int32_t cts_location_unwatch(uint8_t **cts_error, size_t *cts_error_len);
+
+// Defined on android, ios, web only.
+int32_t cts_location_moved_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_location_moved_unsubscribe(void *cts_context);
+
+// Defined on android, ios, web only.
+int32_t cts_location_lost_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_location_lost_unsubscribe(void *cts_context);
+
+// Defined on android, ios only.
+int32_t cts_location_turned_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_location_turned_unsubscribe(void *cts_context);
 
 // Defined on android, ios, tvos only.
 void cts_location_address(double latitude, double longitude, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios, tvos only.
+void cts_location_find(const uint8_t *address, size_t address_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 #ifdef __cplusplus
 }

@@ -1,0 +1,118 @@
+{
+  "module": "DocumentScanner",
+  "cases": [
+    {
+      "name": "available tells whether the device can scan",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "available",
+          "args": [],
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the simulator cannot scan",
+      "platforms": ["ios"],
+      "needs": ["simulator"],
+      "steps": [
+        {
+          "call": "available",
+          "args": [],
+          "returns": false
+        },
+        {
+          "call": "scan",
+          "args": [],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "scan",
+          "args": [
+            {
+              "pdf": true
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "scan returns null when the user leaves",
+      "platforms": ["ios", "android"],
+      "needs": ["scan-left"],
+      "steps": [
+        {
+          "call": "scan",
+          "args": [
+            {
+              "pageLimit": 2
+            }
+          ],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "scan returns the pages and a PDF",
+      "platforms": ["ios", "android"],
+      "needs": ["scan-finished"],
+      "steps": [
+        {
+          "call": "scan",
+          "args": [
+            {
+              "pdf": true,
+              "galleryAndroid": true
+            }
+          ],
+          "returns": {
+            "pages": [
+              {
+                "uri": {
+                  "$contains": "/page-1.jpg"
+                },
+                "width": {
+                  "$type": "number"
+                },
+                "height": {
+                  "$type": "number"
+                }
+              }
+            ],
+            "pdfUri": {
+              "$contains": "/document.pdf"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "there is no scanner on Apple TV and the web",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "available",
+          "args": [],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "scan",
+          "args": [],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

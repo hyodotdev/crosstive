@@ -1,0 +1,452 @@
+{
+  "irVersion": 1,
+  "name": "Controls",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "The system's own controls as views: a slider, a segmented control, a\npicker, and a menu. Implemented in Swift and Kotlin, and in TypeScript on\nthe web.",
+  "members": [],
+  "views": [
+    {
+      "name": "Slider",
+      "docs": "Chooses a number by dragging.",
+      "props": "SliderProps",
+      "members": [
+        {
+          "name": "changed",
+          "kind": "event",
+          "docs": "The user moves the thumb. Comes many times in one drag.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "SliderValue"
+          }
+        },
+        {
+          "name": "finished",
+          "kind": "event",
+          "docs": "The user let go of the thumb.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "SliderValue"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SegmentedControl",
+      "docs": "Chooses one of a few options that are all visible.",
+      "props": "SegmentedControlProps",
+      "members": [
+        {
+          "name": "changed",
+          "kind": "event",
+          "docs": "The user chose another option.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "ControlChoice"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Picker",
+      "docs": "Chooses one of many options.",
+      "props": "PickerProps",
+      "members": [
+        {
+          "name": "changed",
+          "kind": "event",
+          "docs": "The user chose another option.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "ControlChoice"
+          }
+        }
+      ]
+    },
+    {
+      "name": "MenuArea",
+      "docs": "Opens a menu where the user touches it. It is invisible and has no\nchildren: lay it over the content that opens the menu.",
+      "props": "MenuAreaProps",
+      "members": [
+        {
+          "name": "chosen",
+          "kind": "event",
+          "docs": "The user chose an item.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "ControlChoice"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "SliderProps",
+      "docs": "What a `Slider` shows.",
+      "fields": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Where the thumb is. While the user drags it, a new value waits."
+        },
+        {
+          "name": "minimum",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The value at the start. `0.0` unless set."
+        },
+        {
+          "name": "maximum",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The value at the end. `1.0` unless set."
+        },
+        {
+          "name": "step",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The distance between two values. Every value unless set."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the line before the thumb, as `#RRGGBB`. The system's unless\nset."
+        },
+        {
+          "name": "enabled",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can move it. `true` unless set."
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What a screen reader calls it, such as \"Volume\"."
+        }
+      ]
+    },
+    {
+      "name": "SliderValue",
+      "docs": "Where the user moved a `Slider`.",
+      "fields": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The value under the thumb."
+        }
+      ]
+    },
+    {
+      "name": "SegmentedControlProps",
+      "docs": "What a `SegmentedControl` shows.",
+      "fields": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "ControlOption"
+            }
+          },
+          "docs": "The options, from first to last. Up to five fit a phone."
+        },
+        {
+          "name": "selected",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The `id` of the option that is on. None unless set. The view shows what\nthe app passes: pass the `id` that `changed` reports."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the option that is on, as `#RRGGBB`. The system's unless set."
+        },
+        {
+          "name": "enabled",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can change it. `true` unless set."
+        }
+      ]
+    },
+    {
+      "name": "PickerProps",
+      "docs": "What a `Picker` shows.",
+      "fields": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "ControlOption"
+            }
+          },
+          "docs": "The options, from first to last."
+        },
+        {
+          "name": "selected",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The `id` of the option that is on. None unless set. The view shows what\nthe app passes: pass the `id` that `changed` reports."
+        },
+        {
+          "name": "placeholder",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text while no option is on."
+        },
+        {
+          "name": "display",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "PickerDisplay"
+            }
+          },
+          "docs": "How iOS draws it. `Menu` unless set."
+        },
+        {
+          "name": "enabled",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can change it. `true` unless set."
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What a screen reader calls it, such as \"Country\"."
+        }
+      ]
+    },
+    {
+      "name": "ControlOption",
+      "docs": "One option of a `SegmentedControl` or a `Picker`.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Your name for the option."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The text the user sees."
+        }
+      ]
+    },
+    {
+      "name": "ControlChoice",
+      "docs": "The option the user chose.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `id` of the option."
+        }
+      ]
+    },
+    {
+      "name": "MenuAreaProps",
+      "docs": "The menu of a `MenuArea`.",
+      "fields": [
+        {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "MenuItem"
+            }
+          },
+          "docs": "The items, from first to last."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text above the items."
+        },
+        {
+          "name": "long_press",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether a long press opens the menu, and not a tap. `false` unless set."
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What a screen reader calls it, such as \"More\"."
+        }
+      ]
+    },
+    {
+      "name": "MenuItem",
+      "docs": "One item of a menu.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Your name for the item."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The text the user sees."
+        },
+        {
+          "name": "icon_ios",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The name of an SF Symbol beside the title, on iOS."
+        },
+        {
+          "name": "checked",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the item has a check mark. `false` unless set."
+        },
+        {
+          "name": "destructive",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the item deletes something, which iOS shows in red. `false`\nunless set."
+        },
+        {
+          "name": "enabled",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user can choose it. `true` unless set."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "PickerDisplay",
+      "docs": "How iOS draws a `Picker`.",
+      "variants": [
+        {
+          "name": "Menu",
+          "docs": "The option that is on, which opens a list when touched."
+        },
+        {
+          "name": "Wheel",
+          "docs": "A wheel the user spins."
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

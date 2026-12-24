@@ -14,7 +14,7 @@ const SystemUiError = c.error('SystemUiError', [
 const module: PlatformModule = {
   kind: 'platform',
   name: 'SystemUi',
-  implementation: web satisfies Pick<SystemUiModule, 'setBackgroundColor'>,
+  implementation: web satisfies Pick<SystemUiModule, 'setBackgroundColor' | 'keepLaunchScreen' | 'hideLaunchScreen'>,
   members: [
     {
       kind: 'sync',
@@ -24,6 +24,24 @@ const module: PlatformModule = {
       returns: c.unit,
       error: SystemUiError,
     },
+    {
+      kind: 'sync',
+      name: 'keepLaunchScreen',
+      symbol: 'keep_launch_screen',
+      params: [],
+      returns: c.unit,
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'hideLaunchScreen',
+      symbol: 'hide_launch_screen',
+      params: [],
+      returns: c.unit,
+      error: null,
+    },
+    {kind: 'unavailable', name: 'setNavigationBarHiddenAndroid', call: 'sync'},
+    {kind: 'unavailable', name: 'setNavigationBarStyleAndroid', call: 'sync'},
   ],
 };
 

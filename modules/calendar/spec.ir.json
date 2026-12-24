@@ -1,0 +1,823 @@
+{
+  "irVersion": 1,
+  "name": "Calendar",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Reads and changes the events in the device's calendars, and lets the\nuser add one in the system's own screen, which needs no permission.\nImplemented in Swift and Kotlin.",
+  "members": [
+    {
+      "name": "show_new",
+      "kind": "async",
+      "docs": "Opens the system's screen for a new event, filled in, for the user\nto save. Needs no permission, except on iOS 15 and 16, which ask for\nit. Returns whether they saved it; Android does not tell and returns\n`None`, and does not take `reminders`.",
+      "params": [
+        {
+          "name": "event",
+          "type": {
+            "kind": "record",
+            "name": "EventDetails"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "bool"
+        }
+      },
+      "error": "CalendarError",
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "NSContactsUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks for the calendars the first time, and returns the access the\nuser gave. Later calls return it without asking, except on Android,\nwhich asks once more after a refusal.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "CalendarAccess"
+      },
+      "error": "CalendarError",
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.READ_CALENDAR"
+        },
+        {
+          "platform": "android",
+          "value": "android.permission.WRITE_CALENDAR"
+        },
+        {
+          "platform": "ios",
+          "value": "NSCalendarsFullAccessUsageDescription"
+        },
+        {
+          "platform": "ios",
+          "value": "NSCalendarsUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "The access the user gave so far, without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "CalendarAccess"
+      }
+    },
+    {
+      "name": "calendars",
+      "kind": "async",
+      "docs": "The calendars on the device, the default one for new events first.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "DeviceCalendar"
+        }
+      },
+      "error": "CalendarError"
+    },
+    {
+      "name": "add_calendar",
+      "kind": "async",
+      "docs": "Adds a calendar of the app's own and returns its ID. On Android it is\non this device only.",
+      "params": [
+        {
+          "name": "calendar",
+          "type": {
+            "kind": "record",
+            "name": "NewCalendar"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "CalendarError"
+    },
+    {
+      "name": "remove_calendar",
+      "kind": "async",
+      "docs": "Deletes a calendar that `add_calendar` added, with its events. Any\nother one fails with `ReadOnly`.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "CalendarError"
+    },
+    {
+      "name": "events",
+      "kind": "async",
+      "docs": "The events that touch the time between two moments, by their start.\nA repeating event is there once for each time it happens. The\nmoments are at most four years apart.",
+      "params": [
+        {
+          "name": "query",
+          "type": {
+            "kind": "record",
+            "name": "EventQuery"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "CalendarEvent"
+        }
+      },
+      "error": "CalendarError"
+    },
+    {
+      "name": "add",
+      "kind": "async",
+      "docs": "Adds an event and returns its ID. It needs a title and its times.",
+      "params": [
+        {
+          "name": "event",
+          "type": {
+            "kind": "record",
+            "name": "EventDetails"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "CalendarError"
+    },
+    {
+      "name": "update",
+      "kind": "async",
+      "docs": "Replaces the fields of an event that are set, and keeps the others. An\nempty text or list clears a field. A repeating event changes every\ntime it happens, and its times are those of the first one, unless\n`options` names one with `at`; its times are then the ones to change.\nReturns the ID the changed event has now. It is another one when\n`calendar_id` moved the event, or `following` made a new series.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "event",
+          "type": {
+            "kind": "record",
+            "name": "EventDetails"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "OccurrenceOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "CalendarError"
+    },
+    {
+      "name": "remove",
+      "kind": "async",
+      "docs": "Deletes an event, with every time it repeats unless `options` names\none.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "OccurrenceOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "CalendarError"
+    }
+  ],
+  "records": [
+    {
+      "name": "DeviceCalendar",
+      "docs": "A calendar on the device.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the calendar on this device."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The name the user sees."
+        },
+        {
+          "name": "account",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The account it belongs to, such as an email address."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its color, as `#RRGGBB`."
+        },
+        {
+          "name": "writable",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the app can add and change its events."
+        }
+      ]
+    },
+    {
+      "name": "NewCalendar",
+      "docs": "A calendar to add.",
+      "fields": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The name the user sees."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Its color, as `#RRGGBB`. The module or the system chooses one unless\nset."
+        }
+      ]
+    },
+    {
+      "name": "EventQuery",
+      "docs": "Which events `events` returns.",
+      "fields": [
+        {
+          "name": "from",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The first moment."
+        },
+        {
+          "name": "to",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The last moment."
+        },
+        {
+          "name": "calendar_ids",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "The calendars to look in. Every one unless set."
+        }
+      ]
+    },
+    {
+      "name": "OccurrenceOptions",
+      "docs": "Which times of a repeating event to change or delete.",
+      "fields": [
+        {
+          "name": "at",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The `starts_at` of one time, as `events` returned it. Every time\nunless set. A moment at which the event does not start fails with\n`NotFound`. With it an update takes no `calendar_id`, and takes\n`repeats` only together with `following`."
+        },
+        {
+          "name": "following",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the times after `at` change too. `false` unless set. Needs\n`at`."
+        }
+      ]
+    },
+    {
+      "name": "EventDetails",
+      "docs": "The fields of an event to write. An event has `starts_at` and `ends_at`,\nor, when it lasts all day, `first_day` and `last_day`.",
+      "fields": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What the event is."
+        },
+        {
+          "name": "starts_at",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "When it starts."
+        },
+        {
+          "name": "ends_at",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "When it ends, not before its start."
+        },
+        {
+          "name": "first_day",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The first day of an all-day event."
+        },
+        {
+          "name": "last_day",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The last day of an all-day event, which may be the first."
+        },
+        {
+          "name": "time_zone",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The time zone it is written in, such as `Asia/Seoul`. A new event\nhas the device's unless set."
+        },
+        {
+          "name": "location",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Where it is."
+        },
+        {
+          "name": "notes",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text about it."
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A link. iOS only."
+        },
+        {
+          "name": "calendar_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The calendar it goes into. A new event goes into the default one\nunless set."
+        },
+        {
+          "name": "reminders",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "u32"
+              }
+            }
+          },
+          "docs": "Minutes before the start at which the user is reminded."
+        },
+        {
+          "name": "repeats",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "RecurrenceDetails"
+            }
+          },
+          "docs": "How it repeats. A new event happens once unless set. A `count` of 1\nmakes a repeating event happen once."
+        }
+      ]
+    },
+    {
+      "name": "RecurrenceDetails",
+      "docs": "How an event to write repeats.",
+      "fields": [
+        {
+          "name": "every",
+          "type": {
+            "kind": "enum",
+            "name": "RecurrenceUnit"
+          },
+          "docs": "The unit it repeats by."
+        },
+        {
+          "name": "interval",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "How many units pass between two times. `1` unless set."
+        },
+        {
+          "name": "count",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "How many times it happens. Without an end unless set. Set this or\n`until`, not both."
+        },
+        {
+          "name": "until",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The moment after which it no longer happens."
+        }
+      ]
+    },
+    {
+      "name": "Recurrence",
+      "docs": "How an event repeats.",
+      "fields": [
+        {
+          "name": "every",
+          "type": {
+            "kind": "enum",
+            "name": "RecurrenceUnit"
+          },
+          "docs": "The unit it repeats by."
+        },
+        {
+          "name": "interval",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "How many units pass between two times."
+        },
+        {
+          "name": "count",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "How many times it happens, when that ends it."
+        },
+        {
+          "name": "until",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The moment after which it no longer happens, when that ends it."
+        }
+      ]
+    },
+    {
+      "name": "CalendarEvent",
+      "docs": "An event in a calendar.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the event on this device; every time a repeating event\nhappens has the same one."
+        },
+        {
+          "name": "calendar_id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The calendar it is in."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the event is."
+        },
+        {
+          "name": "starts_at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it starts; for an all-day event, midnight on the device."
+        },
+        {
+          "name": "ends_at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When it ends; for an all-day event, midnight after its last day."
+        },
+        {
+          "name": "first_day",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The first day, when it lasts all day."
+        },
+        {
+          "name": "last_day",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The last day, when it lasts all day."
+        },
+        {
+          "name": "location",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Where it is."
+        },
+        {
+          "name": "notes",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Text about it."
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A link. iOS only."
+        },
+        {
+          "name": "reminders",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Minutes before the start at which the user is reminded."
+        },
+        {
+          "name": "time_zone",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The time zone it is written in. None for an all-day event."
+        },
+        {
+          "name": "recurring",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it repeats."
+        },
+        {
+          "name": "repeats",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "Recurrence"
+            }
+          },
+          "docs": "How it repeats. None also for a way `Recurrence` cannot tell, such as\nthe first Monday of a month; `recurring` is then `true`."
+        },
+        {
+          "name": "series_starts_at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When a repeating event starts for the first time. `starts_at` for an\nevent that happens once."
+        },
+        {
+          "name": "series_first_day",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The day of that start, when it lasts all day."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "CalendarAccess",
+      "docs": "The access the user gave to the calendars.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "Read and change every event."
+        },
+        {
+          "name": "AddOnly",
+          "docs": "Add events, and read none. iOS 17 or later."
+        },
+        {
+          "name": "Denied",
+          "docs": "None."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The app has not asked."
+        }
+      ]
+    },
+    {
+      "name": "RecurrenceUnit",
+      "docs": "The unit an event repeats by.",
+      "variants": [
+        {
+          "name": "Day",
+          "docs": "By days."
+        },
+        {
+          "name": "Week",
+          "docs": "By weeks, on the weekday of the start."
+        },
+        {
+          "name": "Month",
+          "docs": "By months, on the day of the start."
+        },
+        {
+          "name": "Year",
+          "docs": "By years, on the date of the start."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "CalendarError",
+      "docs": "Why a Calendar operation failed.",
+      "variants": [
+        {
+          "name": "PermissionDenied",
+          "docs": "The user did not allow the calendars, or only allowed adding events."
+        },
+        {
+          "name": "NotFound",
+          "docs": "No event or calendar has this ID, or the event does not start at `at`."
+        },
+        {
+          "name": "ReadOnly",
+          "docs": "The calendar cannot be changed, the device has none that can, or the\napp did not add the calendar it wants to delete."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or the screen is already open."
+        },
+        {
+          "name": "InvalidEvent",
+          "docs": "A title, a time, a day, a time zone, or a recurrence is missing or\nwrong, or does not go with the options.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which field, and why."
+            }
+          ]
+        },
+        {
+          "name": "InvalidCalendar",
+          "docs": "The title of a new calendar is empty, or its color is not `#RRGGBB`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which field, and why."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

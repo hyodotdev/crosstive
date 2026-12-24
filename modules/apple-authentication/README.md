@@ -1,16 +1,23 @@
 # @crosstive/apple-authentication
 
-Sign in with Apple, implemented in Swift.
+Sign in with Apple and Apple's own button, implemented in Swift.
 
 **Works on:** iOS, Apple TV.
 
-```ts
-import { AppleAuthentication } from "@crosstive/apple-authentication";
+```tsx
+import {
+  AppleAuthentication,
+  AppleButton,
+} from "@crosstive/apple-authentication";
 
-const credential = await AppleAuthentication.signIn();
-if (credential) {
-  await signInOnServer(credential.identityToken);
-} // null: the user closed the sheet
+export function SignIn() {
+  const signIn = async () => {
+    const credential = await AppleAuthentication.signIn();
+    // null: the user closed the sheet. Your server checks the token.
+    console.log(credential?.identityToken);
+  };
+  return <AppleButton style={{ height: 48 }} onPressed={signIn} />;
+}
 ```
 
 ## Install
@@ -19,6 +26,10 @@ if (credential) {
 npx crosstive add apple-authentication
 npm install
 ```
+
+Set the entitlement `com.apple.developer.applesignin` to `["Default"]` under
+`ios.entitlements` in `crosstive.json`, and turn on Sign in with Apple for the
+app's identifier in the Apple developer account.
 
 Then build the app again: `npm run ios` or `npm run android`. An app whose
 native projects you maintain by hand runs `pod install` and

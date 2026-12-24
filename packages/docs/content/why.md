@@ -156,14 +156,14 @@ Crosstive.
 
 ## Compared with Expo and React Native alone
 
-|                          | Crosstive                                                                                                                                                 | Expo                                    | React Native alone        |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------- |
-| A module's API           | One Rust trait                                                                                                                                            | A definition in Swift and one in Kotlin | A TypeScript or Flow spec |
-| Logic shared in a module | Rust, the web included                                                                                                                                    | Not part of the modules API             | C++, on iOS and Android   |
-| Native projects          | Written by every build                                                                                                                                    | Written by `expo prebuild`, or your own | Your own                  |
-| File-based routing       | [Yes](/guides/navigation)                                                                                                                                 | Yes                                     | With a library            |
-| Official modules         | The device APIs an app needs: [ready now](/modules) and [coming next](https://github.com/hyodotdev/crosstive/blob/main/modules/README.md#planned-modules) | The Expo SDK                            | Core components and APIs  |
-| Store builds and updates | Your machine or CI, and [the update service you pick](/concepts/how-it-works#updating-an-app-people-already-have)                                         | Your machine, or EAS                    | Your machine or CI        |
+|                          | Crosstive                                                                                                                                                            | Expo                                    | React Native alone        |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------- |
+| A module's API           | One Rust trait                                                                                                                                                       | A definition in Swift and one in Kotlin | A TypeScript or Flow spec |
+| Logic shared in a module | Rust, the web included                                                                                                                                               | Not part of the modules API             | C++, on iOS and Android   |
+| Native projects          | Written by every build                                                                                                                                               | Written by `expo prebuild`, or your own | Your own                  |
+| File-based routing       | [Yes](/guides/navigation)                                                                                                                                            | Yes                                     | With a library            |
+| Official modules         | The device APIs an app needs: [ready now](/modules) and [how they compare](https://github.com/hyodotdev/crosstive/blob/main/modules/README.md#what-the-expo-sdk-has) | The Expo SDK                            | Core components and APIs  |
+| Store builds and updates | Your machine or CI, and [updates from a host of your own](/concepts/how-it-works#updating-an-app-people-already-have)                                                | Your machine, or EAS                    | Your machine or CI        |
 
 ### Choose Crosstive when
 

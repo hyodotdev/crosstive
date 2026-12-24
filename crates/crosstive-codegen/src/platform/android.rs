@@ -9,6 +9,7 @@ use super::targets;
 use crate::abi::native_name;
 use crate::lang::Generate;
 use crate::lang::kotlin::package;
+use crate::views::{container_name, drawn_on};
 use crate::{GENERATED_NOTICE, Output, manifest};
 
 pub struct Android;
@@ -93,12 +94,18 @@ fn gradle(module: &Module) -> String {
          android {{\n    \
          namespace '{namespace}'\n    \
          compileSdk rootProject.ext.compileSdkVersion\n\n    \
-         defaultConfig {{\n        minSdk rootProject.ext.minSdkVersion\n    }}\n\n    \
+         defaultConfig {{\n        minSdk rootProject.ext.minSdkVersion\n        \
+         // Rules a shrunk release build of the app needs for the implementation.\n        \
+         if (file('../android/consumer-rules.pro').exists()) {{\n            \
+         consumerProguardFiles '../android/consumer-rules.pro'\n        }}\n    }}\n\n    \
          sourceSets.main {{\n        \
          kotlin.srcDirs = ['android/kotlin', '../android']\n        \
          // Permissions and components the implementation declares.\n        \
          if (file('../android/AndroidManifest.xml').exists()) {{\n            \
-         manifest.srcFile '../android/AndroidManifest.xml'\n        }}\n    }}\n}}\n\n\
+         manifest.srcFile '../android/AndroidManifest.xml'\n        }}\n        \
+         // Resources the implementation ships.\n        \
+         if (file('../android/res').exists()) {{\n            \
+         res.srcDirs = ['../android/res']\n        }}\n    }}\n}}\n\n\
          dependencies {{\n    \
          implementation 'com.facebook.react:react-android'\n    \
          implementation project('{RUNTIME_PROJECT}')\n}}\n\n\
@@ -111,22 +118,38 @@ fn gradle(module: &Module) -> String {
 }
 
 fn react_package(module: &Module) -> String {
+    let name = &module.name;
+    let (imports, provides, managers) = if drawn_on(module, PLATFORM) {
+        (
+            "import com.facebook.react.uimanager.ViewManager\n\
+             import io.github.hyodotdev.crosstive.ContainerViewManager\n",
+            "the package provides only the container of the module's views",
+            format!(
+                "\n\n    \
+                 override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =\n        \
+                 listOf(ContainerViewManager(\"{}\", {name}Bridge.views))",
+                container_name(module)
+            ),
+        )
+    } else {
+        ("", "the package provides nothing", String::new())
+    };
     format!(
         "// {GENERATED_NOTICE}\n\n\
          package {}\n\n\
          import com.facebook.react.BaseReactPackage\n\
          import com.facebook.react.bridge.NativeModule\n\
          import com.facebook.react.bridge.ReactApplicationContext\n\
-         import com.facebook.react.module.model.ReactModuleInfoProvider\n\n\
+         import com.facebook.react.module.model.ReactModuleInfoProvider\n\
+         {imports}\n\
          /**\n \
          * Lets React Native's autolinking find this library. The module itself is\n \
-         * C++, so the package provides nothing.\n \
+         * C++, so {provides}.\n \
          */\n\
-         class {}Package : BaseReactPackage() {{\n    \
+         class {name}Package : BaseReactPackage() {{\n    \
          override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? = null\n\n    \
-         override fun getReactModuleInfoProvider() = ReactModuleInfoProvider {{ emptyMap() }}\n}}\n",
+         override fun getReactModuleInfoProvider() = ReactModuleInfoProvider {{ emptyMap() }}{managers}\n}}\n",
         package(module),
-        module.name
     )
 }
 
@@ -146,6 +169,15 @@ pub(crate) fn autolinking(module: &Module) -> String {
         out.push_str(
             "        cmakeListsPath: '../build/android/generated/source/codegen/jni/CMakeLists.txt',\n",
         );
+    }
+    if drawn_on(module, PLATFORM) {
+        // Declared in the module's header, which the app's native build includes.
+        writeln!(
+            out,
+            "        componentDescriptors: ['{}ComponentDescriptor'],",
+            container_name(module)
+        )
+        .unwrap();
     }
     out.push_str("      },\n");
     out

@@ -1,6 +1,6 @@
 # @crosstive/system-ui
 
-The color the system draws behind the app, implemented in Swift and Kotlin, and in TypeScript on the web.
+The launch screen, the color behind the app, and Android's navigation bar, implemented in Swift and Kotlin, and in TypeScript on the web.
 
 **Works on:** iOS, Android, Apple TV, Web.
 

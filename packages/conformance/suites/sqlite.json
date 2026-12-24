@@ -1,0 +1,1440 @@
+{
+  "module": "Sqlite",
+  "cases": [
+    {
+      "name": "run inserts, changes, and deletes rows, and query returns them",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "run",
+          "args": [
+            "conformance",
+            "CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT UNIQUE, data)"
+          ],
+          "returns": {
+            "changes": 0,
+            "lastInsertId": 0
+          }
+        },
+        {
+          "call": "run",
+          "args": [
+            "conformance",
+            "INSERT INTO notes (text) VALUES (?), (?)",
+            ["a", "b"]
+          ],
+          "returns": {
+            "changes": 2,
+            "lastInsertId": 2
+          }
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT id, text FROM notes ORDER BY id"],
+          "returns": [
+            {
+              "id": 1,
+              "text": "a"
+            },
+            {
+              "id": 2,
+              "text": "b"
+            }
+          ]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "UPDATE notes SET data = 1", []],
+          "returns": {
+            "changes": 2,
+            "lastInsertId": 2
+          }
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "UPDATE notes SET data = 2 WHERE id = 9", []],
+          "returns": {
+            "changes": 0,
+            "lastInsertId": 2
+          }
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "DELETE FROM notes WHERE id = ?", [1]],
+          "returns": {
+            "changes": 1,
+            "lastInsertId": 2
+          }
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT id FROM notes WHERE id = 1", []],
+          "returns": []
+        },
+        {
+          "call": "query",
+          "args": [
+            "conformance",
+            "INSERT INTO notes (text) VALUES ('c') RETURNING id, text",
+            []
+          ],
+          "returns": [
+            {
+              "id": 3,
+              "text": "c"
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "every kind of value comes back as the spec says",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "query",
+          "args": [
+            "conformance",
+            "SELECT ? AS a, ? AS b, ? AS c, ? AS d, ? AS e, ? AS f, ? AS g",
+            [null, true, false, 42, -1.5, "", "한글 🎉 'quoted'"]
+          ],
+          "returns": [
+            {
+              "a": null,
+              "b": 1,
+              "c": 0,
+              "d": 42,
+              "e": -1.5,
+              "f": "",
+              "g": "한글 🎉 'quoted'"
+            }
+          ]
+        },
+        {
+          "call": "query",
+          "args": [
+            "conformance",
+            "SELECT ? AS bytes, ? AS none, typeof(?) AS type",
+            [
+              {
+                "base64": "AP8Q"
+              },
+              {
+                "base64": ""
+              },
+              {
+                "base64": "AA=="
+              }
+            ]
+          ],
+          "returns": [
+            {
+              "bytes": {
+                "base64": "AP8Q"
+              },
+              "none": {
+                "base64": ""
+              },
+              "type": "blob"
+            }
+          ]
+        },
+        {
+          "call": "query",
+          "args": [
+            "conformance",
+            "SELECT typeof(?) AS whole, typeof(?) AS part, typeof(?) AS truth",
+            [3, 3.5, true]
+          ],
+          "returns": [
+            {
+              "whole": "integer",
+              "part": "real",
+              "truth": "integer"
+            }
+          ]
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT 1 AS a, 2 AS a", []],
+          "returns": [
+            {
+              "a": 2
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "an integer a number cannot hold exactly is text",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "query",
+          "args": [
+            "conformance",
+            "SELECT 9007199254740991 AS safe, -9007199254740991 AS low, 9007199254740992 AS big, -9223372036854775808 AS least, 9223372036854775807 AS most",
+            []
+          ],
+          "returns": [
+            {
+              "safe": 9007199254740991,
+              "low": -9007199254740991,
+              "big": "9007199254740992",
+              "least": "-9223372036854775808",
+              "most": "9223372036854775807"
+            }
+          ]
+        },
+        {
+          "call": "query",
+          "args": [
+            "conformance",
+            "SELECT CAST(? AS INTEGER) AS most",
+            ["9223372036854775807"]
+          ],
+          "returns": [
+            {
+              "most": "9223372036854775807"
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "parameters that do not fit are rejected",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "SELECT ?", []],
+          "throws": {
+            "code": "invalid-parameter",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "SELECT 1", [1]],
+          "throws": {
+            "code": "invalid-parameter"
+          }
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT ?", [[1]]],
+          "throws": {
+            "code": "invalid-parameter"
+          }
+        },
+        {
+          "call": "query",
+          "args": [
+            "conformance",
+            "SELECT ?",
+            [
+              {
+                "bytes": "AA=="
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-parameter"
+          }
+        },
+        {
+          "call": "query",
+          "args": [
+            "conformance",
+            "SELECT ?",
+            [
+              {
+                "base64": "not base64"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-parameter"
+          }
+        },
+        {
+          "call": "transaction",
+          "args": [
+            "conformance",
+            [
+              {
+                "sql": "SELECT ?"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-parameter"
+          }
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT '?' AS mark, ? AS value -- ?", [1]],
+          "returns": [
+            {
+              "mark": "?",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "a broken constraint has its own code",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "run",
+          "args": [
+            "conformance",
+            "CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT UNIQUE, data)",
+            []
+          ],
+          "returns": {
+            "changes": 0,
+            "lastInsertId": 0
+          }
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "INSERT INTO notes (text) VALUES ('a')", []]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "INSERT INTO notes (text) VALUES ('a')", []],
+          "throws": {
+            "code": "constraint",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "run",
+          "args": [
+            "conformance",
+            "CREATE TABLE tags (note INTEGER NOT NULL REFERENCES notes (id))",
+            []
+          ]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "INSERT INTO tags VALUES (99)", []],
+          "throws": {
+            "code": "constraint"
+          }
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "INSERT INTO tags VALUES (NULL)", []],
+          "throws": {
+            "code": "constraint"
+          }
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "SQL that is wrong, empty, or more than one statement fails",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "SELEC 1", []],
+          "throws": {
+            "code": "failed",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT * FROM missing", []],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "", []],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "-- nothing", []],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "SELECT 1; SELECT 2", []],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT 1 AS a; -- the end", []],
+          "returns": [
+            {
+              "a": 1
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "a transaction that fails changes nothing",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "run",
+          "args": [
+            "conformance",
+            "CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT UNIQUE, data)",
+            []
+          ],
+          "returns": {
+            "changes": 0,
+            "lastInsertId": 0
+          }
+        },
+        {
+          "call": "transaction",
+          "args": [
+            "conformance",
+            [
+              {
+                "sql": "INSERT INTO notes (text) VALUES (?)",
+                "parameters": ["a"]
+              },
+              {
+                "sql": "INSERT INTO notes (text) VALUES ('b')"
+              },
+              {
+                "sql": "UPDATE notes SET data = 1"
+              }
+            ]
+          ],
+          "returns": [
+            {
+              "changes": 1,
+              "lastInsertId": 1
+            },
+            {
+              "changes": 1,
+              "lastInsertId": 2
+            },
+            {
+              "changes": 2,
+              "lastInsertId": 2
+            }
+          ]
+        },
+        {
+          "call": "transaction",
+          "args": [
+            "conformance",
+            [
+              {
+                "sql": "DELETE FROM notes"
+              },
+              {
+                "sql": "INSERT INTO missing VALUES (1)"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "transaction",
+          "args": [
+            "conformance",
+            [
+              {
+                "sql": "INSERT INTO notes (text) VALUES ('c')"
+              },
+              {
+                "sql": "INSERT INTO notes (text) VALUES ('c')"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "constraint"
+          }
+        },
+        {
+          "call": "transaction",
+          "args": [
+            "conformance",
+            [
+              {
+                "sql": "DELETE FROM notes"
+              },
+              {
+                "sql": "COMMIT"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "transaction",
+          "args": [
+            "conformance",
+            [
+              {
+                "sql": "DELETE FROM notes"
+              },
+              {
+                "sql": "INSERT OR ROLLBACK INTO notes (id) VALUES (NULL), (5), (5)"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "constraint"
+          }
+        },
+        {
+          "call": "transaction",
+          "args": ["conformance", []],
+          "returns": []
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT text FROM notes ORDER BY id", []],
+          "returns": [
+            {
+              "text": "a"
+            },
+            {
+              "text": "b"
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "migrate runs each step once, and all or none",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "migrate",
+          "args": ["conformance", []],
+          "returns": 0
+        },
+        {
+          "call": "migrate",
+          "args": [
+            "conformance",
+            ["CREATE TABLE a (x); CREATE INDEX a_x ON a (x);"]
+          ],
+          "returns": 1
+        },
+        {
+          "call": "migrate",
+          "args": [
+            "conformance",
+            [
+              "CREATE TABLE a (x); CREATE INDEX a_x ON a (x);",
+              "CREATE TRIGGER a_added AFTER INSERT ON a BEGIN UPDATE a SET x = x + 1; END; INSERT INTO a VALUES (1);"
+            ]
+          ],
+          "returns": 1
+        },
+        {
+          "call": "migrate",
+          "args": [
+            "conformance",
+            [
+              "CREATE TABLE a (x); CREATE INDEX a_x ON a (x);",
+              "CREATE TRIGGER a_added AFTER INSERT ON a BEGIN UPDATE a SET x = x + 1; END; INSERT INTO a VALUES (1);"
+            ]
+          ],
+          "returns": 0
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT x FROM a", []],
+          "returns": [
+            {
+              "x": 2
+            }
+          ]
+        },
+        {
+          "call": "migrate",
+          "args": [
+            "conformance",
+            [
+              "CREATE TABLE a (x); CREATE INDEX a_x ON a (x);",
+              "CREATE TRIGGER a_added AFTER INSERT ON a BEGIN UPDATE a SET x = x + 1; END; INSERT INTO a VALUES (1);",
+              "CREATE TABLE b (x)",
+              "BROKEN"
+            ]
+          ],
+          "throws": {
+            "code": "failed",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "query",
+          "args": [
+            "conformance",
+            "SELECT name FROM sqlite_master WHERE name = 'b'",
+            []
+          ],
+          "returns": []
+        },
+        {
+          "call": "migrate",
+          "args": [
+            "conformance",
+            [
+              "CREATE TABLE a (x); CREATE INDEX a_x ON a (x);",
+              "CREATE TRIGGER a_added AFTER INSERT ON a BEGIN UPDATE a SET x = x + 1; END; INSERT INTO a VALUES (1);",
+              "COMMIT"
+            ]
+          ],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "PRAGMA user_version", []],
+          "returns": [
+            {
+              "user_version": 2
+            }
+          ]
+        },
+        {
+          "call": "migrate",
+          "args": [
+            "conformance",
+            ["CREATE TABLE a (x); CREATE INDEX a_x ON a (x);"]
+          ],
+          "throws": {
+            "code": "newer-database"
+          }
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "data stays after close, and remove deletes it",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "run",
+          "args": [
+            "conformance",
+            "CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT UNIQUE, data)",
+            []
+          ],
+          "returns": {
+            "changes": 0,
+            "lastInsertId": 0
+          }
+        },
+        {
+          "call": "run",
+          "args": [
+            "conformance",
+            "INSERT INTO notes (text) VALUES ('kept')",
+            []
+          ]
+        },
+        {
+          "call": "close",
+          "args": ["conformance"]
+        },
+        {
+          "call": "close",
+          "args": ["conformance"]
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT text FROM notes", []],
+          "returns": [
+            {
+              "text": "kept"
+            }
+          ]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "BEGIN", []]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "DELETE FROM notes", []]
+        },
+        {
+          "call": "close",
+          "args": ["conformance"]
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT text FROM notes", []],
+          "returns": [
+            {
+              "text": "kept"
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT * FROM notes", []],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "databases names each one, also while it is open",
+      "steps": [
+        {
+          "call": "run",
+          "args": ["conformance", "SELECT 1", []]
+        },
+        {
+          "call": "databases",
+          "returns": {
+            "$contains": ["conformance"]
+          }
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "databases"
+        }
+      ]
+    },
+    {
+      "name": "text in double quotes works in a statement and in a table",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "run",
+          "args": [
+            "conformance",
+            "CREATE TABLE t (x TEXT CHECK (x <> \"no\"))",
+            []
+          ]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "INSERT INTO t VALUES (\"yes\")", []],
+          "returns": {
+            "changes": 1,
+            "lastInsertId": 1
+          }
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT x FROM t WHERE x = \"yes\"", []],
+          "returns": [
+            {
+              "x": "yes"
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "exportFile writes what importFile makes a database of",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance-copy"]
+        },
+        {
+          "call": "migrate",
+          "args": [
+            "conformance",
+            [
+              "CREATE TABLE t (x TEXT); INSERT INTO t VALUES ('a'), ('b'); DELETE FROM t WHERE x = 'a'"
+            ]
+          ],
+          "returns": 1
+        },
+        {
+          "call": "exportFile",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            }
+          ]
+        },
+        {
+          "call": "importFile",
+          "args": [
+            "conformance-copy",
+            {
+              "$saved": "scratch-file"
+            }
+          ]
+        },
+        {
+          "call": "query",
+          "args": ["conformance-copy", "SELECT rowid AS id, x FROM t", []],
+          "returns": [
+            {
+              "id": 2,
+              "x": "b"
+            }
+          ]
+        },
+        {
+          "call": "query",
+          "args": ["conformance-copy", "PRAGMA user_version", []],
+          "returns": [
+            {
+              "user_version": 1
+            }
+          ]
+        },
+        {
+          "call": "run",
+          "args": ["conformance-copy", "INSERT INTO t VALUES ('c')", []],
+          "returns": {
+            "changes": 1,
+            "lastInsertId": 3
+          }
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT count(*) AS n FROM t", []],
+          "returns": [
+            {
+              "n": 1
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance-copy"]
+        }
+      ]
+    },
+    {
+      "name": "exportFile replaces the file that is there",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance-copy"]
+        },
+        {
+          "call": "exportFile",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            }
+          ]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "CREATE TABLE t (x)", []]
+        },
+        {
+          "call": "exportFile",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            }
+          ]
+        },
+        {
+          "call": "importFile",
+          "args": [
+            "conformance-copy",
+            {
+              "$saved": "scratch-file"
+            }
+          ]
+        },
+        {
+          "call": "query",
+          "args": ["conformance-copy", "SELECT name FROM sqlite_schema", []],
+          "returns": [
+            {
+              "name": "t"
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance-copy"]
+        }
+      ]
+    },
+    {
+      "name": "importFile replaces no database by itself",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "CREATE TABLE t (x)", []]
+        },
+        {
+          "call": "exportFile",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            }
+          ]
+        },
+        {
+          "call": "importFile",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            }
+          ],
+          "throws": {
+            "code": "exists"
+          }
+        },
+        {
+          "call": "close",
+          "args": ["conformance"]
+        },
+        {
+          "call": "importFile",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            }
+          ],
+          "throws": {
+            "code": "exists"
+          }
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT count(*) AS n FROM t", []],
+          "returns": [
+            {
+              "n": 0
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "importFile with replace takes the place of a database",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "migrate",
+          "args": [
+            "conformance",
+            ["CREATE TABLE t (x); INSERT INTO t VALUES (1);"]
+          ],
+          "returns": 1
+        },
+        {
+          "call": "exportFile",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            }
+          ]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "CREATE TABLE later (x)", []]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "UPDATE t SET x = 2", []]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "BEGIN", []]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "UPDATE t SET x = 3", []]
+        },
+        {
+          "call": "importFile",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "replace": true
+            }
+          ]
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT x FROM t", []],
+          "returns": [
+            {
+              "x": 1
+            }
+          ]
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT name FROM sqlite_schema", []],
+          "returns": [
+            {
+              "name": "t"
+            }
+          ]
+        },
+        {
+          "call": "migrate",
+          "args": [
+            "conformance",
+            ["CREATE TABLE t (x); INSERT INTO t VALUES (1);"]
+          ],
+          "returns": 0
+        },
+        {
+          "call": "importFile",
+          "args": [
+            "conformance",
+            "file:///crosstive-missing/notes.db",
+            {
+              "replace": true
+            }
+          ],
+          "throws": {
+            "code": "invalid-file"
+          }
+        },
+        {
+          "call": "close",
+          "args": ["conformance"]
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT x FROM t", []],
+          "returns": [
+            {
+              "x": 1
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "importFile",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "replace": true
+            }
+          ]
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT x FROM t", []],
+          "returns": [
+            {
+              "x": 1
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "migrate refuses a count of steps below zero",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "PRAGMA user_version = -1", []]
+        },
+        {
+          "call": "migrate",
+          "args": ["conformance", ["CREATE TABLE t (x)"]],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "a file that is no database is not imported",
+      "needs": ["picture"],
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance-copy"]
+        },
+        {
+          "call": "importFile",
+          "args": [
+            "conformance-copy",
+            {
+              "$saved": "picture"
+            }
+          ],
+          "throws": {
+            "code": "invalid-file",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "importFile",
+          "args": ["conformance-copy", "file:///crosstive-missing/a.db"],
+          "throws": {
+            "code": "invalid-file",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "importFile",
+          "args": ["conformance-copy", "nothing"],
+          "throws": {
+            "code": "invalid-file",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "query",
+          "args": [
+            "conformance-copy",
+            "SELECT count(*) AS n FROM sqlite_schema",
+            []
+          ],
+          "returns": [
+            {
+              "n": 0
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance-copy"]
+        }
+      ]
+    },
+    {
+      "name": "exportFile fails without a directory and during a transaction",
+      "steps": [
+        {
+          "call": "exportFile",
+          "args": ["conformance", "file:///crosstive-missing/a.db"],
+          "throws": {
+            "code": "invalid-file",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "exportFile",
+          "args": ["conformance", "nothing"],
+          "throws": {
+            "code": "invalid-file",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "BEGIN", []]
+        },
+        {
+          "call": "exportFile",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            }
+          ],
+          "throws": {
+            "code": "failed",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "ROLLBACK", []]
+        },
+        {
+          "call": "exportFile",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "names outside the rules are rejected",
+      "steps": [
+        {
+          "call": "run",
+          "args": ["", "SELECT 1", []],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "run",
+          "args": [".hidden", "SELECT 1", []],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "run",
+          "args": ["../up", "SELECT 1", []],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "run",
+          "args": ["a/b", "SELECT 1", []],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "run",
+          "args": ["é", "SELECT 1", []],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "run",
+          "args": ["a b", "SELECT 1", []],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "query",
+          "args": ["", "SELECT 1", []],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "transaction",
+          "args": ["", []],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "migrate",
+          "args": ["", []],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "close",
+          "args": [""],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [""],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "importFile",
+          "args": [
+            "",
+            {
+              "$saved": "scratch-file"
+            }
+          ],
+          "throws": {
+            "code": "invalid-name"
+          }
+        },
+        {
+          "call": "exportFile",
+          "args": [
+            "",
+            {
+              "$saved": "scratch-file"
+            }
+          ],
+          "throws": {
+            "code": "invalid-name"
+          }
+        }
+      ]
+    }
+  ]
+}

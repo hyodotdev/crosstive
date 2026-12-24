@@ -8,8 +8,8 @@
 //   receiver, who returns them through the module's `free` function.
 // - A status is 0 for success, 1 when `cts_error` holds the member's error
 //   in the wire format, and 2 when it holds a UTF-8 message.
-// - A string is UTF-8. A record, enum, option, list, or map is in the wire
-//   format. An async result and an event value are always in the wire format.
+// - A string is UTF-8. A record, enum, option, list, map, or JSON value is in
+//   the wire format. An async result and an event value are always in it.
 #pragma once
 
 #include <stdbool.h>
@@ -25,7 +25,16 @@ void cts_apple_authentication_free(uint8_t *data, size_t size);
 // Tells the module that the JavaScript runtime using it is gone.
 void cts_apple_authentication_javascript_stopped(void);
 
-void cts_apple_authentication_sign_in(void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+void cts_apple_authentication_sign_in(const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+void cts_apple_authentication_credential_state(const uint8_t *user, size_t user_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+int32_t cts_apple_authentication_apple_button_view_props(int32_t view_id, const uint8_t *props, size_t props_len, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_apple_authentication_apple_button_view_drop(int32_t view_id, uint8_t **cts_error, size_t *cts_error_len);
+
+int32_t cts_apple_authentication_apple_button_view_event_pressed_subscribe(void *cts_context, void (*cts_emit)(void *context, uint8_t *data, size_t size), uint8_t **cts_error, size_t *cts_error_len);
+void cts_apple_authentication_apple_button_view_event_pressed_unsubscribe(void *cts_context);
 
 #ifdef __cplusplus
 }

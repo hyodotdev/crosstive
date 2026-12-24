@@ -64,9 +64,37 @@ pub fn plugins() -> Vec<Box<dyn Generate>> {
     ]
 }
 
+/// Whether any member, view, or type of `module` names `crosstive::Json`.
+pub(crate) fn uses_json(module: &Module) -> bool {
+    fn holds(ty: &Type) -> bool {
+        match ty {
+            Type::Json => true,
+            Type::Option { of } | Type::List { of } | Type::Map { of } => holds(of),
+            _ => false,
+        }
+    }
+    let members = module
+        .members
+        .iter()
+        .chain(module.views.iter().flat_map(|view| &view.members));
+    let variants = module.enums.iter().chain(&module.errors);
+    members
+        .flat_map(|member| member.params.iter().map(|p| &p.ty).chain([&member.returns]))
+        .chain(module.records.iter().flat_map(|r| &r.fields).map(|f| &f.ty))
+        .chain(
+            variants
+                .flat_map(|e| &e.variants)
+                .flat_map(|v| &v.fields)
+                .map(|f| &f.ty),
+        )
+        .any(holds)
+}
+
 /// Writes `docs` as a `/** ... */` block at `indent`.
 pub(crate) fn block_comment(out: &mut String, docs: Option<&str>, indent: &str) {
     let Some(docs) = docs else { return };
+    // A zero-width space keeps `*/` and `/*` from ending or nesting the comment, and reads the same.
+    let docs = docs.replace("*/", "*\u{200B}/").replace("/*", "/\u{200B}*");
     let lines: Vec<&str> = docs.lines().collect();
     if let [line] = lines.as_slice() {
         out.push_str(&format!("{indent}/** {line} */\n"));

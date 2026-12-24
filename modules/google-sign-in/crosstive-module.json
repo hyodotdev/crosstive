@@ -1,0 +1,6 @@
+{
+  "status": "implemented",
+  "android": {
+    "values": ["google_web_client_id"]
+  }
+}

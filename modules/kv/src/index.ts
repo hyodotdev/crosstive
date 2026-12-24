@@ -70,4 +70,8 @@ export interface KvModule {
 }
 
 /** Persistent key-value storage backed by a Rust engine. */
-export const Kv: KvModule = requireModule<KvModule>('Kv', {KvError});
+export const Kv: KvModule = requireModule<KvModule>('Kv', {KvError}, {
+  KvError: {
+    "corrupted": "The storage file exists but cannot be read as Kv data.",
+  },
+});

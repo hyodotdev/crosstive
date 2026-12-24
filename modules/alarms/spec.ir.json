@@ -1,0 +1,563 @@
+{
+  "irVersion": 1,
+  "name": "Alarms",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Alarms and timers that ring like those of the phone's own clock: also when\nthe app is closed, the phone is locked, or its sound is off. Implemented in\nSwift with AlarmKit, from iOS 26, and in Kotlin.",
+  "members": [
+    {
+      "name": "is_available",
+      "kind": "sync",
+      "docs": "Whether this device has alarms for apps: iOS from 26, and every Android.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "Whether the user lets the app ring, without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "AlarmPermission"
+      },
+      "error": "AlarmsError"
+    },
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks the user. On Android it asks for notifications, and opens the\nsettings screen for alarms where the user turns them on.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "AlarmPermission"
+      },
+      "error": "AlarmsError",
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.POST_NOTIFICATIONS"
+        },
+        {
+          "platform": "ios",
+          "value": "NSAlarmKitUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "set_alarm",
+      "kind": "async",
+      "docs": "Rings at a time of the day: the next time it is that late, or on certain\ndays of every week. It keeps to the clock when the user travels. An alarm\nwith the same `id` is replaced.",
+      "params": [
+        {
+          "name": "alarm",
+          "type": {
+            "kind": "record",
+            "name": "Alarm"
+          }
+        },
+        {
+          "name": "time",
+          "type": {
+            "kind": "record",
+            "name": "ClockTime"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AlarmsError"
+    },
+    {
+      "name": "set_alarm_at",
+      "kind": "async",
+      "docs": "Rings once, at a moment given in milliseconds since 1970.",
+      "params": [
+        {
+          "name": "alarm",
+          "type": {
+            "kind": "record",
+            "name": "Alarm"
+          }
+        },
+        {
+          "name": "date_ms",
+          "type": {
+            "kind": "f64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AlarmsError"
+    },
+    {
+      "name": "start_timer",
+      "kind": "async",
+      "docs": "Rings after a while, and shows the time that is left until then on the\nlock screen.",
+      "params": [
+        {
+          "name": "alarm",
+          "type": {
+            "kind": "record",
+            "name": "Alarm"
+          }
+        },
+        {
+          "name": "seconds",
+          "type": {
+            "kind": "f64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AlarmsError"
+    },
+    {
+      "name": "pause_timer",
+      "kind": "async",
+      "docs": "Stops the time of a timer, or of an alarm that snoozes.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AlarmsError"
+    },
+    {
+      "name": "resume_timer",
+      "kind": "async",
+      "docs": "Lets the time go on.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AlarmsError"
+    },
+    {
+      "name": "stop",
+      "kind": "async",
+      "docs": "Silences an alarm that rings. One that repeats rings again on its next\nday.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AlarmsError"
+    },
+    {
+      "name": "remove",
+      "kind": "async",
+      "docs": "Takes an alarm or a timer away for good, also while it rings. Does\nnothing when there is none.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AlarmsError"
+    },
+    {
+      "name": "all",
+      "kind": "async",
+      "docs": "Every alarm and timer of the app that will ring or rings.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "SetAlarm"
+        }
+      },
+      "error": "AlarmsError"
+    },
+    {
+      "name": "changed",
+      "kind": "event",
+      "docs": "An alarm rings, waits, goes on, or is over, by the app or by the user.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "AlarmChange"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "Alarm",
+      "docs": "What the user sees and hears when it rings.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Names the alarm for the other members, such as `morning`."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What it is for, such as \"Wake up\"."
+        },
+        {
+          "name": "snooze_minutes",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Adds a button that lets it ring again after this many minutes."
+        },
+        {
+          "name": "sound_uri",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A sound of the app instead of the system's: an address of a file. iOS\nplays WAV, AIFF, and CAF files of up to 30 seconds."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The color of its buttons, as `#RRGGBB`. The system's blue unless set."
+        },
+        {
+          "name": "labels",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "AlarmLabels"
+            }
+          },
+          "docs": "The words on its buttons in the user's language. English unless set."
+        }
+      ]
+    },
+    {
+      "name": "AlarmLabels",
+      "docs": "The words on the buttons of an alarm.",
+      "fields": [
+        {
+          "name": "stop",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Silences it. iOS shows its own word."
+        },
+        {
+          "name": "snooze",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Lets it ring again later."
+        },
+        {
+          "name": "pause",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Stops the time of a timer."
+        },
+        {
+          "name": "resume",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Lets the time go on."
+        },
+        {
+          "name": "paused",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Says that the time stands still."
+        }
+      ]
+    },
+    {
+      "name": "ClockTime",
+      "docs": "A time of the day.",
+      "fields": [
+        {
+          "name": "hour",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "From 0 to 23."
+        },
+        {
+          "name": "minute",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "From 0 to 59."
+        },
+        {
+          "name": "weekdays",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "enum",
+                "name": "Weekday"
+              }
+            }
+          },
+          "docs": "The days of every week it rings on. Once unless given."
+        }
+      ]
+    },
+    {
+      "name": "SetAlarm",
+      "docs": "An alarm or a timer that the app set.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The one given to it."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The one given to it."
+        },
+        {
+          "name": "state",
+          "type": {
+            "kind": "enum",
+            "name": "AlarmState"
+          },
+          "docs": "What it does now."
+        },
+        {
+          "name": "rings_at_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "When it rings next, in milliseconds since 1970. `None` while it is\npaused or rings, and on iOS after a pause or a snooze."
+        }
+      ]
+    },
+    {
+      "name": "AlarmChange",
+      "docs": "What became of an alarm.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The one given to it."
+        },
+        {
+          "name": "state",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "AlarmState"
+            }
+          },
+          "docs": "What it does now, or `None` when it is over."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "Weekday",
+      "docs": "A day of the week.",
+      "variants": [
+        {
+          "name": "Monday",
+          "docs": "Monday."
+        },
+        {
+          "name": "Tuesday",
+          "docs": "Tuesday."
+        },
+        {
+          "name": "Wednesday",
+          "docs": "Wednesday."
+        },
+        {
+          "name": "Thursday",
+          "docs": "Thursday."
+        },
+        {
+          "name": "Friday",
+          "docs": "Friday."
+        },
+        {
+          "name": "Saturday",
+          "docs": "Saturday."
+        },
+        {
+          "name": "Sunday",
+          "docs": "Sunday."
+        }
+      ]
+    },
+    {
+      "name": "AlarmState",
+      "docs": "What an alarm does.",
+      "variants": [
+        {
+          "name": "Scheduled",
+          "docs": "It waits for its time."
+        },
+        {
+          "name": "CountingDown",
+          "docs": "Its time runs down: a timer, or an alarm that snoozes."
+        },
+        {
+          "name": "Paused",
+          "docs": "Its time stands still."
+        },
+        {
+          "name": "Ringing",
+          "docs": "It rings."
+        }
+      ]
+    },
+    {
+      "name": "AlarmPermission",
+      "docs": "Whether the app may ring.",
+      "variants": [
+        {
+          "name": "NotAsked",
+          "docs": "The user was not asked yet."
+        },
+        {
+          "name": "Granted",
+          "docs": "The app may."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user does not want it. They change it in the settings."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "AlarmsError",
+      "docs": "Why an Alarms operation failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "This device has no alarms for apps, such as an iPhone before iOS 26."
+        },
+        {
+          "name": "NotAllowed",
+          "docs": "The app may not ring. Call `request_permission` first."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "A value cannot be used.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "NoSuchAlarm",
+          "docs": "There is no alarm with this `id` in a state for this."
+        },
+        {
+          "name": "TooMany",
+          "docs": "The app has as many alarms as the system allows."
+        },
+        {
+          "name": "SoundUnreadable",
+          "docs": "The sound could not be read."
+        },
+        {
+          "name": "Failed",
+          "docs": "The operating system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "module": "BackgroundTasks",
+  "cases": [
+    {
+      "name": "permission answers",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "permission",
+          "returns": {
+            "$oneOf": ["granted", "denied"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a task is scheduled until it is cancelled",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "schedule",
+          "args": [
+            "conformance-b",
+            {
+              "everyMinutes": 15
+            }
+          ]
+        },
+        {
+          "call": "schedule",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "schedule",
+          "args": [
+            "conformance-a",
+            {
+              "everyMinutes": 720,
+              "needsNetwork": true,
+              "needsCharging": true
+            }
+          ]
+        },
+        {
+          "call": "scheduled"
+        },
+        {
+          "call": "cancel",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "cancel",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "cancel",
+          "args": ["conformance-b"]
+        }
+      ]
+    },
+    {
+      "name": "schedule refuses an empty name and less than 15 minutes",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "schedule",
+          "args": ["", {}],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "schedule",
+          "args": [
+            "conformance",
+            {
+              "everyMinutes": 14
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        }
+      ]
+    },
+    {
+      "name": "runNow refuses a task that is not scheduled",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "runNow",
+          "args": ["conformance-missing"],
+          "throws": {
+            "code": "not-scheduled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "finish ignores an unknown id",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "finish",
+          "args": ["missing"]
+        }
+      ]
+    },
+    {
+      "name": "started reports a run",
+      "platforms": ["android", "ios"],
+      "needs": ["background-run"],
+      "steps": [
+        {
+          "event": "started",
+          "within": 60000,
+          "emits": {
+            "id": {
+              "$type": "string"
+            },
+            "name": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "expiring reports a run whose time is over",
+      "platforms": ["android", "ios"],
+      "needs": ["background-run"],
+      "steps": [
+        {
+          "event": "expiring",
+          "within": 600000,
+          "emits": {
+            "id": {
+              "$type": "string"
+            },
+            "name": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "every call is unavailable elsewhere",
+      "platforms": ["web", "tvos"],
+      "steps": [
+        {
+          "call": "permission",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "schedule",
+          "args": ["conformance"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "cancel",
+          "args": ["conformance"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "scheduled",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "runNow",
+          "args": ["conformance"],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

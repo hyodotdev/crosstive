@@ -13,10 +13,11 @@
     {
       "name": "request_recording_permission",
       "kind": "async",
-      "docs": "Asks for the microphone the first time and returns whether the app\nmay record. Later calls return the user's answer without asking.",
+      "docs": "Asks for the microphone the first time and returns the user's answer.\nLater calls return it without asking.",
       "params": [],
       "returns": {
-        "kind": "bool"
+        "kind": "enum",
+        "name": "MicrophoneAccess"
       },
       "error": "AudioError",
       "platforms": [
@@ -36,10 +37,56 @@
       ]
     },
     {
+      "name": "recording_permission",
+      "kind": "async",
+      "docs": "Returns the access to the microphone without asking.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "MicrophoneAccess"
+      },
+      "error": "AudioError",
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "microphones",
+      "kind": "async",
+      "docs": "The microphones the device has now, such as one in a headset.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "Microphone"
+        }
+      },
+      "error": "AudioError",
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
       "name": "start_recording",
       "kind": "async",
       "docs": "Starts recording from the microphone into a new file.",
-      "params": [],
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "RecordingOptions"
+            }
+          }
+        }
+      ],
       "returns": {
         "kind": "unit"
       },
@@ -58,6 +105,36 @@
           "platform": "ios",
           "value": "NSMicrophoneUsageDescription"
         }
+      ]
+    },
+    {
+      "name": "pause_recording",
+      "kind": "async",
+      "docs": "Pauses the recording. What is said until `resume_recording` is left\nout.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError",
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "resume_recording",
+      "kind": "async",
+      "docs": "Goes on with a paused recording, in the same file.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError",
+      "platforms": [
+        "android",
+        "ios",
+        "web"
       ]
     },
     {
@@ -94,11 +171,92 @@
     {
       "name": "recording_interrupted",
       "kind": "event",
-      "docs": "Emits when a recording ends before `stop_recording`, such as when a\nphone call or another app takes the microphone. `stop_recording` then\nreturns what was recorded.",
+      "docs": "Emits when a recording ends before `stop_recording`, such as when a\nphone call or another app takes the microphone, or at `max_duration`.\n`stop_recording` then returns what was recorded.",
       "params": [],
       "returns": {
         "kind": "record",
         "name": "RecordingInterruption"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "start_listening",
+      "kind": "async",
+      "docs": "Starts to give what the microphone hears to `heard`, without a file.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ListeningOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError",
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ],
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.RECORD_AUDIO"
+        },
+        {
+          "platform": "ios",
+          "value": "NSMicrophoneUsageDescription"
+        }
+      ]
+    },
+    {
+      "name": "stop_listening",
+      "kind": "async",
+      "docs": "Stops what `start_listening` started. Without it, nothing happens.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError",
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "heard",
+      "kind": "event",
+      "docs": "Emits about ten times a second between `start_listening` and\n`stop_listening`.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "HeardSound"
+      },
+      "platforms": [
+        "android",
+        "ios",
+        "web"
+      ]
+    },
+    {
+      "name": "listening_interrupted",
+      "kind": "event",
+      "docs": "Emits when listening ends before `stop_listening`, such as when a phone\ncall takes the microphone.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "ListeningInterruption"
       },
       "platforms": [
         "android",
@@ -121,6 +279,110 @@
       "returns": {
         "kind": "record",
         "name": "Sound"
+      },
+      "error": "AudioError"
+    },
+    {
+      "name": "load_tracks",
+      "kind": "async",
+      "docs": "Opens several tracks as one sound that plays them one after another,\nalso while the app is in the background. Resolves once the first is\nready.",
+      "params": [
+        {
+          "name": "tracks",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "Track"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Sound"
+      },
+      "error": "AudioError"
+    },
+    {
+      "name": "add_tracks",
+      "kind": "sync",
+      "docs": "Adds tracks to a sound: before the track at `position`, or at the end\nwithout it.",
+      "params": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          }
+        },
+        {
+          "name": "tracks",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "Track"
+            }
+          }
+        },
+        {
+          "name": "position",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError"
+    },
+    {
+      "name": "remove_track",
+      "kind": "sync",
+      "docs": "Takes a track out of a sound. When it is the one that plays, the next\none follows. The last track stays.",
+      "params": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          }
+        },
+        {
+          "name": "track",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError"
+    },
+    {
+      "name": "skip_to",
+      "kind": "sync",
+      "docs": "Goes to the start of the track at this position, from `0`. The sound\ngoes on when it plays, and stays paused when not.",
+      "params": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          }
+        },
+        {
+          "name": "track",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
       },
       "error": "AudioError"
     },
@@ -161,7 +423,7 @@
     {
       "name": "seek",
       "kind": "sync",
-      "docs": "Moves the sound to `seconds` from its start.",
+      "docs": "Moves the sound to `seconds` from the start of its track.",
       "params": [
         {
           "name": "sound",
@@ -173,6 +435,30 @@
           "name": "seconds",
           "type": {
             "kind": "f64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError"
+    },
+    {
+      "name": "adjust",
+      "kind": "sync",
+      "docs": "Changes how the sound plays, also while it does. What is not set stays\nas it is.",
+      "params": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "PlaybackOptions"
           }
         }
       ],
@@ -216,9 +502,62 @@
       }
     },
     {
+      "name": "set_mode",
+      "kind": "sync",
+      "docs": "Decides how the app's sounds go with the sounds of other apps, for all\nsounds from now on. What is not set is as if it was never called.",
+      "params": [
+        {
+          "name": "mode",
+          "type": {
+            "kind": "record",
+            "name": "AudioMode"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "show_controls",
+      "kind": "sync",
+      "docs": "Shows the sound on the lock screen, in the notification center or\nshade, and on a headset or car, and lets the user control it there. On\nthe web, where the browser and its device do so. One sound has them at\na time.",
+      "params": [
+        {
+          "name": "sound",
+          "type": {
+            "kind": "u32"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ControlOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AudioError"
+    },
+    {
+      "name": "hide_controls",
+      "kind": "sync",
+      "docs": "Takes the controls away. `unload` of their sound does so too.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
       "name": "playback_changed",
       "kind": "event",
-      "docs": "Emits when a sound starts, pauses, finishes, or fails, and about four\ntimes a second while it plays.",
+      "docs": "Emits when a sound starts, pauses, waits, finishes, fails, or goes to\nanother place or track, and about four times a second while it plays.",
       "params": [],
       "returns": {
         "kind": "record",
@@ -237,6 +576,163 @@
     }
   ],
   "records": [
+    {
+      "name": "Microphone",
+      "docs": "A microphone.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Chooses it in the options of a recording."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its name, to show. Empty in a browser before the user allowed the\nmicrophone."
+        }
+      ]
+    },
+    {
+      "name": "RecordingOptions",
+      "docs": "How to record.",
+      "fields": [
+        {
+          "name": "quality",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "RecordingQuality"
+            }
+          },
+          "docs": "How the sound is kept. `Standard` unless set. A browser records in its\nown way."
+        },
+        {
+          "name": "max_duration",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Ends the recording after this many seconds, which\n`recording_interrupted` tells."
+        },
+        {
+          "name": "microphone",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The `id` of a microphone. The system chooses unless set, and when it is\ngone."
+        },
+        {
+          "name": "background_notification",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "RecordingNotification"
+            }
+          },
+          "docs": "Records on when the app leaves the screen, with this notification on\nAndroid. Unset, Android silences the recording there. iOS needs the\n`audio` background mode and shows its own sign."
+        }
+      ]
+    },
+    {
+      "name": "RecordingNotification",
+      "docs": "The notification that Android shows while the app records in the background.",
+      "fields": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its title."
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Its text."
+        }
+      ]
+    },
+    {
+      "name": "ListeningOptions",
+      "docs": "How to listen.",
+      "fields": [
+        {
+          "name": "sample_rate",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Samples a second of `heard`. `16000` unless set, which is what speech\nmodels expect."
+        },
+        {
+          "name": "microphone",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The `id` of a microphone. The system chooses unless set, and when it is\ngone."
+        }
+      ]
+    },
+    {
+      "name": "HeardSound",
+      "docs": "A moment of what the microphone hears.",
+      "fields": [
+        {
+          "name": "samples",
+          "type": {
+            "kind": "bytes"
+          },
+          "docs": "The samples in mono, each a signed 16-bit number, low byte first (PCM)."
+        },
+        {
+          "name": "sample_rate",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Samples a second."
+        },
+        {
+          "name": "level",
+          "type": {
+            "kind": "f32"
+          },
+          "docs": "Loudness of the moment, from `0.0` (silence) to `1.0`."
+        }
+      ]
+    },
+    {
+      "name": "ListeningInterruption",
+      "docs": "Listening that ended before it was stopped.",
+      "fields": [
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Why it ended, for logs. The text differs between platforms."
+        }
+      ]
+    },
     {
       "name": "Recording",
       "docs": "A finished recording.",
@@ -298,6 +794,59 @@
       ]
     },
     {
+      "name": "Track",
+      "docs": "One of the sounds that play one after another, and what the controls show\nof it.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "A `file://` URI or an `https://` URL."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The title in the controls. The app's name unless set."
+        },
+        {
+          "name": "artist",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Who made it."
+        },
+        {
+          "name": "album",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What it is part of, such as an album or a podcast."
+        },
+        {
+          "name": "artwork",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The picture in the controls: a `file://` URI or an `https://` URL."
+        }
+      ]
+    },
+    {
       "name": "Sound",
       "docs": "A sound ready to play.",
       "fields": [
@@ -313,7 +862,97 @@
           "type": {
             "kind": "f64"
           },
-          "docs": "Length in seconds."
+          "docs": "Length in seconds of the first track. `0` for a live stream."
+        }
+      ]
+    },
+    {
+      "name": "PlaybackOptions",
+      "docs": "How a sound plays.",
+      "fields": [
+        {
+          "name": "volume",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "From `0`, silent, to `1`, as loud as the device is set. A browser on an\niPhone or iPad ignores it."
+        },
+        {
+          "name": "rate",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How fast it plays, with the same pitch: `1` is as recorded. From `0.25`\nto `4`."
+        },
+        {
+          "name": "repeats",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "Repeat"
+            }
+          },
+          "docs": "What plays after the end."
+        }
+      ]
+    },
+    {
+      "name": "AudioMode",
+      "docs": "How the app's sounds go with the device's.",
+      "fields": [
+        {
+          "name": "mix",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "AudioMix"
+            }
+          },
+          "docs": "What happens to the sound of other apps. `Solo` unless set."
+        },
+        {
+          "name": "obeys_silent_switch",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the silent switch of an iPhone silences the app. Recording and\nplayback in the background are not possible with it. `false` unless\nset."
+        },
+        {
+          "name": "uses_earpiece",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Plays through the earpiece at the ear, as in a call, on a phone that\nhas one. `false` unless set."
+        }
+      ]
+    },
+    {
+      "name": "ControlOptions",
+      "docs": "Which buttons the controls have, besides play, pause, and the position.",
+      "fields": [
+        {
+          "name": "skip_seconds",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Shows buttons that go this many seconds back and ahead, for speech, in\nplace of the ones for the tracks."
         }
       ]
     },
@@ -329,25 +968,39 @@
           "docs": "The sound's `id`."
         },
         {
+          "name": "track",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "The position of the track among the sound's, from `0`."
+        },
+        {
           "name": "position",
           "type": {
             "kind": "f64"
           },
-          "docs": "Seconds from the start."
+          "docs": "Seconds from the start of the track."
         },
         {
           "name": "duration",
           "type": {
             "kind": "f64"
           },
-          "docs": "Length in seconds."
+          "docs": "Length of the track in seconds. `0` for a live stream, and until the\ntrack is loaded."
         },
         {
           "name": "playing",
           "type": {
             "kind": "bool"
           },
-          "docs": "Whether it is playing now."
+          "docs": "Whether it is playing now, or waiting for the network to go on."
+        },
+        {
+          "name": "waiting",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it is waiting for the network."
         },
         {
           "name": "finished",
@@ -379,7 +1032,80 @@
       ]
     }
   ],
-  "enums": [],
+  "enums": [
+    {
+      "name": "MicrophoneAccess",
+      "docs": "Whether the app may record.",
+      "variants": [
+        {
+          "name": "Granted",
+          "docs": "It may."
+        },
+        {
+          "name": "Denied",
+          "docs": "It may not. The user said no, or closed the question."
+        },
+        {
+          "name": "NotAsked",
+          "docs": "The user was not asked yet. `request_recording_permission` never\nreturns it."
+        }
+      ]
+    },
+    {
+      "name": "RecordingQuality",
+      "docs": "How much of the sound a recording keeps.",
+      "variants": [
+        {
+          "name": "Voice",
+          "docs": "For speech in small files: 16,000 samples a second, about 0.25 MB a\nminute."
+        },
+        {
+          "name": "Standard",
+          "docs": "44,100 samples a second in mono, about 0.7 MB a minute."
+        },
+        {
+          "name": "High",
+          "docs": "For music: 48,000 samples a second in stereo, where the microphone has\nit, about 1.9 MB a minute."
+        }
+      ]
+    },
+    {
+      "name": "Repeat",
+      "docs": "What plays after the end of a track.",
+      "variants": [
+        {
+          "name": "Off",
+          "docs": "The next track, and nothing after the last."
+        },
+        {
+          "name": "Track",
+          "docs": "The same track again."
+        },
+        {
+          "name": "All",
+          "docs": "The next track, and the first after the last."
+        }
+      ]
+    },
+    {
+      "name": "AudioMix",
+      "docs": "How the app's sound mixes with other apps'.",
+      "variants": [
+        {
+          "name": "Solo",
+          "docs": "Other apps' sound stops, and theirs pauses the app's."
+        },
+        {
+          "name": "Mix",
+          "docs": "Plays along with other apps' sound."
+        },
+        {
+          "name": "Duck",
+          "docs": "Other apps' sound gets quieter while the app's plays."
+        }
+      ]
+    }
+  ],
   "errors": [
     {
       "name": "AudioError",
@@ -400,6 +1126,10 @@
         {
           "name": "NotLoaded",
           "docs": "No loaded sound has this id."
+        },
+        {
+          "name": "NoSuchTrack",
+          "docs": "The sound has no track at this position."
         },
         {
           "name": "CannotLoad",

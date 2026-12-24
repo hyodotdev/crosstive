@@ -381,6 +381,112 @@
       "required": [],
       "title": "crosstive schema",
       "type": "object"
+    },
+    "updates export": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Write a signed update of the app's JavaScript and images, for a web host.",
+      "properties": {
+        "builtIn": {
+          "default": false,
+          "description": "Take the apps back to the JavaScript they were installed with.",
+          "type": "boolean",
+          "x-flag": "--built-in"
+        },
+        "channel": {
+          "description": "The channel the update is for. Default: `updates.channel` in crosstive.json, else `production`.",
+          "type": "string",
+          "x-flag": "--channel"
+        },
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "message": {
+          "description": "What changed. The app gets it with the update.",
+          "type": "string",
+          "x-flag": "--message"
+        },
+        "output": {
+          "description": "Directory to add the files to. Default: `build/updates`.",
+          "type": "string",
+          "x-flag": "--output"
+        },
+        "platforms": {
+          "description": "`android`, `ios`, or `tvos`, one or more.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-position": 0
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        },
+        "runtime": {
+          "description": "Fail with `UPDATES_RUNTIME` unless the app's native code is still the one `updates runtime` named.",
+          "type": "string",
+          "x-flag": "--runtime"
+        }
+      },
+      "required": [
+        "platforms"
+      ],
+      "title": "crosstive updates export",
+      "type": "object"
+    },
+    "updates key": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Make the key that signs the app's updates, and print its public half for crosstive.json.",
+      "properties": {
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        }
+      },
+      "required": [],
+      "title": "crosstive updates key",
+      "type": "object"
+    },
+    "updates runtime": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Name the app's native code, which an update has to fit.",
+      "properties": {
+        "json": {
+          "default": false,
+          "description": "Print one JSON object on stdout: `{ok, data}` or `{ok, error}`.",
+          "type": "boolean",
+          "x-flag": "--json"
+        },
+        "platform": {
+          "description": "`android`, `ios`, or `tvos`.",
+          "type": "string",
+          "x-position": 0
+        },
+        "root": {
+          "description": "Project or repository directory. Default: the current directory.",
+          "type": "string",
+          "x-flag": "--root"
+        }
+      },
+      "required": [
+        "platform"
+      ],
+      "title": "crosstive updates runtime",
+      "type": "object"
     }
   },
   "config": {
@@ -388,6 +494,60 @@
     "additionalProperties": false,
     "description": "What `crosstive build` and `crosstive run` need to know about an app. Any text may hold `${env.NAME}`, the environment variable `NAME`.",
     "properties": {
+      "alternateIcons": {
+        "additionalProperties": {
+          "additionalProperties": false,
+          "properties": {
+            "adaptiveIcon": {
+              "additionalProperties": false,
+              "description": "The icon Android 8 and later draw in the launcher's shape.",
+              "properties": {
+                "backgroundColor": {
+                  "allOf": [
+                    {
+                      "pattern": "^#[0-9A-Fa-f]{6}$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "`#RRGGBB`."
+                },
+                "foregroundImage": {
+                  "allOf": [
+                    {
+                      "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "Square PNG, at least 432 pixels wide; the middle two thirds stay visible."
+                }
+              },
+              "required": [
+                "foregroundImage",
+                "backgroundColor"
+              ],
+              "type": "object"
+            },
+            "icon": {
+              "allOf": [
+                {
+                  "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                  "type": "string"
+                }
+              ],
+              "description": "Square PNG, at least 1024 pixels wide, relative to the app."
+            }
+          },
+          "required": [
+            "icon"
+          ],
+          "type": "object"
+        },
+        "description": "Icons the app can change to with `@crosstive/app-icon`, by name.",
+        "propertyNames": {
+          "pattern": "^(?!appicon$)[a-z][a-z0-9]*$"
+        },
+        "type": "object"
+      },
       "android": {
         "additionalProperties": false,
         "properties": {
@@ -542,6 +702,103 @@
           }
         },
         "type": "object"
+      },
+      "appIntents": {
+        "description": "What people can ask the app for in Siri, Shortcuts, and Spotlight on iOS, which `@crosstive/app-intents` answers.",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "description": "A sentence below the title.",
+              "type": "string"
+            },
+            "name": {
+              "description": "What the app calls it in `AppIntents.onAsked`. People's shortcuts keep it, so do not change it.",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+              "type": "string"
+            },
+            "opensApp": {
+              "default": false,
+              "description": "Whether it opens the app instead of answering.",
+              "type": "boolean"
+            },
+            "parameters": {
+              "description": "What the intent asks for.",
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "list": {
+                    "description": "For a `choice`, the list to choose from, which `AppIntents.setChoices` fills.",
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Its name in `values`.",
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                    "type": "string"
+                  },
+                  "optional": {
+                    "default": false,
+                    "description": "Whether the intent goes on without it.",
+                    "type": "boolean"
+                  },
+                  "question": {
+                    "description": "What Siri asks when it is missing.",
+                    "type": "string"
+                  },
+                  "title": {
+                    "description": "What people see.",
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "What it holds.",
+                    "enum": [
+                      "text",
+                      "number",
+                      "boolean",
+                      "date",
+                      "choice"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "title",
+                  "type"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "phrases": {
+              "description": "What people say to Siri. Each has `{app}` for the app's name, and can have one parameter of the type `choice`, such as `{drink}`.",
+              "items": {
+                "pattern": "\\{app\\}|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "summary": {
+              "description": "The line that Shortcuts shows, with parameters in it, such as `Order {drink}`.",
+              "type": "string"
+            },
+            "symbol": {
+              "default": "app",
+              "description": "The SF Symbol beside it.",
+              "type": "string"
+            },
+            "title": {
+              "description": "What people see in Shortcuts and Spotlight.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": "array"
       },
       "displayName": {
         "description": "Name shown under the app icon. Default: `name`.",
@@ -716,6 +973,34 @@
         ],
         "description": "URL schemes that open the app, such as `myapp` for `myapp://`."
       },
+      "shareReceiver": {
+        "additionalProperties": false,
+        "description": "What other apps can share to this one, with `@crosstive/share-receiver`.",
+        "properties": {
+          "maxFiles": {
+            "default": 10,
+            "description": "The most files in one share. Android has no limit but `1`.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "types": {
+            "description": "What puts the app in the share sheet. `file` is any other file. Unset: all.",
+            "items": {
+              "enum": [
+                "image",
+                "video",
+                "link",
+                "text",
+                "file"
+              ]
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "type": "object"
+      },
       "splash": {
         "additionalProperties": false,
         "description": "What the system shows while the app starts.",
@@ -769,6 +1054,37 @@
         ],
         "type": "object"
       },
+      "updates": {
+        "additionalProperties": false,
+        "description": "Where the app gets new JavaScript from without a store release, with `@crosstive/updates`.",
+        "properties": {
+          "automatic": {
+            "default": true,
+            "description": "Whether the app looks for updates by itself, when it opens.",
+            "type": "boolean"
+          },
+          "channel": {
+            "default": "production",
+            "description": "The line of updates the app follows.",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+            "type": "string"
+          },
+          "publicKey": {
+            "description": "What `crosstive updates key` prints. The app takes only updates signed with the private key that belongs to it.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Where you upload what `crosstive updates export` writes. Installed apps keep it, so do not change it lightly.",
+            "pattern": "^(https://[A-Za-z0-9]|http://localhost([:/]|$))|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "publicKey"
+        ],
+        "type": "object"
+      },
       "version": {
         "default": "1.0.0",
         "description": "Version users see: `CFBundleShortVersionString` and `versionName`.",
@@ -789,6 +1105,55 @@
           }
         },
         "type": "object"
+      },
+      "widgets": {
+        "description": "Widgets for the Home Screen and the Lock Screen, which `@crosstive/widgets` fills.",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "description": "A sentence below the title.",
+              "type": "string"
+            },
+            "name": {
+              "description": "What the app calls it in `Widgets.show`. Widgets on people's screens keep it, so do not change it.",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+              "type": "string"
+            },
+            "sizes": {
+              "default": [
+                "small",
+                "medium"
+              ],
+              "description": "The sizes it comes in. Android starts with the first of `small`, `medium`, and `large`, and has no other.",
+              "items": {
+                "enum": [
+                  "small",
+                  "medium",
+                  "large",
+                  "extra-large",
+                  "lock-circle",
+                  "lock-rectangle",
+                  "lock-line"
+                ]
+              },
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "title": {
+              "description": "What people see where they pick a widget.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "title"
+          ],
+          "type": "object"
+        },
+        "maxItems": 10,
+        "type": "array"
       }
     },
     "required": [
@@ -819,16 +1184,28 @@
       "meaning": "A dependency in `package.json` is not in `node_modules`, so installed modules cannot be read."
     },
     {
+      "code": "UPDATES_KEY",
+      "meaning": "The private key of the app's updates is missing, is not one, or does not belong to `updates.publicKey`."
+    },
+    {
+      "code": "UPDATES_RUNTIME",
+      "meaning": "The app's native code is not the one `updates export --runtime` names, so installed apps cannot run the update."
+    },
+    {
       "code": "MODULE_UNKNOWN",
       "meaning": "`add` was given a name that is not an official module."
     },
     {
       "code": "MODULE_INVALID",
-      "meaning": "An installed module's `spec.ir.json` is not a module IR this CLI version reads."
+      "meaning": "An installed module's `spec.ir.json` is not a module IR this CLI version reads, or its `crosstive-module.json` breaks a rule."
     },
     {
       "code": "IOS_INFO_PLIST_KEY_MISSING",
       "meaning": "An installed module needs an `Info.plist` key that `ios.infoPlist` in `crosstive.json` does not set."
+    },
+    {
+      "code": "ANDROID_VALUE_MISSING",
+      "meaning": "An installed module needs a value that `android.values` in `crosstive.json` does not set."
     },
     {
       "code": "NATIVE_DIR_NOT_MANAGED",
@@ -955,6 +1332,11 @@
       "id": "modules/android-permission-missing",
       "level": "error",
       "prevents": "Android refuses the call the permission protects."
+    },
+    {
+      "id": "modules/android-value-missing",
+      "level": "error",
+      "prevents": "`crosstive build android` refuses to run, and a hand-run Gradle build stops without saying where the value goes."
     },
     {
       "id": "modules/prebuilt-library-missing",

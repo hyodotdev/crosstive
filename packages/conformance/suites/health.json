@@ -1,0 +1,1514 @@
+{
+  "module": "Health",
+  "cases": [
+    {
+      "name": "the state is told without asking",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "state",
+          "returns": {
+            "$oneOf": ["available", "needs-install", "unavailable"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "asking for nothing asks nothing",
+      "platforms": ["ios"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "args": [{}]
+        },
+        {
+          "call": "requestPermission",
+          "args": [
+            {
+              "read": [],
+              "write": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the user allows every kind",
+      "platforms": ["ios", "android"],
+      "needs": ["health"],
+      "steps": [
+        {
+          "call": "requestPermission",
+          "args": [
+            {
+              "read": [
+                "steps",
+                "distance",
+                "active-energy",
+                "floors",
+                "heart-rate",
+                "resting-heart-rate",
+                "heart-rate-variability",
+                "blood-oxygen",
+                "respiratory-rate",
+                "body-temperature",
+                "blood-glucose",
+                "weight",
+                "height",
+                "body-fat",
+                "water",
+                "sleep",
+                "workouts"
+              ],
+              "write": [
+                "steps",
+                "distance",
+                "active-energy",
+                "floors",
+                "heart-rate",
+                "resting-heart-rate",
+                "heart-rate-variability",
+                "blood-oxygen",
+                "respiratory-rate",
+                "body-temperature",
+                "blood-glucose",
+                "weight",
+                "height",
+                "body-fat",
+                "water",
+                "sleep",
+                "workouts"
+              ]
+            }
+          ]
+        },
+        {
+          "call": "requestPermission",
+          "args": [
+            {
+              "read": ["steps"]
+            }
+          ]
+        },
+        {
+          "call": "permission",
+          "args": ["steps", "write"],
+          "returns": "granted"
+        },
+        {
+          "call": "permission",
+          "args": ["steps", "read"],
+          "returns": {
+            "$oneOf": ["granted", "unknown"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "every kind is added, read, and removed",
+      "platforms": ["ios", "android"],
+      "needs": ["health", "health-history"],
+      "steps": [
+        {
+          "call": "add",
+          "args": [
+            "steps",
+            [
+              {
+                "value": 100,
+                "start": 1735689600000,
+                "end": 1735689660000
+              }
+            ]
+          ],
+          "saves": "steps-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "steps",
+            {
+              "start": 1735689600000,
+              "end": 1735693200000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735689600000,
+              "end": {
+                "$type": "number"
+              },
+              "value": 100,
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "steps",
+            {
+              "start": 1735689600000,
+              "end": 1735693200000
+            }
+          ],
+          "returns": 100
+        },
+        {
+          "call": "remove",
+          "args": [
+            "steps",
+            {
+              "$saved": "steps-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "steps",
+            {
+              "start": 1735689600000,
+              "end": 1735693200000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "distance",
+            [
+              {
+                "value": 1200.0,
+                "start": 1735693200000,
+                "end": 1735693260000
+              }
+            ]
+          ],
+          "saves": "distance-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "distance",
+            {
+              "start": 1735693200000,
+              "end": 1735696800000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735693200000,
+              "end": {
+                "$type": "number"
+              },
+              "value": 1200.0,
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "distance",
+            {
+              "start": 1735693200000,
+              "end": 1735696800000
+            }
+          ],
+          "returns": 1200.0
+        },
+        {
+          "call": "remove",
+          "args": [
+            "distance",
+            {
+              "$saved": "distance-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "distance",
+            {
+              "start": 1735693200000,
+              "end": 1735696800000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "active-energy",
+            [
+              {
+                "value": 80.5,
+                "start": 1735696800000,
+                "end": 1735696860000
+              }
+            ]
+          ],
+          "saves": "active-energy-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "active-energy",
+            {
+              "start": 1735696800000,
+              "end": 1735700400000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735696800000,
+              "end": {
+                "$type": "number"
+              },
+              "value": {
+                "$type": "number"
+              },
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "active-energy",
+            {
+              "start": 1735696800000,
+              "end": 1735700400000
+            }
+          ],
+          "returns": {
+            "$type": "number"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            "active-energy",
+            {
+              "$saved": "active-energy-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "active-energy",
+            {
+              "start": 1735696800000,
+              "end": 1735700400000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "floors",
+            [
+              {
+                "value": 3,
+                "start": 1735700400000,
+                "end": 1735700460000
+              }
+            ]
+          ],
+          "saves": "floors-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "floors",
+            {
+              "start": 1735700400000,
+              "end": 1735704000000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735700400000,
+              "end": {
+                "$type": "number"
+              },
+              "value": 3,
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "floors",
+            {
+              "start": 1735700400000,
+              "end": 1735704000000
+            }
+          ],
+          "returns": 3
+        },
+        {
+          "call": "remove",
+          "args": [
+            "floors",
+            {
+              "$saved": "floors-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "floors",
+            {
+              "start": 1735700400000,
+              "end": 1735704000000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "heart-rate",
+            [
+              {
+                "value": 72,
+                "start": 1735704000000
+              }
+            ]
+          ],
+          "saves": "heart-rate-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "heart-rate",
+            {
+              "start": 1735704000000,
+              "end": 1735707600000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735704000000,
+              "end": {
+                "$type": "number"
+              },
+              "value": 72,
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "heart-rate",
+            {
+              "start": 1735704000000,
+              "end": 1735707600000
+            }
+          ],
+          "returns": 72
+        },
+        {
+          "call": "remove",
+          "args": [
+            "heart-rate",
+            {
+              "$saved": "heart-rate-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "heart-rate",
+            {
+              "start": 1735704000000,
+              "end": 1735707600000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "resting-heart-rate",
+            [
+              {
+                "value": 58,
+                "start": 1735707600000
+              }
+            ]
+          ],
+          "saves": "resting-heart-rate-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "resting-heart-rate",
+            {
+              "start": 1735707600000,
+              "end": 1735711200000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735707600000,
+              "end": {
+                "$type": "number"
+              },
+              "value": 58,
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "resting-heart-rate",
+            {
+              "start": 1735707600000,
+              "end": 1735711200000
+            }
+          ],
+          "returns": 58
+        },
+        {
+          "call": "remove",
+          "args": [
+            "resting-heart-rate",
+            {
+              "$saved": "resting-heart-rate-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "resting-heart-rate",
+            {
+              "start": 1735707600000,
+              "end": 1735711200000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "heart-rate-variability",
+            [
+              {
+                "value": 45.5,
+                "start": 1735711200000
+              }
+            ]
+          ],
+          "saves": "heart-rate-variability-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "heart-rate-variability",
+            {
+              "start": 1735711200000,
+              "end": 1735714800000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735711200000,
+              "end": {
+                "$type": "number"
+              },
+              "value": {
+                "$type": "number"
+              },
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "heart-rate-variability",
+            {
+              "start": 1735711200000,
+              "end": 1735714800000
+            }
+          ],
+          "returns": {
+            "$type": "number"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            "heart-rate-variability",
+            {
+              "$saved": "heart-rate-variability-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "heart-rate-variability",
+            {
+              "start": 1735711200000,
+              "end": 1735714800000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "blood-oxygen",
+            [
+              {
+                "value": 97,
+                "start": 1735714800000
+              }
+            ]
+          ],
+          "saves": "blood-oxygen-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "blood-oxygen",
+            {
+              "start": 1735714800000,
+              "end": 1735718400000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735714800000,
+              "end": {
+                "$type": "number"
+              },
+              "value": 97,
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "blood-oxygen",
+            {
+              "start": 1735714800000,
+              "end": 1735718400000
+            }
+          ],
+          "returns": 97
+        },
+        {
+          "call": "remove",
+          "args": [
+            "blood-oxygen",
+            {
+              "$saved": "blood-oxygen-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "blood-oxygen",
+            {
+              "start": 1735714800000,
+              "end": 1735718400000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "respiratory-rate",
+            [
+              {
+                "value": 14,
+                "start": 1735718400000
+              }
+            ]
+          ],
+          "saves": "respiratory-rate-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "respiratory-rate",
+            {
+              "start": 1735718400000,
+              "end": 1735722000000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735718400000,
+              "end": {
+                "$type": "number"
+              },
+              "value": 14,
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "respiratory-rate",
+            {
+              "start": 1735718400000,
+              "end": 1735722000000
+            }
+          ],
+          "returns": 14
+        },
+        {
+          "call": "remove",
+          "args": [
+            "respiratory-rate",
+            {
+              "$saved": "respiratory-rate-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "respiratory-rate",
+            {
+              "start": 1735718400000,
+              "end": 1735722000000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "body-temperature",
+            [
+              {
+                "value": 36.6,
+                "start": 1735722000000
+              }
+            ]
+          ],
+          "saves": "body-temperature-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "body-temperature",
+            {
+              "start": 1735722000000,
+              "end": 1735725600000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735722000000,
+              "end": {
+                "$type": "number"
+              },
+              "value": {
+                "$type": "number"
+              },
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "body-temperature",
+            {
+              "start": 1735722000000,
+              "end": 1735725600000
+            }
+          ],
+          "returns": {
+            "$type": "number"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            "body-temperature",
+            {
+              "$saved": "body-temperature-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "body-temperature",
+            {
+              "start": 1735722000000,
+              "end": 1735725600000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "blood-glucose",
+            [
+              {
+                "value": 5.5,
+                "start": 1735725600000
+              }
+            ]
+          ],
+          "saves": "blood-glucose-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "blood-glucose",
+            {
+              "start": 1735725600000,
+              "end": 1735729200000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735725600000,
+              "end": {
+                "$type": "number"
+              },
+              "value": {
+                "$type": "number"
+              },
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "blood-glucose",
+            {
+              "start": 1735725600000,
+              "end": 1735729200000
+            }
+          ],
+          "returns": {
+            "$type": "number"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            "blood-glucose",
+            {
+              "$saved": "blood-glucose-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "blood-glucose",
+            {
+              "start": 1735725600000,
+              "end": 1735729200000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "weight",
+            [
+              {
+                "value": 70.5,
+                "start": 1735729200000
+              }
+            ]
+          ],
+          "saves": "weight-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "weight",
+            {
+              "start": 1735729200000,
+              "end": 1735732800000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735729200000,
+              "end": {
+                "$type": "number"
+              },
+              "value": {
+                "$type": "number"
+              },
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "weight",
+            {
+              "start": 1735729200000,
+              "end": 1735732800000
+            }
+          ],
+          "returns": {
+            "$type": "number"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            "weight",
+            {
+              "$saved": "weight-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "weight",
+            {
+              "start": 1735729200000,
+              "end": 1735732800000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "height",
+            [
+              {
+                "value": 1.75,
+                "start": 1735732800000
+              }
+            ]
+          ],
+          "saves": "height-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "height",
+            {
+              "start": 1735732800000,
+              "end": 1735736400000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735732800000,
+              "end": {
+                "$type": "number"
+              },
+              "value": {
+                "$type": "number"
+              },
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "height",
+            {
+              "start": 1735732800000,
+              "end": 1735736400000
+            }
+          ],
+          "returns": {
+            "$type": "number"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            "height",
+            {
+              "$saved": "height-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "height",
+            {
+              "start": 1735732800000,
+              "end": 1735736400000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "body-fat",
+            [
+              {
+                "value": 21,
+                "start": 1735736400000
+              }
+            ]
+          ],
+          "saves": "body-fat-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "body-fat",
+            {
+              "start": 1735736400000,
+              "end": 1735740000000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735736400000,
+              "end": {
+                "$type": "number"
+              },
+              "value": 21,
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "body-fat",
+            {
+              "start": 1735736400000,
+              "end": 1735740000000
+            }
+          ],
+          "returns": 21
+        },
+        {
+          "call": "remove",
+          "args": [
+            "body-fat",
+            {
+              "$saved": "body-fat-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "body-fat",
+            {
+              "start": 1735736400000,
+              "end": 1735740000000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "add",
+          "args": [
+            "water",
+            [
+              {
+                "value": 0.25,
+                "start": 1735740000000,
+                "end": 1735740060000
+              }
+            ]
+          ],
+          "saves": "water-ids"
+        },
+        {
+          "call": "samples",
+          "args": [
+            "water",
+            {
+              "start": 1735740000000,
+              "end": 1735743600000
+            }
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1735740000000,
+              "end": {
+                "$type": "number"
+              },
+              "value": {
+                "$type": "number"
+              },
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "water",
+            {
+              "start": 1735740000000,
+              "end": 1735743600000
+            }
+          ],
+          "returns": {
+            "$type": "number"
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            "water",
+            {
+              "$saved": "water-ids"
+            }
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "water",
+            {
+              "start": 1735740000000,
+              "end": 1735743600000
+            }
+          ],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "totals come for each part of a time",
+      "platforms": ["ios", "android"],
+      "needs": ["health", "health-history"],
+      "steps": [
+        {
+          "call": "add",
+          "args": [
+            "steps",
+            [
+              {
+                "value": 100,
+                "start": 1738281600000,
+                "end": 1738281660000
+              },
+              {
+                "value": 50,
+                "start": 1738288800000,
+                "end": 1738288860000
+              }
+            ]
+          ],
+          "saves": "walks"
+        },
+        {
+          "call": "totals",
+          "args": [
+            "steps",
+            {
+              "start": 1738281600000,
+              "end": 1738292400000
+            },
+            "hour"
+          ],
+          "returns": [
+            {
+              "start": 1738281600000,
+              "end": 1738285200000,
+              "value": 100
+            },
+            {
+              "start": 1738285200000,
+              "end": 1738288800000,
+              "value": null
+            },
+            {
+              "start": 1738288800000,
+              "end": 1738292400000,
+              "value": 50
+            }
+          ]
+        },
+        {
+          "call": "samples",
+          "args": [
+            "steps",
+            {
+              "start": 1738281600000,
+              "end": 1738292400000
+            },
+            1
+          ],
+          "returns": [
+            {
+              "id": {
+                "$type": "string"
+              },
+              "start": 1738288800000,
+              "end": {
+                "$type": "number"
+              },
+              "value": 50,
+              "source": {
+                "$type": "string"
+              }
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": [
+            "steps",
+            {
+              "$saved": "walks"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a night is added and read",
+      "platforms": ["ios", "android"],
+      "needs": ["health", "health-history"],
+      "steps": [
+        {
+          "call": "addSleep",
+          "args": [
+            [
+              {
+                "kind": "light",
+                "start": 1739145600000,
+                "end": 1739149200000
+              },
+              {
+                "kind": "deep",
+                "start": 1739149200000,
+                "end": 1739152800000
+              },
+              {
+                "kind": "rem",
+                "start": 1739152800000,
+                "end": 1739156400000
+              }
+            ]
+          ]
+        },
+        {
+          "call": "sleep",
+          "args": [
+            {
+              "start": 1739145600000,
+              "end": 1739160000000
+            }
+          ],
+          "returns": {
+            "$contains": [
+              {
+                "kind": "deep",
+                "start": 1739149200000,
+                "end": 1739152800000,
+                "source": {
+                  "$type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a workout is added, read, and removed",
+      "platforms": ["ios", "android"],
+      "needs": ["health", "health-history"],
+      "steps": [
+        {
+          "call": "addWorkout",
+          "args": [
+            {
+              "kind": "running",
+              "start": 1740096000000,
+              "end": 1740099600000,
+              "distance": 5000,
+              "energy": 320
+            }
+          ],
+          "returns": {
+            "$type": "string"
+          },
+          "saves": "workout"
+        },
+        {
+          "call": "workouts",
+          "args": [
+            {
+              "start": 1740096000000,
+              "end": 1740103200000
+            }
+          ],
+          "returns": {
+            "$contains": [
+              {
+                "id": {
+                  "$type": "string"
+                },
+                "kind": "running",
+                "start": 1740096000000,
+                "end": 1740099600000,
+                "distance": 5000,
+                "energy": 320,
+                "source": {
+                  "$type": "string"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "call": "remove",
+          "args": [
+            "workouts",
+            [
+              {
+                "$saved": "workout"
+              }
+            ]
+          ]
+        },
+        {
+          "call": "total",
+          "args": [
+            "distance",
+            {
+              "start": 1740096000000,
+              "end": 1740099600000
+            }
+          ],
+          "returns": null
+        },
+        {
+          "call": "total",
+          "args": [
+            "active-energy",
+            {
+              "start": 1740096000000,
+              "end": 1740099600000
+            }
+          ],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "wrong values are refused",
+      "platforms": ["ios", "android"],
+      "needs": ["health"],
+      "steps": [
+        {
+          "call": "add",
+          "args": [
+            "steps",
+            [
+              {
+                "value": 1,
+                "start": 1735693200000,
+                "end": 1735689600000
+              }
+            ]
+          ],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "total",
+          "args": [
+            "sleep",
+            {
+              "start": 1735689600000
+            }
+          ],
+          "throws": {
+            "code": "failed"
+          }
+        },
+        {
+          "call": "remove",
+          "args": ["steps", []]
+        }
+      ]
+    },
+    {
+      "name": "a kind nobody allowed is refused",
+      "platforms": ["ios", "android"],
+      "needs": ["health-denied"],
+      "steps": [
+        {
+          "call": "permission",
+          "args": ["water", "write"],
+          "returns": {
+            "$oneOf": ["denied", "not-asked"]
+          }
+        },
+        {
+          "call": "add",
+          "args": [
+            "water",
+            [
+              {
+                "value": 1,
+                "start": 1735689600000,
+                "end": 1735693200000
+              }
+            ]
+          ],
+          "throws": {
+            "code": "permission-denied"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a phone without health data says so",
+      "platforms": ["ios", "android"],
+      "needs": ["health-missing"],
+      "steps": [
+        {
+          "call": "total",
+          "args": [
+            "steps",
+            {
+              "start": 1735689600000
+            }
+          ],
+          "throws": {
+            "code": "unsupported"
+          }
+        }
+      ]
+    },
+    {
+      "name": "health data is unavailable on tvOS and the web",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "state",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "openSettingsAndroid opens Health Connect",
+      "platforms": ["android"],
+      "needs": ["health-settings"],
+      "steps": [
+        {
+          "call": "openSettingsAndroid"
+        }
+      ]
+    }
+  ]
+}

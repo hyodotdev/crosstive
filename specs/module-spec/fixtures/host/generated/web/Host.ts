@@ -11,7 +11,9 @@ const Profile: c.Codec = c.record([['name', () => c.string], ['age', () => c.u8]
 
 const Point: c.Codec = c.record([['x', () => c.f64], ['y', () => c.f64]]);
 
-const Tick: c.Codec = c.record([['count', () => c.u32], ['label', () => c.string]]);
+const Tick: c.Codec = c.record([['count', () => c.u32], ['label', () => c.string], ['detail', () => c.json]]);
+
+const Document: c.Codec = c.record([['body', () => c.json], ['note', () => c.option(c.json)], ['items', () => c.list(c.json)], ['named', () => c.map(c.json)]]);
 
 const Shape: c.Codec = c.dataEnum([
   ['circle', [['radius', () => c.f64]]],
@@ -29,7 +31,7 @@ const HostError = c.error('HostError', [
 const module: PlatformModule = {
   kind: 'platform',
   name: 'Host',
-  implementation: web satisfies Pick<HostModule, 'ping' | 'add' | 'echoBool' | 'echoI8' | 'echoI16' | 'echoI32' | 'echoI64' | 'echoU8' | 'echoU16' | 'echoU32' | 'echoU64' | 'echoF32' | 'echoString' | 'xorBytes' | 'echoOption' | 'echoList' | 'echoMap' | 'echoProfile' | 'echoShape' | 'echoColor' | 'fail' | 'delayedAdd' | 'delayedProfile' | 'failLater' | 'onTick' | 'hasCamera'>,
+  implementation: web satisfies Pick<HostModule, 'ping' | 'add' | 'echoBool' | 'echoI8' | 'echoI16' | 'echoI32' | 'echoI64' | 'echoU8' | 'echoU16' | 'echoU32' | 'echoU64' | 'echoF32' | 'echoString' | 'xorBytes' | 'echoOption' | 'echoList' | 'echoMap' | 'echoProfile' | 'echoShape' | 'echoColor' | 'echoJson' | 'echoOptionalJson' | 'echoDocument' | 'sampleJson' | 'fail' | 'delayedAdd' | 'delayedProfile' | 'failLater' | 'note' | 'takeNotes' | 'onTick' | 'hasCamera'>,
   members: [
     {
       kind: 'sync',
@@ -193,6 +195,38 @@ const module: PlatformModule = {
     },
     {
       kind: 'sync',
+      name: 'echoJson',
+      symbol: 'echo_json',
+      params: [['value', c.json]],
+      returns: c.json,
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'echoOptionalJson',
+      symbol: 'echo_optional_json',
+      params: [['value', c.option(c.json)]],
+      returns: c.option(c.json),
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'echoDocument',
+      symbol: 'echo_document',
+      params: [['value', Document]],
+      returns: Document,
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'sampleJson',
+      symbol: 'sample_json',
+      params: [],
+      returns: c.json,
+      error: null,
+    },
+    {
+      kind: 'sync',
       name: 'fail',
       symbol: 'fail',
       params: [['code', c.i32]],
@@ -223,11 +257,29 @@ const module: PlatformModule = {
       returns: c.i32,
       error: HostError,
     },
+    {
+      kind: 'async',
+      name: 'note',
+      symbol: 'note',
+      params: [['value', c.u32]],
+      returns: c.unit,
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'takeNotes',
+      symbol: 'take_notes',
+      params: [],
+      returns: c.list(c.u32),
+      error: null,
+    },
     {kind: 'event', name: 'onTick', symbol: 'tick', payload: Tick},
     {kind: 'unavailable', name: 'bundleIdIOS', call: 'sync'},
     {kind: 'unavailable', name: 'sdkIntAndroid', call: 'sync'},
     {kind: 'unavailable', name: 'sdkIntLaterAndroid', call: 'async'},
     {kind: 'unavailable', name: 'crashAndroid', call: 'sync'},
+    {kind: 'unavailable', name: 'startedAtLaunch', call: 'sync'},
+    {kind: 'unavailable', name: 'buildIdAndroid', call: 'sync'},
     {
       kind: 'sync',
       name: 'hasCamera',

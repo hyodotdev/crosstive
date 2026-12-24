@@ -1,0 +1,431 @@
+{
+  "irVersion": 1,
+  "name": "Transfer",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "tvos",
+    "web"
+  ],
+  "docs": "Downloads to a file and uploads a file, without loading it into\nJavaScript, with progress and cancel. The app names each transfer with\nan ID of its own. A transfer ends with the app, and the system may pause\none while the app is in the background. Implemented in Swift and Kotlin,\nand in TypeScript on the web.",
+  "members": [
+    {
+      "name": "download",
+      "kind": "async",
+      "docs": "Downloads a URL to a file, replacing it once the whole file has\narrived. `to` is a `file://` URI in a directory that exists. An\nanswer with a status outside 200 to 299 writes no file and rejects\nwith `http-status`.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "to",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "DownloadOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "Downloaded"
+      },
+      "error": "TransferError"
+    },
+    {
+      "name": "upload",
+      "kind": "async",
+      "docs": "Uploads a file and returns the server's answer, whatever its status.\nWithout `field` the body is the file; with it, a form with the file\nin that field.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "url",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "UploadOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "UploadAnswer"
+      },
+      "error": "TransferError"
+    },
+    {
+      "name": "cancel",
+      "kind": "async",
+      "docs": "Stops a transfer, which rejects with `cancelled`. A download whose\nfile is being put in place still succeeds. Does nothing when no\ntransfer has this ID.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "progressed",
+      "kind": "event",
+      "docs": "A part of a transfer is done. At most ten times a second for each,\nand once when it is complete. None comes after the transfer has\nsucceeded or failed.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "TransferProgress"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "DownloadOptions",
+      "docs": "How to download.",
+      "fields": [
+        {
+          "name": "headers",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "map",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Headers of the request."
+        },
+        {
+          "name": "timeout_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Milliseconds without any data after which it fails. `60000` unless\nset; `0` turns it off."
+        },
+        {
+          "name": "resume",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether to keep what arrived when the download fails, is cancelled,\nor ends with the app. The next download of this URL to this file\nthat sets it goes on from there, if the server allows it. In a\nbrowser it starts again."
+        }
+      ]
+    },
+    {
+      "name": "UploadOptions",
+      "docs": "How to upload.",
+      "fields": [
+        {
+          "name": "method",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "UploadMethod"
+            }
+          },
+          "docs": "`POST` unless set; `PUT` or `PATCH`."
+        },
+        {
+          "name": "headers",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "map",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Headers of the request."
+        },
+        {
+          "name": "field",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Name of the form's field that holds the file."
+        },
+        {
+          "name": "fields",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "map",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Other fields of the form. Only with `field`."
+        },
+        {
+          "name": "file_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Name the form gives the file. Its own unless set."
+        },
+        {
+          "name": "mime_type",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Type of the file, such as `image/jpeg`. From its name unless set."
+        },
+        {
+          "name": "timeout_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Milliseconds without any data after which it fails. `60000` unless\nset; `0` turns it off."
+        }
+      ]
+    },
+    {
+      "name": "Downloaded",
+      "docs": "A file that was downloaded.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "`file://` URI of the file."
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Size in bytes."
+        },
+        {
+          "name": "status",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Status of the answer: `206` when the server sent only the rest."
+        },
+        {
+          "name": "headers",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Headers of the answer, with names in lowercase. A browser shows only\nthose the server exposes."
+        }
+      ]
+    },
+    {
+      "name": "UploadAnswer",
+      "docs": "What the server answered to an upload.",
+      "fields": [
+        {
+          "name": "status",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Status of the answer."
+        },
+        {
+          "name": "headers",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Headers of the answer, with names in lowercase. A browser shows only\nthose the server exposes."
+        },
+        {
+          "name": "body",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Body of the answer, as text."
+        }
+      ]
+    },
+    {
+      "name": "TransferProgress",
+      "docs": "How far a transfer is.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The transfer."
+        },
+        {
+          "name": "bytes",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Bytes that are done, with those an earlier download kept."
+        },
+        {
+          "name": "total",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Bytes in total, or nothing when the server did not tell."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "UploadMethod",
+      "docs": "The method of an upload.",
+      "variants": [
+        {
+          "name": "Post",
+          "docs": "`POST`."
+        },
+        {
+          "name": "Put",
+          "docs": "`PUT`."
+        },
+        {
+          "name": "Patch",
+          "docs": "`PATCH`."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "TransferError",
+      "docs": "Why a Transfer operation failed.",
+      "variants": [
+        {
+          "name": "Cancelled",
+          "docs": "The transfer was cancelled."
+        },
+        {
+          "name": "Busy",
+          "docs": "A transfer with this ID is running, or one with `resume` that\ndownloads the same URL to the same file."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "A URL is not `http://` or `https://`, a header is malformed,\n`fields` is set without `field`, or `resume` with a `Range` header.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
+        },
+        {
+          "name": "FileUnreadable",
+          "docs": "The file to upload cannot be read."
+        },
+        {
+          "name": "FileUnwritable",
+          "docs": "The file to download to cannot be written.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the operating system reported."
+            }
+          ]
+        },
+        {
+          "name": "HttpStatus",
+          "docs": "The server answered the download with a status outside 200 to 299.",
+          "fields": [
+            {
+              "name": "status",
+              "type": {
+                "kind": "u32"
+              },
+              "docs": "The status."
+            }
+          ]
+        },
+        {
+          "name": "TimedOut",
+          "docs": "The transfer timed out: no data moved for `timeoutMs`."
+        },
+        {
+          "name": "Network",
+          "docs": "The server could not be reached, or the connection broke. In a\nbrowser, also when the server does not allow the site.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What was reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -3,6 +3,59 @@
   "displayName": "Crosstive Example",
   "scheme": ["crosstive-example"],
   "icon": "assets/icon.png",
+  "alternateIcons": {
+    "dark": {
+      "icon": "assets/icon-dark.png",
+      "adaptiveIcon": {
+        "foregroundImage": "assets/adaptive-icon-dark.png",
+        "backgroundColor": "#15171F"
+      }
+    }
+  },
+  "updates": {
+    "url": "https://crosstive.hyo.dev/app-updates",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEExbgt4Z0KkhgxfAiUjl7lpvubymvEFVQ96DgUsnTyv3zP/Wr/3LeVsnfsRPHpySYNdVIPO6kKPzTRAw8ZPCNNA=="
+  },
+  "widgets": [
+    {
+      "name": "Water",
+      "title": "Water",
+      "description": "The glasses you drank today.",
+      "sizes": ["small", "medium", "large", "lock-circle"]
+    }
+  ],
+  "appIntents": [
+    {
+      "name": "OrderDrink",
+      "title": "Order a drink",
+      "description": "Adds a drink to the orders of the sample.",
+      "symbol": "cup.and.saucer",
+      "phrases": ["Order a drink with {app}", "Order {drink} with {app}"],
+      "summary": "Order {cups} of {drink}",
+      "parameters": [
+        {
+          "name": "drink",
+          "title": "Drink",
+          "type": "choice",
+          "list": "drinks",
+          "question": "Which drink?"
+        },
+        {
+          "name": "cups",
+          "title": "Cups",
+          "type": "number",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "name": "OpenOrders",
+      "title": "Show my orders",
+      "symbol": "list.bullet",
+      "phrases": ["Show my orders in {app}"],
+      "opensApp": true
+    }
+  ],
   "splash": {
     "backgroundColor": "#FFFFFF",
     "image": "assets/splash.png",
@@ -11,15 +64,52 @@
   "ios": {
     "bundleIdentifier": "io.github.hyodotdev.crosstive.example",
     "entitlements": {
-      "com.apple.developer.applesignin": ["Default"]
+      "com.apple.developer.applesignin": ["Default"],
+      "com.apple.developer.declared-age-range": true,
+      "com.apple.developer.nfc.readersession.formats": ["TAG"],
+      "com.apple.developer.healthkit": true,
+      "com.apple.developer.in-app-payments": [
+        "merchant.io.github.hyodotdev.crosstive.example"
+      ],
+      "com.apple.developer.networking.HotspotConfiguration": true,
+      "com.apple.developer.networking.wifi-info": true
     },
     "infoPlist": {
-      "NSCameraUsageDescription": "The example reads whether this device has a camera.",
+      "GADApplicationIdentifier": "ca-app-pub-3940256099942544~1458002511",
+      "GIDClientID": "000000000000-example.apps.googleusercontent.com",
+      "KAKAO_APP_KEY": "00000000000000000000000000000000",
+      "NSCalendarsFullAccessUsageDescription": "Agenda shows the week ahead.",
+      "NSCalendarsUsageDescription": "Agenda shows the week ahead.",
+      "NSCameraUsageDescription": "Camera takes photos and videos, and Scanner reads codes.",
+      "NSContactsUsageDescription": "Module checks add, change, and remove a contact of their own.",
       "NSFaceIDUsageDescription": "Vault opens after Face ID confirms it is you.",
-      "NSLocationWhenInUseUsageDescription": "Where Am I finds this device.",
-      "NSMicrophoneUsageDescription": "Voice Memos records from the microphone.",
+      "NSLocationAlwaysAndWhenInUseUsageDescription": "Run Tracker records your run while the phone is locked, and tells when you come back to a place.",
+      "NSLocationWhenInUseUsageDescription": "Where Am I finds this device, and Run Tracker records your run.",
+      "NSMicrophoneUsageDescription": "Voice Memos records from the microphone, Camera records the sound of a video, Dictation listens to you, and Tuner hears your instrument.",
+      "NSSpeechRecognitionUsageDescription": "Dictation turns what you say into text.",
+      "NSMotionUsageDescription": "Level counts your steps.",
+      "NSPhotoLibraryAddUsageDescription": "Camera saves what you take to your photos.",
       "NSPhotoLibraryUsageDescription": "Gallery shows the photos in your library.",
-      "NSUserTrackingUsageDescription": "The example shows this question. It tracks nothing."
+      "NSUserTrackingUsageDescription": "Google's test ads may use this device's advertising ID. Nothing else here tracks you.",
+      "NidClientID": "example-client-id",
+      "UIBackgroundModes": ["audio", "voip"],
+      "SKAdNetworkItems": [
+        {
+          "SKAdNetworkIdentifier": "cstr6suwn9.skadnetwork"
+        }
+      ],
+      "NSBluetoothAlwaysUsageDescription": "Heart Rate finds the sensors near you.",
+      "NFCReaderUsageDescription": "Tag Writer reads and writes the tag you hold to the phone.",
+      "NSHealthShareUsageDescription": "Health Diary shows your steps, water, heart rate, and sleep.",
+      "NSHealthUpdateUsageDescription": "Health Diary notes the water you drink.",
+      "NSLocalNetworkUsageDescription": "The samples find printers and players on your Wi-Fi.",
+      "NSBonjourServices": [
+        "_ipp._tcp",
+        "_airplay._tcp",
+        "_googlecast._tcp",
+        "_crosstive-test._tcp"
+      ],
+      "NSAlarmKitUsageDescription": "Rings when it is time to get up or the tea is ready."
     }
   },
   "android": {
@@ -27,6 +117,58 @@
     "adaptiveIcon": {
       "foregroundImage": "assets/adaptive-icon.png",
       "backgroundColor": "#A83C0D"
+    },
+    "permissions": [
+      "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+      "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+      "android.permission.READ_MEDIA_VIDEO",
+      "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+      "android.permission.health.READ_BLOOD_GLUCOSE",
+      "android.permission.health.READ_BODY_FAT",
+      "android.permission.health.READ_BODY_TEMPERATURE",
+      "android.permission.health.READ_DISTANCE",
+      "android.permission.health.READ_EXERCISE",
+      "android.permission.health.READ_FLOORS_CLIMBED",
+      "android.permission.health.READ_HEALTH_DATA_HISTORY",
+      "android.permission.health.READ_HEART_RATE",
+      "android.permission.health.READ_HEART_RATE_VARIABILITY",
+      "android.permission.health.READ_HEIGHT",
+      "android.permission.health.READ_HYDRATION",
+      "android.permission.health.READ_OXYGEN_SATURATION",
+      "android.permission.health.READ_RESPIRATORY_RATE",
+      "android.permission.health.READ_RESTING_HEART_RATE",
+      "android.permission.health.READ_SLEEP",
+      "android.permission.health.READ_STEPS",
+      "android.permission.health.READ_WEIGHT",
+      "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
+      "android.permission.health.WRITE_BLOOD_GLUCOSE",
+      "android.permission.health.WRITE_BODY_FAT",
+      "android.permission.health.WRITE_BODY_TEMPERATURE",
+      "android.permission.health.WRITE_DISTANCE",
+      "android.permission.health.WRITE_EXERCISE",
+      "android.permission.health.WRITE_FLOORS_CLIMBED",
+      "android.permission.health.WRITE_HEART_RATE",
+      "android.permission.health.WRITE_HEART_RATE_VARIABILITY",
+      "android.permission.health.WRITE_HEIGHT",
+      "android.permission.health.WRITE_HYDRATION",
+      "android.permission.health.WRITE_OXYGEN_SATURATION",
+      "android.permission.health.WRITE_RESPIRATORY_RATE",
+      "android.permission.health.WRITE_RESTING_HEART_RATE",
+      "android.permission.health.WRITE_SLEEP",
+      "android.permission.health.WRITE_STEPS",
+      "android.permission.health.WRITE_WEIGHT"
+    ],
+    "metaData": {
+      "com.google.android.gms.ads.APPLICATION_ID": "ca-app-pub-3940256099942544~3347511713"
+    },
+    "values": {
+      "google_api_key": "",
+      "google_app_id": "",
+      "google_web_client_id": "000000000000-example.apps.googleusercontent.com",
+      "kakao_app_key": "00000000000000000000000000000000",
+      "naver_client_id": "example-client-id",
+      "project_id": "",
+      "health_privacy_policy": "https://crosstive.hyo.dev"
     }
   }
 }

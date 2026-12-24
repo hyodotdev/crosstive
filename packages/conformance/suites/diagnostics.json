@@ -1,0 +1,49 @@
+{
+  "module": "Diagnostics",
+  "cases": [
+    {
+      "name": "the start is measured",
+      "steps": [
+        { "call": "markReady" },
+        {
+          "call": "startup",
+          "returns": {
+            "firstScreenMs": { "$oneOf": [{ "$type": "number" }, null] },
+            "readyMs": { "$oneOf": [{ "$type": "number" }, null] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "only the first markReady counts",
+      "steps": [
+        { "call": "markReady" },
+        { "call": "startup", "saves": "first" },
+        { "call": "markReady" },
+        { "call": "startup", "returns": { "$saved": "first" } }
+      ]
+    },
+    {
+      "name": "memory tells what the app uses",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "memory",
+          "returns": {
+            "usedBytes": { "$type": "number" },
+            "availableBytes": { "$oneOf": [{ "$type": "number" }, null] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "reports answers, and remove ignores what is not there",
+      "platforms": ["ios", "android"],
+      "steps": [
+        { "call": "reports", "saves": "reports" },
+        { "call": "remove", "args": [["missing", "../state"]] },
+        { "call": "reports", "returns": { "$saved": "reports" } }
+      ]
+    }
+  ]
+}

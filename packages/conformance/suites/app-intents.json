@@ -1,0 +1,240 @@
+{
+  "module": "AppIntents",
+  "cases": [
+    {
+      "name": "the choices of a list",
+      "platforms": ["ios"],
+      "needs": ["app-intents"],
+      "steps": [
+        {
+          "call": "setChoices",
+          "args": [
+            "drinks",
+            [
+              {
+                "id": "tea",
+                "title": "Tea",
+                "symbol": "cup.and.saucer"
+              },
+              {
+                "id": "lemonade",
+                "title": "Lemonade",
+                "subtitle": "With mint",
+                "synonyms": ["Lemon soda"]
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "choices that cannot be used",
+      "platforms": ["ios"],
+      "needs": ["app-intents"],
+      "steps": [
+        {
+          "call": "setChoices",
+          "args": [
+            "nowhere",
+            [
+              {
+                "id": "tea",
+                "title": "Tea"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "not-found"
+          }
+        },
+        {
+          "call": "setChoices",
+          "args": [
+            "drinks",
+            [
+              {
+                "id": "tea",
+                "title": ""
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setChoices",
+          "args": [
+            "drinks",
+            [
+              {
+                "id": "tea",
+                "title": "Tea"
+              },
+              {
+                "id": "tea",
+                "title": "Green tea"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        }
+      ]
+    },
+    {
+      "name": "telling the system what the user did",
+      "platforms": ["ios"],
+      "needs": ["app-intents", "app-intents-donate"],
+      "steps": [
+        {
+          "call": "setChoices",
+          "args": [
+            "drinks",
+            [
+              {
+                "id": "tea",
+                "title": "Tea"
+              }
+            ]
+          ]
+        },
+        {
+          "call": "donate",
+          "args": [
+            "OrderDrink",
+            {
+              "drink": "tea",
+              "cups": 2
+            }
+          ]
+        },
+        {
+          "call": "donate",
+          "args": ["OpenOrders"]
+        },
+        {
+          "call": "forgetDonations",
+          "args": ["OrderDrink"]
+        },
+        {
+          "call": "forgetDonations",
+          "args": []
+        }
+      ]
+    },
+    {
+      "name": "donations that cannot be used",
+      "platforms": ["ios"],
+      "needs": ["app-intents"],
+      "steps": [
+        {
+          "call": "donate",
+          "args": ["Nowhere"],
+          "throws": {
+            "code": "not-found"
+          }
+        },
+        {
+          "call": "donate",
+          "args": ["OrderDrink", {}],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "donate",
+          "args": [
+            "OrderDrink",
+            {
+              "drink": "ink"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "donate",
+          "args": [
+            "OrderDrink",
+            {
+              "drink": "tea",
+              "cups": "two"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "forgetDonations",
+          "args": ["Nowhere"],
+          "throws": {
+            "code": "not-found"
+          }
+        }
+      ]
+    },
+    {
+      "name": "answers to an intent that is over",
+      "platforms": ["ios"],
+      "needs": ["app-intents"],
+      "steps": [
+        {
+          "call": "answer",
+          "args": ["nobody", "Here you are."]
+        },
+        {
+          "call": "refuse",
+          "args": ["nobody", "Sold out."]
+        },
+        {
+          "call": "isAvailable",
+          "returns": true
+        }
+      ]
+    },
+    {
+      "name": "someone asks for an intent",
+      "platforms": ["ios"],
+      "needs": ["app-intents-ask"],
+      "steps": [
+        {
+          "event": "asked",
+          "within": 60000,
+          "emits": {
+            "id": {
+              "$type": "string"
+            },
+            "intent": "OrderDrink",
+            "values": {
+              "$contains": {
+                "drink": "tea"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a system before App Intents",
+      "platforms": ["ios"],
+      "needs": ["app-intents-missing"],
+      "steps": [
+        {
+          "call": "isAvailable",
+          "returns": false
+        },
+        {
+          "call": "setChoices",
+          "args": ["drinks", []],
+          "throws": {
+            "code": "unsupported"
+          }
+        }
+      ]
+    }
+  ]
+}

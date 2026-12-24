@@ -50,7 +50,15 @@
   {
     "tab": "Modules",
     "title": "Storage and security",
-    "pages": ["modules/kv", "modules/secure-store", "modules/crypto"]
+    "pages": [
+      "modules/kv",
+      "modules/file-system",
+      "modules/secure-store",
+      "modules/crypto",
+      "modules/sqlite",
+      "modules/app-integrity",
+      "modules/zip"
+    ]
   },
   {
     "tab": "Modules",
@@ -60,7 +68,27 @@
       "modules/application",
       "modules/localization",
       "modules/system-ui",
-      "modules/haptics"
+      "modules/haptics",
+      "modules/clipboard",
+      "modules/keep-awake",
+      "modules/network",
+      "modules/brightness",
+      "modules/screen-orientation",
+      "modules/screen-capture",
+      "modules/sensors",
+      "modules/contacts",
+      "modules/calendar",
+      "modules/background-tasks",
+      "modules/intents",
+      "modules/quick-actions",
+      "modules/app-icon",
+      "modules/health",
+      "modules/diagnostics",
+      "modules/calls",
+      "modules/app-intents",
+      "modules/spotlight",
+      "modules/wifi",
+      "modules/foldable"
     ]
   },
   {
@@ -70,23 +98,107 @@
       "modules/audio",
       "modules/image-picker",
       "modules/image-manipulator",
-      "modules/media-library"
+      "modules/media-library",
+      "modules/video-thumbnails",
+      "modules/video-compressor",
+      "modules/speech",
+      "modules/camera",
+      "modules/speech-recognition",
+      "modules/document-scanner",
+      "modules/live-photos"
     ]
   },
   {
     "tab": "Modules",
     "title": "Location",
-    "pages": ["modules/location"]
+    "pages": ["modules/location", "modules/background-location", "modules/maps"]
   },
   {
     "tab": "Modules",
-    "title": "Sign-in and privacy",
-    "pages": ["modules/apple-authentication", "modules/tracking-transparency"]
+    "title": "Accounts, payments, and privacy",
+    "pages": [
+      "modules/apple-authentication",
+      "modules/google-sign-in",
+      "modules/kakao-login",
+      "modules/naver-login",
+      "modules/tracking-transparency",
+      "modules/age-range",
+      "modules/passkeys",
+      "modules/payments",
+      "modules/wallet-passes"
+    ]
   },
   {
     "tab": "Modules",
     "title": "App updates",
-    "pages": ["modules/in-app-updates"]
+    "pages": ["modules/in-app-updates", "modules/updates"]
+  },
+  {
+    "tab": "Modules",
+    "title": "Views",
+    "pages": [
+      "modules/image",
+      "modules/video",
+      "modules/date-picker",
+      "modules/barcode-scanner",
+      "modules/visual-effects",
+      "modules/symbols",
+      "modules/controls",
+      "modules/web-views"
+    ]
+  },
+  {
+    "tab": "Modules",
+    "title": "Sharing and files",
+    "pages": [
+      "modules/document-picker",
+      "modules/sharing",
+      "modules/web-browser",
+      "modules/store-review",
+      "modules/composer",
+      "modules/print",
+      "modules/transfer",
+      "modules/share-receiver",
+      "modules/pdf"
+    ]
+  },
+  {
+    "tab": "Modules",
+    "title": "Notifications and Firebase",
+    "pages": [
+      "modules/notifications",
+      "modules/firebase-messaging",
+      "modules/firebase-crashlytics",
+      "modules/firebase-analytics",
+      "modules/live-activities",
+      "modules/widgets",
+      "modules/firebase-remote-config",
+      "modules/alarms"
+    ]
+  },
+  {
+    "tab": "Modules",
+    "title": "Ads",
+    "pages": ["modules/google-mobile-ads"]
+  },
+  {
+    "tab": "Modules",
+    "title": "On-device AI",
+    "pages": [
+      "modules/on-device-ai",
+      "modules/text-recognition",
+      "modules/translator"
+    ]
+  },
+  {
+    "tab": "Modules",
+    "title": "Nearby devices",
+    "pages": [
+      "modules/bluetooth",
+      "modules/nfc",
+      "modules/sockets",
+      "modules/local-discovery"
+    ]
   },
   {
     "tab": "CLI",
@@ -101,6 +213,7 @@
       "cli/build",
       "cli/run",
       "cli/add",
+      "cli/updates",
       "cli/modules-list",
       "cli/doctor"
     ]

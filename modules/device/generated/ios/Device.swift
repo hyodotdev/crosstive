@@ -98,8 +98,9 @@ extension DeviceError: Wire {
 ///
 /// Implement this protocol in a class named `DeviceModule`.
 public protocol DeviceSpec: AnyObject {
-    /// Runs the first time JavaScript uses the module. An error thrown here
-    /// reaches JavaScript from every member.
+    /// Runs the first time JavaScript uses the module, or when the app starts
+    /// for a module that sets `startsAtLaunch`. An error thrown here reaches
+    /// JavaScript from every member.
     init() throws
 
     /// Hardware model identifier, such as `iPhone16,1` or `Pixel 8`. On the

@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.host
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,12 +17,20 @@ private inline fun <T> hostErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `HostModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object HostBridge {
     private val module: HostSpec by lazy { HostModule() }
+
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
 
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
@@ -109,23 +117,48 @@ internal object HostBridge {
         module.echoColor(decode(a0) { color() }).let { value -> encode { color(value) } }
 
     @JvmStatic
+    fun echoJson(a0: ByteArray): ByteArray =
+        module.echoJson(decode(a0) { json() }).let { value -> encode { json(value) } }
+
+    @JvmStatic
+    fun echoOptionalJson(a0: ByteArray): ByteArray =
+        module.echoOptionalJson(decode(a0) { option { json() } }).let { value -> encode { option(value) { json(it) } } }
+
+    @JvmStatic
+    fun echoDocument(a0: ByteArray): ByteArray =
+        module.echoDocument(decode(a0) { document() }).let { value -> encode { document(value) } }
+
+    @JvmStatic
+    fun sampleJson(): ByteArray =
+        module.sampleJson().let { value -> encode { json(value) } }
+
+    @JvmStatic
     fun fail(a0: Int): Int =
         hostErrorOr { module.fail(a0) }
 
     @JvmStatic
-    fun delayedAdd(a0: Double, a1: Double, a2: Int, context: Long, done: Long) = Native.launch(context, done) {
+    fun delayedAdd(a0: Double, a1: Double, a2: Int, context: Long, done: Long) = calls.launch(context, done) {
         val value = module.delayedAdd(a0, a1, a2.toUInt()); encode { f64(value) }
     }
 
     @JvmStatic
-    fun delayedProfile(a0: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun delayedProfile(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         val value = module.delayedProfile(decode(a0) { profile() }); encode { profile(value) }
     }
 
     @JvmStatic
-    fun failLater(a0: Int, context: Long, done: Long) = Native.launch(context, done) {
+    fun failLater(a0: Int, context: Long, done: Long) = calls.launch(context, done) {
         hostErrorOr { val value = module.failLater(a0); encode { i32(value) } }
     }
+
+    @JvmStatic
+    fun note(a0: Int, context: Long, done: Long) = calls.launch(context, done) {
+        module.note(a0.toUInt()); ByteArray(0)
+    }
+
+    @JvmStatic
+    fun takeNotes(): ByteArray =
+        module.takeNotes().let { value -> encode { list(value) { u32(it) } } }
 
     private val tickSources = EventSources()
 
@@ -141,7 +174,7 @@ internal object HostBridge {
         module.sdkIntAndroid().toInt()
 
     @JvmStatic
-    fun sdkIntLaterAndroid(context: Long, done: Long) = Native.launch(context, done) {
+    fun sdkIntLaterAndroid(context: Long, done: Long) = calls.launch(context, done) {
         val value = module.sdkIntLaterAndroid(); encode { u32(value) }
     }
 
@@ -149,6 +182,14 @@ internal object HostBridge {
     fun crashAndroid() {
         module.crashAndroid()
     }
+
+    @JvmStatic
+    fun startedAtLaunch(): Boolean =
+        module.startedAtLaunch()
+
+    @JvmStatic
+    fun buildIdAndroid(): ByteArray =
+        module.buildIdAndroid().encodeToByteArray()
 
     @JvmStatic
     fun hasCamera(): Boolean =

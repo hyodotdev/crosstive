@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.medialibrary
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,28 +17,51 @@ private inline fun <T> mediaLibraryErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `MediaLibraryModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object MediaLibraryBridge {
     private val module: MediaLibrarySpec by lazy { MediaLibraryModule() }
 
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
+
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun requestPermission(context: Long, done: Long) = Native.launch(context, done) {
+    fun requestPermission(context: Long, done: Long) = calls.launch(context, done) {
         mediaLibraryErrorOr { val value = module.requestPermission(); encode { photoAccess(value) } }
     }
 
     @JvmStatic
-    fun photos(a0: Int, a1: Int, context: Long, done: Long) = Native.launch(context, done) {
+    fun photos(a0: Int, a1: Int, context: Long, done: Long) = calls.launch(context, done) {
         mediaLibraryErrorOr { val value = module.photos(a0.toUInt(), a1.toUInt()); encode { list(value) { photo(it) } } }
     }
 
     @JvmStatic
-    fun thumbnail(a0: ByteArray, a1: Int, context: Long, done: Long) = Native.launch(context, done) {
+    fun videos(a0: Int, a1: Int, context: Long, done: Long) = calls.launch(context, done) {
+        mediaLibraryErrorOr { val value = module.videos(a0.toUInt(), a1.toUInt()); encode { list(value) { libraryVideo(it) } } }
+    }
+
+    @JvmStatic
+    fun thumbnail(a0: ByteArray, a1: Int, context: Long, done: Long) = calls.launch(context, done) {
         mediaLibraryErrorOr { val value = module.thumbnail(a0.decodeToString(), a1.toUInt()); encode { string(value) } }
+    }
+
+    @JvmStatic
+    fun save(a0: ByteArray, a1: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        mediaLibraryErrorOr { val value = module.save(a0.decodeToString(), decode(a1) { saveOptions() }); encode { string(value) } }
+    }
+
+    @JvmStatic
+    fun remove(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        mediaLibraryErrorOr { val value = module.remove(decode(a0) { list { string() } }); encode { bool(value) } }
     }
 }

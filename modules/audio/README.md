@@ -10,7 +10,10 @@ import { Platform } from "react-native";
 import { Audio } from "@crosstive/audio";
 
 // Apple TV has no microphone.
-if (!Platform.isTV && (await Audio.requestRecordingPermission())) {
+if (
+  !Platform.isTV &&
+  (await Audio.requestRecordingPermission()) === "granted"
+) {
   await Audio.startRecording();
   // ...
   const recording = await Audio.stopRecording(); // {uri, duration}
@@ -22,6 +25,10 @@ if (!Platform.isTV && (await Audio.requestRecordingPermission())) {
   Audio.play(sound.id);
 }
 ```
+
+It also plays a list of tracks with controls on the lock screen, changes the
+volume and the speed, pauses a recording, and gives your code the microphone's
+sound live.
 
 `onRecordingInterrupted` reports a recording that a phone call or another app
 cut off, and `onPlaybackFailed` a sound that stopped because of an error.

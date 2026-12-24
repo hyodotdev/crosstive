@@ -5,7 +5,13 @@
 import CrosstiveRuntime
 import Foundation
 
-private let instance = Result<any HapticsSpec, Error> { try (HapticsModule.self as any HapticsSpec.Type).init() }
+private let instance = Instance<any HapticsSpec> { try (HapticsModule.self as any HapticsSpec.Type).init() }
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_haptics_launch")
+public func cts_haptics_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_haptics_free")
 public func cts_haptics_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,7 +20,7 @@ public func cts_haptics_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) 
 
 @_cdecl("cts_haptics_javascript_stopped")
 public func cts_haptics_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
 }
 
 @_cdecl("cts_haptics_impact")

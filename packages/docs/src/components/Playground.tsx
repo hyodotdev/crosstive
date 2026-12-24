@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { metaOf } from "../pages";
 import {
+  groupsOf,
   inBrowser,
   onDevice,
   platformNames,
@@ -16,27 +17,46 @@ import { Icon } from "./Icon";
 const APP = "/example/index.html";
 const appOf = (sample: Sample) => `${APP}?sample=${sample.id}`;
 
-/** The samples as links, for a screen that shows no sidebar. */
+/** The samples as a menu, for a screen that shows no sidebar. */
 function Picker({ current }: { current: Sample }) {
-  const list = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const link = list.current!.querySelector<HTMLElement>("[aria-current]")!;
-    list.current!.scrollLeft = link.offsetLeft - list.current!.offsetLeft - 20;
-  }, [current]);
-  return (
-    <nav ref={list} className="picker" aria-label="Samples">
-      {[...inBrowser, ...onDevice].map((sample) => (
-        <a
-          key={sample.id}
-          href={`#${sample.id}`}
-          aria-current={sample === current ? "true" : undefined}
-        >
-          {sample.title}
-        </a>
+  const options = (title: string, list: Sample[]) => (
+    <optgroup key={title} label={title}>
+      {list.map(({ id, title: name }) => (
+        <option key={id} value={id}>
+          {name}
+        </option>
       ))}
-    </nav>
+    </optgroup>
+  );
+  return (
+    <label className="picker">
+      <span>Sample</span>
+      <select
+        value={current.id}
+        onChange={({ target }) => {
+          window.location.hash = target.value;
+        }}
+      >
+        {groupsOf(inBrowser).map(({ title, list }) => options(title, list))}
+        {options("Needs a device", onDevice)}
+      </select>
+    </label>
   );
 }
+
+/** What the samples may ask the browser for inside the frame. */
+const ALLOWED = [
+  "autoplay",
+  "camera",
+  "clipboard-read",
+  "clipboard-write",
+  "fullscreen",
+  "geolocation",
+  "microphone",
+  "picture-in-picture",
+  "screen-wake-lock",
+  "web-share",
+].join("; ");
 
 /**
  * The app in a phone's frame. It loads once; after that it and the page tell
@@ -102,11 +122,7 @@ function Phone({ sample }: { sample: Sample }) {
   return (
     <div className="phone">
       <div className="screen" data-ready={ready || undefined}>
-        <iframe
-          ref={frame}
-          title="The example app"
-          allow="microphone; autoplay; geolocation"
-        />
+        <iframe ref={frame} title="The example app" allow={ALLOWED} />
         <div className="splash" aria-hidden={ready}>
           <img src="/favicon.svg" alt="" width="72" height="72" />
           <span role="status">{ready ? "" : "Starting the app"}</span>

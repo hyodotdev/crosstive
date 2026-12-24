@@ -1,0 +1,54 @@
+{
+  "name": "@crosstive/symbols",
+  "version": "0.0.3",
+  "description": "Apple's SF Symbols as a React Native view, on iOS and Apple TV.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/symbols",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/symbols"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "sf-symbols",
+    "symbols",
+    "icons",
+    "icon",
+    "ios",
+    "tvos"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveSymbolsSpec",
+    "type": "all",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveSymbols": "CrosstiveSymbolsProvider"
+      },
+      "componentProvider": {
+        "CrosstiveSymbolsView": "CrosstiveSymbolsViewComponentView"
+      }
+    }
+  }
+}

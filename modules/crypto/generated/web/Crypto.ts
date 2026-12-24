@@ -4,10 +4,12 @@
 
 import {c, type RustModule} from 'crosstive/src/web';
 
-const DigestAlgorithm: c.Codec = c.plainEnum(['sha256', 'sha384', 'sha512']);
+const DigestAlgorithm: c.Codec = c.plainEnum(['sha256', 'sha384', 'sha512', 'sha1', 'md5']);
 
 const CryptoError = c.error('CryptoError', [
   ['length-too-large', [['max', () => c.u32]]],
+  ['invalid-key', []],
+  ['decryption-failed', []],
   ['random-unavailable', [['message', () => c.string]]],
 ]);
 
@@ -24,6 +26,46 @@ const module: RustModule = {
       params: [['algorithm', DigestAlgorithm], ['data', c.bytes]],
       returns: c.bytes,
       error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'hmac',
+      symbol: 'hmac',
+      params: [['algorithm', DigestAlgorithm], ['key', c.bytes], ['data', c.bytes]],
+      returns: c.bytes,
+      error: null,
+    },
+    {
+      kind: 'sync',
+      name: 'encrypt',
+      symbol: 'encrypt',
+      params: [['key', c.bytes], ['data', c.bytes]],
+      returns: c.bytes,
+      error: CryptoError,
+    },
+    {
+      kind: 'sync',
+      name: 'decrypt',
+      symbol: 'decrypt',
+      params: [['key', c.bytes], ['encrypted', c.bytes]],
+      returns: c.bytes,
+      error: CryptoError,
+    },
+    {
+      kind: 'sync',
+      name: 'decryptText',
+      symbol: 'decrypt_text',
+      params: [['key', c.bytes], ['encrypted', c.bytes]],
+      returns: c.string,
+      error: CryptoError,
+    },
+    {
+      kind: 'sync',
+      name: 'randomUuid',
+      symbol: 'random_uuid',
+      params: [],
+      returns: c.string,
+      error: CryptoError,
     },
     {
       kind: 'sync',

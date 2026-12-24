@@ -16,7 +16,7 @@
   "scripts": {
     "build": "cargo build --workspace --locked",
     "test": "cargo test --workspace --locked && bun run test:scripts",
-    "test:scripts": "node --test \"scripts/*.test.mjs\" \"packages/conformance/scripts/*.test.mjs\" \"packages/core/bin/*.test.mjs\" \"packages/docs/lib/*.test.mjs\" && bun test --cwd scripts/agent && bun test --cwd packages/conformance && bun test --cwd packages/router",
+    "test:scripts": "node --test \"scripts/*.test.mjs\" \"packages/conformance/scripts/*.test.mjs\" \"packages/core/bin/*.test.mjs\" \"packages/docs/lib/*.test.mjs\" && bun test --cwd scripts/agent && bun test --cwd packages/conformance && bun test --cwd packages/router && bun test --cwd packages/core src && bun test --cwd modules/sensors",
     "test:ios": "swift test --package-path packages/core/ios",
     "test:android": "cd apps/example/android && ./gradlew :crosstive:testDebugUnitTest --console=plain",
     "lint": "bun run lint:rust && bun run lint:format",

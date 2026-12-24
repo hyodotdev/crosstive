@@ -6,7 +6,7 @@ import {
   parsePage,
   releaseTag,
   routeOf,
-  slug,
+  slugger,
   usageOf,
 } from "./content.mjs";
 
@@ -62,9 +62,11 @@ test("front matter that the site cannot use is an error", () => {
   );
 });
 
-test("a heading's anchor is its text in kebab-case", () => {
+test("a heading's anchor is its text in kebab-case, and unique", () => {
+  const slug = slugger();
   assert.equal(slug("Info.plist keys"), "info-plist-keys");
   assert.equal(slug("<code>onChanged</code>"), "onchanged");
+  assert.equal(slug("onChanged"), "onchanged-2");
 });
 
 test("a command's inputs list arguments first, then flags", () => {

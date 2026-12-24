@@ -1,0 +1,1102 @@
+{
+  "irVersion": 1,
+  "name": "GoogleMobileAds",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Shows ads from Google AdMob, and asks for the consent they need. Implemented in Swift and Kotlin with the Google Mobile Ads\nSDK and the User Messaging Platform.",
+  "members": [
+    {
+      "name": "start",
+      "kind": "async",
+      "docs": "Starts the SDK. Call it once, after consent is settled, before the\nfirst ad loads. Calling it again does nothing.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AdsError"
+    },
+    {
+      "name": "configure",
+      "kind": "async",
+      "docs": "Sets what applies to every ad request from now on.",
+      "params": [
+        {
+          "name": "settings",
+          "type": {
+            "kind": "record",
+            "name": "AdSettings"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AdsError"
+    },
+    {
+      "name": "update_consent",
+      "kind": "async",
+      "docs": "Asks Google whether this user must be asked for consent. Call it at\nevery app start.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "ConsentOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "ConsentState"
+      },
+      "error": "AdsError"
+    },
+    {
+      "name": "show_consent_form",
+      "kind": "async",
+      "docs": "Shows the consent form when `update_consent` found one is required,\nand waits until the user answers. Returns at once otherwise.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "ConsentState"
+      },
+      "error": "AdsError"
+    },
+    {
+      "name": "show_privacy_options",
+      "kind": "async",
+      "docs": "Shows the form where the user changes their answer, for a \"Privacy\nsettings\" button. Offer it when `privacy_options_required` is\n`true`.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "ConsentState"
+      },
+      "error": "AdsError"
+    },
+    {
+      "name": "consent",
+      "kind": "async",
+      "docs": "The consent state the device holds, without asking Google.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "ConsentState"
+      }
+    },
+    {
+      "name": "reset_consent",
+      "kind": "async",
+      "docs": "Forgets the user's answer, for testing.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "load",
+      "kind": "async",
+      "docs": "Loads a full-screen ad and keeps it until `show`. Loading the same\nunit again replaces what is kept.",
+      "params": [
+        {
+          "name": "format",
+          "type": {
+            "kind": "enum",
+            "name": "FullScreenFormat"
+          }
+        },
+        {
+          "name": "unit_id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "AdRequest"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AdsError"
+    },
+    {
+      "name": "loaded",
+      "kind": "async",
+      "docs": "Whether `load` holds an ad for this unit that can still be shown.",
+      "params": [
+        {
+          "name": "unit_id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "show",
+      "kind": "async",
+      "docs": "Shows the ad `load` holds for this unit over the app and waits\nuntil the user closes it. Returns what a rewarded ad earned, or\n`None`.",
+      "params": [
+        {
+          "name": "unit_id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "AdReward"
+        }
+      },
+      "error": "AdsError"
+    },
+    {
+      "name": "open_ad_inspector",
+      "kind": "async",
+      "docs": "Opens Google's ad inspector, which shows what each ad unit loads,\non a test device.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AdsError"
+    },
+    {
+      "name": "paid",
+      "kind": "event",
+      "docs": "An ad earned money. Sent for full-screen ads; a view has its own.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "AdRevenue"
+      }
+    },
+    {
+      "name": "clicked",
+      "kind": "event",
+      "docs": "The user touched a full-screen ad.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "AdUnit"
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "BannerAd",
+      "docs": "A banner. It loads when `unit_id` is set and again when it changes.",
+      "props": "BannerAdProps",
+      "members": [
+        {
+          "name": "reload",
+          "kind": "sync",
+          "docs": "Loads another ad into the banner.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "loaded",
+          "kind": "event",
+          "docs": "An ad arrived. Give the view this height.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "AdSize"
+          }
+        },
+        {
+          "name": "failed",
+          "kind": "event",
+          "docs": "No ad arrived.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "AdFailure"
+          }
+        },
+        {
+          "name": "impression",
+          "kind": "event",
+          "docs": "The ad was seen.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "AdUnit"
+          }
+        },
+        {
+          "name": "clicked",
+          "kind": "event",
+          "docs": "The user touched the ad.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "AdUnit"
+          }
+        },
+        {
+          "name": "paid",
+          "kind": "event",
+          "docs": "The ad earned money.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "AdRevenue"
+          }
+        }
+      ]
+    },
+    {
+      "name": "NativeAd",
+      "docs": "A native ad drawn in the app's own colors: icon, headline, text, a\npicture or video, and a button. It loads when `unit_id` is set.",
+      "props": "NativeAdProps",
+      "members": [
+        {
+          "name": "reload",
+          "kind": "sync",
+          "docs": "Loads another ad into the view.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "loaded",
+          "kind": "event",
+          "docs": "An ad arrived and is drawn.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "NativeAdContent"
+          }
+        },
+        {
+          "name": "failed",
+          "kind": "event",
+          "docs": "No ad arrived. Hide the view.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "AdFailure"
+          }
+        },
+        {
+          "name": "impression",
+          "kind": "event",
+          "docs": "The ad was seen.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "AdUnit"
+          }
+        },
+        {
+          "name": "clicked",
+          "kind": "event",
+          "docs": "The user touched the ad.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "AdUnit"
+          }
+        },
+        {
+          "name": "paid",
+          "kind": "event",
+          "docs": "The ad earned money.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "AdRevenue"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "AdSettings",
+      "docs": "What applies to every ad request.",
+      "fields": [
+        {
+          "name": "test_device_ids",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Devices that get test ads: the ids the SDK prints in the log."
+        },
+        {
+          "name": "max_content_rating",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "AdContentRating"
+            }
+          },
+          "docs": "The most mature ads the app shows. Google's choice unless set."
+        },
+        {
+          "name": "child_directed",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the app is directed at children, under COPPA. Not said\nunless set."
+        },
+        {
+          "name": "under_age_of_consent",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user is under the age of consent, under the GDPR. Not\nsaid unless set."
+        },
+        {
+          "name": "muted",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the sound of every ad is off. `false` unless set."
+        },
+        {
+          "name": "volume",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Loudness of every ad from `0` to `1`. `1` unless set. `configure`\nrejects another value with `failed`."
+        }
+      ]
+    },
+    {
+      "name": "ConsentOptions",
+      "docs": "How consent is asked.",
+      "fields": [
+        {
+          "name": "under_age_of_consent",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the user is under the age of consent. `false` unless set."
+        },
+        {
+          "name": "debug_geography",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "DebugGeography"
+            }
+          },
+          "docs": "Pretends the device is in this region, on a test device."
+        },
+        {
+          "name": "test_device_ids",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Devices `debug_geography` applies to: the ids the SDK prints in\nthe log. A simulator is always one."
+        }
+      ]
+    },
+    {
+      "name": "ConsentState",
+      "docs": "What is known about the user's consent.",
+      "fields": [
+        {
+          "name": "status",
+          "type": {
+            "kind": "enum",
+            "name": "ConsentStatus"
+          },
+          "docs": "Whether the user must be asked."
+        },
+        {
+          "name": "can_request_ads",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the app may load ads now."
+        },
+        {
+          "name": "privacy_options_required",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the app must offer a way to `show_privacy_options`."
+        },
+        {
+          "name": "form_available",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether a form is ready to show."
+        }
+      ]
+    },
+    {
+      "name": "AdRequest",
+      "docs": "What an ad request says.",
+      "fields": [
+        {
+          "name": "keywords",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Words about the screen's content, for matching ads."
+        },
+        {
+          "name": "content_url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A web page with the same content as the screen."
+        },
+        {
+          "name": "non_personalized",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether to ask for ads that are not personalized. `false` unless\nset. The consent form's answer applies without it."
+        },
+        {
+          "name": "reward_user_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "For a rewarded ad: the user id Google sends to the app's server\nwhen the reward is earned."
+        },
+        {
+          "name": "reward_custom_data",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "For a rewarded ad: text Google sends along to the app's server."
+        }
+      ]
+    },
+    {
+      "name": "AdReward",
+      "docs": "What a rewarded ad earned.",
+      "fields": [
+        {
+          "name": "kind",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The kind set in AdMob, such as `coins`."
+        },
+        {
+          "name": "amount",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "How many."
+        }
+      ]
+    },
+    {
+      "name": "AdUnit",
+      "docs": "An ad unit.",
+      "fields": [
+        {
+          "name": "unit_id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The unit id the ad was loaded for."
+        }
+      ]
+    },
+    {
+      "name": "AdRevenue",
+      "docs": "Money an ad earned.",
+      "fields": [
+        {
+          "name": "unit_id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The unit id the ad was loaded for."
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The amount, in `currency`."
+        },
+        {
+          "name": "currency",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "An ISO 4217 code, such as `USD`."
+        },
+        {
+          "name": "precision",
+          "type": {
+            "kind": "enum",
+            "name": "AdRevenuePrecision"
+          },
+          "docs": "How sure the amount is."
+        }
+      ]
+    },
+    {
+      "name": "BannerAdProps",
+      "docs": "What a banner shows.",
+      "fields": [
+        {
+          "name": "unit_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The ad unit id from AdMob. Nothing loads while it is `None`."
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "BannerSize"
+            }
+          },
+          "docs": "The shape of the banner. `AnchoredAdaptive` unless set."
+        },
+        {
+          "name": "max_height",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The most height an `InlineAdaptive` banner takes, in points. The\nscreen's height unless set."
+        },
+        {
+          "name": "request",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "AdRequest"
+            }
+          },
+          "docs": "What the request says."
+        }
+      ]
+    },
+    {
+      "name": "AdSize",
+      "docs": "The size of a loaded ad.",
+      "fields": [
+        {
+          "name": "width",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Width in points."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Height in points."
+        }
+      ]
+    },
+    {
+      "name": "NativeAdProps",
+      "docs": "What a native ad view shows.",
+      "fields": [
+        {
+          "name": "unit_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The ad unit id from AdMob. Nothing loads while it is `None`."
+        },
+        {
+          "name": "layout",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "NativeAdLayout"
+            }
+          },
+          "docs": "How the parts are laid out. `Medium` unless set."
+        },
+        {
+          "name": "request",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "AdRequest"
+            }
+          },
+          "docs": "What the request says."
+        },
+        {
+          "name": "background_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color behind the ad, as `#RRGGBB` or `#RRGGBBAA`."
+        },
+        {
+          "name": "headline_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the headline."
+        },
+        {
+          "name": "body_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the text and the advertiser's name."
+        },
+        {
+          "name": "button_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the button."
+        },
+        {
+          "name": "button_text_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the button's text."
+        },
+        {
+          "name": "badge_text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The word that marks the ad as one, in the user's language. `Ad`\nunless set."
+        },
+        {
+          "name": "badge_color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Color of the badge. Yellow in `Small` and `Medium`, and the color of\nthe text in `Row` and `Card`, unless set."
+        },
+        {
+          "name": "font_family",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The font of every text, by the name `fontFamily` has in a React Native\nstyle. The system's unless set."
+        },
+        {
+          "name": "headline_font_family",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The font of the headline and the button. `font_family` in bold unless\nset."
+        },
+        {
+          "name": "corner_radius",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Radius of the button's and the picture's corners, in points."
+        },
+        {
+          "name": "video_muted",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether a video starts without sound. `true` unless set."
+        }
+      ]
+    },
+    {
+      "name": "NativeAdContent",
+      "docs": "What a loaded native ad holds.",
+      "fields": [
+        {
+          "name": "headline",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The headline."
+        },
+        {
+          "name": "advertiser",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The advertiser's name, when the ad has one."
+        },
+        {
+          "name": "has_video",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the ad has a video."
+        },
+        {
+          "name": "media_aspect_ratio",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Width of the picture or video divided by its height, or `0` when\nthe ad has none."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "The height the view needs at its width, in points."
+        }
+      ]
+    },
+    {
+      "name": "AdFailure",
+      "docs": "An ad that did not load.",
+      "fields": [
+        {
+          "name": "unit_id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The unit id asked for."
+        },
+        {
+          "name": "error_code",
+          "type": {
+            "kind": "i32"
+          },
+          "docs": "Google's error code."
+        },
+        {
+          "name": "message",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What Google reported."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "AdContentRating",
+      "docs": "The most mature ads an app shows.",
+      "variants": [
+        {
+          "name": "General",
+          "docs": "For everyone."
+        },
+        {
+          "name": "ParentalGuidance",
+          "docs": "Parental guidance."
+        },
+        {
+          "name": "Teen",
+          "docs": "Teenagers."
+        },
+        {
+          "name": "MatureAudience",
+          "docs": "Adults."
+        }
+      ]
+    },
+    {
+      "name": "DebugGeography",
+      "docs": "A region to pretend to be in.",
+      "variants": [
+        {
+          "name": "Eea",
+          "docs": "The European Economic Area."
+        },
+        {
+          "name": "RegulatedUsState",
+          "docs": "A United States state with its own privacy law."
+        },
+        {
+          "name": "Other",
+          "docs": "Anywhere else."
+        }
+      ]
+    },
+    {
+      "name": "ConsentStatus",
+      "docs": "Whether the user must be asked for consent.",
+      "variants": [
+        {
+          "name": "Unknown",
+          "docs": "`update_consent` has not answered yet."
+        },
+        {
+          "name": "Required",
+          "docs": "The user must be asked and has not answered."
+        },
+        {
+          "name": "NotRequired",
+          "docs": "No consent is needed where the user is."
+        },
+        {
+          "name": "Obtained",
+          "docs": "The user answered."
+        }
+      ]
+    },
+    {
+      "name": "FullScreenFormat",
+      "docs": "A kind of full-screen ad.",
+      "variants": [
+        {
+          "name": "Interstitial",
+          "docs": "Between two screens."
+        },
+        {
+          "name": "Rewarded",
+          "docs": "The user watches for a reward."
+        },
+        {
+          "name": "RewardedInterstitial",
+          "docs": "Between two screens, with a reward and no choice to watch."
+        },
+        {
+          "name": "AppOpen",
+          "docs": "When the app opens or comes back."
+        }
+      ]
+    },
+    {
+      "name": "AdRevenuePrecision",
+      "docs": "How sure an ad's revenue is.",
+      "variants": [
+        {
+          "name": "Unknown",
+          "docs": "Not known."
+        },
+        {
+          "name": "Estimated",
+          "docs": "An estimate."
+        },
+        {
+          "name": "PublisherProvided",
+          "docs": "What the publisher set as a floor."
+        },
+        {
+          "name": "Precise",
+          "docs": "The exact amount."
+        }
+      ]
+    },
+    {
+      "name": "BannerSize",
+      "docs": "The shape of a banner.",
+      "variants": [
+        {
+          "name": "AnchoredAdaptive",
+          "docs": "As wide as the view, with the height Google picks for the top or\nbottom of a screen."
+        },
+        {
+          "name": "InlineAdaptive",
+          "docs": "As wide as the view, with a height that fits a scrolling screen."
+        },
+        {
+          "name": "Banner",
+          "docs": "320 by 50 points."
+        },
+        {
+          "name": "LargeBanner",
+          "docs": "320 by 100 points."
+        },
+        {
+          "name": "MediumRectangle",
+          "docs": "300 by 250 points."
+        }
+      ]
+    },
+    {
+      "name": "NativeAdLayout",
+      "docs": "How a native ad is laid out.",
+      "variants": [
+        {
+          "name": "Small",
+          "docs": "One row: icon, headline, text, and the button. About 90 points\nhigh."
+        },
+        {
+          "name": "Medium",
+          "docs": "The picture or video on top, then icon, headline, text, and the\nbutton."
+        },
+        {
+          "name": "Row",
+          "docs": "One row like a chat or a contact in a list: icon, headline, one line\nof text, and the badge at the end. It has no button. About 72 points\nhigh."
+        },
+        {
+          "name": "Card",
+          "docs": "A card like a post in a feed: icon, headline, and advertiser with the\nbadge at the end, then text, the picture or video cropped to a fixed\nheight, and a button as wide as the card."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "AdsError",
+      "docs": "Why a GoogleMobileAds operation failed.",
+      "variants": [
+        {
+          "name": "NotConfigured",
+          "docs": "The app sets no AdMob app id."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or another full-screen ad or form shows."
+        },
+        {
+          "name": "NotLoaded",
+          "docs": "`show` found no ad for the unit: `load` was not called, has not\nfinished, or the ad was shown or expired."
+        },
+        {
+          "name": "LoadFailed",
+          "docs": "No ad arrived.",
+          "fields": [
+            {
+              "name": "error_code",
+              "type": {
+                "kind": "i32"
+              },
+              "docs": "Google's error code."
+            },
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What Google reported."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The ad or the form could not be shown, or consent could not be\nupdated.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What Google reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

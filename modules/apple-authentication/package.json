@@ -1,7 +1,7 @@
 {
   "name": "@crosstive/apple-authentication",
   "version": "0.0.3",
-  "description": "Sign in with Apple for React Native on iOS and Apple TV.",
+  "description": "Sign in with Apple and its button for React Native on iOS and Apple TV.",
   "license": "MIT",
   "author": "hyodotdev",
   "homepage": "https://crosstive.hyo.dev/modules/apple-authentication",
@@ -39,11 +39,14 @@
   },
   "codegenConfig": {
     "name": "CrosstiveAppleAuthenticationSpec",
-    "type": "modules",
+    "type": "all",
     "jsSrcsDir": "src",
     "ios": {
       "modulesProvider": {
         "CrosstiveAppleAuthentication": "CrosstiveAppleAuthenticationProvider"
+      },
+      "componentProvider": {
+        "CrosstiveAppleAuthenticationView": "CrosstiveAppleAuthenticationViewComponentView"
       }
     }
   }

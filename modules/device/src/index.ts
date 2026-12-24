@@ -104,4 +104,9 @@ export interface DeviceModule {
  * Information about the device and its user-presence checks. Implemented in
  * Swift and Kotlin, and in TypeScript on the web.
  */
-export const Device: DeviceModule = requireModule<DeviceModule>('Device', {DeviceError});
+export const Device: DeviceModule = requireModule<DeviceModule>('Device', {DeviceError}, {
+  DeviceError: {
+    "biometrics-unavailable": "The device has no biometric hardware, or it is disabled.",
+    "biometrics-not-enrolled": "No fingerprint or face is enrolled.",
+  },
+});

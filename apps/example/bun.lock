@@ -5,25 +5,100 @@
     "": {
       "name": "crosstive-example",
       "dependencies": {
+        "@crosstive/age-range": "link:../../modules/age-range",
+        "@crosstive/alarms": "link:../../modules/alarms",
+        "@crosstive/app-icon": "link:../../modules/app-icon",
+        "@crosstive/app-integrity": "link:../../modules/app-integrity",
+        "@crosstive/app-intents": "link:../../modules/app-intents",
         "@crosstive/apple-authentication": "link:../../modules/apple-authentication",
         "@crosstive/application": "link:../../modules/application",
         "@crosstive/audio": "link:../../modules/audio",
+        "@crosstive/background-location": "link:../../modules/background-location",
+        "@crosstive/background-tasks": "link:../../modules/background-tasks",
+        "@crosstive/barcode-scanner": "link:../../modules/barcode-scanner",
+        "@crosstive/bluetooth": "link:../../modules/bluetooth",
+        "@crosstive/brightness": "link:../../modules/brightness",
+        "@crosstive/calendar": "link:../../modules/calendar",
+        "@crosstive/calls": "link:../../modules/calls",
+        "@crosstive/camera": "link:../../modules/camera",
+        "@crosstive/clipboard": "link:../../modules/clipboard",
+        "@crosstive/composer": "link:../../modules/composer",
         "@crosstive/conformance": "link:../../packages/conformance",
+        "@crosstive/contacts": "link:../../modules/contacts",
+        "@crosstive/controls": "link:../../modules/controls",
         "@crosstive/crypto": "link:../../modules/crypto",
+        "@crosstive/date-picker": "link:../../modules/date-picker",
         "@crosstive/device": "link:../../modules/device",
+        "@crosstive/diagnostics": "link:../../modules/diagnostics",
+        "@crosstive/document-picker": "link:../../modules/document-picker",
+        "@crosstive/document-scanner": "link:../../modules/document-scanner",
+        "@crosstive/file-system": "link:../../modules/file-system",
+        "@crosstive/firebase-analytics": "link:../../modules/firebase-analytics",
+        "@crosstive/firebase-crashlytics": "link:../../modules/firebase-crashlytics",
+        "@crosstive/firebase-messaging": "link:../../modules/firebase-messaging",
+        "@crosstive/firebase-remote-config": "link:../../modules/firebase-remote-config",
         "@crosstive/fixture-echo": "link:../../specs/module-spec/fixtures/echo",
         "@crosstive/fixture-host": "link:../../specs/module-spec/fixtures/host",
+        "@crosstive/fixture-swatch": "link:../../specs/module-spec/fixtures/swatch",
+        "@crosstive/foldable": "link:../../modules/foldable",
+        "@crosstive/google-mobile-ads": "link:../../modules/google-mobile-ads",
+        "@crosstive/google-sign-in": "link:../../modules/google-sign-in",
         "@crosstive/haptics": "link:../../modules/haptics",
+        "@crosstive/health": "link:../../modules/health",
+        "@crosstive/image": "link:../../modules/image",
         "@crosstive/image-manipulator": "link:../../modules/image-manipulator",
         "@crosstive/image-picker": "link:../../modules/image-picker",
         "@crosstive/in-app-updates": "link:../../modules/in-app-updates",
+        "@crosstive/intents": "link:../../modules/intents",
+        "@crosstive/kakao-login": "link:../../modules/kakao-login",
+        "@crosstive/keep-awake": "link:../../modules/keep-awake",
         "@crosstive/kv": "link:../../modules/kv",
+        "@crosstive/live-activities": "link:../../modules/live-activities",
+        "@crosstive/live-photos": "link:../../modules/live-photos",
+        "@crosstive/local-discovery": "link:../../modules/local-discovery",
         "@crosstive/localization": "link:../../modules/localization",
         "@crosstive/location": "link:../../modules/location",
+        "@crosstive/maps": "link:../../modules/maps",
         "@crosstive/media-library": "link:../../modules/media-library",
+        "@crosstive/naver-login": "link:../../modules/naver-login",
+        "@crosstive/network": "link:../../modules/network",
+        "@crosstive/nfc": "link:../../modules/nfc",
+        "@crosstive/notifications": "link:../../modules/notifications",
+        "@crosstive/on-device-ai": "link:../../modules/on-device-ai",
+        "@crosstive/passkeys": "link:../../modules/passkeys",
+        "@crosstive/payments": "link:../../modules/payments",
+        "@crosstive/pdf": "link:../../modules/pdf",
+        "@crosstive/print": "link:../../modules/print",
+        "@crosstive/quick-actions": "link:../../modules/quick-actions",
+        "@crosstive/screen-capture": "link:../../modules/screen-capture",
+        "@crosstive/screen-orientation": "link:../../modules/screen-orientation",
         "@crosstive/secure-store": "link:../../modules/secure-store",
+        "@crosstive/sensors": "link:../../modules/sensors",
+        "@crosstive/share-receiver": "link:../../modules/share-receiver",
+        "@crosstive/sharing": "link:../../modules/sharing",
+        "@crosstive/sockets": "link:../../modules/sockets",
+        "@crosstive/speech": "link:../../modules/speech",
+        "@crosstive/speech-recognition": "link:../../modules/speech-recognition",
+        "@crosstive/spotlight": "link:../../modules/spotlight",
+        "@crosstive/sqlite": "link:../../modules/sqlite",
+        "@crosstive/store-review": "link:../../modules/store-review",
+        "@crosstive/symbols": "link:../../modules/symbols",
         "@crosstive/system-ui": "link:../../modules/system-ui",
+        "@crosstive/text-recognition": "link:../../modules/text-recognition",
         "@crosstive/tracking-transparency": "link:../../modules/tracking-transparency",
+        "@crosstive/transfer": "link:../../modules/transfer",
+        "@crosstive/translator": "link:../../modules/translator",
+        "@crosstive/updates": "link:../../modules/updates",
+        "@crosstive/video": "link:../../modules/video",
+        "@crosstive/video-compressor": "link:../../modules/video-compressor",
+        "@crosstive/video-thumbnails": "link:../../modules/video-thumbnails",
+        "@crosstive/visual-effects": "link:../../modules/visual-effects",
+        "@crosstive/wallet-passes": "link:../../modules/wallet-passes",
+        "@crosstive/web-browser": "link:../../modules/web-browser",
+        "@crosstive/web-views": "link:../../modules/web-views",
+        "@crosstive/widgets": "link:../../modules/widgets",
+        "@crosstive/wifi": "link:../../modules/wifi",
+        "@crosstive/zip": "link:../../modules/zip",
         "crosstive": "link:../../packages/core",
         "react": "19.3.0",
         "react-dom": "19.3.0",
@@ -165,23 +240,87 @@
 
     "@babel/types": ["@babel/types@7.29.17", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.17", "@babel/helper-validator-identifier": "^7.29.17" } }, "sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q=="],
 
+    "@crosstive/age-range": ["@crosstive/age-range@link:../../modules/age-range", {}],
+
+    "@crosstive/alarms": ["@crosstive/alarms@link:../../modules/alarms", {}],
+
+    "@crosstive/app-icon": ["@crosstive/app-icon@link:../../modules/app-icon", {}],
+
+    "@crosstive/app-integrity": ["@crosstive/app-integrity@link:../../modules/app-integrity", {}],
+
+    "@crosstive/app-intents": ["@crosstive/app-intents@link:../../modules/app-intents", {}],
+
     "@crosstive/apple-authentication": ["@crosstive/apple-authentication@link:../../modules/apple-authentication", {}],
 
     "@crosstive/application": ["@crosstive/application@link:../../modules/application", {}],
 
     "@crosstive/audio": ["@crosstive/audio@link:../../modules/audio", {}],
 
+    "@crosstive/background-location": ["@crosstive/background-location@link:../../modules/background-location", {}],
+
+    "@crosstive/background-tasks": ["@crosstive/background-tasks@link:../../modules/background-tasks", {}],
+
+    "@crosstive/barcode-scanner": ["@crosstive/barcode-scanner@link:../../modules/barcode-scanner", {}],
+
+    "@crosstive/bluetooth": ["@crosstive/bluetooth@link:../../modules/bluetooth", {}],
+
+    "@crosstive/brightness": ["@crosstive/brightness@link:../../modules/brightness", {}],
+
+    "@crosstive/calendar": ["@crosstive/calendar@link:../../modules/calendar", {}],
+
+    "@crosstive/calls": ["@crosstive/calls@link:../../modules/calls", {}],
+
+    "@crosstive/camera": ["@crosstive/camera@link:../../modules/camera", {}],
+
+    "@crosstive/clipboard": ["@crosstive/clipboard@link:../../modules/clipboard", {}],
+
+    "@crosstive/composer": ["@crosstive/composer@link:../../modules/composer", {}],
+
     "@crosstive/conformance": ["@crosstive/conformance@link:../../packages/conformance", {}],
+
+    "@crosstive/contacts": ["@crosstive/contacts@link:../../modules/contacts", {}],
+
+    "@crosstive/controls": ["@crosstive/controls@link:../../modules/controls", {}],
 
     "@crosstive/crypto": ["@crosstive/crypto@link:../../modules/crypto", {}],
 
+    "@crosstive/date-picker": ["@crosstive/date-picker@link:../../modules/date-picker", {}],
+
     "@crosstive/device": ["@crosstive/device@link:../../modules/device", {}],
+
+    "@crosstive/diagnostics": ["@crosstive/diagnostics@link:../../modules/diagnostics", {}],
+
+    "@crosstive/document-picker": ["@crosstive/document-picker@link:../../modules/document-picker", {}],
+
+    "@crosstive/document-scanner": ["@crosstive/document-scanner@link:../../modules/document-scanner", {}],
+
+    "@crosstive/file-system": ["@crosstive/file-system@link:../../modules/file-system", {}],
+
+    "@crosstive/firebase-analytics": ["@crosstive/firebase-analytics@link:../../modules/firebase-analytics", {}],
+
+    "@crosstive/firebase-crashlytics": ["@crosstive/firebase-crashlytics@link:../../modules/firebase-crashlytics", {}],
+
+    "@crosstive/firebase-messaging": ["@crosstive/firebase-messaging@link:../../modules/firebase-messaging", {}],
+
+    "@crosstive/firebase-remote-config": ["@crosstive/firebase-remote-config@link:../../modules/firebase-remote-config", {}],
 
     "@crosstive/fixture-echo": ["@crosstive/fixture-echo@link:../../specs/module-spec/fixtures/echo", {}],
 
     "@crosstive/fixture-host": ["@crosstive/fixture-host@link:../../specs/module-spec/fixtures/host", {}],
 
+    "@crosstive/fixture-swatch": ["@crosstive/fixture-swatch@link:../../specs/module-spec/fixtures/swatch", {}],
+
+    "@crosstive/foldable": ["@crosstive/foldable@link:../../modules/foldable", {}],
+
+    "@crosstive/google-mobile-ads": ["@crosstive/google-mobile-ads@link:../../modules/google-mobile-ads", {}],
+
+    "@crosstive/google-sign-in": ["@crosstive/google-sign-in@link:../../modules/google-sign-in", {}],
+
     "@crosstive/haptics": ["@crosstive/haptics@link:../../modules/haptics", {}],
+
+    "@crosstive/health": ["@crosstive/health@link:../../modules/health", {}],
+
+    "@crosstive/image": ["@crosstive/image@link:../../modules/image", {}],
 
     "@crosstive/image-manipulator": ["@crosstive/image-manipulator@link:../../modules/image-manipulator", {}],
 
@@ -189,19 +328,105 @@
 
     "@crosstive/in-app-updates": ["@crosstive/in-app-updates@link:../../modules/in-app-updates", {}],
 
+    "@crosstive/intents": ["@crosstive/intents@link:../../modules/intents", {}],
+
+    "@crosstive/kakao-login": ["@crosstive/kakao-login@link:../../modules/kakao-login", {}],
+
+    "@crosstive/keep-awake": ["@crosstive/keep-awake@link:../../modules/keep-awake", {}],
+
     "@crosstive/kv": ["@crosstive/kv@link:../../modules/kv", {}],
+
+    "@crosstive/live-activities": ["@crosstive/live-activities@link:../../modules/live-activities", {}],
+
+    "@crosstive/live-photos": ["@crosstive/live-photos@link:../../modules/live-photos", {}],
+
+    "@crosstive/local-discovery": ["@crosstive/local-discovery@link:../../modules/local-discovery", {}],
 
     "@crosstive/localization": ["@crosstive/localization@link:../../modules/localization", {}],
 
     "@crosstive/location": ["@crosstive/location@link:../../modules/location", {}],
 
+    "@crosstive/maps": ["@crosstive/maps@link:../../modules/maps", {}],
+
     "@crosstive/media-library": ["@crosstive/media-library@link:../../modules/media-library", {}],
+
+    "@crosstive/naver-login": ["@crosstive/naver-login@link:../../modules/naver-login", {}],
+
+    "@crosstive/network": ["@crosstive/network@link:../../modules/network", {}],
+
+    "@crosstive/nfc": ["@crosstive/nfc@link:../../modules/nfc", {}],
+
+    "@crosstive/notifications": ["@crosstive/notifications@link:../../modules/notifications", {}],
+
+    "@crosstive/on-device-ai": ["@crosstive/on-device-ai@link:../../modules/on-device-ai", {}],
+
+    "@crosstive/passkeys": ["@crosstive/passkeys@link:../../modules/passkeys", {}],
+
+    "@crosstive/payments": ["@crosstive/payments@link:../../modules/payments", {}],
+
+    "@crosstive/pdf": ["@crosstive/pdf@link:../../modules/pdf", {}],
+
+    "@crosstive/print": ["@crosstive/print@link:../../modules/print", {}],
+
+    "@crosstive/quick-actions": ["@crosstive/quick-actions@link:../../modules/quick-actions", {}],
+
+    "@crosstive/screen-capture": ["@crosstive/screen-capture@link:../../modules/screen-capture", {}],
+
+    "@crosstive/screen-orientation": ["@crosstive/screen-orientation@link:../../modules/screen-orientation", {}],
 
     "@crosstive/secure-store": ["@crosstive/secure-store@link:../../modules/secure-store", {}],
 
+    "@crosstive/sensors": ["@crosstive/sensors@link:../../modules/sensors", {}],
+
+    "@crosstive/share-receiver": ["@crosstive/share-receiver@link:../../modules/share-receiver", {}],
+
+    "@crosstive/sharing": ["@crosstive/sharing@link:../../modules/sharing", {}],
+
+    "@crosstive/sockets": ["@crosstive/sockets@link:../../modules/sockets", {}],
+
+    "@crosstive/speech": ["@crosstive/speech@link:../../modules/speech", {}],
+
+    "@crosstive/speech-recognition": ["@crosstive/speech-recognition@link:../../modules/speech-recognition", {}],
+
+    "@crosstive/spotlight": ["@crosstive/spotlight@link:../../modules/spotlight", {}],
+
+    "@crosstive/sqlite": ["@crosstive/sqlite@link:../../modules/sqlite", {}],
+
+    "@crosstive/store-review": ["@crosstive/store-review@link:../../modules/store-review", {}],
+
+    "@crosstive/symbols": ["@crosstive/symbols@link:../../modules/symbols", {}],
+
     "@crosstive/system-ui": ["@crosstive/system-ui@link:../../modules/system-ui", {}],
 
+    "@crosstive/text-recognition": ["@crosstive/text-recognition@link:../../modules/text-recognition", {}],
+
     "@crosstive/tracking-transparency": ["@crosstive/tracking-transparency@link:../../modules/tracking-transparency", {}],
+
+    "@crosstive/transfer": ["@crosstive/transfer@link:../../modules/transfer", {}],
+
+    "@crosstive/translator": ["@crosstive/translator@link:../../modules/translator", {}],
+
+    "@crosstive/updates": ["@crosstive/updates@link:../../modules/updates", {}],
+
+    "@crosstive/video": ["@crosstive/video@link:../../modules/video", {}],
+
+    "@crosstive/video-compressor": ["@crosstive/video-compressor@link:../../modules/video-compressor", {}],
+
+    "@crosstive/video-thumbnails": ["@crosstive/video-thumbnails@link:../../modules/video-thumbnails", {}],
+
+    "@crosstive/visual-effects": ["@crosstive/visual-effects@link:../../modules/visual-effects", {}],
+
+    "@crosstive/wallet-passes": ["@crosstive/wallet-passes@link:../../modules/wallet-passes", {}],
+
+    "@crosstive/web-browser": ["@crosstive/web-browser@link:../../modules/web-browser", {}],
+
+    "@crosstive/web-views": ["@crosstive/web-views@link:../../modules/web-views", {}],
+
+    "@crosstive/widgets": ["@crosstive/widgets@link:../../modules/widgets", {}],
+
+    "@crosstive/wifi": ["@crosstive/wifi@link:../../modules/wifi", {}],
+
+    "@crosstive/zip": ["@crosstive/zip@link:../../modules/zip", {}],
 
     "@hapi/hoek": ["@hapi/hoek@9.3.0", "", {}, "sha512-/c6rf4UJlmHlC9b5BaNvzAcFv7HZ2QHaV0D4/HNlBdvFnvQq8RI4kYdhyPCl7Xj+oWvTWQ8ujhqS53LIgAe6KQ=="],
 

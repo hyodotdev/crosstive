@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.location
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,33 +17,98 @@ private inline fun <T> locationErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `LocationModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object LocationBridge {
     private val module: LocationSpec by lazy { LocationModule() }
 
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
+
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun requestPermission(context: Long, done: Long) = Native.launch(context, done) {
-        val value = module.requestPermission(); encode { bool(value) }
+    fun requestPermission(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.requestPermission(decode(a0) { option { locationPermissionOptions() } }); encode { locationAccess(value) }
     }
 
     @JvmStatic
-    fun servicesEnabled(context: Long, done: Long) = Native.launch(context, done) {
+    fun permission(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.permission(); encode { locationAccess(value) }
+    }
+
+    @JvmStatic
+    fun precise(context: Long, done: Long) = calls.launch(context, done) {
+        val value = module.precise(); encode { bool(value) }
+    }
+
+    @JvmStatic
+    fun servicesEnabled(context: Long, done: Long) = calls.launch(context, done) {
         val value = module.servicesEnabled(); encode { bool(value) }
     }
 
     @JvmStatic
-    fun current(context: Long, done: Long) = Native.launch(context, done) {
-        locationErrorOr { val value = module.current(); encode { position(value) } }
+    fun current(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        locationErrorOr { val value = module.current(decode(a0) { option { currentOptions() } }); encode { position(value) } }
     }
 
     @JvmStatic
-    fun address(a0: Double, a1: Double, context: Long, done: Long) = Native.launch(context, done) {
+    fun lastKnown(context: Long, done: Long) = calls.launch(context, done) {
+        locationErrorOr { val value = module.lastKnown(); encode { option(value) { position(it) } } }
+    }
+
+    @JvmStatic
+    fun watch(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        locationErrorOr { module.watch(decode(a0) { option { watchOptions() } }); ByteArray(0) }
+    }
+
+    @JvmStatic
+    fun unwatch() {
+        module.unwatch()
+    }
+
+    private val movedSources = EventSources()
+
+    @JvmStatic
+    fun movedSubscribe(context: Long, emit: Long) =
+        movedSources.subscribe(context, emit, module.moved()) { position(it) }
+
+    @JvmStatic
+    fun movedUnsubscribe(context: Long) = movedSources.unsubscribe(context)
+
+    private val lostSources = EventSources()
+
+    @JvmStatic
+    fun lostSubscribe(context: Long, emit: Long) =
+        lostSources.subscribe(context, emit, module.lost()) { locationLoss(it) }
+
+    @JvmStatic
+    fun lostUnsubscribe(context: Long) = lostSources.unsubscribe(context)
+
+    private val turnedSources = EventSources()
+
+    @JvmStatic
+    fun turnedSubscribe(context: Long, emit: Long) =
+        turnedSources.subscribe(context, emit, module.turned()) { heading(it) }
+
+    @JvmStatic
+    fun turnedUnsubscribe(context: Long) = turnedSources.unsubscribe(context)
+
+    @JvmStatic
+    fun address(a0: Double, a1: Double, context: Long, done: Long) = calls.launch(context, done) {
         locationErrorOr { val value = module.address(a0, a1); encode { option(value) { address(it) } } }
+    }
+
+    @JvmStatic
+    fun find(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        locationErrorOr { val value = module.find(a0.decodeToString()); encode { list(value) { coordinates(it) } } }
     }
 }

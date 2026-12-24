@@ -1,0 +1,204 @@
+{
+  "module": "DatePicker",
+  "cases": [
+    {
+      "name": "pick rejects a month that does not exist",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "date",
+              "value": "2026-13-01"
+            }
+          ],
+          "throws": {
+            "code": "invalid-value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pick rejects February 29 of a year that is not a leap year",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "date",
+              "minimum": "2026-02-29"
+            }
+          ],
+          "throws": {
+            "code": "invalid-value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pick rejects a value in the form of another mode",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "time",
+              "value": "2026-12-22"
+            }
+          ],
+          "throws": {
+            "code": "invalid-value"
+          }
+        },
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "date-time",
+              "maximum": "2026-12-22 14:30"
+            }
+          ],
+          "throws": {
+            "code": "invalid-value"
+          }
+        },
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "time",
+              "value": "24:00"
+            }
+          ],
+          "throws": {
+            "code": "invalid-value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pick rejects a minimum after the maximum",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "date",
+              "minimum": "2027-01-01",
+              "maximum": "2026-12-31"
+            }
+          ],
+          "throws": {
+            "code": "invalid-value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pick rejects a minute interval that does not divide an hour",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "time",
+              "minuteInterval": 7
+            }
+          ],
+          "throws": {
+            "code": "invalid-value"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pick returns the value the user confirms",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["date-picked"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "date",
+              "value": "2026-12-22",
+              "minimum": "2026-01-01",
+              "maximum": "2026-12-31",
+              "title": "Conformance"
+            }
+          ],
+          "returns": "2026-12-22"
+        },
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "time",
+              "value": "14:30",
+              "hour24": true
+            }
+          ],
+          "returns": "14:30"
+        }
+      ]
+    },
+    {
+      "name": "pick returns null when the user cancels",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["date-cancelled"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "date-time",
+              "value": "2026-12-22T14:30"
+            }
+          ],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "pick on the web rejects a call outside the user's tap or key press",
+      "platforms": ["web"],
+      "needs": ["no-user-activation"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "date",
+              "value": "2026-12-22"
+            }
+          ],
+          "throws": {
+            "code": "not-allowed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pick is unavailable on tvOS",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "pick",
+          "args": [
+            {
+              "mode": "date"
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

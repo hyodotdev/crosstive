@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.imagepicker
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,23 +17,41 @@ private inline fun <T> imagePickerErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `ImagePickerModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object ImagePickerBridge {
     private val module: ImagePickerSpec by lazy { ImagePickerModule() }
 
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
+
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun pick(a0: ByteArray, a1: Int, context: Long, done: Long) = Native.launch(context, done) {
+    fun pick(a0: ByteArray, a1: Int, context: Long, done: Long) = calls.launch(context, done) {
         imagePickerErrorOr { val value = module.pick(decode(a0) { pickedMedia() }, a1.toUInt()); encode { list(value) { asset(it) } } }
     }
 
     @JvmStatic
-    fun pickCropped(a0: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun pickCropped(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         imagePickerErrorOr { val value = module.pickCropped(decode(a0) { aspect() }); encode { option(value) { asset(it) } } }
+    }
+
+    @JvmStatic
+    fun capture(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        imagePickerErrorOr { val value = module.capture(decode(a0) { captureOptions() }); encode { option(value) { asset(it) } } }
+    }
+
+    @JvmStatic
+    fun pendingResultAndroid(context: Long, done: Long) = calls.launch(context, done) {
+        imagePickerErrorOr { val value = module.pendingResultAndroid(); encode { list(value) { asset(it) } } }
     }
 }

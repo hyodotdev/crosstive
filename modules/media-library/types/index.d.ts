@@ -2,6 +2,12 @@
 
 import {CrosstiveError} from 'crosstive';
 
+/** Where `save` puts a photo or a video. */
+export interface SaveOptions {
+  /** Name of the album to add it to. The album is created when it is missing. */
+  album?: string | null;
+}
+
 /** A photo in the library. */
 export interface Photo {
   /** Identifies the photo on this device. */
@@ -10,11 +16,28 @@ export interface Photo {
   width: number;
   /** Height in pixels. */
   height: number;
-  /** When it was taken or added, in seconds since 1970. */
+  /**
+   * When it was taken or added, in seconds since 1970, not milliseconds:
+   * `new Date(photo.created * 1000)`.
+   */
   created: number;
 }
 
-/** The access the user gave to the photos. */
+/** A video in the library. */
+export interface LibraryVideo {
+  /** Identifies the video on this device. */
+  id: string;
+  /** Width in pixels. */
+  width: number;
+  /** Height in pixels. */
+  height: number;
+  /** When it was taken or added, in seconds since 1970, as for a photo. */
+  created: number;
+  /** Length in milliseconds. */
+  durationMs: number;
+}
+
+/** The access the user gave to the photos and videos. */
 export type PhotoAccess =
   /** Every photo. */
   | 'granted'
@@ -25,10 +48,12 @@ export type PhotoAccess =
 
 /** Code of a {@link MediaLibraryError}. */
 export type MediaLibraryErrorCode =
-  /** The user did not allow the photos. */
+  /** The user did not allow the photos and videos. */
   | 'permission-denied'
-  /** No photo the app may read has this id. */
+  /** No photo or video the app may read has this ID. */
   | 'not-found'
+  /** The file to save is not a photo or a video that can be read. */
+  | 'unreadable'
   /** The operating system reported a failure. */
   | 'failed';
 
@@ -39,13 +64,13 @@ export interface MediaLibraryError {
 }
 
 /**
- * Reads the photos in the device's photo library. Implemented in Swift and
- * Kotlin; browsers have no photo library.
+ * Reads the photos and videos in the device's photo library, adds to it, and deletes from it.
+ * Implemented in Swift and Kotlin; browsers have no photo library.
  */
 export interface MediaLibraryModule {
   /**
-   * Asks for the photos the first time and returns the access the user
-   * gave. Later calls return it without asking.
+   * Asks for the photos and videos the first time and returns the access the
+   * user gave. Later calls return it without asking.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -66,9 +91,22 @@ export interface MediaLibraryModule {
   photos(offset: number, limit: number): Promise<Photo[]>;
 
   /**
-   * A JPEG of the photo scaled to fit `size` pixels on its longer side, as
-   * a `file://` URI an `Image` shows. The copy lives in the cache
-   * directory.
+   * Up to `limit` videos the app may read, newest first, after skipping
+   * the first `offset`. An Android app declares
+   * `android.permission.READ_MEDIA_VIDEO` itself; without it this fails on
+   * Android 13 and later.
+   *
+   * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   *
+   * @throws {MediaLibraryError}
+   */
+  videos(offset: number, limit: number): Promise<LibraryVideo[]>;
+
+  /**
+   * A JPEG of the photo, or of a picture in the video, scaled to fit `size`
+   * pixels on its longer side, as a `file://` URI an `Image` shows. The
+   * copy lives in the cache directory.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -76,10 +114,35 @@ export interface MediaLibraryModule {
    * @throws {MediaLibraryError}
    */
   thumbnail(id: string, size: number): Promise<string>;
+
+  /**
+   * Adds a copy of a photo or a video, given by its `file://` URI, and
+   * returns its ID. Asks to add to the library the first time, which is
+   * a smaller permission than reading it. With an album, iOS asks to read
+   * the library instead and needs access to all of it.
+   *
+   * Available on Android and iOS only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   *
+   * @throws {MediaLibraryError}
+   */
+  save(uri: string, options?: SaveOptions): Promise<string>;
+
+  /**
+   * Deletes the photos and videos with these IDs after the system asked the
+   * user. Returns whether all of them are gone; `false` means the user
+   * declined. Android 9 and older delete without asking.
+   *
+   * Available on Android and iOS only. On other platforms it rejects with a
+   * `CrosstiveError` with code `unavailable`.
+   *
+   * @throws {MediaLibraryError}
+   */
+  remove(ids: string[]): Promise<boolean>;
 }
 
 /**
- * Reads the photos in the device's photo library. Implemented in Swift and
- * Kotlin; browsers have no photo library.
+ * Reads the photos and videos in the device's photo library, adds to it, and deletes from it.
+ * Implemented in Swift and Kotlin; browsers have no photo library.
  */
 export declare const MediaLibrary: MediaLibraryModule;

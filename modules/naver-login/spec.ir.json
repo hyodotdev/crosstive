@@ -1,0 +1,242 @@
+{
+  "irVersion": 1,
+  "name": "NaverLogin",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Sign in with Naver. Implemented in Swift and Kotlin on Naver's SDK. The\nclient ID comes from `crosstive.json`, so JavaScript configures nothing.",
+  "members": [
+    {
+      "name": "sign_in",
+      "kind": "async",
+      "docs": "Signs in through the Naver app when it is installed and through\nNaver's web page otherwise. Returns the tokens, or nothing when the\nuser closed the screen.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "NaverToken"
+        }
+      },
+      "error": "NaverLoginError",
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "NidClientID"
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "kind": "async",
+      "docs": "What the signed-in user agreed to share.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "NaverProfile"
+      },
+      "error": "NaverLoginError"
+    },
+    {
+      "name": "sign_out",
+      "kind": "async",
+      "docs": "Deletes the tokens on this device. Does nothing when nobody is signed\nin.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "NaverLoginError"
+    },
+    {
+      "name": "unlink",
+      "kind": "async",
+      "docs": "Disconnects the user's Naver account from the app and deletes the\ntokens. They agree to everything again on the next sign-in.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "NaverLoginError"
+    }
+  ],
+  "records": [
+    {
+      "name": "NaverToken",
+      "docs": "Tokens of a signed-in Naver user.",
+      "fields": [
+        {
+          "name": "access_token",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Calls Naver's API for the user. It lasts an hour, and Naver's SDK\nissues no refresh token: sign in again after that."
+        },
+        {
+          "name": "id_token",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Signed token a server verifies. Missing when the app does not use\nOpenID Connect."
+        },
+        {
+          "name": "expires_at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When the access token stops working, in milliseconds since 1970."
+        }
+      ]
+    },
+    {
+      "name": "NaverProfile",
+      "docs": "A Naver user. A field is missing when the user did not agree to share it.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the user to this app; it never changes."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Legal name."
+        },
+        {
+          "name": "nickname",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Nickname."
+        },
+        {
+          "name": "email",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Email address."
+        },
+        {
+          "name": "profile_image_url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "URL of the profile image."
+        },
+        {
+          "name": "mobile",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Phone number, such as `010-1234-5678`."
+        },
+        {
+          "name": "gender",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Gender: `M`, `F`, or `U` when unknown."
+        },
+        {
+          "name": "age",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Age range, such as `20-29`."
+        },
+        {
+          "name": "birthyear",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Year of birth, such as `1990`."
+        },
+        {
+          "name": "birthday",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Birthday as month and day, such as `01-31`."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "NaverLoginError",
+      "docs": "Why a NaverLogin operation failed.",
+      "variants": [
+        {
+          "name": "NotConfigured",
+          "docs": "The client ID in `crosstive.json` is empty text. Only an Android app\ncan be built that way; a build stops without the client ID."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or a sign-in is already open."
+        },
+        {
+          "name": "NotSignedIn",
+          "docs": "Nobody is signed in, or the tokens expired."
+        },
+        {
+          "name": "Failed",
+          "docs": "Naver reported a failure.",
+          "fields": [
+            {
+              "name": "reason",
+              "type": {
+                "kind": "option",
+                "of": {
+                  "kind": "string"
+                }
+              },
+              "docs": "Naver's error code."
+            },
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

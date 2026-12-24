@@ -1,0 +1,4 @@
+-keep class com.kakao.sdk.**.model.* { <fields>; }
+-dontwarn org.bouncycastle.jsse.**
+-dontwarn org.conscrypt.*
+-dontwarn org.openjsse.**

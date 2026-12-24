@@ -1,0 +1,502 @@
+{
+  "irVersion": 1,
+  "name": "KakaoLogin",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Sign in with Kakao. Implemented in Swift and Kotlin on Kakao's SDK. The\napp key comes from `crosstive.json`, so JavaScript configures nothing.",
+  "members": [
+    {
+      "name": "sign_in",
+      "kind": "async",
+      "docs": "Signs in through KakaoTalk when it is installed and through Kakao's\nweb page otherwise. Returns the tokens, or nothing when the user\nclosed the screen.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "KakaoSignInOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "KakaoToken"
+        }
+      },
+      "error": "KakaoLoginError",
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "KAKAO_APP_KEY"
+        }
+      ]
+    },
+    {
+      "name": "request_scopes",
+      "kind": "async",
+      "docs": "Asks the signed-in user to agree to more scopes, such as\n`account_email`, and returns new tokens, or nothing when they closed\nthe screen.",
+      "params": [
+        {
+          "name": "scopes",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "KakaoToken"
+        }
+      },
+      "error": "KakaoLoginError"
+    },
+    {
+      "name": "profile",
+      "kind": "async",
+      "docs": "What the signed-in user agreed to share.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "KakaoProfile"
+      },
+      "error": "KakaoLoginError"
+    },
+    {
+      "name": "service_terms",
+      "kind": "async",
+      "docs": "The service terms of the app and whether the user agreed to each.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "record",
+          "name": "KakaoServiceTerm"
+        }
+      },
+      "error": "KakaoLoginError"
+    },
+    {
+      "name": "shipping_address",
+      "kind": "async",
+      "docs": "The user's default shipping address in Kakao, or nothing when they\nsaved none. Needs the `shipping_address` scope.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "KakaoShippingAddress"
+        }
+      },
+      "error": "KakaoLoginError"
+    },
+    {
+      "name": "sign_out",
+      "kind": "async",
+      "docs": "Deletes the tokens on this device. Does nothing when nobody is signed\nin.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "KakaoLoginError"
+    },
+    {
+      "name": "unlink",
+      "kind": "async",
+      "docs": "Disconnects the user's Kakao account from the app and deletes the\ntokens. They agree to everything again on the next sign-in.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "KakaoLoginError"
+    }
+  ],
+  "records": [
+    {
+      "name": "KakaoSignInOptions",
+      "docs": "How to sign in.",
+      "fields": [
+        {
+          "name": "nonce",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Random text your server made. It comes back inside the ID token. Only\nan app with OpenID Connect turned on receives an ID token."
+        },
+        {
+          "name": "service_terms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Tags of the service terms to show on the consent screen."
+        },
+        {
+          "name": "web_only",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Always asks for the Kakao account on the web page, even when\nKakaoTalk is installed. For a user who wants another account."
+        }
+      ]
+    },
+    {
+      "name": "KakaoToken",
+      "docs": "Tokens of a signed-in Kakao user.",
+      "fields": [
+        {
+          "name": "access_token",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Calls Kakao's API for the user."
+        },
+        {
+          "name": "refresh_token",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Gets a new access token. The SDK uses it by itself."
+        },
+        {
+          "name": "id_token",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Signed token a server verifies. Missing when OpenID Connect is off."
+        },
+        {
+          "name": "access_token_expires_at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When the access token stops working, in milliseconds since 1970."
+        },
+        {
+          "name": "refresh_token_expires_at",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "When the refresh token stops working, in milliseconds since 1970."
+        },
+        {
+          "name": "scopes",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What the user agreed to share."
+        }
+      ]
+    },
+    {
+      "name": "KakaoProfile",
+      "docs": "A Kakao user. A field is missing when the user did not agree to share it\nor the app has no permission for it.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the user to this app; it never changes."
+        },
+        {
+          "name": "nickname",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Nickname."
+        },
+        {
+          "name": "profile_image_url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "URL of the profile image."
+        },
+        {
+          "name": "thumbnail_image_url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "URL of a small profile image."
+        },
+        {
+          "name": "email",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Email address."
+        },
+        {
+          "name": "email_verified",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether Kakao verified the email address."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Legal name."
+        },
+        {
+          "name": "phone_number",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Phone number, such as `+82 10-1234-5678`."
+        },
+        {
+          "name": "gender",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Gender: `male` or `female`."
+        },
+        {
+          "name": "age_range",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Age range, such as `20~29`."
+        },
+        {
+          "name": "birthyear",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Year of birth, such as `1990`."
+        },
+        {
+          "name": "birthday",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Birthday as month and day, such as `0131`."
+        }
+      ]
+    },
+    {
+      "name": "KakaoServiceTerm",
+      "docs": "One of the app's service terms.",
+      "fields": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Tag set in Kakao's developer console."
+        },
+        {
+          "name": "required",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the user must agree to it."
+        },
+        {
+          "name": "agreed",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether the user agreed."
+        },
+        {
+          "name": "agreed_at",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "When they agreed, in milliseconds since 1970."
+        }
+      ]
+    },
+    {
+      "name": "KakaoShippingAddress",
+      "docs": "A shipping address saved in Kakao.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the address."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Name the user gave the address."
+        },
+        {
+          "name": "is_default",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "Whether it is the default address."
+        },
+        {
+          "name": "receiver_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Who receives the parcel."
+        },
+        {
+          "name": "receiver_phone_number",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "First phone number of the receiver."
+        },
+        {
+          "name": "base_address",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Street or lot address."
+        },
+        {
+          "name": "detail_address",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Apartment, floor, or unit."
+        },
+        {
+          "name": "zone_number",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Postal code."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "KakaoLoginError",
+      "docs": "Why a KakaoLogin operation failed.",
+      "variants": [
+        {
+          "name": "NotConfigured",
+          "docs": "The app key in `crosstive.json` is empty text. Only an Android app\ncan be built that way; a build stops without the key."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or a sign-in is already open."
+        },
+        {
+          "name": "NotSignedIn",
+          "docs": "Nobody is signed in, or the tokens expired."
+        },
+        {
+          "name": "Failed",
+          "docs": "Kakao reported a failure.",
+          "fields": [
+            {
+              "name": "reason",
+              "type": {
+                "kind": "option",
+                "of": {
+                  "kind": "string"
+                }
+              },
+              "docs": "Kakao's name for the error, such as `InvalidRequest` or\n`InsufficientScope`."
+            },
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

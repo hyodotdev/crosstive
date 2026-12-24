@@ -1,0 +1,95 @@
+{
+  "module": "KeepAwake",
+  "cases": [
+    {
+      "name": "tags keep the screen on until each is deactivated",
+      "platforms": ["android", "ios", "tvos"],
+      "steps": [
+        {
+          "call": "activate",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "activate",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "activate",
+          "args": ["conformance-b"]
+        },
+        {
+          "call": "activeTags",
+          "returns": ["conformance-a", "conformance-b"]
+        },
+        {
+          "call": "deactivate",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "activeTags",
+          "returns": ["conformance-b"]
+        },
+        {
+          "call": "deactivate",
+          "args": ["conformance-b"]
+        },
+        {
+          "call": "activeTags",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "tags hold the browser's screen wake lock",
+      "platforms": ["web"],
+      "needs": ["screen-wake-lock"],
+      "steps": [
+        {
+          "call": "activate",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "activate",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "activate",
+          "args": ["conformance-b"]
+        },
+        {
+          "call": "activeTags",
+          "returns": ["conformance-a", "conformance-b"]
+        },
+        {
+          "call": "deactivate",
+          "args": ["conformance-a"]
+        },
+        {
+          "call": "activeTags",
+          "returns": ["conformance-b"]
+        },
+        {
+          "call": "deactivate",
+          "args": ["conformance-b"]
+        },
+        {
+          "call": "activeTags",
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "deactivating a tag that is not active does nothing",
+      "steps": [
+        {
+          "call": "deactivate",
+          "args": ["conformance-never-activated"]
+        },
+        {
+          "call": "activeTags",
+          "returns": []
+        }
+      ]
+    }
+  ]
+}

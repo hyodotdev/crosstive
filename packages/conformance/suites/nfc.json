@@ -1,0 +1,136 @@
+{
+  "module": "Nfc",
+  "cases": [
+    {
+      "name": "the state is told without asking",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "state",
+          "returns": {
+            "$oneOf": ["on", "off", "unavailable"]
+          }
+        },
+        {
+          "call": "close"
+        }
+      ]
+    },
+    {
+      "name": "a device without a reader says so",
+      "platforms": ["ios", "android", "web"],
+      "needs": ["nfc-missing"],
+      "steps": [
+        {
+          "call": "state",
+          "returns": "unavailable"
+        },
+        {
+          "call": "read",
+          "throws": {
+            "code": "unsupported"
+          }
+        },
+        {
+          "call": "write",
+          "args": [
+            [
+              {
+                "url": "https://crosstive.hyo.dev"
+              }
+            ]
+          ],
+          "throws": {
+            "code": "unsupported"
+          }
+        }
+      ]
+    },
+    {
+      "name": "commands need an open tag",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "send",
+          "args": [
+            {
+              "$bytes": "00a4040000"
+            }
+          ],
+          "throws": {
+            "code": "not-open"
+          }
+        }
+      ]
+    },
+    {
+      "name": "openSettingsAndroid opens the NFC settings",
+      "platforms": ["android"],
+      "needs": ["nfc-settings"],
+      "steps": [
+        {
+          "call": "openSettingsAndroid"
+        }
+      ]
+    },
+    {
+      "name": "a tag is opened and answers",
+      "platforms": ["ios", "android"],
+      "needs": ["nfc-card"],
+      "steps": [
+        {
+          "call": "open",
+          "returns": {
+            "technologies": {
+              "$contains": ["iso7816"]
+            },
+            "writable": {
+              "$type": "boolean"
+            },
+            "capacity": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "open",
+          "throws": {
+            "code": "busy"
+          }
+        },
+        {
+          "call": "send",
+          "args": [
+            {
+              "$bytes": "00a4040000"
+            }
+          ],
+          "returns": {
+            "$type": "bytes"
+          }
+        },
+        {
+          "call": "close"
+        }
+      ]
+    },
+    {
+      "name": "NFC is unavailable on tvOS",
+      "platforms": ["tvos"],
+      "steps": [
+        {
+          "call": "state",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "read",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

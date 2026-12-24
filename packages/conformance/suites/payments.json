@@ -1,0 +1,221 @@
+{
+  "module": "Payments",
+  "cases": [
+    {
+      "name": "readiness answers",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "readiness",
+          "returns": {
+            "$oneOf": ["ready", "needs-card", "unavailable"]
+          }
+        },
+        {
+          "call": "readiness",
+          "args": [
+            {
+              "networks": ["visa"],
+              "testAndroid": true
+            }
+          ],
+          "returns": {
+            "$oneOf": ["ready", "needs-card", "unavailable"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "finish without a sheet does nothing",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "finish",
+          "args": [true]
+        },
+        {
+          "call": "finish",
+          "args": [false]
+        }
+      ]
+    },
+    {
+      "name": "a total must be an amount",
+      "platforms": ["ios", "android"],
+      "needs": ["wallet"],
+      "steps": [
+        {
+          "call": "pay",
+          "args": [
+            {
+              "merchantName": "Crosstive test",
+              "country": "US",
+              "currency": "USD",
+              "total": "1,00",
+              "apple": {
+                "merchantId": "merchant.io.github.hyodotdev.crosstive.example"
+              },
+              "google": {
+                "gateway": {
+                  "gateway": "example",
+                  "gatewayMerchantId": "exampleGatewayMerchantId"
+                },
+                "test": true
+              }
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "pay",
+          "args": [
+            {
+              "merchantName": "Crosstive test",
+              "country": "US",
+              "currency": "USD",
+              "total": "1.00",
+              "apple": {
+                "merchantId": "merchant.io.github.hyodotdev.crosstive.example"
+              },
+              "google": {
+                "gateway": {
+                  "gateway": "example",
+                  "gatewayMerchantId": "exampleGatewayMerchantId"
+                },
+                "test": true
+              },
+              "items": [
+                {
+                  "label": "Tea",
+                  "amount": "free"
+                }
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the platform's account must be there",
+      "platforms": ["ios", "android"],
+      "needs": ["wallet"],
+      "steps": [
+        {
+          "call": "pay",
+          "args": [
+            {
+              "merchantName": "Crosstive test",
+              "country": "US",
+              "currency": "USD",
+              "total": "1.00",
+              "apple": null,
+              "google": null
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the user closes the sheet",
+      "platforms": ["ios", "android"],
+      "needs": ["wallet", "payment-closed"],
+      "steps": [
+        {
+          "call": "pay",
+          "args": [
+            {
+              "merchantName": "Crosstive test",
+              "country": "US",
+              "currency": "USD",
+              "total": "1.00",
+              "apple": {
+                "merchantId": "merchant.io.github.hyodotdev.crosstive.example"
+              },
+              "google": {
+                "gateway": {
+                  "gateway": "example",
+                  "gatewayMerchantId": "exampleGatewayMerchantId"
+                },
+                "test": true
+              }
+            }
+          ],
+          "returns": null
+        }
+      ]
+    },
+    {
+      "name": "the user pays with a test card",
+      "platforms": ["ios", "android"],
+      "needs": ["wallet-card"],
+      "steps": [
+        {
+          "call": "readiness",
+          "args": [
+            {
+              "testAndroid": true
+            }
+          ],
+          "returns": "ready"
+        },
+        {
+          "call": "pay",
+          "args": [
+            {
+              "merchantName": "Crosstive test",
+              "country": "US",
+              "currency": "USD",
+              "total": "1.00",
+              "apple": {
+                "merchantId": "merchant.io.github.hyodotdev.crosstive.example"
+              },
+              "google": {
+                "gateway": {
+                  "gateway": "example",
+                  "gatewayMerchantId": "exampleGatewayMerchantId"
+                },
+                "test": true
+              },
+              "needsEmail": true
+            }
+          ],
+          "returns": {
+            "$contains": {
+              "token": {
+                "$type": "string"
+              },
+              "card": {
+                "$type": "string"
+              },
+              "network": {
+                "$type": "string"
+              }
+            }
+          }
+        },
+        {
+          "call": "finish",
+          "args": [true]
+        }
+      ]
+    },
+    {
+      "name": "addCardIOS opens Wallet",
+      "platforms": ["ios"],
+      "needs": ["wallet-setup"],
+      "steps": [
+        {
+          "call": "addCardIOS"
+        }
+      ]
+    }
+  ]
+}

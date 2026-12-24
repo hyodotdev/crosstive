@@ -4,8 +4,17 @@
 
 import CrosstiveRuntime
 import Foundation
+import UIKit
 
-private let instance = Result<any AppleAuthenticationSpec, Error> { try (AppleAuthenticationModule.self as any AppleAuthenticationSpec.Type).init() }
+private let instance = Instance<any AppleAuthenticationSpec> { try (AppleAuthenticationModule.self as any AppleAuthenticationSpec.Type).init() }
+
+private let calls = CallOrder()
+
+/// Creates the module. The app calls it at launch for a module that starts then.
+@_cdecl("cts_apple_authentication_launch")
+public func cts_apple_authentication_launch() {
+    _ = instance.module
+}
 
 @_cdecl("cts_apple_authentication_free")
 public func cts_apple_authentication_free(_ data: UnsafeMutablePointer<UInt8>?, _ size: Int) {
@@ -14,18 +23,87 @@ public func cts_apple_authentication_free(_ data: UnsafeMutablePointer<UInt8>?, 
 
 @_cdecl("cts_apple_authentication_javascript_stopped")
 public func cts_apple_authentication_javascript_stopped() {
-    if case .success(let module) = instance { module.javaScriptStopped() }
+    instance.module?.javaScriptStopped()
+    appleButtonViews.reset()
 }
 
 @_cdecl("cts_apple_authentication_sign_in")
-public func cts_apple_authentication_sign_in(_ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+public func cts_apple_authentication_sign_in(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
     let completion = Completion(context, done)
-    guard let module = completion.module(instance) else { return }
-    Task {
+    guard let v0: AppleSignInOptions = completion.decode(a0, a0Len) else { return }
+    calls.start {
+        guard let module = completion.module(instance) else { return }
         do throws(AppleAuthenticationError) {
-            completion.resolve(try await module.signIn())
+            completion.resolve(try await module.signIn(options: v0))
         } catch {
             completion.reject(error)
         }
     }
+}
+
+@_cdecl("cts_apple_authentication_credential_state")
+public func cts_apple_authentication_credential_state(_ a0: UnsafePointer<UInt8>?, _ a0Len: Int, _ context: UnsafeMutableRawPointer?, _ done: Abi.Done) {
+    let completion = Completion(context, done)
+    let v0 = Abi.string(a0, a0Len)
+    calls.start {
+        guard let module = completion.module(instance) else { return }
+        do throws(AppleAuthenticationError) {
+            completion.resolve(try await module.credentialState(user: v0))
+        } catch {
+            completion.reject(error)
+        }
+    }
+}
+
+private let appleButtonViews = ViewHost<AppleButton, AppleButtonProps>(
+    make: { id in
+        let view = AppleButton()
+        let spec: any AppleButtonSpec = view
+        spec.events = AppleButtonEvents(viewId: id)
+        return view
+    },
+    update: { view, props in view.update(props) })
+
+@_cdecl("cts_apple_authentication_apple_button_view_props")
+public func cts_apple_authentication_apple_button_view_props(_ a0: Int32, _ a1: UnsafePointer<UInt8>?, _ a1Len: Int, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    guard let v1: AppleButtonProps = Abi.decode(a1, a1Len, errorOut, errorLen) else { return Abi.internalError }
+    appleButtonViews.update(a0, v1)
+    return Abi.ok
+}
+
+@_cdecl("cts_apple_authentication_apple_button_view_drop")
+public func cts_apple_authentication_apple_button_view_drop(_ a0: Int32, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    appleButtonViews.drop(a0)
+    return Abi.ok
+}
+
+private let appleButtonViewEventPressedSources = EventSources()
+
+@_cdecl("cts_apple_authentication_apple_button_view_event_pressed_subscribe")
+public func cts_apple_authentication_apple_button_view_event_pressed_subscribe(_ context: UnsafeMutableRawPointer?, _ emit: Abi.Emit, _ errorOut: Abi.Out, _ errorLen: Abi.OutLen) -> Int32 {
+    appleButtonViewEventPressedSources.subscribe(context, emit, AppleButtonChannels.pressed.stream())
+    return Abi.ok
+}
+
+@_cdecl("cts_apple_authentication_apple_button_view_event_pressed_unsubscribe")
+public func cts_apple_authentication_apple_button_view_event_pressed_unsubscribe(_ context: UnsafeMutableRawPointer?) {
+    appleButtonViewEventPressedSources.unsubscribe(context)
+}
+
+/// The host of the views of one type, for the container React Native mounts.
+private func viewHost(_ type: UnsafePointer<CChar>) -> (any ViewAttaching)? {
+    switch String(cString: type) {
+    case "AppleButton": return appleButtonViews
+    default: return nil
+    }
+}
+
+@_cdecl("cts_apple_authentication_view_attach")
+public func cts_apple_authentication_view_attach(_ type: UnsafePointer<CChar>, _ id: Int32, _ container: UnsafeMutableRawPointer) {
+    viewHost(type)?.attach(id, Unmanaged<UIView>.fromOpaque(container).takeUnretainedValue())
+}
+
+@_cdecl("cts_apple_authentication_view_detach")
+public func cts_apple_authentication_view_detach(_ type: UnsafePointer<CChar>, _ id: Int32, _ container: UnsafeMutableRawPointer) {
+    viewHost(type)?.detach(id, Unmanaged<UIView>.fromOpaque(container).takeUnretainedValue())
 }

@@ -1,8 +1,9 @@
 // Generator fixture: the TypeScript implementation of the Host module.
 
+import type {Json} from 'crosstive';
 import {moduleError} from 'crosstive/src/web';
 
-import type {Color, Profile, Shape, Tick} from '../src';
+import type {Color, Document, Profile, Shape, Tick} from '../src';
 
 /** How often `tick` emits, in milliseconds. */
 const TICK_INTERVAL = 20;
@@ -38,6 +39,12 @@ export const echoMap = same<Record<string, number>>;
 export const echoProfile = same<Profile>;
 export const echoShape = same<Shape>;
 export const echoColor = same<Color>;
+export const echoJson = same<Json>;
+export const echoOptionalJson = same<Json | null>;
+export const echoDocument = same<Document>;
+
+// Native code sends NaN and JavaScript gets `null`; here a NaN result is an `internal` error.
+export const sampleJson = (): Json => ({nan: null, list: [1, 'two', null]});
 
 export function xorBytes(value: ArrayBuffer, key: number): ArrayBuffer {
   return new Uint8Array(value).map((byte) => byte ^ key).buffer;
@@ -68,11 +75,20 @@ export const delayedProfile = async (value: Profile): Promise<Profile> => value;
 
 export const failLater = async (code: number): Promise<number> => fail(code);
 
+const notes: number[] = [];
+
+export const note = async (value: number): Promise<void> => {
+  notes.push(value);
+  await new Promise((resolve) => setTimeout(resolve, 1));
+};
+
+export const takeNotes = (): number[] => notes.splice(0);
+
 export function onTick(listener: (event: Tick) => void): {remove(): void} {
   let count = 0;
   const timer = setInterval(() => {
     count += 1;
-    listener({count, label: String(count)});
+    listener({count, label: String(count), detail: {count, odd: count % 2 === 1}});
   }, TICK_INTERVAL);
   return {remove: () => clearInterval(timer)};
 }

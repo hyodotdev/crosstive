@@ -1,0 +1,77 @@
+{
+  "module": "FirebaseRemoteConfig",
+  "cases": [
+    {
+      "name": "a parameter that does not exist has no value",
+      "platforms": ["ios", "android"],
+      "steps": [
+        { "call": "text", "args": ["conformance_missing"], "returns": null },
+        { "call": "number", "args": ["conformance_missing"], "returns": null },
+        { "call": "boolean", "args": ["conformance_missing"], "returns": null }
+      ]
+    },
+    {
+      "name": "the values come from Firebase",
+      "platforms": ["ios", "android"],
+      "needs": ["firebase"],
+      "steps": [
+        { "call": "fetch", "args": [null] },
+        { "call": "activate", "returns": { "$type": "boolean" } },
+        { "call": "refresh", "args": [null], "returns": { "$type": "boolean" } }
+      ]
+    },
+    {
+      "name": "the types of published parameters",
+      "platforms": ["ios", "android"],
+      "needs": ["firebase-parameters"],
+      "steps": [
+        {
+          "call": "refresh",
+          "args": [null],
+          "returns": { "$type": "boolean" }
+        },
+        { "call": "text", "args": ["conformance_text"], "returns": "hello" },
+        { "call": "number", "args": ["conformance_text"], "returns": null },
+        { "call": "number", "args": ["conformance_number"], "returns": 1.5 },
+        { "call": "boolean", "args": ["conformance_on"], "returns": true },
+        {
+          "call": "all",
+          "returns": { "$contains": { "conformance_text": "hello" } }
+        }
+      ]
+    },
+    {
+      "name": "a published change arrives",
+      "platforms": ["ios", "android"],
+      "needs": ["firebase-publish-in-case"],
+      "steps": [
+        {
+          "event": "updated",
+          "within": 60000,
+          "emits": {
+            "$contains": { "keys": { "$contains": ["conformance_text"] } }
+          }
+        }
+      ]
+    },
+    {
+      "name": "without Firebase keys, nothing is configured",
+      "platforms": ["ios", "android"],
+      "needs": ["firebase-missing"],
+      "steps": [
+        { "call": "all", "returns": {} },
+        {
+          "call": "fetch",
+          "args": [null],
+          "throws": { "code": "not-configured" }
+        },
+        { "call": "activate", "throws": { "code": "not-configured" } },
+        {
+          "call": "refresh",
+          "args": [null],
+          "throws": { "code": "not-configured" }
+        }
+      ]
+    }
+  ]
+}

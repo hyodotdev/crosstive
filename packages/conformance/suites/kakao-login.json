@@ -1,0 +1,223 @@
+{
+  "module": "KakaoLogin",
+  "cases": [
+    {
+      "name": "signIn returns tokens, and the user can be read and unlinked",
+      "platforms": ["android", "ios"],
+      "needs": ["kakao-account"],
+      "steps": [
+        {
+          "call": "signIn"
+        },
+        {
+          "call": "profile",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "nickname": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "profileImageUrl": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "thumbnailImageUrl": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "email": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "emailVerified": {
+              "$oneOf": [
+                {
+                  "$type": "boolean"
+                },
+                null
+              ]
+            },
+            "name": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "phoneNumber": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "gender": {
+              "$oneOf": ["male", "female", null]
+            },
+            "ageRange": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "birthyear": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "birthday": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            }
+          }
+        },
+        {
+          "call": "serviceTerms"
+        },
+        {
+          "call": "requestScopes",
+          "args": [["profile_nickname"]]
+        },
+        {
+          "call": "unlink"
+        },
+        {
+          "call": "profile",
+          "throws": {
+            "code": "not-signed-in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "shippingAddress returns the saved default address",
+      "platforms": ["android", "ios"],
+      "needs": ["kakao-account", "kakao-shipping-address"],
+      "steps": [
+        {
+          "call": "signIn",
+          "args": [
+            {
+              "webOnly": true
+            }
+          ]
+        },
+        {
+          "call": "shippingAddress"
+        },
+        {
+          "call": "signOut"
+        }
+      ]
+    },
+    {
+      "name": "nobody is signed in after signOut",
+      "platforms": ["android", "ios"],
+      "needs": ["kakao-app-key"],
+      "steps": [
+        {
+          "call": "signOut"
+        },
+        {
+          "call": "profile",
+          "throws": {
+            "code": "not-signed-in"
+          }
+        },
+        {
+          "call": "serviceTerms",
+          "throws": {
+            "code": "not-signed-in"
+          }
+        },
+        {
+          "call": "shippingAddress",
+          "throws": {
+            "code": "not-signed-in"
+          }
+        },
+        {
+          "call": "requestScopes",
+          "args": [["account_email"]],
+          "throws": {
+            "code": "not-signed-in"
+          }
+        },
+        {
+          "call": "unlink",
+          "throws": {
+            "code": "not-signed-in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "every call needs the app key",
+      "platforms": ["android"],
+      "needs": ["kakao-app-key-missing"],
+      "steps": [
+        {
+          "call": "signIn",
+          "args": [{}],
+          "throws": {
+            "code": "not-configured"
+          }
+        },
+        {
+          "call": "signOut",
+          "throws": {
+            "code": "not-configured"
+          }
+        }
+      ]
+    },
+    {
+      "name": "signIn and signOut are unavailable elsewhere",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "signIn",
+          "args": [{}],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "signOut",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

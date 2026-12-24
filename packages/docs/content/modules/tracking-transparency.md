@@ -19,15 +19,24 @@ const personalized =
 
 ## Setup
 
-**iOS and Apple TV** require `NSUserTrackingUsageDescription`. Add its text under
-`ios.infoPlist` in `crosstive.json` and build the app again. Without it
-iOS stops the app when it asks.
+**iOS and Apple TV** require a text that tells the user why. Set it in
+`crosstive.json` and build the app again; the build stops until it is there:
+
+```json
+{
+  "ios": {
+    "infoPlist": {
+      "NSUserTrackingUsageDescription": "Show ads that fit your interests."
+    }
+  }
+}
+```
 
 ## Platform notes
 
 - **iOS asks once.** Later calls of `request` return the answer. The user
   changes it in Settings.
 - **The app must be active** for the prompt to show. Asked too early, `request`
-  returns `undetermined`, and the app can ask again.
+  returns `not-asked`, and the app can ask again.
 - **On Android and the web** `status` returns `null`, and `request` rejects with
   `unavailable`.

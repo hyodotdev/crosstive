@@ -28,7 +28,7 @@ export const UPDATES_PAGE: string;
 export const PLAYGROUND_PAGE: string;
 export function routeOf(id: string): string;
 export function parsePage(id: string, raw: string): Page;
-export function slug(text: string): string;
+export function slugger(): (text: string) => string;
 export function commandInputs(schema: unknown): CommandInput[];
 export function usageOf(command: string, schema: unknown): string;
 export function releaseTag(version: string): string;

@@ -1,0 +1,278 @@
+{
+  "irVersion": 1,
+  "name": "AppIntents",
+  "kind": "platform",
+  "platforms": [
+    "ios"
+  ],
+  "docs": "Lets people ask for what your app does in Siri, Spotlight, the Shortcuts\napp, and on the Action button. The app lists its intents under `appIntents`\nin `crosstive.json`, and JavaScript answers them, also while the app is\nclosed. Implemented in Swift with App Intents.",
+  "members": [
+    {
+      "name": "is_available",
+      "kind": "sync",
+      "docs": "Whether the device has App Intents: iOS 16 or newer.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "set_choices",
+      "kind": "async",
+      "docs": "Sets what the user may choose for the parameters of the type `choice`\nthat name this list. It replaces the list, which stays until the next\ncall, also while the app is closed.",
+      "params": [
+        {
+          "name": "list",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "choices",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "IntentChoice"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AppIntentsError"
+    },
+    {
+      "name": "asked",
+      "kind": "event",
+      "docs": "Someone asked for an intent. The first listener also gets those from\nbefore it listened, such as the one that started the app.\n\nAn intent that does not open the app waits for `answer` or `refuse`,\nfor up to 25 seconds.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "AskedIntent"
+      }
+    },
+    {
+      "name": "answer",
+      "kind": "async",
+      "docs": "Ends an intent. Siri says `text`, and a shortcut goes on with it. Does\nnothing for one that is over, or that opened the app.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "refuse",
+      "kind": "async",
+      "docs": "Ends an intent that did not work. Siri says `reason`, and a shortcut\nstops there.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "reason",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "donate",
+      "kind": "async",
+      "docs": "Tells the system that the user did this in the app, with the values of\nthe intent's parameters by name. It learns from that, and suggests the\nintent where the user looks next time.",
+      "params": [
+        {
+          "name": "intent",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "values",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "map",
+              "of": {
+                "kind": "json"
+              }
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AppIntentsError"
+    },
+    {
+      "name": "forget_donations",
+      "kind": "async",
+      "docs": "Forgets what `donate` told of an intent, or of all when it is missing,\nsuch as when the user signs out.",
+      "params": [
+        {
+          "name": "intent",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "AppIntentsError"
+    }
+  ],
+  "records": [
+    {
+      "name": "IntentChoice",
+      "docs": "Something the user may choose.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Your name for it, which `asked` returns."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the user reads and says."
+        },
+        {
+          "name": "subtitle",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A second line."
+        },
+        {
+          "name": "synonyms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Other words people say for it."
+        },
+        {
+          "name": "symbol",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The name of an SF Symbol beside it, such as `\"cup.and.saucer\"`."
+        }
+      ]
+    },
+    {
+      "name": "AskedIntent",
+      "docs": "What someone asked for.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Names this one time, for `answer` and `refuse`."
+        },
+        {
+          "name": "intent",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `name` of the intent in `crosstive.json`."
+        },
+        {
+          "name": "values",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "json"
+            }
+          },
+          "docs": "The values by the names of the parameters: a text, a number, a\n`boolean`, the `id` of a choice, or for a date the milliseconds since\n1970. An optional one that nobody gave is missing."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "AppIntentsError",
+      "docs": "Why an AppIntents operation failed.",
+      "variants": [
+        {
+          "name": "Unsupported",
+          "docs": "The device is older than iOS 16."
+        },
+        {
+          "name": "NotFound",
+          "docs": "`crosstive.json` has no intent or list with this name, or the app was\nnot built since it does."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "A value does not fit.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The system reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

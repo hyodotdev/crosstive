@@ -14,6 +14,9 @@ export function showInAddress(sample: string | null) {
   }
 }
 
+/** Only the system of a phone opens the app for a sample; see `address.ts`. */
+export function openSample(_sample: string) {}
+
 /** Calls `open` with the sample that the documentation's playground asks for. */
 export function onAsked(open: (sample: string) => void) {
   const listener = (event: PageMessage) => {

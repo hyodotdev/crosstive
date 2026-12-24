@@ -20,12 +20,21 @@ const { level, charging } = Device.battery(); // level: 0 to 1, or null
 
 `Device.authenticate` shows the system biometric prompt.
 
-- **iOS** requires `NSFaceIDUsageDescription`, in every app that installs the
-  module, also one that never calls `Device.authenticate`: the build and
-  `doctor` stop until it is set. Add its text under `ios.infoPlist` in
-  `crosstive.json` and build the app again, or add the key to `Info.plist`
-  yourself in an app you maintain by hand. Without it iOS stops the app when
-  the prompt opens.
+- **iOS** requires a text that tells the user why, also in an app that never calls
+  `Device.authenticate`. Set it in `crosstive.json`, or in `Info.plist` in an app
+  you maintain by hand, and build the app again; the build stops until it is
+  there:
+
+  ```json
+  {
+    "ios": {
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Confirm it is you."
+      }
+    }
+  }
+  ```
+
 - **Android** needs nothing from you: the module declares its permission.
 
 ## Confirming the user
@@ -34,18 +43,21 @@ const { level, charging } = Device.battery(); // level: 0 to 1, or null
 import { Platform } from "react-native";
 import { Device, DeviceError } from "@crosstive/device";
 
-// Browsers and Apple TV have no biometric prompt.
-if (Platform.OS === "web" || Platform.isTV) return;
-try {
-  const confirmed = await Device.authenticate("Confirm it is you");
-  if (!confirmed) return; // the user did not confirm
-} catch (error) {
-  if (
-    error instanceof DeviceError &&
-    (error.code === "biometrics-unavailable" ||
-      error.code === "biometrics-not-enrolled")
-  ) {
-    // Offer another way to sign in.
+/** Whether the user confirmed, or `null` when the device cannot ask. */
+export async function confirmUser(): Promise<boolean | null> {
+  // Browsers and Apple TV have no biometric prompt.
+  if (Platform.OS === "web" || Platform.isTV) return null;
+  try {
+    return await Device.authenticate("Confirm it is you");
+  } catch (error) {
+    if (
+      error instanceof DeviceError &&
+      (error.code === "biometrics-unavailable" ||
+        error.code === "biometrics-not-enrolled")
+    ) {
+      return null; // ask for a password instead
+    }
+    throw error;
   }
 }
 ```

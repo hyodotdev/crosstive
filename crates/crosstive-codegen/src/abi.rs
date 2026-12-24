@@ -1,7 +1,7 @@
 //! The shape of a module's C ABI, shared by every plugin that writes or
 //! calls it. `packages/core/cpp/crosstive/Runtime.h` documents the contract.
 
-use crosstive_ir::{Member, MemberKind, Module, PLATFORMS, Platform, Type};
+use crosstive_ir::{Field, Member, MemberKind, Module, PLATFORMS, Platform, Type};
 
 use crate::names::{camel, pascal, snake};
 
@@ -28,6 +28,23 @@ pub fn pass(ty: &Type) -> Pass {
         ty if ty.is_scalar() => Pass::Scalar,
         _ => Pass::Wire,
     }
+}
+
+/// How many arguments a call needs. JavaScript may leave out those at the end
+/// that are an `Option`, or a record named `options` with only `Option` fields.
+/// Any other record is what the call is about, such as the contact to add.
+pub fn required_params(module: &Module, member: &Member) -> usize {
+    let optional = |param: &Field| match &param.ty {
+        Type::Option { .. } => true,
+        Type::Record { name } if param.name == "options" => {
+            module.record(name).is_some_and(|record| {
+                (record.fields.iter()).all(|field| matches!(field.ty, Type::Option { .. }))
+            })
+        }
+        _ => false,
+    };
+    let last = member.params.iter().rposition(|param| !optional(param));
+    last.map_or(0, |index| index + 1)
 }
 
 /// Prefix of every symbol a module exports: `cts_kv`.

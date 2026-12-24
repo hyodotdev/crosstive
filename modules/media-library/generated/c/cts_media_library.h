@@ -8,8 +8,8 @@
 //   receiver, who returns them through the module's `free` function.
 // - A status is 0 for success, 1 when `cts_error` holds the member's error
 //   in the wire format, and 2 when it holds a UTF-8 message.
-// - A string is UTF-8. A record, enum, option, list, or map is in the wire
-//   format. An async result and an event value are always in the wire format.
+// - A string is UTF-8. A record, enum, option, list, map, or JSON value is in
+//   the wire format. An async result and an event value are always in it.
 #pragma once
 
 #include <stdbool.h>
@@ -29,7 +29,15 @@ void cts_media_library_request_permission(void *cts_context, void (*cts_done)(vo
 
 void cts_media_library_photos(uint32_t offset, uint32_t limit, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
+void cts_media_library_videos(uint32_t offset, uint32_t limit, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
 void cts_media_library_thumbnail(const uint8_t *id, size_t id_len, uint32_t size, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios only.
+void cts_media_library_save(const uint8_t *uri, size_t uri_len, const uint8_t *options, size_t options_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
+
+// Defined on android, ios only.
+void cts_media_library_remove(const uint8_t *ids, size_t ids_len, void *cts_context, void (*cts_done)(void *context, int32_t status, uint8_t *data, size_t size));
 
 #ifdef __cplusplus
 }

@@ -8,7 +8,7 @@
         {
           "call": "status",
           "returns": {
-            "$oneOf": ["undetermined", "granted", "denied"]
+            "$oneOf": ["not-asked", "granted", "denied"]
           }
         }
       ]

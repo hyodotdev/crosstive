@@ -5,6 +5,8 @@
 
 #include <crosstive/Runtime.h>
 
+#include "CrosstiveAppleAuthenticationView.h"
+
 // The `AppleAuthentication` module as React Native sees it.
 class CrosstiveAppleAuthentication final : public crosstive::Module {
  public:
@@ -14,4 +16,8 @@ class CrosstiveAppleAuthentication final : public crosstive::Module {
 
   // Reports the end of this JavaScript runtime to the implementation.
   std::shared_ptr<void> session;
+
+  // Listeners of each event. Defined with the glue.
+  struct Events;
+  std::shared_ptr<Events> events;
 };

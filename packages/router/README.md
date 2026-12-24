@@ -29,7 +29,7 @@ export default function Item() {
 <Link href="/itms/42">Open</Link> // does not compile: no file answers it
 ```
 
-It has stacks, tabs, and a drawer, checks every path against your files, opens
+It has stacks, tabs, the system's own tab bar, and a drawer, checks every path against your files, opens
 links from outside the app, and renders pages to HTML on the web. The file rules
 and the names of its components and hooks follow
 [Expo Router](https://docs.expo.dev/router/introduction/); the code is its own,
@@ -56,7 +56,8 @@ Crosstive version.
 | `src/actions.ts`                       | The navigation action that takes the app to the state a URL describes                 |
 | `src/Router.tsx`                       | `Router`: the navigation container and the links the system opens                     |
 | `src/navigators.tsx`, `src/drawer.tsx` | `Stack`, `Tabs`, and `Drawer`, which draw the screens next to the layout file         |
-| `src/hooks.ts`                         | `useRouter`, `useLocalSearchParams`, `usePathname`                                    |
+| `src/native-tabs.tsx`                  | `NativeTabs`, the system's tab bar; `NativeTabsBase.web.tsx` draws it in a browser    |
+| `src/hooks.ts`                         | `useRouter`, `useLocalSearchParams`, `usePathname`, `useSegments`                     |
 | `src/Link.tsx`, `src/Head.tsx`         | `Link`, `Redirect`, and `Head`                                                        |
 | `src/server.tsx`, `bin/render-web.mjs` | Pages as HTML, for `web.output` `static` and `server`                                 |
 | `type-tests/`                          | Right and wrong paths, compiled by `src/types.test.ts`; not published                 |

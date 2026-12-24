@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.audio
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,28 +17,56 @@ private inline fun <T> audioErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `AudioModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object AudioBridge {
     private val module: AudioSpec by lazy { AudioModule() }
 
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
+
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun requestRecordingPermission(context: Long, done: Long) = Native.launch(context, done) {
-        audioErrorOr { val value = module.requestRecordingPermission(); encode { bool(value) } }
+    fun requestRecordingPermission(context: Long, done: Long) = calls.launch(context, done) {
+        audioErrorOr { val value = module.requestRecordingPermission(); encode { microphoneAccess(value) } }
     }
 
     @JvmStatic
-    fun startRecording(context: Long, done: Long) = Native.launch(context, done) {
-        audioErrorOr { module.startRecording(); ByteArray(0) }
+    fun recordingPermission(context: Long, done: Long) = calls.launch(context, done) {
+        audioErrorOr { val value = module.recordingPermission(); encode { microphoneAccess(value) } }
     }
 
     @JvmStatic
-    fun stopRecording(context: Long, done: Long) = Native.launch(context, done) {
+    fun microphones(context: Long, done: Long) = calls.launch(context, done) {
+        audioErrorOr { val value = module.microphones(); encode { list(value) { microphone(it) } } }
+    }
+
+    @JvmStatic
+    fun startRecording(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        audioErrorOr { module.startRecording(decode(a0) { option { recordingOptions() } }); ByteArray(0) }
+    }
+
+    @JvmStatic
+    fun pauseRecording(context: Long, done: Long) = calls.launch(context, done) {
+        audioErrorOr { module.pauseRecording(); ByteArray(0) }
+    }
+
+    @JvmStatic
+    fun resumeRecording(context: Long, done: Long) = calls.launch(context, done) {
+        audioErrorOr { module.resumeRecording(); ByteArray(0) }
+    }
+
+    @JvmStatic
+    fun stopRecording(context: Long, done: Long) = calls.launch(context, done) {
         audioErrorOr { val value = module.stopRecording(); encode { recording(value) } }
     }
 
@@ -61,8 +89,56 @@ internal object AudioBridge {
     fun recordingInterruptedUnsubscribe(context: Long) = recordingInterruptedSources.unsubscribe(context)
 
     @JvmStatic
-    fun load(a0: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun startListening(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        audioErrorOr { module.startListening(decode(a0) { option { listeningOptions() } }); ByteArray(0) }
+    }
+
+    @JvmStatic
+    fun stopListening(context: Long, done: Long) = calls.launch(context, done) {
+        audioErrorOr { module.stopListening(); ByteArray(0) }
+    }
+
+    private val heardSources = EventSources()
+
+    @JvmStatic
+    fun heardSubscribe(context: Long, emit: Long) =
+        heardSources.subscribe(context, emit, module.heard()) { heardSound(it) }
+
+    @JvmStatic
+    fun heardUnsubscribe(context: Long) = heardSources.unsubscribe(context)
+
+    private val listeningInterruptedSources = EventSources()
+
+    @JvmStatic
+    fun listeningInterruptedSubscribe(context: Long, emit: Long) =
+        listeningInterruptedSources.subscribe(context, emit, module.listeningInterrupted()) { listeningInterruption(it) }
+
+    @JvmStatic
+    fun listeningInterruptedUnsubscribe(context: Long) = listeningInterruptedSources.unsubscribe(context)
+
+    @JvmStatic
+    fun load(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         audioErrorOr { val value = module.load(a0.decodeToString()); encode { sound(value) } }
+    }
+
+    @JvmStatic
+    fun loadTracks(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
+        audioErrorOr { val value = module.loadTracks(decode(a0) { list { track() } }); encode { sound(value) } }
+    }
+
+    @JvmStatic
+    fun addTracks(a0: Int, a1: ByteArray, a2: ByteArray) {
+        audioErrorOr { module.addTracks(a0.toUInt(), decode(a1) { list { track() } }, decode(a2) { option { u32() } }) }
+    }
+
+    @JvmStatic
+    fun removeTrack(a0: Int, a1: Int) {
+        audioErrorOr { module.removeTrack(a0.toUInt(), a1.toUInt()) }
+    }
+
+    @JvmStatic
+    fun skipTo(a0: Int, a1: Int) {
+        audioErrorOr { module.skipTo(a0.toUInt(), a1.toUInt()) }
     }
 
     @JvmStatic
@@ -81,12 +157,32 @@ internal object AudioBridge {
     }
 
     @JvmStatic
+    fun adjust(a0: Int, a1: ByteArray) {
+        audioErrorOr { module.adjust(a0.toUInt(), decode(a1) { playbackOptions() }) }
+    }
+
+    @JvmStatic
     fun status(a0: Int): ByteArray =
         audioErrorOr { module.status(a0.toUInt()).let { value -> encode { playbackStatus(value) } } }
 
     @JvmStatic
     fun unload(a0: Int) {
         module.unload(a0.toUInt())
+    }
+
+    @JvmStatic
+    fun setMode(a0: ByteArray) {
+        module.setMode(decode(a0) { audioMode() })
+    }
+
+    @JvmStatic
+    fun showControls(a0: Int, a1: ByteArray) {
+        audioErrorOr { module.showControls(a0.toUInt(), decode(a1) { option { controlOptions() } }) }
+    }
+
+    @JvmStatic
+    fun hideControls() {
+        module.hideControls()
     }
 
     private val playbackChangedSources = EventSources()

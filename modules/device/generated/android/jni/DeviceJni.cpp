@@ -15,14 +15,14 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID model;
-  jmethodID system;
-  jmethodID isSimulator;
-  jmethodID sdkIntAndroid;
-  jmethodID battery;
+  jmethodID model_;
+  jmethodID system_;
+  jmethodID isSimulator_;
+  jmethodID sdkIntAndroid_;
+  jmethodID battery_;
   jmethodID batteryChangedSubscribe;
   jmethodID batteryChangedUnsubscribe;
-  jmethodID authenticate;
+  jmethodID authenticate_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -67,7 +67,7 @@ int32_t cts_device_model(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_e
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.model));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.model_));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -79,7 +79,7 @@ int32_t cts_device_system(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts_
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.system));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.system_));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -91,7 +91,7 @@ int32_t cts_device_is_simulator(bool *cts_out, uint8_t **cts_error, size_t *cts_
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jboolean value = env->CallStaticBooleanMethod(b.cls, b.isSimulator);
+  jboolean value = env->CallStaticBooleanMethod(b.cls, b.isSimulator_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -103,7 +103,7 @@ int32_t cts_device_sdk_int_android(uint32_t *cts_out, uint8_t **cts_error, size_
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  jint value = env->CallStaticIntMethod(b.cls, b.sdkIntAndroid);
+  jint value = env->CallStaticIntMethod(b.cls, b.sdkIntAndroid_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -115,7 +115,7 @@ int32_t cts_device_battery(uint8_t **cts_out, size_t *cts_out_len, uint8_t **cts
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.battery));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.battery_));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -144,7 +144,7 @@ void cts_device_authenticate(const uint8_t *a0, size_t a0_len, void *cts_context
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.authenticate, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.authenticate_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;

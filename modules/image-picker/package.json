@@ -1,7 +1,7 @@
 {
   "name": "@crosstive/image-picker",
   "version": "0.0.3",
-  "description": "The system's photo and video picker for React Native on iOS, Android, and the web.",
+  "description": "The system's photo and video picker and camera for React Native on iOS, Android, and the web.",
   "license": "MIT",
   "author": "hyodotdev",
   "homepage": "https://crosstive.hyo.dev/modules/image-picker",
@@ -17,6 +17,7 @@
     "image-picker",
     "photo-picker",
     "video-picker",
+    "camera",
     "ios",
     "android",
     "web"

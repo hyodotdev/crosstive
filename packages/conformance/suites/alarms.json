@@ -1,0 +1,391 @@
+{
+  "module": "Alarms",
+  "cases": [
+    {
+      "name": "a timer runs, rings, and is over once it is stopped",
+      "platforms": ["ios", "android"],
+      "needs": ["alarms"],
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance-timer"]
+        },
+        {
+          "call": "startTimer",
+          "args": [
+            {
+              "id": "conformance-timer",
+              "title": "Conformance"
+            },
+            4
+          ]
+        },
+        {
+          "event": "changed",
+          "within": 3000,
+          "emits": {
+            "id": "conformance-timer",
+            "state": "counting-down"
+          }
+        },
+        {
+          "event": "changed",
+          "within": 15000,
+          "emits": {
+            "id": "conformance-timer",
+            "state": "ringing"
+          }
+        },
+        {
+          "call": "stop",
+          "args": ["conformance-timer"]
+        },
+        {
+          "event": "changed",
+          "within": 3000,
+          "emits": {
+            "id": "conformance-timer",
+            "state": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "an alarm at a time of the day",
+      "platforms": ["ios", "android"],
+      "needs": ["alarms"],
+      "steps": [
+        {
+          "call": "setAlarm",
+          "args": [
+            {
+              "id": "conformance",
+              "title": "Conformance"
+            },
+            {
+              "hour": 6,
+              "minute": 30,
+              "weekdays": ["monday", "friday"]
+            }
+          ]
+        },
+        {
+          "call": "all",
+          "args": [],
+          "returns": {
+            "$contains": [
+              {
+                "id": "conformance",
+                "title": "Conformance",
+                "state": "scheduled",
+                "ringsAtMs": {
+                  "$type": "number"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "all",
+          "args": [],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "an alarm with the same id replaces the other",
+      "platforms": ["ios", "android"],
+      "needs": ["alarms"],
+      "steps": [
+        {
+          "call": "setAlarmAt",
+          "args": [
+            {
+              "id": "conformance",
+              "title": "Conformance"
+            },
+            4102444800000
+          ]
+        },
+        {
+          "call": "setAlarmAt",
+          "args": [
+            {
+              "id": "conformance",
+              "title": "Conformance",
+              "snoozeMinutes": 5,
+              "color": "#0A7A4B"
+            },
+            4102444860000
+          ]
+        },
+        {
+          "call": "all",
+          "args": [],
+          "returns": [
+            {
+              "id": "conformance",
+              "title": "Conformance",
+              "state": "scheduled",
+              "ringsAtMs": 4102444860000
+            }
+          ]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "a timer stands still and goes on",
+      "platforms": ["ios", "android"],
+      "needs": ["alarms"],
+      "steps": [
+        {
+          "call": "startTimer",
+          "args": [
+            {
+              "id": "conformance",
+              "title": "Conformance"
+            },
+            600
+          ]
+        },
+        {
+          "call": "pauseTimer",
+          "args": ["conformance"]
+        },
+        {
+          "call": "all",
+          "args": [],
+          "returns": {
+            "$contains": [
+              {
+                "id": "conformance",
+                "title": "Conformance",
+                "state": "paused",
+                "ringsAtMs": null
+              }
+            ]
+          }
+        },
+        {
+          "call": "pauseTimer",
+          "args": ["conformance"],
+          "throws": {
+            "code": "no-such-alarm"
+          }
+        },
+        {
+          "call": "resumeTimer",
+          "args": ["conformance"]
+        },
+        {
+          "call": "resumeTimer",
+          "args": ["conformance"],
+          "throws": {
+            "code": "no-such-alarm"
+          }
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
+      "name": "values that cannot be used",
+      "platforms": ["ios", "android"],
+      "needs": ["alarms"],
+      "steps": [
+        {
+          "call": "setAlarm",
+          "args": [
+            {
+              "id": "conformance",
+              "title": "Conformance"
+            },
+            {
+              "hour": 24,
+              "minute": 0
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "setAlarmAt",
+          "args": [
+            {
+              "id": "conformance",
+              "title": "Conformance"
+            },
+            1000
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "startTimer",
+          "args": [
+            {
+              "id": "conformance",
+              "title": "Conformance"
+            },
+            0
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "startTimer",
+          "args": [
+            {
+              "id": "",
+              "title": "A"
+            },
+            60
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "startTimer",
+          "args": [
+            {
+              "id": "a",
+              "title": ""
+            },
+            60
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "startTimer",
+          "args": [
+            {
+              "id": "conformance",
+              "title": "Conformance",
+              "color": "blueish"
+            },
+            60
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        },
+        {
+          "call": "startTimer",
+          "args": [
+            {
+              "id": "conformance",
+              "title": "Conformance",
+              "soundUri": "file:///no/such/sound.wav"
+            },
+            60
+          ],
+          "throws": {
+            "code": "sound-unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an alarm that is not there",
+      "platforms": ["ios", "android"],
+      "needs": ["alarms"],
+      "steps": [
+        {
+          "call": "stop",
+          "args": ["nobody"],
+          "throws": {
+            "code": "no-such-alarm"
+          }
+        },
+        {
+          "call": "pauseTimer",
+          "args": ["nobody"],
+          "throws": {
+            "code": "no-such-alarm"
+          }
+        },
+        {
+          "call": "resumeTimer",
+          "args": ["nobody"],
+          "throws": {
+            "code": "no-such-alarm"
+          }
+        },
+        {
+          "call": "remove",
+          "args": ["nobody"]
+        }
+      ]
+    },
+    {
+      "name": "the permission",
+      "platforms": ["ios", "android"],
+      "needs": ["alarms"],
+      "steps": [
+        {
+          "call": "isAvailable",
+          "args": [],
+          "returns": true
+        },
+        {
+          "call": "permission",
+          "args": [],
+          "returns": "granted"
+        },
+        {
+          "call": "requestPermission",
+          "args": [],
+          "returns": "granted"
+        }
+      ]
+    },
+    {
+      "name": "a device without alarms for apps",
+      "platforms": ["ios", "android"],
+      "needs": ["alarms-missing"],
+      "steps": [
+        {
+          "call": "isAvailable",
+          "args": [],
+          "returns": false
+        },
+        {
+          "call": "permission",
+          "args": [],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "startTimer",
+          "args": [
+            {
+              "id": "conformance",
+              "title": "Conformance"
+            },
+            60
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

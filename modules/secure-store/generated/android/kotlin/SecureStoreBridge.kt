@@ -2,9 +2,9 @@
 
 package io.github.hyodotdev.crosstive.securestore
 
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.EventSources
 import io.github.hyodotdev.crosstive.ModuleFailure
-import io.github.hyodotdev.crosstive.Native
 import io.github.hyodotdev.crosstive.decode
 import io.github.hyodotdev.crosstive.encode
 
@@ -17,33 +17,41 @@ private inline fun <T> secureStoreErrorOr(member: () -> T): T = try {
 
 /**
  * What the JNI glue calls: `SecureStoreModule` behind JVM primitives and byte
- * arrays. A string is UTF-8; a record, enum, option, list, or map is in the
- * wire format.
+ * arrays. A string is UTF-8; a record, enum, option, list, map, or JSON value
+ * is in the wire format.
  */
 @Suppress("unused")
 internal object SecureStoreBridge {
     private val module: SecureStoreSpec by lazy { SecureStoreModule() }
 
+    private val calls = CallOrder()
+
+    /** Creates the module. The runtime calls it at launch for a module that starts then. */
+    @JvmStatic
+    fun launch() {
+        module
+    }
+
     @JvmStatic
     fun javaScriptStopped() = module.javaScriptStopped()
 
     @JvmStatic
-    fun get(a0: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun get(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         secureStoreErrorOr { val value = module.get(a0.decodeToString()); encode { option(value) { string(it) } } }
     }
 
     @JvmStatic
-    fun set(a0: ByteArray, a1: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun set(a0: ByteArray, a1: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         secureStoreErrorOr { module.set(a0.decodeToString(), a1.decodeToString()); ByteArray(0) }
     }
 
     @JvmStatic
-    fun remove(a0: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun remove(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         secureStoreErrorOr { module.remove(a0.decodeToString()); ByteArray(0) }
     }
 
     @JvmStatic
-    fun importFromExpo(a0: ByteArray, context: Long, done: Long) = Native.launch(context, done) {
+    fun importFromExpo(a0: ByteArray, context: Long, done: Long) = calls.launch(context, done) {
         secureStoreErrorOr { val value = module.importFromExpo(a0.decodeToString()); encode { option(value) { string(it) } } }
     }
 }

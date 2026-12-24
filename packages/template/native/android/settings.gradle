@@ -3,4 +3,6 @@ plugins { id("com.facebook.react.settings") }
 extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
 rootProject.name = '__NAME__'
 include ':app'
+// A module behind a link, as pnpm makes them, by its real path: Kotlin fails to compile only its changed files otherwise.
+rootProject.children.findAll { it.name.startsWith('crosstive') }.each { it.projectDir = it.projectDir.canonicalFile }
 includeBuild('../node_modules/@react-native/gradle-plugin')

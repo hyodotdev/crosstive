@@ -31,6 +31,13 @@ makes `Kv.get` usable during render, and it is why slow work belongs in an
 `async fn`. `Crypto.digest` is synchronous: hashing a large buffer pauses the
 screen for as long as the hash takes.
 
+**Async calls reach a Swift or Kotlin module in the order you made them.**
+`Audio.startRecording(); Audio.stopRecording();` without `await` starts the
+two in that order: each member runs up to its first wait before the next one
+starts, on a thread that is not the JavaScript thread. This holds on Android
+and on iOS and tvOS 18 or later; on earlier iOS and tvOS, and in a Rust
+module, await a call before making one that depends on it.
+
 ## Errors
 
 A member whose spec returns `Result` throws an instance of the module's error
@@ -94,7 +101,9 @@ them. A call there never crashes the app:
 import { Device } from "@crosstive/device";
 
 const apiLevel = Device.sdkIntAndroid(); // number | null
-if (apiLevel !== null && apiLevel < 31) showLegacyNotice();
+if (apiLevel !== null && apiLevel < 31) {
+  console.log("This phone runs Android 11 or older");
+}
 ```
 
 ## On the web

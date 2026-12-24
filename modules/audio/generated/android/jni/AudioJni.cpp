@@ -15,19 +15,37 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID requestRecordingPermission;
-  jmethodID startRecording;
-  jmethodID stopRecording;
+  jmethodID requestRecordingPermission_;
+  jmethodID recordingPermission_;
+  jmethodID microphones_;
+  jmethodID startRecording_;
+  jmethodID pauseRecording_;
+  jmethodID resumeRecording_;
+  jmethodID stopRecording_;
   jmethodID recordingProgressSubscribe;
   jmethodID recordingProgressUnsubscribe;
   jmethodID recordingInterruptedSubscribe;
   jmethodID recordingInterruptedUnsubscribe;
-  jmethodID load;
-  jmethodID play;
-  jmethodID pause;
-  jmethodID seek;
-  jmethodID status;
-  jmethodID unload;
+  jmethodID startListening_;
+  jmethodID stopListening_;
+  jmethodID heardSubscribe;
+  jmethodID heardUnsubscribe;
+  jmethodID listeningInterruptedSubscribe;
+  jmethodID listeningInterruptedUnsubscribe;
+  jmethodID load_;
+  jmethodID loadTracks_;
+  jmethodID addTracks_;
+  jmethodID removeTrack_;
+  jmethodID skipTo_;
+  jmethodID play_;
+  jmethodID pause_;
+  jmethodID seek_;
+  jmethodID adjust_;
+  jmethodID status_;
+  jmethodID unload_;
+  jmethodID setMode_;
+  jmethodID showControls_;
+  jmethodID hideControls_;
   jmethodID playbackChangedSubscribe;
   jmethodID playbackChangedUnsubscribe;
   jmethodID playbackFailedSubscribe;
@@ -44,18 +62,36 @@ const Bridge &bridge(JNIEnv *env) {
         cls,
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
         env->GetStaticMethodID(cls, "requestRecordingPermission", "(JJ)V"),
-        env->GetStaticMethodID(cls, "startRecording", "(JJ)V"),
+        env->GetStaticMethodID(cls, "recordingPermission", "(JJ)V"),
+        env->GetStaticMethodID(cls, "microphones", "(JJ)V"),
+        env->GetStaticMethodID(cls, "startRecording", "([BJJ)V"),
+        env->GetStaticMethodID(cls, "pauseRecording", "(JJ)V"),
+        env->GetStaticMethodID(cls, "resumeRecording", "(JJ)V"),
         env->GetStaticMethodID(cls, "stopRecording", "(JJ)V"),
         env->GetStaticMethodID(cls, "recordingProgressSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "recordingProgressUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "recordingInterruptedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "recordingInterruptedUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "startListening", "([BJJ)V"),
+        env->GetStaticMethodID(cls, "stopListening", "(JJ)V"),
+        env->GetStaticMethodID(cls, "heardSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "heardUnsubscribe", "(J)V"),
+        env->GetStaticMethodID(cls, "listeningInterruptedSubscribe", "(JJ)V"),
+        env->GetStaticMethodID(cls, "listeningInterruptedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "load", "([BJJ)V"),
+        env->GetStaticMethodID(cls, "loadTracks", "([BJJ)V"),
+        env->GetStaticMethodID(cls, "addTracks", "(I[B[B)V"),
+        env->GetStaticMethodID(cls, "removeTrack", "(II)V"),
+        env->GetStaticMethodID(cls, "skipTo", "(II)V"),
         env->GetStaticMethodID(cls, "play", "(I)V"),
         env->GetStaticMethodID(cls, "pause", "(I)V"),
         env->GetStaticMethodID(cls, "seek", "(ID)V"),
+        env->GetStaticMethodID(cls, "adjust", "(I[B)V"),
         env->GetStaticMethodID(cls, "status", "(I)[B"),
         env->GetStaticMethodID(cls, "unload", "(I)V"),
+        env->GetStaticMethodID(cls, "setMode", "([B)V"),
+        env->GetStaticMethodID(cls, "showControls", "(I[B)V"),
+        env->GetStaticMethodID(cls, "hideControls", "()V"),
         env->GetStaticMethodID(cls, "playbackChangedSubscribe", "(JJ)V"),
         env->GetStaticMethodID(cls, "playbackChangedUnsubscribe", "(J)V"),
         env->GetStaticMethodID(cls, "playbackFailedSubscribe", "(JJ)V"),
@@ -85,7 +121,7 @@ void cts_audio_request_recording_permission(void *cts_context, void (*cts_done)(
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.requestRecordingPermission, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.requestRecordingPermission_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -94,11 +130,64 @@ void cts_audio_request_recording_permission(void *cts_context, void (*cts_done)(
   }
 }
 
-void cts_audio_start_recording(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_audio_recording_permission(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.startRecording, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.recordingPermission_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_audio_microphones(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.microphones_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_audio_start_recording(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  env->CallStaticVoidMethod(b.cls, b.startRecording_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_audio_pause_recording(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.pauseRecording_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_audio_resume_recording(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.resumeRecording_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -111,7 +200,7 @@ void cts_audio_stop_recording(void *cts_context, void (*cts_done)(void *, int32_
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.stopRecording, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.stopRecording_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -152,12 +241,12 @@ void cts_audio_recording_interrupted_unsubscribe(void *cts_context) {
   env->ExceptionClear();
 }
 
-void cts_audio_load(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+void cts_audio_start_listening(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.load, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  env->CallStaticVoidMethod(b.cls, b.startListening_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
   // The call only starts the member; a failure here means it never started.
   uint8_t *error = nullptr;
   size_t error_len = 0;
@@ -166,11 +255,119 @@ void cts_audio_load(const uint8_t *a0, size_t a0_len, void *cts_context, void (*
   }
 }
 
+void cts_audio_stop_listening(void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.stopListening_, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+int32_t cts_audio_heard_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.heardSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  return jni::failure(env, cts_error, cts_error_len);
+}
+
+void cts_audio_heard_unsubscribe(void *cts_context) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.heardUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->ExceptionClear();
+}
+
+int32_t cts_audio_listening_interrupted_subscribe(void *cts_context, void (*cts_emit)(void *, uint8_t *, size_t), uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.listeningInterruptedSubscribe, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_emit));
+  return jni::failure(env, cts_error, cts_error_len);
+}
+
+void cts_audio_listening_interrupted_unsubscribe(void *cts_context) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.listeningInterruptedUnsubscribe, reinterpret_cast<jlong>(cts_context));
+  env->ExceptionClear();
+}
+
+void cts_audio_load(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  env->CallStaticVoidMethod(b.cls, b.load_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+void cts_audio_load_tracks(const uint8_t *a0, size_t a0_len, void *cts_context, void (*cts_done)(void *, int32_t, uint8_t *, size_t)) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  env->CallStaticVoidMethod(b.cls, b.loadTracks_, v0, reinterpret_cast<jlong>(cts_context), reinterpret_cast<jlong>(cts_done));
+  // The call only starts the member; a failure here means it never started.
+  uint8_t *error = nullptr;
+  size_t error_len = 0;
+  if (int32_t status = jni::failure(env, &error, &error_len)) {
+    cts_done(cts_context, status, error, error_len);
+  }
+}
+
+int32_t cts_audio_add_tracks(uint32_t a0, const uint8_t *a1, size_t a1_len, const uint8_t *a2, size_t a2_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v1 = jni::toBytes(env, a1, a1_len);
+  jbyteArray v2 = jni::toBytes(env, a2, a2_len);
+  env->CallStaticVoidMethod(b.cls, b.addTracks_, static_cast<jint>(a0), v1, v2);
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_audio_remove_track(uint32_t a0, uint32_t a1, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.removeTrack_, static_cast<jint>(a0), static_cast<jint>(a1));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_audio_skip_to(uint32_t a0, uint32_t a1, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.skipTo_, static_cast<jint>(a0), static_cast<jint>(a1));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
 int32_t cts_audio_play(uint32_t a0, uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.play, static_cast<jint>(a0));
+  env->CallStaticVoidMethod(b.cls, b.play_, static_cast<jint>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -181,7 +378,7 @@ int32_t cts_audio_pause(uint32_t a0, uint8_t **cts_error, size_t *cts_error_len)
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.pause, static_cast<jint>(a0));
+  env->CallStaticVoidMethod(b.cls, b.pause_, static_cast<jint>(a0));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -192,7 +389,19 @@ int32_t cts_audio_seek(uint32_t a0, double a1, uint8_t **cts_error, size_t *cts_
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.seek, static_cast<jint>(a0), static_cast<jdouble>(a1));
+  env->CallStaticVoidMethod(b.cls, b.seek_, static_cast<jint>(a0), static_cast<jdouble>(a1));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_audio_adjust(uint32_t a0, const uint8_t *a1, size_t a1_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v1 = jni::toBytes(env, a1, a1_len);
+  env->CallStaticVoidMethod(b.cls, b.adjust_, static_cast<jint>(a0), v1);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -203,7 +412,7 @@ int32_t cts_audio_status(uint32_t a0, uint8_t **cts_out, size_t *cts_out_len, ui
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.status, static_cast<jint>(a0)));
+  auto value = static_cast<jbyteArray>(env->CallStaticObjectMethod(b.cls, b.status_, static_cast<jint>(a0)));
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -215,7 +424,42 @@ int32_t cts_audio_unload(uint32_t a0, uint8_t **cts_error, size_t *cts_error_len
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.unload, static_cast<jint>(a0));
+  env->CallStaticVoidMethod(b.cls, b.unload_, static_cast<jint>(a0));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_audio_set_mode(const uint8_t *a0, size_t a0_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  env->CallStaticVoidMethod(b.cls, b.setMode_, v0);
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_audio_show_controls(uint32_t a0, const uint8_t *a1, size_t a1_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v1 = jni::toBytes(env, a1, a1_len);
+  env->CallStaticVoidMethod(b.cls, b.showControls_, static_cast<jint>(a0), v1);
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_audio_hide_controls(uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.hideControls_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

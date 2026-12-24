@@ -47,8 +47,7 @@ change Rust code or the generator do.
 
 Every Crosstive module lives in `modules/` and is published as
 `@crosstive/<name>`; there are no third-party Crosstive modules. To add one,
-pick it from the planned catalog in [`modules/README.md`](modules/README.md)
-or open an issue, then follow
+open an issue first, then follow
 [Write a thin module](https://crosstive.hyo.dev/guides/thin-module) or
 [Write a thick module](https://crosstive.hyo.dev/guides/thick-module) in a
 clone of this repository. The spec is reviewed before the implementation, as

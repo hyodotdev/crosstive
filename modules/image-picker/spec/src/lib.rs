@@ -15,6 +15,31 @@ pub trait ImagePicker {
     /// nothing when they closed either. iOS always crops a square; Android
     /// and the web crop to `aspect`.
     async fn pick_cropped(&self, aspect: Aspect) -> Result<Option<Asset>, ImagePickerError>;
+
+    /// Opens the system's camera for one photo or video and returns it, or
+    /// nothing when the user closed it. Asks for the camera the first time.
+    /// It is not added to the photo library.
+    #[crosstive::requires(ios = "NSCameraUsageDescription", ios = "NSMicrophoneUsageDescription")]
+    #[crosstive::platforms(android, ios)]
+    async fn capture(&self, options: CaptureOptions) -> Result<Option<Asset>, ImagePickerError>;
+
+    /// Returns what the user chose or took when Android ended the app while a
+    /// picker or the camera was open, so the call that opened it never
+    /// answered. Returns it once, and an empty list when nothing is waiting.
+    /// Call it when the app starts.
+    #[crosstive::platforms(android)]
+    async fn pending_result_android(&self) -> Result<Vec<Asset>, ImagePickerError>;
+}
+
+/// What the camera takes.
+#[crosstive::record]
+pub struct CaptureOptions {
+    /// A photo or a video. `Image` unless set.
+    pub kind: Option<AssetKind>,
+    /// Whether the front camera opens first. Android apps may ignore it.
+    pub front: Option<bool>,
+    /// The longest video, in seconds. The system's limit unless set.
+    pub max_seconds: Option<u32>,
 }
 
 /// What the picker offers.
@@ -26,6 +51,10 @@ pub enum PickedMedia {
     Videos,
     /// Photos and videos.
     ImagesAndVideos,
+    /// Photos that move, each with its video in `video_uri`: Live Photos on
+    /// iOS. Android and the web offer every photo, and find the video in a
+    /// Motion Photo.
+    LivePhotos,
 }
 
 /// Width and height of a crop, relative to each other.
@@ -60,6 +89,9 @@ pub struct Asset {
     pub height: u32,
     /// Length of a video in milliseconds.
     pub duration_ms: Option<f64>,
+    /// URI of the video of a photo that moves, for `@crosstive/live-photos`.
+    /// Only `LivePhotos` looks for it.
+    pub video_uri: Option<String>,
 }
 
 /// Why an ImagePicker operation failed.
@@ -67,7 +99,11 @@ pub struct Asset {
 pub enum ImagePickerError {
     /// The app is not on screen, or another picker is open.
     Busy,
-    /// The chosen file could not be read.
+    /// The user did not allow the camera.
+    PermissionDenied,
+    /// The device has no camera or no app for it.
+    Unavailable,
+    /// The chosen file could not be read, or Android lost it on the way.
     Failed {
         /// What the operating system or the browser reported.
         message: String,

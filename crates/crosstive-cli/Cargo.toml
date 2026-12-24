@@ -14,12 +14,17 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
+base64ct = { version = "1.8.3", features = ["alloc"] }
 crosstive-codegen = { version = "0.0.3", path = "../crosstive-codegen" }
 crosstive-ir = { version = "0.0.3", path = "../crosstive-ir" }
+getrandom = "0.4.4"
 # Resizes the app icon and splash image; PNG only.
 image = { version = "0.25.10", default-features = false, features = ["png"] }
+# Signs the updates of an app.
+p256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "pem", "std"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.157"
+sha2 = "0.11.3"
 
 [build-dependencies]
 serde_json = "1.0.157"

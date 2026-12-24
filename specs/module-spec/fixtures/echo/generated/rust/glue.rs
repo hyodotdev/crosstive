@@ -55,12 +55,30 @@ fn read_point(r: &mut wire::Reader<'_>) -> wire::Result<Point> {
 fn write_tick(w: &mut wire::Writer, value: &Tick) {
     w.u32(value.count);
     w.string(&value.label);
+    w.json(&value.detail);
 }
 
 fn read_tick(r: &mut wire::Reader<'_>) -> wire::Result<Tick> {
     Ok(Tick {
         count: r.u32()?,
         label: r.string()?,
+        detail: r.json()?,
+    })
+}
+
+fn write_document(w: &mut wire::Writer, value: &Document) {
+    w.json(&value.body);
+    w.option(&value.note, |w, item| { w.json(item); });
+    w.list(&value.items, |w, item| { w.json(item); });
+    w.map(&value.named, |w, item| { w.json(item); });
+}
+
+fn read_document(r: &mut wire::Reader<'_>) -> wire::Result<Document> {
+    Ok(Document {
+        body: r.json()?,
+        note: r.option(|r| r.json())?,
+        items: r.list(|r| r.json())?,
+        named: r.map(|r| r.json())?,
     })
 }
 
@@ -403,6 +421,57 @@ pub unsafe extern "C" fn cts_echo_echo_color(a0: *const u8, a0_len: usize, out: 
             let a0 = abi::decode(a0, a0_len, |r| read_color(r))?;
             let value = spec::Echo::echo_color(module, a0);
             abi::give(abi::encode(|w| { write_color(w, &value); }), out, out_len);
+            Ok(())
+        })
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cts_echo_echo_json(a0: *const u8, a0_len: usize, out: *mut *mut u8, out_len: *mut usize, error: *mut *mut u8, error_len: *mut usize) -> i32 {
+    unsafe {
+        abi::sync(error, error_len, || {
+            let module = MODULE.get()?;
+            let a0 = abi::decode(a0, a0_len, |r| r.json())?;
+            let value = spec::Echo::echo_json(module, a0);
+            abi::give(abi::encode(|w| { w.json(&value); }), out, out_len);
+            Ok(())
+        })
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cts_echo_echo_optional_json(a0: *const u8, a0_len: usize, out: *mut *mut u8, out_len: *mut usize, error: *mut *mut u8, error_len: *mut usize) -> i32 {
+    unsafe {
+        abi::sync(error, error_len, || {
+            let module = MODULE.get()?;
+            let a0 = abi::decode(a0, a0_len, |r| r.option(|r| r.json()))?;
+            let value = spec::Echo::echo_optional_json(module, a0);
+            abi::give(abi::encode(|w| { w.option(&value, |w, item| { w.json(item); }); }), out, out_len);
+            Ok(())
+        })
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cts_echo_echo_document(a0: *const u8, a0_len: usize, out: *mut *mut u8, out_len: *mut usize, error: *mut *mut u8, error_len: *mut usize) -> i32 {
+    unsafe {
+        abi::sync(error, error_len, || {
+            let module = MODULE.get()?;
+            let a0 = abi::decode(a0, a0_len, |r| read_document(r))?;
+            let value = spec::Echo::echo_document(module, a0);
+            abi::give(abi::encode(|w| { write_document(w, &value); }), out, out_len);
+            Ok(())
+        })
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cts_echo_sample_json(out: *mut *mut u8, out_len: *mut usize, error: *mut *mut u8, error_len: *mut usize) -> i32 {
+    unsafe {
+        abi::sync(error, error_len, || {
+            let module = MODULE.get()?;
+            let value = spec::Echo::sample_json(module);
+            abi::give(abi::encode(|w| { w.json(&value); }), out, out_len);
             Ok(())
         })
     }

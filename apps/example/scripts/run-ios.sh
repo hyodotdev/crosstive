@@ -31,8 +31,31 @@ SIMULATOR="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data"
 PHOTO_ACCESS="$(sqlite3 "$SIMULATOR/Library/TCC/TCC.db" \
   "select auth_value, auth_reason from access where service = 'kTCCServicePhotos' and client = '$BUNDLE_ID'" 2>/dev/null || true)"
 if [ "$PHOTO_ACCESS" = "2|2" ] && [ -n "$(find "$SIMULATOR/Media/DCIM" -type f 2>/dev/null | head -1)" ]; then
-  PROVIDES="$PROVIDES,photos"
+  # `photo-saving`: a run leaves a photo and a video in the simulator's library.
+  PROVIDES="$PROVIDES,photos,photo-saving"
 fi
+# `contacts`, `calendar`: the cases remove what they add.
+xcrun simctl privacy "$UDID" grant contacts "$BUNDLE_ID"
+xcrun simctl privacy "$UDID" grant calendar "$BUNDLE_ID"
+PROVIDES="$PROVIDES,contacts,calendar"
+# A simulator has no video camera, no email account, and no text messages.
+PROVIDES="$PROVIDES,video-camera-missing,mail-unavailable,text-unavailable"
+# `video`: a short clip made here, where the app can read it.
+make_video() {
+  command -v ffmpeg >/dev/null || return 1
+  ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -t 20 \
+    -c:v libx264 -pix_fmt yuv420p -b:v 3M "$1"
+}
+VIDEO_DIR="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)/Library/Caches/crosstive/files"
+if mkdir -p "$VIDEO_DIR" && make_video "$VIDEO_DIR/conformance-video.mp4"; then
+  PROVIDES="$PROVIDES,video,video-compression"
+fi
+# `online`: the simulator uses the Mac's network, which reaches the site the cases load from.
+if curl -fsS -o /dev/null --max-time 5 https://crosstive.hyo.dev/platforms.webp; then
+  PROVIDES="$PROVIDES,online"
+fi
+# `speech-engine`: the simulator's runtime carries voices.
+PROVIDES="$PROVIDES,speech-engine"
 notify() { xcrun simctl spawn "$UDID" notifyutil "$@"; }
 ENROLLMENT="com.apple.BiometricKit.enrollmentChanged"
 ENROLLED_BEFORE="$(notify -g "$ENROLLMENT" | awk '{print $2}')"
@@ -73,7 +96,9 @@ STREAM_PID=$!
 restore() {
   kill "$STREAM_PID" $MATCH_PID 2>/dev/null || true
   enroll "$ENROLLED_BEFORE"
-  xcrun simctl privacy "$UDID" reset microphone "$BUNDLE_ID"
+  for service in microphone contacts calendar; do
+    xcrun simctl privacy "$UDID" reset "$service" "$BUNDLE_ID"
+  done
   rm -f "$LOG"
 }
 trap restore EXIT
@@ -85,8 +110,10 @@ xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" \
 report() {
   tr -d '\r' <"$LOG" | sed -n 's/.*\] \(CrosstiveExample .*\)/\1/p'
 }
+# `grep -q` would end `report` early, which `pipefail` takes for a failure.
+reports() { report | grep -E "^CrosstiveExample $1" >/dev/null; }
 for _ in $(seq 1 180); do
-  report | grep -qE '^CrosstiveExample (DONE|CRASH)' && break
+  reports '(DONE|CRASH)' && break
   sleep 1
 done
 report
@@ -96,4 +123,4 @@ if [ -n "${CROSSTIVE_REPORT_DIR:-}" ]; then
   report | node ../../packages/conformance/scripts/report.mjs --platform ios --device "$DEVICE" \
     >"$CROSSTIVE_REPORT_DIR/conformance-ios.json"
 fi
-report | grep -q '^CrosstiveExample DONE' && ! report | grep -q '^CrosstiveExample FAIL'
+reports DONE && ! reports FAIL

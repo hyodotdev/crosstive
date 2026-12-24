@@ -1,0 +1,56 @@
+{
+  "name": "@crosstive/web-browser",
+  "version": "0.0.3",
+  "description": "In-app browser pages and web sign-in for React Native: SFSafariViewController and ASWebAuthenticationSession on iOS, Custom Tabs and Auth Tab on Android.",
+  "license": "MIT",
+  "author": "hyodotdev",
+  "homepage": "https://crosstive.hyo.dev/modules/web-browser",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyodotdev/crosstive.git",
+    "directory": "modules/web-browser"
+  },
+  "bugs": "https://github.com/hyodotdev/crosstive/issues",
+  "keywords": [
+    "react-native",
+    "crosstive",
+    "web-browser",
+    "in-app-browser",
+    "custom-tabs",
+    "auth-tab",
+    "safari-view-controller",
+    "oauth",
+    "ios",
+    "android",
+    "web"
+  ],
+  "main": "src/index.ts",
+  "types": "types/index.d.ts",
+  "files": [
+    "src",
+    "types",
+    "generated",
+    "ios",
+    "android",
+    "web",
+    "*.podspec",
+    "Package.swift",
+    "react-native.config.js",
+    "spec.ir.json",
+    "crosstive-module.json"
+  ],
+  "peerDependencies": {
+    "crosstive": "0.0.3",
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "CrosstiveWebBrowserSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "ios": {
+      "modulesProvider": {
+        "CrosstiveWebBrowser": "CrosstiveWebBrowserProvider"
+      }
+    }
+  }
+}

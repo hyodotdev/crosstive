@@ -1,0 +1,190 @@
+{
+  "irVersion": 1,
+  "name": "GoogleSignIn",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Sign in with Google. Implemented in Swift, without Google's SDK, and in\nKotlin with Android's Credential Manager. The client IDs come from\n`crosstive.json`, so JavaScript configures nothing.",
+  "members": [
+    {
+      "name": "sign_in",
+      "kind": "async",
+      "docs": "Shows Google's account chooser and returns who signed in, or nothing\nwhen the user closed it.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "GoogleSignInOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "GoogleUser"
+        }
+      },
+      "error": "GoogleSignInError",
+      "requires": [
+        {
+          "platform": "ios",
+          "value": "GIDClientID"
+        }
+      ]
+    },
+    {
+      "name": "sign_out",
+      "kind": "async",
+      "docs": "Forgets the account on this device, so the next sign-in shows the\nchooser again. The user stays signed in to Google itself.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "GoogleSignInError"
+    },
+    {
+      "name": "revoke",
+      "kind": "async",
+      "docs": "Takes back what the user allowed the app, and signs out. Google asks\nagain at the next sign-in. Call it when the user deletes their account.\nIt is about the account that signed in last on this device, and fails\nwith `signed-out` when there is none.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "GoogleSignInError"
+    }
+  ],
+  "records": [
+    {
+      "name": "GoogleSignInOptions",
+      "docs": "How to sign in.",
+      "fields": [
+        {
+          "name": "nonce",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Random text your server made. It comes back inside the ID token, which\nproves the token was issued for this sign-in."
+        }
+      ]
+    },
+    {
+      "name": "GoogleUser",
+      "docs": "A signed-in Google account.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Identifies the account; it never changes."
+        },
+        {
+          "name": "id_token",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Signed token a server verifies. Its audience is the web client ID\nwhen the app sets one, otherwise the platform's client ID."
+        },
+        {
+          "name": "email",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Email address."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Full name."
+        },
+        {
+          "name": "given_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Given name."
+        },
+        {
+          "name": "family_name",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Family name."
+        },
+        {
+          "name": "photo_url",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "URL of the profile photo."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "GoogleSignInError",
+      "docs": "Why a GoogleSignIn operation failed.",
+      "variants": [
+        {
+          "name": "NotConfigured",
+          "docs": "The client ID in `crosstive.json` is empty text. Only an Android app\ncan be built that way; a build stops without the client ID."
+        },
+        {
+          "name": "Busy",
+          "docs": "The app is not on screen, or a sign-in is already open."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The device cannot sign in: it has no Google Play services, or no\nGoogle account can be added."
+        },
+        {
+          "name": "SignedOut",
+          "docs": "No account is signed in on this device. Sign in first."
+        },
+        {
+          "name": "Network",
+          "docs": "The network could not be reached."
+        },
+        {
+          "name": "Failed",
+          "docs": "Google reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

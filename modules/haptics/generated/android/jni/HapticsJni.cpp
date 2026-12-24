@@ -15,9 +15,9 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID impact;
-  jmethodID selection;
-  jmethodID notification;
+  jmethodID impact_;
+  jmethodID selection_;
+  jmethodID notification_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -58,7 +58,7 @@ int32_t cts_haptics_impact(const uint8_t *a0, size_t a0_len, uint8_t **cts_error
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.impact, v0);
+  env->CallStaticVoidMethod(b.cls, b.impact_, v0);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -69,7 +69,7 @@ int32_t cts_haptics_selection(uint8_t **cts_error, size_t *cts_error_len) {
   JNIEnv *env = jni::env();
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
-  env->CallStaticVoidMethod(b.cls, b.selection);
+  env->CallStaticVoidMethod(b.cls, b.selection_);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }
@@ -81,7 +81,7 @@ int32_t cts_haptics_notification(const uint8_t *a0, size_t a0_len, uint8_t **cts
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.notification, v0);
+  env->CallStaticVoidMethod(b.cls, b.notification_, v0);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

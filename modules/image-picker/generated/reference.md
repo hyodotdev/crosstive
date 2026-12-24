@@ -35,7 +35,50 @@ Throws [`ImagePickerError`](#imagepickererror).
 Available on Android, iOS, and Web only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
+#### `capture`
+
+```ts
+ImagePicker.capture(options?: CaptureOptions): Promise<Asset | null>
+```
+
+Opens the system's camera for one photo or video and returns it, or
+nothing when the user closed it. Asks for the camera the first time.
+It is not added to the photo library.
+
+Throws [`ImagePickerError`](#imagepickererror).
+
+Available on Android and iOS only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `NSCameraUsageDescription` on iOS and `NSMicrophoneUsageDescription` on iOS.
+
+#### `pendingResultAndroid`
+
+```ts
+ImagePicker.pendingResultAndroid(): Promise<Asset[]>
+```
+
+Returns what the user chose or took when Android ended the app while a
+picker or the camera was open, so the call that opened it never
+answered. Returns it once, and an empty list when nothing is waiting.
+Call it when the app starts.
+
+Throws [`ImagePickerError`](#imagepickererror).
+
+Available on Android only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
 ### Types
+
+#### `CaptureOptions`
+
+What the camera takes.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `kind` | `AssetKind \| null` | A photo or a video. `Image` unless set. |
+| `front` | `boolean \| null` | Whether the front camera opens first. Android apps may ignore it. |
+| `maxSeconds` | `number \| null` | The longest video, in seconds. The system's limit unless set. |
 
 #### `Aspect`
 
@@ -58,6 +101,7 @@ the page's memory on the web.
 | `width` | `number` | Width in pixels as shown, after rotation. |
 | `height` | `number` | Height in pixels as shown, after rotation. |
 | `durationMs` | `number \| null` | Length of a video in milliseconds. |
+| `videoUri` | `string \| null` | URI of the video of a photo that moves, for `@crosstive/live-photos`. Only `"live-photos"` looks for it. |
 
 #### `PickedMedia`
 
@@ -68,6 +112,7 @@ What the picker offers.
 | `images` | Photos only. |
 | `videos` | Videos only. |
 | `images-and-videos` | Photos and videos. |
+| `live-photos` | Photos that move, each with its video in `videoUri`: Live Photos on iOS. Android and the web offer every photo, and find the video in a Motion Photo. |
 
 #### `AssetKind`
 
@@ -87,4 +132,6 @@ Why an ImagePicker operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or another picker is open. |
-| `failed` | `message: string` | The chosen file could not be read. |
+| `permission-denied` |  | The user did not allow the camera. |
+| `unavailable` |  | The device has no camera or no app for it. |
+| `failed` | `message: string` | The chosen file could not be read, or Android lost it on the way. |

@@ -1,0 +1,629 @@
+{
+  "irVersion": 1,
+  "name": "Payments",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Takes a payment with a card the user keeps in the phone: Apple Pay and\nGoogle Pay. The app gets an encrypted card, and its server charges it with a\npayment provider. Implemented in Swift with PassKit, and in Kotlin with\nGoogle's wallet library.",
+  "members": [
+    {
+      "name": "readiness",
+      "kind": "async",
+      "docs": "Whether the user can pay with Apple Pay or Google Pay. Show a\n`PayButton` for `Ready` and `NeedsCard` only.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ReadinessOptions"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "enum",
+        "name": "PayReadiness"
+      }
+    },
+    {
+      "name": "pay",
+      "kind": "async",
+      "docs": "Shows the payment sheet. Resolves with the card once the user agrees, or\nwith `None` when they close the sheet. Call `finish` when your server\ncharged the card.",
+      "params": [
+        {
+          "name": "request",
+          "type": {
+            "kind": "record",
+            "name": "PaymentRequest"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "Payment"
+        }
+      },
+      "error": "PaymentsError"
+    },
+    {
+      "name": "finish",
+      "kind": "async",
+      "docs": "Tells whether the server charged the card. Apple's sheet waits for it and\nshows a check mark or a failure; Google's is closed already. Resolves\nonce no sheet shows. Does nothing when none waits.",
+      "params": [
+        {
+          "name": "paid",
+          "type": {
+            "kind": "bool"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "add_card_ios",
+      "kind": "async",
+      "docs": "Opens Apple Wallet, where the user adds a card. Google's sheet asks for\none itself.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "platforms": [
+        "ios"
+      ]
+    }
+  ],
+  "views": [
+    {
+      "name": "PayButton",
+      "docs": "The button of Apple Pay or Google Pay, in the look that Apple and Google ask\nfor. It fills the size its style gives it.",
+      "props": "PayButtonProps",
+      "members": [
+        {
+          "name": "pressed",
+          "kind": "event",
+          "docs": "The user pressed it. Call `pay`.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "PayButtonProps",
+      "docs": "How a pay button looks.",
+      "fields": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "PayButtonTitle"
+            }
+          },
+          "docs": "What it says, in the user's language. `Plain` unless set."
+        },
+        {
+          "name": "color",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "PayButtonColor"
+            }
+          },
+          "docs": "Its colors. The ones that stand out from the light or dark appearance\nunless set."
+        },
+        {
+          "name": "corner_radius",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "How round its corners are, in points. Apple's and Google's own unless\nset."
+        }
+      ]
+    },
+    {
+      "name": "ReadinessOptions",
+      "docs": "What `readiness` looks for.",
+      "fields": [
+        {
+          "name": "networks",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "enum",
+                "name": "CardNetwork"
+              }
+            }
+          },
+          "docs": "The cards your payment provider takes. Every one unless set."
+        },
+        {
+          "name": "test_android",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Asks Google's test environment, which any app may use."
+        }
+      ]
+    },
+    {
+      "name": "PaymentRequest",
+      "docs": "What the user pays, and to whom.",
+      "fields": [
+        {
+          "name": "merchant_name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Who gets the money, as the sheet shows it."
+        },
+        {
+          "name": "country",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The country where the payment is processed, such as `KR`."
+        },
+        {
+          "name": "currency",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The currency, such as `KRW`."
+        },
+        {
+          "name": "total",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the user pays in all, such as `\"12.50\"`. A text, so no cent is lost."
+        },
+        {
+          "name": "items",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "record",
+                "name": "PaymentItem"
+              }
+            }
+          },
+          "docs": "What the total is made of, such as the goods and the shipping."
+        },
+        {
+          "name": "networks",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "enum",
+                "name": "CardNetwork"
+              }
+            }
+          },
+          "docs": "The cards your payment provider takes. Every one unless set."
+        },
+        {
+          "name": "needs_email",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Asks for the user's email address."
+        },
+        {
+          "name": "needs_phone",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Asks for the user's phone number."
+        },
+        {
+          "name": "needs_billing_address",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Asks for the address the card belongs to."
+        },
+        {
+          "name": "needs_shipping_address",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Asks where to send the goods."
+        },
+        {
+          "name": "apple",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "ApplePay"
+            }
+          },
+          "docs": "What Apple Pay needs. `pay` fails on iOS without it."
+        },
+        {
+          "name": "google",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "GooglePay"
+            }
+          },
+          "docs": "What Google Pay needs. `pay` fails on Android without it."
+        }
+      ]
+    },
+    {
+      "name": "PaymentItem",
+      "docs": "One line of a payment.",
+      "fields": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What it is."
+        },
+        {
+          "name": "amount",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What it costs, such as `\"9.50\"`. A discount begins with `-`."
+        }
+      ]
+    },
+    {
+      "name": "ApplePay",
+      "docs": "Your account at Apple.",
+      "fields": [
+        {
+          "name": "merchant_id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The merchant ID from Apple's developer site, such as\n`merchant.com.example.shop`. The app has it in `ios.entitlements` too."
+        }
+      ]
+    },
+    {
+      "name": "GooglePay",
+      "docs": "Your account at the payment provider and at Google.",
+      "fields": [
+        {
+          "name": "gateway",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What your payment provider tells you to pass to Google, such as `gateway`\nand `gatewayMerchantId`."
+        },
+        {
+          "name": "merchant_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Your ID from the Google Pay console. A real payment needs it."
+        },
+        {
+          "name": "test",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Pays in Google's test environment, where no card is charged."
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "docs": "A card that the user agreed to pay with.",
+      "fields": [
+        {
+          "name": "token",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The encrypted card. Send it to your server, which gives it to the payment\nprovider."
+        },
+        {
+          "name": "card",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The card for a receipt, such as `Visa 1234`."
+        },
+        {
+          "name": "network",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The company of the card, as Apple or Google names it, such as `VISA`."
+        },
+        {
+          "name": "email",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The email address, if the request asked for it."
+        },
+        {
+          "name": "phone",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The phone number, if the request asked for it."
+        },
+        {
+          "name": "billing_address",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "PostalAddress"
+            }
+          },
+          "docs": "The address the card belongs to, if the request asked for it."
+        },
+        {
+          "name": "shipping_address",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "PostalAddress"
+            }
+          },
+          "docs": "Where to send the goods, if the request asked for it."
+        }
+      ]
+    },
+    {
+      "name": "PostalAddress",
+      "docs": "Where someone lives.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The person's name."
+        },
+        {
+          "name": "street",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The street and house, on one or more lines."
+        },
+        {
+          "name": "city",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The city."
+        },
+        {
+          "name": "region",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The state or province."
+        },
+        {
+          "name": "postal_code",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The postal code."
+        },
+        {
+          "name": "country",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The country, such as `KR`."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "PayButtonTitle",
+      "docs": "What a pay button says beside the mark.",
+      "variants": [
+        {
+          "name": "Plain",
+          "docs": "Only the mark."
+        },
+        {
+          "name": "Buy",
+          "docs": "\"Buy with\"."
+        },
+        {
+          "name": "Book",
+          "docs": "\"Book with\"."
+        },
+        {
+          "name": "Checkout",
+          "docs": "\"Check out with\"."
+        },
+        {
+          "name": "Donate",
+          "docs": "\"Donate with\"."
+        },
+        {
+          "name": "Order",
+          "docs": "\"Order with\"."
+        },
+        {
+          "name": "Pay",
+          "docs": "\"Pay with\"."
+        },
+        {
+          "name": "Subscribe",
+          "docs": "\"Subscribe with\"."
+        }
+      ]
+    },
+    {
+      "name": "PayButtonColor",
+      "docs": "The colors of a pay button.",
+      "variants": [
+        {
+          "name": "Black",
+          "docs": "For a light background."
+        },
+        {
+          "name": "White",
+          "docs": "For a dark background."
+        }
+      ]
+    },
+    {
+      "name": "PayReadiness",
+      "docs": "Whether the user can pay with the phone.",
+      "variants": [
+        {
+          "name": "Ready",
+          "docs": "A card is there."
+        },
+        {
+          "name": "NeedsCard",
+          "docs": "The phone can pay, and the user has no fitting card yet."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "The phone cannot, or the user may not."
+        }
+      ]
+    },
+    {
+      "name": "CardNetwork",
+      "docs": "The companies whose cards an app takes.",
+      "variants": [
+        {
+          "name": "Amex",
+          "docs": "American Express."
+        },
+        {
+          "name": "Discover",
+          "docs": "Discover."
+        },
+        {
+          "name": "Interac",
+          "docs": "Interac, in Canada."
+        },
+        {
+          "name": "Jcb",
+          "docs": "JCB."
+        },
+        {
+          "name": "Mastercard",
+          "docs": "Mastercard."
+        },
+        {
+          "name": "UnionPay",
+          "docs": "UnionPay, on iOS only."
+        },
+        {
+          "name": "Visa",
+          "docs": "Visa."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "PaymentsError",
+      "docs": "Why a payment failed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "The device cannot pay so."
+        },
+        {
+          "name": "Busy",
+          "docs": "A sheet shows already, or the app is not in front."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "Something in the request is missing or wrong.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "Apple or Google refused, such as for a merchant ID the app does not have.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

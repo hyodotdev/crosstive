@@ -7,11 +7,11 @@
 #### `requestRecordingPermission`
 
 ```ts
-Audio.requestRecordingPermission(): Promise<boolean>
+Audio.requestRecordingPermission(): Promise<MicrophoneAccess>
 ```
 
-Asks for the microphone the first time and returns whether the app
-may record. Later calls return the user's answer without asking.
+Asks for the microphone the first time and returns the user's answer.
+Later calls return it without asking.
 
 Throws [`AudioError`](#audioerror).
 
@@ -20,10 +20,36 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 
 Requires `android.permission.RECORD_AUDIO` on Android and `NSMicrophoneUsageDescription` on iOS.
 
+#### `recordingPermission`
+
+```ts
+Audio.recordingPermission(): Promise<MicrophoneAccess>
+```
+
+Returns the access to the microphone without asking.
+
+Throws [`AudioError`](#audioerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `microphones`
+
+```ts
+Audio.microphones(): Promise<Microphone[]>
+```
+
+The microphones the device has now, such as one in a headset.
+
+Throws [`AudioError`](#audioerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
 #### `startRecording`
 
 ```ts
-Audio.startRecording(): Promise<void>
+Audio.startRecording(options?: RecordingOptions | null): Promise<void>
 ```
 
 Starts recording from the microphone into a new file.
@@ -34,6 +60,33 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
 Requires `android.permission.RECORD_AUDIO` on Android and `NSMicrophoneUsageDescription` on iOS.
+
+#### `pauseRecording`
+
+```ts
+Audio.pauseRecording(): Promise<void>
+```
+
+Pauses the recording. What is said until `resumeRecording` is left
+out.
+
+Throws [`AudioError`](#audioerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+#### `resumeRecording`
+
+```ts
+Audio.resumeRecording(): Promise<void>
+```
+
+Goes on with a paused recording, in the same file.
+
+Throws [`AudioError`](#audioerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
 
 #### `stopRecording`
 
@@ -48,6 +101,34 @@ Throws [`AudioError`](#audioerror).
 Available on Android, iOS, and Web only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
+#### `startListening`
+
+```ts
+Audio.startListening(options?: ListeningOptions | null): Promise<void>
+```
+
+Starts to give what the microphone hears to `onHeard`, without a file.
+
+Throws [`AudioError`](#audioerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
+Requires `android.permission.RECORD_AUDIO` on Android and `NSMicrophoneUsageDescription` on iOS.
+
+#### `stopListening`
+
+```ts
+Audio.stopListening(): Promise<void>
+```
+
+Stops what `startListening` started. Without it, nothing happens.
+
+Throws [`AudioError`](#audioerror).
+
+Available on Android, iOS, and Web only. On other platforms it rejects with a
+`CrosstiveError` with code `unavailable`.
+
 #### `load`
 
 ```ts
@@ -56,6 +137,51 @@ Audio.load(uri: string): Promise<Sound>
 
 Opens a sound for playback: a `file://` URI, such as a recording's,
 or an `https://` URL. Different sounds play at the same time.
+
+Throws [`AudioError`](#audioerror).
+
+#### `loadTracks`
+
+```ts
+Audio.loadTracks(tracks: Track[]): Promise<Sound>
+```
+
+Opens several tracks as one sound that plays them one after another,
+also while the app is in the background. Resolves once the first is
+ready.
+
+Throws [`AudioError`](#audioerror).
+
+#### `addTracks`
+
+```ts
+Audio.addTracks(sound: number, tracks: Track[], position?: number | null): void
+```
+
+Adds tracks to a sound: before the track at `position`, or at the end
+without it.
+
+Throws [`AudioError`](#audioerror).
+
+#### `removeTrack`
+
+```ts
+Audio.removeTrack(sound: number, track: number): void
+```
+
+Takes a track out of a sound. When it is the one that plays, the next
+one follows. The last track stays.
+
+Throws [`AudioError`](#audioerror).
+
+#### `skipTo`
+
+```ts
+Audio.skipTo(sound: number, track: number): void
+```
+
+Goes to the start of the track at this position, from `0`. The sound
+goes on when it plays, and stays paused when not.
 
 Throws [`AudioError`](#audioerror).
 
@@ -86,7 +212,18 @@ Throws [`AudioError`](#audioerror).
 Audio.seek(sound: number, seconds: number): void
 ```
 
-Moves the sound to `seconds` from its start.
+Moves the sound to `seconds` from the start of its track.
+
+Throws [`AudioError`](#audioerror).
+
+#### `adjust`
+
+```ts
+Audio.adjust(sound: number, options?: PlaybackOptions): void
+```
+
+Changes how the sound plays, also while it does. What is not set stays
+as it is.
 
 Throws [`AudioError`](#audioerror).
 
@@ -108,6 +245,36 @@ Audio.unload(sound: number): void
 
 Stops the sound and releases it. An unknown sound is ignored.
 
+#### `setMode`
+
+```ts
+Audio.setMode(mode: AudioMode): void
+```
+
+Decides how the app's sounds go with the sounds of other apps, for all
+sounds from now on. What is not set is as if it was never called.
+
+#### `showControls`
+
+```ts
+Audio.showControls(sound: number, options?: ControlOptions | null): void
+```
+
+Shows the sound on the lock screen, in the notification center or
+shade, and on a headset or car, and lets the user control it there. On
+the web, where the browser and its device do so. One sound has them at
+a time.
+
+Throws [`AudioError`](#audioerror).
+
+#### `hideControls`
+
+```ts
+Audio.hideControls(): void
+```
+
+Takes the controls away. `unload` of their sound does so too.
+
 ### Events
 
 #### `onRecordingProgress`
@@ -127,9 +294,33 @@ never called.
 Audio.onRecordingInterrupted(listener: (event: RecordingInterruption) => void): Subscription
 ```
 
-Emits when a recording ends before `stop_recording`, such as when a
-phone call or another app takes the microphone. `stop_recording` then
-returns what was recorded.
+Emits when a recording ends before `stopRecording`, such as when a
+phone call or another app takes the microphone, or at `maxDuration`.
+`stopRecording` then returns what was recorded.
+
+Available on Android, iOS, and Web only. On other platforms the listener is
+never called.
+
+#### `onHeard`
+
+```ts
+Audio.onHeard(listener: (event: HeardSound) => void): Subscription
+```
+
+Emits about ten times a second between `startListening` and
+`stopListening`.
+
+Available on Android, iOS, and Web only. On other platforms the listener is
+never called.
+
+#### `onListeningInterrupted`
+
+```ts
+Audio.onListeningInterrupted(listener: (event: ListeningInterruption) => void): Subscription
+```
+
+Emits when listening ends before `stopListening`, such as when a phone
+call takes the microphone.
 
 Available on Android, iOS, and Web only. On other platforms the listener is
 never called.
@@ -140,8 +331,8 @@ never called.
 Audio.onPlaybackChanged(listener: (event: PlaybackStatus) => void): Subscription
 ```
 
-Emits when a sound starts, pauses, finishes, or fails, and about four
-times a second while it plays.
+Emits when a sound starts, pauses, waits, finishes, fails, or goes to
+another place or track, and about four times a second while it plays.
 
 #### `onPlaybackFailed`
 
@@ -153,6 +344,62 @@ Emits when a sound cannot play or stops because of an error, such as a
 lost connection.
 
 ### Types
+
+#### `Microphone`
+
+A microphone.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `string` | Chooses it in the options of a recording. |
+| `name` | `string` | Its name, to show. Empty in a browser before the user allowed the microphone. |
+
+#### `RecordingOptions`
+
+How to record.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `quality` | `RecordingQuality \| null` | How the sound is kept. `"standard"` unless set. A browser records in its own way. |
+| `maxDuration` | `number \| null` | Ends the recording after this many seconds, which `onRecordingInterrupted` tells. |
+| `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
+| `backgroundNotification` | `RecordingNotification \| null` | Records on when the app leaves the screen, with this notification on Android. Unset, Android silences the recording there. iOS needs the `audio` background mode and shows its own sign. |
+
+#### `RecordingNotification`
+
+The notification that Android shows while the app records in the background.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `title` | `string` | Its title. |
+| `text` | `string \| null` | Its text. |
+
+#### `ListeningOptions`
+
+How to listen.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `sampleRate` | `number \| null` | Samples a second of `onHeard`. `16000` unless set, which is what speech models expect. |
+| `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
+
+#### `HeardSound`
+
+A moment of what the microphone hears.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `samples` | `ArrayBuffer` | The samples in mono, each a signed 16-bit number, low byte first (PCM). |
+| `sampleRate` | `number` | Samples a second. |
+| `level` | `number` | Loudness of the moment, from `0.0` (silence) to `1.0`. |
+
+#### `ListeningInterruption`
+
+Listening that ended before it was stopped.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `message` | `string` | Why it ended, for logs. The text differs between platforms. |
 
 #### `Recording`
 
@@ -181,6 +428,19 @@ A recording that ended before it was stopped.
 | `duration` | `number` | Seconds recorded until then. |
 | `message` | `string` | Why it ended, for logs. The text differs between platforms. |
 
+#### `Track`
+
+One of the sounds that play one after another, and what the controls show
+of it.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `uri` | `string` | A `file://` URI or an `https://` URL. |
+| `title` | `string \| null` | The title in the controls. The app's name unless set. |
+| `artist` | `string \| null` | Who made it. |
+| `album` | `string \| null` | What it is part of, such as an album or a podcast. |
+| `artwork` | `string \| null` | The picture in the controls: a `file://` URI or an `https://` URL. |
+
 #### `Sound`
 
 A sound ready to play.
@@ -188,7 +448,35 @@ A sound ready to play.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `number` | Identifies the sound in the other calls. |
-| `duration` | `number` | Length in seconds. |
+| `duration` | `number` | Length in seconds of the first track. `0` for a live stream. |
+
+#### `PlaybackOptions`
+
+How a sound plays.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `volume` | `number \| null` | From `0`, silent, to `1`, as loud as the device is set. A browser on an iPhone or iPad ignores it. |
+| `rate` | `number \| null` | How fast it plays, with the same pitch: `1` is as recorded. From `0.25` to `4`. |
+| `repeats` | `Repeat \| null` | What plays after the end. |
+
+#### `AudioMode`
+
+How the app's sounds go with the device's.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `mix` | `AudioMix \| null` | What happens to the sound of other apps. `"solo"` unless set. |
+| `obeysSilentSwitch` | `boolean \| null` | Whether the silent switch of an iPhone silences the app. Recording and playback in the background are not possible with it. `false` unless set. |
+| `usesEarpiece` | `boolean \| null` | Plays through the earpiece at the ear, as in a call, on a phone that has one. `false` unless set. |
+
+#### `ControlOptions`
+
+Which buttons the controls have, besides play, pause, and the position.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `skipSeconds` | `number \| null` | Shows buttons that go this many seconds back and ahead, for speech, in place of the ones for the tracks. |
 
 #### `PlaybackStatus`
 
@@ -197,9 +485,11 @@ Where a sound is and whether it plays.
 | Field | Type | Description |
 | --- | --- | --- |
 | `sound` | `number` | The sound's `id`. |
-| `position` | `number` | Seconds from the start. |
-| `duration` | `number` | Length in seconds. |
-| `playing` | `boolean` | Whether it is playing now. |
+| `track` | `number` | The position of the track among the sound's, from `0`. |
+| `position` | `number` | Seconds from the start of the track. |
+| `duration` | `number` | Length of the track in seconds. `0` for a live stream, and until the track is loaded. |
+| `playing` | `boolean` | Whether it is playing now, or waiting for the network to go on. |
+| `waiting` | `boolean` | Whether it is waiting for the network. |
 | `finished` | `boolean` | Whether it played to the end. |
 
 #### `PlaybackFailure`
@@ -210,6 +500,46 @@ A sound that failed.
 | --- | --- | --- |
 | `sound` | `number` | The sound's `id`. |
 | `message` | `string` | Why it failed, for logs. The text differs between platforms. |
+
+#### `MicrophoneAccess`
+
+Whether the app may record.
+
+| Value | Description |
+| --- | --- |
+| `granted` | It may. |
+| `denied` | It may not. The user said no, or closed the question. |
+| `not-asked` | The user was not asked yet. `requestRecordingPermission` never returns it. |
+
+#### `RecordingQuality`
+
+How much of the sound a recording keeps.
+
+| Value | Description |
+| --- | --- |
+| `voice` | For speech in small files: 16,000 samples a second, about 0.25 MB a minute. |
+| `standard` | 44,100 samples a second in mono, about 0.7 MB a minute. |
+| `high` | For music: 48,000 samples a second in stereo, where the microphone has it, about 1.9 MB a minute. |
+
+#### `Repeat`
+
+What plays after the end of a track.
+
+| Value | Description |
+| --- | --- |
+| `off` | The next track, and nothing after the last. |
+| `track` | The same track again. |
+| `all` | The next track, and the first after the last. |
+
+#### `AudioMix`
+
+How the app's sound mixes with other apps'.
+
+| Value | Description |
+| --- | --- |
+| `solo` | Other apps' sound stops, and theirs pauses the app's. |
+| `mix` | Plays along with other apps' sound. |
+| `duck` | Other apps' sound gets quieter while the app's plays. |
 
 ### Errors
 
@@ -223,5 +553,6 @@ Why an Audio operation failed.
 | `busy` |  | A recording is already in progress. |
 | `not-recording` |  | No recording is in progress. |
 | `not-loaded` |  | No loaded sound has this id. |
+| `no-such-track` |  | The sound has no track at this position. |
 | `cannot-load` | `message: string` | The sound could not be opened. |
 | `failed` | `message: string` | The operating system reported a failure. |

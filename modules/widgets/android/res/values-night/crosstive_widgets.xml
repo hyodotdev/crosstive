@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="crosstive_widget_background">#1F1F23</color>
+    <color name="crosstive_widget_text">#E4E2E6</color>
+    <color name="crosstive_widget_accent">#8AB4F8</color>
+</resources>

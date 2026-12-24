@@ -1,0 +1,255 @@
+{
+  "module": "WebViews",
+  "cases": [
+    {
+      "name": "openLink opens no address a page has for itself",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "openLink",
+          "args": ["javascript:alert(1)"],
+          "returns": false
+        },
+        {
+          "call": "openLink",
+          "args": ["file:///etc/hosts"],
+          "returns": false
+        },
+        {
+          "call": "openLink",
+          "args": ["not an address"],
+          "throws": {
+            "code": "invalid-url"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a cookie is kept for its site and its path",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "clearData",
+          "args": [["cookies"]]
+        },
+        {
+          "call": "setCookie",
+          "args": [
+            "https://shop.example.com/menu",
+            {
+              "name": "cart",
+              "value": "3-teas",
+              "domain": "example.com",
+              "path": "/menu",
+              "expiresAt": 4102444800000,
+              "secure": true,
+              "httpOnly": true
+            }
+          ]
+        },
+        {
+          "call": "cookies",
+          "args": ["https://shop.example.com/menu"],
+          "returns": [
+            {
+              "name": "cart",
+              "value": "3-teas",
+              "domain": "example.com",
+              "path": "/menu",
+              "expiresAt": {
+                "$type": "number"
+              },
+              "secure": true,
+              "httpOnly": true
+            }
+          ]
+        },
+        {
+          "call": "cookies",
+          "args": ["https://example.com/menu/tea"],
+          "returns": [
+            {
+              "$contains": {
+                "name": "cart"
+              }
+            }
+          ]
+        },
+        {
+          "call": "cookies",
+          "args": ["https://shop.example.com/"],
+          "returns": []
+        },
+        {
+          "call": "cookies",
+          "args": ["http://shop.example.com/menu"],
+          "returns": []
+        },
+        {
+          "call": "cookies",
+          "args": ["https://example.org/menu"],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "a cookie without a domain is only for its host",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "clearData",
+          "args": [["cookies"]]
+        },
+        {
+          "call": "setCookie",
+          "args": [
+            "https://example.com",
+            {
+              "name": "a",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "call": "cookies",
+          "args": ["https://example.com/any"],
+          "returns": [
+            {
+              "name": "a",
+              "value": "",
+              "domain": null,
+              "path": "/",
+              "expiresAt": null,
+              "secure": false,
+              "httpOnly": false
+            }
+          ]
+        },
+        {
+          "call": "cookies",
+          "args": ["https://shop.example.com"],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "name": "setCookie rejects what no page of the site could set",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "setCookie",
+          "args": [
+            "https://example.com",
+            {
+              "name": "",
+              "value": "1"
+            }
+          ],
+          "throws": {
+            "code": "invalid-cookie"
+          }
+        },
+        {
+          "call": "setCookie",
+          "args": [
+            "https://example.com",
+            {
+              "name": "a",
+              "value": "1; Domain=example.org"
+            }
+          ],
+          "throws": {
+            "code": "invalid-cookie"
+          }
+        },
+        {
+          "call": "setCookie",
+          "args": [
+            "https://example.com",
+            {
+              "name": "a",
+              "value": "1",
+              "domain": "example.org"
+            }
+          ],
+          "throws": {
+            "code": "invalid-cookie"
+          }
+        },
+        {
+          "call": "setCookie",
+          "args": [
+            "https://example.com",
+            {
+              "name": "a",
+              "value": "1",
+              "path": "menu"
+            }
+          ],
+          "throws": {
+            "code": "invalid-cookie"
+          }
+        },
+        {
+          "call": "setCookie",
+          "args": [
+            "myapp://home",
+            {
+              "name": "a",
+              "value": "1"
+            }
+          ],
+          "throws": {
+            "code": "invalid-url"
+          }
+        },
+        {
+          "call": "cookies",
+          "args": ["myapp://home"],
+          "throws": {
+            "code": "invalid-url"
+          }
+        }
+      ]
+    },
+    {
+      "name": "clearData removes the cookies, and nothing else when asked",
+      "platforms": ["android", "ios"],
+      "steps": [
+        {
+          "call": "setCookie",
+          "args": [
+            "https://example.com",
+            {
+              "name": "a",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "call": "clearData",
+          "args": [["storage", "cache"]]
+        },
+        {
+          "call": "cookies",
+          "args": ["https://example.com"],
+          "returns": [
+            {
+              "$contains": {
+                "name": "a"
+              }
+            }
+          ]
+        },
+        {
+          "call": "clearData"
+        },
+        {
+          "call": "cookies",
+          "args": ["https://example.com"],
+          "returns": []
+        }
+      ]
+    }
+  ]
+}

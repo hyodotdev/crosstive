@@ -17,6 +17,8 @@ fn write_digest_algorithm(w: &mut wire::Writer, value: &DigestAlgorithm) {
         DigestAlgorithm::Sha256 => w.u32(0),
         DigestAlgorithm::Sha384 => w.u32(1),
         DigestAlgorithm::Sha512 => w.u32(2),
+        DigestAlgorithm::Sha1 => w.u32(3),
+        DigestAlgorithm::Md5 => w.u32(4),
     }
 }
 
@@ -25,6 +27,8 @@ fn read_digest_algorithm(r: &mut wire::Reader<'_>) -> wire::Result<DigestAlgorit
         0 => DigestAlgorithm::Sha256,
         1 => DigestAlgorithm::Sha384,
         2 => DigestAlgorithm::Sha512,
+        3 => DigestAlgorithm::Sha1,
+        4 => DigestAlgorithm::Md5,
         _ => return Err(wire::WireError("unknown `DigestAlgorithm` variant")),
     })
 }
@@ -35,8 +39,10 @@ fn write_crypto_error(w: &mut wire::Writer, value: &CryptoError) {
             w.u32(0);
             w.u32(*max);
         }
+        CryptoError::InvalidKey => w.u32(1),
+        CryptoError::DecryptionFailed => w.u32(2),
         CryptoError::RandomUnavailable { message } => {
-            w.u32(1);
+            w.u32(3);
             w.string(message);
         }
     }
@@ -47,7 +53,9 @@ fn read_crypto_error(r: &mut wire::Reader<'_>) -> wire::Result<CryptoError> {
         0 => CryptoError::LengthTooLarge {
             max: r.u32()?,
         },
-        1 => CryptoError::RandomUnavailable {
+        1 => CryptoError::InvalidKey,
+        2 => CryptoError::DecryptionFailed,
+        3 => CryptoError::RandomUnavailable {
             message: r.string()?,
         },
         _ => return Err(wire::WireError("unknown `CryptoError` variant")),
@@ -91,6 +99,75 @@ pub unsafe extern "C" fn cts_crypto_digest(a0: *const u8, a0_len: usize, a1: *co
             let a1 = abi::bytes(a1, a1_len);
             let value = spec::Crypto::digest(module, a0, a1);
             abi::give(value, out, out_len);
+            Ok(())
+        })
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cts_crypto_hmac(a0: *const u8, a0_len: usize, a1: *const u8, a1_len: usize, a2: *const u8, a2_len: usize, out: *mut *mut u8, out_len: *mut usize, error: *mut *mut u8, error_len: *mut usize) -> i32 {
+    unsafe {
+        abi::sync(error, error_len, || {
+            let module = MODULE.get()?;
+            let a0 = abi::decode(a0, a0_len, |r| read_digest_algorithm(r))?;
+            let a1 = abi::bytes(a1, a1_len);
+            let a2 = abi::bytes(a2, a2_len);
+            let value = spec::Crypto::hmac(module, a0, a1, a2);
+            abi::give(value, out, out_len);
+            Ok(())
+        })
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cts_crypto_encrypt(a0: *const u8, a0_len: usize, a1: *const u8, a1_len: usize, out: *mut *mut u8, out_len: *mut usize, error: *mut *mut u8, error_len: *mut usize) -> i32 {
+    unsafe {
+        abi::sync(error, error_len, || {
+            let module = MODULE.get()?;
+            let a0 = abi::bytes(a0, a0_len);
+            let a1 = abi::bytes(a1, a1_len);
+            let value = spec::Crypto::encrypt(module, a0, a1).map_err(|error| abi::Failure::Module(abi::encode(|w| write_crypto_error(w, &error))))?;
+            abi::give(value, out, out_len);
+            Ok(())
+        })
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cts_crypto_decrypt(a0: *const u8, a0_len: usize, a1: *const u8, a1_len: usize, out: *mut *mut u8, out_len: *mut usize, error: *mut *mut u8, error_len: *mut usize) -> i32 {
+    unsafe {
+        abi::sync(error, error_len, || {
+            let module = MODULE.get()?;
+            let a0 = abi::bytes(a0, a0_len);
+            let a1 = abi::bytes(a1, a1_len);
+            let value = spec::Crypto::decrypt(module, a0, a1).map_err(|error| abi::Failure::Module(abi::encode(|w| write_crypto_error(w, &error))))?;
+            abi::give(value, out, out_len);
+            Ok(())
+        })
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cts_crypto_decrypt_text(a0: *const u8, a0_len: usize, a1: *const u8, a1_len: usize, out: *mut *mut u8, out_len: *mut usize, error: *mut *mut u8, error_len: *mut usize) -> i32 {
+    unsafe {
+        abi::sync(error, error_len, || {
+            let module = MODULE.get()?;
+            let a0 = abi::bytes(a0, a0_len);
+            let a1 = abi::bytes(a1, a1_len);
+            let value = spec::Crypto::decrypt_text(module, a0, a1).map_err(|error| abi::Failure::Module(abi::encode(|w| write_crypto_error(w, &error))))?;
+            abi::give(value.into_bytes(), out, out_len);
+            Ok(())
+        })
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cts_crypto_random_uuid(out: *mut *mut u8, out_len: *mut usize, error: *mut *mut u8, error_len: *mut usize) -> i32 {
+    unsafe {
+        abi::sync(error, error_len, || {
+            let module = MODULE.get()?;
+            let value = spec::Crypto::random_uuid(module).map_err(|error| abi::Failure::Module(abi::encode(|w| write_crypto_error(w, &error))))?;
+            abi::give(value.into_bytes(), out, out_len);
             Ok(())
         })
     }

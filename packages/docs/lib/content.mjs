@@ -92,8 +92,22 @@ export const UPDATES_PAGE = "updates";
 /** Id of the page that runs the example app. */
 export const PLAYGROUND_PAGE = "playground";
 
+/**
+ * Names the headings of one page, in order. A text that comes again, such as
+ * the `Errors` of a page and of its API reference, gets a number: `errors-2`.
+ */
+export function slugger() {
+  const seen = new Map();
+  return (text) => {
+    const id = slug(text);
+    const count = (seen.get(id) ?? 0) + 1;
+    seen.set(id, count);
+    return count === 1 ? id : `${id}-${count}`;
+  };
+}
+
 /** `Info.plist keys` → `info-plist-keys`: the id of a heading. */
-export function slug(text) {
+function slug(text) {
   return text
     .toLowerCase()
     .replace(/<[^>]+>/gu, "")

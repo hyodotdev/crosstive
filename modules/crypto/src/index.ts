@@ -9,12 +9,23 @@ export type DigestAlgorithm =
   /** SHA-384: 48-byte digest. */
   | 'sha384'
   /** SHA-512: 64-byte digest. */
-  | 'sha512';
+  | 'sha512'
+  /** SHA-1: 20-byte digest. Broken: only for a service that asks for it. */
+  | 'sha1'
+  /** MD5: 16-byte digest. Broken: only for a service that asks for it. */
+  | 'md5';
 
 /** Code of a {@link CryptoError}. */
 export type CryptoErrorCode =
   /** The requested length is above the limit for one call. */
   | 'length-too-large'
+  /** The key of `encrypt` or `decrypt` does not have 16 or 32 bytes. */
+  | 'invalid-key'
+  /**
+   * The data is not what `encrypt` returned with this key, or it was
+   * changed.
+   */
+  | 'decryption-failed'
   /** The operating system could not provide random bytes. */
   | 'random-unavailable';
 
@@ -30,10 +41,46 @@ export interface CryptoError {
   readonly max?: number;
 }
 
-/** Hashing and secure random bytes, implemented in Rust. */
+/** Hashing, encryption, and secure random values, implemented in Rust. */
 export interface CryptoModule {
   /** Returns the digest of `data`. */
   digest(algorithm: DigestAlgorithm, data: ArrayBuffer | ArrayBufferView | string): ArrayBuffer;
+
+  /**
+   * Returns the HMAC of `data` with `key`, which a server that has the key
+   * checks.
+   */
+  hmac(algorithm: DigestAlgorithm, key: ArrayBuffer | ArrayBufferView | string, data: ArrayBuffer | ArrayBufferView | string): ArrayBuffer;
+
+  /**
+   * Encrypts `data` with AES-GCM. `key` has 16 or 32 bytes. Returns a new
+   * random nonce of 12 bytes, the encrypted data, and the tag of 16 bytes,
+   * one after the other.
+   *
+   * @throws {CryptoError}
+   */
+  encrypt(key: ArrayBuffer | ArrayBufferView | string, data: ArrayBuffer | ArrayBufferView | string): ArrayBuffer;
+
+  /**
+   * Decrypts what `encrypt` returned with the same key.
+   *
+   * @throws {CryptoError}
+   */
+  decrypt(key: ArrayBuffer | ArrayBufferView | string, encrypted: ArrayBuffer | ArrayBufferView | string): ArrayBuffer;
+
+  /**
+   * Decrypts what `encrypt` returned for text.
+   *
+   * @throws {CryptoError}
+   */
+  decryptText(key: ArrayBuffer | ArrayBufferView | string, encrypted: ArrayBuffer | ArrayBufferView | string): string;
+
+  /**
+   * Returns a random UUID, version 4, in lowercase.
+   *
+   * @throws {CryptoError}
+   */
+  randomUuid(): string;
 
   /**
    * Returns `length` bytes from the operating system's secure random
@@ -44,5 +91,11 @@ export interface CryptoModule {
   randomBytes(length: number): ArrayBuffer;
 }
 
-/** Hashing and secure random bytes, implemented in Rust. */
-export const Crypto: CryptoModule = requireModule<CryptoModule>('Crypto', {CryptoError});
+/** Hashing, encryption, and secure random values, implemented in Rust. */
+export const Crypto: CryptoModule = requireModule<CryptoModule>('Crypto', {CryptoError}, {
+  CryptoError: {
+    "length-too-large": "The requested length is above the limit for one call.",
+    "invalid-key": "The key of `encrypt` or `decrypt` does not have 16 or 32 bytes.",
+    "decryption-failed": "The data is not what `encrypt` returned with this key, or it was changed.",
+  },
+});

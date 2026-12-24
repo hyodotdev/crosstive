@@ -9,9 +9,11 @@ use crosstive_ir::{Enum, Field, Member, MemberKind, Module, ModuleKind, Record, 
 use super::Generate;
 use super::c::scalar;
 use crate::abi::{
-    Pass, js_name, module_condition, native_name, pass, platform_condition, prefix, symbol,
+    Pass, js_name, module_condition, native_name, pass, platform_condition, prefix,
+    required_params, symbol,
 };
 use crate::names::{camel, kebab, pascal, snake};
+use crate::views::{container_name, has_container, lower};
 use crate::{GENERATED_NOTICE, Output, manifest};
 
 pub struct Cpp;
@@ -37,6 +39,7 @@ fn codec(ty: &Type) -> String {
         Type::List { of } => format!("crosstive::List<{}>", codec(of)),
         Type::Map { of } => format!("crosstive::Map<{}>", codec(of)),
         Type::Record { name } | Type::Enum { name } => format!("{name}Codec"),
+        Type::Json => "crosstive::Json".into(),
     }
 }
 
@@ -160,11 +163,17 @@ fn error_codec_name(member: &Member) -> String {
 }
 
 /// Statements that convert the arguments, and the C arguments they become.
-fn arguments(member: &Member) -> (String, Vec<String>) {
+fn arguments(module: &Module, member: &Member) -> (String, Vec<String>) {
     let mut setup = String::new();
     let mut call = Vec::new();
+    let required = required_params(module, member);
     for (index, param) in member.params.iter().enumerate() {
         let name = camel(&param.name);
+        let arg = match &param.ty {
+            _ if index < required => format!("args[{index}]"),
+            Type::Record { .. } => format!("crosstive::optionsArg(rt, args, count, {index})"),
+            _ => format!("crosstive::optionalArg(rt, args, count, {index})"),
+        };
         let from_js = format!(
             "{}::fromJs(rt, args[{index}], \"{name}\")",
             codec(&param.ty)
@@ -190,7 +199,7 @@ fn arguments(member: &Member) -> (String, Vec<String>) {
                 writeln!(setup, "  crosstive::Writer a{index};").unwrap();
                 writeln!(
                     setup,
-                    "  {}::write(rt, args[{index}], a{index}, \"{name}\");",
+                    "  {}::write(rt, {arg}, a{index}, \"{name}\");",
                     codec(&param.ty)
                 )
                 .unwrap();
@@ -213,6 +222,9 @@ fn member_body(module: &Module, member: &Member) -> String {
             module.name
         )
         .unwrap();
+        if module.kind == ModuleKind::Rust {
+            out.push_str("  init();\n");
+        }
         writeln!(
             out,
             "  auto &module = static_cast<{} &>(turboModule);",
@@ -231,14 +243,14 @@ fn member_body(module: &Module, member: &Member) -> String {
     writeln!(
         out,
         "  crosstive::requireArgs(rt, count, {}, \"{}.{js_name}\");",
-        member.params.len(),
+        required_params(module, member),
         module.name
     )
     .unwrap();
     if module.kind == ModuleKind::Rust {
         out.push_str("  init();\n");
     }
-    let (setup, mut call) = arguments(member);
+    let (setup, mut call) = arguments(module, member);
     out.push_str(&setup);
     let errors = error_codec_name(member);
     let returns = codec(&member.returns);
@@ -324,6 +336,9 @@ fn header(module: &Module) -> String {
     let mut out = String::new();
     writeln!(out, "// {GENERATED_NOTICE}").unwrap();
     out.push_str("#pragma once\n\n#include <memory>\n\n#include <crosstive/Runtime.h>\n\n");
+    if has_container(module) {
+        writeln!(out, "#include \"{}.h\"\n", container_name(module)).unwrap();
+    }
     writeln!(
         out,
         "// The `{}` module as React Native sees it.",
@@ -352,6 +367,55 @@ fn header(module: &Module) -> String {
     }
     out.push_str("};\n");
     out
+}
+
+/// The Fabric component every view of the module is mounted in: an empty
+/// view with two props. Written as React Native's generator writes one.
+fn view_header(module: &Module) -> String {
+    let name = container_name(module);
+    format!(
+        "// {GENERATED_NOTICE}\n\
+         //\n\
+         // The Fabric component that holds the views of the `{module}` module: an\n\
+         // empty container with the view's type and the id its React component chose.\n\
+         #pragma once\n\n\
+         #include <string>\n\n\
+         #include <react/renderer/components/view/ConcreteViewShadowNode.h>\n\
+         #include <react/renderer/components/view/ViewProps.h>\n\
+         #include <react/renderer/core/ConcreteComponentDescriptor.h>\n\
+         #include <react/renderer/core/PropsParserContext.h>\n\
+         #include <react/renderer/core/propsConversions.h>\n\n\
+         namespace facebook::react {{\n\n\
+         inline constexpr char {name}ComponentName[] = \"{name}\";\n\n\
+         class {name}Props final : public ViewProps {{\n \
+         public:\n  \
+         {name}Props() = default;\n  \
+         {name}Props(const PropsParserContext &context, const {name}Props &source, const RawProps &rawProps)\n      \
+         : ViewProps(context, source, rawProps),\n        \
+         viewType(convertRawProp(context, rawProps, \"viewType\", source.viewType, {{}})),\n        \
+         viewId(convertRawProp(context, rawProps, \"viewId\", source.viewId, {{0}})) {{}}\n\n  \
+         // Name of the view in the spec.\n  \
+         std::string viewType{{}};\n  \
+         // Names one instance; 0 until JavaScript sets it.\n  \
+         int viewId{{0}};\n\n\
+         #ifdef RN_SERIALIZABLE_STATE\n  \
+         ComponentName getDiffPropsImplementationTarget() const override {{\n    \
+         return {name}ComponentName;\n  }}\n\n  \
+         folly::dynamic getDiffProps(const Props *prevProps) const override {{\n    \
+         static const auto defaultProps = {name}Props();\n    \
+         const auto *oldProps = prevProps == nullptr ? &defaultProps : static_cast<const {name}Props *>(prevProps);\n    \
+         if (this == oldProps) {{\n      return folly::dynamic::object();\n    }}\n    \
+         folly::dynamic result = HostPlatformViewProps::getDiffProps(prevProps);\n    \
+         if (viewType != oldProps->viewType) {{\n      result[\"viewType\"] = viewType;\n    }}\n    \
+         if (viewId != oldProps->viewId) {{\n      result[\"viewId\"] = viewId;\n    }}\n    \
+         return result;\n  }}\n\
+         #endif\n\
+         }};\n\n\
+         using {name}ShadowNode = ConcreteViewShadowNode<{name}ComponentName, {name}Props>;\n\
+         using {name}ComponentDescriptor = ConcreteComponentDescriptor<{name}ShadowNode>;\n\n\
+         }} // namespace facebook::react\n",
+        module = module.name,
+    )
 }
 
 fn source(module: &Module) -> String {
@@ -511,7 +575,12 @@ impl Generate for Cpp {
     }
 
     fn generate(&self, module: &Module) -> Vec<Output> {
-        vec![
+        let container = has_container(module).then(|| Output {
+            path: manifest::cpp_view_header(module),
+            content: view_header(module),
+        });
+        let module = &lower(module);
+        let mut outputs = vec![
             Output {
                 path: manifest::cpp_header(module),
                 content: header(module),
@@ -520,6 +589,8 @@ impl Generate for Cpp {
                 path: manifest::cpp_source(module),
                 content: source(module),
             },
-        ]
+        ];
+        outputs.extend(container);
+        outputs
     }
 }

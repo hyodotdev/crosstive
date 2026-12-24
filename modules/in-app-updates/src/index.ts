@@ -106,4 +106,8 @@ export interface InAppUpdatesModule {
  * Updates the app from Google Play while it is in use. Implemented in
  * Kotlin. Only an app installed from Google Play can check for updates.
  */
-export const InAppUpdates: InAppUpdatesModule = requireModule<InAppUpdatesModule>('InAppUpdates', {InAppUpdatesError});
+export const InAppUpdates: InAppUpdatesModule = requireModule<InAppUpdatesModule>('InAppUpdates', {InAppUpdatesError}, {
+  InAppUpdatesError: {
+    "not-visible": "The app is not on screen, so the question cannot be shown.",
+  },
+});

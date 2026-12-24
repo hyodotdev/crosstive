@@ -2,6 +2,8 @@
 
 use std::collections::HashMap;
 
+use crosstive::Json;
+
 /// Echoes every supported type through a Rust implementation.
 #[crosstive::module(name = "Echo", kind = "rust")]
 pub trait Echo {
@@ -64,6 +66,19 @@ pub trait Echo {
 
     /// Returns `value`.
     fn echo_color(&self, value: Color) -> Color;
+
+    /// Returns `value`.
+    fn echo_json(&self, value: Json) -> Json;
+
+    /// Returns `value`.
+    fn echo_optional_json(&self, value: Option<Json>) -> Option<Json>;
+
+    /// Returns `value`.
+    fn echo_document(&self, value: Document) -> Document;
+
+    /// Returns `{"nan": NaN, "list": [1, "two", null]}`, built by the
+    /// implementation.
+    fn sample_json(&self) -> Json;
 
     /// Returns `code` when it is `0`, fails with `NotReady` for `1` and
     /// `Rejected` for `2`, and breaks an internal invariant for any other
@@ -129,6 +144,21 @@ pub struct Tick {
     pub count: u32,
     /// The count as text.
     pub label: String,
+    /// `{"count": count, "odd": whether it is odd}`.
+    pub detail: Json,
+}
+
+/// A record that holds JSON values.
+#[crosstive::record]
+pub struct Document {
+    /// Any JSON value.
+    pub body: Json,
+    /// An optional JSON value.
+    pub note: Option<Json>,
+    /// A list of JSON values.
+    pub items: Vec<Json>,
+    /// JSON values by name.
+    pub named: HashMap<String, Json>,
 }
 
 /// An enum whose variants carry data.

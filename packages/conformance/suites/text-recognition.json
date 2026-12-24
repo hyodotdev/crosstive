@@ -1,0 +1,190 @@
+{
+  "module": "TextRecognition",
+  "cases": [
+    {
+      "name": "read finds the lines of a picture",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["text-picture"],
+      "steps": [
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "text-picture"
+            },
+            {
+              "languages": ["en"]
+            }
+          ],
+          "returns": {
+            "text": "Open daily\nExit 24",
+            "lines": [
+              {
+                "text": "Open daily",
+                "confidence": {
+                  "$type": "number"
+                },
+                "frame": {
+                  "x": {
+                    "$type": "number"
+                  },
+                  "y": {
+                    "$type": "number"
+                  },
+                  "width": {
+                    "$type": "number"
+                  },
+                  "height": {
+                    "$type": "number"
+                  }
+                }
+              },
+              {
+                "text": "Exit 24",
+                "confidence": {
+                  "$type": "number"
+                },
+                "frame": {
+                  "x": {
+                    "$type": "number"
+                  },
+                  "y": {
+                    "$type": "number"
+                  },
+                  "width": {
+                    "$type": "number"
+                  },
+                  "height": {
+                    "$type": "number"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "text-picture"
+            }
+          ],
+          "returns": {
+            "text": {
+              "$contains": "Exit 24"
+            },
+            "lines": {
+              "$contains": [
+                {
+                  "$contains": {
+                    "text": "Exit 24"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "read finds nothing in a picture without text",
+      "platforms": ["ios", "android", "tvos"],
+      "needs": ["picture"],
+      "steps": [
+        {
+          "call": "read",
+          "args": [
+            {
+              "$saved": "picture"
+            },
+            {
+              "languages": ["en-US"]
+            }
+          ],
+          "returns": {
+            "text": "",
+            "lines": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "read rejects what is not a picture",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "read",
+          "args": ["file:///crosstive-missing/picture.png", {}],
+          "throws": {
+            "code": "image-unreadable"
+          }
+        },
+        {
+          "call": "read",
+          "args": ["https://example.com/a.png", {}],
+          "throws": {
+            "code": "image-unreadable"
+          }
+        },
+        {
+          "call": "read",
+          "args": ["", {}],
+          "throws": {
+            "code": "image-unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "read rejects languages it does not know",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "read",
+          "args": [
+            "file:///crosstive-missing/picture.png",
+            {
+              "languages": ["tlh"]
+            }
+          ],
+          "throws": {
+            "code": "unknown-language"
+          }
+        }
+      ]
+    },
+    {
+      "name": "languages lists tags",
+      "platforms": ["ios", "android", "tvos"],
+      "steps": [
+        {
+          "call": "languages",
+          "args": [],
+          "returns": {
+            "$contains": ["ja", "ko"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "there is no text reader on the web",
+      "platforms": ["web"],
+      "steps": [
+        {
+          "call": "read",
+          "args": ["blob:none"],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "languages",
+          "args": [],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

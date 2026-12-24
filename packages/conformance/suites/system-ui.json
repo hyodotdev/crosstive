@@ -42,6 +42,48 @@
           }
         }
       ]
+    },
+    {
+      "name": "the launch screen may be kept and hidden, also twice or alone",
+      "steps": [
+        {
+          "call": "hideLaunchScreen"
+        },
+        {
+          "call": "keepLaunchScreen"
+        },
+        {
+          "call": "keepLaunchScreen"
+        },
+        {
+          "call": "hideLaunchScreen"
+        },
+        {
+          "call": "hideLaunchScreen"
+        }
+      ]
+    },
+    {
+      "name": "the navigation bar takes a style, hides, and comes back",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "setNavigationBarStyleAndroid",
+          "args": ["dark"]
+        },
+        {
+          "call": "setNavigationBarHiddenAndroid",
+          "args": [true]
+        },
+        {
+          "call": "setNavigationBarHiddenAndroid",
+          "args": [false]
+        },
+        {
+          "call": "setNavigationBarStyleAndroid",
+          "args": ["light"]
+        }
+      ]
     }
   ]
 }

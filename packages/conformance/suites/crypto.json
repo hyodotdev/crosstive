@@ -6,14 +6,24 @@
       "steps": [
         {
           "call": "digest",
-          "args": ["sha256", { "$bytes": "616263" }],
+          "args": [
+            "sha256",
+            {
+              "$bytes": "616263"
+            }
+          ],
           "returns": {
             "$bytes": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
           }
         },
         {
           "call": "digest",
-          "args": ["sha256", { "$bytes": "" }],
+          "args": [
+            "sha256",
+            {
+              "$bytes": ""
+            }
+          ],
           "returns": {
             "$bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           }
@@ -32,14 +42,19 @@
         },
         {
           "call": "digest",
-          "args": ["sha256", { "$bytes": "636166c3a920e29c9320f09f9880" }],
+          "args": [
+            "sha256",
+            {
+              "$bytes": "636166c3a920e29c9320f09f9880"
+            }
+          ],
           "returns": {
             "$bytes": "a5219a6f415681edfd670960b0097d234b633b5163f0660af38d6d26ed3a6f9c"
           }
         },
         {
           "call": "digest",
-          "args": ["sha256", "caf\u00e9 \u2713 \ud83d\ude00"],
+          "args": ["sha256", "café ✓ 😀"],
           "returns": {
             "$bytes": "a5219a6f415681edfd670960b0097d234b633b5163f0660af38d6d26ed3a6f9c"
           }
@@ -58,28 +73,52 @@
       "steps": [
         {
           "call": "digest",
-          "args": ["sha256", { "$bytes": "616263", "as": "Uint8Array" }],
+          "args": [
+            "sha256",
+            {
+              "$bytes": "616263",
+              "as": "Uint8Array"
+            }
+          ],
           "returns": {
             "$bytes": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
           }
         },
         {
           "call": "digest",
-          "args": ["sha256", { "$bytes": "616263", "as": "DataView" }],
+          "args": [
+            "sha256",
+            {
+              "$bytes": "616263",
+              "as": "DataView"
+            }
+          ],
           "returns": {
             "$bytes": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
           }
         },
         {
           "call": "digest",
-          "args": ["sha256", { "$bytes": "61626364", "as": "Uint16Array" }],
+          "args": [
+            "sha256",
+            {
+              "$bytes": "61626364",
+              "as": "Uint16Array"
+            }
+          ],
           "returns": {
             "$bytes": "88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589"
           }
         },
         {
           "call": "digest",
-          "args": ["sha256", { "$bytes": "", "as": "Uint8Array" }],
+          "args": [
+            "sha256",
+            {
+              "$bytes": "",
+              "as": "Uint8Array"
+            }
+          ],
           "returns": {
             "$bytes": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
           }
@@ -91,7 +130,12 @@
       "steps": [
         {
           "call": "digest",
-          "args": ["sha384", { "$bytes": "616263" }],
+          "args": [
+            "sha384",
+            {
+              "$bytes": "616263"
+            }
+          ],
           "returns": {
             "$bytes": "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7"
           }
@@ -103,9 +147,271 @@
       "steps": [
         {
           "call": "digest",
-          "args": ["sha512", { "$bytes": "616263" }],
+          "args": [
+            "sha512",
+            {
+              "$bytes": "616263"
+            }
+          ],
           "returns": {
             "$bytes": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
+          }
+        }
+      ]
+    },
+    {
+      "name": "digest returns the SHA-1 and the MD5 of the input",
+      "steps": [
+        {
+          "call": "digest",
+          "args": ["sha1", "abc"],
+          "returns": {
+            "$bytes": "a9993e364706816aba3e25717850c26c9cd0d89d"
+          }
+        },
+        {
+          "call": "digest",
+          "args": ["md5", "abc"],
+          "returns": {
+            "$bytes": "900150983cd24fb0d6963f7d28e17f72"
+          }
+        }
+      ]
+    },
+    {
+      "name": "hmac returns the code of the input with a key",
+      "steps": [
+        {
+          "call": "hmac",
+          "args": [
+            "sha256",
+            "key",
+            "The quick brown fox jumps over the lazy dog"
+          ],
+          "returns": {
+            "$bytes": "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8"
+          }
+        },
+        {
+          "call": "hmac",
+          "args": [
+            "sha1",
+            "key",
+            "The quick brown fox jumps over the lazy dog"
+          ],
+          "returns": {
+            "$bytes": "de7c9b85b8b78aa6bc8a7a36f70a90701c9db4d9"
+          }
+        }
+      ]
+    },
+    {
+      "name": "decrypt opens the AES-GCM vectors of NIST",
+      "steps": [
+        {
+          "call": "decrypt",
+          "args": [
+            {
+              "$bytes": "00000000000000000000000000000000"
+            },
+            {
+              "$bytes": "0000000000000000000000000388dace60b6a392f328c2b971b2fe78ab6e47d42cec13bdf53a67b21257bddf"
+            }
+          ],
+          "returns": {
+            "$bytes": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "call": "decrypt",
+          "args": [
+            {
+              "$bytes": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "$bytes": "000000000000000000000000cea7403d4d606b6e074ec5d3baf39d18d0d1c8a799996bf0265b98b5d48ab919"
+            }
+          ],
+          "returns": {
+            "$bytes": "00000000000000000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "name": "decrypt returns what encrypt was given",
+      "steps": [
+        {
+          "call": "encrypt",
+          "args": [
+            {
+              "$bytes": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "Meet at noon"
+          ],
+          "returns": {
+            "$type": "bytes",
+            "length": 40
+          },
+          "saves": "sealed"
+        },
+        {
+          "call": "decrypt",
+          "args": [
+            {
+              "$bytes": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "$saved": "sealed"
+            }
+          ],
+          "returns": {
+            "$bytes": "4d656574206174206e6f6f6e"
+          }
+        },
+        {
+          "call": "decryptText",
+          "args": [
+            {
+              "$bytes": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "$saved": "sealed"
+            }
+          ],
+          "returns": "Meet at noon"
+        },
+        {
+          "call": "encrypt",
+          "args": [
+            {
+              "$bytes": "00000000000000000000000000000000"
+            },
+            ""
+          ],
+          "returns": {
+            "$type": "bytes",
+            "length": 28
+          }
+        }
+      ]
+    },
+    {
+      "name": "decrypt refuses another key and changed data",
+      "steps": [
+        {
+          "call": "encrypt",
+          "args": [
+            {
+              "$bytes": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "Meet at noon"
+          ],
+          "saves": "sealed"
+        },
+        {
+          "call": "decrypt",
+          "args": [
+            {
+              "$bytes": "0101010101010101010101010101010101010101010101010101010101010101"
+            },
+            {
+              "$saved": "sealed"
+            }
+          ],
+          "throws": {
+            "code": "decryption-failed"
+          }
+        },
+        {
+          "call": "decrypt",
+          "args": [
+            {
+              "$bytes": "00000000000000000000000000000000"
+            },
+            {
+              "$bytes": "0000000000000000000000000388dace60b6a392f328c2b971b2fe79ab6e47d42cec13bdf53a67b21257bddf"
+            }
+          ],
+          "throws": {
+            "code": "decryption-failed"
+          }
+        },
+        {
+          "call": "decrypt",
+          "args": [
+            {
+              "$bytes": "00000000000000000000000000000000"
+            },
+            {
+              "$bytes": "00"
+            }
+          ],
+          "throws": {
+            "code": "decryption-failed"
+          }
+        },
+        {
+          "call": "encrypt",
+          "args": [
+            {
+              "$bytes": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "$bytes": "ff"
+            }
+          ],
+          "saves": "binary"
+        },
+        {
+          "call": "decryptText",
+          "args": [
+            {
+              "$bytes": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "$saved": "binary"
+            }
+          ],
+          "throws": {
+            "code": "decryption-failed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "encrypt and decrypt refuse a key of another length",
+      "steps": [
+        {
+          "call": "encrypt",
+          "args": ["secret", "data"],
+          "throws": {
+            "code": "invalid-key"
+          }
+        },
+        {
+          "call": "decrypt",
+          "args": [
+            {
+              "$bytes": "000000000000000000000000000000000000000000000000"
+            },
+            {
+              "$bytes": "00000000000000000000000000000000000000000000000000000000"
+            }
+          ],
+          "throws": {
+            "code": "invalid-key"
+          }
+        }
+      ]
+    },
+    {
+      "name": "randomUuid returns a UUID",
+      "steps": [
+        {
+          "call": "randomUuid",
+          "returns": {
+            "$type": "string"
           }
         }
       ]
@@ -116,12 +422,18 @@
         {
           "call": "randomBytes",
           "args": [0],
-          "returns": { "$type": "bytes", "length": 0 }
+          "returns": {
+            "$type": "bytes",
+            "length": 0
+          }
         },
         {
           "call": "randomBytes",
           "args": [32],
-          "returns": { "$type": "bytes", "length": 32 }
+          "returns": {
+            "$type": "bytes",
+            "length": 32
+          }
         }
       ]
     },
@@ -131,7 +443,10 @@
         {
           "call": "randomBytes",
           "args": [1048577],
-          "throws": { "code": "length-too-large", "max": 1048576 }
+          "throws": {
+            "code": "length-too-large",
+            "max": 1048576
+          }
         }
       ]
     }

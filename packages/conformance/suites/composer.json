@@ -1,0 +1,386 @@
+{
+  "module": "Composer",
+  "cases": [
+    {
+      "name": "canSendMail and canSendText answer without a permission",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "steps": [
+        {
+          "call": "canSendMail",
+          "returns": {
+            "$type": "boolean"
+          }
+        },
+        {
+          "call": "canSendText",
+          "returns": {
+            "$type": "boolean"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an attachment that is missing, a folder, or no file:// URI is rejected before a screen opens",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "steps": [
+        {
+          "call": "mail",
+          "args": [
+            {
+              "attachments": [
+                "file:///crosstive-missing/picture.png"
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-attachment",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "mail",
+          "args": [
+            {
+              "attachments": [
+                "file:///"
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-attachment",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "mail",
+          "args": [
+            {
+              "attachments": [
+                "https://example.com/picture.png"
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-attachment",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "mail",
+          "args": [
+            {
+              "attachments": [
+                ""
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-attachment",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "text",
+          "args": [
+            {
+              "attachments": [
+                "file:///crosstive-missing/picture.png"
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-attachment",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "text",
+          "args": [
+            {
+              "attachments": [
+                "file:///"
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-attachment",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "text",
+          "args": [
+            {
+              "attachments": [
+                "https://example.com/picture.png"
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-attachment",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "text",
+          "args": [
+            {
+              "attachments": [
+                ""
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-attachment",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "one wrong attachment rejects the message",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "needs": [
+        "picture"
+      ],
+      "steps": [
+        {
+          "call": "mail",
+          "args": [
+            {
+              "to": [
+                "ada@example.com"
+              ],
+              "attachments": [
+                {
+                  "$saved": "picture"
+                },
+                "file:///crosstive-missing/picture.png"
+              ]
+            }
+          ],
+          "throws": {
+            "code": "invalid-attachment",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "text is unavailable where the device sends none",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "needs": [
+        "text-unavailable"
+      ],
+      "steps": [
+        {
+          "call": "canSendText",
+          "returns": false
+        },
+        {
+          "call": "text",
+          "args": [
+            {
+              "to": [
+                "5550100"
+              ],
+              "body": "Hello"
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "mail is unavailable where nothing writes it",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "needs": [
+        "mail-unavailable"
+      ],
+      "steps": [
+        {
+          "call": "canSendMail",
+          "returns": false
+        },
+        {
+          "call": "mail",
+          "args": [
+            {
+              "to": [
+                "ada@example.com"
+              ]
+            }
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "mail returns when the user closes the email",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "needs": [
+        "mail-closed",
+        "picture"
+      ],
+      "steps": [
+        {
+          "call": "mail",
+          "args": [
+            {
+              "to": [
+                "ada@example.com"
+              ],
+              "cc": [
+                "grace@example.com"
+              ],
+              "bcc": [
+                "alan@example.com"
+              ],
+              "subject": "Picnic & more?",
+              "body": "Saturday\nat 12:00 + cake"
+            }
+          ],
+          "returns": {
+            "$oneOf": [
+              "cancelled",
+              "unknown"
+            ]
+          }
+        },
+        {
+          "call": "mail",
+          "args": [
+            {
+              "to": [
+                "ada@example.com"
+              ],
+              "subject": "Picnic",
+              "body": "<p>On <b>Saturday</b></p>",
+              "html": true,
+              "attachments": [
+                {
+                  "$saved": "picture"
+                }
+              ]
+            }
+          ],
+          "returns": {
+            "$oneOf": [
+              "cancelled",
+              "unknown"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "text returns when the user closes the message",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "needs": [
+        "text-closed"
+      ],
+      "steps": [
+        {
+          "call": "text",
+          "args": [
+            {
+              "to": [
+                "5550100",
+                "5550101"
+              ],
+              "body": "Saturday & Sunday?"
+            }
+          ],
+          "returns": {
+            "$oneOf": [
+              "cancelled",
+              "unknown"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "composing is unavailable on Apple TV and the web",
+      "platforms": [
+        "tvos",
+        "web"
+      ],
+      "steps": [
+        {
+          "call": "canSendMail",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "canSendText",
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "mail",
+          "args": [
+            {}
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        },
+        {
+          "call": "text",
+          "args": [
+            {}
+          ],
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

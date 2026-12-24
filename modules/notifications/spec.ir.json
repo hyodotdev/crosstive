@@ -1,0 +1,651 @@
+{
+  "irVersion": 1,
+  "name": "Notifications",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Shows notifications and reports the ones that arrive or are tapped, local\nor remote. Implemented in Swift and Kotlin. Apple TV shows no\nnotifications, and a browser asks for a service worker the app would have\nto host.",
+  "members": [
+    {
+      "name": "permission",
+      "kind": "async",
+      "docs": "Whether the app may show notifications.",
+      "params": [],
+      "returns": {
+        "kind": "enum",
+        "name": "NotificationPermission"
+      }
+    },
+    {
+      "name": "request_permission",
+      "kind": "async",
+      "docs": "Asks the user once and returns the answer. Later calls return the\nanswer without asking. Android before 13 allows notifications without\nasking.",
+      "params": [
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "PermissionOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "enum",
+        "name": "NotificationPermission"
+      },
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.POST_NOTIFICATIONS"
+        }
+      ]
+    },
+    {
+      "name": "open_settings",
+      "kind": "async",
+      "docs": "Opens the page of the system settings where the user allows or blocks\nthe app's notifications.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "show",
+      "kind": "async",
+      "docs": "Shows a notification now and returns its id.",
+      "params": [
+        {
+          "name": "content",
+          "type": {
+            "kind": "record",
+            "name": "NotificationContent"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "NotificationsError"
+    },
+    {
+      "name": "schedule",
+      "kind": "async",
+      "docs": "Shows a notification at a time, also when the app is closed, and\nreturns its id. A time in the past shows it now. Android may show it\na few minutes late to save battery.",
+      "params": [
+        {
+          "name": "content",
+          "type": {
+            "kind": "record",
+            "name": "NotificationContent"
+          }
+        },
+        {
+          "name": "at_ms",
+          "type": {
+            "kind": "f64"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "NotificationsError"
+    },
+    {
+      "name": "scheduled",
+      "kind": "async",
+      "docs": "Ids of the notifications that are scheduled and not shown yet.",
+      "params": [],
+      "returns": {
+        "kind": "list",
+        "of": {
+          "kind": "string"
+        }
+      }
+    },
+    {
+      "name": "cancel",
+      "kind": "async",
+      "docs": "Removes a notification that is shown, or one that is scheduled. Does\nnothing for an unknown id.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "cancel_all",
+      "kind": "async",
+      "docs": "Removes every notification of the app, shown or scheduled.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "badge",
+      "kind": "async",
+      "docs": "The number on the app's icon. Android shows a dot instead of a number\non most launchers and returns the last number set.",
+      "params": [],
+      "returns": {
+        "kind": "u32"
+      }
+    },
+    {
+      "name": "set_badge",
+      "kind": "async",
+      "docs": "Sets the number on the app's icon; `0` removes it.",
+      "params": [
+        {
+          "name": "count",
+          "type": {
+            "kind": "u32"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "set_foreground_presentation",
+      "kind": "sync",
+      "docs": "How a notification that arrives while the app is in front is shown.\nEvery part is on until this is called. Remote notifications follow it\non iOS; Android hands a remote message to the app instead of showing\nit.",
+      "params": [
+        {
+          "name": "presentation",
+          "type": {
+            "kind": "record",
+            "name": "ForegroundPresentation"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "set_channel_android",
+      "kind": "async",
+      "docs": "Creates a channel, or updates the name and description of one that\nexists. Android keeps the other settings of an existing channel,\nbecause the user owns them.",
+      "params": [
+        {
+          "name": "channel",
+          "type": {
+            "kind": "record",
+            "name": "NotificationChannel"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "delete_channel_android",
+      "kind": "async",
+      "docs": "Deletes a channel. Does nothing for an unknown id.",
+      "params": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "name": "push_token_ios",
+      "kind": "async",
+      "docs": "Registers with Apple's push service and returns the device token as\nlowercase hex. A server sends this token to APNs.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "NotificationsError",
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "name": "received",
+      "kind": "event",
+      "docs": "A notification arrived while the app is in front.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "Notification"
+      }
+    },
+    {
+      "name": "opened",
+      "kind": "event",
+      "docs": "The user tapped a notification or one of its actions. The first\nlistener also receives the taps from before it listened, including\nthe one that started the app.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "NotificationResponse"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "PermissionOptions",
+      "docs": "What to ask the user for.",
+      "fields": [
+        {
+          "name": "alert",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Banners and the notification list. `true` when missing."
+        },
+        {
+          "name": "badge",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "The number on the app's icon. `true` when missing."
+        },
+        {
+          "name": "sound",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Sounds. `true` when missing."
+        },
+        {
+          "name": "provisional",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "iOS grants `provisional` without a prompt. `false` when missing.\nAndroid ignores it."
+        }
+      ]
+    },
+    {
+      "name": "NotificationContent",
+      "docs": "A notification to show.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Replaces the notification with the same id. A new id when missing."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "First line, in bold."
+        },
+        {
+          "name": "subtitle",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Second line on iOS, and in the header on Android."
+        },
+        {
+          "name": "body",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The message."
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "map",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Values the app gets back in `received` and `opened`."
+        },
+        {
+          "name": "image_uri",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "`file://` or `https://` URI of a picture shown with the notification."
+        },
+        {
+          "name": "sound",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Plays the default sound. `true` when missing."
+        },
+        {
+          "name": "badge",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Sets the number on the app's icon when the notification is shown."
+        },
+        {
+          "name": "group",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Groups notifications with the same value."
+        },
+        {
+          "name": "channel_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The Android channel. `default` when missing, which the module creates\nwith the name \"General\"."
+        }
+      ]
+    },
+    {
+      "name": "ForegroundPresentation",
+      "docs": "Which parts of a notification show while the app is in front.",
+      "fields": [
+        {
+          "name": "banner",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "The banner, and the entry in the notification list."
+        },
+        {
+          "name": "sound",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "The sound."
+        },
+        {
+          "name": "badge",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "The number on the app's icon."
+        }
+      ]
+    },
+    {
+      "name": "NotificationChannel",
+      "docs": "A group of notifications the user controls as one in the Android\nsettings.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The id `NotificationContent.channel_id` names."
+        },
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The name the user sees in the settings."
+        },
+        {
+          "name": "description",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "What the user reads below the name."
+        },
+        {
+          "name": "importance",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "ChannelImportance"
+            }
+          },
+          "docs": "`Default` when missing."
+        },
+        {
+          "name": "vibration",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Vibrates. `true` when missing."
+        }
+      ]
+    },
+    {
+      "name": "Notification",
+      "docs": "A notification that arrived.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The id `show` returned, or the id the push service gave."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "First line."
+        },
+        {
+          "name": "subtitle",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "Second line."
+        },
+        {
+          "name": "body",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The message."
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "map",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The values sent with it. A remote notification's custom keys, with\nvalues that are not strings as JSON."
+        },
+        {
+          "name": "remote",
+          "type": {
+            "kind": "bool"
+          },
+          "docs": "A push service sent it."
+        }
+      ]
+    },
+    {
+      "name": "NotificationResponse",
+      "docs": "A tap on a notification.",
+      "fields": [
+        {
+          "name": "notification",
+          "type": {
+            "kind": "record",
+            "name": "Notification"
+          },
+          "docs": "The notification."
+        },
+        {
+          "name": "action_id",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The action the user chose, or nothing for a tap on the notification\nitself."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "NotificationPermission",
+      "docs": "Whether the app may show notifications.",
+      "variants": [
+        {
+          "name": "NotAsked",
+          "docs": "The user has not been asked."
+        },
+        {
+          "name": "Denied",
+          "docs": "The user said no. Only the system settings change it."
+        },
+        {
+          "name": "Granted",
+          "docs": "The user said yes."
+        },
+        {
+          "name": "Provisional",
+          "docs": "iOS delivers quietly to the notification list until the user decides."
+        }
+      ]
+    },
+    {
+      "name": "ChannelImportance",
+      "docs": "How much a channel's notifications interrupt.",
+      "variants": [
+        {
+          "name": "Low",
+          "docs": "In the list only, without a sound."
+        },
+        {
+          "name": "Default",
+          "docs": "In the list with a sound."
+        },
+        {
+          "name": "High",
+          "docs": "A banner with a sound."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "NotificationsError",
+      "docs": "Why a Notifications operation failed.",
+      "variants": [
+        {
+          "name": "NotPermitted",
+          "docs": "The user has not allowed notifications."
+        },
+        {
+          "name": "ImageUnreadable",
+          "docs": "The picture at `image_uri` could not be read."
+        },
+        {
+          "name": "PushUnavailable",
+          "docs": "The device has no push service: an iOS simulator without one, or an\napp without the push entitlement.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What iOS reported."
+            }
+          ]
+        },
+        {
+          "name": "Failed",
+          "docs": "The system refused the notification.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

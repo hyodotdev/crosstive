@@ -3,12 +3,13 @@
 
 use std::fmt::Write;
 
-use crosstive_ir::{Enum, Field, Member, MemberKind, Module, platform};
+use crosstive_ir::{Enum, Field, Member, MemberKind, Module, Type, View, platform};
 
 use super::ts::TypeScript;
 use super::{Generate, Language};
 use crate::names::kebab;
-use crate::{GENERATED_NOTICE, Output, manifest};
+use crate::views::handler_name;
+use crate::{GENERATED_NOTICE, Output, doc_names, manifest};
 
 pub struct Reference;
 
@@ -20,7 +21,7 @@ impl Generate for Reference {
     fn generate(&self, module: &Module) -> Vec<Output> {
         vec![Output {
             path: manifest::API_REFERENCE.to_owned(),
-            content: render(module),
+            content: render(&doc_names::for_javascript(module)),
         }]
     }
 }
@@ -50,7 +51,8 @@ fn field_rows(out: &mut String, fields: &[Field]) {
 
 fn member(out: &mut String, module: &Module, member: &Member) {
     let signature = TypeScript.signature(module, member);
-    let name = signature.split('(').next().unwrap_or_default();
+    // The name alone: a member whose rows the caller types has `<Row = …>` after it.
+    let name = signature.split(['(', '<']).next().unwrap_or_default();
     writeln!(out, "#### `{name}`\n").unwrap();
     writeln!(out, "```ts\n{}.{signature}\n```\n", module.name).unwrap();
     if let Some(docs) = &member.docs {
@@ -136,11 +138,78 @@ fn variants(out: &mut String, item: &Enum, column: &str) {
     out.push('\n');
 }
 
+/// One view: its props, then its commands and events.
+fn view(out: &mut String, module: &Module, view: &View) {
+    let name = &view.name;
+    writeln!(out, "#### `{name}`\n").unwrap();
+    if let Some(docs) = &view.docs {
+        writeln!(out, "{docs}\n").unwrap();
+    }
+    if let Some(availability) = TypeScript::view_availability(module, view) {
+        writeln!(out, "{availability}\n").unwrap();
+    }
+    writeln!(
+        out,
+        "It also takes the props of React Native's `View`, and its size comes from\n`style`.\n"
+    )
+    .unwrap();
+    writeln!(out, "| Prop | Type | Description |\n| --- | --- | --- |").unwrap();
+    for field in module
+        .record(&view.props)
+        .into_iter()
+        .flat_map(|r| &r.fields)
+    {
+        let optional = matches!(field.ty, Type::Option { .. });
+        writeln!(
+            out,
+            "| `{}{}` | `{}` | {} |",
+            TypeScript.field_name(&field.name),
+            if optional { "?" } else { "" },
+            TypeScript.map_type(&field.ty).replace('|', "\\|"),
+            cell(field.docs.as_deref())
+        )
+        .unwrap();
+    }
+    for event in view.events() {
+        writeln!(
+            out,
+            "| `{}?` | `{}` | {} |",
+            handler_name(event),
+            TypeScript.handler_type(event).replace('|', "\\|"),
+            cell(event.docs.as_deref())
+        )
+        .unwrap();
+    }
+    out.push('\n');
+    let commands: Vec<&Member> = view.commands().collect();
+    if commands.is_empty() {
+        return;
+    }
+    writeln!(out, "A `ref` to it holds:\n").unwrap();
+    for command in commands {
+        writeln!(
+            out,
+            "```ts\nref.current.{}\n```\n",
+            TypeScript.command(module, command)
+        )
+        .unwrap();
+        if let Some(docs) = &command.docs {
+            writeln!(out, "{docs}\n").unwrap();
+        }
+    }
+}
+
 fn render(module: &Module) -> String {
     let mut out = String::new();
     writeln!(out, "<!-- {GENERATED_NOTICE} -->\n").unwrap();
     writeln!(out, "## API reference\n").unwrap();
 
+    if !module.views.is_empty() {
+        writeln!(out, "### Views\n").unwrap();
+    }
+    for item in &module.views {
+        view(&mut out, module, item);
+    }
     members(&mut out, module, "Methods", false);
     members(&mut out, module, "Events", true);
 

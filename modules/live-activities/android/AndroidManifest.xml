@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 16 shows the notification as a Live Update. Nobody is asked for it. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
+    <application>
+        <!-- The user swiped a live activity away. -->
+        <receiver
+            android:name="io.github.hyodotdev.crosstive.liveactivities.RemovalReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

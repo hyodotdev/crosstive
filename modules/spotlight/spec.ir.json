@@ -1,0 +1,252 @@
+{
+  "irVersion": 1,
+  "name": "Spotlight",
+  "kind": "platform",
+  "platforms": [
+    "ios"
+  ],
+  "docs": "What is in your app, in the search of the iPhone and iPad. Implemented in\nSwift with Core Spotlight.",
+  "members": [
+    {
+      "name": "is_available",
+      "kind": "sync",
+      "docs": "Whether this device can search what apps add.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "set",
+      "kind": "async",
+      "docs": "Adds items, or replaces those with the same `id`. They stay after the\napp is closed.",
+      "params": [
+        {
+          "name": "items",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "record",
+              "name": "SearchItem"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SpotlightError"
+    },
+    {
+      "name": "remove",
+      "kind": "async",
+      "docs": "Removes items. Ones that are not there are fine.",
+      "params": [
+        {
+          "name": "ids",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "string"
+            }
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SpotlightError"
+    },
+    {
+      "name": "remove_group",
+      "kind": "async",
+      "docs": "Removes every item of a group, and of the groups below it: `notes`\nalso removes `notes.work`. It returns when iOS has the request; the\nitems leave the search shortly after.",
+      "params": [
+        {
+          "name": "group",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SpotlightError"
+    },
+    {
+      "name": "remove_all",
+      "kind": "async",
+      "docs": "Removes every item of the app, such as when the user signs out. It\nreturns when iOS has the request, as `remove_group` does.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "SpotlightError"
+    },
+    {
+      "name": "opened",
+      "kind": "event",
+      "docs": "The user chose an item. The first listener also receives the one that\nstarted the app.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "OpenedItem"
+      }
+    },
+    {
+      "name": "searched",
+      "kind": "event",
+      "docs": "The user wants to go on searching in the app. The first listener also\nreceives the search that started the app.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "SearchedText"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "SearchItem",
+      "docs": "Something people can find.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Names the item in `opened`."
+        },
+        {
+          "name": "title",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The first line."
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The text below it, which is searched too."
+        },
+        {
+          "name": "keywords",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "list",
+              "of": {
+                "kind": "string"
+              }
+            }
+          },
+          "docs": "Other words that find it."
+        },
+        {
+          "name": "picture_uri",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "A small picture beside it: a file of the app or a web address."
+        },
+        {
+          "name": "group",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The group it belongs to, for `remove_group`. A dot starts a group\nbelow another: `notes.work`."
+        },
+        {
+          "name": "expires_at_ms",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "When it goes away on its own, in milliseconds since 1970. Unset, it\nstays until you remove it."
+        }
+      ]
+    },
+    {
+      "name": "OpenedItem",
+      "docs": "An item the user chose.",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `id` it was added with."
+        }
+      ]
+    },
+    {
+      "name": "SearchedText",
+      "docs": "A search the user wants to go on with.",
+      "fields": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "What the user typed."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "SpotlightError",
+      "docs": "Why the search could not be changed.",
+      "variants": [
+        {
+          "name": "Unavailable",
+          "docs": "This device has no search for apps."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "An item cannot be used.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What is wrong with it."
+            }
+          ]
+        },
+        {
+          "name": "Full",
+          "docs": "The app has added as much as the system takes."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system refused.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it says."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

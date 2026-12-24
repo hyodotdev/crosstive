@@ -1,19 +1,17 @@
 # @crosstive/media-library
 
-Photo library access and thumbnails for React Native, implemented in Swift and
-Kotlin. Browsers have no photo library, so on the web every member
-rejects with `unavailable`.
+The photos and videos of the library with thumbnails for React Native, and saving
+and deleting them, implemented in Swift and Kotlin. Browsers have no photo library,
+so on the web every member rejects with `unavailable`.
 
-**Works on:** iOS, Android, Apple TV.
+**Works on:** iOS, Android, Apple TV (part of it).
 
 ```ts
-import { Image } from "react-native";
 import { MediaLibrary } from "@crosstive/media-library";
 
 if ((await MediaLibrary.requestPermission()) !== "denied") {
-  const [newest] = await MediaLibrary.photos(0, 1);
-  const uri = await MediaLibrary.thumbnail(newest.id, 512);
-  // <Image source={{ uri }} />
+  const [newest] = await MediaLibrary.photos(0, 1); // newest first
+  const uri = await MediaLibrary.thumbnail(newest.id, 512); // for an <Image>
 }
 ```
 
@@ -23,6 +21,10 @@ if ((await MediaLibrary.requestPermission()) !== "denied") {
 npx crosstive add media-library
 npm install
 ```
+
+Set `NSPhotoLibraryUsageDescription` and `NSPhotoLibraryAddUsageDescription`
+under `ios.infoPlist` in `crosstive.json`. An app that lists videos also adds
+`android.permission.READ_MEDIA_VIDEO` to `android.permissions`.
 
 Then build the app again: `npm run ios` or `npm run android`. An app whose
 native projects you maintain by hand runs `pod install` and

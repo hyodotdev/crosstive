@@ -2,13 +2,13 @@
 
 Where the device is and the address there, implemented in Swift and Kotlin, and in TypeScript on the web.
 
-**Works on:** iOS, Android, Apple TV, Web (part of it).
+**Works on:** iOS, Android, Apple TV (part of it), Web (part of it).
 
 ```ts
 import { Platform } from "react-native";
 import { Location } from "@crosstive/location";
 
-if (await Location.requestPermission()) {
+if ((await Location.requestPermission()) === "granted") {
   const { latitude, longitude } = await Location.current();
   if (Platform.OS !== "web") {
     const address = await Location.address(latitude, longitude);

@@ -16,6 +16,11 @@ pub fn runtime_version() -> String {
 /// Directory names of the implemented official modules, embedded by `build.rs`.
 pub static MODULES: &[&str] = include!(concat!(env!("OUT_DIR"), "/modules.rs"));
 
+/// The keys of `crosstive.json` an app with each of [`MODULES`] sets: the
+/// table each is in, and its name.
+pub static REQUIRED: &[(&str, &[(&str, &str)])] =
+    include!(concat!(env!("OUT_DIR"), "/required.rs"));
+
 /// Template files that must stay executable.
 const EXECUTABLE: &[&str] = &["android/gradlew"];
 

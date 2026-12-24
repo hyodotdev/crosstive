@@ -1,0 +1,156 @@
+{
+  "module": "NaverLogin",
+  "cases": [
+    {
+      "name": "signIn returns tokens, and profile the user",
+      "platforms": ["ios", "android"],
+      "needs": ["naver-account"],
+      "steps": [
+        {
+          "call": "signIn",
+          "returns": {
+            "accessToken": {
+              "$type": "string"
+            },
+            "idToken": { "$oneOf": [{ "$type": "string" }, null] },
+            "expiresAt": {
+              "$type": "number"
+            }
+          }
+        },
+        {
+          "call": "profile",
+          "returns": {
+            "id": {
+              "$type": "string"
+            },
+            "name": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "nickname": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "email": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "profileImageUrl": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "mobile": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "gender": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "age": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "birthyear": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            },
+            "birthday": {
+              "$oneOf": [
+                {
+                  "$type": "string"
+                },
+                null
+              ]
+            }
+          }
+        },
+        {
+          "call": "unlink"
+        },
+        {
+          "call": "profile",
+          "throws": {
+            "code": "not-signed-in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "signOut leaves nobody signed in",
+      "platforms": ["ios", "android"],
+      "needs": ["naver-client-id"],
+      "steps": [
+        {
+          "call": "signOut"
+        },
+        {
+          "call": "profile",
+          "throws": {
+            "code": "not-signed-in"
+          }
+        },
+        {
+          "call": "unlink",
+          "throws": {
+            "code": "not-signed-in"
+          }
+        }
+      ]
+    },
+    {
+      "name": "signIn and signOut need the client ID",
+      "platforms": ["android"],
+      "needs": ["naver-client-id-missing"],
+      "steps": [
+        { "call": "signIn", "throws": { "code": "not-configured" } },
+        { "call": "signOut", "throws": { "code": "not-configured" } }
+      ]
+    },
+    {
+      "name": "signIn is unavailable elsewhere",
+      "platforms": ["tvos", "web"],
+      "steps": [
+        {
+          "call": "signIn",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    }
+  ]
+}

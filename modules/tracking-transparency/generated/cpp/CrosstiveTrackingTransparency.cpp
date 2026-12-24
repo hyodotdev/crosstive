@@ -17,8 +17,8 @@ struct Abi {
 };
 
 struct TrackingStatusNames {
-  static constexpr const char *names[] = {"undetermined", "granted", "denied"};
-  static constexpr const char *expected = "'undetermined', 'granted', or 'denied'";
+  static constexpr const char *names[] = {"not-asked", "granted", "denied"};
+  static constexpr const char *expected = "'not-asked', 'granted', or 'denied'";
 };
 using TrackingStatusCodec = crosstive::PlainEnum<TrackingStatusNames>;
 

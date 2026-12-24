@@ -8,7 +8,7 @@
     "tvos",
     "web"
   ],
-  "docs": "Hashing and secure random bytes, implemented in Rust.",
+  "docs": "Hashing, encryption, and secure random values, implemented in Rust.",
   "members": [
     {
       "name": "digest",
@@ -32,6 +32,114 @@
       "returns": {
         "kind": "bytes"
       }
+    },
+    {
+      "name": "hmac",
+      "kind": "sync",
+      "docs": "Returns the HMAC of `data` with `key`, which a server that has the key\nchecks.",
+      "params": [
+        {
+          "name": "algorithm",
+          "type": {
+            "kind": "enum",
+            "name": "DigestAlgorithm"
+          }
+        },
+        {
+          "name": "key",
+          "type": {
+            "kind": "bytes"
+          }
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bytes"
+      }
+    },
+    {
+      "name": "encrypt",
+      "kind": "sync",
+      "docs": "Encrypts `data` with AES-GCM. `key` has 16 or 32 bytes. Returns a new\nrandom nonce of 12 bytes, the encrypted data, and the tag of 16 bytes,\none after the other.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "bytes"
+          }
+        },
+        {
+          "name": "data",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bytes"
+      },
+      "error": "CryptoError"
+    },
+    {
+      "name": "decrypt",
+      "kind": "sync",
+      "docs": "Decrypts what `encrypt` returned with the same key.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "bytes"
+          }
+        },
+        {
+          "name": "encrypted",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bytes"
+      },
+      "error": "CryptoError"
+    },
+    {
+      "name": "decrypt_text",
+      "kind": "sync",
+      "docs": "Decrypts what `encrypt` returned for text.",
+      "params": [
+        {
+          "name": "key",
+          "type": {
+            "kind": "bytes"
+          }
+        },
+        {
+          "name": "encrypted",
+          "type": {
+            "kind": "bytes"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "CryptoError"
+    },
+    {
+      "name": "random_uuid",
+      "kind": "sync",
+      "docs": "Returns a random UUID, version 4, in lowercase.",
+      "params": [],
+      "returns": {
+        "kind": "string"
+      },
+      "error": "CryptoError"
     },
     {
       "name": "random_bytes",
@@ -68,6 +176,14 @@
         {
           "name": "Sha512",
           "docs": "SHA-512: 64-byte digest."
+        },
+        {
+          "name": "Sha1",
+          "docs": "SHA-1: 20-byte digest. Broken: only for a service that asks for it."
+        },
+        {
+          "name": "Md5",
+          "docs": "MD5: 16-byte digest. Broken: only for a service that asks for it."
         }
       ]
     }
@@ -89,6 +205,14 @@
               "docs": "Largest length one call accepts."
             }
           ]
+        },
+        {
+          "name": "InvalidKey",
+          "docs": "The key of `encrypt` or `decrypt` does not have 16 or 32 bytes."
+        },
+        {
+          "name": "DecryptionFailed",
+          "docs": "The data is not what `encrypt` returned with this key, or it was\nchanged."
         },
         {
           "name": "RandomUnavailable",

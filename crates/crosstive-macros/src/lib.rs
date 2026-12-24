@@ -18,15 +18,49 @@ use syn::{parse_macro_input, parse_quote};
 #[proc_macro_attribute]
 pub fn module(_arguments: TokenStream, item: TokenStream) -> TokenStream {
     let mut item = parse_macro_input!(item as syn::ItemTrait);
+    strip_markers(&mut item);
+    item.supertraits.push(parse_quote!(::core::marker::Send));
+    item.supertraits.push(parse_quote!(::core::marker::Sync));
+    item.supertraits.push(parse_quote!('static));
+    if item.colon_token.is_none() {
+        item.colon_token = Some(Default::default());
+    }
+    quote! {
+        #[allow(async_fn_in_trait)]
+        #item
+    }
+    .into()
+}
+
+/// Marks a trait as a view: its methods are commands and events of one view,
+/// and `props` names the record that holds its props.
+///
+/// Swift, Kotlin, and TypeScript implement a view, so the trait only has to
+/// compile. Write `#[crosstive::platforms(...)]` below this attribute.
+#[proc_macro_attribute]
+pub fn view(_arguments: TokenStream, item: TokenStream) -> TokenStream {
+    let mut item = parse_macro_input!(item as syn::ItemTrait);
+    item.attrs.retain(|attr| !is_marker(attr));
+    strip_markers(&mut item);
+    quote!(#item).into()
+}
+
+fn is_marker(attr: &syn::Attribute) -> bool {
+    let path = attr.path();
+    path.segments.len() == 2 && path.segments[0].ident == "crosstive"
+}
+
+/// Removes the marker attributes of every method and gives an event the
+/// signature an implementation provides.
+fn strip_markers(item: &mut syn::ItemTrait) {
     for trait_item in &mut item.items {
         let syn::TraitItem::Fn(function) = trait_item else {
             continue;
         };
         let mut is_event = false;
         function.attrs.retain(|attr| {
-            let path = attr.path();
-            let ours = path.segments.len() == 2 && path.segments[0].ident == "crosstive";
-            is_event |= ours && path.segments[1].ident == "event";
+            let ours = is_marker(attr);
+            is_event |= ours && attr.path().segments[1].ident == "event";
             !ours
         });
         if is_event {
@@ -41,17 +75,6 @@ pub fn module(_arguments: TokenStream, item: TokenStream) -> TokenStream {
             function.sig.output = parse_quote!(-> ::crosstive::Subscription);
         }
     }
-    item.supertraits.push(parse_quote!(::core::marker::Send));
-    item.supertraits.push(parse_quote!(::core::marker::Sync));
-    item.supertraits.push(parse_quote!('static));
-    if item.colon_token.is_none() {
-        item.colon_token = Some(Default::default());
-    }
-    quote! {
-        #[allow(async_fn_in_trait)]
-        #item
-    }
-    .into()
 }
 
 /// Marks a struct as a record: a value with named fields.

@@ -116,6 +116,15 @@ class Writer final {
     buf_.insert(buf_.end(), data, data + size);
   }
 
+  // Fills in a count whose place `put<uint32_t>(0)` kept at offset `at`.
+  void setCount(size_t at, size_t value) {
+    if (value > std::numeric_limits<uint32_t>::max()) {
+      throw std::length_error("crosstive: a value is larger than 4 GiB");
+    }
+    auto count = static_cast<uint32_t>(value);
+    std::memcpy(buf_.data() + at, &count, sizeof(count));
+  }
+
   const uint8_t *data() const { return buf_.data(); }
   size_t size() const { return buf_.size(); }
 
@@ -185,6 +194,17 @@ inline void requireArgs(jsi::Runtime &rt, size_t count, size_t expected, const c
     auto error = rt.global().getPropertyAsFunction(rt, "TypeError").callAsConstructor(rt, message);
     throw jsi::JSError(rt, std::move(error));
   }
+}
+
+// An optional argument at the end of a call, which JavaScript may leave out.
+inline jsi::Value optionalArg(jsi::Runtime &rt, const jsi::Value *args, size_t count, size_t index) {
+  return index < count ? jsi::Value(rt, args[index]) : jsi::Value::undefined();
+}
+
+// The same for a record with only optional fields: left out, it is `{}`.
+inline jsi::Value optionsArg(jsi::Runtime &rt, const jsi::Value *args, size_t count, size_t index) {
+  auto value = optionalArg(rt, args, count, index);
+  return value.isUndefined() ? jsi::Value(rt, jsi::Object(rt)) : std::move(value);
 }
 
 // Codecs. Each converts one spec type between JSI and either a C argument
@@ -452,6 +472,143 @@ struct Map {
       object.setProperty(rt, name, T::read(rt, r));
     }
     return object;
+  }
+};
+
+// `crosstive::Json`: null, a boolean, a finite number, a string, an array, or
+// an object of them. What `JSON.stringify` drops is dropped: a property that
+// holds `undefined` is left out, and `undefined` in an array becomes `null`.
+struct Json {
+  // Arrays and objects nest at most this deep, so neither a cycle nor a
+  // hostile value can exhaust the stack here or in the implementation.
+  static constexpr size_t kMaxDepth = 128;
+
+  static void write(jsi::Runtime &rt, const jsi::Value &value, Writer &w, const char *what) {
+    put(rt, value, w, what, kMaxDepth);
+  }
+  static jsi::Value read(jsi::Runtime &rt, Reader &r) { return take(rt, r, kMaxDepth); }
+
+ private:
+  enum Tag : uint8_t { kNull, kFalse, kTrue, kNumber, kString, kArray, kObject };
+
+  static void put(jsi::Runtime &rt, const jsi::Value &value, Writer &w, const char *what, size_t depth) {
+    if (value.isNull()) {
+      w.put<uint8_t>(kNull);
+    } else if (value.isBool()) {
+      w.put<uint8_t>(value.getBool() ? kTrue : kFalse);
+    } else if (value.isNumber()) {
+      double number = value.getNumber();
+      if (!std::isfinite(number)) {
+        typeError(rt, "a JSON value whose numbers are finite", what);
+      }
+      w.put<uint8_t>(kNumber);
+      w.put(number);
+    } else if (value.isString()) {
+      w.put<uint8_t>(kString);
+      Str::write(rt, value, w, what);
+    } else if (value.isObject()) {
+      auto object = value.getObject(rt);
+      if (object.isFunction(rt) || object.isArrayBuffer(rt) || object.isHostObject(rt)) {
+        typeError(rt, "a JSON value", what);
+      }
+      if (depth == 0) {
+        typeError(rt, "a JSON value nested at most 128 levels deep", what);
+      }
+      if (object.isArray(rt)) {
+        auto array = object.getArray(rt);
+        size_t size = array.size(rt);
+        w.put<uint8_t>(kArray);
+        w.count(size);
+        for (size_t i = 0; i < size; i++) {
+          auto item = array.getValueAtIndex(rt, i);
+          if (item.isUndefined()) {
+            w.put<uint8_t>(kNull);
+          } else {
+            put(rt, item, w, what, depth - 1);
+          }
+        }
+        return;
+      }
+      auto names = object.getPropertyNames(rt);
+      w.put<uint8_t>(kObject);
+      size_t countAt = w.size();
+      w.put<uint32_t>(0);
+      size_t written = 0;
+      for (size_t i = 0, size = names.size(rt); i < size; i++) {
+        auto name = names.getValueAtIndex(rt, i).toString(rt);
+        auto property = object.getProperty(rt, jsi::PropNameID::forString(rt, name));
+        if (property.isUndefined()) {
+          continue;
+        }
+        std::string key = name.utf8(rt);
+        w.bytes(utf8(key), key.size());
+        put(rt, property, w, what, depth - 1);
+        written++;
+      }
+      w.setCount(countAt, written);
+    } else {
+      // `undefined`, a symbol, or a bigint.
+      typeError(rt, "a JSON value", what);
+    }
+  }
+
+  static jsi::Value take(jsi::Runtime &rt, Reader &r, size_t depth) {
+    switch (r.take<uint8_t>()) {
+      case kNull:
+        return jsi::Value::null();
+      case kFalse:
+        return jsi::Value(false);
+      case kTrue:
+        return jsi::Value(true);
+      case kNumber: {
+        // JSON has no NaN or infinity; native code that sends one gets `null`.
+        double number = r.take<double>();
+        return std::isfinite(number) ? jsi::Value(number) : jsi::Value::null();
+      }
+      case kString:
+        return Str::read(rt, r);
+      case kArray: {
+        if (depth == 0) {
+          malformed();
+        }
+        size_t size = r.count();
+        jsi::Array array(rt, size);
+        for (size_t i = 0; i < size; i++) {
+          array.setValueAtIndex(rt, i, take(rt, r, depth - 1));
+        }
+        return array;
+      }
+      case kObject: {
+        if (depth == 0) {
+          malformed();
+        }
+        size_t size = r.count();
+        jsi::Object object(rt);
+        for (size_t i = 0; i < size; i++) {
+          auto [key, keySize] = r.bytes();
+          auto item = take(rt, r, depth - 1);
+          if (keySize == 9 && std::memcmp(key, "__proto__", 9) == 0) {
+            defineProto(rt, object, std::move(item));
+          } else {
+            object.setProperty(rt, jsi::PropNameID::forUtf8(rt, key, keySize), std::move(item));
+          }
+        }
+        return object;
+      }
+      default:
+        malformed();
+    }
+  }
+
+  // Assigning `__proto__` would replace the prototype; this makes it a key, as `JSON.parse` does.
+  static void defineProto(jsi::Runtime &rt, const jsi::Object &object, jsi::Value value) {
+    jsi::Object descriptor(rt);
+    descriptor.setProperty(rt, "value", std::move(value));
+    descriptor.setProperty(rt, "writable", true);
+    descriptor.setProperty(rt, "enumerable", true);
+    descriptor.setProperty(rt, "configurable", true);
+    rt.global().getPropertyAsObject(rt, "Object").getPropertyAsFunction(rt, "defineProperty").call(
+        rt, object, jsi::String::createFromAscii(rt, "__proto__"), descriptor);
   }
 };
 
@@ -790,6 +947,8 @@ template <void (*stopped)()>
 class Session final {
  public:
   Session() : id_(next_++) {
+    // A stop still running for the runtime before ends first.
+    std::lock_guard<std::mutex> lock(mutex_);
     if (current_.exchange(id_) != 0) {
       stopped();
     }
@@ -797,6 +956,7 @@ class Session final {
   Session(const Session &) = delete;
   Session &operator=(const Session &) = delete;
   ~Session() {
+    std::lock_guard<std::mutex> lock(mutex_);
     if (uint64_t id = id_; current_.compare_exchange_strong(id, 0)) {
       stopped();
     }
@@ -805,6 +965,7 @@ class Session final {
  private:
   inline static std::atomic<uint64_t> next_{1};
   inline static std::atomic<uint64_t> current_{0};
+  inline static std::mutex mutex_;
   uint64_t id_;
 };
 

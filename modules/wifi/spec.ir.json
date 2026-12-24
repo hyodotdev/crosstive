@@ -1,0 +1,272 @@
+{
+  "irVersion": 1,
+  "name": "Wifi",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Saves Wi-Fi networks for the user, connects the app to a device that has its\nown Wi-Fi, and names the current network. Implemented in Swift and Kotlin.",
+  "members": [
+    {
+      "name": "can_save",
+      "kind": "sync",
+      "docs": "Whether this device lets apps add Wi-Fi networks. It needs Android 11,\nand an iPhone rather than a simulator.",
+      "params": [],
+      "returns": {
+        "kind": "bool"
+      }
+    },
+    {
+      "name": "save",
+      "kind": "async",
+      "docs": "Asks the user to save a network, and the phone connects to it whenever\nit is near. Returns `false` when the user refuses. On iOS the app needs\nthe entitlement `com.apple.developer.networking.HotspotConfiguration`.",
+      "params": [
+        {
+          "name": "network",
+          "type": {
+            "kind": "record",
+            "name": "WifiCredentials"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "bool"
+      },
+      "error": "WifiError"
+    },
+    {
+      "name": "join",
+      "kind": "async",
+      "docs": "Asks the user to connect to the Wi-Fi of a device nearby, such as a\ncamera or a lamp that is not set up yet, and returns when the app can\nreach it. The app's traffic goes there until `leave`. iOS also ends it\nafter 15 seconds of the app in the background. It needs\nAndroid 10, and on iOS the entitlements\n`com.apple.developer.networking.HotspotConfiguration` and\n`com.apple.developer.networking.wifi-info`.",
+      "params": [
+        {
+          "name": "network",
+          "type": {
+            "kind": "record",
+            "name": "WifiCredentials"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      },
+      "error": "WifiError",
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.CHANGE_NETWORK_STATE"
+        }
+      ]
+    },
+    {
+      "name": "leave",
+      "kind": "async",
+      "docs": "Leaves the network of `join`. On iOS also forgets one of `save`. Does\nnothing for a network the app did not add.",
+      "params": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "current",
+      "kind": "async",
+      "docs": "The network the phone is connected to. `None` without one, and also\nwhile the user does not let the app know the exact location, because\nthe name of a network gives it away. On iOS the app needs the\nentitlement `com.apple.developer.networking.wifi-info`.",
+      "params": [],
+      "returns": {
+        "kind": "option",
+        "of": {
+          "kind": "record",
+          "name": "WifiNetwork"
+        }
+      },
+      "requires": [
+        {
+          "platform": "android",
+          "value": "android.permission.ACCESS_FINE_LOCATION"
+        }
+      ]
+    },
+    {
+      "name": "lost_android",
+      "kind": "event",
+      "docs": "The connection of `join` ended by itself, such as when the device was\nturned off.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "LostNetwork"
+      },
+      "platforms": [
+        "android"
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "WifiCredentials",
+      "docs": "What it takes to connect to a network.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The name people see, or its beginning with `is_prefix`."
+        },
+        {
+          "name": "password",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "string"
+            }
+          },
+          "docs": "The password. `None` for a network without one."
+        },
+        {
+          "name": "security_android",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "WifiSecurity"
+            }
+          },
+          "docs": "How the network is protected. `wpa2` unless set. iOS finds out by\nitself."
+        },
+        {
+          "name": "is_hidden",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether the network does not send its name."
+        },
+        {
+          "name": "is_prefix",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether `name` is only the beginning, such as `Camera-` for a device\nthat ends its name with a number. For `join`."
+        }
+      ]
+    },
+    {
+      "name": "WifiNetwork",
+      "docs": "A network the phone is connected to.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The name people see."
+        },
+        {
+          "name": "access_point",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The address of the access point, such as `a4:b1:c1:00:11:22`."
+        },
+        {
+          "name": "strength_android",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "The strength of the signal, from 0 to 1. `None` on iOS."
+        }
+      ]
+    },
+    {
+      "name": "LostNetwork",
+      "docs": "A network that is gone.",
+      "fields": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "Its name."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "WifiSecurity",
+      "docs": "How a network is protected.",
+      "variants": [
+        {
+          "name": "Wpa2",
+          "docs": "WPA2 with a password. Most networks still take it."
+        },
+        {
+          "name": "Wpa3",
+          "docs": "WPA3 with a password."
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "name": "WifiError",
+      "docs": "Why a network could not be used.",
+      "variants": [
+        {
+          "name": "Unsupported",
+          "docs": "This system does not let apps do this."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "The name or the password cannot be right.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What is wrong."
+            }
+          ]
+        },
+        {
+          "name": "NotJoined",
+          "docs": "The user refused, or no such network is near."
+        },
+        {
+          "name": "Busy",
+          "docs": "Another request is on the screen, or the app is not."
+        },
+        {
+          "name": "Failed",
+          "docs": "The system refused.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it says."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -7,23 +7,46 @@ import {c, type PlatformModule} from 'crosstive/src/web';
 import type {ImageManipulatorModule} from '../../src';
 import * as web from '../../web';
 
+const EditOptions: c.Codec = c.record([['format', () => c.option(ImageFormat)], ['quality', () => c.option(c.f32)]]);
+
 const ImageFile: c.Codec = c.record([['uri', () => c.string], ['width', () => c.u32], ['height', () => c.u32]]);
+
+const EditStep: c.Codec = c.dataEnum([
+  ['crop', [['x', () => c.u32], ['y', () => c.u32], ['width', () => c.u32], ['height', () => c.u32]]],
+  ['rotate', [['degrees', () => c.f64]]],
+  ['flip', [['direction', () => FlipDirection]]],
+  ['resize', [['width', () => c.option(c.u32)], ['height', () => c.option(c.u32)]]],
+]);
+
+const FlipDirection: c.Codec = c.plainEnum(['horizontal', 'vertical']);
+
+const ImageFormat: c.Codec = c.plainEnum(['jpeg', 'png', 'webp']);
 
 const ImageManipulatorError = c.error('ImageManipulatorError', [
   ['unreadable', []],
+  ['invalid-step', [['message', () => c.string]]],
+  ['unsupported-format', []],
   ['failed', [['message', () => c.string]]],
 ]);
 
 const module: PlatformModule = {
   kind: 'platform',
   name: 'ImageManipulator',
-  implementation: web satisfies Pick<ImageManipulatorModule, 'resize'>,
+  implementation: web satisfies Pick<ImageManipulatorModule, 'resize' | 'edit'>,
   members: [
     {
       kind: 'async',
       name: 'resize',
       symbol: 'resize',
       params: [['uri', c.string], ['maxWidth', c.u32], ['quality', c.f32]],
+      returns: ImageFile,
+      error: ImageManipulatorError,
+    },
+    {
+      kind: 'async',
+      name: 'edit',
+      symbol: 'edit',
+      params: [['uri', c.string], ['steps', c.list(EditStep)], ['options', EditOptions]],
       returns: ImageFile,
       error: ImageManipulatorError,
     },

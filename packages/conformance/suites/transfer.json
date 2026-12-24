@@ -1,0 +1,753 @@
+{
+  "module": "Transfer",
+  "cases": [
+    {
+      "name": "a URL that is not http or https is rejected",
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "",
+            {
+              "$saved": "scratch-file"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "example.com/a",
+            {
+              "$saved": "scratch-file"
+            },
+            {}
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "ftp://example.com/a",
+            {
+              "$saved": "scratch-file"
+            },
+            {}
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "file:///a",
+            {
+              "$saved": "scratch-file"
+            },
+            {}
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "upload",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            },
+            "nowhere",
+            {}
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a malformed header is rejected",
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://crosstive.hyo.dev/platforms.webp",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "headers": {
+                "a b": "c"
+              }
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://crosstive.hyo.dev/platforms.webp",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "headers": {
+                "": "c"
+              }
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://crosstive.hyo.dev/platforms.webp",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "headers": {
+                "a": "b\r\nc: d"
+              }
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://crosstive.hyo.dev/platforms.webp",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "headers": {
+                "a": "é"
+              }
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "fields without field and a malformed type are rejected",
+      "steps": [
+        {
+          "call": "upload",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            },
+            "https://crosstive.hyo.dev/platforms.webp",
+            {
+              "fields": {
+                "a": "b"
+              }
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "upload",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            },
+            "https://crosstive.hyo.dev/platforms.webp",
+            {
+              "mimeType": "a\r\nb: c"
+            }
+          ],
+          "throws": {
+            "code": "invalid-input"
+          }
+        }
+      ]
+    },
+    {
+      "name": "resume with a Range header is rejected",
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://crosstive.hyo.dev/platforms.webp",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "headers": {
+                "range": "bytes=0-9"
+              },
+              "resume": true
+            }
+          ],
+          "throws": {
+            "code": "invalid-input",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a destination that cannot be written fails before the request",
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://crosstive.hyo.dev/platforms.webp",
+            "file:///crosstive-missing/a.webp",
+            {}
+          ],
+          "throws": {
+            "code": "file-unwritable",
+            "message": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://crosstive.hyo.dev/platforms.webp",
+            "https://example.com/a",
+            {}
+          ],
+          "throws": {
+            "code": "file-unwritable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a file that is not there is unreadable",
+      "steps": [
+        {
+          "call": "upload",
+          "args": [
+            "conformance",
+            "file:///crosstive-missing/a.txt",
+            "https://crosstive.hyo.dev/platforms.webp",
+            {}
+          ],
+          "throws": {
+            "code": "file-unreadable"
+          }
+        },
+        {
+          "call": "upload",
+          "args": [
+            "conformance",
+            "file:///crosstive-missing/a.txt",
+            "https://crosstive.hyo.dev/platforms.webp",
+            {
+              "field": "file"
+            }
+          ],
+          "throws": {
+            "code": "file-unreadable"
+          }
+        },
+        {
+          "call": "upload",
+          "args": [
+            "conformance",
+            "nothing",
+            "https://crosstive.hyo.dev/platforms.webp",
+            {}
+          ],
+          "throws": {
+            "code": "file-unreadable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a server that does not answer is a network error",
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://127.0.0.1:1/",
+            {
+              "$saved": "scratch-file"
+            },
+            {}
+          ],
+          "throws": {
+            "code": "network",
+            "message": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel does nothing for an ID no transfer has",
+      "steps": [
+        {
+          "call": "cancel",
+          "args": ["conformance-none"]
+        }
+      ]
+    },
+    {
+      "name": "download writes the file and replaces it",
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://crosstive.hyo.dev/platforms.webp",
+            {
+              "$saved": "scratch-file"
+            },
+            {}
+          ],
+          "saves": "first",
+          "returns": {
+            "$contains": {
+              "size": {
+                "$type": "number"
+              },
+              "status": 200
+            }
+          }
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://crosstive.hyo.dev/platforms.webp",
+            {
+              "$saved": "first.uri"
+            },
+            {}
+          ],
+          "saves": "second",
+          "returns": {
+            "$contains": {
+              "uri": {
+                "$type": "string"
+              },
+              "size": {
+                "$type": "number"
+              },
+              "status": 200
+            }
+          }
+        },
+        {
+          "call": "upload",
+          "args": [
+            "conformance",
+            {
+              "$saved": "second.uri"
+            },
+            "https://127.0.0.1:1/",
+            {}
+          ],
+          "throws": {
+            "code": "network"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a status outside 200 to 299 fails a download",
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://crosstive.hyo.dev/crosstive-image-never-loaded.png",
+            {
+              "$saved": "scratch-file"
+            },
+            {}
+          ],
+          "throws": {
+            "code": "http-status",
+            "status": 404
+          }
+        }
+      ]
+    },
+    {
+      "name": "no data for timeoutMs fails with timed-out",
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://192.0.2.1/",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "timeoutMs": 1000
+            }
+          ],
+          "throws": {
+            "code": "timed-out"
+          }
+        }
+      ]
+    },
+    {
+      "name": "upload returns the answer whatever its status",
+      "platforms": ["ios", "tvos", "android"],
+      "needs": ["online"],
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance",
+            "https://crosstive.hyo.dev/platforms.webp",
+            {
+              "$saved": "scratch-file"
+            },
+            {}
+          ],
+          "returns": {
+            "$contains": {
+              "size": {
+                "$type": "number"
+              },
+              "status": 200
+            }
+          }
+        },
+        {
+          "call": "upload",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            },
+            "https://example.com",
+            {}
+          ],
+          "returns": {
+            "status": {
+              "$type": "number"
+            },
+            "headers": {
+              "$contains": {}
+            },
+            "body": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "upload",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            },
+            "https://example.com",
+            {
+              "method": "put",
+              "headers": {
+                "X-Test": "a"
+              },
+              "mimeType": "image/webp"
+            }
+          ],
+          "returns": {
+            "status": {
+              "$type": "number"
+            },
+            "headers": {
+              "$contains": {}
+            },
+            "body": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "call": "upload",
+          "args": [
+            "conformance",
+            {
+              "$saved": "scratch-file"
+            },
+            "https://example.com",
+            {
+              "field": "file",
+              "fields": {
+                "a \"b\"": "c\nd"
+              },
+              "fileName": "é \"1\".webp"
+            }
+          ],
+          "returns": {
+            "status": {
+              "$type": "number"
+            },
+            "headers": {
+              "$contains": {}
+            },
+            "body": {
+              "$type": "string"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "a running transfer reports progress",
+      "needs": ["online", "transfer-progress"],
+      "steps": [
+        {
+          "event": "progressed",
+          "within": 15000,
+          "emits": {
+            "id": "conformance-progress",
+            "bytes": {
+              "$type": "number"
+            },
+            "total": {
+              "$oneOf": [
+                {
+                  "$type": "number"
+                },
+                null
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "an ID is busy while its transfer runs, and free after cancel",
+      "needs": ["online", "transfer-running"],
+      "steps": [
+        {
+          "wait": 500
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance-running",
+            "https://127.0.0.1:1/",
+            {
+              "$saved": "scratch-file"
+            },
+            {}
+          ],
+          "throws": {
+            "code": "busy"
+          }
+        },
+        {
+          "call": "cancel",
+          "args": ["conformance-running"]
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance-running",
+            "https://127.0.0.1:1/",
+            {
+              "$saved": "scratch-file"
+            },
+            {}
+          ],
+          "throws": {
+            "code": "network"
+          }
+        }
+      ]
+    },
+    {
+      "name": "cancel fails the transfer with cancelled",
+      "needs": ["online", "transfer-cancel"],
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance-cancel",
+            "https://192.0.2.1/",
+            {
+              "$saved": "scratch-file"
+            },
+            {}
+          ],
+          "throws": {
+            "code": "cancelled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "resume goes on where a cancelled download stopped",
+      "platforms": ["ios", "tvos", "android"],
+      "needs": ["online", "transfer-resume"],
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance-resume",
+            "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "resume": true
+            }
+          ],
+          "throws": {
+            "code": "cancelled"
+          }
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance-resume",
+            "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "resume": true
+            }
+          ],
+          "returns": {
+            "$contains": {
+              "size": 4377468,
+              "status": 206
+            }
+          }
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance-resume",
+            "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "resume": true
+            }
+          ],
+          "returns": {
+            "$contains": {
+              "size": 4377468,
+              "status": 200
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "resume starts again in a browser",
+      "platforms": ["web"],
+      "needs": ["online", "transfer-resume"],
+      "steps": [
+        {
+          "call": "download",
+          "args": [
+            "conformance-resume",
+            "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "resume": true
+            }
+          ],
+          "throws": {
+            "code": "cancelled"
+          }
+        },
+        {
+          "call": "download",
+          "args": [
+            "conformance-resume",
+            "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+            {
+              "$saved": "scratch-file"
+            },
+            {
+              "resume": true
+            }
+          ],
+          "returns": {
+            "$contains": {
+              "size": 4377468,
+              "status": 200
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

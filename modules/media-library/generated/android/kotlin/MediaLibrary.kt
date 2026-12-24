@@ -6,6 +6,12 @@ import io.github.hyodotdev.crosstive.WireException
 import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
 
+/** Where `save` puts a photo or a video. */
+data class SaveOptions(
+    /** Name of the album to add it to. The album is created when it is missing. */
+    val album: String?,
+)
+
 /** A photo in the library. */
 data class Photo(
     /** Identifies the photo on this device. */
@@ -14,11 +20,28 @@ data class Photo(
     val width: UInt,
     /** Height in pixels. */
     val height: UInt,
-    /** When it was taken or added, in seconds since 1970. */
+    /**
+     * When it was taken or added, in seconds since 1970, not milliseconds:
+     * `new Date(photo.created * 1000)`.
+     */
     val created: Double,
 )
 
-/** The access the user gave to the photos. */
+/** A video in the library. */
+data class LibraryVideo(
+    /** Identifies the video on this device. */
+    val id: String,
+    /** Width in pixels. */
+    val width: UInt,
+    /** Height in pixels. */
+    val height: UInt,
+    /** When it was taken or added, in seconds since 1970, as for a photo. */
+    val created: Double,
+    /** Length in milliseconds. */
+    val durationMs: Double,
+)
+
+/** The access the user gave to the photos and videos. */
 enum class PhotoAccess {
     /** Every photo. */
     GRANTED,
@@ -30,10 +53,12 @@ enum class PhotoAccess {
 
 /** Why a MediaLibrary operation failed. */
 sealed class MediaLibraryError : Exception() {
-    /** The user did not allow the photos. */
+    /** The user did not allow the photos and videos. */
     class PermissionDenied : MediaLibraryError()
-    /** No photo the app may read has this id. */
+    /** No photo or video the app may read has this ID. */
     class NotFound : MediaLibraryError()
+    /** The file to save is not a photo or a video that can be read. */
+    class Unreadable : MediaLibraryError()
     /** The operating system reported a failure. */
     class Failed(
         /** What it reported. */
@@ -42,16 +67,17 @@ sealed class MediaLibraryError : Exception() {
 }
 
 /**
- * Reads the photos in the device's photo library. Implemented in Swift and
- * Kotlin; browsers have no photo library.
+ * Reads the photos and videos in the device's photo library, adds to it, and deletes from it.
+ * Implemented in Swift and Kotlin; browsers have no photo library.
  *
  * Implement this interface in a class named `MediaLibraryModule` with a constructor
- * that takes no arguments. It runs the first time JavaScript uses the module.
+ * that takes no arguments. It runs the first time JavaScript uses the module,
+ * or when the app starts for a module that sets `startsAtLaunch`.
  */
 interface MediaLibrarySpec {
     /**
-     * Asks for the photos the first time and returns the access the user
-     * gave. Later calls return it without asking.
+     * Asks for the photos and videos the first time and returns the access the
+     * user gave. Later calls return it without asking.
      */
     @Throws(MediaLibraryError::class)
     suspend fun requestPermission(): PhotoAccess
@@ -64,12 +90,38 @@ interface MediaLibrarySpec {
     suspend fun photos(offset: UInt, limit: UInt): List<Photo>
 
     /**
-     * A JPEG of the photo scaled to fit `size` pixels on its longer side, as
-     * a `file://` URI an `Image` shows. The copy lives in the cache
-     * directory.
+     * Up to `limit` videos the app may read, newest first, after skipping
+     * the first `offset`. An Android app declares
+     * `android.permission.READ_MEDIA_VIDEO` itself; without it this fails on
+     * Android 13 and later.
+     */
+    @Throws(MediaLibraryError::class)
+    suspend fun videos(offset: UInt, limit: UInt): List<LibraryVideo>
+
+    /**
+     * A JPEG of the photo, or of a picture in the video, scaled to fit `size`
+     * pixels on its longer side, as a `file://` URI an `Image` shows. The
+     * copy lives in the cache directory.
      */
     @Throws(MediaLibraryError::class)
     suspend fun thumbnail(id: String, size: UInt): String
+
+    /**
+     * Adds a copy of a photo or a video, given by its `file://` URI, and
+     * returns its ID. Asks to add to the library the first time, which is
+     * a smaller permission than reading it. With an album, iOS asks to read
+     * the library instead and needs access to all of it.
+     */
+    @Throws(MediaLibraryError::class)
+    suspend fun save(uri: String, options: SaveOptions): String
+
+    /**
+     * Deletes the photos and videos with these IDs after the system asked the
+     * user. Returns whether all of them are gone; `false` means the user
+     * declined. Android 9 and older delete without asking.
+     */
+    @Throws(MediaLibraryError::class)
+    suspend fun remove(ids: List<String>): Boolean
 
     /**
      * Runs when the JavaScript that used the module is gone, such as on a
@@ -78,6 +130,14 @@ interface MediaLibrarySpec {
      */
     fun javaScriptStopped() = Unit
 }
+
+internal fun WireWriter.saveOptions(value: SaveOptions) {
+    option(value.album) { string(it) }
+}
+
+internal fun WireReader.saveOptions(): SaveOptions = SaveOptions(
+    album = option { string() },
+)
 
 internal fun WireWriter.photo(value: Photo) {
     string(value.id)
@@ -93,6 +153,22 @@ internal fun WireReader.photo(): Photo = Photo(
     created = f64(),
 )
 
+internal fun WireWriter.libraryVideo(value: LibraryVideo) {
+    string(value.id)
+    u32(value.width)
+    u32(value.height)
+    f64(value.created)
+    f64(value.durationMs)
+}
+
+internal fun WireReader.libraryVideo(): LibraryVideo = LibraryVideo(
+    id = string(),
+    width = u32(),
+    height = u32(),
+    created = f64(),
+    durationMs = f64(),
+)
+
 internal fun WireWriter.photoAccess(value: PhotoAccess) = i32(value.ordinal)
 
 internal fun WireReader.photoAccess(): PhotoAccess =
@@ -106,8 +182,11 @@ internal fun WireWriter.mediaLibraryError(value: MediaLibraryError) {
         is MediaLibraryError.NotFound -> {
             i32(1)
         }
-        is MediaLibraryError.Failed -> {
+        is MediaLibraryError.Unreadable -> {
             i32(2)
+        }
+        is MediaLibraryError.Failed -> {
+            i32(3)
             string(value.message)
         }
     }
@@ -116,7 +195,8 @@ internal fun WireWriter.mediaLibraryError(value: MediaLibraryError) {
 internal fun WireReader.mediaLibraryError(): MediaLibraryError = when (i32()) {
     0 -> MediaLibraryError.PermissionDenied()
     1 -> MediaLibraryError.NotFound()
-    2 -> MediaLibraryError.Failed(
+    2 -> MediaLibraryError.Unreadable()
+    3 -> MediaLibraryError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `MediaLibraryError` variant")

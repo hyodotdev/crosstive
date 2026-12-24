@@ -1,0 +1,41 @@
+{
+  "module": "AppIcon",
+  "cases": [
+    {
+      "name": "names lists the icons of crosstive.json",
+      "platforms": ["ios", "android"],
+      "steps": [{ "call": "names", "returns": ["dark"] }]
+    },
+    {
+      "name": "set refuses a name the app has no icon for",
+      "platforms": ["ios", "android"],
+      "steps": [
+        {
+          "call": "set",
+          "args": ["nothing"],
+          "throws": { "code": "not-found" }
+        }
+      ]
+    },
+    {
+      "name": "set changes the icon and back",
+      "platforms": ["ios", "android"],
+      "needs": ["icon-alerts"],
+      "steps": [
+        { "call": "set", "args": ["dark"] },
+        { "call": "current", "returns": "dark" },
+        { "call": "set", "args": [null] },
+        { "call": "current", "returns": null }
+      ]
+    },
+    {
+      "name": "names is empty and set is unavailable elsewhere",
+      "platforms": ["web", "tvos"],
+      "steps": [
+        { "call": "names", "returns": null },
+        { "call": "current", "throws": { "code": "unavailable" } },
+        { "call": "set", "args": [null], "throws": { "code": "unavailable" } }
+      ]
+    }
+  ]
+}

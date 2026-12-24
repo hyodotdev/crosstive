@@ -7,6 +7,80 @@ import io.github.hyodotdev.crosstive.WireReader
 import io.github.hyodotdev.crosstive.WireWriter
 import kotlinx.coroutines.flow.Flow
 
+/** A microphone. */
+data class Microphone(
+    /** Chooses it in the options of a recording. */
+    val id: String,
+    /**
+     * Its name, to show. Empty in a browser before the user allowed the
+     * microphone.
+     */
+    val name: String,
+)
+
+/** How to record. */
+data class RecordingOptions(
+    /**
+     * How the sound is kept. `Standard` unless set. A browser records in its
+     * own way.
+     */
+    val quality: RecordingQuality?,
+    /**
+     * Ends the recording after this many seconds, which
+     * `recording_interrupted` tells.
+     */
+    val maxDuration: Double?,
+    /**
+     * The `id` of a microphone. The system chooses unless set, and when it is
+     * gone.
+     */
+    val microphone: String?,
+    /**
+     * Records on when the app leaves the screen, with this notification on
+     * Android. Unset, Android silences the recording there. iOS needs the
+     * `audio` background mode and shows its own sign.
+     */
+    val backgroundNotification: RecordingNotification?,
+)
+
+/** The notification that Android shows while the app records in the background. */
+data class RecordingNotification(
+    /** Its title. */
+    val title: String,
+    /** Its text. */
+    val text: String?,
+)
+
+/** How to listen. */
+data class ListeningOptions(
+    /**
+     * Samples a second of `heard`. `16000` unless set, which is what speech
+     * models expect.
+     */
+    val sampleRate: UInt?,
+    /**
+     * The `id` of a microphone. The system chooses unless set, and when it is
+     * gone.
+     */
+    val microphone: String?,
+)
+
+/** A moment of what the microphone hears. */
+data class HeardSound(
+    /** The samples in mono, each a signed 16-bit number, low byte first (PCM). */
+    val samples: ByteArray,
+    /** Samples a second. */
+    val sampleRate: UInt,
+    /** Loudness of the moment, from `0.0` (silence) to `1.0`. */
+    val level: Float,
+)
+
+/** Listening that ended before it was stopped. */
+data class ListeningInterruption(
+    /** Why it ended, for logs. The text differs between platforms. */
+    val message: String,
+)
+
 /** A finished recording. */
 data class Recording(
     /**
@@ -34,24 +108,90 @@ data class RecordingInterruption(
     val message: String,
 )
 
+/**
+ * One of the sounds that play one after another, and what the controls show
+ * of it.
+ */
+data class Track(
+    /** A `file://` URI or an `https://` URL. */
+    val uri: String,
+    /** The title in the controls. The app's name unless set. */
+    val title: String?,
+    /** Who made it. */
+    val artist: String?,
+    /** What it is part of, such as an album or a podcast. */
+    val album: String?,
+    /** The picture in the controls: a `file://` URI or an `https://` URL. */
+    val artwork: String?,
+)
+
 /** A sound ready to play. */
 data class Sound(
     /** Identifies the sound in the other calls. */
     val id: UInt,
-    /** Length in seconds. */
+    /** Length in seconds of the first track. `0` for a live stream. */
     val duration: Double,
+)
+
+/** How a sound plays. */
+data class PlaybackOptions(
+    /**
+     * From `0`, silent, to `1`, as loud as the device is set. A browser on an
+     * iPhone or iPad ignores it.
+     */
+    val volume: Double?,
+    /**
+     * How fast it plays, with the same pitch: `1` is as recorded. From `0.25`
+     * to `4`.
+     */
+    val rate: Double?,
+    /** What plays after the end. */
+    val repeats: Repeat?,
+)
+
+/** How the app's sounds go with the device's. */
+data class AudioMode(
+    /** What happens to the sound of other apps. `Solo` unless set. */
+    val mix: AudioMix?,
+    /**
+     * Whether the silent switch of an iPhone silences the app. Recording and
+     * playback in the background are not possible with it. `false` unless
+     * set.
+     */
+    val obeysSilentSwitch: Boolean?,
+    /**
+     * Plays through the earpiece at the ear, as in a call, on a phone that
+     * has one. `false` unless set.
+     */
+    val usesEarpiece: Boolean?,
+)
+
+/** Which buttons the controls have, besides play, pause, and the position. */
+data class ControlOptions(
+    /**
+     * Shows buttons that go this many seconds back and ahead, for speech, in
+     * place of the ones for the tracks.
+     */
+    val skipSeconds: Double?,
 )
 
 /** Where a sound is and whether it plays. */
 data class PlaybackStatus(
     /** The sound's `id`. */
     val sound: UInt,
-    /** Seconds from the start. */
+    /** The position of the track among the sound's, from `0`. */
+    val track: UInt,
+    /** Seconds from the start of the track. */
     val position: Double,
-    /** Length in seconds. */
+    /**
+     * Length of the track in seconds. `0` for a live stream, and until the
+     * track is loaded.
+     */
     val duration: Double,
-    /** Whether it is playing now. */
+    /** Whether it is playing now, or waiting for the network to go on. */
     val playing: Boolean,
+    /** Whether it is waiting for the network. */
+    val waiting: Boolean,
     /** Whether it played to the end. */
     val finished: Boolean,
 )
@@ -64,6 +204,55 @@ data class PlaybackFailure(
     val message: String,
 )
 
+/** Whether the app may record. */
+enum class MicrophoneAccess {
+    /** It may. */
+    GRANTED,
+    /** It may not. The user said no, or closed the question. */
+    DENIED,
+    /**
+     * The user was not asked yet. `request_recording_permission` never
+     * returns it.
+     */
+    NOT_ASKED,
+}
+
+/** How much of the sound a recording keeps. */
+enum class RecordingQuality {
+    /**
+     * For speech in small files: 16,000 samples a second, about 0.25 MB a
+     * minute.
+     */
+    VOICE,
+    /** 44,100 samples a second in mono, about 0.7 MB a minute. */
+    STANDARD,
+    /**
+     * For music: 48,000 samples a second in stereo, where the microphone has
+     * it, about 1.9 MB a minute.
+     */
+    HIGH,
+}
+
+/** What plays after the end of a track. */
+enum class Repeat {
+    /** The next track, and nothing after the last. */
+    OFF,
+    /** The same track again. */
+    TRACK,
+    /** The next track, and the first after the last. */
+    ALL,
+}
+
+/** How the app's sound mixes with other apps'. */
+enum class AudioMix {
+    /** Other apps' sound stops, and theirs pauses the app's. */
+    SOLO,
+    /** Plays along with other apps' sound. */
+    MIX,
+    /** Other apps' sound gets quieter while the app's plays. */
+    DUCK,
+}
+
 /** Why an Audio operation failed. */
 sealed class AudioError : Exception() {
     /** The user did not allow the microphone. */
@@ -74,6 +263,8 @@ sealed class AudioError : Exception() {
     class NotRecording : AudioError()
     /** No loaded sound has this id. */
     class NotLoaded : AudioError()
+    /** The sound has no track at this position. */
+    class NoSuchTrack : AudioError()
     /** The sound could not be opened. */
     class CannotLoad(
         /** What the operating system reported. */
@@ -91,19 +282,39 @@ sealed class AudioError : Exception() {
  * and Kotlin, and in TypeScript on the web. Apple TV plays but does not record.
  *
  * Implement this interface in a class named `AudioModule` with a constructor
- * that takes no arguments. It runs the first time JavaScript uses the module.
+ * that takes no arguments. It runs the first time JavaScript uses the module,
+ * or when the app starts for a module that sets `startsAtLaunch`.
  */
 interface AudioSpec {
     /**
-     * Asks for the microphone the first time and returns whether the app
-     * may record. Later calls return the user's answer without asking.
+     * Asks for the microphone the first time and returns the user's answer.
+     * Later calls return it without asking.
      */
     @Throws(AudioError::class)
-    suspend fun requestRecordingPermission(): Boolean
+    suspend fun requestRecordingPermission(): MicrophoneAccess
+
+    /** Returns the access to the microphone without asking. */
+    @Throws(AudioError::class)
+    suspend fun recordingPermission(): MicrophoneAccess
+
+    /** The microphones the device has now, such as one in a headset. */
+    @Throws(AudioError::class)
+    suspend fun microphones(): List<Microphone>
 
     /** Starts recording from the microphone into a new file. */
     @Throws(AudioError::class)
-    suspend fun startRecording()
+    suspend fun startRecording(options: RecordingOptions?)
+
+    /**
+     * Pauses the recording. What is said until `resume_recording` is left
+     * out.
+     */
+    @Throws(AudioError::class)
+    suspend fun pauseRecording()
+
+    /** Goes on with a paused recording, in the same file. */
+    @Throws(AudioError::class)
+    suspend fun resumeRecording()
 
     /** Stops recording and returns the file. */
     @Throws(AudioError::class)
@@ -119,13 +330,39 @@ interface AudioSpec {
 
     /**
      * Emits when a recording ends before `stop_recording`, such as when a
-     * phone call or another app takes the microphone. `stop_recording` then
-     * returns what was recorded.
+     * phone call or another app takes the microphone, or at `max_duration`.
+     * `stop_recording` then returns what was recorded.
      *
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.
      */
     fun recordingInterrupted(): Flow<RecordingInterruption>
+
+    /** Starts to give what the microphone hears to `heard`, without a file. */
+    @Throws(AudioError::class)
+    suspend fun startListening(options: ListeningOptions?)
+
+    /** Stops what `start_listening` started. Without it, nothing happens. */
+    @Throws(AudioError::class)
+    suspend fun stopListening()
+
+    /**
+     * Emits about ten times a second between `start_listening` and
+     * `stop_listening`.
+     *
+     * Collected while at least one listener is subscribed, and cancelled when
+     * the last one leaves.
+     */
+    fun heard(): Flow<HeardSound>
+
+    /**
+     * Emits when listening ends before `stop_listening`, such as when a phone
+     * call takes the microphone.
+     *
+     * Collected while at least one listener is subscribed, and cancelled when
+     * the last one leaves.
+     */
+    fun listeningInterrupted(): Flow<ListeningInterruption>
 
     /**
      * Opens a sound for playback: a `file://` URI, such as a recording's,
@@ -133,6 +370,35 @@ interface AudioSpec {
      */
     @Throws(AudioError::class)
     suspend fun load(uri: String): Sound
+
+    /**
+     * Opens several tracks as one sound that plays them one after another,
+     * also while the app is in the background. Resolves once the first is
+     * ready.
+     */
+    @Throws(AudioError::class)
+    suspend fun loadTracks(tracks: List<Track>): Sound
+
+    /**
+     * Adds tracks to a sound: before the track at `position`, or at the end
+     * without it.
+     */
+    @Throws(AudioError::class)
+    fun addTracks(sound: UInt, tracks: List<Track>, position: UInt?)
+
+    /**
+     * Takes a track out of a sound. When it is the one that plays, the next
+     * one follows. The last track stays.
+     */
+    @Throws(AudioError::class)
+    fun removeTrack(sound: UInt, track: UInt)
+
+    /**
+     * Goes to the start of the track at this position, from `0`. The sound
+     * goes on when it plays, and stays paused when not.
+     */
+    @Throws(AudioError::class)
+    fun skipTo(sound: UInt, track: UInt)
 
     /**
      * Plays the sound from its position. A sound that finished plays from
@@ -145,9 +411,16 @@ interface AudioSpec {
     @Throws(AudioError::class)
     fun pause(sound: UInt)
 
-    /** Moves the sound to `seconds` from its start. */
+    /** Moves the sound to `seconds` from the start of its track. */
     @Throws(AudioError::class)
     fun seek(sound: UInt, seconds: Double)
+
+    /**
+     * Changes how the sound plays, also while it does. What is not set stays
+     * as it is.
+     */
+    @Throws(AudioError::class)
+    fun adjust(sound: UInt, options: PlaybackOptions)
 
     /** Where the sound is and whether it plays. */
     @Throws(AudioError::class)
@@ -157,8 +430,26 @@ interface AudioSpec {
     fun unload(sound: UInt)
 
     /**
-     * Emits when a sound starts, pauses, finishes, or fails, and about four
-     * times a second while it plays.
+     * Decides how the app's sounds go with the sounds of other apps, for all
+     * sounds from now on. What is not set is as if it was never called.
+     */
+    fun setMode(mode: AudioMode)
+
+    /**
+     * Shows the sound on the lock screen, in the notification center or
+     * shade, and on a headset or car, and lets the user control it there. On
+     * the web, where the browser and its device do so. One sound has them at
+     * a time.
+     */
+    @Throws(AudioError::class)
+    fun showControls(sound: UInt, options: ControlOptions?)
+
+    /** Takes the controls away. `unload` of their sound does so too. */
+    fun hideControls()
+
+    /**
+     * Emits when a sound starts, pauses, waits, finishes, fails, or goes to
+     * another place or track, and about four times a second while it plays.
      *
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.
@@ -181,6 +472,70 @@ interface AudioSpec {
      */
     fun javaScriptStopped() = Unit
 }
+
+internal fun WireWriter.microphone(value: Microphone) {
+    string(value.id)
+    string(value.name)
+}
+
+internal fun WireReader.microphone(): Microphone = Microphone(
+    id = string(),
+    name = string(),
+)
+
+internal fun WireWriter.recordingOptions(value: RecordingOptions) {
+    option(value.quality) { recordingQuality(it) }
+    option(value.maxDuration) { f64(it) }
+    option(value.microphone) { string(it) }
+    option(value.backgroundNotification) { recordingNotification(it) }
+}
+
+internal fun WireReader.recordingOptions(): RecordingOptions = RecordingOptions(
+    quality = option { recordingQuality() },
+    maxDuration = option { f64() },
+    microphone = option { string() },
+    backgroundNotification = option { recordingNotification() },
+)
+
+internal fun WireWriter.recordingNotification(value: RecordingNotification) {
+    string(value.title)
+    option(value.text) { string(it) }
+}
+
+internal fun WireReader.recordingNotification(): RecordingNotification = RecordingNotification(
+    title = string(),
+    text = option { string() },
+)
+
+internal fun WireWriter.listeningOptions(value: ListeningOptions) {
+    option(value.sampleRate) { u32(it) }
+    option(value.microphone) { string(it) }
+}
+
+internal fun WireReader.listeningOptions(): ListeningOptions = ListeningOptions(
+    sampleRate = option { u32() },
+    microphone = option { string() },
+)
+
+internal fun WireWriter.heardSound(value: HeardSound) {
+    bytes(value.samples)
+    u32(value.sampleRate)
+    f32(value.level)
+}
+
+internal fun WireReader.heardSound(): HeardSound = HeardSound(
+    samples = bytes(),
+    sampleRate = u32(),
+    level = f32(),
+)
+
+internal fun WireWriter.listeningInterruption(value: ListeningInterruption) {
+    string(value.message)
+}
+
+internal fun WireReader.listeningInterruption(): ListeningInterruption = ListeningInterruption(
+    message = string(),
+)
 
 internal fun WireWriter.recording(value: Recording) {
     string(value.uri)
@@ -212,6 +567,22 @@ internal fun WireReader.recordingInterruption(): RecordingInterruption = Recordi
     message = string(),
 )
 
+internal fun WireWriter.track(value: Track) {
+    string(value.uri)
+    option(value.title) { string(it) }
+    option(value.artist) { string(it) }
+    option(value.album) { string(it) }
+    option(value.artwork) { string(it) }
+}
+
+internal fun WireReader.track(): Track = Track(
+    uri = string(),
+    title = option { string() },
+    artist = option { string() },
+    album = option { string() },
+    artwork = option { string() },
+)
+
 internal fun WireWriter.sound(value: Sound) {
     u32(value.id)
     f64(value.duration)
@@ -222,19 +593,55 @@ internal fun WireReader.sound(): Sound = Sound(
     duration = f64(),
 )
 
+internal fun WireWriter.playbackOptions(value: PlaybackOptions) {
+    option(value.volume) { f64(it) }
+    option(value.rate) { f64(it) }
+    option(value.repeats) { repeat(it) }
+}
+
+internal fun WireReader.playbackOptions(): PlaybackOptions = PlaybackOptions(
+    volume = option { f64() },
+    rate = option { f64() },
+    repeats = option { repeat() },
+)
+
+internal fun WireWriter.audioMode(value: AudioMode) {
+    option(value.mix) { audioMix(it) }
+    option(value.obeysSilentSwitch) { bool(it) }
+    option(value.usesEarpiece) { bool(it) }
+}
+
+internal fun WireReader.audioMode(): AudioMode = AudioMode(
+    mix = option { audioMix() },
+    obeysSilentSwitch = option { bool() },
+    usesEarpiece = option { bool() },
+)
+
+internal fun WireWriter.controlOptions(value: ControlOptions) {
+    option(value.skipSeconds) { f64(it) }
+}
+
+internal fun WireReader.controlOptions(): ControlOptions = ControlOptions(
+    skipSeconds = option { f64() },
+)
+
 internal fun WireWriter.playbackStatus(value: PlaybackStatus) {
     u32(value.sound)
+    u32(value.track)
     f64(value.position)
     f64(value.duration)
     bool(value.playing)
+    bool(value.waiting)
     bool(value.finished)
 }
 
 internal fun WireReader.playbackStatus(): PlaybackStatus = PlaybackStatus(
     sound = u32(),
+    track = u32(),
     position = f64(),
     duration = f64(),
     playing = bool(),
+    waiting = bool(),
     finished = bool(),
 )
 
@@ -247,6 +654,26 @@ internal fun WireReader.playbackFailure(): PlaybackFailure = PlaybackFailure(
     sound = u32(),
     message = string(),
 )
+
+internal fun WireWriter.microphoneAccess(value: MicrophoneAccess) = i32(value.ordinal)
+
+internal fun WireReader.microphoneAccess(): MicrophoneAccess =
+    MicrophoneAccess.entries.getOrNull(i32()) ?: throw WireException("unknown `MicrophoneAccess` variant")
+
+internal fun WireWriter.recordingQuality(value: RecordingQuality) = i32(value.ordinal)
+
+internal fun WireReader.recordingQuality(): RecordingQuality =
+    RecordingQuality.entries.getOrNull(i32()) ?: throw WireException("unknown `RecordingQuality` variant")
+
+internal fun WireWriter.repeat(value: Repeat) = i32(value.ordinal)
+
+internal fun WireReader.repeat(): Repeat =
+    Repeat.entries.getOrNull(i32()) ?: throw WireException("unknown `Repeat` variant")
+
+internal fun WireWriter.audioMix(value: AudioMix) = i32(value.ordinal)
+
+internal fun WireReader.audioMix(): AudioMix =
+    AudioMix.entries.getOrNull(i32()) ?: throw WireException("unknown `AudioMix` variant")
 
 internal fun WireWriter.audioError(value: AudioError) {
     when (value) {
@@ -262,12 +689,15 @@ internal fun WireWriter.audioError(value: AudioError) {
         is AudioError.NotLoaded -> {
             i32(3)
         }
-        is AudioError.CannotLoad -> {
+        is AudioError.NoSuchTrack -> {
             i32(4)
+        }
+        is AudioError.CannotLoad -> {
+            i32(5)
             string(value.message)
         }
         is AudioError.Failed -> {
-            i32(5)
+            i32(6)
             string(value.message)
         }
     }
@@ -278,10 +708,11 @@ internal fun WireReader.audioError(): AudioError = when (i32()) {
     1 -> AudioError.Busy()
     2 -> AudioError.NotRecording()
     3 -> AudioError.NotLoaded()
-    4 -> AudioError.CannotLoad(
+    4 -> AudioError.NoSuchTrack()
+    5 -> AudioError.CannotLoad(
         message = string(),
     )
-    5 -> AudioError.Failed(
+    6 -> AudioError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `AudioError` variant")

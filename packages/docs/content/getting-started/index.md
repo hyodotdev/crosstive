@@ -5,8 +5,8 @@ description: Create a React Native app with Crosstive, add a module, and run it.
 
 ## Before you start
 
-You need what React Native needs: Node.js, and Xcode for iOS or the Android
-SDK with a JDK for Android. The web needs only a browser. You do not need Rust
+You need what React Native needs: Node.js, and Xcode 26.4 or newer for iOS or the
+Android SDK with a JDK for Android. The web needs only a browser. You do not need Rust
 or, unless the app [builds with CocoaPods](/cli/build#swiftpm-or-cocoapods),
 CocoaPods.
 [`crosstive doctor`](/cli/doctor) checks the versions against the React Native
@@ -63,6 +63,9 @@ import { Kv } from "@crosstive/kv";
 Kv.set("theme", "dark");
 Kv.get("theme"); // "dark"
 ```
+
+Most members of the other modules return a promise. Call those with `await`
+inside an `async` function, such as an event handler.
 
 A module is native code, so reloading JavaScript is not enough: run the app
 again. `npm run ios`, `npm run android`, and `npm run web` first apply what

@@ -1,7 +1,7 @@
 //! The wire format for compound values crossing the native boundary.
 //!
 //! Numbers, strings, and bytes cross as plain arguments. Records, enums,
-//! options, lists, and maps cross as one byte buffer in this format, written
+//! options, lists, maps, and `Json` cross as one byte buffer in this format, written
 //! by generated code on one side and read by generated code on the other.
 //!
 //! Layout, little-endian and unaligned:
@@ -17,6 +17,7 @@
 //! | `HashMap<String, T>` | `u32` count, then each key and value |
 //! | record | each field in declaration order |
 //! | enum, error | `u32` variant index, then that variant's fields |
+//! | `Json` | one byte tag, then the value: `0` null, `1` false, `2` true, `3` an `f64`, `4` a `String`, `5` a `Vec<Json>`, `6` a `HashMap<String, Json>` |
 //!
 //! The format is internal: both sides are generated from the same IR and
 //! ship together, so it carries no version or field tags.

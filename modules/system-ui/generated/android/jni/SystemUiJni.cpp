@@ -15,7 +15,11 @@ namespace jni = crosstive::jni;
 struct Bridge {
   jclass cls;
   jmethodID javaScriptStopped;
-  jmethodID setBackgroundColor;
+  jmethodID setBackgroundColor_;
+  jmethodID keepLaunchScreen_;
+  jmethodID hideLaunchScreen_;
+  jmethodID setNavigationBarHiddenAndroid_;
+  jmethodID setNavigationBarStyleAndroid_;
 };
 
 // Looked up on first use. A missing class or method throws, and the next
@@ -28,6 +32,10 @@ const Bridge &bridge(JNIEnv *env) {
         cls,
         env->GetStaticMethodID(cls, "javaScriptStopped", "()V"),
         env->GetStaticMethodID(cls, "setBackgroundColor", "([B)V"),
+        env->GetStaticMethodID(cls, "keepLaunchScreen", "()V"),
+        env->GetStaticMethodID(cls, "hideLaunchScreen", "()V"),
+        env->GetStaticMethodID(cls, "setNavigationBarHiddenAndroid", "(Z)V"),
+        env->GetStaticMethodID(cls, "setNavigationBarStyleAndroid", "([B)V"),
     };
     jni::throwPending(env);
     return found;
@@ -54,7 +62,52 @@ int32_t cts_system_ui_set_background_color(const uint8_t *a0, size_t a0_len, uin
   jni::Frame frame(env);
   const Bridge &b = bridge(env);
   jbyteArray v0 = jni::toBytes(env, a0, a0_len);
-  env->CallStaticVoidMethod(b.cls, b.setBackgroundColor, v0);
+  env->CallStaticVoidMethod(b.cls, b.setBackgroundColor_, v0);
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_system_ui_keep_launch_screen(uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.keepLaunchScreen_);
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_system_ui_hide_launch_screen(uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.hideLaunchScreen_);
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_system_ui_set_navigation_bar_hidden_android(bool a0, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  env->CallStaticVoidMethod(b.cls, b.setNavigationBarHiddenAndroid_, static_cast<jboolean>(a0));
+  if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
+    return status;
+  }
+  return 0;
+}
+
+int32_t cts_system_ui_set_navigation_bar_style_android(const uint8_t *a0, size_t a0_len, uint8_t **cts_error, size_t *cts_error_len) {
+  JNIEnv *env = jni::env();
+  jni::Frame frame(env);
+  const Bridge &b = bridge(env);
+  jbyteArray v0 = jni::toBytes(env, a0, a0_len);
+  env->CallStaticVoidMethod(b.cls, b.setNavigationBarStyleAndroid_, v0);
   if (int32_t status = jni::failure(env, cts_error, cts_error_len)) {
     return status;
   }

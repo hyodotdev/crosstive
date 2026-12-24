@@ -11,6 +11,8 @@ import {
 } from "./audit-module-parity.mjs";
 import { memberName } from "../packages/docs/lib/platforms.mjs";
 
+const SAMPLES = "apps/example/src/samples/samples.json";
+
 const CODEGEN_CONFIG = (name) => ({
   name: `Crosstive${name}Spec`,
   type: "modules",
@@ -57,6 +59,7 @@ function thickModule(overrides = {}) {
       cases: [{ name: "all", steps: [{ call: "getAll" }] }],
     },
     "apps/example/src/conformance.ts": "await runSuite(suites.Kv, Kv, host)",
+    [SAMPLES]: [{ id: "notes", modules: ["kv"] }],
     ...overrides,
   };
 }
@@ -101,6 +104,7 @@ function thinModule(overrides = {}) {
       ],
     },
     "apps/example/src/conformance.ts": "runSuite(suites.Device, Device, host)",
+    [SAMPLES]: [{ id: "device", modules: ["device"] }],
     ...overrides,
   };
 }
@@ -112,6 +116,7 @@ function bothModules(thick = {}, thin = {}) {
     ...thinModule(thin),
     "apps/example/src/conformance.ts":
       "runSuite(suites.Kv, Kv, host) runSuite(suites.Device, Device, host)",
+    [SAMPLES]: [{ id: "vault", modules: ["kv", "device"] }],
   };
 }
 
@@ -226,6 +231,42 @@ test("a wrong codegenConfig name is rejected", (t) => {
     }),
   );
   assert.match(problems(root, "modules/kv")[0], /"codegenConfig" must be/u);
+});
+
+test("a module with a view names its container in codegenConfig", (t) => {
+  const files = thinModule();
+  const ir = files["modules/device/spec.ir.json"];
+  ir.views = [{ name: "Badge", props: "BadgeProps", members: [] }];
+  files["apps/example/src/viewFixtures.tsx"] = "<Badge />";
+  const root = repository(t, files);
+  assert.match(
+    problems(root, "modules/device")[0],
+    /"type":"all".*"componentProvider":\{"CrosstiveDeviceView":"CrosstiveDeviceViewComponentView"\}/u,
+  );
+});
+
+test("a view needs a check that draws it in the example", (t) => {
+  const files = thinModule();
+  const ir = files["modules/device/spec.ir.json"];
+  ir.members = [];
+  ir.views = [{ name: "Badge", props: "BadgeProps", members: [] }];
+  files["apps/example/src/conformance.ts"] = "";
+  const missing = "modules/device: `Badge` has no view check in apps/example";
+  assert.ok(problems(repository(t, files), "modules/device").includes(missing));
+  files["apps/example/src/viewFixtures.tsx"] = '<Badge label="one" />';
+  const drawn = problems(repository(t, files), "modules/device");
+  assert.ok(!drawn.includes(missing));
+  assert.ok(!drawn.some((problem) => problem.includes("conformance run")));
+});
+
+test("a module needs a sample in the example", (t) => {
+  const root = repository(
+    t,
+    thickModule({ [SAMPLES]: [{ id: "device", modules: ["device"] }] }),
+  );
+  assert.deepEqual(problems(root, "modules/kv"), [
+    "modules/kv: `Kv` has no sample in apps/example/src/samples/samples.json",
+  ]);
 });
 
 test("a package that does not ship its implementation is rejected", (t) => {

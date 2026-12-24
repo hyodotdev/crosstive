@@ -1,0 +1,200 @@
+{
+  "irVersion": 1,
+  "name": "VideoCompressor",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "docs": "Makes a video file smaller before an upload. Implemented in Swift and\nKotlin with the encoders of the device. A browser has no video encoder\nevery browser supports, and Apple TV picks no videos.",
+  "members": [
+    {
+      "name": "metadata",
+      "kind": "async",
+      "docs": "Size, length, and file size of a video at a `file://` URI.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "VideoMetadata"
+      },
+      "error": "VideoCompressorError"
+    },
+    {
+      "name": "compress",
+      "kind": "async",
+      "docs": "Encodes the video at a `file://` URI again as H.264 and AAC in an MP4\nfile in the cache directory, and returns it. Returns the video\nunchanged when it is already within the limits. One video is\ncompressed at a time.",
+      "params": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "name": "options",
+          "type": {
+            "kind": "record",
+            "name": "CompressOptions"
+          }
+        }
+      ],
+      "returns": {
+        "kind": "record",
+        "name": "VideoMetadata"
+      },
+      "error": "VideoCompressorError"
+    },
+    {
+      "name": "cancel",
+      "kind": "sync",
+      "docs": "Stops the compression that runs; `compress` then fails with\n`cancelled`. Does nothing when none runs.",
+      "params": [],
+      "returns": {
+        "kind": "unit"
+      }
+    },
+    {
+      "name": "progress",
+      "kind": "event",
+      "docs": "Emits a few times a second while a video is compressed.",
+      "params": [],
+      "returns": {
+        "kind": "record",
+        "name": "CompressProgress"
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "CompressOptions",
+      "docs": "How small to make a video.",
+      "fields": [
+        {
+          "name": "max_size",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Longest side in pixels. `1280` when missing. A smaller video keeps\nits size."
+        },
+        {
+          "name": "bitrate",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "u32"
+            }
+          },
+          "docs": "Video bits per second. Chosen from the size when missing."
+        },
+        {
+          "name": "skip_below_bytes",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "A file smaller than this many bytes is returned unchanged."
+        }
+      ]
+    },
+    {
+      "name": "VideoMetadata",
+      "docs": "A video file.",
+      "fields": [
+        {
+          "name": "uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "`file://` URI of the video."
+        },
+        {
+          "name": "width",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Width in pixels as shown, after rotation."
+        },
+        {
+          "name": "height",
+          "type": {
+            "kind": "u32"
+          },
+          "docs": "Height in pixels as shown, after rotation."
+        },
+        {
+          "name": "duration_ms",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Length in milliseconds."
+        },
+        {
+          "name": "size",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "File size in bytes."
+        }
+      ]
+    },
+    {
+      "name": "CompressProgress",
+      "docs": "How far a compression is.",
+      "fields": [
+        {
+          "name": "fraction",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "From `0` to `1`."
+        }
+      ]
+    }
+  ],
+  "enums": [],
+  "errors": [
+    {
+      "name": "VideoCompressorError",
+      "docs": "Why a VideoCompressor operation failed.",
+      "variants": [
+        {
+          "name": "Unreadable",
+          "docs": "The file could not be opened, or it has no video."
+        },
+        {
+          "name": "Busy",
+          "docs": "Another video is being compressed."
+        },
+        {
+          "name": "Cancelled",
+          "docs": "`cancel` stopped the compression."
+        },
+        {
+          "name": "Failed",
+          "docs": "The encoder reported a failure.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What it reported."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

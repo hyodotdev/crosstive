@@ -1,7 +1,7 @@
 {
   "name": "@crosstive/image-manipulator",
   "version": "0.0.3",
-  "description": "Smaller JPEG copies of pictures for React Native on iOS, Android, Apple TV, and the web.",
+  "description": "Smaller, cropped, turned, or mirrored copies of pictures for React Native on iOS, Android, Apple TV, and the web.",
   "license": "MIT",
   "author": "hyodotdev",
   "homepage": "https://crosstive.hyo.dev/modules/image-manipulator",

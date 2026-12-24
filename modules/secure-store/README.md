@@ -7,7 +7,7 @@ Small secrets encrypted by the Keychain on Apple platforms, a Keystore key on An
 ```ts
 import { SecureStore } from "@crosstive/secure-store";
 
-await SecureStore.set("session", token);
+await SecureStore.set("session", "a secret");
 const session = await SecureStore.get("session"); // null when missing
 await SecureStore.remove("session");
 ```

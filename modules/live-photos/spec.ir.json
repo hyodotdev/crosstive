@@ -1,0 +1,174 @@
+{
+  "irVersion": 1,
+  "name": "LivePhotos",
+  "kind": "platform",
+  "platforms": [
+    "android",
+    "ios",
+    "web"
+  ],
+  "docs": "Shows photos that move: Live Photos of an iPhone and Motion Photos of an\nAndroid phone. Implemented in Swift with PhotosUI, in Kotlin, and in\nTypeScript on the web. `@crosstive/image-picker` lets the user choose one.",
+  "members": [],
+  "views": [
+    {
+      "name": "LivePhotoView",
+      "docs": "One photo, which plays its video while the user presses it. Give it a size\nwith `style`.",
+      "props": "LivePhotoViewProps",
+      "members": [
+        {
+          "name": "play",
+          "kind": "sync",
+          "docs": "Plays the photo once, without a press.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "stop",
+          "kind": "sync",
+          "docs": "Shows the still photo again.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "loaded",
+          "kind": "event",
+          "docs": "The photo shows, and can play.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "failed",
+          "kind": "event",
+          "docs": "The photo cannot play.",
+          "params": [],
+          "returns": {
+            "kind": "record",
+            "name": "LivePhotoFailure"
+          }
+        },
+        {
+          "name": "started",
+          "kind": "event",
+          "docs": "It began to play.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        },
+        {
+          "name": "ended",
+          "kind": "event",
+          "docs": "It played to its end, or the user let go of it.",
+          "params": [],
+          "returns": {
+            "kind": "unit"
+          }
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "LivePhotoViewProps",
+      "docs": "What a view shows, and how.",
+      "fields": [
+        {
+          "name": "photo_uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The still photo: a `file://` URI, or an `https://` or `blob:` URL on\nthe web."
+        },
+        {
+          "name": "video_uri",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The video that belongs to it, at an address of the same kinds. On iOS\nboth must be the files of one Live Photo, unchanged."
+        },
+        {
+          "name": "fit",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "enum",
+              "name": "LivePhotoFit"
+            }
+          },
+          "docs": "How the photo fills the view. `Contain` unless set."
+        },
+        {
+          "name": "muted",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Plays without its sound. It has sound unless set."
+        },
+        {
+          "name": "plays_on_press",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
+          },
+          "docs": "Whether a press plays it. It does unless set to `false`."
+        }
+      ]
+    },
+    {
+      "name": "LivePhotoFailure",
+      "docs": "Why a photo cannot play.",
+      "fields": [
+        {
+          "name": "reason",
+          "type": {
+            "kind": "enum",
+            "name": "LivePhotoFailureReason"
+          },
+          "docs": "What went wrong."
+        }
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "LivePhotoFit",
+      "docs": "How a photo fills a view of another shape.",
+      "variants": [
+        {
+          "name": "Contain",
+          "docs": "All of it shows, with empty space beside it."
+        },
+        {
+          "name": "Cover",
+          "docs": "It fills the view, and what is too much is cut off."
+        }
+      ]
+    },
+    {
+      "name": "LivePhotoFailureReason",
+      "docs": "What kept a photo from playing.",
+      "variants": [
+        {
+          "name": "NotFound",
+          "docs": "The app cannot read one of the files. When only the video is missing,\nthe photo shows."
+        },
+        {
+          "name": "Unreadable",
+          "docs": "A file is damaged, or on iOS the two do not belong together."
+        }
+      ]
+    }
+  ],
+  "errors": []
+}
