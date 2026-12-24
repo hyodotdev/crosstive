@@ -21,6 +21,10 @@ if staged '(^|/)(package\.json|bun\.lock)$'; then
     echo "   curl -fsSL https://bun.sh/install | bash -s \"bun-v$EXPECTED_BUN\""
     exit 1
   fi
+  # A clean checkout installs with a frozen lockfile, which must name every module.
+  echo "🔒 lockfiles match the manifests…"
+  bun install --frozen-lockfile --lockfile-only
+  (cd apps/example && bun install --frozen-lockfile --lockfile-only)
 fi
 
 # The layout audit reads the directory tree and the trees drawn in two docs.

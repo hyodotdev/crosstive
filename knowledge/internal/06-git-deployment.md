@@ -114,18 +114,18 @@ Without a tag, the first letter is uppercase: `Add kotlin plugin`.
 `.husky/pre-commit` runs only the checks the staged paths can affect; the
 full set is in [Deployment](#deployment). Never pass `--no-verify`.
 
-| Staged change                                   | Check                                                    |
-| ----------------------------------------------- | -------------------------------------------------------- |
-| `package.json` or `bun.lock`                    | Installed Bun equals the `packageManager` pin            |
-| A directory added, removed, or renamed          | `bun run audit:layout`                                   |
-| Agent adapters, the plugin, or `AGENTS.md`      | `bun run audit:agents`                                   |
-| Rust source                                     | `cargo fmt --all --check`                                |
-| A spec, a module, or the generator              | `bun run generate:check`, `bun run audit:spec-semver`    |
-| A module, a conformance suite, or the example   | `bun run audit:parity`                                   |
-| The example app, the template, or the CLI       | `bun run native:check`                                   |
-| Docs pages, the CLI, or a module's public face  | The CLI schema snapshot is current; `bun run audit:docs` |
-| The version mirror or a manifest with a version | `bun run audit:versions`                                 |
-| `knowledge/`, docs pages, or what they render   | `compile:ai` output is current and staged                |
+| Staged change                                   | Check                                                                                        |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `package.json` or `bun.lock`                    | Installed Bun equals the `packageManager` pin; a frozen install finds both lockfiles current |
+| A directory added, removed, or renamed          | `bun run audit:layout`                                                                       |
+| Agent adapters, the plugin, or `AGENTS.md`      | `bun run audit:agents`                                                                       |
+| Rust source                                     | `cargo fmt --all --check`                                                                    |
+| A spec, a module, or the generator              | `bun run generate:check`, `bun run audit:spec-semver`                                        |
+| A module, a conformance suite, or the example   | `bun run audit:parity`                                                                       |
+| The example app, the template, or the CLI       | `bun run native:check`                                                                       |
+| Docs pages, the CLI, or a module's public face  | The CLI schema snapshot is current; `bun run audit:docs`                                     |
+| The version mirror or a manifest with a version | `bun run audit:versions`                                                                     |
+| `knowledge/`, docs pages, or what they render   | `compile:ai` output is current and staged                                                    |
 
 A row takes effect when its script exists; `.husky/pre-commit` is the
 executable list.
@@ -181,8 +181,8 @@ The steps:
 
 1. `node scripts/release.mjs bump <flags> --plan <file>` writes the versions
    into every file that states one. Then `cargo update --workspace`,
-   `bun run generate`, `compile:ai`, and `bun run native` in `apps/example`
-   bring `Cargo.lock` and the generated files up to date. The example's native
+   `bun install`, `bun run generate`, `compile:ai`, and `bun run native` in
+   `apps/example` bring the lockfiles and the generated files up to date. The example's native
    projects name the versions of the packages in their runtime ID.
 2. The versions are committed with the `release` scope on a `release/<id>`
    branch and pushed. The docs audit fails when no release card covers the new

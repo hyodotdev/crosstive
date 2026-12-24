@@ -462,7 +462,7 @@ fn build_applies_config_changes_and_is_safe_to_rerun() {
     let check = build_all(&app, &["--check", "--json"]);
     assert_eq!(check.code, 1);
     let changes = check.data()["changes"].clone();
-    golden("build/changes.json", &pretty(&changes));
+    golden("native/changes.json", &pretty(&changes));
     assert!(
         temp.path("my-app/android/app/src/main/java/com/example/myapp")
             .is_dir()
@@ -579,15 +579,15 @@ fn build_writes_the_native_settings_of_crosstive_json() {
     let run = build_all(&app, &["--json"]);
     assert_eq!(run.code, 0, "{}", run.stdout);
     golden(
-        "build/native-Info.plist",
+        "native/native-Info.plist",
         &temp.read("my-app/ios/MyApp/Info.plist"),
     );
     golden(
-        "build/native-AndroidManifest.xml",
+        "native/native-AndroidManifest.xml",
         &temp.read("my-app/android/app/src/main/AndroidManifest.xml"),
     );
     golden(
-        "build/native-LaunchScreen.storyboard",
+        "native/native-LaunchScreen.storyboard",
         &temp.read("my-app/ios/MyApp/LaunchScreen.storyboard"),
     );
     assert_eq!(
@@ -833,7 +833,7 @@ fn build_builds_the_native_folder_and_new_settings_in() {
         ("owned-index.html", "web/index.html"),
     ] {
         golden(
-            &format!("build/{name}"),
+            &format!("native/{name}"),
             &temp.read(&format!("my-app/{path}")),
         );
     }
@@ -1211,11 +1211,11 @@ fn build_adds_what_the_installed_modules_require() {
     assert_eq!(run.code, 0, "{}", run.stdout);
     assert_eq!(run.data()["modules"], json!(["@crosstive/host"]));
     golden(
-        "build/Info.plist",
+        "native/Info.plist",
         &fs::read_to_string(app.join("ios/MyApp/Info.plist")).unwrap(),
     );
     golden(
-        "build/AndroidManifest.xml",
+        "native/AndroidManifest.xml",
         &fs::read_to_string(app.join("android/app/src/main/AndroidManifest.xml")).unwrap(),
     );
 }
@@ -1412,7 +1412,7 @@ fn build_adds_the_app_extension_of_a_module() {
         "import UIKit\n"
     );
     golden(
-        "build/extension-Info.plist",
+        "native/extension-Info.plist",
         &temp.read("my-app/ios/MyAppShare/Info.plist"),
     );
     let own = temp.read("my-app/ios/MyApp/MyApp.entitlements");
@@ -3004,7 +3004,7 @@ fn build_adds_the_widgets_of_the_app() {
     assert!(pbxproj.contains("/* StoredWidget.swift in Sources */,"));
     assert_whole_objects(&pbxproj);
     golden(
-        "build/AppWidgets.swift",
+        "native/AppWidgets.swift",
         &temp.read("my-app/ios/MyAppWidgets/AppWidgets.swift"),
     );
     let plist = temp.read("my-app/ios/MyApp/Info.plist");
@@ -3012,15 +3012,15 @@ fn build_adds_the_widgets_of_the_app() {
 
     let main = "my-app/android/app/src/main";
     golden(
-        "build/AppWidgets.kt",
+        "native/AppWidgets.kt",
         &temp.read(&format!("{main}/java/com/example/myapp/AppWidgets.kt")),
     );
     golden(
-        "build/home_widget_steps.xml",
+        "native/home_widget_steps.xml",
         &temp.read(&format!("{main}/res/xml/home_widget_steps.xml")),
     );
     golden(
-        "build/home_widgets.xml",
+        "native/home_widgets.xml",
         &temp.read(&format!("{main}/res/values/home_widgets.xml")),
     );
     // Android has no Lock Screen widgets.
@@ -3108,7 +3108,7 @@ fn build_adds_the_intents_of_the_app() {
         assert!(temp.read(delegate).contains("AppIntentsSetup.start()"));
     }
     golden(
-        "build/AppIntents.swift",
+        "native/AppIntents.swift",
         &temp.read("my-app/ios/MyApp/AppIntents.swift"),
     );
 
