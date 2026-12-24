@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/router",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "File-based routing for React Native with type-checked paths, on React Navigation: stacks, tabs, a drawer, deep links, and pages rendered to HTML on the web.",
   "license": "MIT",
   "author": "hyodotdev",

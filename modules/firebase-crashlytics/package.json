@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/firebase-crashlytics",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "Firebase Crashlytics for React Native on Android and iOS: native crashes, JavaScript errors with their stacks, logs, user IDs, and keys.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -36,7 +36,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.0.3",
+    "crosstive": "0.1.0",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

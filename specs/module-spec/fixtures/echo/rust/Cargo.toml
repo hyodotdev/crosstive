@@ -11,5 +11,5 @@ publish.workspace = true
 crate-type = ["staticlib", "lib"]
 
 [dependencies]
-crosstive = { version = "0.0.3", path = "../../../../../crates/crosstive" }
+crosstive = { version = "0.1.0", path = "../../../../../crates/crosstive" }
 crosstive-fixture-echo-spec = { version = "0.0.0", path = "../spec" }

@@ -2,7 +2,7 @@
 
 > Crosstive is a framework for React Native apps whose native modules are specified once, in Rust, for iOS, Android, Apple TV, and the web.
 
-Versions: crosstive 0.0.3.
+Versions: crosstive 0.1.0.
 
 Source: https://github.com/hyodotdev/crosstive
 
@@ -38413,7 +38413,7 @@ The runtime, the CLI, and every module are released together at one version,
 so [an upgrade](/guides/upgrading) moves them all. This site describes the
 latest code: a card can appear here shortly before its packages do.
 
-## Sign-in, notifications, views, media, ads, and analytics (2026-12-21)
+## Sign-in, notifications, views, media, ads, and analytics (2026-12-24)
 
 More than seventy new modules, among them the language model built into the device, SQLite, sign-in with Google, Kakao, and Naver, notifications, Firebase, images and video as native views, sharing, and Google ads; and a module can now ship a native view.
 

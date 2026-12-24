@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/payments",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "Apple Pay and Google Pay for React Native: the payment sheet, the encrypted card for your server, and the official buttons.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -37,7 +37,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.0.3",
+    "crosstive": "0.1.0",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

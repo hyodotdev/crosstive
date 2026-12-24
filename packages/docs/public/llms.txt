@@ -2,7 +2,7 @@
 
 > Crosstive is a framework for React Native apps whose native modules are specified once, in Rust, for iOS, Android, Apple TV, and the web.
 
-Versions: crosstive 0.0.3.
+Versions: crosstive 0.1.0.
 
 ## Introduction
 
