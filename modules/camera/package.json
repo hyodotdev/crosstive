@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/camera",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "A camera inside your React Native app: its picture in a view, photos, and videos, with zoom, flash, and focus, on iOS, Android, and the web.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -38,7 +38,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.0.3",
+    "crosstive": "0.1.0",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

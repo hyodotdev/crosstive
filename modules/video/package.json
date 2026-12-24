@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/video",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "A video player view for React Native on iOS, tvOS, Android, and the web, with the system's controls, full screen, and Picture in Picture.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -43,7 +43,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.0.3",
+    "crosstive": "0.1.0",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

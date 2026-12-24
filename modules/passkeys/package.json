@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/passkeys",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "Passkeys for React Native on iOS, Android, and the web: create one, and sign in with it.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -39,7 +39,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.0.3",
+    "crosstive": "0.1.0",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

@@ -1,6 +1,6 @@
 [package]
 name = "crosstive-macros"
-version = "0.0.3"
+version = "0.1.0"
 description = "Procedural macros that mark a Rust trait or type as part of a Crosstive module spec."
 edition.workspace = true
 license.workspace = true

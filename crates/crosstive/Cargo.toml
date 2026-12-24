@@ -1,6 +1,6 @@
 [package]
 name = "crosstive"
-version = "0.0.3"
+version = "0.1.0"
 description = "Public crate for Crosstive module authors: re-exports the macros and the runtime types a module spec uses."
 edition.workspace = true
 license.workspace = true
@@ -10,5 +10,5 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-crosstive-macros = { version = "0.0.3", path = "../crosstive-macros" }
-crosstive-runtime = { version = "0.0.3", path = "../crosstive-runtime" }
+crosstive-macros = { version = "0.1.0", path = "../crosstive-macros" }
+crosstive-runtime = { version = "0.1.0", path = "../crosstive-runtime" }
