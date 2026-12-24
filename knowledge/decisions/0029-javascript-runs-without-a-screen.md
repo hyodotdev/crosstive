@@ -2,8 +2,8 @@
 
 ## Status
 
-Proposed. Hyo reviews it with the pull request that adds the first module that
-needs it, `@crosstive/background-tasks`.
+Accepted on 2026-12-24. Hyo read a summary and left the decision to the agent that
+wrote it.
 
 ## Context
 

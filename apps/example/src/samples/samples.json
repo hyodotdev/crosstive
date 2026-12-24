@@ -508,7 +508,7 @@
   {
     "id": "level",
     "screen": "Level",
-    "title": "Level",
+    "title": "Spirit level",
     "summary": "See how flat a table is, and count your steps.",
     "group": "Device",
     "modules": ["sensors"],
