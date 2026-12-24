@@ -316,7 +316,7 @@ What exists:
 | Router (`packages/router`)                                                                             | Built and checked on an iPhone simulator, an Android phone, and in a browser; [ADR 0020](../decisions/0020-file-based-router.md), [ADR 0024](../decisions/0024-typed-routes-and-rendered-pages.md) |
 | Docs site (`packages/docs`), `audit:docs`, `compile:ai`                                                | Live at https://crosstive.hyo.dev                                                                                                                                                                  |
 | Agent adapters, `plugins/crosstive`, `audit:agents`                                                    | Built; the plugin is not listed in any public marketplace                                                                                                                                          |
-| `scripts/release.mjs`, `scripts/pack-npm.mjs`                                                          | Built; the first release was made with them. `release.yml`, which runs them, has passed a dry run on GitHub and has not published yet                                                              |
+| `scripts/release.mjs`, `scripts/pack-npm.mjs`                                                          | Built; every release is made with them. `release.yml`, which runs them, published 0.1.0; the first version of a new package goes out from a Mac                                                    |
 
 ## Monorepo Structure
 
