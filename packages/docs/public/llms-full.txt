@@ -38437,9 +38437,18 @@ An app that builds with CocoaPods and `ios.useFrameworks` now builds, starts, an
 - Fixes an archive that failed because the signature of an SDK, such as `GoogleAppMeasurement`, "couldn't be copied".
 - Removing `ios.useFrameworks` no longer needs a clean build directory.
 
+### Modules
+
+- Fixes the crop screen of [ImagePicker](/modules/image-picker) on Android, and what [DatePicker](/modules/date-picker), [Maps](/modules/maps), [Payments](/modules/payments), and [VisualEffects](/modules/visual-effects) draw there: they turned light in an app that sets dark mode itself once it had shown a web view or an ad.
+
 ### [Package Releases 0.1.1](https://github.com/hyodotdev/crosstive/releases/tag/v0.1.1)
 
 - `crosstive`
+- `@crosstive/date-picker`
+- `@crosstive/image-picker`
+- `@crosstive/maps`
+- `@crosstive/payments`
+- `@crosstive/visual-effects`
 
 ## Sign-in, notifications, views, media, ads, and analytics (2026-12-24)
 

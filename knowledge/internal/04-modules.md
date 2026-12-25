@@ -435,6 +435,9 @@ receives them and a module subscribes
   `android/AndroidManifest.xml`.
   A notification, a widget, or a shortcut opens the app with `Crosstive.launchIntent()`,
   since the system's own launch intent names an icon that the app may turn off later.
+  A module that draws for dark mode asks `Crosstive.isDark(context)`, not the
+  resources: the first web view of a process, which an ad also makes, resets the
+  appearance that the app set itself there.
 
 A member such as `stop`, and a reload, can overtake an async member that still
 begins. A module that has both keeps a `Stops` of the runtime: `stop` and

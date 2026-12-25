@@ -13,10 +13,23 @@
           "Fixes an archive that failed because the signature of an SDK, such as `GoogleAppMeasurement`, \"couldn't be copied\".",
           "Removing `ios.useFrameworks` no longer needs a clean build directory."
         ]
+      },
+      {
+        "title": "Modules",
+        "items": [
+          "Fixes the crop screen of [ImagePicker](/modules/image-picker) on Android, and what [DatePicker](/modules/date-picker), [Maps](/modules/maps), [Payments](/modules/payments), and [VisualEffects](/modules/visual-effects) draw there: they turned light in an app that sets dark mode itself once it had shown a web view or an ad."
+        ]
       }
     ],
     "version": "0.1.1",
-    "packages": ["crosstive"],
+    "packages": [
+      "crosstive",
+      "@crosstive/date-picker",
+      "@crosstive/image-picker",
+      "@crosstive/maps",
+      "@crosstive/payments",
+      "@crosstive/visual-effects"
+    ],
     "example": "```json\n{\n  \"ios\": {\n    \"packageManager\": \"cocoapods\",\n    \"useFrameworks\": \"dynamic\"\n  }\n}\n```"
   },
   {

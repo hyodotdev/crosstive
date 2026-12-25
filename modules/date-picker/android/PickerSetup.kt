@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.res.Configuration
 import android.view.ContextThemeWrapper
 import android.widget.DatePicker
+import androidx.core.content.res.ResourcesCompat
+import io.github.hyodotdev.crosstive.Crosstive
 import java.util.Locale
 
 /** What a picker shows, read from `pick`'s options or a view's props. */
@@ -95,21 +97,27 @@ internal class PickerSetup private constructor(
             )
         }
 
-        /** [base] with the colors of [appearance] and the language of [locale], or [base] itself. */
+        /** [base] with the colors of [appearance], or else of the app, and the language of [locale]. */
         fun styled(base: Context, appearance: PickerAppearance?, locale: Locale?): Context {
-            if (appearance == null && locale == null) return base
+            val isDark = appearance?.let { it == PickerAppearance.DARK } ?: Crosstive.isDark(base)
+            val night = if (isDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            val shown = Configuration(base.resources.configuration)
+            val isShown = shown.uiMode and Configuration.UI_MODE_NIGHT_MASK == night
+            if (appearance == null && locale == null && isShown) return base
+            shown.uiMode = shown.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or night
+            locale?.let { shown.setLocale(it) }
             // A theme copied from the app's: ContextThemeWrapper would lay the device's default over it.
-            val theme = base.resources.newTheme().apply {
+            val theme = base.createConfigurationContext(shown).resources.newTheme().apply {
                 setTo(base.theme)
+                // The copy keeps the colors of the mode it was made in until it is read again.
+                ResourcesCompat.ThemeCompat.rebase(this)
                 when (appearance) {
                     PickerAppearance.LIGHT -> applyStyle(android.R.style.ThemeOverlay_Material_Light, true)
                     PickerAppearance.DARK -> applyStyle(android.R.style.ThemeOverlay_Material_Dark, true)
                     null -> Unit
                 }
             }
-            return ContextThemeWrapper(base, theme).apply {
-                locale?.let { applyOverrideConfiguration(Configuration().apply { setLocale(it) }) }
-            }
+            return ContextThemeWrapper(base, theme).apply { applyOverrideConfiguration(shown) }
         }
     }
 }

@@ -6,10 +6,12 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import androidx.appcompat.app.AppCompatDelegate
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactInstanceEventListener
 import com.facebook.react.bridge.Arguments
@@ -46,6 +48,21 @@ object Crosstive {
     /** The activity the user sees, or `null` while the app is in the background. */
     val currentActivity: Activity?
         get() = activity.get()
+
+    /**
+     * Whether the app is dark. AppCompat is asked first: the first web view of a process resets the
+     * appearance that the app set itself in the activity's resources.
+     */
+    fun isDark(context: Context): Boolean = when (AppCompatDelegate.getDefaultNightMode()) {
+        AppCompatDelegate.MODE_NIGHT_YES -> true
+
+        AppCompatDelegate.MODE_NIGHT_NO -> false
+
+        else -> {
+            val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            night == Configuration.UI_MODE_NIGHT_YES
+        }
+    }
 
     /**
      * Opens the app, for a notification or a widget. The system's own launch intent names the icon that
