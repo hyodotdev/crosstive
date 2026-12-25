@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/brightness",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reads and sets the screen's brightness while the app is in front, for React Native on iOS and Android, with no permission.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -36,7 +36,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

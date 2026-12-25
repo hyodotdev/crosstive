@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/on-device-ai",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Text from the language model built into the device for React Native on iOS, Android, and the web.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -38,7 +38,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/google-mobile-ads",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Google AdMob ads for React Native on iOS and Android: banners, native ads drawn in the app's colors, interstitial, rewarded, and app open ads, and Google's consent form.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -43,7 +43,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

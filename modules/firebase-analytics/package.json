@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/firebase-analytics",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Google Analytics for Firebase in React Native on Android and iOS: events with ecommerce items, screen views, user IDs and properties, consent mode, and checks that catch the data Analytics would drop.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -37,7 +37,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

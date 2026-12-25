@@ -166,7 +166,7 @@ dependencies = [
 
 [[package]]
 name = "crosstive"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "crosstive-macros",
  "crosstive-runtime",
@@ -286,7 +286,7 @@ dependencies = [
 
 [[package]]
 name = "crosstive-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64ct",
  "crosstive-codegen",
@@ -308,7 +308,7 @@ dependencies = [
 
 [[package]]
 name = "crosstive-codegen"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "crosstive-ir",
  "proc-macro2",
@@ -546,7 +546,7 @@ dependencies = [
 
 [[package]]
 name = "crosstive-ir"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -619,7 +619,7 @@ dependencies = [
 
 [[package]]
 name = "crosstive-macros"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -712,7 +712,7 @@ dependencies = [
 
 [[package]]
 name = "crosstive-runtime"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "crosstive-screen-capture-spec"

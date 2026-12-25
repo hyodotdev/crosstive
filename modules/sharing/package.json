@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/sharing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The system's share sheet for React Native: text, links, and files on iOS, Android, and the web.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -38,7 +38,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

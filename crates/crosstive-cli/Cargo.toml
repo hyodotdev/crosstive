@@ -1,6 +1,6 @@
 [package]
 name = "crosstive-cli"
-version = "0.1.0"
+version = "0.1.1"
 description = "The crosstive command line tool: create, build, run, add, modules, generate, doctor, init, schema."
 edition.workspace = true
 license.workspace = true
@@ -15,8 +15,8 @@ doc = false
 
 [dependencies]
 base64ct = { version = "1.8.3", features = ["alloc"] }
-crosstive-codegen = { version = "0.1.0", path = "../crosstive-codegen" }
-crosstive-ir = { version = "0.1.0", path = "../crosstive-ir" }
+crosstive-codegen = { version = "0.1.1", path = "../crosstive-codegen" }
+crosstive-ir = { version = "0.1.1", path = "../crosstive-ir" }
 getrandom = "0.4.4"
 # Resizes the app icon and splash image; PNG only.
 image = { version = "0.25.10", default-features = false, features = ["png"] }

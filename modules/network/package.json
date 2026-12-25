@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/network",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Whether and how the device is connected, when that changes, its mobile network, and its IP address, for React Native on iOS, Android, Apple TV, and the web.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -45,7 +45,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {
