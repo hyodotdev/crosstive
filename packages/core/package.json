@@ -34,6 +34,7 @@
     "cpp",
     "bin/crosstive.js",
     "bin/check-native-project.js",
+    "bin/embed-package-frameworks.js",
     "bin/link-packages-once.js",
     "ios/Sources",
     "android/build.gradle",
