@@ -39,6 +39,7 @@ change.
 | [0031](0031-an-app-names-its-widgets.md)                        | Accepted | An app lists its widgets in `crosstive.json`, and what they show is data                             |
 | [0032](0032-an-app-updates-its-javascript-from-its-own-host.md) | Accepted | An app takes signed updates of its JavaScript from its own web host                                  |
 | [0033](0033-an-app-lists-its-intents.md)                        | Accepted | An app lists what Siri and Shortcuts can ask for in `crosstive.json`, and JavaScript answers         |
+| [0034](0034-a-ui-package.md)                                    | Accepted | Components, themes, and compiled styles in one package, `@crosstive/ui`; a package can bring fonts   |
 
 ## Format
 

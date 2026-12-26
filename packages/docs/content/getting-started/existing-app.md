@@ -37,7 +37,9 @@ npx crosstive doctor
 ```
 
 `doctor` reports each `Info.plist` key and Android permission a module needs
-and your project lacks, with the file to change. Add them by hand. See the
+and your project lacks, with the file to change. It also names a font that a
+package brings, such as the icons of [Crosstive UI](/ui), and where to copy it.
+Add them by hand. See the
 [finding IDs](/cli/doctor#finding-ids) for the full list of checks.
 
 Some modules start with the app or hear of its events: those for push, links, calls,

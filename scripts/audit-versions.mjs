@@ -28,6 +28,7 @@ export const MIRRORED = Object.freeze({
     "packages/core/package.json",
     "packages/core/CrosstiveRuntime.podspec",
     "packages/router/package.json",
+    "packages/ui/package.json",
     "crates/crosstive-cli/Cargo.toml",
     "crates/crosstive-codegen/Cargo.toml",
     "crates/crosstive-ir/Cargo.toml",
@@ -87,8 +88,23 @@ export function auditVersions(root = repositoryRoot) {
     }
   }
 
-  // A module is released with the runtime it names, at the same version.
   const release = mirror.crosstive;
+
+  // A library is released with the modules it names, at the same version.
+  for (const manifest of MIRRORED.crosstive) {
+    const file = path.join(root, manifest);
+    if (path.extname(manifest) !== ".json" || !fs.existsSync(file)) continue;
+    const { peerDependencies = {} } = JSON.parse(fs.readFileSync(file, "utf8"));
+    for (const [name, version] of Object.entries(peerDependencies)) {
+      if (name.startsWith("@crosstive/") && version !== release) {
+        problems.push(
+          `${manifest} needs ${name} ${version}; ${MIRROR_FILE} "crosstive" is ${release}`,
+        );
+      }
+    }
+  }
+
+  // A module is released with the runtime it names, at the same version.
   const modulesRoot = path.join(root, "modules");
   const modules = fs.existsSync(modulesRoot)
     ? fs.readdirSync(modulesRoot).sort()

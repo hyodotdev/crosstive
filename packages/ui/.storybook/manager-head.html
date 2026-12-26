@@ -1,0 +1,27 @@
+<meta name="color-scheme" content="light dark" />
+<meta
+  name="description"
+  content="@crosstive/ui: React Native components for iOS, Android and the web. Every component with its import, a complete example, accessibility notes and props."
+/>
+<style>
+  /* The sidebar is drawn in the ink of the site only: no colored icons, and
+     the selected page inverted. .storybook/manager.ts sets data-ui-theme. */
+  :root {
+    --ui-ink: #1b1b1b;
+    --ui-paper: #ffffff;
+  }
+
+  :root[data-ui-theme="dark"] {
+    --ui-ink: #ffffff;
+    --ui-paper: #1b1b1b;
+  }
+
+  #storybook-explorer-tree .sidebar-item svg {
+    color: inherit !important;
+  }
+
+  #storybook-explorer-tree .sidebar-item[data-selected="true"] {
+    background: var(--ui-ink) !important;
+    color: var(--ui-paper) !important;
+  }
+</style>

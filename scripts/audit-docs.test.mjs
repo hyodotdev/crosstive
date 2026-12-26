@@ -135,6 +135,33 @@ const auditHome = (t, body) =>
 const HOME = "packages/docs/content/index.md";
 const fenced = (code) => `\`\`\`ts\n${code}\n\`\`\``;
 
+test("reads the names a package passes on with export *", (t) => {
+  const files = {
+    "packages/ui/package.json": {
+      exports: {
+        ".": { types: "./src/index.ts" },
+        "./calendar": { types: "./src/Calendar.tsx" },
+        "./package.json": "./package.json",
+      },
+    },
+    "packages/ui/src/index.ts": 'export * from "./Button";\n',
+    "packages/ui/src/Button.tsx": "export function Button() {}\n",
+    "packages/ui/src/Calendar.tsx": "export const Calendar = 1;\n",
+  };
+  const problems = audit(t, {
+    ...site({
+      [HOME]: page(
+        fenced(
+          'import { Button, Buton } from "@crosstive/ui";\nimport { Calendar } from "@crosstive/ui/calendar";',
+        ),
+      ),
+    }),
+    ...files,
+  });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /Buton/u);
+});
+
 test("the repository's docs pass", () => {
   assert.deepEqual(auditDocs().problems, []);
 });

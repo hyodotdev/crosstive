@@ -128,6 +128,7 @@ function headingsOf(markdown: string) {
 /** A package in a code span leads to its page, where it has one. */
 const PACKAGE_PAGES = new Map([
   ["@crosstive/router", "/guides/navigation"],
+  ["@crosstive/ui", "/ui"],
   ...readPages()
     .filter((page) => page.id.startsWith("modules/"))
     .map((page): [string, string] => [
@@ -212,6 +213,9 @@ const RELEASE_CARDS = "virtual:release-cards";
 const UPDATES = path.join(docsRoot, "content/updates.json");
 
 const CLI_SCHEMA = path.join(docsRoot, "src/generated/cli.json");
+const UI_REFERENCE = path.join(docsRoot, "src/generated/ui.json");
+const uiExampleFile = (component: string) =>
+  path.join(docsRoot, "../ui/examples", `${component}.tsx`);
 const referenceFile = (module: string) =>
   path.join(docsRoot, "../../modules", module, "generated/reference.md");
 
@@ -261,6 +265,9 @@ function markdown(): Plugin {
         this.addWatchFile(CLI_SCHEMA);
         for (const { kind, argument } of page.generated) {
           if (kind === "api") this.addWatchFile(referenceFile(argument));
+          if (kind === "ui") this.addWatchFile(uiExampleFile(argument));
+          if (["ui", "props", "colors"].includes(kind))
+            this.addWatchFile(UI_REFERENCE);
         }
         const text = pageMarkdown(page, readSources());
         const value =

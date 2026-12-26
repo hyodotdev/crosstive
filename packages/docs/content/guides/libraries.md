@@ -23,7 +23,8 @@ native code when the app builds.
 ## What to use where there is no module
 
 The [Crosstive modules](/modules) reach what the system offers. For the rest,
-these libraries support the New Architecture:
+these libraries support the New Architecture. For buttons, fields, sheets, and
+charts there is [`@crosstive/ui`](/ui).
 
 | For                                   | Library                                                                                                                    |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |

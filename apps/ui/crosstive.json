@@ -1,0 +1,9 @@
+{
+  "name": "CrosstiveUI",
+  "displayName": "Crosstive UI",
+  "ios": {
+    "bundleIdentifier": "dev.hyo.crosstive.ui",
+    "packageManager": "cocoapods"
+  },
+  "android": { "package": "dev.hyo.crosstive.ui" }
+}

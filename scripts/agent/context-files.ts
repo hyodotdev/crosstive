@@ -29,6 +29,8 @@ export const CONTEXT_DOCS_INPUTS = Object.freeze([
   `${CONTEXT_DOCS_ROOT}/lib`,
   `${CONTEXT_DOCS_ROOT}/site.json`,
   `${CONTEXT_DOCS_ROOT}/src/generated/cli.json`,
+  `${CONTEXT_DOCS_ROOT}/src/generated/ui.json`,
+  "packages/ui/examples",
   "modules/*/generated/reference.md",
 ]);
 

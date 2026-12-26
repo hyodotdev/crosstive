@@ -87,6 +87,7 @@ Without a tag, the first letter is uppercase: `Add kotlin plugin`.
 | `cli`         | `crates/crosstive-cli`, `packages/cli-binaries` |
 | `core`        | `packages/core`                                 |
 | `router`      | `packages/router`                               |
+| `ui`          | `packages/ui`, `apps/ui`                        |
 | `template`    | `packages/template`                             |
 | `conformance` | `packages/conformance`                          |
 | `docs`        | `packages/docs`, `.github/workflows/docs.yml`   |
@@ -162,8 +163,8 @@ publishing ([ADR 0023](../decisions/0023-release-workflow.md)).
 **Everything is released together at one version**
 ([ADR 0016](../decisions/0016-one-release-version.md)): the runtime crates,
 the npm package `crosstive`, the `@crosstive/cli-<os>-<arch>` packages,
-`@crosstive/router`, the agent plugin, and every implemented module. A module's `peerDependencies`
-names that same version. `scripts/release.mjs` takes two flags:
+`@crosstive/router`, `@crosstive/ui`, the agent plugin, and every implemented module. The
+`peerDependencies` of a module and of `@crosstive/ui` name that same version. `scripts/release.mjs` takes two flags:
 
 | Flag     | Value                                         |
 | -------- | --------------------------------------------- |
@@ -287,8 +288,8 @@ reports the step as `BLOCKED (unverified)`.
 ### Deploying Documentation
 
 `.github/workflows/docs.yml` builds `packages/docs` with
-`bun run docs:build`, after building the example app for the playground, and
-deploys `packages/docs/dist/client` to GitHub Pages
+`bun run docs:build`, after building `apps/example` for the playground, `apps/ui`
+for the component pictures, and the Storybook of `packages/ui`, and deploys `packages/docs/dist/client` to GitHub Pages
 on every push to `main`, including release cards that precede package
 publication. Run it by hand from the Actions tab to redeploy. A docs deploy
 publishes no package. [ADR 0013](../decisions/0013-docs-on-github-pages.md)
@@ -310,19 +311,19 @@ is the only writer.
 
 `crosstive-versions.json` mirrors exactly two versions:
 
-| Key         | Meaning                                                               |
-| ----------- | --------------------------------------------------------------------- |
-| `spec`      | Module spec format version                                            |
-| `crosstive` | The one version of the runtime, the CLI, the plugin, and every module |
+| Key         | Meaning                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| `spec`      | Module spec format version                                                                        |
+| `crosstive` | The one version of the runtime, the CLI, the router, the components, the plugin, and every module |
 
 Never add a per-package key. The docs site has no version.
 
 `bun run audit:versions` checks that each manifest carries its key's version.
 `MIRRORED` in `scripts/audit-versions.mjs` lists the manifests under
 `crosstive`: the six crates, `packages/core` and its podspec,
-`packages/router`, and the two manifests of `plugins/crosstive`. The audit also checks that every
-`modules/<name>/package.json` is at that version and names it as its
-`crosstive` peer dependency.
+`packages/router`, `packages/ui`, and the two manifests of `plugins/crosstive`. The audit also
+checks that every `modules/<name>/package.json` is at that version and names it as its
+`crosstive` peer dependency, and that `packages/ui` names it for the modules it uses.
 
 The `@crosstive/cli-<os>-<arch>` packages have no checked-in manifest:
 `scripts/pack-npm.mjs` writes each at the `crosstive` version, and the same

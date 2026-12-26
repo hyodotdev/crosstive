@@ -59,6 +59,7 @@ Compiled from `knowledge/internal/`, `knowledge/external/`, and
 - `knowledge/decisions/0031-an-app-names-its-widgets.md`: 0031: An app names its widgets, and the build adds them
 - `knowledge/decisions/0032-an-app-updates-its-javascript-from-its-own-host.md`: 0032: An app updates its JavaScript from a host of its own
 - `knowledge/decisions/0033-an-app-lists-its-intents.md`: 0033: An app lists its intents, and JavaScript answers them
+- `knowledge/decisions/0034-a-ui-package.md`: 0034: Crosstive has components of its own
 - `knowledge/decisions/README.md`: Decisions
 
 ---
@@ -314,6 +315,7 @@ What exists:
 | CLI (`crates/crosstive-cli`), launcher and binary packages (`scripts/pack-npm.mjs`)                    | Built for five targets and published to npm                                                                                                                                                        |
 | Native settings in `crosstive.json` (icon, start screen, schemes, entitlements, files, Gradle plugins) | Built and checked on both platforms ([ADR 0014](../decisions/0014-native-settings-in-crosstive-json.md))                                                                                           |
 | Router (`packages/router`)                                                                             | Built and checked on an iPhone simulator, an Android phone, and in a browser; [ADR 0020](../decisions/0020-file-based-router.md), [ADR 0024](../decisions/0024-typed-routes-and-rendered-pages.md) |
+| Components (`packages/ui`)                                                                             | Built and looked at on an iPad simulator, an Android emulator, and in a browser, in light and dark; not released yet; [ADR 0034](../decisions/0034-a-ui-package.md)                                |
 | Docs site (`packages/docs`), `audit:docs`, `compile:ai`                                                | Live at https://crosstive.hyo.dev                                                                                                                                                                  |
 | Agent adapters, `plugins/crosstive`, `audit:agents`                                                    | Built; the plugin is not listed in any public marketplace                                                                                                                                          |
 | `scripts/release.mjs`, `scripts/pack-npm.mjs`                                                          | Built; every release is made with them. `release.yml`, which runs them, published 0.1.0; the first version of a new package goes out from a Mac                                                    |
@@ -340,13 +342,15 @@ crosstive/
 │   ├── core/                  # npm `crosstive`: JS, C++, Swift, and Kotlin runtimes, CLI bin launcher
 │   ├── cli-binaries/          # Target table of the npm `@crosstive/cli-<os>-<arch>` binary packages
 │   ├── router/                # npm `@crosstive/router`: file-based routing on React Navigation
+│   ├── ui/                    # npm `@crosstive/ui`: components, themes, and compile-time styles
 │   ├── template/              # React Native app template compiled into the CLI for create/build
 │   ├── conformance/           # Module behavior conformance suite, runner, reports
 │   └── docs/                  # Documentation site (React + Vite + prerender, GitHub Pages)
 ├── modules/
 │   └── <name>/                # spec/ rust/ ios/ android/ web/ src/ types/ generated/ crosstive-module.json package.json AGENTS.md
 ├── apps/
-│   └── example/               # Sample apps on every module, and the checks; ios/, android/, tvos/, web/ are build output
+│   ├── example/               # Sample apps on every module, and the checks; ios/, android/, tvos/, web/ are build output
+│   └── ui/                    # The `packages/ui` examples and stories, on a device and in the docs site
 ├── plugins/
 │   └── crosstive/             # Claude Code / Codex plugin for app developers
 ├── knowledge/                 # internal/ external/ decisions/ _agent-context/
@@ -605,6 +609,8 @@ crosstive (public crate) ──▶ crosstive-macros, crosstive-runtime
 packages/core (JS runtime)             ◀── modules/<name>/src (generated facade)
 packages/core (C++, Swift, Kotlin)     ◀── generated glue + module implementations
 packages/router ──▶ React Navigation (no crosstive package, no module)
+packages/ui ──▶ modules/haptics (no other crosstive package)
+apps/ui ◀── packages/ui examples and stories
 packages/template ──▶ crosstive-cli (embedded at build time)
 apps/example ◀── crosstive build output + every official module
 ```
@@ -1498,14 +1504,15 @@ The header has one tab per row below, and each tab has its own sidebar. A
 page's URL does not name its tab, so a page can move between tabs without
 breaking a link.
 
-| Tab                         | Contents                                                                                                                                                                        | Source                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Guides                      | For app developers: creating and running an app, building and `native/`, navigation, other libraries, the web, store builds, upgrading, troubleshooting, how Crosstive works    | Hand-written                                                                   |
-| Modules                     | One page per official module                                                                                                                                                    | API reference **generated from the IR**; usage and platform notes hand-written |
-| Contribute                  | For module authors: why Rust is the source, thick and thin modules, the JS boundary and threads; building a thin or thick module, testing, migrating from Expo or Nitro modules | Hand-written                                                                   |
-| CLI                         | One page per command                                                                                                                                                            | Flag tables **generated from `crosstive schema`**; prose hand-written          |
-| Updates                     | Release note cards                                                                                                                                                              | Hand-written                                                                   |
-| `llms.txt`, `llms-full.txt` | Agent-readable index of the pages, and their full text with the generated sections                                                                                              | Generated by `compile:ai` from the same pages                                  |
+| Tab                         | Contents                                                                                                                                                                        | Source                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Guides                      | For app developers: creating and running an app, building and `native/`, navigation, other libraries, the web, store builds, upgrading, troubleshooting, how Crosstive works    | Hand-written                                                                            |
+| Modules                     | One page per official module                                                                                                                                                    | API reference **generated from the IR**; usage and platform notes hand-written          |
+| UI                          | Setup, theme, and styles of `@crosstive/ui`, and one page per component with its example running                                                                                | Props, types, colors, and examples **generated from `packages/ui`**; prose hand-written |
+| Contribute                  | For module authors: why Rust is the source, thick and thin modules, the JS boundary and threads; building a thin or thick module, testing, migrating from Expo or Nitro modules | Hand-written                                                                            |
+| CLI                         | One page per command                                                                                                                                                            | Flag tables **generated from `crosstive schema`**; prose hand-written                   |
+| Updates                     | Release note cards                                                                                                                                                              | Hand-written                                                                            |
+| `llms.txt`, `llms-full.txt` | Agent-readable index of the pages, and their full text with the generated sections                                                                                              | Generated by `compile:ai` from the same pages                                           |
 
 Rules:
 
@@ -1712,6 +1719,7 @@ Without a tag, the first letter is uppercase: `Add kotlin plugin`.
 | `cli`         | `crates/crosstive-cli`, `packages/cli-binaries` |
 | `core`        | `packages/core`                                 |
 | `router`      | `packages/router`                               |
+| `ui`          | `packages/ui`, `apps/ui`                        |
 | `template`    | `packages/template`                             |
 | `conformance` | `packages/conformance`                          |
 | `docs`        | `packages/docs`, `.github/workflows/docs.yml`   |
@@ -1787,8 +1795,8 @@ publishing ([ADR 0023](../decisions/0023-release-workflow.md)).
 **Everything is released together at one version**
 ([ADR 0016](../decisions/0016-one-release-version.md)): the runtime crates,
 the npm package `crosstive`, the `@crosstive/cli-<os>-<arch>` packages,
-`@crosstive/router`, the agent plugin, and every implemented module. A module's `peerDependencies`
-names that same version. `scripts/release.mjs` takes two flags:
+`@crosstive/router`, `@crosstive/ui`, the agent plugin, and every implemented module. The
+`peerDependencies` of a module and of `@crosstive/ui` name that same version. `scripts/release.mjs` takes two flags:
 
 | Flag     | Value                                         |
 | -------- | --------------------------------------------- |
@@ -1912,8 +1920,8 @@ reports the step as `BLOCKED (unverified)`.
 ### Deploying Documentation
 
 `.github/workflows/docs.yml` builds `packages/docs` with
-`bun run docs:build`, after building the example app for the playground, and
-deploys `packages/docs/dist/client` to GitHub Pages
+`bun run docs:build`, after building `apps/example` for the playground, `apps/ui`
+for the component pictures, and the Storybook of `packages/ui`, and deploys `packages/docs/dist/client` to GitHub Pages
 on every push to `main`, including release cards that precede package
 publication. Run it by hand from the Actions tab to redeploy. A docs deploy
 publishes no package. [ADR 0013](../decisions/0013-docs-on-github-pages.md)
@@ -1935,19 +1943,19 @@ is the only writer.
 
 `crosstive-versions.json` mirrors exactly two versions:
 
-| Key         | Meaning                                                               |
-| ----------- | --------------------------------------------------------------------- |
-| `spec`      | Module spec format version                                            |
-| `crosstive` | The one version of the runtime, the CLI, the plugin, and every module |
+| Key         | Meaning                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| `spec`      | Module spec format version                                                                        |
+| `crosstive` | The one version of the runtime, the CLI, the router, the components, the plugin, and every module |
 
 Never add a per-package key. The docs site has no version.
 
 `bun run audit:versions` checks that each manifest carries its key's version.
 `MIRRORED` in `scripts/audit-versions.mjs` lists the manifests under
 `crosstive`: the six crates, `packages/core` and its podspec,
-`packages/router`, and the two manifests of `plugins/crosstive`. The audit also checks that every
-`modules/<name>/package.json` is at that version and names it as its
-`crosstive` peer dependency.
+`packages/router`, `packages/ui`, and the two manifests of `plugins/crosstive`. The audit also
+checks that every `modules/<name>/package.json` is at that version and names it as its
+`crosstive` peer dependency, and that `packages/ui` names it for the modules it uses.
 
 The `@crosstive/cli-<os>-<arch>` packages have no checked-in manifest:
 `scripts/pack-npm.mjs` writes each at the `crosstive` version, and the same
@@ -2491,16 +2499,17 @@ Gemini reads `GEMINI.md`, the symlink to `AGENTS.md`.
 
 Minimum set. Each is a thin workflow over rules that live in `knowledge/`.
 
-| Skill           | Description                                                                      |
-| --------------- | -------------------------------------------------------------------------------- |
-| `/verify-all`   | Claude Code command form of `$verify-all`                                        |
-| `$verify-all`   | Run the full monorepo health check: build, test, lint, every audit               |
-| `$review-self`  | Review and improve the current work until stable                                 |
-| `$loop-review`  | Take a change to a pull request ready for Hyo, and stop before merging           |
-| `$loop-enhance` | Build apps as a different developer each round, and fix what goes wrong          |
-| `$ship-release` | Plan a release, dry-run it, and publish it with the release workflow             |
-| `$new-module`   | Scaffold a module, stop for spec approval, then walk the Module Parity Checklist |
-| `$generate-doc` | Write docs pages and release note cards to the docs standard                     |
+| Skill                 | Description                                                                      |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `/verify-all`         | Claude Code command form of `$verify-all`                                        |
+| `$verify-all`         | Run the full monorepo health check: build, test, lint, every audit               |
+| `$review-self`        | Review and improve the current work until stable                                 |
+| `$loop-review`        | Take a change to a pull request ready for Hyo, and stop before merging           |
+| `$loop-enhance`       | Build apps as a different developer each round, and fix what goes wrong          |
+| `$upgrade-game-model` | After a new model: newer versions, and an audit of all the code until clean      |
+| `$ship-release`       | Plan a release, dry-run it, and publish it with the release workflow             |
+| `$new-module`         | Scaffold a module, stop for spec approval, then walk the Module Parity Checklist |
+| `$generate-doc`       | Write docs pages and release note cards to the docs standard                     |
 
 `$review-self` reviews the whole working tree (staged, unstaged, untracked)
 against the request and the conventions, fixes in-scope findings, and stops
@@ -2513,6 +2522,10 @@ never merges or releases; Hyo does.
 
 `$loop-enhance` plays the framework before a release. It edits the working tree
 and grants no commit, release, or contract change.
+
+`$upgrade-game-model` reads the whole repository once after a new AI model
+ships. It commits on a topic branch and leaves the pull request, contract
+changes, and higher minimum versions to Hyo.
 
 `$ship-release` never bumps a version locally and never publishes from a local
 terminal; see
@@ -5926,6 +5939,87 @@ and allows it 30 seconds.
 
 ---
 
+<!-- Source: knowledge/decisions/0034-a-ui-package.md -->
+
+# 0034: Crosstive has components of its own
+
+## Status
+
+Accepted on 2026-12-26. Hyo asked for CPK UI and kstyled inside Crosstive and
+approved the plan the same day. It adds a published package and its API, and a
+field that a package may state in its `package.json`.
+
+## Context
+
+An app needs buttons, fields, sheets, and dialogs. Its choices were libraries of
+their own release, each with its own setup, and several need Expo packages: a font
+loader for the icons, haptics, an action sheet. An app that leaves Expo keeps those
+packages only for its components.
+
+Hyo maintains CPK UI, a component library, and kstyled, which compiles styles. The
+two are released apart, so a style that a component needs waits for a release of the
+other.
+
+## Decision
+
+1. **`@crosstive/ui` is a JavaScript package** in `packages/ui`, released at the one
+   version. It holds the components, the theme, `styled`, and its Babel plugin. It has
+   no native code of its own and no module spec.
+2. **It needs no Expo package.** Haptics come from `@crosstive/haptics`, the action
+   sheet is a component, and the icons are a font in the package.
+3. **A component that needs a further library has an entry of its own**, such as
+   `@crosstive/ui/calendar`. An app that does not import it does not install the
+   library.
+4. **The plugin is optional.** Without it `styled` reads its templates while the app
+   runs, with the same reader, and draws the same.
+5. **A package can bring fonts.** `"crosstive": { "fonts": [...] }` in its
+   `package.json` lists the files, and a build puts them into the app like the
+   app's own `fonts`. The app's file of the same name wins.
+6. **`crosstive add ui` adds `@crosstive/haptics` too**, because React Native builds
+   only the native code of an app's own dependencies.
+7. **`useUI()` opens what covers the screen**: `snackbar`, `alertDialog`, and
+   `actionSheet`. `UIProvider` draws them once, above every screen. iOS puts a native
+   modal above the app's views, so there a message and a dialog go into the window
+   itself, with `react-native-screens`. An app without that package keeps the views.
+8. **It looks like CPK UI 1.1.1.** A size, a space, or a color of a component changes
+   only when Hyo decides so. Its stories moved with it, to a Storybook that the docs
+   site serves at `/storybook/`.
+
+## Evidence
+
+- 43 components run on the iPad simulator, an Android emulator, and in a browser, in
+  light and dark.
+- 198 stories next to those of CPK UI 1.1.1 in a browser, at 390 and 1024 points, in
+  light and dark, with what their buttons open: every drawn element has the same
+  place, size, color, border, and shadow. A few examples have other
+  words or more rows, and a section of `Accordion` that is open from the start is
+  visible at once.
+- Every component test runs with the plugin and again without it.
+- An app from `crosstive create` with the packed package builds with no Expo package
+  installed, and its icons are there without a font loader.
+
+## Consequences
+
+- A component, a style, and a module can change in one pull request, and an app
+  updates them together.
+- CPK UI and kstyled stay as they are for apps that use them. The names changed, so
+  an app moves with a guide.
+- `styled` needs a Babel plugin to compile. An app that does not add it gets no
+  error, only slower first renders.
+- Crosstive now has a look. An app that wants another one changes the theme or uses
+  another library; no module or router depends on `@crosstive/ui`.
+
+## Alternatives
+
+- **Depend on CPK UI and kstyled.** Both need Expo packages, and a fix in a style
+  would wait for two releases.
+- **One package per component**, as the modules are. Components share the theme and
+  the styles, and an app would list twenty packages for one form.
+- **One entry for everything.** Every app would then install Reanimated, gestures, and
+  SVG for a button.
+
+---
+
 <!-- Source: knowledge/decisions/README.md -->
 
 # Decisions
@@ -5969,6 +6063,7 @@ change.
 | [0031](0031-an-app-names-its-widgets.md)                        | Accepted | An app lists its widgets in `crosstive.json`, and what they show is data                             |
 | [0032](0032-an-app-updates-its-javascript-from-its-own-host.md) | Accepted | An app takes signed updates of its JavaScript from its own web host                                  |
 | [0033](0033-an-app-lists-its-intents.md)                        | Accepted | An app lists what Siri and Shortcuts can ask for in `crosstive.json`, and JavaScript answers         |
+| [0034](0034-a-ui-package.md)                                    | Accepted | Components, themes, and compiled styles in one package, `@crosstive/ui`; a package can bring fonts   |
 
 ## Format
 

@@ -25,6 +25,7 @@ if staged '(^|/)(package\.json|bun\.lock)$'; then
   echo "🔒 lockfiles match the manifests…"
   bun install --frozen-lockfile --lockfile-only
   (cd apps/example && bun install --frozen-lockfile --lockfile-only)
+  (cd apps/ui && bun install --frozen-lockfile --lockfile-only)
 fi
 
 # The layout audit reads the directory tree and the trees drawn in two docs.
@@ -67,7 +68,7 @@ if staged '^(apps/example/(crosstive\.json|package\.json|ios/|android/)|packages
 fi
 
 # Hand-written docs name only what the specs and the CLI declare.
-if staged '^(packages/docs/|crates/crosstive-cli/|modules/[^/]+/(README\.md|spec\.ir\.json|package\.json)$|packages/core/src/|crosstive-versions\.json$|scripts/audit-docs(\.test)?\.mjs$)'; then
+if staged '^(packages/docs/|crates/crosstive-cli/|modules/[^/]+/(README\.md|spec\.ir\.json|package\.json)$|packages/core/src/|packages/ui/(src|examples)/|crosstive-versions\.json$|scripts/audit-docs(\.test)?\.mjs$)'; then
   echo "📚 docs audit…"
   node packages/docs/scripts/generate.mjs --check
   bun run audit:docs

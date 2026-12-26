@@ -58,6 +58,7 @@ What exists:
 | CLI (`crates/crosstive-cli`), launcher and binary packages (`scripts/pack-npm.mjs`)                    | Built for five targets and published to npm                                                                                                                                                        |
 | Native settings in `crosstive.json` (icon, start screen, schemes, entitlements, files, Gradle plugins) | Built and checked on both platforms ([ADR 0014](../decisions/0014-native-settings-in-crosstive-json.md))                                                                                           |
 | Router (`packages/router`)                                                                             | Built and checked on an iPhone simulator, an Android phone, and in a browser; [ADR 0020](../decisions/0020-file-based-router.md), [ADR 0024](../decisions/0024-typed-routes-and-rendered-pages.md) |
+| Components (`packages/ui`)                                                                             | Built and looked at on an iPad simulator, an Android emulator, and in a browser, in light and dark; not released yet; [ADR 0034](../decisions/0034-a-ui-package.md)                                |
 | Docs site (`packages/docs`), `audit:docs`, `compile:ai`                                                | Live at https://crosstive.hyo.dev                                                                                                                                                                  |
 | Agent adapters, `plugins/crosstive`, `audit:agents`                                                    | Built; the plugin is not listed in any public marketplace                                                                                                                                          |
 | `scripts/release.mjs`, `scripts/pack-npm.mjs`                                                          | Built; every release is made with them. `release.yml`, which runs them, published 0.1.0; the first version of a new package goes out from a Mac                                                    |
@@ -84,13 +85,15 @@ crosstive/
 │   ├── core/                  # npm `crosstive`: JS, C++, Swift, and Kotlin runtimes, CLI bin launcher
 │   ├── cli-binaries/          # Target table of the npm `@crosstive/cli-<os>-<arch>` binary packages
 │   ├── router/                # npm `@crosstive/router`: file-based routing on React Navigation
+│   ├── ui/                    # npm `@crosstive/ui`: components, themes, and compile-time styles
 │   ├── template/              # React Native app template compiled into the CLI for create/build
 │   ├── conformance/           # Module behavior conformance suite, runner, reports
 │   └── docs/                  # Documentation site (React + Vite + prerender, GitHub Pages)
 ├── modules/
 │   └── <name>/                # spec/ rust/ ios/ android/ web/ src/ types/ generated/ crosstive-module.json package.json AGENTS.md
 ├── apps/
-│   └── example/               # Sample apps on every module, and the checks; ios/, android/, tvos/, web/ are build output
+│   ├── example/               # Sample apps on every module, and the checks; ios/, android/, tvos/, web/ are build output
+│   └── ui/                    # The `packages/ui` examples and stories, on a device and in the docs site
 ├── plugins/
 │   └── crosstive/             # Claude Code / Codex plugin for app developers
 ├── knowledge/                 # internal/ external/ decisions/ _agent-context/
@@ -349,6 +352,8 @@ crosstive (public crate) ──▶ crosstive-macros, crosstive-runtime
 packages/core (JS runtime)             ◀── modules/<name>/src (generated facade)
 packages/core (C++, Swift, Kotlin)     ◀── generated glue + module implementations
 packages/router ──▶ React Navigation (no crosstive package, no module)
+packages/ui ──▶ modules/haptics (no other crosstive package)
+apps/ui ◀── packages/ui examples and stories
 packages/template ──▶ crosstive-cli (embedded at build time)
 apps/example ◀── crosstive build output + every official module
 ```

@@ -71,16 +71,17 @@ Gemini reads `GEMINI.md`, the symlink to `AGENTS.md`.
 
 Minimum set. Each is a thin workflow over rules that live in `knowledge/`.
 
-| Skill           | Description                                                                      |
-| --------------- | -------------------------------------------------------------------------------- |
-| `/verify-all`   | Claude Code command form of `$verify-all`                                        |
-| `$verify-all`   | Run the full monorepo health check: build, test, lint, every audit               |
-| `$review-self`  | Review and improve the current work until stable                                 |
-| `$loop-review`  | Take a change to a pull request ready for Hyo, and stop before merging           |
-| `$loop-enhance` | Build apps as a different developer each round, and fix what goes wrong          |
-| `$ship-release` | Plan a release, dry-run it, and publish it with the release workflow             |
-| `$new-module`   | Scaffold a module, stop for spec approval, then walk the Module Parity Checklist |
-| `$generate-doc` | Write docs pages and release note cards to the docs standard                     |
+| Skill                 | Description                                                                      |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `/verify-all`         | Claude Code command form of `$verify-all`                                        |
+| `$verify-all`         | Run the full monorepo health check: build, test, lint, every audit               |
+| `$review-self`        | Review and improve the current work until stable                                 |
+| `$loop-review`        | Take a change to a pull request ready for Hyo, and stop before merging           |
+| `$loop-enhance`       | Build apps as a different developer each round, and fix what goes wrong          |
+| `$upgrade-game-model` | After a new model: newer versions, and an audit of all the code until clean      |
+| `$ship-release`       | Plan a release, dry-run it, and publish it with the release workflow             |
+| `$new-module`         | Scaffold a module, stop for spec approval, then walk the Module Parity Checklist |
+| `$generate-doc`       | Write docs pages and release note cards to the docs standard                     |
 
 `$review-self` reviews the whole working tree (staged, unstaged, untracked)
 against the request and the conventions, fixes in-scope findings, and stops
@@ -93,6 +94,10 @@ never merges or releases; Hyo does.
 
 `$loop-enhance` plays the framework before a release. It edits the working tree
 and grants no commit, release, or contract change.
+
+`$upgrade-game-model` reads the whole repository once after a new AI model
+ships. It commits on a topic branch and leaves the pull request, contract
+changes, and higher minimum versions to Hyo.
 
 `$ship-release` never bumps a version locally and never publishes from a local
 terminal; see

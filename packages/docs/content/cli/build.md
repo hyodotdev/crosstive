@@ -393,6 +393,10 @@ Name a font file after the font's PostScript name, the name Font Book shows
 for it. iOS finds a font by that name and Android by its file name, so
 `fontFamily` is then the same on every platform.
 
+A package can bring fonts, as [`@crosstive/ui`](/ui) does with its icons. The build
+adds them by itself, and a font of the app with the same file name stands in for
+the package's.
+
 A `locales` file is a JSON object of `Info.plist` texts, such as
 `{ "NSCameraUsageDescription": "..." }`. A key that `Info.plist` does not have
 is an error. `CFBundleDisplayName` translates the name under the icon on both

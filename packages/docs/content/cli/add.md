@@ -27,8 +27,11 @@ of the app's `crosstive`. The runtime, the CLI, and every official module are
 released together at one version, so that is the version each module was
 built for; you choose modules, never their versions.
 
-- Every Crosstive package the app already has moves to that version too,
-  `@crosstive/router` included. One installed from a file or a workspace stays.
+- `router` and `ui` work like a module's name: they add
+  [`@crosstive/router`](/guides/navigation) and [`@crosstive/ui`](/ui), the second
+  with `@crosstive/haptics`, which it uses. When the app has none, both bring
+  `react-native-safe-area-context`, and `router` brings `react-native-screens`.
+- Every Crosstive package the app already has moves to that version too. One installed from a file or a workspace stays.
 - An app without `crosstive` gets it too, at the same version. An app with
   it keeps the range it has.
 - `Set in crosstive.json` lists the permission texts and keys the new modules

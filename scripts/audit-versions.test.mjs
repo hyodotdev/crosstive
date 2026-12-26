@@ -52,6 +52,18 @@ test("reports a manifest that differs from the mirror", (t) => {
   ]);
 });
 
+test("reports a library that needs a module of another version", (t) => {
+  const root = repository(t, VERSIONS, {
+    "packages/ui/package.json": JSON.stringify({
+      version: "0.3.1",
+      peerDependencies: { "@crosstive/haptics": "0.3.0", react: ">=19.0.0" },
+    }),
+  });
+  assert.deepEqual(auditVersions(root), [
+    'packages/ui/package.json needs @crosstive/haptics 0.3.0; crosstive-versions.json "crosstive" is 0.3.1',
+  ]);
+});
+
 test("reads the package version, not a dependency's", (t) => {
   const root = repository(t, VERSIONS, {
     "crates/crosstive/Cargo.toml":

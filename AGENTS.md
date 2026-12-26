@@ -40,13 +40,15 @@ crosstive/
 │   ├── core/              # npm `crosstive`: JS, C++, Swift, Kotlin, and web runtimes, CLI launcher
 │   ├── cli-binaries/      # Target table of the npm `@crosstive/cli-<os>-<arch>` binary packages
 │   ├── router/            # npm `@crosstive/router`: file-based routing on React Navigation
+│   ├── ui/                # npm `@crosstive/ui`: components, themes, and compile-time styles
 │   ├── template/          # React Native app template embedded in the CLI for create/build
 │   ├── conformance/       # Module behavior conformance suite, runner, reports
 │   └── docs/              # Documentation site (React/Vite, GitHub Pages)
 ├── modules/               # Official modules, npm `@crosstive/<name>`
 │   └── <name>/            # spec/ rust/ ios/ android/ web/ src/ types/ generated/ crosstive-module.json
 ├── apps/
-│   └── example/           # Sample apps on every module, and the checks; ios/, android/, tvos/, web/ are build output
+│   ├── example/           # Sample apps on every module, and the checks; ios/, android/, tvos/, web/ are build output
+│   └── ui/                # The `packages/ui` examples and stories, on a device and in the docs site
 ├── plugins/
 │   └── crosstive/         # Claude Code + Codex plugin for app developers
 ├── knowledge/             # Shared knowledge base (SSOT)

@@ -99,7 +99,7 @@ const LOCAL_ACTIONS = ".github/actions";
 
 /** Containers that accept only these children. */
 export const CONTAINER_CHILDREN = Object.freeze({
-  apps: ["example"],
+  apps: ["example", "ui"],
   specs: ["module-spec"],
 });
 

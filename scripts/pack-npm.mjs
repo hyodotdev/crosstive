@@ -2,7 +2,8 @@
 
 // Builds the npm tarballs of everything Crosstive publishes, without
 // publishing: the CLI binary package for each requested target, the
-// `crosstive` runtime package, the router, and every implemented module.
+// `crosstive` runtime package, the router, the components, and every implemented
+// module.
 //
 // Usage: node scripts/pack-npm.mjs --out <dir> [--target <name>]...
 // With no --target, the CLI is built for this machine only. Target names are
@@ -326,7 +327,9 @@ function main() {
   }
 
   tarballs.push(pack(copy(path.join(repositoryRoot, "packages/core"))));
-  tarballs.push(pack(copy(path.join(repositoryRoot, "packages/router"))));
+  for (const library of ["packages/router", "packages/ui"]) {
+    tarballs.push(pack(copy(path.join(repositoryRoot, library))));
+  }
 
   // The CLI knows which Android ABIs a Rust module is built for.
   const cli =

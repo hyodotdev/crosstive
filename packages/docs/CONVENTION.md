@@ -21,11 +21,11 @@ generated: flags build, config
 The page body, starting at `##` headings.
 ```
 
-| Front matter  | Use                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------- |
-| `title`       | The `<h1>`, the sidebar label, and the `<title>`. Do not repeat it in the body.       |
-| `description` | One sentence shown under the title, in search results, and in `llms.txt`.             |
-| `generated`   | Optional. Sections appended after the body, in the order listed, separated by commas. |
+| Front matter  | Use                                                                             |
+| ------------- | ------------------------------------------------------------------------------- |
+| `title`       | The `<h1>`, the sidebar label, and the `<title>`. Do not repeat it in the body. |
+| `description` | One sentence shown under the title, in search results, and in `llms.txt`.       |
+| `generated`   | Optional. Sections added to the body, in the order listed, separated by commas. |
 
 No other key is accepted; `lib/content.mjs` rejects one.
 
@@ -42,20 +42,24 @@ without a page.
 Never write an API reference, a flag table, or a code table by hand. Name the
 section in `generated:` instead.
 
-| Section           | Renders                                                           | Source                                                    |
-| ----------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
-| `api <module>`    | Where `modules/<module>` works, then its API reference            | `modules/<module>/spec.ir.json`, `generated/reference.md` |
-| `platforms`       | Where every module works                                          | `modules/*/spec.ir.json`                                  |
-| `flags <command>` | Usage, arguments, and flags of one command (`flags modules list`) | `src/generated/cli.json`                                  |
-| `config`          | The keys of `crosstive.json`                                      | `src/generated/cli.json`                                  |
-| `exit-codes`      | The CLI's exit codes                                              | `src/generated/cli.json`                                  |
-| `error-codes`     | The CLI's error codes                                             | `src/generated/cli.json`                                  |
-| `findings`        | The finding IDs of `crosstive doctor`                             | `src/generated/cli.json`                                  |
+| Section           | Renders                                                             | Source                                                    |
+| ----------------- | ------------------------------------------------------------------- | --------------------------------------------------------- |
+| `api <module>`    | Where `modules/<module>` works, then its API reference              | `modules/<module>/spec.ir.json`, `generated/reference.md` |
+| `ui <component>`  | How to install a component, then its example. Comes before the body | `packages/ui/examples/`, `src/generated/ui.json`          |
+| `props <name>`    | The props of a component or a type of `@crosstive/ui`               | `src/generated/ui.json`                                   |
+| `colors`          | The colors of the theme                                             | `src/generated/ui.json`                                   |
+| `platforms`       | Where every module works                                            | `modules/*/spec.ir.json`                                  |
+| `flags <command>` | Usage, arguments, and flags of one command (`flags modules list`)   | `src/generated/cli.json`                                  |
+| `config`          | The keys of `crosstive.json`                                        | `src/generated/cli.json`                                  |
+| `exit-codes`      | The CLI's exit codes                                                | `src/generated/cli.json`                                  |
+| `error-codes`     | The CLI's error codes                                               | `src/generated/cli.json`                                  |
+| `findings`        | The finding IDs of `crosstive doctor`                               | `src/generated/cli.json`                                  |
 
-`bun run generate` at the repository root writes both sources:
-`reference.md` from each module's spec, and `cli.json` from
-`crosstive schema --json`. To change a table, change the spec's doc comment or
-the CLI's description and regenerate.
+`bun run generate` at the repository root writes the sources:
+`reference.md` from each module's spec, `cli.json` from
+`crosstive schema --json`, and `ui.json` from the types of `packages/ui`. To
+change a table, change the spec's doc comment, the CLI's description, or the
+comment in `packages/ui/src`, and regenerate.
 
 `lib/generated.mjs` turns a section into Markdown. The page's HTML,
 `llms-full.txt`, and the anchors `audit:docs` checks all come from that
@@ -135,8 +139,18 @@ carries them as Markdown.
 ```bash
 bun run build:rust --platform web
 bun install --cwd apps/example
+bun install --cwd apps/ui
 bun run docs:example
 ```
+
+The same command builds `apps/ui` into `public/ui-example/`. A page with a
+`ui <component>` section shows that component's example from it, above the
+text. Every file of `packages/ui/examples/` is one example: a complete screen
+that compiles as it is, since the page prints it. `bun run docs:example ui`
+builds this app alone.
+
+`bun run docs:storybook` builds the Storybook of `packages/ui/stories` into
+`public/storybook/`, which the site serves at `/storybook/`. Git ignores it too.
 
 ## How the site is built
 

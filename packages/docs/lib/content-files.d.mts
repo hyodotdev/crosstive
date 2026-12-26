@@ -18,5 +18,7 @@ export function readCliSchema(root?: string): unknown;
 export function readPages(root?: string): Page[];
 export function readReference(name: string, root?: string): string;
 export function readSpec(name: string, root?: string): unknown;
+export function readUi(root?: string): ReturnType<Sources["ui"]>;
+export function readUiExample(component: string, root?: string): string;
 export function readModuleNames(root?: string): string[];
 export function readSources(root?: string): Sources;

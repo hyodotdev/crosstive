@@ -25,9 +25,12 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun install --frozen-lockfile
         working-directory: apps/example
-      # The playground runs the example app's web build.
+      - run: bun install --frozen-lockfile
+        working-directory: apps/ui
+      # The site runs both apps' web builds.
       - run: bun run build:rust --platform web
       - run: bun run docs:example
+      - run: bun run docs:storybook
       - run: bun run docs:build
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

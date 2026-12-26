@@ -477,6 +477,32 @@ main {
   text-decoration: none;
 }
 
+.ui-example {
+  position: relative;
+  margin: 1.4rem 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+/* The example is an app of its own, which takes a moment to start. */
+.ui-example > p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+.ui-example iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
 .breadcrumb {
   display: flex;
   align-items: center;
@@ -924,7 +950,12 @@ th {
   white-space: nowrap;
 }
 
-td code {
+/* The type of a prop, which stands on a line of its own. */
+td > code:first-child:has(+ br) {
+  overflow-wrap: anywhere;
+}
+
+td code:not(:first-child:has(+ br)) {
   white-space: nowrap;
 }
 

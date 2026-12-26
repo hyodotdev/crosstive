@@ -37,6 +37,9 @@ A build finds React Native and the modules wherever npm, pnpm, Yarn, or Bun put
 them. The app can import the other packages of the workspace: `withRouter` in
 `metro.config.js` shows them to Metro. Run `npx crosstive` in the app's directory.
 
+With pnpm, a shared package names what it imports, such as `react-native` or
+`@crosstive/ui`, in `devDependencies` too, so that TypeScript finds the types.
+
 ## What it does not do
 
 - It does not install dependencies or create a Git repository. It prints

@@ -1,5 +1,42 @@
 [
   {
+    "id": "crosstive-ui-2026-12-27",
+    "date": "2026-12-27",
+    "title": "Components, themes, and styles in one package",
+    "summary": "`@crosstive/ui` draws buttons, fields, sheets, dialogs, a calendar, and charts on iOS, Android, and the web. It needs no Expo package.",
+    "sections": [
+      {
+        "title": "Runtime and CLI",
+        "items": [
+          "Adds [`@crosstive/ui`](/ui): 43 components, each with a page that runs it. Set it up with `npx crosstive add ui`.",
+          "[`UIProvider`](/ui/theming) follows the system's dark mode, and takes your colors and your font.",
+          "[`styled`](/ui/styling) writes your own views as CSS with the theme's colors, compiled while the app is bundled.",
+          "One screen fits a phone, a tablet, and a desktop browser with the [size of the window](/ui/responsive) in the theme.",
+          "The [Storybook](https://crosstive.hyo.dev/storybook/) shows every state of each component, in light and dark.",
+          "[`ActionSheet`](/ui/action-sheet) takes the place of `@expo/react-native-action-sheet`.",
+          "An app on CPK UI or kstyled moves with [this guide](/ui/from-cpk-ui).",
+          "A package can bring [fonts](/cli/build), which a build puts into the app.",
+          "On iOS the clock takes its color from the `theme` of [`Router`](/guides/navigation#dark-mode), also in an app that chose its own look.",
+          "In a browser the names of `Tabs` are no longer cut off at the bottom, and the page no longer scrolls sideways.",
+          "`doctor` reports a `@crosstive/ui` of another version than `crosstive`, and a package's font that a hand-kept native project lacks.",
+          "[`crosstive add`](/cli/add) brings the React Native libraries that the router and the components need, when the app has none.",
+          "A [page that a server draws](/guides/web#write-pages-a-server-can-draw) takes the size of the window when the app takes it over.",
+          "A web build notices a changed `babel.config.js`.",
+          "A mistake in `crosstive.json`, such as a file that does not exist, is now one clear error of `doctor`.",
+          "[Navigation](/guides/navigation#dark-mode) shows how an app with one look also gives it to the keyboard and alerts."
+        ]
+      },
+      {
+        "title": "Integration notes",
+        "items": [
+          "In an iOS project you keep by hand, a `theme` on `Router` needs `UIViewControllerBasedStatusBarAppearance` set to `true`."
+        ]
+      }
+    ],
+    "version": "0.2.0",
+    "packages": ["crosstive", "@crosstive/router", "@crosstive/ui"]
+  },
+  {
     "id": "layered-app-icons-2026-12-26",
     "date": "2026-12-26",
     "title": "App icons with layers, and monorepos",

@@ -472,20 +472,37 @@ bars, and the background.
 
 ### Dark mode
 
-A new app follows the system, as above. `StatusBar` sets the color of the clock
-and the icons at the top of the screen, which Android otherwise draws in white
-at all times. The text of your screens is yours: a `Text` without a color is
-black, also in dark mode.
+A new app follows the system, as above. The clock and the icons at the top of
+the screen take their color from `theme` on iOS, and from `StatusBar` on
+Android, which otherwise draws them in white at all times. On iOS this needs
+`UIViewControllerBasedStatusBarAppearance` to be `true` in `Info.plist`. A
+Crosstive build sets it; in a project you keep by hand, set it yourself. The text of your
+screens is yours: a `Text` without a color is black, also in dark mode.
 
-An app that has only one look sets one theme and one `barStyle`:
-`DefaultTheme` with `"dark-content"`, or `DarkTheme` with `"light-content"`.
+An app that has only one look sets that theme and the matching `barStyle`:
+`DefaultTheme` with `"dark-content"`, or `DarkTheme` with `"light-content"`. Tell
+the system too, so that alerts, and the keyboard of iOS, match:
+
+```tsx
+// App.tsx
+import { Appearance, Platform } from "react-native";
+
+if (Platform.OS !== "web") Appearance.setColorScheme("dark");
+```
+
+To let people choose, call it again with their choice. With
+[Crosstive UI](/ui/theming#let-people-choose-light-or-dark), `changeThemeType`
+tells the system for you.
 
 ## Add the router to an app that has none
 
 ```bash
 npx crosstive add router
-npm install react-native-screens react-native-safe-area-context
+npm install
 ```
+
+It also adds `react-native-screens` and `react-native-safe-area-context`, which
+draw the screens, when your app has none.
 
 1. Put `withRouter` around the config in `metro.config.js`. It lets Metro list
    the route files and writes `crosstive-routes.d.ts`:

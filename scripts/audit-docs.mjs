@@ -123,6 +123,18 @@ const PACKAGE_ENTRIES = Object.freeze({
   "@crosstive/router/native-tabs": "packages/router/src/native-tabs.tsx",
 });
 
+/** `@crosstive/ui` and its many subpaths, as its `package.json` lists them. */
+function uiEntries(root) {
+  const manifest = path.join(root, "packages/ui/package.json");
+  if (!fs.existsSync(manifest)) return [];
+  return Object.entries(readJson(manifest).exports)
+    .filter(([, entry]) => entry.types)
+    .map(([subpath, entry]) => [
+      `@crosstive/ui${subpath.slice(1)}`,
+      path.join("packages/ui", entry.types),
+    ]);
+}
+
 /** Names an entry file exports: its declarations and its `export {}` lists. */
 export function exportedNames(source) {
   const declared = [
@@ -147,15 +159,27 @@ export function exportedNames(source) {
   return [...declared, ...listed];
 }
 
-/** Exports of each package in `PACKAGE_ENTRIES` that exists under `root`. */
+/** Names a file exports, with those of the files it passes on whole. */
+function exportsOf(file) {
+  const source = fs.readFileSync(file, "utf8");
+  const passedOn = [...source.matchAll(/^export \* from "(\.[^"]+)";/gmu)].map(
+    ([, target]) =>
+      ["", ".ts", ".tsx", "/index.ts"]
+        .map((ending) => path.join(path.dirname(file), target + ending))
+        .find((one) => fs.statSync(one, { throwIfNoEntry: false })?.isFile()),
+  );
+  return [
+    ...exportedNames(source),
+    ...passedOn.filter(Boolean).flatMap(exportsOf),
+  ];
+}
+
+/** Exports of the packages that are not modules and exist under `root`. */
 function readPackageExports(root) {
-  return Object.entries(PACKAGE_ENTRIES)
+  return [...Object.entries(PACKAGE_ENTRIES), ...uiEntries(root)]
     .map(([name, entry]) => [name, path.join(root, entry)])
     .filter(([, entry]) => fs.existsSync(entry))
-    .map(([name, entry]) => [
-      name,
-      exportedNames(fs.readFileSync(entry, "utf8")),
-    ]);
+    .map(([name, entry]) => [name, exportsOf(entry)]);
 }
 
 /**

@@ -68,6 +68,8 @@ export default function Home() {
   and from what the installed modules declare.
 - **File-based routing.** [`@crosstive/router`](https://crosstive.hyo.dev/guides/navigation)
   turns your files into stacks, tabs, and links, on React Navigation.
+- **Components to start with.** [`@crosstive/ui`](https://crosstive.hyo.dev/ui) has
+  buttons, fields, sheets, a calendar, and charts, with a dark mode and your colors.
 - **Types that match the device.** The TypeScript you import and the native
   code behind it are generated from one Rust spec.
 - **Direct calls.** A module is a C++ TurboModule on the New Architecture, so a
@@ -236,16 +238,16 @@ bun install
 [CONTRIBUTING.md](CONTRIBUTING.md) lists the tools and the checks for each kind
 of change, and [AGENTS.md](AGENTS.md) the project's rules.
 
-| Path         | Contents                                                                          |
-| ------------ | --------------------------------------------------------------------------------- |
-| `crates/`    | Rust workspace: public crate, macros, IR, code generator, runtime, CLI            |
-| `packages/`  | npm launcher, platform runtimes, router, app template, conformance suites, docs   |
-| `modules/`   | The official modules                                                              |
-| `specs/`     | Module spec convention, compatibility baseline, generator fixtures                |
-| `apps/`      | The example app, which also checks every module on a device                       |
-| `plugins/`   | Claude Code and Codex plugin for app developers                                   |
-| `knowledge/` | Project rules, references, and [why each design was chosen](knowledge/decisions/) |
-| `scripts/`   | Repository-wide automation and audits                                             |
+| Path         | Contents                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| `crates/`    | Rust workspace: public crate, macros, IR, code generator, runtime, CLI                      |
+| `packages/`  | npm launcher, platform runtimes, router, components, app template, conformance suites, docs |
+| `modules/`   | The official modules                                                                        |
+| `specs/`     | Module spec convention, compatibility baseline, generator fixtures                          |
+| `apps/`      | The example app, which also checks every module on a device, and the component examples     |
+| `plugins/`   | Claude Code and Codex plugin for app developers                                             |
+| `knowledge/` | Project rules, references, and [why each design was chosen](knowledge/decisions/)           |
+| `scripts/`   | Repository-wide automation and audits                                                       |
 
 ## License
 

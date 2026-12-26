@@ -202,6 +202,90 @@
     ]
   },
   {
+    "tab": "UI",
+    "title": "Get started",
+    "pages": [
+      "ui/index",
+      "ui/theming",
+      "ui/styling",
+      "ui/responsive",
+      "ui/from-cpk-ui"
+    ]
+  },
+  {
+    "tab": "UI",
+    "title": "Actions",
+    "pages": [
+      "ui/button",
+      "ui/icon-button",
+      "ui/fab",
+      "ui/custom-pressable",
+      "ui/menu",
+      "ui/action-sheet"
+    ]
+  },
+  {
+    "tab": "UI",
+    "title": "Forms",
+    "pages": [
+      "ui/edit-text",
+      "ui/checkbox",
+      "ui/radio-group",
+      "ui/radio-button",
+      "ui/switch-toggle",
+      "ui/select",
+      "ui/option-list",
+      "ui/segmented-control",
+      "ui/slider",
+      "ui/rating",
+      "ui/time-picker",
+      "ui/calendar",
+      "ui/color-icon-picker"
+    ]
+  },
+  {
+    "tab": "UI",
+    "title": "Text and content",
+    "pages": [
+      "ui/typography",
+      "ui/icon",
+      "ui/avatar",
+      "ui/badge",
+      "ui/chip",
+      "ui/card",
+      "ui/hr",
+      "ui/accordion",
+      "ui/line-chart",
+      "ui/donut-chart"
+    ]
+  },
+  {
+    "tab": "UI",
+    "title": "Messages and progress",
+    "pages": [
+      "ui/alert-dialog",
+      "ui/bottom-sheet",
+      "ui/snackbar",
+      "ui/tooltip",
+      "ui/loading-indicator",
+      "ui/progress-bar",
+      "ui/skeleton",
+      "ui/selection-feedback",
+      "ui/error-boundary"
+    ]
+  },
+  {
+    "tab": "UI",
+    "title": "Pages and lists",
+    "pages": [
+      "ui/tabs",
+      "ui/page-indicator",
+      "ui/parallax-header",
+      "ui/pinch-zoom",
+      "ui/reorderable-list"
+    ]
+  },
+  {
     "tab": "CLI",
     "title": "Command line",
     "pages": ["cli/index"]

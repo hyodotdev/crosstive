@@ -68,16 +68,26 @@ SwiftPM and reads what version 2 stored.
 npm install @react-native-async-storage/async-storage@^3.2.1
 ```
 
+An older `react-native-svg` than 15.16.2 does not build for the web here:
+
+```bash
+npm install react-native-svg@^15.16.2
+```
+
 `react-native-mmkv` builds on iOS only
 [with CocoaPods](/guides/libraries#a-library-without-package-swift).
 
-Remove it, `react-native-reanimated`, and `react-native-worklets` when nothing
-in your code imports them. Expo's template installs them for every app.
+Expo's template installs `react-native-gesture-handler`,
+`react-native-reanimated`, and `react-native-worklets` for every app. Remove
+them when nothing in your code imports them, and you take none of the
+[components that need them](/ui#animations-and-gestures).
 
 ## 3. Replace the project files
 
 These are for an app whose routes are in `src/app/`. With `app/` at the top,
-write `./app` in `App.tsx` and leave out `directory`.
+write `./app` in `App.tsx` and leave out `directory`. An app without Expo Router
+keeps its own `App.tsx`, and exports the config in `metro.config.js` as it is,
+without `withRouter`.
 
 ```js
 // index.js
@@ -182,26 +192,27 @@ Write `crosstive.json` with the values of `app.json`, then delete `app.json`,
 `eas.json`, and `app.config.ts`. **Copy the bundle identifier and the package
 name exactly.** They are what makes the next release an update of your app.
 
-| `app.json`                                | `crosstive.json`                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------------------- |
-| `name`                                    | `displayName`. `name` is the Xcode project's name: letters and digits            |
-| `version`, `orientation`                  | The same                                                                         |
-| `scheme`                                  | The same, in a list: `["myapp"]`                                                 |
-| `icon`, and every other path              | The same, without the `./` in front: `assets/icon.png`                           |
-| `ios.bundleIdentifier`, `ios.buildNumber` | The same                                                                         |
-| `ios.infoPlist`, `ios.entitlements`       | The same                                                                         |
-| `ios.associatedDomains`                   | `com.apple.developer.associated-domains` in `ios.entitlements`                   |
-| `ios.googleServicesFile`                  | `ios.files`                                                                      |
-| `android.package`, `android.versionCode`  | The same                                                                         |
-| `android.permissions`                     | The same, with full names such as `android.permission.CAMERA`                    |
-| `android.adaptiveIcon`                    | The same                                                                         |
-| `ios.icon`                                | The same, when it is an Icon Composer file (`.icon`)                             |
-| `android.googleServicesFile`              | `android.files`, and the [Gradle plugin](/getting-started/native-code#recipes)   |
-| `android.intentFilters`                   | [`native/android/AndroidManifest.xml`](/getting-started/native-code)             |
-| The `expo-splash-screen` plugin           | `splash`                                                                         |
-| The `expo-font` plugin, and `useFonts`    | `fonts`                                                                          |
-| A permission text in a plugin's options   | Its key in `ios.infoPlist`, such as `NSCameraUsageDescription`                   |
-| Any other plugin                          | [Where its setup goes](/guides/libraries#when-the-library-asks-for-native-setup) |
+| `app.json`                                | `crosstive.json`                                                                                                           |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                    | `displayName`. `name` is the Xcode project's name: letters and digits                                                      |
+| `version`, `orientation`                  | The same                                                                                                                   |
+| `userInterfaceStyle`                      | [A line in `App.tsx`](/guides/navigation#dark-mode). Without it Expo's apps are light, and here the app follows the system |
+| `scheme`                                  | The same, in a list: `["myapp"]`                                                                                           |
+| `icon`, and every other path              | The same, without the `./` in front: `assets/icon.png`                                                                     |
+| `ios.bundleIdentifier`, `ios.buildNumber` | The same                                                                                                                   |
+| `ios.infoPlist`, `ios.entitlements`       | The same                                                                                                                   |
+| `ios.associatedDomains`                   | `com.apple.developer.associated-domains` in `ios.entitlements`                                                             |
+| `ios.googleServicesFile`                  | `ios.files`                                                                                                                |
+| `android.package`, `android.versionCode`  | The same                                                                                                                   |
+| `android.permissions`                     | The same, with full names such as `android.permission.CAMERA`                                                              |
+| `android.adaptiveIcon`                    | The same                                                                                                                   |
+| `ios.icon`                                | The same, when it is an Icon Composer file (`.icon`)                                                                       |
+| `android.googleServicesFile`              | `android.files`, and the [Gradle plugin](/getting-started/native-code#recipes)                                             |
+| `android.intentFilters`                   | [`native/android/AndroidManifest.xml`](/getting-started/native-code)                                                       |
+| The `expo-splash-screen` plugin           | `splash`                                                                                                                   |
+| The `expo-font` plugin, and `useFonts`    | `fonts`                                                                                                                    |
+| A permission text in a plugin's options   | Its key in `ios.infoPlist`, such as `NSCameraUsageDescription`                                                             |
+| Any other plugin                          | [Where its setup goes](/guides/libraries#when-the-library-asks-for-native-setup)                                           |
 
 [The keys of `crosstive.json`](/cli/build#keys) describes each.
 
@@ -253,6 +264,8 @@ differ:
 | `Linking.createURL("path")`                          | The URL itself: `myapp://path`                                                                                                                   |
 | `SymbolView` with an `android` name                  | [`SymbolView`](/modules/symbols#an-icon-for-every-platform) on iOS, with `colors={[color]}` for `tintColor`, and a picture of your own elsewhere |
 | `useFonts`                                           | Nothing to load: `fonts` are in the app when it starts                                                                                           |
+| `@expo/vector-icons`                                 | [`Icon`](/ui/icon) of `@crosstive/ui`, or a font of your own in `fonts`                                                                          |
+| `@expo/react-native-action-sheet`                    | [`ActionSheet`](/ui/action-sheet) of `@crosstive/ui`; [see how it changes](/ui/from-cpk-ui#6-replace-the-action-sheet)                           |
 | `process.env.EXPO_OS`                                | `Platform.OS`                                                                                                                                    |
 | `process.env.EXPO_PUBLIC_...`                        | [See below](#keep-expo-public-variables)                                                                                                         |
 | `global.css`, `*.module.css`                         | `StyleSheet`; what only the web needs goes in a `.web.tsx` file. Metro here takes no CSS files                                                   |

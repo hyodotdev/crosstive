@@ -93,6 +93,60 @@ test("flags lists arguments apart from flags and marks choices", () => {
   );
 });
 
+const UI = {
+  components: {
+    Hr: { entry: "@crosstive/ui", libraries: [], tables: [] },
+    Box: {
+      entry: "@crosstive/ui",
+      libraries: ["react-native-svg"],
+      tables: [
+        {
+          name: "BoxProps",
+          description: "A box.",
+          extends: [],
+          props: [
+            {
+              name: "size",
+              type: "number",
+              required: true,
+              description: "It.",
+            },
+          ],
+        },
+        { name: "BoxStyles", description: "Styles.", extends: [], props: [] },
+      ],
+    },
+  },
+  colors: [
+    { name: "bg.basic", light: "#FFF", dark: "#000", description: "The page." },
+  ],
+};
+const uiSources = { ...sources, ui: () => UI, example: () => "<Box />\n" };
+
+test("a component page has its example, its props, and its types", () => {
+  const markdown = pageMarkdown(page("ui Box, props Box"), uiSources);
+  assert.match(markdown, /npm install react-native-svg/u);
+  assert.match(markdown, /```tsx\n<Box \/>\n```/u);
+  assert.match(
+    markdown,
+    /## Props[\s\S]*`size`[\s\S]*Required\.[\s\S]*## Types[\s\S]*### BoxStyles/u,
+  );
+});
+
+test("a component without props has no empty heading", () => {
+  const markdown = pageMarkdown(page("ui Hr, props Hr"), uiSources);
+  assert.ok(!markdown.includes("## Props") && !markdown.includes("## Types"));
+  assert.equal(markdown, markdown.trimEnd());
+});
+
+test("colors lists the light and the dark value", () => {
+  assert.ok(
+    pageMarkdown(page("colors"), uiSources).includes(
+      "| `bg.basic` | `#FFF`<br>`#000` | The page. |",
+    ),
+  );
+});
+
 test("a command without arguments has no arguments table", () => {
   const markdown = pageMarkdown(page("flags doctor"), sources);
   assert.ok(!markdown.includes("### Arguments"));

@@ -31,8 +31,11 @@ const repositoryRoot = path.resolve(path.dirname(scriptPath), "..");
 /** npm name of the runtime package, which also carries the CLI launcher. */
 const RUNTIME_PACKAGE = "crosstive";
 const CORE_MANIFEST = "packages/core/package.json";
-/** npm name of the router, a JavaScript package released with the runtime. */
-const ROUTER_PACKAGE = "@crosstive/router";
+/** The JavaScript packages released with the runtime, by their directory. */
+const LIBRARIES = Object.freeze({
+  "packages/router": "@crosstive/router",
+  "packages/ui": "@crosstive/ui",
+});
 const VERSION = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.]+))?$/u;
 const STEPS = Object.freeze(["major", "minor", "patch"]);
 
@@ -141,7 +144,7 @@ export function readState(root = repositoryRoot) {
 }
 
 /**
- * What a release changes and publishes: the runtime, the CLI, the router,
+ * What a release changes and publishes: the runtime, the CLI, the libraries,
  * and every implemented module, all at the one new version.
  * @param {ReturnType<typeof readState>} state
  * @param {{bump?: string, spec?: string}} request
@@ -155,8 +158,8 @@ export function planRelease(state, request, root = repositoryRoot) {
   const release = change(state.crosstive, request.bump);
   const modules = state.modules.filter((module) => module.implemented);
 
-  // Runtime crates, modules, the router, CLI binaries, then the package users
-  // install.
+  // Runtime crates, modules, the libraries, which use modules, CLI binaries,
+  // then the package users install.
   const publish = [];
   const version = release.to;
   if (version) {
@@ -166,7 +169,9 @@ export function planRelease(state, request, root = repositoryRoot) {
     for (const module of modules) {
       publish.push({ registry: "npm", name: module.package, version });
     }
-    publish.push({ registry: "npm", name: ROUTER_PACKAGE, version });
+    for (const name of Object.values(LIBRARIES)) {
+      publish.push({ registry: "npm", name, version });
+    }
     for (const target of targets(root)) {
       publish.push({ registry: "npm", name: cliPackageName(target), version });
     }
@@ -260,6 +265,14 @@ export function applyBump(plan, root = repositoryRoot) {
       manifest.optionalDependencies[name] = version;
     }
   });
+  // A library names the modules it uses at the version it is released with.
+  for (const directory of Object.keys(LIBRARIES)) {
+    setJson(`${directory}/package.json`, ({ peerDependencies = {} }) => {
+      for (const name of Object.keys(peerDependencies)) {
+        if (name.startsWith("@crosstive/")) peerDependencies[name] = version;
+      }
+    });
+  }
   // Every module, a draft too, so the tree keeps one version.
   for (const module of readState(root).modules) {
     setJson(`modules/${module.directory}/package.json`, (manifest) => {

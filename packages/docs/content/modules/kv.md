@@ -35,6 +35,9 @@ A reload during development runs it again. On the web, catch the error a
 [pages are drawn in advance](/guides/web#write-pages-a-server-can-draw) reads in an effect instead, since a
 server has no store.
 
+A write does not render a component again. Keep what a screen shows in state,
+and store it when it changes.
+
 ## Behavior
 
 - **Everything is in memory.** The store loads its file on first use, so a

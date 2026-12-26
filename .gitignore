@@ -6,6 +6,14 @@ bun.lockb
 dist/
 # The example app's web build, from `bun run docs:example`
 packages/docs/public/example/
+# The UI example app's native projects and web build, and its copy in the docs
+apps/ui/android/
+apps/ui/ios/
+apps/ui/web/
+packages/docs/public/ui-example/
+# Storybook of @crosstive/ui, from `bun run docs:storybook`
+packages/docs/public/storybook/
+packages/ui/storybook-static/
 .turbo/
 coverage/
 

@@ -78,6 +78,10 @@ export function parsePage(id, raw) {
  */
 export const GENERATED_SECTIONS = Object.freeze({
   api: "Platforms and API reference of the module directory named, from its Rust spec",
+  ui: "What to install for the @crosstive/ui component named, and its example; comes before the body",
+  props:
+    "The props of the @crosstive/ui component or type named, from its source",
+  colors: "Colors of the @crosstive/ui theme, from its source",
   platforms: "Where every module works, from their Rust specs",
   flags: "Arguments and flags of the command named, from the CLI schema",
   config: "Keys of crosstive.json, from the CLI schema",

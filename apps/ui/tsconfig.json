@@ -1,0 +1,9 @@
+{
+  "extends": "@react-native/typescript-config",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM"],
+    "types": ["node"],
+    "preserveSymlinks": true
+  },
+  "include": ["*.ts", "*.tsx"]
+}

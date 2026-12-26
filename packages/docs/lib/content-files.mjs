@@ -29,6 +29,17 @@ export const readUpdates = (root = docsRoot) =>
 export const readCliSchema = (root = docsRoot) =>
   readJson(root, "src/generated/cli.json");
 
+/** The components and colors of `@crosstive/ui`, which `bun run generate` wrote. */
+export const readUi = (root = docsRoot) =>
+  readJson(root, "src/generated/ui.json");
+
+/** The source of a component's example. */
+export const readUiExample = (component, root = docsRoot) =>
+  fs.readFileSync(
+    path.join(root, "../ui/examples", `${component}.tsx`),
+    "utf8",
+  );
+
 /** Every page under `content/`, sorted by id. */
 export function readPages(root = docsRoot) {
   const content = path.join(root, "content");
@@ -75,4 +86,6 @@ export const readSources = (root = docsRoot) => ({
   reference: (name) => readReference(name, root),
   spec: (name) => readSpec(name, root),
   modules: () => readModuleNames(root),
+  ui: () => readUi(root),
+  example: (component) => readUiExample(component, root),
 });

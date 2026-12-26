@@ -168,6 +168,72 @@ Versions: crosstive 0.1.2.
 - [Sockets](https://crosstive.hyo.dev/modules/sockets): TCP, TLS, and UDP for everything that does not speak HTTP, such as printers, sensors, and MQTT brokers. Implemented in Swift and Kotlin.
 - [LocalDiscovery](https://crosstive.hyo.dev/modules/local-discovery): Finds printers, speakers, and other phones on the same network by name, and lets them find your app. Implemented in Swift and Kotlin.
 
+## Get started
+
+- [Crosstive UI](https://crosstive.hyo.dev/ui): Forty-three components, a theme with a light and a dark side, and styles compiled while the app is bundled, on iOS, Android, and the web.
+- [Colors, dark mode, and fonts](https://crosstive.hyo.dev/ui/theming): Change the colors of every component at once, add colors of your own with types, let people choose light or dark, and use your font.
+- [Style your own views](https://crosstive.hyo.dev/ui/styling): Write styles as CSS beside the component, with the theme and props in them, and have them compiled into plain React Native styles.
+- [Responsive layout](https://crosstive.hyo.dev/ui/responsive): One screen for a phone, a tablet, and a desktop browser, with the size of the window in the theme.
+- [Move from CPK UI or kstyled](https://crosstive.hyo.dev/ui/from-cpk-ui): Replace cpk-ui, kstyled, and @expo/react-native-action-sheet with one package that needs nothing from Expo, step by step.
+
+## Actions
+
+- [Button](https://crosstive.hyo.dev/ui/button): A pressable label in three types and eight colors, with a loading state, icons at both ends, and optional haptic feedback.
+- [IconButton](https://crosstive.hyo.dev/ui/icon-button): A round button that shows one icon, in the types and colors of a button.
+- [Fab](https://crosstive.hyo.dev/ui/fab): A floating button that spreads out a list of actions above itself.
+- [CustomPressable](https://crosstive.hyo.dev/ui/custom-pressable): A plain pressable area that is announced as a button and shows that it is pressed, for rows and tiles of your own.
+- [Menu](https://crosstive.hyo.dev/ui/menu): A short list of actions that opens beside the element it belongs to.
+- [ActionSheet](https://crosstive.hyo.dev/ui/action-sheet): A list of actions from the bottom of the screen: the system sheet on iOS, and a sheet in the colors of your theme on Android and the web.
+
+## Forms
+
+- [EditText](https://crosstive.hyo.dev/ui/edit-text): A text field with a label, an error, a counter, and room for icons at both ends.
+- [Checkbox](https://crosstive.hyo.dev/ui/checkbox): A box to agree to something, or to choose any number of options.
+- [RadioGroup](https://crosstive.hyo.dev/ui/radio-group): A titled list of options where one is chosen.
+- [RadioButton](https://crosstive.hyo.dev/ui/radio-button): One option of a list where only one can be chosen, for a layout that you make yourself.
+- [SwitchToggle](https://crosstive.hyo.dev/ui/switch-toggle): A switch for a setting that applies as soon as it is pressed.
+- [Select](https://crosstive.hyo.dev/ui/select): A field that opens a list of options and shows the chosen one.
+- [OptionList](https://crosstive.hyo.dev/ui/option-list): A list of options with a mark on the chosen one, for a page or a sheet of its own.
+- [SegmentedControl](https://crosstive.hyo.dev/ui/segmented-control): Two to five choices side by side, one of them chosen.
+- [Slider](https://crosstive.hyo.dev/ui/slider): A handle to drag along a line, for a value where the exact number matters little.
+- [Rating](https://crosstive.hyo.dev/ui/rating): Five icons to give a score from 1 to 5, in halves or in whole steps.
+- [TimePicker](https://crosstive.hyo.dev/ui/time-picker): Fields for the hour and the minute, in the order and the hour cycle of the language.
+- [Calendar](https://crosstive.hyo.dev/ui/calendar): A month or a week to choose a day from, with dots, badges, and pages to swipe.
+- [ColorIconPicker](https://crosstive.hyo.dev/ui/color-icon-picker): A set of colors, of icons, or of both to choose from, for a category, a tag, or an account that people make their own.
+
+## Text and content
+
+- [Typography](https://crosstive.hyo.dev/ui/typography): Titles, headings, and body text in the sizes, the colors, and the font of your theme.
+- [Icon](https://crosstive.hyo.dev/ui/icon): One of the icons that come with the package, in any size and color.
+- [Avatar](https://crosstive.hyo.dev/ui/avatar): The picture of a person or a team, with initials or an icon when there is none.
+- [Badge](https://crosstive.hyo.dev/ui/badge): A small count, a word, or a dot, alone or pinned to the corner of another element.
+- [Chip](https://crosstive.hyo.dev/ui/chip): A small rounded label that can be a filter, a tag to remove, or plain text.
+- [Card](https://crosstive.hyo.dev/ui/card): A surface that holds things that belong together, and can be pressed as a whole.
+- [Hr](https://crosstive.hyo.dev/ui/hr): A thin line between two parts of a page.
+- [Accordion](https://crosstive.hyo.dev/ui/accordion): A list of titles that open to show what is below them.
+- [LineChart](https://crosstive.hyo.dev/ui/line-chart): A line over time, with points to press.
+- [DonutChart](https://crosstive.hyo.dev/ui/donut-chart): A ring that shows the shares of a whole.
+
+## Messages and progress
+
+- [AlertDialog](https://crosstive.hyo.dev/ui/alert-dialog): A dialog that interrupts to ask one question, opened from any component with `useUI`.
+- [BottomSheet](https://crosstive.hyo.dev/ui/bottom-sheet): A panel that slides up from the bottom, over the screen it belongs to.
+- [Snackbar](https://crosstive.hyo.dev/ui/snackbar): A short message at the bottom of the screen that goes away by itself, opened from any component with `useUI`.
+- [Tooltip](https://crosstive.hyo.dev/ui/tooltip): A short label that appears when the pointer rests on a control, when it gains focus, or when it is held.
+- [LoadingIndicator](https://crosstive.hyo.dev/ui/loading-indicator): A spinner for a wait of unknown length.
+- [ProgressBar](https://crosstive.hyo.dev/ui/progress-bar): A bar that fills as work goes on.
+- [Skeleton](https://crosstive.hyo.dev/ui/skeleton): Gray shapes in place of content that is still loading.
+- [SelectionFeedback](https://crosstive.hyo.dev/ui/selection-feedback): A short pulse on the thing that was just chosen.
+- [ErrorBoundary](https://crosstive.hyo.dev/ui/error-boundary): Keeps an error in one part of a screen from taking down the whole app.
+
+## Pages and lists
+
+- [Tabs](https://crosstive.hyo.dev/ui/tabs): A bar of tabs that switches the content below it.
+- [PageIndicator](https://crosstive.hyo.dev/ui/page-indicator): Dots that follow a pager while a finger moves it.
+- [ParallaxHeader](https://crosstive.hyo.dev/ui/parallax-header): A tall header that shrinks to a bar while the list below it scrolls.
+- [PinchZoom](https://crosstive.hyo.dev/ui/pinch-zoom): A picture, or any view, to zoom with two fingers and move with one.
+- [ReorderableList](https://crosstive.hyo.dev/ui/reorderable-list): A list whose rows people drag into another order by a handle.
+
 ## Command line
 
 - [The crosstive command](https://crosstive.hyo.dev/cli): What each crosstive command does, how to read its output in a script, and what the exit codes mean.

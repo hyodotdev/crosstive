@@ -13,6 +13,7 @@ import { Search } from "./components/Search";
 import { Sidebar } from "./components/Sidebar";
 import { ThemeButton } from "./components/ThemeButton";
 import { TryIt } from "./components/TryIt";
+import { UiExample } from "./components/UiExample";
 import { ordered, routeOf, type Heading, type LoadedPage } from "./pages";
 import { cards, sectionOf, sections, site, tabs, unreleased } from "./site";
 
@@ -142,6 +143,7 @@ export function App({ page }: { page: LoadedPage }) {
   const updates = meta.id === UPDATES_PAGE;
   const home = meta.route === "/";
   const playground = meta.id === PLAYGROUND_PAGE;
+  const component = meta.generated.find(({ kind }) => kind === "ui")?.argument;
   return (
     <>
       <a className="skip" href="#content">
@@ -201,6 +203,7 @@ export function App({ page }: { page: LoadedPage }) {
                     support={meta.platforms}
                   />
                 )}
+                {component && <UiExample component={component} />}
                 {playground ? (
                   <Playground />
                 ) : (

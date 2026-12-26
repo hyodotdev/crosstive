@@ -66,6 +66,11 @@ function repository(t) {
       name: "@crosstive/router",
       version: "1.2.3",
     },
+    "packages/ui/package.json": {
+      name: "@crosstive/ui",
+      version: "1.2.3",
+      peerDependencies: { "@crosstive/kv": "1.2.3", react: ">=19.0.0" },
+    },
     "packages/cli-binaries/targets.json": TARGETS,
     "plugins/crosstive/.claude-plugin/plugin.json": { version: "1.2.3" },
     "plugins/crosstive/.codex-plugin/plugin.json": { version: "1.2.3" },
@@ -138,7 +143,7 @@ test("with no request nothing is released", (t) => {
   assert.deepEqual(tags, []);
 });
 
-test("a release publishes crates, modules, the router, CLI binaries, then crosstive, at one version", (t) => {
+test("a release publishes crates, modules, the libraries, CLI binaries, then crosstive, at one version", (t) => {
   const { publish, tags } = plan(repository(t), { bump: "minor" });
   assert.deepEqual(
     publish.map((item) => `${item.registry} ${item.name}@${item.version}`),
@@ -148,6 +153,7 @@ test("a release publishes crates, modules, the router, CLI binaries, then crosst
       "crates.io crosstive-runtime@1.3.0",
       "npm @crosstive/kv@1.3.0",
       "npm @crosstive/router@1.3.0",
+      "npm @crosstive/ui@1.3.0",
       "npm @crosstive/cli-darwin-arm64@1.3.0",
       "npm @crosstive/cli-linux-x64@1.3.0",
       "npm crosstive@1.3.0",
@@ -160,7 +166,7 @@ test("current publishes the version already in the tree", (t) => {
   const { publish, release } = plan(repository(t), { bump: "current" });
   assert.equal(release.changed, false);
   assert.ok(publish.every((item) => item.version === "1.2.3"));
-  assert.equal(publish.length, 8);
+  assert.equal(publish.length, 9);
 });
 
 test("a module still at its spec is not published", (t) => {
@@ -216,6 +222,11 @@ test("a bump rewrites every file that states a version", (t) => {
   assert.equal(
     JSON.parse(read(root, "packages/router/package.json")).version,
     "1.3.0",
+  );
+  // A library follows the modules it uses, and leaves other packages alone.
+  assert.deepEqual(
+    JSON.parse(read(root, "packages/ui/package.json")).peerDependencies,
+    { "@crosstive/kv": "1.3.0", react: ">=19.0.0" },
   );
   for (const module of ["kv", "draft"]) {
     const manifest = JSON.parse(read(root, `modules/${module}/package.json`));
@@ -298,6 +309,7 @@ test("publishing runs one cargo call, then npm in plan order", async (t) => {
     "cargo publish --locked -p crosstive -p crosstive-macros -p crosstive-runtime",
     "npm publish crosstive-kv-1.2.3.tgz --access public --tag latest",
     "npm publish crosstive-router-1.2.3.tgz --access public --tag latest",
+    "npm publish crosstive-ui-1.2.3.tgz --access public --tag latest",
     "npm publish crosstive-cli-darwin-arm64-1.2.3.tgz --access public --tag latest",
     "npm publish crosstive-cli-linux-x64-1.2.3.tgz --access public --tag latest",
     "npm publish crosstive-1.2.3.tgz --access public --tag latest",
@@ -374,7 +386,7 @@ test("a version a registry already has is skipped", async (t) => {
   assert.deepEqual(commands, [
     "npm publish crosstive-1.2.3.tgz --access public --tag latest",
   ]);
-  assert.equal(log.filter((line) => line.startsWith("skipped")).length, 7);
+  assert.equal(log.filter((line) => line.startsWith("skipped")).length, 8);
 });
 
 test("publishing stops before the first upload when a tarball is missing", async (t) => {
