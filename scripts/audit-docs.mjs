@@ -519,12 +519,11 @@ function auditHandWrittenTables(scanned) {
 }
 
 /** R5: every internal link leads to a page, and its anchor to a heading. */
-function auditLinks(scanned, anchorsByRoute, publicFiles) {
+function auditLinks(scanned, ownRoute, anchorsByRoute, publicFiles) {
   const problems = [];
   for (const { line, target } of scanned.links) {
     if (/^(?:https?:|mailto:)/u.test(target)) continue;
-    if (target.startsWith("#")) continue;
-    if (!target.startsWith("/")) {
+    if (!/^[/#]/u.test(target)) {
       problems.push({
         line,
         rule: "R5",
@@ -532,7 +531,8 @@ function auditLinks(scanned, anchorsByRoute, publicFiles) {
       });
       continue;
     }
-    const [route, anchor] = target.split("#");
+    const [path, anchor] = target.split("#");
+    const route = path || ownRoute;
     if (publicFiles.includes(route)) continue;
     const anchors = anchorsByRoute.get(route);
     if (!anchors) {
@@ -770,7 +770,7 @@ export function auditDocs(root = repositoryRoot) {
       ...auditInstalls(scanned, modules, raw, page.id),
       ...auditCli(scanned, cli),
       ...auditHandWrittenTables(scanned),
-      ...auditLinks(scanned, anchorsByRoute, publicFiles),
+      ...auditLinks(scanned, routeOf(page.id), anchorsByRoute, publicFiles),
     ]);
   }
 
@@ -804,6 +804,7 @@ export function auditDocs(root = repositoryRoot) {
     ...cards.flatMap((card) =>
       auditLinks(
         scan(cardsMarkdown([card], "https://github.com")),
+        "/updates",
         anchorsByRoute,
         publicFiles,
       )

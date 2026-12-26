@@ -206,11 +206,13 @@ test("R5: a link to a missing page or heading is rejected", (t) => {
     "[ok](/device) [ok](/device#setup) [ok](/device#model) [ok](/sync#flags)",
     "[file](/llms.txt) [out](https://example.com)",
     "[gone](/nowhere) [anchor](/device#teardown) [relative](device.md)",
+    "[own](#teardown)",
   ].join("\n");
   assert.deepEqual(auditHome(t, body), [
     `${HOME}:8: R5: link \`/nowhere\` leads to no page`,
     `${HOME}:8: R5: \`/device\` has no heading \`#teardown\``,
     `${HOME}:8: R5: link \`device.md\` is relative; link a page by its route, such as \`/cli/build\``,
+    `${HOME}:9: R5: \`/\` has no heading \`#teardown\``,
   ]);
 });
 
