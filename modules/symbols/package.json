@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/symbols",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Apple's SF Symbols as a React Native view, on iOS and Apple TV.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -35,7 +35,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.1",
+    "crosstive": "0.1.2",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

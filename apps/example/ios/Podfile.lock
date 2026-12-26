@@ -1,7 +1,7 @@
 PODS:
   - boost (1.84.0):
     - ReactNativeDependencies
-  - CrosstiveAgeRange (0.1.1):
+  - CrosstiveAgeRange (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -25,7 +25,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveAlarms (0.1.1):
+  - CrosstiveAlarms (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -49,7 +49,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveAppIcon (0.1.1):
+  - CrosstiveAppIcon (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -73,7 +73,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveAppIntegrity (0.1.1):
+  - CrosstiveAppIntegrity (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -97,7 +97,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveAppIntents (0.1.1):
+  - CrosstiveAppIntents (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -121,7 +121,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveAppleAuthentication (0.1.1):
+  - CrosstiveAppleAuthentication (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -145,7 +145,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveApplication (0.1.1):
+  - CrosstiveApplication (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -169,7 +169,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveAudio (0.1.1):
+  - CrosstiveAudio (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -193,7 +193,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveBackgroundLocation (0.1.1):
+  - CrosstiveBackgroundLocation (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -217,7 +217,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveBackgroundTasks (0.1.1):
+  - CrosstiveBackgroundTasks (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -241,7 +241,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveBarcodeScanner (0.1.1):
+  - CrosstiveBarcodeScanner (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -265,7 +265,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveBluetooth (0.1.1):
+  - CrosstiveBluetooth (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -289,7 +289,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveBrightness (0.1.1):
+  - CrosstiveBrightness (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -313,7 +313,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveCalendar (0.1.1):
+  - CrosstiveCalendar (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -337,7 +337,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveCalls (0.1.1):
+  - CrosstiveCalls (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -361,7 +361,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveCamera (0.1.1):
+  - CrosstiveCamera (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -385,7 +385,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveClipboard (0.1.1):
+  - CrosstiveClipboard (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -409,7 +409,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveComposer (0.1.1):
+  - CrosstiveComposer (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -433,7 +433,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveContacts (0.1.1):
+  - CrosstiveContacts (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -457,7 +457,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveControls (0.1.1):
+  - CrosstiveControls (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -481,7 +481,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveCrypto (0.1.1):
+  - CrosstiveCrypto (0.1.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -504,7 +504,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveDatePicker (0.1.1):
+  - CrosstiveDatePicker (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -528,7 +528,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveDevice (0.1.1):
+  - CrosstiveDevice (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -552,7 +552,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveDiagnostics (0.1.1):
+  - CrosstiveDiagnostics (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -576,7 +576,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveDocumentPicker (0.1.1):
+  - CrosstiveDocumentPicker (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -600,7 +600,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveDocumentScanner (0.1.1):
+  - CrosstiveDocumentScanner (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -647,7 +647,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveFileSystem (0.1.1):
+  - CrosstiveFileSystem (0.1.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -670,7 +670,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveFirebaseAnalytics (0.1.1):
+  - CrosstiveFirebaseAnalytics (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -694,7 +694,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveFirebaseCrashlytics (0.1.1):
+  - CrosstiveFirebaseCrashlytics (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -718,7 +718,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveFirebaseMessaging (0.1.1):
+  - CrosstiveFirebaseMessaging (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -742,7 +742,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveFirebaseRemoteConfig (0.1.1):
+  - CrosstiveFirebaseRemoteConfig (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -766,7 +766,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveFoldable (0.1.1):
+  - CrosstiveFoldable (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -790,7 +790,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveGoogleMobileAds (0.1.1):
+  - CrosstiveGoogleMobileAds (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -814,7 +814,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveGoogleSignIn (0.1.1):
+  - CrosstiveGoogleSignIn (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -838,7 +838,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveHaptics (0.1.1):
+  - CrosstiveHaptics (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -862,7 +862,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveHealth (0.1.1):
+  - CrosstiveHealth (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -910,7 +910,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveImageManipulator (0.1.1):
+  - CrosstiveImageManipulator (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -934,7 +934,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveImagePicker (0.1.1):
+  - CrosstiveImagePicker (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -958,7 +958,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveImages (0.1.1):
+  - CrosstiveImages (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -982,7 +982,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveInAppUpdates (0.1.1):
+  - CrosstiveInAppUpdates (0.1.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1005,7 +1005,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveIntents (0.1.1):
+  - CrosstiveIntents (0.1.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1028,7 +1028,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveKakaoLogin (0.1.1):
+  - CrosstiveKakaoLogin (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1052,7 +1052,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveKeepAwake (0.1.1):
+  - CrosstiveKeepAwake (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1076,7 +1076,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveKv (0.1.1):
+  - CrosstiveKv (0.1.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1099,7 +1099,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveLiveActivities (0.1.1):
+  - CrosstiveLiveActivities (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1123,7 +1123,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveLivePhotos (0.1.1):
+  - CrosstiveLivePhotos (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1147,7 +1147,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveLocalDiscovery (0.1.1):
+  - CrosstiveLocalDiscovery (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1171,7 +1171,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveLocalization (0.1.1):
+  - CrosstiveLocalization (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1195,7 +1195,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveLocation (0.1.1):
+  - CrosstiveLocation (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1219,7 +1219,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveMaps (0.1.1):
+  - CrosstiveMaps (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1243,7 +1243,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveMediaLibrary (0.1.1):
+  - CrosstiveMediaLibrary (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1267,7 +1267,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveNaverLogin (0.1.1):
+  - CrosstiveNaverLogin (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1291,7 +1291,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveNetwork (0.1.1):
+  - CrosstiveNetwork (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1315,7 +1315,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveNfc (0.1.1):
+  - CrosstiveNfc (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1339,7 +1339,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveNotifications (0.1.1):
+  - CrosstiveNotifications (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1363,7 +1363,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveOnDeviceAi (0.1.1):
+  - CrosstiveOnDeviceAi (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1387,7 +1387,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstivePasskeys (0.1.1):
+  - CrosstivePasskeys (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1411,7 +1411,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstivePayments (0.1.1):
+  - CrosstivePayments (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1435,7 +1435,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstivePdf (0.1.1):
+  - CrosstivePdf (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1459,7 +1459,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstivePrint (0.1.1):
+  - CrosstivePrint (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1483,7 +1483,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveQuickActions (0.1.1):
+  - CrosstiveQuickActions (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1507,8 +1507,8 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveRuntime (0.1.1)
-  - CrosstiveScreenCapture (0.1.1):
+  - CrosstiveRuntime (0.1.2)
+  - CrosstiveScreenCapture (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1532,7 +1532,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveScreenOrientation (0.1.1):
+  - CrosstiveScreenOrientation (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1556,7 +1556,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveSecureStore (0.1.1):
+  - CrosstiveSecureStore (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1580,7 +1580,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveSensors (0.1.1):
+  - CrosstiveSensors (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1604,7 +1604,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveShareReceiver (0.1.1):
+  - CrosstiveShareReceiver (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1628,7 +1628,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveSharing (0.1.1):
+  - CrosstiveSharing (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1652,7 +1652,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveSockets (0.1.1):
+  - CrosstiveSockets (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1676,7 +1676,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveSpeech (0.1.1):
+  - CrosstiveSpeech (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1700,7 +1700,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveSpeechRecognition (0.1.1):
+  - CrosstiveSpeechRecognition (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1724,7 +1724,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveSpotlight (0.1.1):
+  - CrosstiveSpotlight (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1748,7 +1748,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveSqlite (0.1.1):
+  - CrosstiveSqlite (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1772,7 +1772,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveStoreReview (0.1.1):
+  - CrosstiveStoreReview (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1820,7 +1820,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveSymbols (0.1.1):
+  - CrosstiveSymbols (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1844,7 +1844,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveSystemUi (0.1.1):
+  - CrosstiveSystemUi (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1868,7 +1868,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveTextRecognition (0.1.1):
+  - CrosstiveTextRecognition (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1892,7 +1892,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveTrackingTransparency (0.1.1):
+  - CrosstiveTrackingTransparency (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1916,7 +1916,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveTransfer (0.1.1):
+  - CrosstiveTransfer (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1940,7 +1940,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveTranslator (0.1.1):
+  - CrosstiveTranslator (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1964,7 +1964,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveUpdates (0.1.1):
+  - CrosstiveUpdates (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -1988,7 +1988,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveVideoCompressor (0.1.1):
+  - CrosstiveVideoCompressor (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -2012,7 +2012,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveVideoPlayer (0.1.1):
+  - CrosstiveVideoPlayer (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -2036,7 +2036,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveVideoThumbnails (0.1.1):
+  - CrosstiveVideoThumbnails (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -2060,7 +2060,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveVisualEffects (0.1.1):
+  - CrosstiveVisualEffects (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -2084,7 +2084,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveWalletPasses (0.1.1):
+  - CrosstiveWalletPasses (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -2108,7 +2108,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveWebBrowser (0.1.1):
+  - CrosstiveWebBrowser (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -2132,7 +2132,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveWebViews (0.1.1):
+  - CrosstiveWebViews (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -2156,7 +2156,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveWidgets (0.1.1):
+  - CrosstiveWidgets (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -2180,7 +2180,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveWifi (0.1.1):
+  - CrosstiveWifi (0.1.2):
     - CrosstiveRuntime
     - hermes-engine
     - RCTRequired
@@ -2204,7 +2204,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - CrosstiveZip (0.1.1):
+  - CrosstiveZip (0.1.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -4594,100 +4594,100 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   boost: ef372953b7741c4a7630aa1cd31a35a42d019d76
-  CrosstiveAgeRange: 9fc4a0e16a4cc6226285f888ebb21720ff303ced
-  CrosstiveAlarms: f00f3010763675c0ef131473e5a06b371ef863fb
-  CrosstiveAppIcon: 5fc950ec7b3aeaeaccccef8171d026f6820d6899
-  CrosstiveAppIntegrity: 95e566efd53a00cc54323bbf973096871de62f48
-  CrosstiveAppIntents: 6372d259f7e0d7d815817b703bbd6ddd3a7d2c35
-  CrosstiveAppleAuthentication: 2b872f116dd46811b23e9d5ce45d348044c6769e
-  CrosstiveApplication: cdf3792f9d6fe577a5a69d0401e021db41716c4e
-  CrosstiveAudio: a968cf014d065c7163887897539913cc4e3b3b36
-  CrosstiveBackgroundLocation: 088c9d73b6f9c393d1427fae7014c066c6f57860
-  CrosstiveBackgroundTasks: 1a6f4b26f5cf6dbd4a75b0ee3917b9126833ccf7
-  CrosstiveBarcodeScanner: 7035a32e202e0c4ca19e1ef2a26df9050245c5d4
-  CrosstiveBluetooth: 466be00ddcf071a439191e3691f3a6b80882c736
-  CrosstiveBrightness: 14fad1f54512e81c319f333a7174048ef61db4b3
-  CrosstiveCalendar: 4c85da1d776894a3f48cab10b1369818417ba19b
-  CrosstiveCalls: c8dfc4eb16a5d57c583fc87e543af2ff2181810d
-  CrosstiveCamera: 63f97b912e905257d033456f9b532106e45e7e30
-  CrosstiveClipboard: 5e6f7c51ea6c0475956fe031d6b9f846220eb771
-  CrosstiveComposer: 8a5a8fe5466f28ad990387d21731caa87f1903d5
-  CrosstiveContacts: 311a245aee9ff83fd44ddd79364790deedda60ac
-  CrosstiveControls: 43fa42124be35778d4d9cbb2da62cf80219d69bb
-  CrosstiveCrypto: 25662dc45e7f870b23ee34b24275a1cac5e2f883
-  CrosstiveDatePicker: 107b9783d8943f082d3abf3493d94ea1f10d5cb9
-  CrosstiveDevice: f419b31c8ea47d054138370aaac33a63dd429c75
-  CrosstiveDiagnostics: e1ced55e393f8a82717f354e8c3f6fc7d47f9c7b
-  CrosstiveDocumentPicker: 901042306ba8943671a3d4bcdd899d622174d156
-  CrosstiveDocumentScanner: 12e4988f79e4c9160fdaf8528091c0fe3b524f8f
+  CrosstiveAgeRange: 32b820b83d25fb345110e4fdeb9debcc8edebbef
+  CrosstiveAlarms: a6d813ad812e93911e6513a4c4370fe0aa7a1b33
+  CrosstiveAppIcon: cdbbfcfd8fb6950c685cfb6b330efefd44288afb
+  CrosstiveAppIntegrity: 652ee30d87bc28eb4c907e99c483f518a7c7b4a9
+  CrosstiveAppIntents: 863d3ff3bf78a0634b80e50af5f765f96cc33608
+  CrosstiveAppleAuthentication: f7ed1050feb4a2948c8036323dda0f8be4ea77b3
+  CrosstiveApplication: 19497fb072632da749e179d041bf1f706cb83e22
+  CrosstiveAudio: 7dbcff6fdd17597024d10f8b83a27fb4ebc670b8
+  CrosstiveBackgroundLocation: 7034e5140d6675a0dc377a19c99dfa93deba7bb7
+  CrosstiveBackgroundTasks: fad951b0f25d486c8805dc242ea7ad6c85b73a90
+  CrosstiveBarcodeScanner: 9df55995f6285221cfc9883f3e83f42af9eb7a6f
+  CrosstiveBluetooth: 338d6617c46e58ac986226f8910173c975109c9d
+  CrosstiveBrightness: a1c044b336eb00e36fb365d82b62f16c745ba4ed
+  CrosstiveCalendar: 2fb5f57b86d8637c00ca668c11a2bb96eddbe465
+  CrosstiveCalls: 6d35166b176ff11c56ad173db02eb1bdb9d4c0c8
+  CrosstiveCamera: 9a1ccfabc5acc520fd94ad7b5c5cdb7552ca1be0
+  CrosstiveClipboard: 0298ef825ac4ae23234a97d0d5c3fee2120528de
+  CrosstiveComposer: 4586431a72ab7112c767cbfd87fe6316298564b3
+  CrosstiveContacts: 581cd650c34bb85f5bf69466fbcbc56bf046e553
+  CrosstiveControls: 22261639829726f797aa1e380b21ff2b8451c68a
+  CrosstiveCrypto: a63303d76d964d84d6584fdda8c8537cbffbc370
+  CrosstiveDatePicker: a29f63e909d53b3c6d5d2525d7d012686615097d
+  CrosstiveDevice: 27f7b9ef65e208cfd3a1b14575a47c04668fb1a2
+  CrosstiveDiagnostics: fbbedaea0c3037c4bc35a07f0a7d907d38b7f77e
+  CrosstiveDocumentPicker: e8e55c8decf288cfb6935a5e4d3c37072f178bf1
+  CrosstiveDocumentScanner: b4592388238da8079e3b033520a65dccc8f7839a
   CrosstiveEcho: b12aca8b2697aa59b666d376c644a6743df2be91
-  CrosstiveFileSystem: 4b659e3475e792abcabb9cb00d9265e1b287fbe4
-  CrosstiveFirebaseAnalytics: d3dd74df08ea77d8849b54202fcc772d17947813
-  CrosstiveFirebaseCrashlytics: 4fc8b0c3fda663b1bb57143b7c7b97e061a8a2e0
-  CrosstiveFirebaseMessaging: 146bc95331fae7df71a93661f6e975abce086f92
-  CrosstiveFirebaseRemoteConfig: 34f8b976e931e6faa42e6b4cabd38c74df13f1a4
-  CrosstiveFoldable: 8b7bd517da5d5274949352168c5ad8e16ff60839
-  CrosstiveGoogleMobileAds: c6633aa78fe449e394527672f9e5f33a4c62dfab
-  CrosstiveGoogleSignIn: c478c9e58b69847b7d5d588b24c403f339de4913
-  CrosstiveHaptics: 4f66b6448a823cff362aa6744a353e8080b2256b
-  CrosstiveHealth: ee2a5340c33fb74bc30219cc743348558d5d323d
+  CrosstiveFileSystem: 89ef55e750fd49110de7667b982b4274dda43062
+  CrosstiveFirebaseAnalytics: 2a56ad638a3b61c016d7298a4cffb5e563082b0b
+  CrosstiveFirebaseCrashlytics: a26cd841302f27a66ff8f6412b10895d7dc9ddc1
+  CrosstiveFirebaseMessaging: 253f316e07aac3001b15d276cb41029e028c6104
+  CrosstiveFirebaseRemoteConfig: 017e0e42d371d7feda4184ba55270b84a64845d9
+  CrosstiveFoldable: 7431aa83aa2e1577d08e846bc0569e3fb21b9b85
+  CrosstiveGoogleMobileAds: d4eeb6fb9661f400f37edb920b727f9f0018939a
+  CrosstiveGoogleSignIn: d0ada8909263710a903814b95c687fcbfce59ecc
+  CrosstiveHaptics: ef42355e4629dd91fe7c1706fe415582eb011b99
+  CrosstiveHealth: 6f910f43fccd98139e52cec65017a5f126baec6a
   CrosstiveHost: 824596cd3cd12acf9f97d7249b77de83b660f06f
-  CrosstiveImageManipulator: f19e8cbf5ee4d57c9b0aa17406ba1bea25dfc325
-  CrosstiveImagePicker: 334a8d1b79eec9f4cc91d92bc1af19db6b2a52ca
-  CrosstiveImages: d258967877c337b8fe70a11dc05c3f98b0eb64a3
-  CrosstiveInAppUpdates: cca5f78433a8ff62ba6f2b912080eba825fc9e81
-  CrosstiveIntents: f93254a88df633f2c85a95b553ffe2d034591deb
-  CrosstiveKakaoLogin: 624f0259c57a60b9633f3e479bb0b1731b2b8b8d
-  CrosstiveKeepAwake: b32230b036fe46e5417057e9bce036d34d288d71
-  CrosstiveKv: e896371d95d5ac603f17adf5ef375276e6d6af44
-  CrosstiveLiveActivities: 5c147873e413a71f030a569c17d1bf858412cf1d
-  CrosstiveLivePhotos: 4542be24d6a2652889c86ead323d4c179cb78566
-  CrosstiveLocalDiscovery: 1df2d9d3dfc1bcc351c057fbee34011054bf7fc9
-  CrosstiveLocalization: 735f82cb01b26cf6ce9857d651b955f2f8a9858d
-  CrosstiveLocation: 3ab832fb5d4f566d6644ea17f06fa33657bdf627
-  CrosstiveMaps: 24058cdc3842d307dbbd7905581951a657d557fb
-  CrosstiveMediaLibrary: c935067cd1d17fa9f9c019d2df4d0de5df5ed97d
-  CrosstiveNaverLogin: 7738c24f1593546b17bb655b9f20922fe1bbcf28
-  CrosstiveNetwork: 5e974c91485692b145f8c2e77c22cc8cb05132af
-  CrosstiveNfc: ce6ebe9fa2325393853edd76a6ff7a18d3af5ad7
-  CrosstiveNotifications: 75ac1d46ab26c83cbaa6cb1a8d46bfea429b9bbb
-  CrosstiveOnDeviceAi: 895f08fdb8cb693fd94aa9382df8267df915028d
-  CrosstivePasskeys: 2e2c0d488692781f4828bac69d248b51f9893f0e
-  CrosstivePayments: d0e652eecef6455b57ea2056abae562c3df237ae
-  CrosstivePdf: fabb2c8f9c4d2aca5a763c43972fb15c2bfb8d00
-  CrosstivePrint: 1b9b1ed4fd4fceb46f4d700945ce4d144429c423
-  CrosstiveQuickActions: 0cce9ce99524ebff85c1a5a55d0fa03367197c9e
-  CrosstiveRuntime: 1aa690e45027aef00b7b9284cf6b6b60bd7d9358
-  CrosstiveScreenCapture: 62d1857ebafb41f01c8114edd5028f1a20a81804
-  CrosstiveScreenOrientation: 62d7e344bc8fd8400d7a5f39d6cf7b81194458de
-  CrosstiveSecureStore: 09003ff4fc2089fe73fa8cc39180909866c5ee82
-  CrosstiveSensors: 9f122ac6ae27b0a3f2fe0f73b18af46bff7e43da
-  CrosstiveShareReceiver: 5f4cc106b9dae96dfe8745ea14caeee19302deb4
-  CrosstiveSharing: 80cb39188cfe552fd29db2b8759c8ffad6e83663
-  CrosstiveSockets: 814b05691d5bef9354b2de199d98b907e0284f9e
-  CrosstiveSpeech: 9d6de15d6b494626305a14e551f5b4b59dd1238d
-  CrosstiveSpeechRecognition: a6ba065916f388a23949b801b475fff4c04dab73
-  CrosstiveSpotlight: 1227623085b89234824f61f4685d31a6e0722cf2
-  CrosstiveSqlite: 7afdf73dc3c7e82e004906b97351c30bdfc30cac
-  CrosstiveStoreReview: 7a3009b51deba9d417ff2edfece5d619b02c6a73
+  CrosstiveImageManipulator: effcc5f138d98a077abd1ce3b6074f3165ca5880
+  CrosstiveImagePicker: f986f168b0f450263af2be3e3ef93465ae070856
+  CrosstiveImages: 6f0b12211435c5b5afa8c7611fabfadb6097f44e
+  CrosstiveInAppUpdates: 5a9c1f21ecc86ccc69231608eaa940926bbc8faa
+  CrosstiveIntents: aaa62b7af2b870f676aa61fddf03f0f9464dfbbc
+  CrosstiveKakaoLogin: b2ea8c7c658cb8088b348f60d743528284bc2aa4
+  CrosstiveKeepAwake: 2b891f174e90d527178e71122a049fe7796db9a7
+  CrosstiveKv: 709fcf82597a0d8b3db6fbc92caaba2b99665dbb
+  CrosstiveLiveActivities: 1024903d92f210bf8c79e5a33aef37b6dd420a97
+  CrosstiveLivePhotos: acfe7aa65e09d2ba3723afb18afbe3323e264dfa
+  CrosstiveLocalDiscovery: 4ff795f2ff214f2c024baaeb63e513fdc78811ba
+  CrosstiveLocalization: 979f952905d5e8caa0593c4db94795cfdedcaf95
+  CrosstiveLocation: a61704985e6062d2cbefb8ac9015f06eacef2441
+  CrosstiveMaps: 111ddc2b6b41e658db1cdcdad3b865347bf8cbed
+  CrosstiveMediaLibrary: ff60f3c1f77598c173b81d488e179a63a285d55c
+  CrosstiveNaverLogin: 013e43c0ff9d1b242bf06638d06d6b5c23ed0e02
+  CrosstiveNetwork: dff9d2b230e1b10c2b3e6c620ca53d93dcad1d5f
+  CrosstiveNfc: efe170975b05f041f3884eae898e95abe8aaf0b2
+  CrosstiveNotifications: db5213dc2bdf51cca1d5e4e048bb1f375d793a2d
+  CrosstiveOnDeviceAi: aa77d5302900f89a59cd63920afda5ddf7bd4a04
+  CrosstivePasskeys: 2ff1322de13ad1bca68b07c724b1025fa71bc62c
+  CrosstivePayments: 272b8b5eafafa6407271a15506847419b53d172a
+  CrosstivePdf: 28c8b3c90c3d7d6e2c575e3ee4e89bc97ad4b350
+  CrosstivePrint: 9bc9965f9fa8cd49eab580a9d957f91b56d2cdcc
+  CrosstiveQuickActions: 1b3b1088ee348a72a30fc8eb459c90ffecbceb43
+  CrosstiveRuntime: 123361b0c87fc89e051026eaf5f3c31647085e20
+  CrosstiveScreenCapture: 183caa7cd084a16738421fdc2d3e3042b7125f86
+  CrosstiveScreenOrientation: 13fbff62cb873eb4dc50855c70302019728563d7
+  CrosstiveSecureStore: c6b4549c6583a747b5931a0286f14408e62f6198
+  CrosstiveSensors: 47c028ecd77c3a8f8d4eb6d09014fe79e68e368a
+  CrosstiveShareReceiver: 114dddaf62422d817a2153b6e98166a4323c0a7b
+  CrosstiveSharing: 4192517a0b008f160ff53b22fa70f15108629940
+  CrosstiveSockets: babdcd7972f9ee07eb52c5bfeaaf860a4c953e6a
+  CrosstiveSpeech: bbc22d85e0644bf42c38aa2b092f80659af264a4
+  CrosstiveSpeechRecognition: 9307b2ee9a5d2c27a45903d68b0b1643bb80d57c
+  CrosstiveSpotlight: b856e9cd839e5e8bf4bb57031ab1033c7662fe08
+  CrosstiveSqlite: 5bfbf425614be37c9ffa34d7effc25861da2ac53
+  CrosstiveStoreReview: 5b58ccfded5e4fbe15476f8168884bba14c5e5f9
   CrosstiveSwatches: fab26a36afc8111783f1e221cc1a8e332e0edf3c
-  CrosstiveSymbols: 555d6c0e0fc140a65ac8440b1dfa7d42345036d3
-  CrosstiveSystemUi: 4050994d8bd1bb5a398809c5a3e03c69f517dd24
-  CrosstiveTextRecognition: 72515a256049306813ed7c54786832d893421ab2
-  CrosstiveTrackingTransparency: 755c95a79d91912fe04037e71cb9090df1d977d8
-  CrosstiveTransfer: dff5884a03a76cf340ead76107dfc1e8a855b365
-  CrosstiveTranslator: e984ccdf3f8aeeac6d6542290da369178b3b12c6
-  CrosstiveUpdates: df2cdfe12ccadeebb24935973df30bd33411bc87
-  CrosstiveVideoCompressor: cac4d8d14beed99637c06c9250605ad76b2b8194
-  CrosstiveVideoPlayer: 1df1edc05b7c95995adab3fcd3d8c1afa797ee32
-  CrosstiveVideoThumbnails: e51cb45dc822c8bb27ca71744ebf2d54a6f2c53b
-  CrosstiveVisualEffects: fdf7adc45e6a4be4342019ef12094fc9915279c0
-  CrosstiveWalletPasses: 6da5325942cb07d4acea9977cc331a204c46b4c3
-  CrosstiveWebBrowser: bd3ab8ef7ef591b2baad8e77305a348e79e5ee8c
-  CrosstiveWebViews: f4680171897a06c6468ecec9501dd0d8e99975bd
-  CrosstiveWidgets: c0852028b84fb557cd17d1fc68b78643afbdf013
-  CrosstiveWifi: 7936650189d617fbe20bc19812ce3ffacd4082f9
-  CrosstiveZip: e30214d3ef5426241a59b0b77f20a0b9f0df15f2
+  CrosstiveSymbols: dc13fc2dcc1f7db5f4ac3da43e7795a76e0e4e03
+  CrosstiveSystemUi: 93e8ea3cc7044f1746867240be58670d06580be6
+  CrosstiveTextRecognition: 6e55b1b48e8cff4db00686c9a022cc6af681b6f0
+  CrosstiveTrackingTransparency: 6ad5aac05068f2e4f309ea6850ffb78bbdb7e4bf
+  CrosstiveTransfer: e136dfb5dd0c9c1ee6072c0b96b37ead0399749b
+  CrosstiveTranslator: f7b51f909f5768f1a48bc7a8c7c6b10a969e64d2
+  CrosstiveUpdates: 6f7b197071a5ca80e480e7618c01efb3143c75de
+  CrosstiveVideoCompressor: 942101fba5c3f2687c449f905a9a45a29ddf6d15
+  CrosstiveVideoPlayer: 4457005f02dcdb56f3f017b9ffa3b9d7ef65f259
+  CrosstiveVideoThumbnails: 70707f706d78d0ae3de462f618a9ba8a60df7e63
+  CrosstiveVisualEffects: 0ab3c9d9f48cae72278c3a7f2dfdf79fc4e79fb7
+  CrosstiveWalletPasses: 4ba5c48c4a1a2acc6cdeb311e0e8a457a896b108
+  CrosstiveWebBrowser: 49c198466884db26ddb4c55c258b2750f7bd280d
+  CrosstiveWebViews: 27d588e9e24588961a3157302ce4bbd5a3d0ae3a
+  CrosstiveWidgets: 39f99f7d5aeee1b2d2f668f7c76dae9638fc59d2
+  CrosstiveWifi: 1dbb51540b922ca37856471cb3c294a4e47d8f27
+  CrosstiveZip: 61609a356cb1c543c2fc5875ba2758f9a3492d76
   DoubleConversion: 8f7bb893b95daf51b28f546f231ef1a0fb5ab0fb
   fast_float: 9144af874ef70099046d5746e79e8082405e72e2
   FBLazyVector: 03d0ca692c46f8aa212446ed686b750b4f6dbc07

@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/sensors",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The device's motion sensors, compass, barometer, and step counter for React Native on iOS and Android, and motion on the web, with the same axes, signs, and units.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -41,7 +41,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.1",
+    "crosstive": "0.1.2",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

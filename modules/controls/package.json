@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/controls",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The system's slider, segmented control, picker, and menu for React Native on iOS, Android, and the web.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -40,7 +40,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.1",
+    "crosstive": "0.1.2",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

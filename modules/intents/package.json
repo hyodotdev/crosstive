@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/intents",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Android intents for React Native: system screens, other apps, and their results.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -34,7 +34,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.1",
+    "crosstive": "0.1.2",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

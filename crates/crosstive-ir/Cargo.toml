@@ -1,6 +1,6 @@
 [package]
 name = "crosstive-ir"
-version = "0.1.1"
+version = "0.1.2"
 description = "Language-neutral intermediate representation of a Crosstive module spec, with its JSON snapshot format."
 edition.workspace = true
 license.workspace = true

@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/bluetooth",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Bluetooth Low Energy for React Native on iOS, Android, Apple TV, and the web: find devices, connect, and read, write, and watch their values.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -39,7 +39,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.1",
+    "crosstive": "0.1.2",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

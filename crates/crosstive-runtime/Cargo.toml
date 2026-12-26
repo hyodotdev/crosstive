@@ -1,6 +1,6 @@
 [package]
 name = "crosstive-runtime"
-version = "0.1.1"
+version = "0.1.2"
 description = "Runtime behind generated bindings: FFI boundary, errors, async, events, and threading."
 edition.workspace = true
 license.workspace = true

@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/alarms",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Alarms and timers for React Native on iOS and Android that ring like the phone's own clock, with snooze and repeats: AlarmKit on iOS 26 and exact alarms on Android.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -38,7 +38,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.1",
+    "crosstive": "0.1.2",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

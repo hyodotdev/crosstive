@@ -1,6 +1,6 @@
 {
   "name": "crosstive",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Use Crosstive modules in a React Native app, and contribute a module to the Crosstive repository.",
   "author": { "name": "hyodotdev" },
   "homepage": "https://crosstive.hyo.dev",

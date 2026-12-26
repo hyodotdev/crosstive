@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/video-compressor",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Smaller H.264 copies of videos for upload from React Native on iOS and Android.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -36,7 +36,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.1",
+    "crosstive": "0.1.2",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

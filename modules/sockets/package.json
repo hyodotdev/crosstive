@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/sockets",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "TCP, TLS, and UDP sockets for React Native on iOS, Android, and Apple TV: talk to printers, sensors, MQTT brokers, and other devices of the network.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -39,7 +39,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.1",
+    "crosstive": "0.1.2",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

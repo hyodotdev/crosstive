@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/document-picker",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Files and documents chosen or saved with the system's file browser for React Native on iOS, Android, and the web.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -39,7 +39,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.1",
+    "crosstive": "0.1.2",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

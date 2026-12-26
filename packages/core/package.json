@@ -1,6 +1,6 @@
 {
   "name": "crosstive",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Build React Native apps for iOS, Android, Apple TV, and the web: one command, one config file, and native modules specified in Rust.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -44,11 +44,11 @@
     "/Package.swift"
   ],
   "optionalDependencies": {
-    "@crosstive/cli-darwin-arm64": "0.1.1",
-    "@crosstive/cli-darwin-x64": "0.1.1",
-    "@crosstive/cli-linux-x64": "0.1.1",
-    "@crosstive/cli-linux-arm64": "0.1.1",
-    "@crosstive/cli-win32-x64": "0.1.1"
+    "@crosstive/cli-darwin-arm64": "0.1.2",
+    "@crosstive/cli-darwin-x64": "0.1.2",
+    "@crosstive/cli-linux-x64": "0.1.2",
+    "@crosstive/cli-linux-arm64": "0.1.2",
+    "@crosstive/cli-win32-x64": "0.1.2"
   },
   "peerDependencies": {
     "react": ">=19.0.0",

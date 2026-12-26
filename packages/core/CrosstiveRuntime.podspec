@@ -3,7 +3,7 @@
 # autolinking installs it with the `crosstive` package.
 Pod::Spec.new do |s|
   s.name = 'CrosstiveRuntime'
-  s.version = '0.1.1'
+  s.version = '0.1.2'
   s.summary = 'Swift runtime for crosstive modules.'
   s.homepage = 'https://github.com/hyodotdev/crosstive'
   s.license = 'MIT'

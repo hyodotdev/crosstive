@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/local-discovery",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Bonjour for React Native on iOS, Android, and Apple TV: find printers, speakers, and other phones on the same network, and let them find your app.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -39,7 +39,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.1",
+    "crosstive": "0.1.2",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {
