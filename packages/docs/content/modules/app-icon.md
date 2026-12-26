@@ -37,8 +37,9 @@ Name the other icons in `crosstive.json`, and build the app again:
 
 Each `icon` is a square PNG, at least 1024 pixels wide, as the app's own. Android
 8 and later draw `adaptiveIcon` in the launcher's shape; set it for each icon
-when the app's own has one. A name has only lowercase
-letters and digits.
+when the app's own has one, with [the same keys](/cli/build#icons). An icon the
+app changes to is always a PNG on iOS, also when the app's own is an Icon
+Composer file. A name has only lowercase letters and digits.
 
 ## Let the user choose
 

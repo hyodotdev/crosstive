@@ -779,7 +779,8 @@ name exactly.** They are what makes the next release an update of your app.
 | `ios.googleServicesFile`                  | `ios.files`                                                                      |
 | `android.package`, `android.versionCode`  | The same                                                                         |
 | `android.permissions`                     | The same, with full names such as `android.permission.CAMERA`                    |
-| `android.adaptiveIcon`                    | `foregroundImage` and `backgroundColor`                                          |
+| `android.adaptiveIcon`                    | The same                                                                         |
+| `ios.icon`                                | The same, when it is an Icon Composer file (`.icon`)                             |
 | `android.googleServicesFile`              | `android.files`, and the [Gradle plugin](/getting-started/native-code#recipes)   |
 | `android.intentFilters`                   | [`native/android/AndroidManifest.xml`](/getting-started/native-code)             |
 | The `expo-splash-screen` plugin           | `splash`                                                                         |
@@ -787,8 +788,7 @@ name exactly.** They are what makes the next release an update of your app.
 | A permission text in a plugin's options   | Its key in `ios.infoPlist`, such as `NSCameraUsageDescription`                   |
 | Any other plugin                          | [Where its setup goes](/guides/libraries#when-the-library-asks-for-native-setup) |
 
-[The keys of `crosstive.json`](/cli/build#keys) describes each. A build does not
-draw a themed Android icon (`monochromeImage`) or an Icon Composer file.
+[The keys of `crosstive.json`](/cli/build#keys) describes each.
 
 Then ask what is missing:
 
@@ -10458,8 +10458,9 @@ Name the other icons in `crosstive.json`, and build the app again:
 
 Each `icon` is a square PNG, at least 1024 pixels wide, as the app's own. Android
 8 and later draw `adaptiveIcon` in the launcher's shape; set it for each icon
-when the app's own has one. A name has only lowercase
-letters and digits.
+when the app's own has one, with [the same keys](/cli/build#icons). An icon the
+app changes to is always a PNG on iOS, also when the app's own is an Icon
+Composer file. A name has only lowercase letters and digits.
 
 ## Let the user choose
 
@@ -36491,6 +36492,7 @@ returns the same list without writing.
   "ios": {
     "bundleIdentifier": "dev.example.myapp",
     "buildNumber": "7",
+    "icon": "assets/app.icon",
     "teamId": "ABCDE12345",
     "infoPlist": {
       "NSFaceIDUsageDescription": "Confirms it is you before showing the key.",
@@ -36506,7 +36508,8 @@ returns the same list without writing.
     "versionCode": 7,
     "adaptiveIcon": {
       "foregroundImage": "assets/adaptive-icon.png",
-      "backgroundColor": "#1E90FF"
+      "backgroundColor": "#1E90FF",
+      "monochromeImage": "assets/adaptive-monochrome.png"
     },
     "permissions": ["android.permission.CAMERA"],
     "metaData": { "com.google.android.geo.API_KEY": "your-key" },
@@ -36552,6 +36555,42 @@ directories out of Git when the value should not be there.
 values. Gradle reads them when it builds. `storeFile` names the path of the
 keystore, absolute or inside the app. While that variable is not set, a release
 build is signed with the debug key, which Google Play refuses.
+
+### Icons
+
+`icon` alone is enough: a square PNG of at least 1024 pixels, which a build
+resizes for both platforms. The other settings use what each system can do
+with an icon of several layers:
+
+```json
+{
+  "name": "MyApp",
+  "icon": "assets/icon.png",
+  "ios": { "icon": "assets/app.icon" },
+  "android": {
+    "adaptiveIcon": {
+      "foregroundImage": "assets/icon-foreground.png",
+      "backgroundColor": "#1E90FF",
+      "monochromeImage": "assets/icon-monochrome.png"
+    }
+  }
+}
+```
+
+- **`ios.icon`** is a file saved by Apple's
+  [Icon Composer](https://developer.apple.com/icon-composer/). iOS 26 and later
+  draw its glass, dark, and tinted looks; Xcode makes a flat icon from it for
+  older versions.
+- **`android.adaptiveIcon`** is what Android 8 and later cut into the launcher's
+  shape. Each image is a square PNG of at least 432 pixels.
+  - `foregroundImage` keeps its middle two thirds visible.
+  - `backgroundColor`, `backgroundImage`, or both fill the icon behind it. The
+    image is drawn on the color.
+  - `monochromeImage` is for themed icons, on Android 13 and later. The system
+    draws its shape in the user's colors, so its background is transparent.
+
+`alternateIcons` are the icons an app changes to with
+[AppIcon](/modules/app-icon).
 
 ### SwiftPM or CocoaPods
 
@@ -36600,6 +36639,7 @@ npx crosstive build ios --no-compile --clean --yes
 | `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                     | -                                                                                                    |
 | `ios.entitlements`          | `<name>.entitlements`, and the target's Code Signing Entitlements build setting points at it   | -                                                                                                    |
 | `ios.files`                 | Each file copied into the app folder and added to the bundle's resources                       | -                                                                                                    |
+| `ios.icon`                  | An Icon Composer file, drawn instead of `icon`; see [icons](#icons)                            | -                                                                                                    |
 | `android.adaptiveIcon`      | -                                                                                              | The adaptive launcher icon of Android 8 and later                                                    |
 | `android.permissions`       | -                                                                                              | A `<uses-permission>` for each, beside the ones modules require                                      |
 | `android.metaData`          | -                                                                                              | A `<meta-data>` in `<application>` for each entry                                                    |
@@ -36620,12 +36660,9 @@ npx crosstive build ios --no-compile --clean --yes
 | `android.values`            | -                                                                                              | A string resource for each, also usable as `${name}` in `native/android/AndroidManifest.xml`         |
 | `android.signing`           | -                                                                                              | The key of a release build; see [above](#the-android-release-key)                                    |
 
-Paths are relative to the app. A build resizes the images itself: give it
-a square PNG of at least 1024 pixels for `icon`, and one of at least 432
-pixels for `android.adaptiveIcon.foregroundImage`. `alternateIcons` are the
-icons an app changes to with [AppIcon](/modules/app-icon). A missing file, a file that
-is not a PNG, or an icon that is too small fails with `CONFIG_INVALID` before
-anything is written.
+Paths are relative to the app. A missing file fails with `CONFIG_INVALID`
+before anything is written, and so does an icon that breaks a rule
+[below](#icons).
 
 A value in `android.values` may be empty text. The app then builds without
 the key, and a module that reads it reports that the key is not set.
@@ -36685,8 +36722,10 @@ crosstive build <platform> [arguments] [flags]
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `alternateIcons` | object | Icons the app can change to with `@crosstive/app-icon`, by name. |
-| `android.adaptiveIcon.backgroundColor` |  | `#RRGGBB`. |
+| `android.adaptiveIcon.backgroundColor` |  | `#RRGGBB`. Needed without `backgroundImage`, which is drawn on it. |
+| `android.adaptiveIcon.backgroundImage` |  | Square PNG, at least 432 pixels wide, drawn behind `foregroundImage`. |
 | `android.adaptiveIcon.foregroundImage` |  | Square PNG, at least 432 pixels wide; the middle two thirds stay visible. |
+| `android.adaptiveIcon.monochromeImage` |  | Square PNG, at least 432 pixels wide, with a transparent background. Android 13 and later draw its shape in the colors of the user's theme. |
 | `android.files` | array | Files copied into `android/app/`, such as `google-services.json`. |
 | `android.gradlePlugins` | array | Gradle plugins applied to the app, with the `group:artifact:version` that provides each. |
 | `android.gradleProperties` | object | Lines of `gradle.properties`, added to or replacing the template's. |
@@ -36709,6 +36748,7 @@ crosstive build <platform> [arguments] [flags]
 | `ios.bundleIdentifier` | string | Default: `com.example.<name in lowercase>`. |
 | `ios.entitlements` |  | Entries of the app's `.entitlements` file, such as `aps-environment`. |
 | `ios.files` | array | Files copied into the app bundle, such as `GoogleService-Info.plist`. |
+| `ios.icon` |  | Icon Composer file, drawn instead of `icon` on every iOS version. |
 | `ios.infoPlist` |  | Entries added to `Info.plist`. A key an installed module requires, such as `NSFaceIDUsageDescription`, must be set here as text. |
 | `ios.packageManager` |  | What builds the app's native libraries. Unset: `swiftpm`, and `cocoapods` for an app on react-native-tvos, which has no SwiftPM build. Set `cocoapods` when an installed library ships no `Package.swift`. |
 | `ios.podfileVariables` | object | With CocoaPods: Ruby globals an installed library's podspec reads, named without the `$`. |
@@ -38843,6 +38883,35 @@ Release notes for the Crosstive runtime, command line tool, and official modules
 The runtime, the CLI, and every module are released together at one version,
 so [an upgrade](/guides/upgrading) moves them all. This site describes the
 latest code: a card can appear here shortly before its packages do.
+
+## App icons with layers (2026-12-26)
+
+`crosstive.json` now takes an Icon Composer file for iOS, and a themed icon and a background picture for Android.
+
+```json
+{
+  "ios": { "icon": "assets/app.icon" },
+  "android": {
+    "adaptiveIcon": {
+      "foregroundImage": "assets/icon-foreground.png",
+      "backgroundImage": "assets/icon-background.png",
+      "monochromeImage": "assets/icon-monochrome.png"
+    }
+  }
+}
+```
+
+### Runtime and CLI
+
+- Adds [`ios.icon`](/cli/build#icons), an Icon Composer file that iOS draws instead of `icon`.
+- Adds `monochromeImage` to [`android.adaptiveIcon`](/cli/build#icons), the shape that Android 13 and later draw in the user's colors.
+- Adds `backgroundImage` to `android.adaptiveIcon`, a picture behind the icon. `backgroundColor` can then be left out.
+- The icons of [AppIcon](/modules/app-icon) take the same two Android keys.
+- Fixes `crosstive run android`, which installed an app with `alternateIcons` and did not open it.
+
+### [Package Releases 0.1.2](https://github.com/hyodotdev/crosstive/releases/tag/v0.1.2)
+
+- `crosstive`
 
 ## SDK modules in apps that use frameworks (2026-12-26)
 

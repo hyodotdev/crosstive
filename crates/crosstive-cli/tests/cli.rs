@@ -551,6 +551,91 @@ const NATIVE_CONFIG: &str = r##"{
 }
 "##;
 
+/// Writes a 432-pixel PNG under the app, of `color` in a square that leaves a border transparent.
+fn write_shape(app: &Path, path: &str, color: [u8; 3]) {
+    let [red, green, blue] = color;
+    image::RgbaImage::from_fn(432, 432, |x, y| {
+        let inside = (100..332).contains(&x) && (100..332).contains(&y);
+        image::Rgba([red, green, blue, if inside { 255 } else { 0 }])
+    })
+    .save(app.join(path))
+    .unwrap();
+}
+
+#[test]
+fn build_writes_every_layer_of_an_icon() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    write_png(&app, "assets/icon.png", 1024, 1024);
+    write_shape(&app, "assets/shape.png", [255, 0, 0]);
+    temp.write("my-app/assets/app.icon/icon.json", "{}\n");
+    temp.write("my-app/assets/app.icon/Assets/a b.svg", "<svg/>\n");
+    temp.write("my-app/assets/app.icon/.DS_Store", "x");
+    let config = |adaptive: &str| {
+        format!(
+            r##"{{ "name": "MyApp", "icon": "assets/icon.png", "ios": {{ "icon": "assets/app.icon" }}, "android": {{ "adaptiveIcon": {{ "foregroundImage": "assets/shape.png", {adaptive} }} }} }}"##
+        )
+    };
+    let images =
+        r##""backgroundImage": "assets/shape.png", "monochromeImage": "assets/shape.png""##;
+    let color = r##""backgroundColor": "#0000FF""##;
+    temp.write(
+        "my-app/crosstive.json",
+        &config(&format!("{color}, {images}")),
+    );
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+
+    let icon = "my-app/ios/MyApp/AppIcon.icon";
+    assert_eq!(temp.files(icon), ["Assets/a b.svg", "icon.json"]);
+    let project = temp.read("my-app/ios/MyApp.xcodeproj/project.pbxproj");
+    assert_whole_objects(&project);
+    assert_eq!(project.matches("AppIcon.icon in Resources */").count(), 2);
+    assert!(project.contains("lastKnownFileType = folder.iconcomposer.icon;"));
+    // Xcode takes one of the two, so the PNG is not written.
+    assert!(
+        !app.join("ios/MyApp/Images.xcassets/AppIcon.appiconset/AppIcon.png")
+            .exists()
+    );
+
+    let res = "android/app/src/main/res";
+    let xml = temp.read(&format!("my-app/{res}/mipmap-anydpi-v26/ic_launcher.xml"));
+    assert!(xml.contains("<background android:drawable=\"@mipmap/ic_launcher_background\" />"));
+    assert!(xml.contains("<monochrome android:drawable=\"@mipmap/ic_launcher_monochrome\" />"));
+    let layer = |name: &str| {
+        let path = format!("{res}/mipmap-xxxhdpi/ic_launcher_{name}.png");
+        image::open(app.join(path)).unwrap().to_rgba8()
+    };
+    // The image is drawn on the color.
+    assert_eq!(layer("background").get_pixel(0, 0).0, [0, 0, 255, 255]);
+    assert_eq!(layer("background").get_pixel(216, 216).0, [255, 0, 0, 255]);
+    assert_eq!(layer("monochrome").get_pixel(0, 0).0[3], 0);
+    let color_file = app.join(format!("{res}/values/ic_launcher_background.xml"));
+    assert!(!color_file.exists());
+
+    // Back to a color: the images go, and the file of the color comes back.
+    temp.write("my-app/crosstive.json", &config(color));
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    assert!(color_file.exists());
+    let monochrome = format!("{res}/mipmap-mdpi/ic_launcher_monochrome.png");
+    assert!(!app.join(monochrome).exists());
+
+    let full = r##""backgroundColor": "#0000FF", "monochromeImage": "assets/icon.png""##;
+    let not_an_icon = config(color).replace("app.icon", "none.icon");
+    for (text, message) in [
+        (config(full), "must have a transparent background"),
+        (not_an_icon, "is not an Icon Composer file"),
+    ] {
+        temp.write("my-app/crosstive.json", &text);
+        let run = build_all(&app, &["--json"]);
+        assert_eq!(run.code, 1);
+        assert!(run.stdout.contains("CONFIG_INVALID"), "{}", run.stdout);
+        assert!(run.stdout.contains(message), "{}", run.stdout);
+    }
+}
+
 /// Fails when an object of a pbxproj was torn apart: Xcode does not open such a
 /// project. An attribute follows the first line of an object.
 fn assert_whole_objects(project: &str) {

@@ -187,7 +187,8 @@ name exactly.** They are what makes the next release an update of your app.
 | `ios.googleServicesFile`                  | `ios.files`                                                                      |
 | `android.package`, `android.versionCode`  | The same                                                                         |
 | `android.permissions`                     | The same, with full names such as `android.permission.CAMERA`                    |
-| `android.adaptiveIcon`                    | `foregroundImage` and `backgroundColor`                                          |
+| `android.adaptiveIcon`                    | The same                                                                         |
+| `ios.icon`                                | The same, when it is an Icon Composer file (`.icon`)                             |
 | `android.googleServicesFile`              | `android.files`, and the [Gradle plugin](/getting-started/native-code#recipes)   |
 | `android.intentFilters`                   | [`native/android/AndroidManifest.xml`](/getting-started/native-code)             |
 | The `expo-splash-screen` plugin           | `splash`                                                                         |
@@ -195,8 +196,7 @@ name exactly.** They are what makes the next release an update of your app.
 | A permission text in a plugin's options   | Its key in `ios.infoPlist`, such as `NSCameraUsageDescription`                   |
 | Any other plugin                          | [Where its setup goes](/guides/libraries#when-the-library-asks-for-native-setup) |
 
-[The keys of `crosstive.json`](/cli/build#keys) describes each. A build does not
-draw a themed Android icon (`monochromeImage`) or an Icon Composer file.
+[The keys of `crosstive.json`](/cli/build#keys) describes each.
 
 Then ask what is missing:
 

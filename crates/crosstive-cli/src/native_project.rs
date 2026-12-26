@@ -790,6 +790,9 @@ fn copied(root: &Path, directory: &str, paths: &[String]) -> Result<Vec<Rendered
         .collect()
 }
 
+/// `ios.icon` in the project. Xcode draws it instead of the catalog's icon of the same name.
+const COMPOSED_ICON: &str = "AppIcon.icon";
+
 /// iOS files a setting adds or replaces. Bundled files also change the Xcode
 /// project already in `files`.
 fn ios_files(
@@ -802,7 +805,10 @@ fn ios_files(
 ) -> Result<Vec<Rendered>, Failure> {
     let app = format!("ios/{}", config.name);
     let mut extra = Vec::new();
-    let usual = config.icon.iter().map(|path| ("icon", "AppIcon", path));
+    // Apple TV takes no Icon Composer file.
+    let composed = config.ios.icon.as_ref().filter(|_| !tvos);
+    let usual = config.icon.iter().filter(|_| composed.is_none());
+    let usual = usual.map(|path| ("icon", "AppIcon", path));
     let alternates = config
         .alternate_icons
         .iter()
@@ -819,6 +825,13 @@ fn ios_files(
             format!("{catalog}/Contents.json"),
             format!("{{\n  \"images\" : [\n    {{\n      \"filename\" : \"{name}.png\",\n      \"idiom\" : \"universal\",\n      \"platform\" : \"ios\",\n      \"size\" : \"1024x1024\"\n    }}\n  ],\n  \"info\" : {{\n    \"author\" : \"xcode\",\n    \"version\" : 1\n  }}\n}}\n"),
         ));
+    }
+    if let Some(path) = composed {
+        extra.extend(
+            native::icon_composer_file(root, path)?
+                .into_iter()
+                .map(|(name, bytes)| file(format!("{app}/{COMPOSED_ICON}/{name}"), bytes)),
+        );
     }
     if let Some(splash) = &config.splash {
         let [red, green, blue] = native::ib_channels(&splash.background_color);
@@ -962,6 +975,10 @@ fn ios_files(
         for path in &bundled {
             text = native::xcode_file(&text, Phase::Resources, path);
         }
+        if composed.is_some() {
+            let path = format!("{}/{COMPOSED_ICON}", config.name);
+            text = native::xcode_file(&text, Phase::Resources, &path);
+        }
         for name in sources {
             text = native::xcode_file(&text, Phase::Sources, &format!("../native/ios/{name}"));
         }
@@ -1025,30 +1042,57 @@ fn adaptive_launcher_icon(
     adaptive: &AdaptiveIcon,
 ) -> Result<Vec<Rendered>, Failure> {
     let res = "android/app/src/main/res";
-    let foreground = native::load_png(root, field, &adaptive.foreground_image)?;
-    native::require_square(&foreground, field, 432)?;
+    let color = adaptive.background_color.as_deref();
     let mut files = Vec::new();
-    for (density, scale) in DENSITIES {
-        let size = pixels(108, scale);
-        files.push(file(
-            format!("{res}/mipmap-{density}/{name}_foreground.png"),
-            native::png(&foreground, size, size),
-        ));
+    for (key, path) in adaptive.images() {
+        let field = format!("{field}.{key}");
+        let mut image = native::load_png(root, &field, path)?;
+        native::require_square(&image, &field, 432)?;
+        let layer = match key {
+            "backgroundImage" => {
+                image = native::opaque(&image, color.map_or([255; 3], native::rgb));
+                "background"
+            }
+            "monochromeImage" => {
+                native::require_transparency(&image, &field)?;
+                "monochrome"
+            }
+            _ => "foreground",
+        };
+        for (density, scale) in DENSITIES {
+            let size = pixels(108, scale);
+            files.push(file(
+                format!("{res}/mipmap-{density}/{name}_{layer}.png"),
+                native::png(&image, size, size),
+            ));
+        }
     }
-    let xml = template::source("parts/android/ic_launcher.xml").replace("ic_launcher", name);
+    let monochrome = match adaptive.monochrome_image {
+        Some(_) => "    <monochrome android:drawable=\"@mipmap/ic_launcher_monochrome\" />\n",
+        None => "",
+    };
+    let background = match adaptive.background_image {
+        Some(_) => "mipmap",
+        None => "color",
+    };
+    let xml = template::source("parts/android/ic_launcher.xml")
+        .replace("__MONOCHROME__", monochrome)
+        .replace("__BACKGROUND__", background)
+        .replace("ic_launcher", name);
     for name in [name, &format!("{name}_round")] {
         files.push(file(
             format!("{res}/mipmap-anydpi-v26/{name}.xml"),
             xml.clone(),
         ));
     }
-    files.push(file(
-        format!("{res}/values/{name}_background.xml"),
-        format!(
-            "<resources>\n    <color name=\"{name}_background\">{}</color>\n</resources>\n",
-            adaptive.background_color
-        ),
-    ));
+    if let (Some(color), None) = (color, &adaptive.background_image) {
+        files.push(file(
+            format!("{res}/values/{name}_background.xml"),
+            format!(
+                "<resources>\n    <color name=\"{name}_background\">{color}</color>\n</resources>\n"
+            ),
+        ));
+    }
     Ok(files)
 }
 
@@ -1065,7 +1109,7 @@ fn android_files(
         extra.extend(launcher_icon(root, "ic_launcher", "icon", path)?);
     }
     if let Some(adaptive) = &config.android.adaptive_icon {
-        let field = "android.adaptiveIcon.foregroundImage";
+        let field = "android.adaptiveIcon";
         extra.extend(adaptive_launcher_icon(
             root,
             "ic_launcher",
@@ -1074,10 +1118,16 @@ fn android_files(
         )?);
     }
     for (name, alternate) in &config.alternate_icons {
-        let (field, name) = ("alternateIcons", format!("app_icon_{name}"));
-        extra.extend(launcher_icon(root, &name, field, &alternate.icon)?);
+        let icon = format!("app_icon_{name}");
+        extra.extend(launcher_icon(
+            root,
+            &icon,
+            "alternateIcons",
+            &alternate.icon,
+        )?);
         if let Some(adaptive) = &alternate.adaptive_icon {
-            extra.extend(adaptive_launcher_icon(root, &name, field, adaptive)?);
+            let field = format!("alternateIcons.{name}.adaptiveIcon");
+            extra.extend(adaptive_launcher_icon(root, &icon, &field, adaptive)?);
         }
     }
     if let Some(splash) = &config.splash {

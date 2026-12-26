@@ -500,6 +500,18 @@
           "properties": {
             "adaptiveIcon": {
               "additionalProperties": false,
+              "anyOf": [
+                {
+                  "required": [
+                    "backgroundColor"
+                  ]
+                },
+                {
+                  "required": [
+                    "backgroundImage"
+                  ]
+                }
+              ],
               "description": "The icon Android 8 and later draw in the launcher's shape.",
               "properties": {
                 "backgroundColor": {
@@ -509,7 +521,16 @@
                       "type": "string"
                     }
                   ],
-                  "description": "`#RRGGBB`."
+                  "description": "`#RRGGBB`. Needed without `backgroundImage`, which is drawn on it."
+                },
+                "backgroundImage": {
+                  "allOf": [
+                    {
+                      "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "Square PNG, at least 432 pixels wide, drawn behind `foregroundImage`."
                 },
                 "foregroundImage": {
                   "allOf": [
@@ -519,11 +540,19 @@
                     }
                   ],
                   "description": "Square PNG, at least 432 pixels wide; the middle two thirds stay visible."
+                },
+                "monochromeImage": {
+                  "allOf": [
+                    {
+                      "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                      "type": "string"
+                    }
+                  ],
+                  "description": "Square PNG, at least 432 pixels wide, with a transparent background. Android 13 and later draw its shape in the colors of the user's theme."
                 }
               },
               "required": [
-                "foregroundImage",
-                "backgroundColor"
+                "foregroundImage"
               ],
               "type": "object"
             },
@@ -553,6 +582,18 @@
         "properties": {
           "adaptiveIcon": {
             "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "backgroundColor"
+                ]
+              },
+              {
+                "required": [
+                  "backgroundImage"
+                ]
+              }
+            ],
             "description": "The icon Android 8 and later draw in the launcher's shape.",
             "properties": {
               "backgroundColor": {
@@ -562,7 +603,16 @@
                     "type": "string"
                   }
                 ],
-                "description": "`#RRGGBB`."
+                "description": "`#RRGGBB`. Needed without `backgroundImage`, which is drawn on it."
+              },
+              "backgroundImage": {
+                "allOf": [
+                  {
+                    "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                    "type": "string"
+                  }
+                ],
+                "description": "Square PNG, at least 432 pixels wide, drawn behind `foregroundImage`."
               },
               "foregroundImage": {
                 "allOf": [
@@ -572,11 +622,19 @@
                   }
                 ],
                 "description": "Square PNG, at least 432 pixels wide; the middle two thirds stay visible."
+              },
+              "monochromeImage": {
+                "allOf": [
+                  {
+                    "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                    "type": "string"
+                  }
+                ],
+                "description": "Square PNG, at least 432 pixels wide, with a transparent background. Android 13 and later draw its shape in the colors of the user's theme."
               }
             },
             "required": [
-              "foregroundImage",
-              "backgroundColor"
+              "foregroundImage"
             ],
             "type": "object"
           },
@@ -862,6 +920,18 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "icon": {
+            "allOf": [
+              {
+                "pattern": "^[^/\\\\][^\\\\]*$|\\$\\{env\\.[A-Za-z_][A-Za-z0-9_]*\\}",
+                "type": "string"
+              },
+              {
+                "pattern": "\\.icon$"
+              }
+            ],
+            "description": "Icon Composer file, drawn instead of `icon` on every iOS version."
           },
           "infoPlist": {
             "allOf": [

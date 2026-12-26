@@ -211,6 +211,7 @@ returns the same list without writing.
   "ios": {
     "bundleIdentifier": "dev.example.myapp",
     "buildNumber": "7",
+    "icon": "assets/app.icon",
     "teamId": "ABCDE12345",
     "infoPlist": {
       "NSFaceIDUsageDescription": "Confirms it is you before showing the key.",
@@ -226,7 +227,8 @@ returns the same list without writing.
     "versionCode": 7,
     "adaptiveIcon": {
       "foregroundImage": "assets/adaptive-icon.png",
-      "backgroundColor": "#1E90FF"
+      "backgroundColor": "#1E90FF",
+      "monochromeImage": "assets/adaptive-monochrome.png"
     },
     "permissions": ["android.permission.CAMERA"],
     "metaData": { "com.google.android.geo.API_KEY": "your-key" },
@@ -272,6 +274,42 @@ directories out of Git when the value should not be there.
 values. Gradle reads them when it builds. `storeFile` names the path of the
 keystore, absolute or inside the app. While that variable is not set, a release
 build is signed with the debug key, which Google Play refuses.
+
+### Icons
+
+`icon` alone is enough: a square PNG of at least 1024 pixels, which a build
+resizes for both platforms. The other settings use what each system can do
+with an icon of several layers:
+
+```json
+{
+  "name": "MyApp",
+  "icon": "assets/icon.png",
+  "ios": { "icon": "assets/app.icon" },
+  "android": {
+    "adaptiveIcon": {
+      "foregroundImage": "assets/icon-foreground.png",
+      "backgroundColor": "#1E90FF",
+      "monochromeImage": "assets/icon-monochrome.png"
+    }
+  }
+}
+```
+
+- **`ios.icon`** is a file saved by Apple's
+  [Icon Composer](https://developer.apple.com/icon-composer/). iOS 26 and later
+  draw its glass, dark, and tinted looks; Xcode makes a flat icon from it for
+  older versions.
+- **`android.adaptiveIcon`** is what Android 8 and later cut into the launcher's
+  shape. Each image is a square PNG of at least 432 pixels.
+  - `foregroundImage` keeps its middle two thirds visible.
+  - `backgroundColor`, `backgroundImage`, or both fill the icon behind it. The
+    image is drawn on the color.
+  - `monochromeImage` is for themed icons, on Android 13 and later. The system
+    draws its shape in the user's colors, so its background is transparent.
+
+`alternateIcons` are the icons an app changes to with
+[AppIcon](/modules/app-icon).
 
 ### SwiftPM or CocoaPods
 
@@ -320,6 +358,7 @@ npx crosstive build ios --no-compile --clean --yes
 | `ios.infoPlist`             | Entries of `Info.plist`: text, numbers, booleans, arrays, and dictionaries                     | -                                                                                                    |
 | `ios.entitlements`          | `<name>.entitlements`, and the target's Code Signing Entitlements build setting points at it   | -                                                                                                    |
 | `ios.files`                 | Each file copied into the app folder and added to the bundle's resources                       | -                                                                                                    |
+| `ios.icon`                  | An Icon Composer file, drawn instead of `icon`; see [icons](#icons)                            | -                                                                                                    |
 | `android.adaptiveIcon`      | -                                                                                              | The adaptive launcher icon of Android 8 and later                                                    |
 | `android.permissions`       | -                                                                                              | A `<uses-permission>` for each, beside the ones modules require                                      |
 | `android.metaData`          | -                                                                                              | A `<meta-data>` in `<application>` for each entry                                                    |
@@ -340,12 +379,9 @@ npx crosstive build ios --no-compile --clean --yes
 | `android.values`            | -                                                                                              | A string resource for each, also usable as `${name}` in `native/android/AndroidManifest.xml`         |
 | `android.signing`           | -                                                                                              | The key of a release build; see [above](#the-android-release-key)                                    |
 
-Paths are relative to the app. A build resizes the images itself: give it
-a square PNG of at least 1024 pixels for `icon`, and one of at least 432
-pixels for `android.adaptiveIcon.foregroundImage`. `alternateIcons` are the
-icons an app changes to with [AppIcon](/modules/app-icon). A missing file, a file that
-is not a PNG, or an icon that is too small fails with `CONFIG_INVALID` before
-anything is written.
+Paths are relative to the app. A missing file fails with `CONFIG_INVALID`
+before anything is written, and so does an icon that breaks a rule
+[below](#icons).
 
 A value in `android.values` may be empty text. The app then builds without
 the key, and a module that reads it reports that the key is not set.

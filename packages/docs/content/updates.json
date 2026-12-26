@@ -1,5 +1,26 @@
 [
   {
+    "id": "layered-app-icons-2026-12-26",
+    "date": "2026-12-26",
+    "title": "App icons with layers",
+    "summary": "`crosstive.json` now takes an Icon Composer file for iOS, and a themed icon and a background picture for Android.",
+    "sections": [
+      {
+        "title": "Runtime and CLI",
+        "items": [
+          "Adds [`ios.icon`](/cli/build#icons), an Icon Composer file that iOS draws instead of `icon`.",
+          "Adds `monochromeImage` to [`android.adaptiveIcon`](/cli/build#icons), the shape that Android 13 and later draw in the user's colors.",
+          "Adds `backgroundImage` to `android.adaptiveIcon`, a picture behind the icon. `backgroundColor` can then be left out.",
+          "The icons of [AppIcon](/modules/app-icon) take the same two Android keys.",
+          "Fixes `crosstive run android`, which installed an app with `alternateIcons` and did not open it."
+        ]
+      }
+    ],
+    "version": "0.1.2",
+    "packages": ["crosstive"],
+    "example": "```json\n{\n  \"ios\": { \"icon\": \"assets/app.icon\" },\n  \"android\": {\n    \"adaptiveIcon\": {\n      \"foregroundImage\": \"assets/icon-foreground.png\",\n      \"backgroundImage\": \"assets/icon-background.png\",\n      \"monochromeImage\": \"assets/icon-monochrome.png\"\n    }\n  }\n}\n```"
+  },
+  {
     "id": "frameworks-and-sdk-modules-2026-12-26",
     "date": "2026-12-26",
     "title": "SDK modules in apps that use frameworks",

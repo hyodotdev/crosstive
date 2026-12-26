@@ -425,6 +425,9 @@ pub struct Ios {
     pub bundle_identifier: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub build_number: Option<String>,
+    /// Icon Composer file, drawn instead of `icon`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
     /// The Apple Developer team that signs the app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub team_id: Option<String>,
@@ -520,8 +523,42 @@ pub struct AlternateIcon {
 pub struct AdaptiveIcon {
     /// Square PNG, at least 432 pixels wide; the middle two thirds stay visible.
     pub foreground_image: String,
-    /// `#RRGGBB`.
-    pub background_color: String,
+    /// `#RRGGBB`. Needed without `background_image`, which is drawn on it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background_color: Option<String>,
+    /// Square PNG, at least 432 pixels wide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background_image: Option<String>,
+    /// Square PNG, at least 432 pixels wide, whose shape Android 13 and later draw in the
+    /// colors of the user's theme.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub monochrome_image: Option<String>,
+}
+
+impl AdaptiveIcon {
+    /// What is wrong with the background of the icon at `field`.
+    fn background_problem(&self, field: &str) -> Option<String> {
+        match &self.background_color {
+            Some(color) if !is_color(color) => Some(format!(
+                "`{field}.backgroundColor` must be a color like `#1E90FF`. Got `{color}`."
+            )),
+            None if self.background_image.is_none() => Some(format!(
+                "`{field}` needs `backgroundColor` or `backgroundImage`."
+            )),
+            _ => None,
+        }
+    }
+
+    /// Every image, with its key.
+    pub fn images(&self) -> impl Iterator<Item = (&'static str, &str)> {
+        [
+            ("foregroundImage", Some(&self.foreground_image)),
+            ("backgroundImage", self.background_image.as_ref()),
+            ("monochromeImage", self.monochrome_image.as_ref()),
+        ]
+        .into_iter()
+        .filter_map(|(key, path)| Some((key, path?.as_str())))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -596,6 +633,7 @@ impl Config {
         config.ios.build_number = None;
         config.android.version_code = None;
         config.updates = None;
+        config.ios.icon = None;
         config
     }
 
@@ -1008,14 +1046,17 @@ impl Config {
             self.android.version_code.unwrap_or(1) <= MAX_VERSION_CODE,
             format!("`android.versionCode` must be {MAX_VERSION_CODE} or less."),
         );
-        if let Some(icon) = &self.android.adaptive_icon {
+        if let Some(icon) = &self.ios.icon {
             check(
-                is_color(&icon.background_color),
+                icon.ends_with(".icon"),
                 format!(
-                    "`android.adaptiveIcon.backgroundColor` must be a color like `#1E90FF`. Got `{}`.",
-                    icon.background_color
+                    "`ios.icon` must be an Icon Composer file, like `assets/app.icon`. Got `{icon}`. A PNG goes in `icon`."
                 ),
             );
+        }
+        if let Some(icon) = &self.android.adaptive_icon {
+            let problem = icon.background_problem("android.adaptiveIcon");
+            check(problem.is_none(), problem.unwrap_or_default());
         }
         for (name, alternate) in &self.alternate_icons {
             // Android takes no other letters for its resources, and `AppIcon` is the usual icon on iOS.
@@ -1030,14 +1071,10 @@ impl Config {
                     "`alternateIcons` names must be lowercase letters and digits, start with a letter, and not be `appicon`. Got `{name}`."
                 ),
             );
-            if let Some(adaptive) = &alternate.adaptive_icon {
-                check(
-                    is_color(&adaptive.background_color),
-                    format!(
-                        "`alternateIcons.{name}.adaptiveIcon.backgroundColor` must be a color like `#1E90FF`. Got `{}`.",
-                        adaptive.background_color
-                    ),
-                );
+            if let Some(icon) = &alternate.adaptive_icon {
+                let problem =
+                    icon.background_problem(&format!("alternateIcons.{name}.adaptiveIcon"));
+                check(problem.is_none(), problem.unwrap_or_default());
             }
         }
         for permission in &self.android.permissions {
@@ -1160,9 +1197,11 @@ impl Config {
         }
         for alternate in self.alternate_icons.values() {
             files.push(("alternateIcons", alternate.icon.as_str()));
-            if let Some(adaptive) = &alternate.adaptive_icon {
-                files.push(("alternateIcons", adaptive.foreground_image.as_str()));
-            }
+            let images = alternate
+                .adaptive_icon
+                .iter()
+                .flat_map(AdaptiveIcon::images);
+            files.extend(images.map(|(_, path)| ("alternateIcons", path)));
         }
         if let Some(image) = self
             .splash
@@ -1171,12 +1210,13 @@ impl Config {
         {
             files.push(("splash.image", image));
         }
-        if let Some(icon) = &self.android.adaptive_icon {
-            files.push((
-                "android.adaptiveIcon.foregroundImage",
-                icon.foreground_image.as_str(),
-            ));
-        }
+        files.extend(self.ios.icon.iter().map(|icon| ("ios.icon", icon.as_str())));
+        let images = self
+            .android
+            .adaptive_icon
+            .iter()
+            .flat_map(AdaptiveIcon::images);
+        files.extend(images.map(|(_, path)| ("android.adaptiveIcon", path)));
         files.extend(self.fonts.iter().map(|file| ("fonts", file.as_str())));
         files.extend(self.locales.values().map(|file| ("locales", file.as_str())));
         files.extend(
@@ -1514,6 +1554,10 @@ fn ios_schema(path: &Value, scheme: &Value) -> Value {
                 "default": "1",
                 "description": "`CFBundleVersion`."
             },
+            "icon": {
+                "allOf": [path, { "pattern": "\\.icon$" }],
+                "description": "Icon Composer file, drawn instead of `icon` on every iOS version."
+            },
             "teamId": {
                 "type": "string",
                 "pattern": "^[A-Z0-9]{10}$",
@@ -1569,9 +1613,21 @@ fn adaptive_icon_schema(path: &Value, color: &Value) -> Value {
                 "allOf": [path],
                 "description": "Square PNG, at least 432 pixels wide; the middle two thirds stay visible."
             },
-            "backgroundColor": { "allOf": [color], "description": "`#RRGGBB`." }
+            "backgroundColor": {
+                "allOf": [color],
+                "description": "`#RRGGBB`. Needed without `backgroundImage`, which is drawn on it."
+            },
+            "backgroundImage": {
+                "allOf": [path],
+                "description": "Square PNG, at least 432 pixels wide, drawn behind `foregroundImage`."
+            },
+            "monochromeImage": {
+                "allOf": [path],
+                "description": "Square PNG, at least 432 pixels wide, with a transparent background. Android 13 and later draw its shape in the colors of the user's theme."
+            }
         },
-        "required": ["foregroundImage", "backgroundColor"],
+        "required": ["foregroundImage"],
+        "anyOf": [{ "required": ["backgroundColor"] }, { "required": ["backgroundImage"] }],
         "additionalProperties": false,
         "description": "The icon Android 8 and later draw in the launcher's shape."
     })
@@ -1991,6 +2047,7 @@ mod tests {
   "ios": {
     "bundleIdentifier": "dev.hyo.my-app",
     "buildNumber": "7",
+    "icon": "assets/app.icon",
     "teamId": "ABCDE12345",
     "scheme": [
       "signin"
@@ -2023,7 +2080,9 @@ mod tests {
     "versionCode": 7,
     "adaptiveIcon": {
       "foregroundImage": "assets/adaptive-icon.png",
-      "backgroundColor": "#FFFFFF"
+      "backgroundColor": "#FFFFFF",
+      "backgroundImage": "assets/adaptive-background.png",
+      "monochromeImage": "assets/adaptive-monochrome.png"
     },
     "permissions": [
       "android.permission.CAMERA"
@@ -2140,6 +2199,10 @@ mod tests {
             r#"{ "name": "A", "android": { "permissions": ["CAMERA"] } }"#,
             r#"{ "name": "A", "android": { "metaData": { "a key": "x" } } }"#,
             r##"{ "name": "A", "android": { "adaptiveIcon": { "foregroundImage": "a.png", "backgroundColor": "#fff" } } }"##,
+            r#"{ "name": "A", "ios": { "icon": "a.png" } }"#,
+            r#"{ "name": "A", "ios": { "icon": "../a.icon" } }"#,
+            r#"{ "name": "A", "android": { "adaptiveIcon": { "foregroundImage": "a.png" } } }"#,
+            r#"{ "name": "A", "android": { "adaptiveIcon": { "foregroundImage": "a.png", "backgroundImage": "/b.png" } } }"#,
             r#"{ "name": "A", "alternateIcons": { "Dark": { "icon": "a.png" } } }"#,
             r#"{ "name": "A", "alternateIcons": { "appicon": { "icon": "a.png" } } }"#,
             r##"{ "name": "A", "alternateIcons": { "dark": { "icon": "a.png", "adaptiveIcon": { "foregroundImage": "a.png", "backgroundColor": "#fff" } } } }"##,

@@ -44,6 +44,59 @@ pub fn require_square(image: &RgbaImage, field: &str, min: u32) -> Result<(), Fa
     Ok(())
 }
 
+/// Fails when `image` has no transparent pixel: its shape would be a full square.
+pub fn require_transparency(image: &RgbaImage, field: &str) -> Result<(), Failure> {
+    if image.pixels().all(|pixel| pixel.0[3] == 255) {
+        return Err(Failure::new(
+            "CONFIG_INVALID",
+            format!("`{field}` must have a transparent background: only its shape is drawn."),
+        ));
+    }
+    Ok(())
+}
+
+/// The files of the Icon Composer file at `path` under `root`, by their path inside it.
+pub fn icon_composer_file(root: &Path, path: &str) -> Result<Vec<(String, Vec<u8>)>, Failure> {
+    let directory = root.join(path);
+    let description = std::fs::read(directory.join("icon.json")).ok();
+    if !description.is_some_and(|text| serde_json::from_slice::<Value>(&text).is_ok()) {
+        return Err(Failure::new(
+            "CONFIG_INVALID",
+            format!("`ios.icon` names {path}, which is not an Icon Composer file."),
+        ));
+    }
+    let mut files = Vec::new();
+    add_files(&directory, "", &mut files)?;
+    Ok(files)
+}
+
+/// Adds every file under `directory`, with `prefix` before its name.
+fn add_files(
+    directory: &Path,
+    prefix: &str,
+    files: &mut Vec<(String, Vec<u8>)>,
+) -> Result<(), Failure> {
+    let failed = |error| Failure::io(directory, &error);
+    for entry in directory.read_dir().map_err(failed)? {
+        let entry = entry.map_err(failed)?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        // Such as `.DS_Store`.
+        if name.starts_with('.') {
+            continue;
+        }
+        let path = entry.path();
+        if path.is_dir() {
+            add_files(&path, &format!("{prefix}{name}/"), files)?;
+        } else {
+            files.push((
+                format!("{prefix}{name}"),
+                std::fs::read(&path).map_err(failed)?,
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// `image` scaled to `width`×`height` and encoded as PNG.
 pub fn png(image: &RgbaImage, width: u32, height: u32) -> Vec<u8> {
     let scaled = if image.dimensions() == (width, height) {
@@ -227,6 +280,7 @@ pub fn xcode_file(pbxproj: &str, phase: Phase, path: &str) -> String {
         Some("json") => "text.json",
         Some("xml") => "text.xml",
         Some("swift") => "sourcecode.swift",
+        Some("icon") => "folder.iconcomposer.icon",
         _ => "file",
     };
     let text = insert_sorted(
