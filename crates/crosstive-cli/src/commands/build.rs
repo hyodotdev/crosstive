@@ -58,6 +58,10 @@ pub fn step(
     if std::env::var_os("LANG").is_none() {
         command.env("LANG", "en_US.UTF-8");
     }
+    // The build asks `crosstive` whether the project is up to date: this one wrote it.
+    if let Ok(binary) = std::env::current_exe() {
+        command.env("CROSSTIVE_BINARY", binary);
+    }
     match command.status() {
         Ok(status) if status.success() => Ok(()),
         Ok(_) => Err(Failure::new(

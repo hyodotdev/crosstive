@@ -178,7 +178,8 @@ Adds official modules to the app's `package.json`, pinned to the version of
 its `crosstive`: the runtime, the CLI, and every module are released together
 at one version, so that version is the one the module was built for. It also
 moves a module that is at another version, and adds `crosstive` when the app
-lacks it. It then prints the commands to run next: the install command for the
+lacks it. `router` and `ui` bring the React Native libraries they need, when the
+app has none. It then prints the commands to run next: the install command for the
 lockfile it found, then `crosstive run` for each platform this machine
 builds. An app without a `crosstive.json` gets `doctor` instead, and on macOS
 `pod install`.
@@ -392,6 +393,7 @@ An ID is `<area>/<problem>`. It never changes meaning and is never reused. An
 | `modules/ios-info-plist-key-missing` | error   | iOS terminates the app when the module first uses the protected capability                                      |
 | `modules/android-permission-missing` | error   | Android refuses the call the permission protects                                                                |
 | `modules/android-value-missing`      | error   | `crosstive build android` refuses to run, and a hand-run Gradle build stops without saying where the value goes |
+| `modules/font-missing`               | error   | Text in the font falls back to the system's, and an icon is an empty box                                        |
 | `modules/prebuilt-library-missing`   | error   | The app fails to link the module's Rust library                                                                 |
 | `generate/spec-invalid`              | error   | Nothing can be generated from the spec                                                                          |
 | `generate/drift`                     | error   | The bindings in the repository are not what the spec says, so types and native code disagree                    |

@@ -1012,17 +1012,8 @@ impl Config {
             }
         }
         for font in &self.fonts {
-            let stem = font
-                .strip_suffix(".ttf")
-                .or_else(|| font.strip_suffix(".otf"))
-                .map(file_name);
             check(
-                stem.is_some_and(|stem| {
-                    !stem.is_empty()
-                        && stem
-                            .chars()
-                            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
-                }),
+                is_font_file(font),
                 format!(
                     "`fonts` entries must be `.ttf` or `.otf` files named with letters, digits, `-`, and `_`. Got `{font}`."
                 ),
@@ -1340,6 +1331,19 @@ pub fn is_plain_text(text: &str) -> bool {
         && !text
             .chars()
             .any(|c| c.is_control() || matches!(c, '\'' | '"' | '\\' | '$' | '<' | '>' | '&'))
+}
+
+/// Whether `path` names a font file whose stem can be a `fontFamily`.
+pub fn is_font_file(path: &str) -> bool {
+    path.strip_suffix(".ttf")
+        .or_else(|| path.strip_suffix(".otf"))
+        .map(file_name)
+        .is_some_and(|stem| {
+            !stem.is_empty()
+                && stem
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+        })
 }
 
 /// The last part of a `/`-separated path.

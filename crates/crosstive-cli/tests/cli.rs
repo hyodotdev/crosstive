@@ -914,6 +914,93 @@ fn app_with_native_folder(temp: &Temp) -> PathBuf {
     app
 }
 
+/// Installs a package whose `crosstive.fonts` lists `listed`.
+fn install_font_package(app: &Path, name: &str, listed: &str) {
+    let manifest = json!({ "name": name, "version": "1.0.0", "crosstive": { "fonts": [listed] } });
+    install(
+        app,
+        name,
+        "1.0.0",
+        &[
+            ("package.json", pretty(&manifest)),
+            ("fonts/Icons.ttf", name.to_owned()),
+        ],
+    );
+}
+
+#[test]
+fn build_adds_the_fonts_of_packages() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    install_font_package(&app, "some-icons", "fonts/Icons.ttf");
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    for copy in [
+        "ios/MyApp/Icons.ttf",
+        "android/app/src/main/assets/fonts/Icons.ttf",
+        "web/fonts/Icons.ttf",
+    ] {
+        assert_eq!(temp.read(&format!("my-app/{copy}")), "some-icons");
+    }
+    assert!(
+        temp.read("my-app/ios/MyApp/Info.plist")
+            .contains("<string>Icons.ttf</string>")
+    );
+    assert!(
+        temp.read("my-app/ios/MyApp.xcodeproj/project.pbxproj")
+            .contains("Icons.ttf in Resources")
+    );
+    assert!(
+        temp.read("my-app/web/index.html")
+            .contains("font-family: \"Icons\"")
+    );
+
+    // Xcode and Gradle run this check before they compile.
+    for platform in ["ios", "android", "web"] {
+        let check = crosstive(&app, &["build", platform, "--check"]);
+        assert_eq!(check.code, 0, "{}", check.stdout);
+    }
+
+    // The app's own file of that name is the one it gets.
+    let config = temp.read("my-app/crosstive.json");
+    let config = config.replacen('{', "{\n  \"fonts\": [\"assets/Icons.ttf\"],", 1);
+    temp.write("my-app/crosstive.json", &config);
+    temp.write("my-app/assets/Icons.ttf", "own");
+    assert_eq!(build_all(&app, &[]).code, 0);
+    assert_eq!(temp.read("my-app/web/fonts/Icons.ttf"), "own");
+}
+
+#[test]
+fn build_adds_a_package_font_to_the_list_an_app_keeps_itself() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    install_font_package(&app, "some-icons", "fonts/Icons.ttf");
+    let mut config: Value = serde_json::from_str(&temp.read("my-app/crosstive.json")).unwrap();
+    config["ios"]["infoPlist"]["UIAppFonts"] = json!(["Mine.ttf"]);
+    temp.write("my-app/crosstive.json", &pretty(&config));
+    assert_eq!(build_all(&app, &[]).code, 0);
+    let plist = temp.read("my-app/ios/MyApp/Info.plist");
+    for font in ["Mine.ttf", "Icons.ttf"] {
+        assert!(
+            plist.contains(&format!("<string>{font}</string>")),
+            "{plist}"
+        );
+    }
+}
+
+#[test]
+fn build_names_a_package_whose_font_is_missing() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    install_font_package(&app, "some-icons", "fonts/Other.ttf");
+    let run = build_all(&app, &["--json"]);
+    assert_eq!((run.code, run.error_code().as_str()), (1, "MODULE_INVALID"));
+    assert!(run.stdout.contains("some-icons"), "{}", run.stdout);
+}
+
 #[test]
 fn build_builds_the_native_folder_and_new_settings_in() {
     let temp = Temp::new();
@@ -1046,6 +1133,9 @@ fn build_refuses_a_native_file_nothing_reads() {
         let run = build_all(&app, &["--json"]);
         assert_eq!(run.error_code(), "CONFIG_INVALID", "{path}");
         assert!(run.stdout.contains(part), "{}", run.stdout);
+        let data = crosstive(&app, &["doctor", "--json"]).data();
+        let file = finding(&data, "config/invalid")["file"].clone();
+        assert!(path.starts_with(file.as_str().unwrap()), "{file}");
         fs::remove_dir_all(temp.path("my-app/native")).unwrap();
     }
     for (config, part) in [
@@ -1922,6 +2012,56 @@ fn add_moves_the_other_crosstive_packages_too() {
 }
 
 #[test]
+fn add_ui_brings_the_module_it_needs() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    let data = crosstive(&app, &["add", "ui", "--json"]).data();
+    assert_eq!(
+        data["changes"],
+        json!([
+            { "package": "@crosstive/haptics", "from": null, "to": "0.0.0" },
+            { "package": "@crosstive/ui", "from": null, "to": "0.0.0" },
+        ])
+    );
+
+    // One that a monorepo links stays linked.
+    temp.write(
+        "linked/package.json",
+        r#"{ "dependencies": { "crosstive": "0.0.0", "@crosstive/haptics": "workspace:*" } }"#,
+    );
+    crosstive(&temp.0.join("linked"), &["add", "ui", "--json"]).data();
+    assert!(temp.read("linked/package.json").contains("workspace:*"));
+}
+
+#[test]
+fn add_brings_the_native_libraries_that_the_app_lacks() {
+    let temp = Temp::new();
+    let app = temp.0.join("old-app");
+    temp.write(
+        "old-app/package.json",
+        r#"{ "dependencies": { "crosstive": "0.0.0", "react-native-screens": "4.20.0" } }"#,
+    );
+    let data = crosstive(&app, &["add", "ui", "router", "--json"]).data();
+    let added: Vec<&str> = data["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| change["package"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        added,
+        [
+            "@crosstive/haptics",
+            "@crosstive/router",
+            "@crosstive/ui",
+            "react-native-safe-area-context"
+        ]
+    );
+    // One the app has keeps its version.
+    assert!(temp.read("old-app/package.json").contains("4.20.0"));
+}
+
+#[test]
 fn doctor_reports_a_router_of_another_version() {
     let temp = Temp::new();
     let app = create_app(&temp);
@@ -1932,6 +2072,23 @@ fn doctor_reports_a_router_of_another_version() {
     assert_eq!(
         (&found["actual"], &found["expected"]),
         (&json!("0.0.1"), &json!("0.0.0"))
+    );
+}
+
+#[test]
+fn doctor_ignores_a_ui_package_that_only_another_app_uses() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    temp.write(
+        "node_modules/@crosstive/ui/package.json",
+        r#"{ "name": "@crosstive/ui", "version": "0.0.1" }"#,
+    );
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    assert!(
+        !data
+            .to_string()
+            .contains("modules/runtime-version-mismatch")
     );
 }
 
@@ -2002,8 +2159,12 @@ fn add_pins_official_modules_to_the_runtime_version() {
 
     let run = crosstive(&app, &["add", "no-such-module", "--json"]);
     assert_eq!((run.code, run.error_code().as_str()), (1, "MODULE_UNKNOWN"));
+    let run = crosstive(&app, &["add", "no-such-module"]);
+    assert!(run.stderr.contains("Beside them there are: router, ui."));
     let run = crosstive(&app, &["add", "expo-camera"]);
     assert!(run.stderr.contains("Did you mean `camera`?"));
+    let run = crosstive(&app, &["add", "routr"]);
+    assert!(run.stderr.contains("Did you mean `router`?"));
     let run = crosstive(&app, &["add", "--json"]);
     assert_eq!((run.code, run.error_code().as_str()), (2, "INVALID_USAGE"));
 }
@@ -2324,7 +2485,8 @@ fn doctor_passes_a_fresh_app_and_lists_what_it_could_not_check() {
     }
     let text = crosstive(&app, &["doctor"]);
     assert!(
-        text.stdout.ends_with("0 errors, 0 warnings.\n"),
+        text.stdout
+            .ends_with(&format!(" {} checks not run.\n", skipped.len())),
         "{}",
         text.stdout
     );
@@ -2355,6 +2517,40 @@ fn doctor_finds_a_config_that_breaks_its_rules() {
     assert_eq!(found["level"], "error");
     assert_eq!(found["file"], "crosstive.json");
     assert_eq!(found["line"], 3);
+
+    // The app is built from its config, so nothing says to edit it by hand.
+    assert_eq!(data["errorCount"], 1);
+    for id in ["modules/font-missing", "modules/android-permission-missing"] {
+        assert!(
+            data["notCheckedLocally"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|entry| entry["id"] == id)
+        );
+    }
+}
+
+#[test]
+fn doctor_finds_a_file_that_the_config_names_and_the_app_lacks() {
+    let temp = Temp::new();
+    let app = app_with_module(&temp);
+    let config = temp.read("my-app/crosstive.json");
+    temp.write(
+        "my-app/crosstive.json",
+        &config.replacen('{', "{ \"fonts\": [\"asets/Inter.ttf\"],", 1),
+    );
+    // Before the first build too, and once for all platforms.
+    let run = crosstive(&app, &["doctor", "--json"]);
+    assert_eq!(run.code, 1);
+    let data = run.data();
+    let found = finding(&data, "config/invalid");
+    assert_eq!(
+        found["message"],
+        "crosstive.json names asets/Inter.ttf, which does not exist."
+    );
+    let ids = finding_ids(&data);
+    assert_eq!(ids.iter().filter(|id| **id == "config/invalid").count(), 1);
 }
 
 #[test]
@@ -2538,6 +2734,50 @@ fn doctor_finds_what_a_module_requires_and_the_app_lacks() {
 }
 
 #[test]
+fn doctor_finds_a_font_that_a_hand_kept_project_lacks() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    assert_eq!(build_all(&app, &[]).code, 0);
+    install_font_package(&app, "some-icons", "fonts/Icons.ttf");
+    let id = "modules/font-missing";
+    // A build adds the font itself.
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    assert!(!finding_ids(&data).contains(&id));
+
+    fs::remove_file(app.join("crosstive.json")).unwrap();
+    let run = crosstive(&app, &["doctor", "--json"]);
+    assert_eq!(run.code, 1);
+    let data = run.data();
+    let found: Vec<_> = data["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["id"] == id)
+        .collect();
+    let assets = "android/app/src/main/assets/fonts";
+    assert_eq!(found.len(), 2, "{}", run.stdout);
+    assert_eq!(found[0]["file"], "ios/MyApp/Info.plist");
+    assert_eq!(found[1]["file"], format!("{assets}/Icons.ttf"));
+    assert_eq!(
+        found[1]["fix"],
+        format!("Copy node_modules/some-icons/fonts/Icons.ttf to {assets}/.")
+    );
+
+    let plist = "my-app/ios/MyApp/Info.plist";
+    temp.write(
+        plist,
+        &temp.read(plist).replace(
+            "<dict>\n",
+            "<dict>\n\t<key>UIAppFonts</key>\n\t<array>\n\t\t<string>Icons.ttf</string>\n\t</array>\n",
+        ),
+    );
+    temp.write(&format!("my-app/{assets}/Icons.ttf"), "some-icons");
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    assert!(!finding_ids(&data).contains(&id));
+}
+
+#[test]
 fn doctor_finds_a_runtime_that_is_missing_or_the_wrong_version() {
     let temp = Temp::new();
     let app = app_with_module(&temp);
@@ -2625,6 +2865,8 @@ fn doctor_skips_module_checks_until_dependencies_are_installed() {
             .iter()
             .any(|entry| entry["id"] == "native/config-drift")
     );
+    let text = crosstive(&app, &["doctor"]).stdout;
+    assert_eq!(text.matches("Install dependencies first.").count(), 1);
 }
 
 #[test]
@@ -2690,6 +2932,30 @@ fn a_failed_swiftpm_step_names_cocoapods() {
         run.stdout.contains("build with CocoaPods"),
         "{}",
         run.stdout
+    );
+}
+
+/// A build checks the native project with the CLI that wrote it, not with an
+/// older one from `node_modules`.
+#[cfg(unix)]
+#[test]
+fn the_tools_a_build_starts_use_the_same_cli() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let used = temp.path("used");
+    let record = format!("echo \"$CROSSTIVE_BINARY\" > {}", used.display());
+    let tools = fake_tools(&temp, &[("node", &record)]);
+    let path = format!("{tools}:{}", std::env::var("PATH").unwrap());
+    let run = crosstive_with(
+        &app,
+        &["run", "android"],
+        &[("PATH", &path), ("CROSSTIVE_BINARY", "/older/crosstive")],
+    );
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    assert_eq!(
+        fs::canonicalize(fs::read_to_string(used).unwrap().trim()).unwrap(),
+        fs::canonicalize(env!("CARGO_BIN_EXE_crosstive")).unwrap()
     );
 }
 

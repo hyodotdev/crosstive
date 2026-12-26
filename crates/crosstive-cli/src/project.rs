@@ -170,6 +170,39 @@ fn is_scheme_pattern(scheme: &str) -> bool {
     .is_some_and(|scheme| config::is_url_scheme(&scheme))
 }
 
+/// The fonts that the app's dependencies bring, from `crosstive.fonts` in the
+/// `package.json` of each.
+pub fn package_fonts(root: &Path) -> Result<Vec<String>, Failure> {
+    let mut fonts = Vec::new();
+    // `create` draws the native projects before there is a package.json. Where
+    // one should be, `installed_modules` reports that it is missing.
+    for package in dependencies(root).unwrap_or_default() {
+        let Some(directory) = resolve(root, &package) else {
+            continue;
+        };
+        let listed = read_json(&directory.join("package.json"))
+            .map(|manifest| manifest["crosstive"]["fonts"].clone())
+            .unwrap_or_default();
+        for font in listed.as_array().into_iter().flatten() {
+            let path = font
+                .as_str()
+                .filter(|font| config::is_font_file(font))
+                .map(|font| directory.join(font))
+                .filter(|path| path.is_file())
+                .ok_or_else(|| {
+                    Failure::new(
+                        "MODULE_INVALID",
+                        format!(
+                            "`crosstive.fonts` in the package.json of {package} lists {font}, which is not a `.ttf` or `.otf` file in the package."
+                        ),
+                    )
+                })?;
+            fonts.push(path.to_string_lossy().into_owned());
+        }
+    }
+    Ok(fonts)
+}
+
 /// The Crosstive modules among the dependencies of the app in `root`.
 pub fn installed_modules(root: &Path) -> Result<Vec<InstalledModule>, Failure> {
     let mut modules = Vec::new();

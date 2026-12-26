@@ -113,6 +113,11 @@ pub const FINDINGS: &[(&str, Level, &str)] = &[
         "`crosstive build android` refuses to run, and a hand-run Gradle build stops without saying where the value goes.",
     ),
     (
+        "modules/font-missing",
+        Level::Error,
+        "Text in the font falls back to the system's, and an icon is an empty box.",
+    ),
+    (
         "modules/prebuilt-library-missing",
         Level::Error,
         "The app fails to link the module's Rust library.",
@@ -505,6 +510,9 @@ fn check_single_react_native(root: &Path, report: &mut Report) {
     });
 }
 
+const UNREADABLE: &str = "crosstive.json or the installed modules could not be read";
+const FIX_CONFIG: &str = "Fix the value. `crosstive schema config` prints every key and its rule.";
+
 /// Reads `crosstive.json`. `None` when the app has none or it is invalid.
 fn check_config(root: &Path, report: &mut Report) -> Option<Config> {
     let text = fs::read_to_string(root.join(config::FILE)).ok()?;
@@ -516,8 +524,7 @@ fn check_config(root: &Path, report: &mut Report) -> Option<Config> {
                 file: Some(config::FILE.into()),
                 line: problem.line,
                 message: problem.message,
-                fix: "Fix the value. `crosstive schema config` prints every key and its rule."
-                    .into(),
+                fix: FIX_CONFIG.into(),
                 ..Finding::default()
             });
             None
@@ -534,7 +541,7 @@ fn check_native(
     let id = "native/config-drift";
     let (Some(config), Some(modules)) = (config, modules) else {
         let reason = if root.join(config::FILE).is_file() {
-            "crosstive.json or the installed modules could not be read"
+            UNREADABLE
         } else {
             "the project has no crosstive.json; its native projects are maintained by hand"
         };
@@ -542,6 +549,38 @@ fn check_native(
     };
     for platform in native_project::app_platforms(root) {
         let directory = root.join(platform);
+        let rendered = native_project::render(root, config, modules, platform);
+        if let Err(failure) = &rendered
+            && failure.code == "CONFIG_INVALID"
+        {
+            // Every platform stops at the same value.
+            if !report.findings.iter().any(|f| f.message == failure.message) {
+                // A file in the app's own folder can stop a build as well.
+                let own = format!("native/{platform}/");
+                let (file, fix, why) = if failure.message.starts_with(&own) {
+                    (
+                        own.as_str(),
+                        "Move the file out of the folder.",
+                        "native/ has a file that no build can use",
+                    )
+                } else {
+                    (
+                        config::FILE,
+                        FIX_CONFIG,
+                        "crosstive.json has a value that no build can use",
+                    )
+                };
+                report.findings.push(Finding {
+                    id: "config/invalid",
+                    file: Some(file.into()),
+                    message: failure.message.clone(),
+                    fix: fix.into(),
+                    ..Finding::default()
+                });
+                report.skip(id, why);
+            }
+            continue;
+        }
         if !directory.exists() {
             report.skip(
                 id,
@@ -563,8 +602,7 @@ fn check_native(
             });
             continue;
         }
-        let changes = native_project::render(root, config, modules, platform)
-            .and_then(|files| native_project::plan(root, platform, &files));
+        let changes = rendered.and_then(|files| native_project::plan(root, platform, &files));
         match changes {
             // A missing Info.plist key is its own finding.
             Err(failure) => report.skip(id, format!("{platform}: {}", failure.message)),
@@ -603,19 +641,35 @@ fn check_modules(
             .and_then(|package| package["version"].as_str().map(str::to_owned))
     };
     let runtime = installed(RUNTIME_PACKAGE);
-    if let (Some(version), Some(router)) = (&runtime, installed("@crosstive/router"))
-        && router != *version
-    {
-        report.findings.push(Finding {
-            id: "modules/runtime-version-mismatch",
-            file: Some("package.json".into()),
-            message: format!("@crosstive/router {router} is installed with crosstive {version}."),
-            fix: "Run `npx crosstive add router`: it pins the router to the version of crosstive."
-                .into(),
-            expected: Some(version.clone()),
-            actual: Some(router),
-            ..Finding::default()
-        });
+    // Another app of a monorepo may have one that this app does not use.
+    let used = project::dependencies(root).unwrap_or_default();
+    for name in ["router", "ui"] {
+        if !used.contains(&format!("@crosstive/{name}")) {
+            continue;
+        }
+        if let (Some(version), Some(library)) = (&runtime, installed(&format!("@crosstive/{name}")))
+            && library != *version
+        {
+            report.findings.push(Finding {
+                id: "modules/runtime-version-mismatch",
+                file: Some("package.json".into()),
+                message: format!(
+                    "@crosstive/{name} {library} is installed with crosstive {version}."
+                ),
+                fix: format!(
+                    "Run `npx crosstive add {name}`: it pins @crosstive/{name} to the version of crosstive."
+                ),
+                expected: Some(version.clone()),
+                actual: Some(library),
+                ..Finding::default()
+            });
+        }
+    }
+    // Without a config the project is kept by hand. One that cannot be read
+    // says nothing about that, so what depends on it waits.
+    let unreadable = config.is_none() && root.join(config::FILE).is_file();
+    if config.is_none() && !unreadable {
+        check_fonts(root, report);
     }
     if modules.is_empty() {
         return;
@@ -673,6 +727,19 @@ fn check_modules(
             fix: "Add it: `npm install crosstive`.".into(),
             ..Finding::default()
         }),
+    }
+
+    check_libraries(root, modules, report);
+    if unreadable {
+        for id in [
+            "modules/font-missing",
+            "modules/ios-info-plist-key-missing",
+            "modules/android-value-missing",
+            "modules/android-permission-missing",
+        ] {
+            report.skip(id, UNREADABLE);
+        }
+        return;
     }
 
     // Info.plist keys: crosstive.json when a build writes ios/, else the plist.
@@ -785,8 +852,10 @@ fn check_modules(
             }
         }
     }
+}
 
-    // Prebuilt Rust libraries, for the architectures the app builds.
+/// Prebuilt Rust libraries, for the architectures the app builds.
+fn check_libraries(root: &Path, modules: &[InstalledModule], report: &mut Report) {
     let id = "modules/prebuilt-library-missing";
     let abis: Option<Vec<String>> = fs::read_to_string(root.join("android/gradle.properties"))
         .ok()
@@ -835,6 +904,49 @@ fn check_modules(
                     ..Finding::default()
                 });
             }
+        }
+    }
+}
+
+/// Fonts that packages bring, in native projects the app keeps by hand. A build
+/// adds them to its own.
+fn check_fonts(root: &Path, report: &mut Report) {
+    let id = "modules/font-missing";
+    let plists = app_info_plists(root);
+    let assets = "android/app/src/main/assets/fonts";
+    // `resolve` follows links, so the packages are under the real root.
+    let real_root = fs::canonicalize(root).unwrap_or_else(|_| root.into());
+    for font in project::package_fonts(root).unwrap_or_default() {
+        let path = Path::new(&font);
+        let font = path
+            .strip_prefix(&real_root)
+            .unwrap_or(path)
+            .display()
+            .to_string();
+        let name = config::file_name(&font).to_owned();
+        if let Some((file, _)) = plists.first()
+            && !plists
+                .iter()
+                .any(|(_, text)| text.contains(&format!("<string>{name}</string>")))
+        {
+            report.findings.push(Finding {
+                id,
+                file: Some(file.clone()),
+                message: format!("The iOS app does not have the font {name}."),
+                fix: format!(
+                    "Add {font} to the app target in Xcode, and `{name}` to the list `UIAppFonts` in {file}."
+                ),
+                ..Finding::default()
+            });
+        }
+        if root.join("android/app").is_dir() && !root.join(assets).join(&name).is_file() {
+            report.findings.push(Finding {
+                id,
+                file: Some(format!("{assets}/{name}")),
+                message: format!("The Android app does not have the font {name}."),
+                fix: format!("Copy {font} to {assets}/."),
+                ..Finding::default()
+            });
         }
     }
 }
@@ -949,16 +1061,33 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
     }
     if !report.not_checked.is_empty() {
         text.push_str("Not checked here:\n");
-        for (id, reason) in &report.not_checked {
-            text.push_str(&format!("  {id}: {reason}\n"));
+        // One cause often stops many checks, so it is said once.
+        let mut reasons: Vec<&String> = Vec::new();
+        for (_, reason) in &report.not_checked {
+            if !reasons.contains(&reason) {
+                reasons.push(reason);
+            }
+        }
+        for reason in reasons {
+            let ids: Vec<&str> = report
+                .not_checked
+                .iter()
+                .filter(|(_, other)| other == reason)
+                .map(|(id, _)| *id)
+                .collect();
+            text.push_str(&format!("  {reason}\n    {}\n", ids.join("\n    ")));
         }
     }
     let counted = |count: usize, noun: &str| match count {
         1 => format!("1 {noun}"),
         _ => format!("{count} {noun}s"),
     };
+    let not_run = match report.not_checked.len() {
+        0 => String::new(),
+        count => format!(", {} not run", counted(count, "check")),
+    };
     text.push_str(&format!(
-        "{}, {}.\n",
+        "{}, {}{not_run}.\n",
         counted(errors, "error"),
         counted(warnings, "warning")
     ));

@@ -1409,6 +1409,11 @@
       "prevents": "`crosstive build android` refuses to run, and a hand-run Gradle build stops without saying where the value goes."
     },
     {
+      "id": "modules/font-missing",
+      "level": "error",
+      "prevents": "Text in the font falls back to the system's, and an icon is an empty box."
+    },
+    {
       "id": "modules/prebuilt-library-missing",
       "level": "error",
       "prevents": "The app fails to link the module's Rust library."

@@ -14,8 +14,28 @@ use crate::suggest;
 use crate::template;
 
 const RUNTIME_PACKAGE: &str = "crosstive";
-/// Not a module, but released with them, at their version.
-const ROUTER: &str = "router";
+/// A package that is not a module, but released with them at their version. An
+/// app builds only the native code of its own dependencies, so `add` writes what
+/// the package needs beside it.
+struct Library {
+    name: &'static str,
+    modules: &'static [&'static str],
+    /// Packages of others, added at the template's version when the app has none.
+    others: &'static [&'static str],
+}
+
+const LIBRARIES: [Library; 2] = [
+    Library {
+        name: "router",
+        modules: &[],
+        others: &["react-native-safe-area-context", "react-native-screens"],
+    },
+    Library {
+        name: "ui",
+        modules: &["haptics"],
+        others: &["react-native-safe-area-context"],
+    },
+];
 
 /// One dependency `add` wrote: `from` is `None` when it was not there.
 struct Change {
@@ -29,23 +49,34 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
     let version = template::runtime_version();
 
     let mut packages = Vec::new();
+    let mut implied = Vec::new();
+    let mut needed: Vec<&str> = Vec::new();
     for word in invocation.positionals() {
         let name = word.strip_prefix("@crosstive/").unwrap_or(word);
-        if name != ROUTER && !template::MODULES.contains(&name) {
+        let library = LIBRARIES.iter().find(|library| library.name == name);
+        if library.is_none() && !template::MODULES.contains(&name) {
+            let libraries = LIBRARIES.each_ref().map(|library| library.name);
             let meant = suggest::closest(
                 name.trim_start_matches("expo-"),
-                template::MODULES.iter().copied(),
+                template::MODULES.iter().copied().chain(libraries),
             );
             let help = match meant {
                 Some(meant) => format!("Did you mean `{meant}`?"),
-                None => format!("The modules are: {}.", template::MODULES.join(", ")),
+                None => format!(
+                    "The modules are: {}. Beside them there are: {}.",
+                    template::MODULES.join(", "),
+                    libraries.join(", ")
+                ),
             };
             return Err(Failure::new(
                 "MODULE_UNKNOWN",
                 format!("`{word}` is not an official Crosstive module. {help}"),
             ));
         }
+        let modules = library.map_or(&[][..], |library| library.modules);
+        needed.extend(library.map_or(&[][..], |library| library.others));
         packages.push(format!("@crosstive/{name}"));
+        implied.extend(modules.iter().map(|name| format!("@crosstive/{name}")));
     }
     let path = root.join("package.json");
     let text = fs::read_to_string(&path).map_err(|error| {
@@ -83,7 +114,7 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
     // A link or a file, as in a monorepo, is the app's own choice.
     let others = template::MODULES
         .iter()
-        .chain([&ROUTER])
+        .chain(LIBRARIES.iter().map(|library| &library.name))
         .map(|name| format!("@crosstive/{name}"))
         .filter(|package| {
             declared(&manifest, package).is_some_and(|range| {
@@ -91,6 +122,11 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
             })
         });
     packages.extend(others);
+    packages.extend(
+        implied
+            .into_iter()
+            .filter(|package| declared(&manifest, package).is_none()),
+    );
     packages.sort();
     packages.dedup();
 
@@ -102,6 +138,16 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
         .collect();
     if declared(&manifest, RUNTIME_PACKAGE).is_none() {
         wanted.insert(0, (RUNTIME_PACKAGE.to_owned(), version.clone()));
+    }
+    needed.sort_unstable();
+    needed.dedup();
+    let template: Value =
+        serde_json::from_str(template::source("app/package.json")).expect("the template's is JSON");
+    for package in needed {
+        if declared(&manifest, package).is_none() {
+            let range = declared(&template, package).expect("a new app has every library's needs");
+            wanted.push((package.to_owned(), range));
+        }
     }
 
     // Edited with `\n`, then written back with the file's own line ends.

@@ -26,13 +26,14 @@ client, and no cloud service.
 
 ## Where a change goes
 
-| The app needs                                                                         | Put it in                                                                |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| A screen                                                                              | A file under `app/`: `@crosstive/router` shows it at the URL of its path |
-| A name, icon, splash screen, URL scheme, permission text, entitlement, or config file | A key of `crosstive.json`                                                |
-| Swift or Kotlin that runs at startup, an Android manifest entry, or a resource        | `native/`, beside `crosstive.json`                                       |
-| A phone feature                                                                       | An official module: `npx crosstive add <name>`                           |
-| Another React Native library                                                          | Install it and run the app again; its native setup goes in the two above |
+| The app needs                                                                         | Put it in                                                                                              |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A screen                                                                              | A file under `app/`: `@crosstive/router` shows it at the URL of its path                               |
+| A button, field, sheet, dialog, icon, or chart                                        | A component of `@crosstive/ui`: `npx crosstive add ui`, then the setup on https://crosstive.hyo.dev/ui |
+| A name, icon, splash screen, URL scheme, permission text, entitlement, or config file | A key of `crosstive.json`                                                                              |
+| Swift or Kotlin that runs at startup, an Android manifest entry, or a resource        | `native/`, beside `crosstive.json`                                                                     |
+| A phone feature                                                                       | An official module: `npx crosstive add <name>`                                                         |
+| Another React Native library                                                          | Install it and run the app again; its native setup goes in the two above                               |
 
 Nothing goes in `ios/`, `android/`, or `web/`: a build writes them. Every
 source file under `app/` is a screen, so components, hooks, and stores go

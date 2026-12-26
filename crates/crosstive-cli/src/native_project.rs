@@ -34,6 +34,23 @@ pub struct Change {
     pub kind: &'static str,
 }
 
+/// `config` with the fonts that the app's packages bring. The app's own file of
+/// the same name stands in for a package's.
+fn with_package_fonts(root: &Path, config: &Config) -> Result<Config, Failure> {
+    let mut config = config.clone();
+    for font in project::package_fonts(root)? {
+        let name = config::file_name(&font);
+        if !config
+            .fonts
+            .iter()
+            .any(|own| config::file_name(own) == name)
+        {
+            config.fonts.push(font);
+        }
+    }
+    Ok(config)
+}
+
 /// Every file of the native project for `platform`, relative to the app.
 pub fn render(
     root: &Path,
@@ -41,6 +58,7 @@ pub fn render(
     modules: &[InstalledModule],
     platform: &str,
 ) -> Result<Vec<Rendered>, Failure> {
+    let config = &with_package_fonts(root, config)?;
     // tvOS renders the iOS project, then retargets it.
     let (id, tvos, web) = (platform, platform == "tvos", platform == "web");
     let platform = if tvos { "ios" } else { platform };
@@ -1626,20 +1644,31 @@ fn info_plist<'a>(
         .iter()
         .map(|font| config::file_name(font))
         .collect();
-    for (set, name, key, value) in [
-        (
-            !schemes.is_empty(),
-            "scheme",
-            "CFBundleURLTypes",
-            json!([{ "CFBundleURLSchemes": schemes }]),
-        ),
-        (!fonts.is_empty(), "fonts", "UIAppFonts", json!(fonts)),
-    ] {
-        if set && entries.insert(key, value).is_some() {
+    if !schemes.is_empty()
+        && entries
+            .insert(
+                "CFBundleURLTypes",
+                json!([{ "CFBundleURLSchemes": schemes }]),
+            )
+            .is_some()
+    {
+        return Err(Failure::new(
+            "CONFIG_INVALID",
+            "`ios.infoPlist.CFBundleURLTypes` and `scheme` set the same value; keep one.",
+        ));
+    }
+    if !fonts.is_empty() {
+        // A package can bring a font to an app that lists its own by hand.
+        let Value::Array(list) = entries.entry("UIAppFonts").or_insert_with(|| json!([])) else {
             return Err(Failure::new(
                 "CONFIG_INVALID",
-                format!("`ios.infoPlist.{key}` and `{name}` set the same value; keep one."),
+                "`ios.infoPlist.UIAppFonts` must be a list of file names.",
             ));
+        };
+        for font in fonts {
+            if !list.contains(&json!(font)) {
+                list.push(json!(font));
+            }
         }
     }
     Ok(entries)
