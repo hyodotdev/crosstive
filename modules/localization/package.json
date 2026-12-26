@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/localization",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "The user's preferred languages for React Native on iOS, Android, Apple TV, and the web.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -39,7 +39,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.2",
+    "crosstive": "0.2.0",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {
