@@ -277,6 +277,25 @@ export const tarballName = (name, version) =>
 const LOOKUP_PAUSE = 15_000;
 const LOOKUPS = 120;
 
+/** How often one lookup is tried before a registry that does not answer stops the release. */
+const LOOKUP_TRIES = 5;
+
+/** Whether a registry has `item`, asking again when the lookup itself fails. */
+async function isPublished(item, tools) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await tools.published(item);
+    } catch (error) {
+      if (attempt === LOOKUP_TRIES) {
+        throw new Error(`could not look up ${item.name}: ${error.message}`, {
+          cause: error,
+        });
+      }
+      await tools.pause(LOOKUP_PAUSE);
+    }
+  }
+}
+
 /**
  * Waits until the registries serve every one of `items`. npm scans an upload
  * for minutes before it serves it, and `crosstive` must not be installable
@@ -285,7 +304,9 @@ const LOOKUPS = 120;
 async function untilServed(items, tools) {
   let waiting = items;
   for (let lookup = 0; lookup < LOOKUPS; lookup += 1) {
-    const served = await Promise.all(waiting.map(tools.published));
+    const served = await Promise.all(
+      waiting.map((item) => isPublished(item, tools)),
+    );
     waiting = waiting.filter((_, index) => !served[index]);
     if (waiting.length === 0) return;
     await tools.pause(LOOKUP_PAUSE);
@@ -306,7 +327,7 @@ export async function publishRelease(plan, options, tools) {
   const log = [];
   const pending = [];
   for (const item of plan.publish) {
-    if (await tools.published(item)) {
+    if (await isPublished(item, tools)) {
       log.push(
         `skipped ${item.name}@${item.version}: ${item.registry} already has it`,
       );

@@ -195,8 +195,9 @@ The steps:
 5. The workflow runs on the tag with the dry run off:
    `gh workflow run release.yml --ref v<version> -f dry_run=false`. It repeats
    step 3 and publishes **from that commit**, skipping a version npm already
-   has, so a failed run is started again the same way. It stops when the tag
-   is not the one of the version in the tree.
+   has, so a failed run is started again the same way. A lookup the registry
+   does not answer is made up to five times. The run stops when the tag is not
+   the one of the version in the tree.
 
 The workflow calls these commands, which also run on a Mac:
 

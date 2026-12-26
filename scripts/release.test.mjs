@@ -249,11 +249,12 @@ test("a tarball is named as npm pack names it", () => {
 /**
  * Runs `publishRelease` against tarballs that exist, recording each command.
  * The registries serve what `has` accepts, and an upload after `scans` pauses.
+ * The lookups numbered in `failures`, from 1, fail as a dropped connection does.
  */
 async function publish(
   t,
   request,
-  { dryRun = false, has = () => false, scans = 0 } = {},
+  { dryRun = false, has = () => false, scans = 0, failures = [] } = {},
 ) {
   const root = repository(t);
   const release = plan(root, request);
@@ -267,6 +268,7 @@ async function publish(
   }
   const commands = [];
   let pauses = 0;
+  let lookups = 0;
   const log = await publishRelease(
     release,
     { tarballs, dryRun },
@@ -275,8 +277,12 @@ async function publish(
         commands.push(
           [command, ...args].join(" ").replaceAll(`${tarballs}/`, ""),
         ),
-      published: async (item) =>
-        has(item) || (commands.length > 0 && pauses >= scans),
+      published: async (item) => {
+        lookups += 1;
+        if (failures.includes(lookups)) throw new TypeError("fetch failed");
+        const uploading = commands.some((command) => command !== "pause");
+        return has(item) || (uploading && pauses >= scans);
+      },
       pause: async () => {
         pauses += 1;
         commands.push("pause");
@@ -311,6 +317,33 @@ test("publishing gives up on a package npm never serves", async (t) => {
   await assert.rejects(
     publish(t, { bump: "current" }, { scans: Infinity }),
     /not served yet: .*@crosstive\/kv.*run publish again later/u,
+  );
+});
+
+test("a lookup that fails is made again, before and after the uploads", async (t) => {
+  const { commands: expected } = await publish(t, { bump: "current" });
+  // The 8 packages and the repeat take lookups 1 to 9, the wait those after.
+  const { commands } = await publish(
+    t,
+    { bump: "current" },
+    { failures: [1, 12] },
+  );
+  assert.equal(commands[0], "pause");
+  assert.equal(commands.filter((command) => command === "pause").length, 2);
+  assert.deepEqual(
+    commands.filter((command) => command !== "pause"),
+    expected,
+  );
+});
+
+test("publishing stops when a registry never answers", async (t) => {
+  await assert.rejects(
+    publish(
+      t,
+      { bump: "current" },
+      { failures: Array.from({ length: 100 }, (_, index) => index + 1) },
+    ),
+    /could not look up .*: fetch failed/u,
   );
 });
 
