@@ -1,6 +1,7 @@
 type MetroConfig = {
   readonly projectRoot?: string;
   readonly watchFolders?: readonly string[];
+  readonly resolver?: { readonly nodeModulesPaths?: readonly string[] };
   readonly transformer?: object;
 };
 

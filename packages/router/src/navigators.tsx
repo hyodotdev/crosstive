@@ -49,7 +49,9 @@ function Screen<Options extends object>({
     page.title = options.title as string | undefined;
   }
   useLayoutEffect(() => {
-    if (name === undefined && options) navigation.setOptions(options);
+    if (name === undefined && options) {
+      navigation.setOptions(wholeOwnLabel(options));
+    }
   }, [name, navigation, options]);
   return null;
 }
@@ -169,7 +171,10 @@ export function fileNavigator<Props, Options extends object>(
             key={node.name}
             name={node.name}
             component={screenComponent(files, node)}
-            options={{ ...defaults?.(node), ...declared.get(node.name) }}
+            options={{
+              ...defaults?.(node),
+              ...wholeOwnLabel(declared.get(node.name)),
+            }}
           />
         ))}
       </Base.Navigator>
@@ -192,7 +197,30 @@ const BottomTabs = createBottomTabNavigator();
 type BottomTabsProps = ComponentProps<typeof BottomTabs.Navigator>;
 
 /** Leaves the place of an icon empty; React Navigation draws a box there. */
-const noIcon = { tabBarIcon: () => null };
+const defaultOptions: BottomTabNavigationOptions = {
+  tabBarIcon: () => null,
+};
+
+/**
+ * The bar is 2 points too low for a browser's line height, which cut the foot
+ * of letters such as "g". An app's own label style is laid over this one.
+ */
+function wholeLabels(
+  options: BottomTabNavigationOptions = {},
+): BottomTabNavigationOptions {
+  if (Platform.OS !== "web") return options;
+  return {
+    ...options,
+    tabBarLabelStyle: [{ flexShrink: 0 }, options.tabBarLabelStyle],
+  };
+}
+
+/** The options of one screen: only a style of its own replaces that of the bar. */
+function wholeOwnLabel<Options extends BottomTabNavigationOptions | undefined>(
+  options: Options,
+): Options | BottomTabNavigationOptions {
+  return options?.tabBarLabelStyle ? wholeLabels(options) : options;
+}
 
 function TabsNavigator({ screenOptions, ...props }: BottomTabsProps) {
   return (
@@ -200,8 +228,11 @@ function TabsNavigator({ screenOptions, ...props }: BottomTabsProps) {
       {...props}
       screenOptions={
         typeof screenOptions === "function"
-          ? (screen) => ({ ...noIcon, ...screenOptions(screen) })
-          : { ...noIcon, ...screenOptions }
+          ? (screen) => ({
+              ...defaultOptions,
+              ...wholeLabels(screenOptions(screen)),
+            })
+          : { ...defaultOptions, ...wholeLabels(screenOptions) }
       }
     />
   );

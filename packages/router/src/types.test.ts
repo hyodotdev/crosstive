@@ -139,6 +139,20 @@ test("withRouter writes the types, follows new files, and lets Metro exit", () =
   }
 }, 20_000);
 
+test("withRouter says what to do about a missing folder", () => {
+  const app = fs.mkdtempSync(path.join(os.tmpdir(), "router-"));
+  try {
+    expect(() => withRouter({ projectRoot: app })).toThrow(
+      "Make it with a first screen, app/index.tsx",
+    );
+    expect(() =>
+      withRouter({ projectRoot: app }, { directory: "src/screens" }),
+    ).toThrow("lists the screens in src/screens/");
+  } finally {
+    fs.rmSync(app, { recursive: true });
+  }
+});
+
 test("withRouter shows Metro the packages of a monorepo", () => {
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "crosstive-router-"));
   try {
@@ -147,7 +161,8 @@ test("withRouter shows Metro the packages of a monorepo", () => {
     fs.writeFileSync(path.join(app, "app/index.tsx"), "");
     fs.writeFileSync(path.join(app, "package.json"), "{}");
     const config = { projectRoot: app, watchFolders: ["/shared"] };
-    expect(withRouter(config).watchFolders).toEqual(["/shared"]);
+    expect(withRouter(config)).toMatchObject({ watchFolders: ["/shared"] });
+    expect(withRouter(config)).not.toHaveProperty("resolver");
 
     const manifest = path.join(workspace, "package.json");
     fs.writeFileSync(manifest, '{ "workspaces": ["apps/*"] }');
@@ -156,6 +171,10 @@ test("withRouter shows Metro the packages of a monorepo", () => {
     fs.writeFileSync(manifest, "{}");
     fs.writeFileSync(path.join(workspace, "pnpm-workspace.yaml"), "");
     expect(withRouter(config).watchFolders).toEqual(["/shared", workspace]);
+    // A package beside the app finds the libraries of the app.
+    expect(withRouter(config)).toMatchObject({
+      resolver: { nodeModulesPaths: [path.join(app, "node_modules")] },
+    });
   } finally {
     fs.rmSync(workspace, { recursive: true });
   }

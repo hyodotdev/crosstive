@@ -8,6 +8,7 @@ import { Linking } from "react-native";
 
 import { appLinks } from "./appLinks";
 import { browser } from "./browser";
+import { ClockColor } from "./ClockColor";
 import {
   RoutesContext,
   ServerPageContext,
@@ -27,7 +28,10 @@ import { buildRoutes } from "./tree";
 type RouterProps = {
   /** The route files: `require.context("./app")`. */
   routes: RouteFiles;
-  /** Colors and fonts of the navigators. Defaults to React Navigation's. */
+  /**
+   * Colors and fonts of the navigators, and on iOS the color of the clock:
+   * light for a dark theme. Defaults to React Navigation's.
+   */
   theme?: Theme;
 };
 
@@ -74,7 +78,9 @@ export function Router({ routes: files, theme }: RouterProps): ReactElement {
         documentTitle={documentTitle}
         onReady={links.ready}
       >
-        <RootLayout />
+        <ClockColor dark={theme?.dark}>
+          <RootLayout />
+        </ClockColor>
       </NavigationContainer>
     </RoutesContext.Provider>
   );

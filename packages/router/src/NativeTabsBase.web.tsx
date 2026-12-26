@@ -48,7 +48,7 @@ function webOptions(
     title: options.title,
     headerShown: options.headerShown ?? false,
     tabBarLabel: options.tabBarLabel,
-    tabBarLabelStyle: options.tabBarLabelStyle,
+    tabBarLabelStyle: [{ flexShrink: 0 }, options.tabBarLabelStyle],
     // A native tab without an icon shows none; `Tabs` would draw a placeholder.
     tabBarIcon: options.tabBarIcon ? drawIcon(options.tabBarIcon) : () => null,
     tabBarBadge: options.tabBarBadge,

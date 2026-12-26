@@ -79,6 +79,11 @@ function withRouter(config, { directory = "app" } = {}) {
     );
   }
   const routes = path.resolve(root, directory);
+  if (!fs.existsSync(routes)) {
+    throw new Error(
+      `withRouter lists the screens in ${directory}/, and ${root} has no such folder. Make it with a first screen, ${directory}/index.tsx, or name the one you have: withRouter(config, { directory: "src/app" }). An app without the router leaves withRouter out.`,
+    );
+  }
   const types = path.join(root, TYPES_FILE);
   const write = () => {
     const text = routeTypes(keysOf(routes));
@@ -110,6 +115,14 @@ function withRouter(config, { directory = "app" } = {}) {
     ...config,
     ...(workspace && {
       watchFolders: [...new Set([...(config.watchFolders ?? []), workspace])],
+      // pnpm gives a package beside the app none of the libraries it shares.
+      resolver: {
+        ...config.resolver,
+        nodeModulesPaths: [
+          ...(config.resolver?.nodeModulesPaths ?? []),
+          path.join(root, "node_modules"),
+        ],
+      },
     }),
     transformer: {
       ...config.transformer,
