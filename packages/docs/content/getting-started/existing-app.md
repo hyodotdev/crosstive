@@ -5,7 +5,8 @@ description: Install Crosstive modules in a React Native app you already have an
 
 A Crosstive module is an ordinary React Native library. React Native
 autolinking installs it, so an existing app needs no `crosstive.json` and
-keeps building with React Native's own commands.
+keeps building with React Native's own commands. For an app made with Expo, see
+[Move an Expo app to Crosstive](/getting-started/from-expo).
 
 ## Requirements
 

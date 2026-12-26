@@ -13,6 +13,7 @@ Versions: crosstive 0.1.1.
 - [Create an app](https://crosstive.hyo.dev/getting-started): Create a React Native app with Crosstive, add a module, and run it.
 - [Run and debug](https://crosstive.hyo.dev/getting-started/develop): Run a Crosstive app on a simulator or a phone, see changes as you save, and know when a rebuild is needed.
 - [Add Crosstive to an app](https://crosstive.hyo.dev/getting-started/existing-app): Install Crosstive modules in a React Native app you already have and keep its native projects by hand.
+- [Move an Expo app to Crosstive](https://crosstive.hyo.dev/getting-started/from-expo): Turn an Expo app into a Crosstive app step by step, keep its screens and routes, and ship it as an update that keeps your users' data.
 
 ## Native projects
 

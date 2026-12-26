@@ -9,7 +9,8 @@ implementation. Moving it means writing the API down once as a Rust trait and
 fitting the existing code to the generated protocol and interface. The result
 is an official module: it joins the
 [Crosstive repository](https://github.com/hyodotdev/crosstive) by pull request
-and publishes as `@crosstive/<name>`.
+and publishes as `@crosstive/<name>`. To move an app instead, see
+[Move an Expo app to Crosstive](/getting-started/from-expo).
 
 ## What changes
 

@@ -174,6 +174,9 @@ Crosstive.
 - you want one official set of modules, with one API style, one version, and one
   set of rules for errors and missing platforms.
 
+An app you have on Expo [can move](/getting-started/from-expo) and keep its
+screens and its users.
+
 ### Choose Expo when
 
 - you need an Expo module, or a library built on Expo's runtime;

@@ -57,6 +57,9 @@ error that names the library. There are two ways on:
   npx react-native spm scaffold
   ```
 
+  It cannot write one for a library that mixes Swift with Objective-C or C++,
+  such as `react-native-mmkv` and others built on Nitro Modules, and says so.
+
 - **Build the app with CocoaPods.** Set `ios.packageManager` and write `ios/`
   again, which deletes and rewrites it. The app then needs CocoaPods
   installed, and `npm run ios` runs `pod install` when it is needed.
@@ -94,6 +97,9 @@ a build reads it:
 worked recipes for Firebase, Google Mobile Ads, and Hot Updater.
 
 ## Libraries made for Expo
+
+[Move an Expo app to Crosstive](/getting-started/from-expo) goes through a whole
+app.
 
 - **An Expo config plugin does not run.** Read what the plugin changes, in
   the library's documentation or its `app.plugin.js`, and write the same

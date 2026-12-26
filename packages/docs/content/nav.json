@@ -10,7 +10,8 @@
     "pages": [
       "getting-started/index",
       "getting-started/develop",
-      "getting-started/existing-app"
+      "getting-started/existing-app",
+      "getting-started/from-expo"
     ]
   },
   {
