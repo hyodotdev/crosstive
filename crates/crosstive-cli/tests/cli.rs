@@ -2579,7 +2579,9 @@ fn run_and_build_update_the_project_then_resolve_libraries_and_compile() {
     );
     assert_eq!(
         steps(),
-        ["node my-app: <app>/node_modules/react-native/cli.js run-android"]
+        [
+            "node my-app: <app>/node_modules/react-native/cli.js run-android --main-activity MainActivity"
+        ]
     );
 
     // CocoaPods: `pod install` runs when the Podfile is new, and not again.

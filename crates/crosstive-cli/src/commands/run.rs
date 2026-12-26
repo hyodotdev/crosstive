@@ -24,6 +24,10 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
             "run-android"
         },
     ];
+    if platform == "android" {
+        // React Native's CLI does not find it in the manifest of an app with `alternateIcons`.
+        start.extend(["--main-activity", "MainActivity"]);
+    }
     start.extend(arguments.iter().map(String::as_str));
     build::step(json, &root, "node", &start)?;
     Ok(Outcome::new(
