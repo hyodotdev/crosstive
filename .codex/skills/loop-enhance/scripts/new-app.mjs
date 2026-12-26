@@ -63,8 +63,8 @@ const json = JSON.parse(fs.readFileSync(manifest, "utf8"));
 for (const name of Object.keys(json.dependencies)) {
   if (name === "crosstive") {
     json.dependencies[name] = pack(path.join(root, "packages/core"));
-  } else if (name === "@crosstive/router") {
-    json.dependencies[name] = pack(path.join(root, "packages/router"));
+  } else if (["@crosstive/router", "@crosstive/ui"].includes(name)) {
+    json.dependencies[name] = pack(path.join(root, "packages", name.slice(11)));
   } else if (name.startsWith("@crosstive/")) {
     json.dependencies[name] = pack(path.join(root, "modules", name.slice(11)));
   }
