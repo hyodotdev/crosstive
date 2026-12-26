@@ -10,7 +10,7 @@ together. The next build rewrites the native projects for the new version.
 
 ```bash
 npm install --save-exact crosstive@latest
-npx crosstive add kv device
+npx crosstive add router
 npm install
 npm run ios
 npm run android
@@ -19,15 +19,14 @@ npm run android
 1. Install the new `crosstive`. Before 1.0, install it at an exact version
    and read its card on [Updates](/updates) first: a release may change an
    API.
-2. Run `add` with the modules the app already has.
-   `npx crosstive modules list` names them, and `add` moves each to the
-   version of the new `crosstive`.
+2. Run `add` with one Crosstive package of the app, such as `router`. It moves
+   all the others too, to the version of the new `crosstive`.
 3. Build the app with `npm run ios` and `npm run android`. The templates of
    `ios/`, `android/`, and `web/` ship inside the command, so the first build
    on a new version may rewrite files there. Your `crosstive.json` and
    `native/` are not changed.
 
-`npx crosstive doctor` reports a module left behind as
+`npx crosstive doctor` reports a package left behind as
 `modules/runtime-version-mismatch`.
 
 ## An app created before SwiftPM

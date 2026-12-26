@@ -49,8 +49,7 @@ Add the modules that take their place, the router, and the tools that build a
 React Native app:
 
 ```bash
-npx crosstive@latest add application device image system-ui
-npm install @crosstive/router
+npx crosstive@latest add router application device image system-ui
 npm install --save-dev @babel/core @babel/runtime @react-native-community/cli@20.2.0 @react-native-community/cli-platform-android@20.2.0 @react-native-community/cli-platform-ios@20.2.0 @react-native/babel-preset@0.88 @react-native/metro-config@0.88 @react-native/typescript-config@0.88
 ```
 
@@ -92,11 +91,19 @@ AppRegistry.registerComponent(name, () => App);
 ```tsx
 // App.tsx
 import { DarkTheme, DefaultTheme, Router } from "@crosstive/router";
-import { useColorScheme } from "react-native";
+import { StatusBar, useColorScheme } from "react-native";
 
 export default function App() {
-  const theme = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
-  return <Router routes={require.context("./src/app")} theme={theme} />;
+  const dark = useColorScheme() === "dark";
+  return (
+    <>
+      <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
+      <Router
+        routes={require.context("./src/app")}
+        theme={dark ? DarkTheme : DefaultTheme}
+      />
+    </>
+  );
 }
 ```
 
@@ -236,19 +243,19 @@ differ:
 
 ### Replace the rest
 
-| Expo                                                 | Here                                                                                                |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `SplashScreen.preventAutoHideAsync()`, `hideAsync()` | [`SystemUi.keepLaunchScreen()`](/modules/system-ui), `hideLaunchScreen()`                           |
-| `<StatusBar style="auto" />`                         | React Native's `StatusBar`                                                                          |
-| `expo-image` with `require("./logo.png")`            | React Native's `Image`, or [`assetUri`](/modules/image#a-picture-of-the-app)                        |
-| `Constants.expoConfig.version`                       | [`Application.version()`](/modules/application)                                                     |
-| `Constants.expoConfig.extra`                         | A file of your own that exports the values                                                          |
-| `Linking.createURL("path")`                          | The URL itself: `myapp://path`                                                                      |
-| `SymbolView` with an `android` name                  | [`SymbolView`](/modules/symbols#an-icon-for-every-platform) on iOS, a picture of your own elsewhere |
-| `useFonts`                                           | Nothing to load: `fonts` are in the app when it starts                                              |
-| `process.env.EXPO_OS`                                | `Platform.OS`                                                                                       |
-| `process.env.EXPO_PUBLIC_...`                        | [See below](#keep-expo-public-variables)                                                            |
-| `global.css`, `*.module.css`                         | `StyleSheet`; what only the web needs goes in a `.web.tsx` file. Metro here takes no CSS files      |
+| Expo                                                 | Here                                                                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SplashScreen.preventAutoHideAsync()`, `hideAsync()` | [`SystemUi.keepLaunchScreen()`](/modules/system-ui), `hideLaunchScreen()`                                                                        |
+| `<StatusBar style="auto" />`                         | React Native's `StatusBar`                                                                                                                       |
+| `expo-image` with `require("./logo.png")`            | React Native's `Image`, or [`assetUri`](/modules/image#a-picture-of-the-app)                                                                     |
+| `Constants.expoConfig.version`                       | [`Application.version()`](/modules/application)                                                                                                  |
+| `Constants.expoConfig.extra`                         | A file of your own that exports the values                                                                                                       |
+| `Linking.createURL("path")`                          | The URL itself: `myapp://path`                                                                                                                   |
+| `SymbolView` with an `android` name                  | [`SymbolView`](/modules/symbols#an-icon-for-every-platform) on iOS, with `colors={[color]}` for `tintColor`, and a picture of your own elsewhere |
+| `useFonts`                                           | Nothing to load: `fonts` are in the app when it starts                                                                                           |
+| `process.env.EXPO_OS`                                | `Platform.OS`                                                                                                                                    |
+| `process.env.EXPO_PUBLIC_...`                        | [See below](#keep-expo-public-variables)                                                                                                         |
+| `global.css`, `*.module.css`                         | `StyleSheet`; what only the web needs goes in a `.web.tsx` file. Metro here takes no CSS files                                                   |
 
 A module's page has a **Coming from** section where its calls differ much, such
 as [Camera](/modules/camera#coming-from-expo-camera),

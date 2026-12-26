@@ -126,6 +126,8 @@ While a server draws a page there is no device and no browser:
 - **`window` and `document` do not exist.** Read them in an effect too.
 - **The first drawing must be the same** on the server and in the browser, so
   it cannot use the time, a random value, or the window's size.
+  `useColorScheme` takes care of this itself: a page is drawn light, and turns
+  dark in the browser of a user with dark mode.
 
 ### Load data
 

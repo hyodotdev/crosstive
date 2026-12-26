@@ -24,6 +24,19 @@ in `crosstive.json` and build the app again.
 The app's `web` script bundles it for the browser into `web/`, with React
 Native for Web; serve that directory with any static web server.
 
+## In a monorepo
+
+Create the app in one of the folders your workspace lists, and install at the top:
+
+```bash
+npx crosstive create apps/mobile
+npm install
+```
+
+A build finds React Native and the modules wherever npm, pnpm, Yarn, or Bun put
+them. The app can import the other packages of the workspace: `withRouter` in
+`metro.config.js` shows them to Metro. Run `npx crosstive` in the app's directory.
+
 ## What it does not do
 
 - It does not install dependencies or create a Git repository. It prints

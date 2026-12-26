@@ -12,7 +12,7 @@ import { Sockets } from "@crosstive/sockets";
 /** Prints a line on a receipt printer of the network. */
 export async function print(host: string, line: string) {
   const { id } = await Sockets.connect(host, 9100);
-  await Sockets.write(id, new TextEncoder().encode(`${line}\n`).buffer);
+  await Sockets.write(id, `${line}\n`);
   await Sockets.close(id);
 }
 ```

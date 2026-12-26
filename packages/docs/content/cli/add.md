@@ -27,7 +27,8 @@ of the app's `crosstive`. The runtime, the CLI, and every official module are
 released together at one version, so that is the version each module was
 built for; you choose modules, never their versions.
 
-- A module already at another version is moved to that version.
+- Every Crosstive package the app already has moves to that version too,
+  `@crosstive/router` included. One installed from a file or a workspace stays.
 - An app without `crosstive` gets it too, at the same version. An app with
   it keeps the range it has.
 - `Set in crosstive.json` lists the permission texts and keys the new modules

@@ -77,6 +77,7 @@ Minimum set. Each is a thin workflow over rules that live in `knowledge/`.
 | `$verify-all`   | Run the full monorepo health check: build, test, lint, every audit               |
 | `$review-self`  | Review and improve the current work until stable                                 |
 | `$loop-review`  | Take a change to a pull request ready for Hyo, and stop before merging           |
+| `$loop-enhance` | Build apps as a different developer each round, and fix what goes wrong          |
 | `$ship-release` | Plan a release, dry-run it, and publish it with the release workflow             |
 | `$new-module`   | Scaffold a module, stop for spec approval, then walk the Module Parity Checklist |
 | `$generate-doc` | Write docs pages and release note cards to the docs standard                     |
@@ -89,6 +90,9 @@ push, PR, merge, or release authority the request did not already give.
 `$loop-review` verifies, runs `$review-self`, commits, pushes the task's
 branch, and answers reviews until the pull request's exact head is clean. It
 never merges or releases; Hyo does.
+
+`$loop-enhance` plays the framework before a release. It edits the working tree
+and grants no commit, release, or contract change.
 
 `$ship-release` never bumps a version locally and never publishes from a local
 terminal; see

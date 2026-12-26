@@ -326,7 +326,8 @@ npm install
 first screen in `app/index.tsx`, `crosstive.json`, and the `ios/`, `android/`,
 and `web/` projects. It installs nothing
 and uses no network, so `npm install` is the next step. Pass
-`--package-manager` to see the next steps for yarn, pnpm, or bun.
+`--package-manager` to see the next steps for yarn, pnpm, or bun. A
+[monorepo](/cli/create#in-a-monorepo) needs no other setup.
 
 ## Run it
 
@@ -641,8 +642,7 @@ Add the modules that take their place, the router, and the tools that build a
 React Native app:
 
 ```bash
-npx crosstive@latest add application device image system-ui
-npm install @crosstive/router
+npx crosstive@latest add router application device image system-ui
 npm install --save-dev @babel/core @babel/runtime @react-native-community/cli@20.2.0 @react-native-community/cli-platform-android@20.2.0 @react-native-community/cli-platform-ios@20.2.0 @react-native/babel-preset@0.88 @react-native/metro-config@0.88 @react-native/typescript-config@0.88
 ```
 
@@ -684,11 +684,19 @@ AppRegistry.registerComponent(name, () => App);
 ```tsx
 // App.tsx
 import { DarkTheme, DefaultTheme, Router } from "@crosstive/router";
-import { useColorScheme } from "react-native";
+import { StatusBar, useColorScheme } from "react-native";
 
 export default function App() {
-  const theme = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
-  return <Router routes={require.context("./src/app")} theme={theme} />;
+  const dark = useColorScheme() === "dark";
+  return (
+    <>
+      <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
+      <Router
+        routes={require.context("./src/app")}
+        theme={dark ? DarkTheme : DefaultTheme}
+      />
+    </>
+  );
 }
 ```
 
@@ -828,19 +836,19 @@ differ:
 
 ### Replace the rest
 
-| Expo                                                 | Here                                                                                                |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `SplashScreen.preventAutoHideAsync()`, `hideAsync()` | [`SystemUi.keepLaunchScreen()`](/modules/system-ui), `hideLaunchScreen()`                           |
-| `<StatusBar style="auto" />`                         | React Native's `StatusBar`                                                                          |
-| `expo-image` with `require("./logo.png")`            | React Native's `Image`, or [`assetUri`](/modules/image#a-picture-of-the-app)                        |
-| `Constants.expoConfig.version`                       | [`Application.version()`](/modules/application)                                                     |
-| `Constants.expoConfig.extra`                         | A file of your own that exports the values                                                          |
-| `Linking.createURL("path")`                          | The URL itself: `myapp://path`                                                                      |
-| `SymbolView` with an `android` name                  | [`SymbolView`](/modules/symbols#an-icon-for-every-platform) on iOS, a picture of your own elsewhere |
-| `useFonts`                                           | Nothing to load: `fonts` are in the app when it starts                                              |
-| `process.env.EXPO_OS`                                | `Platform.OS`                                                                                       |
-| `process.env.EXPO_PUBLIC_...`                        | [See below](#keep-expo-public-variables)                                                            |
-| `global.css`, `*.module.css`                         | `StyleSheet`; what only the web needs goes in a `.web.tsx` file. Metro here takes no CSS files      |
+| Expo                                                 | Here                                                                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SplashScreen.preventAutoHideAsync()`, `hideAsync()` | [`SystemUi.keepLaunchScreen()`](/modules/system-ui), `hideLaunchScreen()`                                                                        |
+| `<StatusBar style="auto" />`                         | React Native's `StatusBar`                                                                                                                       |
+| `expo-image` with `require("./logo.png")`            | React Native's `Image`, or [`assetUri`](/modules/image#a-picture-of-the-app)                                                                     |
+| `Constants.expoConfig.version`                       | [`Application.version()`](/modules/application)                                                                                                  |
+| `Constants.expoConfig.extra`                         | A file of your own that exports the values                                                                                                       |
+| `Linking.createURL("path")`                          | The URL itself: `myapp://path`                                                                                                                   |
+| `SymbolView` with an `android` name                  | [`SymbolView`](/modules/symbols#an-icon-for-every-platform) on iOS, with `colors={[color]}` for `tintColor`, and a picture of your own elsewhere |
+| `useFonts`                                           | Nothing to load: `fonts` are in the app when it starts                                                                                           |
+| `process.env.EXPO_OS`                                | `Platform.OS`                                                                                                                                    |
+| `process.env.EXPO_PUBLIC_...`                        | [See below](#keep-expo-public-variables)                                                                                                         |
+| `global.css`, `*.module.css`                         | `StyleSheet`; what only the web needs goes in a `.web.tsx` file. Metro here takes no CSS files                                                   |
 
 A module's page has a **Coming from** section where its calls differ much, such
 as [Camera](/modules/camera#coming-from-expo-camera),
@@ -1322,17 +1330,17 @@ new screen with a back button. You run no command.
 
 ## How files become URLs
 
-| File                      | URL             | Notes                                           |
-| ------------------------- | --------------- | ----------------------------------------------- |
-| `app/index.tsx`           | `/`             | The first screen                                |
-| `app/about.tsx`           | `/about`        |                                                 |
-| `app/items/index.tsx`     | `/items`        |                                                 |
-| `app/items/[id].tsx`      | `/items/42`     | `id` is a param                                 |
-| `app/docs/[...path].tsx`  | `/docs/a/b`     | `path` is the rest of the URL: `["a", "b"]`     |
-| `app/(tabs)/settings.tsx` | `/settings`     | A folder in parentheses adds nothing to the URL |
-| `app/+not-found.tsx`      | Every other URL | Optional                                        |
-| `app/_layout.tsx`         | None            | The navigator of the screens in its folder      |
-| `app/items/row.test.tsx`  | None            | A name with a second dot is not a screen        |
+| File                      | URL             | Notes                                                |
+| ------------------------- | --------------- | ---------------------------------------------------- |
+| `app/index.tsx`           | `/`             | The first screen                                     |
+| `app/about.tsx`           | `/about`        |                                                      |
+| `app/items/index.tsx`     | `/items`        |                                                      |
+| `app/items/[id].tsx`      | `/items/42`     | `id` is a param                                      |
+| `app/docs/[...path].tsx`  | `/docs/a/b`     | `path` is the rest of the URL: `["a", "b"]`          |
+| `app/(tabs)/settings.tsx` | `/settings`     | A folder in parentheses adds nothing to the URL      |
+| `app/+not-found.tsx`      | Every other URL | Optional. Its title is "Not found" until you set one |
+| `app/_layout.tsx`         | None            | The navigator of the screens in its folder           |
+| `app/items/row.test.tsx`  | None            | A name with a second dot is not a screen             |
 
 Two files that answer the same URL stop the app with an error that names
 both. When a URL fits several files, the most specific one opens:
@@ -1459,7 +1467,27 @@ export default function Layout() {
 
 Tabs appear in the order of the `Tabs.Screen` elements, then the rest by
 name. Hide the stack's header over the tabs as above, or the screen shows two
-headers. The options are React Navigation's
+headers.
+
+`tabBarIcon` draws an icon over the title. A picture of your app takes the
+color and the size that the bar gives it:
+
+```tsx
+<Tabs.Screen
+  name="index"
+  options={{
+    title: "Home",
+    tabBarIcon: ({ color, size }) => (
+      <Image
+        source={require("../../assets/home.png")}
+        style={{ width: size, height: size, tintColor: color }}
+      />
+    ),
+  }}
+/>
+```
+
+The other options are React Navigation's
 [bottom tab options](https://reactnavigation.org/docs/bottom-tab-navigator#options).
 
 ## Native tabs
@@ -1549,7 +1577,8 @@ export default function MenuLayout() {
 }
 ```
 
-The options are React Navigation's
+Inside a stack, hide the stack's header over the drawer, as for
+[tabs](#tabs). The options are React Navigation's
 [drawer options](https://reactnavigation.org/docs/drawer-navigator#options).
 
 ## Move between screens
@@ -1716,25 +1745,43 @@ import { Head } from "@crosstive/router";
 `App.tsx` renders the router, so providers go around it there:
 
 ```tsx
-import { DarkTheme, Router } from "@crosstive/router";
+import { DarkTheme, DefaultTheme, Router } from "@crosstive/router";
+import { StatusBar, useColorScheme } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 export default function App() {
+  const dark = useColorScheme() === "dark";
   return (
     <SafeAreaProvider>
-      <Router routes={require.context("./app")} theme={DarkTheme} />
+      <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
+      <Router
+        routes={require.context("./app")}
+        theme={dark ? DarkTheme : DefaultTheme}
+      />
     </SafeAreaProvider>
   );
 }
 ```
 
-`routes` names the folder; `theme` is a React Navigation
-[theme](https://reactnavigation.org/docs/themes).
+`routes` names the folder. `theme` is a React Navigation
+[theme](https://reactnavigation.org/docs/themes), which colors the headers, the
+bars, and the background.
+
+### Dark mode
+
+A new app follows the system, as above. `StatusBar` sets the color of the clock
+and the icons at the top of the screen, which Android otherwise draws in white
+at all times. The text of your screens is yours: a `Text` without a color is
+black, also in dark mode.
+
+An app that has only one look sets one theme and one `barStyle`:
+`DefaultTheme` with `"dark-content"`, or `DarkTheme` with `"light-content"`.
 
 ## Add the router to an app that has none
 
 ```bash
-npm install @crosstive/router react-native-screens react-native-safe-area-context
+npx crosstive add router
+npm install react-native-screens react-native-safe-area-context
 ```
 
 1. Put `withRouter` around the config in `metro.config.js`. It lets Metro list
@@ -2024,6 +2071,8 @@ While a server draws a page there is no device and no browser:
 - **`window` and `document` do not exist.** Read them in an effect too.
 - **The first drawing must be the same** on the server and in the browser, so
   it cannot use the time, a random value, or the window's size.
+  `useColorScheme` takes care of this itself: a page is drawn light, and turns
+  dark in the browser of a user with dark mode.
 
 ### Load data
 
@@ -2295,7 +2344,7 @@ together. The next build rewrites the native projects for the new version.
 
 ```bash
 npm install --save-exact crosstive@latest
-npx crosstive add kv device
+npx crosstive add router
 npm install
 npm run ios
 npm run android
@@ -2304,15 +2353,14 @@ npm run android
 1. Install the new `crosstive`. Before 1.0, install it at an exact version
    and read its card on [Updates](/updates) first: a release may change an
    API.
-2. Run `add` with the modules the app already has.
-   `npx crosstive modules list` names them, and `add` moves each to the
-   version of the new `crosstive`.
+2. Run `add` with one Crosstive package of the app, such as `router`. It moves
+   all the others too, to the version of the new `crosstive`.
 3. Build the app with `npm run ios` and `npm run android`. The templates of
    `ios/`, `android/`, and `web/` ship inside the command, so the first build
    on a new version may rewrite files there. Your `crosstive.json` and
    `native/` are not changed.
 
-`npx crosstive doctor` reports a module left behind as
+`npx crosstive doctor` reports a package left behind as
 `modules/runtime-version-mismatch`.
 
 ## An app created before SwiftPM
@@ -5457,7 +5505,22 @@ const [{ tag, language, region }] = Localization.locales();
 
 ## Setup
 
-Nothing.
+The module needs none. List the languages of the app in `crosstive.json`, or
+iOS shows its own screens, such as the date and photo pickers, in English to
+everyone:
+
+```json
+{
+  "name": "MyApp",
+  "locales": {
+    "ko": "assets/locales/ko.json",
+    "ar": "assets/locales/ar.json"
+  }
+}
+```
+
+A file holds the [translated permission texts and app name](/cli/build#keys),
+and may be `{}`. The setting reaches the app with the next build.
 
 ## Choosing a language
 
@@ -5469,6 +5532,23 @@ const translated = ["en", "ko", "ja"];
 const language =
   Localization.locales().find((locale) => translated.includes(locale.language))
     ?.language ?? "en";
+```
+
+## Right-to-left languages
+
+With `ar`, `he`, or another right-to-left language in `locales`, React Native
+mirrors the app for a user of that language: rows run from the right, and the
+back button moves to the other side. Write `marginStart` and `paddingEnd`, not
+`marginLeft` and `paddingRight`, so your spacing follows.
+
+Android mirrors the app without the setting. An app that is not translated into
+such a language can turn mirroring off in `index.js`. The call counts from the
+next start of the app:
+
+```js
+import { I18nManager } from "react-native";
+
+I18nManager.allowRTL(false);
 ```
 
 ## Platform notes
@@ -35094,7 +35174,7 @@ goes in the same way:
 ```ts
 await Nfc.write([
   { text: "Bonjour", language: "fr" },
-  { kind: "example.com:seat", data: new Uint8Array([12, 4]) },
+  { kind: "example.com:seat", data: new Uint8Array([12, 4]).buffer },
 ]);
 ```
 
@@ -35392,7 +35472,7 @@ import { Sockets } from "@crosstive/sockets";
 /** Prints a line on a receipt printer of the network. */
 export async function print(host: string, line: string) {
   const { id } = await Sockets.connect(host, 9100);
-  await Sockets.write(id, new TextEncoder().encode(`${line}\n`).buffer);
+  await Sockets.write(id, `${line}\n`);
   await Sockets.close(id);
 }
 ```
@@ -35432,7 +35512,7 @@ import { Sockets } from "@crosstive/sockets";
 export async function ask(host: string, port: number, question: string) {
   const { id } = await Sockets.connect(host, port, { timeoutMs: 5000 });
   try {
-    await Sockets.write(id, new TextEncoder().encode(`${question}\r\n`).buffer);
+    await Sockets.write(id, `${question}\r\n`);
     let answer = "";
     while (!answer.includes("\n")) {
       const bytes = await Sockets.read(id);
@@ -35492,10 +35572,7 @@ export async function shareScore(score: () => string) {
     for (;;) {
       const device = await Sockets.accept(server.id);
       if (device === null) return;
-      await Sockets.write(
-        device.id,
-        new TextEncoder().encode(score()).buffer,
-      ).catch(() => {});
+      await Sockets.write(device.id, score()).catch(() => {});
       await Sockets.close(device.id);
     }
   };
@@ -35554,7 +35631,7 @@ entitlement, and without it `send` fails with `unreachable` or nothing comes.
   iOS does not tell. The user changes the answer in the settings of the app.
 - **When the app's JavaScript starts again**, everything open is closed, also a
   connection that was only about to open.
-- **Text**: `TextEncoder` makes bytes of it. `String.fromCharCode` reads plain English
+- **Text** goes out as UTF-8. `String.fromCharCode` reads plain English
   text, as above. For every other language collect all bytes first, and use
   `TextDecoder`: Hermes has it, but the types of React Native do not know it yet.
 
@@ -36223,6 +36300,19 @@ in `crosstive.json` and build the app again.
 The app's `web` script bundles it for the browser into `web/`, with React
 Native for Web; serve that directory with any static web server.
 
+## In a monorepo
+
+Create the app in one of the folders your workspace lists, and install at the top:
+
+```bash
+npx crosstive create apps/mobile
+npm install
+```
+
+A build finds React Native and the modules wherever npm, pnpm, Yarn, or Bun put
+them. The app can import the other packages of the workspace: `withRouter` in
+`metro.config.js` shows them to Metro. Run `npx crosstive` in the app's directory.
+
 ## What it does not do
 
 - It does not install dependencies or create a Git repository. It prints
@@ -36807,6 +36897,9 @@ so does every argument after it:
 npm run ios -- --device "My iPhone"
 ```
 
+`--mode Release` on iOS and `--mode release` on Android run the app as your
+users get it. It then has its JavaScript inside, so Metro does not start.
+
 ## When a step fails
 
 The command stops at the first step that fails and exits `1`.
@@ -36892,7 +36985,8 @@ of the app's `crosstive`. The runtime, the CLI, and every official module are
 released together at one version, so that is the version each module was
 built for; you choose modules, never their versions.
 
-- A module already at another version is moved to that version.
+- Every Crosstive package the app already has moves to that version too,
+  `@crosstive/router` included. One installed from a file or a workspace stays.
 - An app without `crosstive` gets it too, at the same version. An app with
   it keeps the range it has.
 - `Set in crosstive.json` lists the permission texts and keys the new modules
@@ -38884,9 +38978,9 @@ The runtime, the CLI, and every module are released together at one version,
 so [an upgrade](/guides/upgrading) moves them all. This site describes the
 latest code: a card can appear here shortly before its packages do.
 
-## App icons with layers (2026-12-26)
+## App icons with layers, and monorepos (2026-12-26)
 
-`crosstive.json` now takes an Icon Composer file for iOS, and a themed icon and a background picture for Android.
+`crosstive.json` now takes an Icon Composer file for iOS, and a themed icon and a background picture for Android. Apps installed with pnpm, or in a monorepo, now build.
 
 ```json
 {
@@ -38908,10 +39002,23 @@ latest code: a card can appear here shortly before its packages do.
 - Adds `backgroundImage` to `android.adaptiveIcon`, a picture behind the icon. `backgroundColor` can then be left out.
 - The icons of [AppIcon](/modules/app-icon) take the same two Android keys.
 - Fixes `crosstive run android`, which installed an app with `alternateIcons` and did not open it.
+- Fixes Android builds of apps installed with pnpm, which stopped at `Included build … does not exist`.
+- Fixes iOS and Android builds in a [monorepo](/cli/create#in-a-monorepo) that keeps `node_modules` above the app.
+- [`withRouter`](/guides/navigation) shows Metro the other packages of a monorepo, so the app can import them.
+- The header over `app/+not-found.tsx` says "Not found" instead of the file's name, until the app sets a title.
+- A new app follows the system's dark mode, and the clock and the icons at the top of the screen are readable in both modes. In an app you already have, add the [`StatusBar` of `App.tsx`](/guides/navigation#dark-mode).
+- A page of a `static` or `server` [web build](/guides/web#write-pages-a-server-can-draw) that uses `useColorScheme` turns dark in dark mode; it kept its light colors.
+- A tab without `tabBarIcon` leaves the icon out; it drew an empty box.
+- Names the wrong key and the value it takes when `crosstive.json` has a mistake, and suggests the name of a misspelled key or module.
+- [`add`](/cli/add) moves the app's other Crosstive packages to the version of `crosstive` too, and takes `router`. After an [upgrade](/guides/upgrading), one `add` is enough.
+- `doctor` reports a `@crosstive/router` of another version than `crosstive`.
+- [`crosstive run`](/cli/run) with `--mode release` no longer starts Metro, which a release build does not use.
+- Lists the values a flag takes in `--help`.
 
 ### [Package Releases 0.1.2](https://github.com/hyodotdev/crosstive/releases/tag/v0.1.2)
 
 - `crosstive`
+- `@crosstive/router`
 
 ## SDK modules in apps that use frameworks (2026-12-26)
 

@@ -29,6 +29,9 @@ so does every argument after it:
 npm run ios -- --device "My iPhone"
 ```
 
+`--mode Release` on iOS and `--mode release` on Android run the app as your
+users get it. It then has its JavaScript inside, so Metro does not start.
+
 ## When a step fails
 
 The command stops at the first step that fails and exits `1`.

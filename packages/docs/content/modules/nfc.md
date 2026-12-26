@@ -134,7 +134,7 @@ goes in the same way:
 ```ts
 await Nfc.write([
   { text: "Bonjour", language: "fr" },
-  { kind: "example.com:seat", data: new Uint8Array([12, 4]) },
+  { kind: "example.com:seat", data: new Uint8Array([12, 4]).buffer },
 ]);
 ```
 

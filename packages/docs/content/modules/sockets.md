@@ -14,7 +14,7 @@ import { Sockets } from "@crosstive/sockets";
 /** Prints a line on a receipt printer of the network. */
 export async function print(host: string, line: string) {
   const { id } = await Sockets.connect(host, 9100);
-  await Sockets.write(id, new TextEncoder().encode(`${line}\n`).buffer);
+  await Sockets.write(id, `${line}\n`);
   await Sockets.close(id);
 }
 ```
@@ -54,7 +54,7 @@ import { Sockets } from "@crosstive/sockets";
 export async function ask(host: string, port: number, question: string) {
   const { id } = await Sockets.connect(host, port, { timeoutMs: 5000 });
   try {
-    await Sockets.write(id, new TextEncoder().encode(`${question}\r\n`).buffer);
+    await Sockets.write(id, `${question}\r\n`);
     let answer = "";
     while (!answer.includes("\n")) {
       const bytes = await Sockets.read(id);
@@ -114,10 +114,7 @@ export async function shareScore(score: () => string) {
     for (;;) {
       const device = await Sockets.accept(server.id);
       if (device === null) return;
-      await Sockets.write(
-        device.id,
-        new TextEncoder().encode(score()).buffer,
-      ).catch(() => {});
+      await Sockets.write(device.id, score()).catch(() => {});
       await Sockets.close(device.id);
     }
   };
@@ -176,6 +173,6 @@ entitlement, and without it `send` fails with `unreachable` or nothing comes.
   iOS does not tell. The user changes the answer in the settings of the app.
 - **When the app's JavaScript starts again**, everything open is closed, also a
   connection that was only about to open.
-- **Text**: `TextEncoder` makes bytes of it. `String.fromCharCode` reads plain English
+- **Text** goes out as UTF-8. `String.fromCharCode` reads plain English
   text, as above. For every other language collect all bytes first, and use
   `TextDecoder`: Hermes has it, but the types of React Native do not know it yet.

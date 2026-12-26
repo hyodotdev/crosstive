@@ -2,8 +2,8 @@
   {
     "id": "layered-app-icons-2026-12-26",
     "date": "2026-12-26",
-    "title": "App icons with layers",
-    "summary": "`crosstive.json` now takes an Icon Composer file for iOS, and a themed icon and a background picture for Android.",
+    "title": "App icons with layers, and monorepos",
+    "summary": "`crosstive.json` now takes an Icon Composer file for iOS, and a themed icon and a background picture for Android. Apps installed with pnpm, or in a monorepo, now build.",
     "sections": [
       {
         "title": "Runtime and CLI",
@@ -12,12 +12,24 @@
           "Adds `monochromeImage` to [`android.adaptiveIcon`](/cli/build#icons), the shape that Android 13 and later draw in the user's colors.",
           "Adds `backgroundImage` to `android.adaptiveIcon`, a picture behind the icon. `backgroundColor` can then be left out.",
           "The icons of [AppIcon](/modules/app-icon) take the same two Android keys.",
-          "Fixes `crosstive run android`, which installed an app with `alternateIcons` and did not open it."
+          "Fixes `crosstive run android`, which installed an app with `alternateIcons` and did not open it.",
+          "Fixes Android builds of apps installed with pnpm, which stopped at `Included build … does not exist`.",
+          "Fixes iOS and Android builds in a [monorepo](/cli/create#in-a-monorepo) that keeps `node_modules` above the app.",
+          "[`withRouter`](/guides/navigation) shows Metro the other packages of a monorepo, so the app can import them.",
+          "The header over `app/+not-found.tsx` says \"Not found\" instead of the file's name, until the app sets a title.",
+          "A new app follows the system's dark mode, and the clock and the icons at the top of the screen are readable in both modes. In an app you already have, add the [`StatusBar` of `App.tsx`](/guides/navigation#dark-mode).",
+          "A page of a `static` or `server` [web build](/guides/web#write-pages-a-server-can-draw) that uses `useColorScheme` turns dark in dark mode; it kept its light colors.",
+          "A tab without `tabBarIcon` leaves the icon out; it drew an empty box.",
+          "Names the wrong key and the value it takes when `crosstive.json` has a mistake, and suggests the name of a misspelled key or module.",
+          "[`add`](/cli/add) moves the app's other Crosstive packages to the version of `crosstive` too, and takes `router`. After an [upgrade](/guides/upgrading), one `add` is enough.",
+          "`doctor` reports a `@crosstive/router` of another version than `crosstive`.",
+          "[`crosstive run`](/cli/run) with `--mode release` no longer starts Metro, which a release build does not use.",
+          "Lists the values a flag takes in `--help`."
         ]
       }
     ],
     "version": "0.1.2",
-    "packages": ["crosstive"],
+    "packages": ["crosstive", "@crosstive/router"],
     "example": "```json\n{\n  \"ios\": { \"icon\": \"assets/app.icon\" },\n  \"android\": {\n    \"adaptiveIcon\": {\n      \"foregroundImage\": \"assets/icon-foreground.png\",\n      \"backgroundImage\": \"assets/icon-background.png\",\n      \"monochromeImage\": \"assets/icon-monochrome.png\"\n    }\n  }\n}\n```"
   },
   {

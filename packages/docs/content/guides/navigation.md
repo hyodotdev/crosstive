@@ -33,17 +33,17 @@ new screen with a back button. You run no command.
 
 ## How files become URLs
 
-| File                      | URL             | Notes                                           |
-| ------------------------- | --------------- | ----------------------------------------------- |
-| `app/index.tsx`           | `/`             | The first screen                                |
-| `app/about.tsx`           | `/about`        |                                                 |
-| `app/items/index.tsx`     | `/items`        |                                                 |
-| `app/items/[id].tsx`      | `/items/42`     | `id` is a param                                 |
-| `app/docs/[...path].tsx`  | `/docs/a/b`     | `path` is the rest of the URL: `["a", "b"]`     |
-| `app/(tabs)/settings.tsx` | `/settings`     | A folder in parentheses adds nothing to the URL |
-| `app/+not-found.tsx`      | Every other URL | Optional                                        |
-| `app/_layout.tsx`         | None            | The navigator of the screens in its folder      |
-| `app/items/row.test.tsx`  | None            | A name with a second dot is not a screen        |
+| File                      | URL             | Notes                                                |
+| ------------------------- | --------------- | ---------------------------------------------------- |
+| `app/index.tsx`           | `/`             | The first screen                                     |
+| `app/about.tsx`           | `/about`        |                                                      |
+| `app/items/index.tsx`     | `/items`        |                                                      |
+| `app/items/[id].tsx`      | `/items/42`     | `id` is a param                                      |
+| `app/docs/[...path].tsx`  | `/docs/a/b`     | `path` is the rest of the URL: `["a", "b"]`          |
+| `app/(tabs)/settings.tsx` | `/settings`     | A folder in parentheses adds nothing to the URL      |
+| `app/+not-found.tsx`      | Every other URL | Optional. Its title is "Not found" until you set one |
+| `app/_layout.tsx`         | None            | The navigator of the screens in its folder           |
+| `app/items/row.test.tsx`  | None            | A name with a second dot is not a screen             |
 
 Two files that answer the same URL stop the app with an error that names
 both. When a URL fits several files, the most specific one opens:
@@ -170,7 +170,27 @@ export default function Layout() {
 
 Tabs appear in the order of the `Tabs.Screen` elements, then the rest by
 name. Hide the stack's header over the tabs as above, or the screen shows two
-headers. The options are React Navigation's
+headers.
+
+`tabBarIcon` draws an icon over the title. A picture of your app takes the
+color and the size that the bar gives it:
+
+```tsx
+<Tabs.Screen
+  name="index"
+  options={{
+    title: "Home",
+    tabBarIcon: ({ color, size }) => (
+      <Image
+        source={require("../../assets/home.png")}
+        style={{ width: size, height: size, tintColor: color }}
+      />
+    ),
+  }}
+/>
+```
+
+The other options are React Navigation's
 [bottom tab options](https://reactnavigation.org/docs/bottom-tab-navigator#options).
 
 ## Native tabs
@@ -260,7 +280,8 @@ export default function MenuLayout() {
 }
 ```
 
-The options are React Navigation's
+Inside a stack, hide the stack's header over the drawer, as for
+[tabs](#tabs). The options are React Navigation's
 [drawer options](https://reactnavigation.org/docs/drawer-navigator#options).
 
 ## Move between screens
@@ -427,25 +448,43 @@ import { Head } from "@crosstive/router";
 `App.tsx` renders the router, so providers go around it there:
 
 ```tsx
-import { DarkTheme, Router } from "@crosstive/router";
+import { DarkTheme, DefaultTheme, Router } from "@crosstive/router";
+import { StatusBar, useColorScheme } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 export default function App() {
+  const dark = useColorScheme() === "dark";
   return (
     <SafeAreaProvider>
-      <Router routes={require.context("./app")} theme={DarkTheme} />
+      <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
+      <Router
+        routes={require.context("./app")}
+        theme={dark ? DarkTheme : DefaultTheme}
+      />
     </SafeAreaProvider>
   );
 }
 ```
 
-`routes` names the folder; `theme` is a React Navigation
-[theme](https://reactnavigation.org/docs/themes).
+`routes` names the folder. `theme` is a React Navigation
+[theme](https://reactnavigation.org/docs/themes), which colors the headers, the
+bars, and the background.
+
+### Dark mode
+
+A new app follows the system, as above. `StatusBar` sets the color of the clock
+and the icons at the top of the screen, which Android otherwise draws in white
+at all times. The text of your screens is yours: a `Text` without a color is
+black, also in dark mode.
+
+An app that has only one look sets one theme and one `barStyle`:
+`DefaultTheme` with `"dark-content"`, or `DarkTheme` with `"light-content"`.
 
 ## Add the router to an app that has none
 
 ```bash
-npm install @crosstive/router react-native-screens react-native-safe-area-context
+npx crosstive add router
+npm install react-native-screens react-native-safe-area-context
 ```
 
 1. Put `withRouter` around the config in `metro.config.js`. It lets Metro list
