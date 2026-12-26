@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/image",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A picture view for React Native on iOS, tvOS, Android, and the web: remote, local, and app pictures with caching, BlurHash placeholders, cross-fades, and animated GIF, WebP, and APNG.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -45,7 +45,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

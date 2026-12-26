@@ -174,8 +174,7 @@ class MapView(context: Context) :
     }
 
     private fun showStyle(map: MapLibreMap, props: MapViewProps) {
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        val dark = props.dark ?: (night == Configuration.UI_MODE_NIGHT_YES)
+        val dark = props.dark ?: Crosstive.isDark(context)
         val url = props.styleUrl ?: "https://tiles.openfreemap.org/styles/${if (dark) "dark" else "liberty"}"
         if (url == styleUrl) return
         styleUrl = url

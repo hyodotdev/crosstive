@@ -1,5 +1,38 @@
 [
   {
+    "id": "frameworks-and-sdk-modules-2026-12-26",
+    "date": "2026-12-26",
+    "title": "SDK modules in apps that use frameworks",
+    "summary": "An app that builds with CocoaPods and `ios.useFrameworks` now builds, starts, and archives with the modules that bring an SDK, such as Firebase and Google Mobile Ads.",
+    "sections": [
+      {
+        "title": "Runtime and CLI",
+        "items": [
+          "Fixes the link step of an app with [`ios.useFrameworks`](/cli/build#swiftpm-or-cocoapods), which failed with `Undefined symbols` for `dynamic` and with `duplicate symbol` for `static`.",
+          "Copies the SDK frameworks that several modules share into an app with `dynamic` frameworks, which stopped at start with `Library not loaded`.",
+          "Fixes an archive that failed because the signature of an SDK, such as `GoogleAppMeasurement`, \"couldn't be copied\".",
+          "Removing `ios.useFrameworks` no longer needs a clean build directory."
+        ]
+      },
+      {
+        "title": "Modules",
+        "items": [
+          "Fixes the crop screen of [ImagePicker](/modules/image-picker) on Android, and what [DatePicker](/modules/date-picker), [Maps](/modules/maps), [Payments](/modules/payments), and [VisualEffects](/modules/visual-effects) draw there: they turned light in an app that sets dark mode itself once it had shown a web view or an ad."
+        ]
+      }
+    ],
+    "version": "0.1.1",
+    "packages": [
+      "crosstive",
+      "@crosstive/date-picker",
+      "@crosstive/image-picker",
+      "@crosstive/maps",
+      "@crosstive/payments",
+      "@crosstive/visual-effects"
+    ],
+    "example": "```json\n{\n  \"ios\": {\n    \"packageManager\": \"cocoapods\",\n    \"useFrameworks\": \"dynamic\"\n  }\n}\n```"
+  },
+  {
     "id": "sign-in-files-and-video-2026-12-24",
     "date": "2026-12-24",
     "title": "Sign-in, notifications, views, media, ads, and analytics",

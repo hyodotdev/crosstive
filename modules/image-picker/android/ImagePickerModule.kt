@@ -6,7 +6,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.media.MediaMetadataRetriever
@@ -182,10 +181,7 @@ class ImagePickerModule : ImagePickerSpec {
     }
 
     private fun cropping(aspect: Purpose.ChooseToCrop): CropImageOptions {
-        // The activity knows an appearance that the app set itself.
-        val resources = (Crosstive.currentActivity ?: context).resources
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-            Configuration.UI_MODE_NIGHT_YES
+        val night = Crosstive.isDark(context)
         val background = if (night) Color.BLACK else Color.WHITE
         val content = if (night) Color.WHITE else Color.BLACK
         return CropImageOptions(

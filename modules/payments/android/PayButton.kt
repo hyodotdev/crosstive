@@ -1,12 +1,12 @@
 package io.github.hyodotdev.crosstive.payments
 
 import android.content.Context
-import android.content.res.Configuration
 import android.widget.FrameLayout
 import com.google.android.gms.wallet.button.ButtonConstants.ButtonTheme
 import com.google.android.gms.wallet.button.ButtonConstants.ButtonType
 import com.google.android.gms.wallet.button.ButtonOptions
 import com.google.android.gms.wallet.button.PayButton as GoogleButton
+import io.github.hyodotdev.crosstive.Crosstive
 import io.github.hyodotdev.crosstive.MadeForAppearance
 
 /** Google's own Google Pay button. */
@@ -37,13 +37,8 @@ class PayButton(context: Context) :
 
     private fun isBlack(color: PayButtonColor?): Boolean = when (color) {
         PayButtonColor.BLACK -> true
-
         PayButtonColor.WHITE -> false
-
-        null -> {
-            val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            night != Configuration.UI_MODE_NIGHT_YES
-        }
+        null -> !Crosstive.isDark(context)
     }
 
     private fun type(title: PayButtonTitle): Int = when (title) {

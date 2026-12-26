@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/live-photos",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Live Photos and Motion Photos in a React Native app on iOS, Android, and the web: a photo that plays while you press it.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -38,7 +38,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

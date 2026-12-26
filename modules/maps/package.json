@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/maps",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Maps with markers, routes, and areas for React Native on iOS, Android, and the web, without an API key.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -43,7 +43,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

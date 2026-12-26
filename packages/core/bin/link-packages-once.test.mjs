@@ -9,8 +9,13 @@ import { test } from "node:test";
 const script = createRequire(import.meta.url).resolve(
   "./link-packages-once.js",
 );
-const { frameworkArguments, linkPackagesOnce, members, withoutSeen } =
-  createRequire(import.meta.url)(script);
+const {
+  frameworkArguments,
+  keepOneSignature,
+  linkPackagesOnce,
+  members,
+  withoutSeen,
+} = createRequire(import.meta.url)(script);
 
 /** One member as BSD `ar` writes it: a long name sits in front of the data. */
 function member(name, data) {
@@ -91,9 +96,33 @@ test("the static frameworks of a directory become linker arguments", (t) => {
   table.writeUInt32BE(1, 4);
   table.writeUInt32BE(32, 16);
   framework("Fat", Buffer.concat([table, archive(member("a.o", "a"))]));
+  framework("Pods_App", archive(member("a.o", "a")));
   framework("Dynamic", Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 0, 0, 0, 0, 0]));
   fs.mkdirSync(path.join(root, "Empty.framework"));
   assert.equal(frameworkArguments(root), "-framework Fat\n-framework Thin\n");
+});
+
+test("one signature of each binary framework stays", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "crosstive-link-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const write = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), text);
+  };
+  write("Ads.signature", "ads");
+  write("PodA/Ads.signature", "ads");
+  write("PodA/Maps.signature", "maps");
+  write("PodB/Maps.signature", "maps");
+  // Another SDK's file, which Xcode has to report.
+  write("PodB/Ads.signature", "other");
+
+  assert.deepEqual(keepOneSignature(root), [
+    path.join(root, "PodA/Ads.signature"),
+    path.join(root, "PodB/Maps.signature"),
+  ]);
+  assert.ok(fs.existsSync(path.join(root, "Ads.signature")));
+  assert.ok(fs.existsSync(path.join(root, "PodA/Maps.signature")));
+  assert.ok(fs.existsSync(path.join(root, "PodB/Ads.signature")));
 });
 
 // The cases below build real libraries, which needs Xcode's tools.

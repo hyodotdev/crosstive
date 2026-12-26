@@ -76,6 +76,10 @@ In an app that [builds with CocoaPods](/cli/build#swiftpm-or-cocoapods):
   `facebook::react::`:** `Pods/` holds React Native's Release framework in a
   Debug build, or the reverse. Delete `ios/Pods` or `tvos/Pods` and build
   again.
+- **The link step fails with `ios.useFrameworks` and a module that brings an
+  SDK, such as FirebaseAnalytics, or the app stops at start with
+  `Library not loaded`:** `crosstive` 0.1.0 does not support those SDKs with
+  frameworks. Update `crosstive` and build again.
 - **A pod does not build with frameworks:** a library that needs
   `ios.useFrameworks` may break another pod's C++ headers. Name that pod in
   `ios.staticPods`; see the

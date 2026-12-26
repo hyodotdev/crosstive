@@ -1,7 +1,6 @@
 package io.github.hyodotdev.crosstive.visualeffects
 
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.RenderEffect
@@ -12,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
+import io.github.hyodotdev.crosstive.Crosstive
 
 /**
  * Draws a blurred copy of what lies behind it, and colors over the copy.
@@ -44,12 +44,8 @@ abstract class Backdrop(context: Context) : ViewGroup(context) {
     /** Whether [tint] is dark now. */
     protected fun isDark(tint: EffectTint?): Boolean = when (tint) {
         EffectTint.LIGHT -> false
-
         EffectTint.DARK -> true
-
-        EffectTint.SYSTEM, null ->
-            resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-                Configuration.UI_MODE_NIGHT_YES
+        EffectTint.SYSTEM, null -> Crosstive.isDark(context)
     }
 
     override fun onAttachedToWindow() {

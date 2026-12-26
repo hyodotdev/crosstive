@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/composer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The system's email and text message screens for React Native on iOS and Android, filled in by the app.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -37,7 +37,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

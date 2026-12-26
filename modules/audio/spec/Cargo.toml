@@ -8,4 +8,4 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-crosstive = { version = "0.1.0", path = "../../../crates/crosstive" }
+crosstive = { version = "0.1.1", path = "../../../crates/crosstive" }

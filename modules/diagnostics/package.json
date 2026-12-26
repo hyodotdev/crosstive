@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/diagnostics",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tells why a React Native app crashed or froze, how long it takes to start, and how much memory it uses, without any service.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -40,7 +40,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

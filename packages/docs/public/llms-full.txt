@@ -2,7 +2,7 @@
 
 > Crosstive is a framework for React Native apps whose native modules are specified once, in Rust, for iOS, Android, Apple TV, and the web.
 
-Versions: crosstive 0.1.0.
+Versions: crosstive 0.1.1.
 
 Source: https://github.com/hyodotdev/crosstive
 
@@ -2022,6 +2022,10 @@ In an app that [builds with CocoaPods](/cli/build#swiftpm-or-cocoapods):
   `facebook::react::`:** `Pods/` holds React Native's Release framework in a
   Debug build, or the reverse. Delete `ios/Pods` or `tvos/Pods` and build
   again.
+- **The link step fails with `ios.useFrameworks` and a module that brings an
+  SDK, such as FirebaseAnalytics, or the app stops at start with
+  `Library not loaded`:** `crosstive` 0.1.0 does not support those SDKs with
+  frameworks. Update `crosstive` and build again.
 - **A pod does not build with frameworks:** a library that needs
   `ios.useFrameworks` may break another pod's C++ headers. Name that pod in
   `ios.staticPods`; see the
@@ -38412,6 +38416,39 @@ Release notes for the Crosstive runtime, command line tool, and official modules
 The runtime, the CLI, and every module are released together at one version,
 so [an upgrade](/guides/upgrading) moves them all. This site describes the
 latest code: a card can appear here shortly before its packages do.
+
+## SDK modules in apps that use frameworks (2026-12-26)
+
+An app that builds with CocoaPods and `ios.useFrameworks` now builds, starts, and archives with the modules that bring an SDK, such as Firebase and Google Mobile Ads.
+
+```json
+{
+  "ios": {
+    "packageManager": "cocoapods",
+    "useFrameworks": "dynamic"
+  }
+}
+```
+
+### Runtime and CLI
+
+- Fixes the link step of an app with [`ios.useFrameworks`](/cli/build#swiftpm-or-cocoapods), which failed with `Undefined symbols` for `dynamic` and with `duplicate symbol` for `static`.
+- Copies the SDK frameworks that several modules share into an app with `dynamic` frameworks, which stopped at start with `Library not loaded`.
+- Fixes an archive that failed because the signature of an SDK, such as `GoogleAppMeasurement`, "couldn't be copied".
+- Removing `ios.useFrameworks` no longer needs a clean build directory.
+
+### Modules
+
+- Fixes the crop screen of [ImagePicker](/modules/image-picker) on Android, and what [DatePicker](/modules/date-picker), [Maps](/modules/maps), [Payments](/modules/payments), and [VisualEffects](/modules/visual-effects) draw there: they turned light in an app that sets dark mode itself once it had shown a web view or an ad.
+
+### [Package Releases 0.1.1](https://github.com/hyodotdev/crosstive/releases/tag/v0.1.1)
+
+- `crosstive`
+- `@crosstive/date-picker`
+- `@crosstive/image-picker`
+- `@crosstive/maps`
+- `@crosstive/payments`
+- `@crosstive/visual-effects`
 
 ## Sign-in, notifications, views, media, ads, and analytics (2026-12-24)
 

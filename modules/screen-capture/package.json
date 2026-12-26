@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/screen-capture",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Keeps sensitive screens out of screenshots, recordings, and the app switcher, reports screenshots and recordings, and draws a view into a picture on iOS and Android.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -37,7 +37,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

@@ -199,16 +199,11 @@ class ViewContainer(context: Context) : FrameLayout(context) {
 
     /** Has a view that needs it made again after the app turned light or dark, and returns whether it did. */
     private fun followAppearance(): Boolean {
-        val isDark = isDark()
+        val isDark = Crosstive.isDark(context)
         if (isDark == wasDark) return false
         wasDark = isDark
         host?.appearanceChanged(attachedId)
         return true
-    }
-
-    private fun isDark(): Boolean {
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return night == Configuration.UI_MODE_NIGHT_YES
     }
 
     override fun dispatchDraw(canvas: Canvas) {
@@ -236,7 +231,7 @@ class ViewContainer(context: Context) : FrameLayout(context) {
         host = next
         attachedId = viewId
         // The view can be made long before its screen is on a window.
-        if (wasDark == null) wasDark = isDark()
+        if (wasDark == null) wasDark = Crosstive.isDark(context)
         next?.attach(viewId, this)
     }
 

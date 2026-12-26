@@ -1,6 +1,6 @@
 {
   "name": "@crosstive/system-ui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The launch screen, the color behind the app, and Android's navigation bar in React Native, written in Swift and Kotlin.",
   "license": "MIT",
   "author": "hyodotdev",
@@ -41,7 +41,7 @@
     "crosstive-module.json"
   ],
   "peerDependencies": {
-    "crosstive": "0.1.0",
+    "crosstive": "0.1.1",
     "react-native": ">=0.88.0"
   },
   "codegenConfig": {

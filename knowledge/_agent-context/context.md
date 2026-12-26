@@ -1170,11 +1170,23 @@ writes a copy of each into `crosstive-linked-libraries/` of the build
 directory, and the app links the copies. Of the object files two libraries
 both hold, only the first library by name keeps its copy. The pods' own
 libraries are only read, so a build after a module was removed starts from
-what Xcode built. The script also lists the package's binary frameworks,
+what Xcode built. A pod built as a static framework, under
+`ios.useFrameworks: "static"`, is handled the same way. The script also lists the package's binary frameworks,
 which no pod's library can hold, in a file of linker arguments the app's link
 reads. It takes them from the build directory, so the framework of a removed
 package is linked until the directory is cleaned. Modules that share a
-package name the same version of it.
+package name the same version of it. For an archive the script also leaves one
+signature file of each binary framework, because Xcode writes one beside
+every copy and fails on the second.
+
+Under `ios.useFrameworks: "dynamic"` each pod is a dynamic framework that
+links its packages itself, so the app links none of them. Xcode builds a
+package that two pods use into a dynamic framework of its own and leaves it
+out of the app, which then stops when it starts. The `Podfile` therefore runs
+`bin/embed-package-frameworks.js` last: it follows what the app's binaries
+load and copies and signs the package frameworks among them. It takes them
+from `PackageFrameworks/` of the build directory or, in an archive, from
+`UninstalledProducts/`.
 
 A scheme may also hold an Xcode build setting, such as
 `nidlogin.$(PRODUCT_BUNDLE_IDENTIFIER)`, which Xcode fills in.
@@ -1267,6 +1279,9 @@ receives them and a module subscribes
   `android/AndroidManifest.xml`.
   A notification, a widget, or a shortcut opens the app with `Crosstive.launchIntent()`,
   since the system's own launch intent names an icon that the app may turn off later.
+  A module that draws for dark mode asks `Crosstive.isDark(context)`, not the
+  resources: the first web view of a process, which an ad also makes, resets the
+  appearance that the app set itself there.
 
 A member such as `stop`, and a reload, can overtake an async member that still
 begins. A module that has both keeps a `Stops` of the runtime: `stop` and

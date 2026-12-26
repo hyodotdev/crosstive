@@ -12,7 +12,7 @@ crate-type = ["staticlib", "lib"]
 
 [dependencies]
 aes-gcm = "0.11.1"
-crosstive = { version = "0.1.0", path = "../../../crates/crosstive" }
+crosstive = { version = "0.1.1", path = "../../../crates/crosstive" }
 crosstive-crypto-spec = { version = "0.0.0", path = "../spec" }
 getrandom = "0.4.4"
 hmac = "0.13.0"

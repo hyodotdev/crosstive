@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 "use strict";
 
-// Xcode puts a Swift package into the static library of every pod that uses
-// it, so an app with two such pods links the package twice and fails with
+// Xcode puts a Swift package into the static library, or the static framework,
+// of every pod that uses it, so an app with two such pods links the package twice and fails with
 // duplicate symbols. The generated iOS project runs this before it links:
 // `node link-packages-once.js <products directory> <list of libraries>`. The
 // list is a file with the path of one pod library per line. The script
@@ -16,6 +16,10 @@
 // file of linker arguments the app's link reads. The directory does not say
 // which package a framework came from: one of a package the app no longer
 // uses is linked until the build directory is cleaned.
+//
+// Xcode also puts the signature of a binary framework beside every copy it
+// makes, and an archive fails when it collects two of one name. The script
+// leaves one of each.
 
 const { spawnSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
@@ -89,17 +93,52 @@ function isStatic(binary) {
 
 /** Linker arguments for the static frameworks directly in `directory`. */
 function frameworkArguments(directory) {
-  return fs
-    .readdirSync(directory)
-    .filter((name) => name.endsWith(".framework"))
-    .map((name) => path.basename(name, ".framework"))
-    .filter((name) => {
-      const binary = path.join(directory, `${name}.framework`, name);
-      return fs.existsSync(binary) && isStatic(fs.readFileSync(binary));
-    })
-    .sort()
-    .map((name) => `-framework ${name}\n`)
-    .join("");
+  return (
+    fs
+      .readdirSync(directory)
+      .filter((name) => name.endsWith(".framework"))
+      .map((name) => path.basename(name, ".framework"))
+      // CocoaPods' own framework, which an app without `use_frameworks!` may
+      // still have from an earlier build.
+      .filter((name) => !name.startsWith("Pods_"))
+      .filter((name) => {
+        const binary = path.join(directory, `${name}.framework`, name);
+        return fs.existsSync(binary) && isStatic(fs.readFileSync(binary));
+      })
+      .sort()
+      .map((name) => `-framework ${name}\n`)
+      .join("")
+  );
+}
+
+/**
+ * Removes every signature file, in `directory` or a directory in it, that an
+ * earlier one has the name and the bytes of. Returns the paths removed.
+ */
+function keepOneSignature(directory) {
+  const places = fs
+    .readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(directory, entry.name))
+    .sort();
+  const kept = new Map();
+  const removed = [];
+  for (const place of [directory, ...places]) {
+    for (const name of fs.readdirSync(place).sort()) {
+      if (!name.endsWith(".signature")) {
+        continue;
+      }
+      const file = path.join(place, name);
+      const bytes = fs.readFileSync(file);
+      if (!kept.has(name)) {
+        kept.set(name, bytes);
+      } else if (kept.get(name).equals(bytes)) {
+        fs.rmSync(file);
+        removed.push(file);
+      }
+    }
+  }
+  return removed;
 }
 
 function run(tool, args) {
@@ -196,7 +235,13 @@ function linkPackagesOnce(libraries, output) {
   }
 }
 
-module.exports = { frameworkArguments, linkPackagesOnce, members, withoutSeen };
+module.exports = {
+  frameworkArguments,
+  keepOneSignature,
+  linkPackagesOnce,
+  members,
+  withoutSeen,
+};
 
 if (require.main === module) {
   try {
@@ -210,6 +255,10 @@ if (require.main === module) {
       path.join(directory, FRAMEWORKS),
       Buffer.from(frameworkArguments(directory)),
     );
+    // What Xcode sets for an archive.
+    if (process.env.ACTION === "install") {
+      keepOneSignature(directory);
+    }
   } catch (error) {
     // Xcode shows a line that starts with `error:` as an issue.
     console.error(
