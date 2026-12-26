@@ -2,6 +2,17 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
+/** Where Node.js finds a package from `from`: not always in the app's own node_modules. */
+File packageDir(String name, File from) {
+    def path = providers.exec {
+        commandLine "node", "--print", "require.resolve('${name}/package.json', { paths: [process.argv[1]] })", from.path
+    }.standardOutput.asText.get().trim()
+    return new File(path).parentFile
+}
+
+def appDir = rootProject.projectDir.parentFile
+def reactNative = packageDir("react-native", appDir)
+
 /**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
@@ -11,9 +22,9 @@ react {
     //   The root of your project, i.e. where "package.json" lives. Default is '../..'
     // root = file("../../")
     //   The folder where the react-native NPM package is. Default is ../../node_modules/react-native
-    // reactNativeDir = file("../../node_modules/react-native")
+    reactNativeDir = reactNative
     //   The folder where the react-native Codegen package is. Default is ../../node_modules/@react-native/codegen
-    // codegenDir = file("../../node_modules/@react-native/codegen")
+    codegenDir = packageDir("@react-native/codegen", reactNative)
     //   The cli.js file which is the React Native CLI entrypoint. Default is ../../node_modules/react-native/cli.js
     // cliFile = file("../../node_modules/react-native/cli.js")
 
@@ -44,8 +55,8 @@ react {
     // extraPackagerArgs = []
 
     /* Hermes Commands */
-    //   The hermes compiler command to run. By default it is 'hermesc'
-    // hermesCommand = "$rootDir/my-custom-hermesc/bin/hermesc"
+    //   The hermes compiler command to run. Default is ../../node_modules/hermes-compiler/hermesc/%OS-BIN%/hermesc
+    hermesCommand = "${packageDir("hermes-compiler", reactNative)}/hermesc/%OS-BIN%/hermesc"
     //
     //   The list of flags to pass to the Hermes compiler. By default is "-O", "-output-source-map"
     // hermesFlags = ["-O", "-output-source-map"]
@@ -156,15 +167,15 @@ androidComponents {
 
 // Stops a build in Android Studio when this project no longer matches the app.
 def checkNativeProject = tasks.register("checkNativeProject", Exec) {
-    workingDir rootProject.projectDir.parentFile
-    commandLine "node", "node_modules/crosstive/bin/check-native-project.js", "android", "."
+    workingDir appDir
+    commandLine "node", new File(packageDir("crosstive", appDir), "bin/check-native-project.js"), "android", "."
 }
 preBuild.dependsOn(checkNativeProject)
 
 // React Native bundles again only when JavaScript outside node_modules changes. The app also
 // imports JSON, and a lockfile changes with the packages.
 tasks.matching { it.name.startsWith("createBundle") && it.name.endsWith("JsAndAssets") }.configureEach {
-    inputs.files(fileTree(rootProject.projectDir.parentFile) {
+    inputs.files(fileTree(appDir) {
         include "**/*.json", "*.lock", "*.lockb", "pnpm-lock.yaml"
         exclude "android/**", "ios/**", "tvos/**", "web/**", "**/build/**", "**/node_modules/**"
     })

@@ -584,7 +584,15 @@ pub fn help(command: &Command) -> String {
     let width = labels.iter().map(String::len).max().unwrap_or(0);
     for (flag, label) in command.flags.iter().zip(&labels) {
         let need = if flag.required { " Required." } else { "" };
-        text.push_str(&format!("  {label:width$}  {}{need}\n", flag.help));
+        let values = match &flag.kind {
+            FlagKind::Value { choices, .. } | FlagKind::List { choices, .. }
+                if !choices.is_empty() =>
+            {
+                format!(" One of `{}`.", choices.join("`, `"))
+            }
+            _ => String::new(),
+        };
+        text.push_str(&format!("  {label:width$}  {}{values}{need}\n", flag.help));
     }
     text
 }

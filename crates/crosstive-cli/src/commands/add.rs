@@ -10,9 +10,12 @@ use serde_json::{Map, Value, json};
 use crate::cli::Invocation;
 use crate::config;
 use crate::output::{Failure, Outcome};
+use crate::suggest;
 use crate::template;
 
 const RUNTIME_PACKAGE: &str = "crosstive";
+/// Not a module, but released with them, at their version.
+const ROUTER: &str = "router";
 
 /// One dependency `add` wrote: `from` is `None` when it was not there.
 struct Change {
@@ -28,20 +31,22 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
     let mut packages = Vec::new();
     for word in invocation.positionals() {
         let name = word.strip_prefix("@crosstive/").unwrap_or(word);
-        if !template::MODULES.contains(&name) {
+        if name != ROUTER && !template::MODULES.contains(&name) {
+            let meant = suggest::closest(
+                name.trim_start_matches("expo-"),
+                template::MODULES.iter().copied(),
+            );
+            let help = match meant {
+                Some(meant) => format!("Did you mean `{meant}`?"),
+                None => format!("The modules are: {}.", template::MODULES.join(", ")),
+            };
             return Err(Failure::new(
                 "MODULE_UNKNOWN",
-                format!(
-                    "`{word}` is not an official Crosstive module. The modules are: {}.",
-                    template::MODULES.join(", ")
-                ),
+                format!("`{word}` is not an official Crosstive module. {help}"),
             ));
         }
         packages.push(format!("@crosstive/{name}"));
     }
-    packages.sort();
-    packages.dedup();
-
     let path = root.join("package.json");
     let text = fs::read_to_string(&path).map_err(|error| {
         if error.kind() != ErrorKind::NotFound {
@@ -73,6 +78,21 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
             ));
         }
     }
+
+    // The app's other packages follow, since one version is released together.
+    // A link or a file, as in a monorepo, is the app's own choice.
+    let others = template::MODULES
+        .iter()
+        .chain([&ROUTER])
+        .map(|name| format!("@crosstive/{name}"))
+        .filter(|package| {
+            declared(&manifest, package).is_some_and(|range| {
+                range.starts_with(|c: char| c.is_ascii_digit() || "^~".contains(c))
+            })
+        });
+    packages.extend(others);
+    packages.sort();
+    packages.dedup();
 
     // Modules are pinned to the runtime's version; an app's own range for
     // `crosstive` is left alone, and `doctor` reports a mismatch.

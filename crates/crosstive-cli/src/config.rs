@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 
 use crate::app_intents;
 use crate::output::Failure;
+use crate::suggest;
 
 pub const FILE: &str = "crosstive.json";
 
@@ -596,6 +597,57 @@ pub struct Problem {
     pub line: Option<usize>,
 }
 
+/// What `error` means to someone who writes JSON and no Rust. `path` is the key it is about.
+fn plain_message(text: &str, path: &str, error: &serde_json::Error) -> String {
+    // serde names the line, which the caller shows; drop its own "at line 3 column 5".
+    let whole = error.to_string();
+    let message = whole.split(" at line ").next().unwrap_or_default();
+    if text.trim().is_empty() {
+        return "The file is empty. It needs at least `{ \"name\": \"MyApp\" }`.".to_owned();
+    }
+    if message.starts_with("EOF while parsing") {
+        return "The file ends before its last `}`.".to_owned();
+    }
+    let line = text.lines().nth(error.line().saturating_sub(1));
+    if line.is_some_and(|line| line.contains("//") || line.contains("/*")) && error.is_syntax() {
+        return format!("{message}. JSON has no comments.");
+    }
+    if let Some((got, expected)) = message
+        .strip_prefix("invalid type: ")
+        .and_then(|rest| rest.split_once(", expected "))
+    {
+        let expected = match expected {
+            "a string" => "text in quotes",
+            "u32" | "u64" | "usize" => "a whole number",
+            "f64" => "a number",
+            "a boolean" => "`true` or `false`",
+            "a sequence" => "a list in `[ ]`",
+            other if other == "a map" || other.starts_with("struct ") => "an object in `{ }`",
+            other => other,
+        };
+        let got = match got {
+            "sequence" => "a list",
+            "map" => "an object",
+            other => other
+                .split_once(' ')
+                .map_or(other, |(_, value)| value.trim_matches('`')),
+        };
+        return format!("`{path}` must be {expected}. Got `{got}`.");
+    }
+    if let Some((field, listed)) = message
+        .strip_prefix("unknown field `")
+        .and_then(|rest| rest.split_once("`, expected "))
+    {
+        if path == "expo" {
+            return "`expo` is a key of Expo's app.json. https://crosstive.hyo.dev/getting-started/from-expo lists what each setting is called here.".to_owned();
+        }
+        if let Some(meant) = suggest::closest(field, listed.split('`').skip(1).step_by(2)) {
+            return format!("unknown field `{field}`. Did you mean `{meant}`?");
+        }
+    }
+    message.to_owned()
+}
+
 impl Config {
     pub fn new(name: &str) -> Self {
         let id = default_identifier(name);
@@ -639,25 +691,26 @@ impl Config {
 
     /// Reads `text`, with `${env.NAME}` replaced by what `env` returns.
     pub fn parse(text: &str, env: impl Fn(&str) -> Option<String>) -> Result<Self, Problem> {
-        let problem = |error: serde_json::Error| Problem {
-            // serde names the line; drop its own "at line 3 column 5" suffix.
-            message: error
-                .to_string()
-                .split(" at line ")
-                .next()
-                .unwrap_or_default()
-                .to_owned(),
+        let problem = |path: String, error: serde_json::Error| Problem {
+            message: plain_message(text, &path, &error),
             line: Some(error.line()).filter(|line| *line > 0),
         };
         // Read as written first: only that knows the line of a mistake.
-        let mut config: Self = serde_json::from_str(text).map_err(problem)?;
+        let mut reader = serde_json::Deserializer::from_str(text);
+        let mut config: Self = serde_path_to_error::deserialize(&mut reader)
+            .map_err(|error| problem(error.path().to_string(), error.into_inner()))?;
+        reader
+            .end()
+            .map_err(|error| problem(String::new(), error))?;
         if text.contains(ENV_OPEN) {
-            let mut value: Value = serde_json::from_str(text).map_err(problem)?;
+            let mut value: Value =
+                serde_json::from_str(text).map_err(|error| problem(String::new(), error))?;
             expand(&mut value, &env).map_err(|message| Problem {
                 message,
                 line: None,
             })?;
-            config = serde_json::from_value(value).map_err(problem)?;
+            config = serde_path_to_error::deserialize(value)
+                .map_err(|error| problem(error.path().to_string(), error.into_inner()))?;
         }
         match config.problems().into_iter().next() {
             Some(message) => Err(Problem {
@@ -678,7 +731,7 @@ impl Config {
             Failure::new(
                 "CONFIG_NOT_FOUND",
                 format!(
-                    "{} does not exist. Run `npx crosstive create <dir>` for a new app; an existing React Native app builds with React Native's own commands.",
+                    "{} does not exist. Run this in the directory of the app, or `npx crosstive create <dir>` for a new one; an existing React Native app builds with React Native's own commands.",
                     path.display()
                 ),
             )
@@ -2153,6 +2206,37 @@ mod tests {
                 .to_json()
                 .contains("\"package\": \"com.example.myapp\"")
         );
+    }
+
+    #[test]
+    fn says_what_is_wrong_in_plain_words() {
+        for (text, message) in [
+            (
+                "",
+                "The file is empty. It needs at least `{ \"name\": \"MyApp\" }`.",
+            ),
+            (r#"{ "name": "A""#, "The file ends before its last `}`."),
+            (
+                "{\n  // The app\n  \"name\": \"A\"\n}",
+                "key must be a string. JSON has no comments.",
+            ),
+            (
+                r#"{ "name": "A", "android": { "versionCode": "7" } }"#,
+                "`android.versionCode` must be a whole number. Got `\"7\"`.",
+            ),
+            (
+                r#"{ "name": "A", "scheme": "app" }"#,
+                "`scheme` must be a list in `[ ]`. Got `\"app\"`.",
+            ),
+            (
+                r#"{ "name": "A", "ios": { "bundleIdentifer": "a.b" } }"#,
+                "unknown field `bundleIdentifer`. Did you mean `bundleIdentifier`?",
+            ),
+        ] {
+            assert_eq!(parse(text).unwrap_err().message, message);
+        }
+        let expo = parse(r#"{ "expo": { "name": "A" } }"#).unwrap_err();
+        assert!(expo.message.contains("/getting-started/from-expo"));
     }
 
     #[test]

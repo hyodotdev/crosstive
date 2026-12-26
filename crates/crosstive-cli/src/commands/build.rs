@@ -9,7 +9,7 @@ use std::process::{Command, Stdio};
 use serde_json::json;
 
 use crate::cli::{Invocation, PLATFORMS};
-use crate::config::{Config, PackageManager, WebOutput};
+use crate::config::{self, Config, PackageManager, WebOutput};
 use crate::native_project::{self, Change};
 use crate::output::{Failure, Outcome};
 use crate::project;
@@ -90,6 +90,10 @@ pub fn platform<'a>(
             )));
         }
     };
+    // Without this file it is another directory, and missing packages are not the problem.
+    if !root.join(config::FILE).is_file() {
+        Config::load(root)?;
+    }
     if platform == "tvos" && !project::uses_react_native_tvos(root) {
         return Err(Failure::new(
             "CONFIG_INVALID",
@@ -119,7 +123,12 @@ pub fn prepare(root: &Path, platform: &str, json: bool) -> Result<Vec<Change>, F
         match native_project::package_manager(root, &config)? {
             // Downloads React Native's frameworks once and links the installed libraries.
             PackageManager::Swiftpm => {
-                step(json, root, "node", &[&react_native_cli(root)?, "spm"])?;
+                step(json, root, "node", &[&react_native_cli(root)?, "spm"]).map_err(
+                    |mut failure| {
+                        failure.message += " When it names a library without a Package.swift, the app can also build with CocoaPods: https://crosstive.hyo.dev/guides/libraries#a-library-without-package-swift";
+                        failure
+                    },
+                )?;
             }
             PackageManager::Cocoapods if !changes.is_empty() || pods_are_stale(root, platform) => {
                 step(json, &root.join(platform), "pod", &["install"])?;

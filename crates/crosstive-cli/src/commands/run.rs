@@ -28,6 +28,10 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
         // React Native's CLI does not find it in the manifest of an app with `alternateIcons`.
         start.extend(["--main-activity", "MainActivity"]);
     }
+    if is_release(arguments) {
+        // The app carries its JavaScript, so Metro would only open a terminal.
+        start.push("--no-packager");
+    }
     start.extend(arguments.iter().map(String::as_str));
     build::step(json, &root, "node", &start)?;
     Ok(Outcome::new(
@@ -40,4 +44,16 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
         }),
         String::new(),
     ))
+}
+
+/// Whether React Native's `--mode` names a release build, such as `Release`
+/// on iOS and `freeRelease` on Android.
+fn is_release(arguments: &[String]) -> bool {
+    let mode = arguments.iter().enumerate().find_map(|(at, argument)| {
+        if argument == "--mode" {
+            return arguments.get(at + 1).map(String::as_str);
+        }
+        argument.strip_prefix("--mode=")
+    });
+    mode.is_some_and(|mode| mode.to_ascii_lowercase().ends_with("release"))
 }

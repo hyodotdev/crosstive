@@ -109,11 +109,22 @@ pub fn uses_react_native_tvos(root: &Path) -> bool {
 
 /// Where Node would load `package` from, starting at `root`.
 pub fn resolve(root: &Path, package: &str) -> Option<PathBuf> {
+    let above = directories_above(root, package)?;
     let start = root.canonicalize().ok()?;
-    start
-        .ancestors()
-        .map(|directory| directory.join("node_modules").join(package))
-        .find(|candidate| candidate.join("package.json").is_file())
+    let directory = start.ancestors().nth(above)?;
+    Some(directory.join("node_modules").join(package))
+}
+
+/// How many directories above `root` the `node_modules` with `package` is.
+pub fn directories_above(root: &Path, package: &str) -> Option<usize> {
+    let start = root.canonicalize().ok()?;
+    start.ancestors().position(|directory| {
+        directory
+            .join("node_modules")
+            .join(package)
+            .join("package.json")
+            .is_file()
+    })
 }
 
 /// `text` with what `fill` gives for the name in each `<open>name<close>`, or

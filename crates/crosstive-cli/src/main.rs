@@ -14,6 +14,7 @@ mod output;
 mod project;
 mod runtime_id;
 mod semver;
+mod suggest;
 mod template;
 mod widgets;
 

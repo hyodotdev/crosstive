@@ -562,6 +562,28 @@ fn write_shape(app: &Path, path: &str, color: [u8; 3]) {
     .unwrap();
 }
 
+/// npm and Yarn keep the packages of a monorepo in a directory above the app.
+#[test]
+fn build_finds_the_packages_of_a_monorepo() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let project = "my-app/ios/MyApp.xcodeproj/project.pbxproj";
+    assert_eq!(build_all(&app, &[]).code, 0);
+    assert!(
+        temp.read(project)
+            .contains("$SRCROOT/../node_modules/crosstive/bin/")
+    );
+
+    fs::rename(app.join("node_modules"), temp.path("node_modules")).unwrap();
+    let run = build_all(&app, &["--json"]);
+    assert_eq!(run.code, 0, "{}", run.stdout);
+    let project = temp.read(project);
+    assert!(project.contains("$SRCROOT/../../node_modules/crosstive/bin/"));
+    assert!(project.contains("${PODS_ROOT}/../../../node_modules/react-native\""));
+    assert!(!project.contains("$SRCROOT/../node_modules/"));
+}
+
 #[test]
 fn build_writes_every_layer_of_an_icon() {
     let temp = Temp::new();
@@ -1871,6 +1893,49 @@ fn build_reports_a_missing_or_invalid_config() {
 // add
 
 #[test]
+fn add_moves_the_other_crosstive_packages_too() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    assert_eq!(crosstive(&app, &["add", "kv", "device"]).code, 0);
+    let text = temp
+        .read("my-app/package.json")
+        .replace(r#""@crosstive/kv": "0.0.0""#, r#""@crosstive/kv": "0.0.1""#)
+        .replace(
+            r#""@crosstive/router": "0.0.0""#,
+            r#""@crosstive/router": "^0.0.1""#,
+        )
+        .replace(
+            r#""@crosstive/device": "0.0.0""#,
+            r#""@crosstive/device": "file:../device""#,
+        );
+    temp.write("my-app/package.json", &text);
+
+    let data = crosstive(&app, &["add", "router", "--json"]).data();
+    assert_eq!(
+        data["changes"],
+        json!([
+            { "package": "@crosstive/kv", "from": "0.0.1", "to": "0.0.0" },
+            { "package": "@crosstive/router", "from": "^0.0.1", "to": "0.0.0" },
+        ])
+    );
+    assert!(temp.read("my-app/package.json").contains("file:../device"));
+}
+
+#[test]
+fn doctor_reports_a_router_of_another_version() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    install(&app, "@crosstive/router", "0.0.1", &[]);
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    let found = finding(&data, "modules/runtime-version-mismatch");
+    assert_eq!(
+        (&found["actual"], &found["expected"]),
+        (&json!("0.0.1"), &json!("0.0.0"))
+    );
+}
+
+#[test]
 fn add_pins_official_modules_to_the_runtime_version() {
     let temp = Temp::new();
     let app = create_app(&temp);
@@ -1937,6 +2002,8 @@ fn add_pins_official_modules_to_the_runtime_version() {
 
     let run = crosstive(&app, &["add", "no-such-module", "--json"]);
     assert_eq!((run.code, run.error_code().as_str()), (1, "MODULE_UNKNOWN"));
+    let run = crosstive(&app, &["add", "expo-camera"]);
+    assert!(run.stderr.contains("Did you mean `camera`?"));
     let run = crosstive(&app, &["add", "--json"]);
     assert_eq!((run.code, run.error_code().as_str()), (2, "INVALID_USAGE"));
 }
@@ -2483,6 +2550,7 @@ fn doctor_finds_a_runtime_that_is_missing_or_the_wrong_version() {
     assert_eq!(mismatch["file"], "package.json");
 
     install(&app, "crosstive", "1.9.3", &[]);
+    install(&app, "@crosstive/router", "1.9.3", &[]);
     assert_eq!(
         crosstive(&app, &["doctor", "--json"]).data()["findings"],
         json!([])
@@ -2603,6 +2671,28 @@ fn fake_tools(temp: &Temp, tools: &[(&str, &str)]) -> String {
     temp.path("bin").to_string_lossy().into_owned()
 }
 
+/// React Native explains how to write a Package.swift; the CLI adds the other way.
+#[cfg(unix)]
+#[test]
+fn a_failed_swiftpm_step_names_cocoapods() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let tools = fake_tools(&temp, &[("node", "exit 1")]);
+    let path = format!("{tools}:{}", std::env::var("PATH").unwrap());
+    let run = crosstive_with(
+        &app,
+        &["build", "ios", "--no-compile", "--json"],
+        &[("PATH", &path)],
+    );
+    assert_eq!((run.code, run.error_code().as_str()), (1, "COMMAND_FAILED"));
+    assert!(
+        run.stdout.contains("build with CocoaPods"),
+        "{}",
+        run.stdout
+    );
+}
+
 /// `run` and `build` leave no step to the developer: the native project, the
 /// native libraries, then the compiler, in that order.
 #[cfg(unix)]
@@ -2666,6 +2756,16 @@ fn run_and_build_update_the_project_then_resolve_libraries_and_compile() {
         steps(),
         [
             "node my-app: <app>/node_modules/react-native/cli.js run-android --main-activity MainActivity"
+        ]
+    );
+
+    // A release build has its JavaScript inside, so Metro stays closed.
+    let release = ["run", "android", "--mode", "release"];
+    assert_eq!(crosstive_with(&app, &release, &[("PATH", &path)]).code, 0);
+    assert_eq!(
+        steps(),
+        [
+            "node my-app: <app>/node_modules/react-native/cli.js run-android --main-activity MainActivity --no-packager --mode release"
         ]
     );
 

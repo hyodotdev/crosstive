@@ -291,7 +291,7 @@ fn check_environment(root: &Path, report: &mut Report) {
 
     // JDK: the toolchain React Native's Gradle plugin asks for.
     let id = "env/jdk-version-unsupported";
-    let plugin = project::resolve(root, "@react-native/gradle-plugin").map(|directory| {
+    let plugin = project::resolve(&react_native, "@react-native/gradle-plugin").map(|directory| {
         directory.join("react-native-gradle-plugin/src/main/kotlin/com/facebook/react/utils/JdkConfiguratorUtils.kt")
     });
     let required = plugin
@@ -596,14 +596,30 @@ fn check_modules(
     modules: &[InstalledModule],
     report: &mut Report,
 ) {
+    // The runtime every module links.
+    let installed = |package: &str| {
+        project::resolve(root, package)
+            .and_then(|directory| project::read_json(&directory.join("package.json")))
+            .and_then(|package| package["version"].as_str().map(str::to_owned))
+    };
+    let runtime = installed(RUNTIME_PACKAGE);
+    if let (Some(version), Some(router)) = (&runtime, installed("@crosstive/router"))
+        && router != *version
+    {
+        report.findings.push(Finding {
+            id: "modules/runtime-version-mismatch",
+            file: Some("package.json".into()),
+            message: format!("@crosstive/router {router} is installed with crosstive {version}."),
+            fix: "Run `npx crosstive add router`: it pins the router to the version of crosstive."
+                .into(),
+            expected: Some(version.clone()),
+            actual: Some(router),
+            ..Finding::default()
+        });
+    }
     if modules.is_empty() {
         return;
     }
-
-    // The runtime every module links.
-    let runtime = project::resolve(root, RUNTIME_PACKAGE)
-        .and_then(|directory| project::read_json(&directory.join("package.json")))
-        .and_then(|package| package["version"].as_str().map(str::to_owned));
     let declared = project::dependencies(root)
         .is_ok_and(|names| names.iter().any(|name| name == RUNTIME_PACKAGE));
     match (&runtime, declared) {

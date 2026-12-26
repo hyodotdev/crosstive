@@ -344,11 +344,16 @@ pub fn render(
                 .collect::<Vec<_>>()
                 .join(", "),
         ),
+        // A monorepo keeps these in the node_modules of a directory above the app.
+        (REACT_NATIVE, from_xcode_project(root, REACT_NATIVE)),
+        (RUNTIME, from_xcode_project(root, RUNTIME)),
     ];
-    let mut files = template::render("native", &format!("{platform}/"), &tokens);
+    // Gradle asks Node.js for both, and only its comments name them.
+    let tokens = &tokens[..tokens.len() - if ios { 0 } else { 2 }];
+    let mut files = template::render("native", &format!("{platform}/"), tokens);
     if ios && !tvos && package_manager(root, config)? == PackageManager::Swiftpm {
         // The SwiftPM project is the CocoaPods one with these files in place of its own.
-        for mut file in template::render("native", "ios-swiftpm/", &tokens) {
+        for mut file in template::render("native", "ios-swiftpm/", tokens) {
             file.path = file.path.replacen("ios-swiftpm/", "ios/", 1);
             files.retain(|existing| existing.path != file.path);
             files.push(file);
@@ -402,6 +407,18 @@ pub fn render(
         executable: false,
     });
     Ok(files)
+}
+
+/// Packages as the Xcode project names them.
+const REACT_NATIVE: &str = "../node_modules/react-native";
+const RUNTIME: &str = "../node_modules/crosstive";
+
+/// `path`, one of the two above, with a `../` for each directory between the
+/// app and the `node_modules` that holds the package.
+fn from_xcode_project(root: &Path, path: &str) -> String {
+    let package = path.trim_start_matches("../node_modules/");
+    let above = project::directories_above(root, package).unwrap_or_default();
+    format!("{}{path}", "../".repeat(above))
 }
 
 /// `pod install` adds packages, search paths, and privacy reasons to these, so
