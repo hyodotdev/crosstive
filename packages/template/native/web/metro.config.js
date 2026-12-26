@@ -19,6 +19,17 @@ module.exports = {
     // A `.native` file is for iOS and Android, so the web never prefers it.
     resolveRequest(context, name, platform) {
       const resolve = base.resolver.resolveRequest ?? context.resolveRequest;
+      if (
+        name === "./exports/useColorScheme" &&
+        context.originModulePath.includes("react-native-web")
+      ) {
+        // This one also starts right on a page that a server drew.
+        const from = {
+          ...context,
+          originModulePath: path.join(app, "index.js"),
+        };
+        return resolve(from, "crosstive/src/web/useColorScheme", platform);
+      }
       return resolve(
         { ...context, preferNativePlatform: false },
         name === "react-native" ? "react-native-web" : name,

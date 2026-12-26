@@ -4,7 +4,7 @@ import {CrosstiveError, registerErrors} from '../errors';
 import * as c from './codecs';
 
 // Bun cannot read React Native's Flow types, and nothing here draws.
-mock.module('react-native', () => ({View: null, StyleSheet: null}));
+mock.module('react-native', () => ({View: null, StyleSheet: null, Appearance: null}));
 const {allArgs, load, loadedModule} = await import('./modules');
 
 const Options = c.record([

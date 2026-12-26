@@ -9,7 +9,7 @@ import {
   stateFromPath,
   urlConfig,
 } from "./routes";
-import { buildRoutes, routeFiles, type RouteNode } from "./tree";
+import { buildRoutes, routeFiles, stackTitle, type RouteNode } from "./tree";
 
 const APP = [
   "./_layout.tsx",
@@ -297,4 +297,10 @@ describe("routeAction", () => {
       target: "stack-1",
     });
   });
+});
+
+test("a header never shows a name that is for the developer", () => {
+  expect(stackTitle("(tabs)")).toEqual({ title: "" });
+  expect(stackTitle("+not-found")).toEqual({ title: "Not found" });
+  expect(stackTitle("about")).toBeUndefined();
 });

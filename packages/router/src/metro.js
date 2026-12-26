@@ -1,5 +1,6 @@
 // `withRouter` for the app's metro.config.js: lets Metro list the files under
-// `app/`, and writes their paths as types so a wrong `href` does not compile.
+// `app/`, writes their paths as types so a wrong `href` does not compile, and
+// shows Metro the other packages of a monorepo.
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -51,6 +52,24 @@ ${table([...names].sort())}  }
 `;
 }
 
+/** The directory above `app` whose package manager installs it, in a monorepo. */
+function workspaceOf(/** @type {string} */ app) {
+  for (
+    let directory = path.dirname(app);
+    directory !== path.dirname(directory);
+    directory = path.dirname(directory)
+  ) {
+    if (fs.existsSync(path.join(directory, "pnpm-workspace.yaml")))
+      return directory;
+    const manifest = path.join(directory, "package.json");
+    if (
+      fs.existsSync(manifest) &&
+      JSON.parse(fs.readFileSync(manifest, "utf8")).workspaces
+    )
+      return directory;
+  }
+}
+
 /** @type {typeof import("./metro").withRouter} */
 function withRouter(config, { directory = "app" } = {}) {
   const root = config.projectRoot;
@@ -85,8 +104,13 @@ function withRouter(config, { directory = "app" } = {}) {
     .on("error", () => {})
     // The watcher must not keep a finished bundle command running.
     .unref();
+  // Metro finds only files it watches, and a monorepo has packages outside the app.
+  const workspace = workspaceOf(root);
   return {
     ...config,
+    ...(workspace && {
+      watchFolders: [...new Set([...(config.watchFolders ?? []), workspace])],
+    }),
     transformer: {
       ...config.transformer,
       // `require.context("./app")` in App.tsx lists the route files.

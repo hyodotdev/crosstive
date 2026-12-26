@@ -26,7 +26,7 @@ import {
   type RouteFiles,
 } from "./context";
 import type { ScreenName } from "./href";
-import { GROUP, RouteError, type RouteNode } from "./tree";
+import { RouteError, stackTitle, type RouteNode } from "./tree";
 
 type ScreenProps<Options> = {
   /** The screen's file name in this folder: `index`, `[id]`, `(tabs)`. */
@@ -186,15 +186,29 @@ const NativeStack = createNativeStackNavigator();
 export const Stack = fileNavigator<
   ComponentProps<typeof NativeStack.Navigator>,
   NativeStackNavigationOptions
->(NativeStack, "Stack", ({ name }) =>
-  // A `(group)` is named for the developer; a back button then shows "Back".
-  GROUP.test(name) ? { title: "" } : undefined,
-);
+>(NativeStack, "Stack", ({ name }) => stackTitle(name));
 
 const BottomTabs = createBottomTabNavigator();
+type BottomTabsProps = ComponentProps<typeof BottomTabs.Navigator>;
+
+/** Leaves the place of an icon empty; React Navigation draws a box there. */
+const noIcon = { tabBarIcon: () => null };
+
+function TabsNavigator({ screenOptions, ...props }: BottomTabsProps) {
+  return (
+    <BottomTabs.Navigator
+      {...props}
+      screenOptions={
+        typeof screenOptions === "function"
+          ? (screen) => ({ ...noIcon, ...screenOptions(screen) })
+          : { ...noIcon, ...screenOptions }
+      }
+    />
+  );
+}
 
 /** Bottom tabs of the screens next to the layout file that renders it. */
-export const Tabs = fileNavigator<
-  ComponentProps<typeof BottomTabs.Navigator>,
-  BottomTabNavigationOptions
->(BottomTabs, "Tabs");
+export const Tabs = fileNavigator<BottomTabsProps, BottomTabNavigationOptions>(
+  { ...BottomTabs, Navigator: TabsNavigator },
+  "Tabs",
+);

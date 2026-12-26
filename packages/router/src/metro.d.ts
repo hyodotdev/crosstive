@@ -1,11 +1,13 @@
 type MetroConfig = {
   readonly projectRoot?: string;
+  readonly watchFolders?: readonly string[];
   readonly transformer?: object;
 };
 
 /**
  * Adds the router to the app's Metro config: lets Metro list the route files,
- * and keeps `crosstive-routes.d.ts` listing their paths as types.
+ * keeps `crosstive-routes.d.ts` listing their paths as types, and in a monorepo
+ * lets the app import the packages outside its directory.
  */
 export function withRouter<Config extends MetroConfig>(
   config: Config,

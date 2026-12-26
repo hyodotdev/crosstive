@@ -198,6 +198,13 @@ function routeFiles(root) {
   return new Map(found.sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
+/** The title of a stack's screen whose name is for the developer only. */
+function stackTitle(/** @type {string} */ name) {
+  // Without a title, the back button to a group says "Back".
+  if (GROUP.test(name)) return { title: "" };
+  return name === NOT_FOUND ? { title: "Not found" } : undefined;
+}
+
 module.exports = {
   buildRoutes,
   GROUP,
@@ -206,4 +213,5 @@ module.exports = {
   REST,
   RouteError,
   routeFiles,
+  stackTitle,
 };

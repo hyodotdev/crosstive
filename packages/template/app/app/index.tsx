@@ -1,10 +1,11 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useColorScheme, View } from "react-native";
 
 export default function Home() {
+  const color = useColorScheme() === "dark" ? "white" : "black";
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>Crosstive</Text>
-      <Text>
+      <Text style={[styles.title, { color }]}>Crosstive</Text>
+      <Text style={{ color }}>
         Edit app/index.tsx, or add a file next to it for a new screen.
       </Text>
     </View>

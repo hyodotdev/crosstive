@@ -32,3 +32,6 @@ export function buildRoutes(keys: readonly string[]): RouteNode;
 
 /** The file of every path, written as the files write it: `/`, `/items/[id]`. */
 export function routeFiles(root: RouteNode): Map<string, string>;
+
+/** The title of a stack's screen whose name is for the developer only. */
+export function stackTitle(name: string): { title: string } | undefined;

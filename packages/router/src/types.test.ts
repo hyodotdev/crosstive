@@ -138,3 +138,25 @@ test("withRouter writes the types, follows new files, and lets Metro exit", () =
     fs.rmSync(app, { recursive: true });
   }
 }, 20_000);
+
+test("withRouter shows Metro the packages of a monorepo", () => {
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "crosstive-router-"));
+  try {
+    const app = path.join(workspace, "apps/mobile");
+    fs.mkdirSync(path.join(app, "app"), { recursive: true });
+    fs.writeFileSync(path.join(app, "app/index.tsx"), "");
+    fs.writeFileSync(path.join(app, "package.json"), "{}");
+    const config = { projectRoot: app, watchFolders: ["/shared"] };
+    expect(withRouter(config).watchFolders).toEqual(["/shared"]);
+
+    const manifest = path.join(workspace, "package.json");
+    fs.writeFileSync(manifest, '{ "workspaces": ["apps/*"] }');
+    expect(withRouter(config).watchFolders).toEqual(["/shared", workspace]);
+
+    fs.writeFileSync(manifest, "{}");
+    fs.writeFileSync(path.join(workspace, "pnpm-workspace.yaml"), "");
+    expect(withRouter(config).watchFolders).toEqual(["/shared", workspace]);
+  } finally {
+    fs.rmSync(workspace, { recursive: true });
+  }
+});
