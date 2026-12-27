@@ -21,7 +21,8 @@
               "height": {
                 "$type": "number"
               },
-              "durationMs": null
+              "durationMs": null,
+              "videoUri": null
             }
           ]
         }
@@ -51,7 +52,8 @@
             "height": {
               "$type": "number"
             },
-            "durationMs": null
+            "durationMs": null,
+            "videoUri": null
           }
         }
       ]
@@ -133,7 +135,8 @@
             "height": {
               "$type": "number"
             },
-            "durationMs": null
+            "durationMs": null,
+            "videoUri": null
           }
         },
         {
@@ -155,7 +158,8 @@
             "height": {
               "$type": "number"
             },
-            "durationMs": null
+            "durationMs": null,
+            "videoUri": null
           }
         }
       ]
@@ -186,7 +190,8 @@
             },
             "durationMs": {
               "$type": "number"
-            }
+            },
+            "videoUri": null
           }
         }
       ]

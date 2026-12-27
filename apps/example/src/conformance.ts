@@ -125,7 +125,12 @@ export async function runConformance(
   const zip = FileSystem.cacheDirectory() + "conformance-zip";
   await FileSystem.makeDirectory(zip);
   await FileSystem.writeText(zip + "/letter.txt", "héllo!");
-  if (provides.includes("calendar")) await clearCalendar();
+  // A phone asks here, once. A script has already allowed both.
+  if (provides.includes("contacts")) await Contacts.requestPermission();
+  if (provides.includes("calendar")) {
+    await Calendar.requestPermission();
+    await clearCalendar();
+  }
   const now = Date.now();
   const values = {
     "broken-picture": broken,

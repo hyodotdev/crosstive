@@ -382,6 +382,7 @@ async function runSwatch(draw: Draw): Promise<Result[]> {
 
   const second = new Reports();
   let other: SwatchHandle | null = null;
+  let width = 0;
   draw([
     one("second", "noted"),
     <Swatch
@@ -390,6 +391,9 @@ async function runSwatch(draw: Draw): Promise<Result[]> {
         other = next;
       }}
       style={styles.wide}
+      onLayout={({ nativeEvent }) => {
+        width = Math.round(nativeEvent.layout.width);
+      }}
       label="other"
       cornerRadius={0}
       tone="warm"
@@ -405,7 +409,8 @@ async function runSwatch(draw: Draw): Promise<Result[]> {
     width: 0,
     height: 40,
   });
-  checks.equal("second view fills its style", (report?.width ?? 0) > 160, true);
+  // What the first view leaves of the row, which depends on the screen.
+  checks.equal("second view fills its style", report?.width, width);
   checks.equal("events stay with their view", first.count, 2);
 
   const gone = [handle, other] as (SwatchHandle | null)[];

@@ -21,17 +21,20 @@ CALENDAR_ROWS="content://com.android.calendar/calendars?caller_is_syncadapter=tr
 STIMULUS_PID=
 CALL_PID=
 TURN_PID=
+LOG_PID=
 AUTO_ROTATE=
 # Every step runs, also after one that failed.
 restore() {
   set +e
-  kill $STIMULUS_PID $CALL_PID $TURN_PID 2>/dev/null
+  kill $STIMULUS_PID $CALL_PID $TURN_PID $LOG_PID 2>/dev/null
+  rm -f "$LOG"
   adb shell dumpsys battery reset
   [[ "$SERIAL" == emulator-* ]] || return 0
   adb shell "content delete --uri '$CALENDAR_ROWS'"
   adb emu sensor set acceleration 0:9.8:0.8 >/dev/null
   [ -z "$AUTO_ROTATE" ] || adb shell settings put system accelerometer_rotation "$AUTO_ROTATE"
 }
+LOG=
 trap restore EXIT
 
 # What this script arranges for the conformance cases that need it.
@@ -128,8 +131,10 @@ fi
   done
 ) &
 STIMULUS_PID=$!
+# Read as it is written: the log of a phone may hold less than one run.
+LOG="$(mktemp)"
 report() {
-  adb logcat -d -s ReactNativeJS:V | sed -n 's/.*ReactNativeJS: \(CrosstiveExample .*\)/\1/p'
+  tr -d '\r' <"$LOG" | sed -n 's/.*ReactNativeJS: \(CrosstiveExample .*\)/\1/p'
 }
 # `grep -q` would end `report` early, which `pipefail` takes for a failure.
 reports() { report | grep -E "^CrosstiveExample $1" >/dev/null; }
@@ -163,6 +168,8 @@ turn() {
 }
 
 adb logcat -c
+adb logcat -s ReactNativeJS:V >"$LOG" &
+LOG_PID=$!
 # The URL tells the app to run the checks and what this script arranges.
 adb shell am start -S -n "$PACKAGE/$PACKAGE.MainActivity" \
   -a android.intent.action.VIEW -d "crosstive-example://launch?crosstiveChecks=$PROVIDES" >/dev/null
