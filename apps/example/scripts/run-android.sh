@@ -168,7 +168,8 @@ turn() {
 }
 
 adb logcat -c
-adb logcat -s ReactNativeJS:V >"$LOG" &
+# Not through `adb`: a function would leave its own child running.
+"$ADB" -s "$SERIAL" logcat -s ReactNativeJS:V >"$LOG" &
 LOG_PID=$!
 # The URL tells the app to run the checks and what this script arranges.
 adb shell am start -S -n "$PACKAGE/$PACKAGE.MainActivity" \
