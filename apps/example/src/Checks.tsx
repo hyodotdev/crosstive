@@ -12,6 +12,10 @@ import { runViewFixtures, ViewStage } from "./viewFixtures";
 /** Marks the lines `scripts/run-*.sh` reads from the device log. */
 const TAG = "CrosstiveExample";
 
+/** Android drops lines that an app logs faster than the log takes them. */
+const LINES_AT_ONCE = 20;
+const LOG_PAUSE_MS = 50;
+
 /**
  * Runs every check: the generator fixtures and their view, each module's conformance suite,
  * the benchmark, and last the fixtures that stop a module. `provides` names
@@ -20,31 +24,40 @@ const TAG = "CrosstiveExample";
 async function runChecks(provides: string[], emit: (line: string) => void) {
   emit(`START platform=${platform} build=${__DEV__ ? "debug" : "release"}`);
   const fixtures = await runFixtures();
-  const report = (results: typeof fixtures) => {
-    for (const result of results) {
-      const status = result.blocked ? "BLOCKED" : result.ok ? "PASS" : "FAIL";
-      emit(`${status} ${result.name}: ${result.detail}`);
+  const emitSlowly = async (lines: string[]) => {
+    for (const [index, line] of lines.entries()) {
+      if (index % LINES_AT_ONCE === LINES_AT_ONCE - 1) {
+        await new Promise<void>((resolve) => setTimeout(resolve, LOG_PAUSE_MS));
+      }
+      emit(line);
     }
   };
-  report(fixtures);
+  const report = (results: typeof fixtures) =>
+    emitSlowly(
+      results.map((result) => {
+        const status = result.blocked ? "BLOCKED" : result.ok ? "PASS" : "FAIL";
+        return `${status} ${result.name}: ${result.detail}`;
+      }),
+    );
+  await report(fixtures);
   const views = await runViewFixtures(provides);
-  report(views);
+  await report(views);
   fixtures.push(...views);
   // A script acts on this line when a case needs something during its run.
   const conformance = await runConformance(provides, (module, name) =>
     emit(`RUN conformance / ${module} / ${name}`),
   );
-  for (const result of conformance) {
-    const name = `conformance / ${result.module} / ${result.case}`;
-    emit(
-      `${result.status.toUpperCase()} ${name}${result.detail && `: ${result.detail}`}`,
-    );
-  }
+  await emitSlowly(
+    conformance.map((result) => {
+      const name = `conformance / ${result.module} / ${result.case}`;
+      return `${result.status.toUpperCase()} ${name}${result.detail && `: ${result.detail}`}`;
+    }),
+  );
   await runBench(({ name, nsPerCall }) =>
     emit(`BENCH ${nsPerCall} ns/call ${name}`),
   );
   const panics = await runPanicFixtures();
-  report(panics);
+  await report(panics);
   fixtures.push(...panics);
 
   const count = (status: string) =>

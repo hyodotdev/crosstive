@@ -194,4 +194,8 @@ if [ -n "${CROSSTIVE_REPORT_DIR:-}" ]; then
   report | node ../../packages/conformance/scripts/report.mjs --platform android --device "$DEVICE" \
     >"$CROSSTIVE_REPORT_DIR/conformance-android.json"
 fi
-reports DONE && ! reports FAIL
+# The totals show a failure even when its own line is lost.
+all_accounted() {
+  report | awk -F'[=/ ]' '/ DONE / { ok = $4 + $7 == $5 } END { exit !ok }'
+}
+all_accounted && ! reports FAIL
