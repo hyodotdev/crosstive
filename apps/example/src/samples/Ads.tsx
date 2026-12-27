@@ -29,12 +29,14 @@ const unit = (ios: string, android: string) =>
   `ca-app-pub-3940256099942544/${platform === "ios" ? ios : android}`;
 const UNITS = {
   banner: unit("2435281174", "9214589741"),
-  native: unit("3986624511", "2247696110"),
+  picture: unit("3986624511", "2247696110"),
+  video: unit("2521693316", "1044960115"),
   interstitial: unit("4411468910", "1033173712"),
   rewarded: unit("1712485313", "5224354917"),
 };
 
 const LAYOUTS: NativeAdLayout[] = ["small", "medium", "row", "card"];
+const KINDS: ("picture" | "video")[] = ["picture", "video"];
 
 const REASONS: Record<AdsErrorCode, string> = {
   "not-configured": "The app sets no AdMob app ID.",
@@ -66,6 +68,7 @@ function InTheScreen() {
   const colors = useColors();
   const [bannerHeight, setBannerHeight] = useState(0);
   const [layout, setLayout] = useState<NativeAdLayout>("card");
+  const [kind, setKind] = useState(KINDS[0]);
   const [nativeHeight, setNativeHeight] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   return (
@@ -82,8 +85,9 @@ function InTheScreen() {
       <Card>
         <Label kind="title">Native, in the app's colors</Label>
         <Segmented options={LAYOUTS} value={layout} onChange={setLayout} />
+        <Segmented options={KINDS} value={kind} onChange={setKind} />
         <NativeAd
-          unitId={UNITS.native}
+          unitId={UNITS[kind]}
           layout={layout}
           backgroundColor={colors.card}
           headlineColor={colors.text}

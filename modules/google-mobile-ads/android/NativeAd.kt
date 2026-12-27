@@ -82,7 +82,7 @@ class NativeAd(context: Context) :
         media.outlineProvider = rounded
         button.gravity = Gravity.CENTER
         button.background = buttonBackground
-        button.setPadding(dp(16.0).toInt(), 0, dp(16.0).toInt(), 0)
+        button.maxLines = 1
         adView.headlineView = headline
         adView.advertiserView = advertiser
         adView.bodyView = body
@@ -173,38 +173,98 @@ class NativeAd(context: Context) :
     /** Lays the parts out for the layout, registers them, and reports the height. */
     private fun show(nativeAd: GoogleNativeAd) {
         val content = nativeAd.mediaContent
-        val hasMedia = layout == NativeAdLayout.MEDIUM || layout == NativeAdLayout.CARD
-        media.visibility =
-            if (hasMedia && (content.hasVideoContent || content.aspectRatio > 0f)) VISIBLE else GONE
+        // Google requires the video of an ad to show, but only recommends its picture.
+        val video = content.hasVideoContent
+        val hasMedia = video || layout != NativeAdLayout.SMALL
+        media.visibility = if (video || (hasMedia && content.aspectRatio > 0f)) VISIBLE else GONE
+        val buttonPadding = dp(if (layout == NativeAdLayout.ROW && !video) 10.0 else 16.0).toInt()
+        button.setPadding(buttonPadding, 0, buttonPadding, 0)
+        button.maxWidth = Int.MAX_VALUE
         icon.visibility = if (icon.drawable == null) GONE else VISIBLE
         for (label in listOf(advertiser, body, store, price, button)) {
             label.visibility = if (label.text.isNullOrEmpty()) GONE else VISIBLE
         }
-        headline.maxLines = if (badgeAtEnd) 1 else 2
+        headline.maxLines = if (layout == NativeAdLayout.CARD) 1 else 2
         adView.removeAllViews()
         for (part in listOf(badge, icon, headline, advertiser, body, store, price, media, button)) {
             (part.parent as? ViewGroup)?.removeView(part)
         }
         adView.addView(
             when (layout) {
-                NativeAdLayout.SMALL -> small()
+                NativeAdLayout.SMALL -> if (video) besideVideo() else small()
                 NativeAdLayout.MEDIUM -> medium()
-                NativeAdLayout.ROW -> row()
+                NativeAdLayout.ROW -> if (video) besideVideo() else row()
                 NativeAdLayout.CARD -> card()
             }
         )
-        // Small and Row have no media view: Google's small template has none either.
         adView.registerNativeAd(nativeAd, if (hasMedia) media else null)
         adView.visibility = VISIBLE
         reportedWidth = 0
         report()
     }
 
-    /** One row: icon, then the headline and one line of text, then the badge. */
+    /**
+     * One row: icon, then the headline over one line of text with the badge at its end, then the
+     * picture and the button.
+     */
     private fun row(): View {
-        body.maxLines = 1
         val padding = dp(PADDING).toInt()
-        return names(body, 48.0).apply { setPadding(padding, padding, padding, padding) }
+        val gap = dp(GAP).toInt()
+        val side = dp(48.0).toInt()
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(padding, padding, padding, padding)
+            minimumHeight = side + 2 * padding
+        }
+        val second = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+        }
+        body.maxLines = 1
+        second.addView(body, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        second.addView(
+            badge,
+            LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, dp(20.0).toInt()).apply {
+                marginStart = gap
+            }
+        )
+        val column = stacked(headline, second)
+        second.setPadding(0, dp(2.0).toInt(), 0, 0)
+        button.maxWidth = dp(104.0).toInt()
+        row.addView(icon, LinearLayout.LayoutParams(side, side).apply { marginEnd = gap })
+        row.addView(column, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(media, LinearLayout.LayoutParams(side, side).apply { marginStart = gap })
+        row.addView(
+            button,
+            LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, dp(32.0).toInt()).apply {
+                marginStart = gap
+            }
+        )
+        return row
+    }
+
+    /** The video, and beside it the icon, headline, one line of text and badge over the button. */
+    private fun besideVideo(): View {
+        val padding = dp(PADDING).toInt()
+        val side = dp(MIN_MEDIA).toInt()
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(padding, padding, padding, padding)
+        }
+        body.maxLines = 1
+        val column = stacked(names(body, 40.0))
+        column.addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
+        column.addView(
+            button,
+            LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(36.0).toInt())
+        )
+        row.addView(
+            media,
+            LinearLayout.LayoutParams(side, side).apply { marginEnd = dp(GAP).toInt() }
+        )
+        row.addView(column, LinearLayout.LayoutParams(0, side, 1f))
+        return row
     }
 
     /** Icon, headline, advertiser and badge, then text, the media, and a wide button. */
@@ -214,7 +274,7 @@ class NativeAd(context: Context) :
             orientation = LinearLayout.VERTICAL
             setPadding(padding, padding, padding, padding)
         }
-        column.addView(names(advertiser, 44.0))
+        column.addView(names(advertiser, 44.0), line())
         body.maxLines = 2
         for ((view, height) in listOf(
             body to LayoutParams.WRAP_CONTENT,
@@ -240,10 +300,7 @@ class NativeAd(context: Context) :
         val side = dp(iconSide).toInt()
         val gap = dp(GAP).toInt()
         row.addView(icon, LinearLayout.LayoutParams(side, side).apply { marginEnd = gap })
-        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        column.addView(headline)
-        column.addView(second)
-        row.addView(column, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(stacked(headline, second), LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         row.addView(
             badge,
             LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, dp(20.0).toInt()).apply {
@@ -264,11 +321,10 @@ class NativeAd(context: Context) :
         val side = dp(56.0).toInt()
         row.addView(icon, LinearLayout.LayoutParams(side, side).apply { marginEnd = dp(GAP).toInt() })
         body.maxLines = 1
-        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        column.addView(headlineRow())
-        column.addView(body)
-        column.addView(advertiser)
-        row.addView(column, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(
+            stacked(headlineRow(), body, advertiser),
+            LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+        )
         row.addView(
             button,
             LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, dp(36.0).toInt()).apply {
@@ -294,10 +350,10 @@ class NativeAd(context: Context) :
         val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val side = dp(40.0).toInt()
         top.addView(icon, LinearLayout.LayoutParams(side, side).apply { marginEnd = dp(GAP).toInt() })
-        val names = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        names.addView(headlineRow())
-        names.addView(advertiser)
-        top.addView(names, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        top.addView(
+            stacked(headlineRow(), advertiser),
+            LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
+        )
         column.addView(top)
         body.maxLines = 3
         column.addView(
@@ -310,7 +366,10 @@ class NativeAd(context: Context) :
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        bottom.addView(store)
+        bottom.addView(
+            store,
+            LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+        )
         bottom.addView(
             price,
             LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
@@ -327,6 +386,14 @@ class NativeAd(context: Context) :
         )
         return column
     }
+
+    /** Lines under each other. A part keeps the size of its last layout unless it gets a new one. */
+    private fun stacked(vararg parts: View) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        for (part in parts) addView(part, line())
+    }
+
+    private fun line() = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
 
     private fun headlineRow(): View {
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
@@ -383,7 +450,7 @@ class NativeAd(context: Context) :
 
     private val layout get() = props.layout ?: NativeAdLayout.MEDIUM
 
-    /** Whether the badge stands at the end of the row, as an outline. */
+    /** Whether the badge is an outline at the end of its line. */
     private val badgeAtEnd get() = layout == NativeAdLayout.ROW || layout == NativeAdLayout.CARD
 
     private fun style() {
@@ -391,10 +458,10 @@ class NativeAd(context: Context) :
         font(headline, if (card) 16f else 15f, bold = true)
         font(body, if (card) 14f else 13f)
         for (label in listOf(advertiser, store, price)) font(label, 12f)
-        font(button, 14f, bold = true)
+        font(button, if (layout == NativeAdLayout.ROW) 13f else 14f, bold = true)
         font(badge, 11f, bold = true)
         media.imageScaleType =
-            if (card) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
+            if (badgeAtEnd) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
         radius = dp(props.cornerRadius ?: DEFAULT_RADIUS)
         setBackgroundColor(color(props.backgroundColor) ?: Color.TRANSPARENT)
         headline.setTextColor(

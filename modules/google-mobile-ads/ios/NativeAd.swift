@@ -97,10 +97,12 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
     }
 
     private var layout: NativeAdLayout { props.layout ?? .medium }
-    /// Whether the badge stands at the end of the row, as an outline.
+    /// Whether the badge is an outline at the end of its line.
     private var badgeAtEnd: Bool { layout == .row || layout == .card }
-    /// Small and Row have no media view: Google's small template has none either.
-    private var hasMedia: Bool { layout == .medium || layout == .card }
+    /// Small and Row put a video beside the rest, at the size Google asks for.
+    private func videoBeside(_ content: MediaContent) -> Bool {
+        content.hasVideoContent && (layout == .small || layout == .row)
+    }
 
     private func style() {
         let radius = CGFloat(props.cornerRadius ?? 8)
@@ -108,7 +110,7 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         headline.font = font(card ? 16 : 15, bold: true)
         body.font = font(card ? 14 : 13)
         for label in [advertiser, store, price] { label.font = font(12) }
-        button.font = font(14, bold: true)
+        button.font = font(layout == .row ? 13 : 14, bold: true)
         badge.font = font(11, bold: true)
         badge.text = props.badgeText ?? "Ad"
         backgroundColor = color(props.backgroundColor)
@@ -152,6 +154,8 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
 
     /// Google serves no native ad in a view smaller than this, in points.
     private static let smallestSide: CGFloat = 32
+    /// Google asks for a video of at least this size on each side, in points.
+    private static let smallestVideoSide: CGFloat = 120
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -172,13 +176,16 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         let content = ad.mediaContent
         icon.isHidden = icon.image == nil
         body.isHidden = isEmpty(body)
-        advertiser.isHidden = layout == .row || isEmpty(advertiser)
-        button.isHidden = layout == .row || isEmpty(button)
+        advertiser.isHidden = layout == .row || videoBeside(content) || isEmpty(advertiser)
+        button.isHidden = isEmpty(button)
         store.isHidden = layout != .medium || isEmpty(store)
         price.isHidden = layout != .medium || isEmpty(price)
-        media.isHidden = !hasMedia || !(content.hasVideoContent || content.aspectRatio > 0)
-        headline.numberOfLines = badgeAtEnd ? 1 : 2
+        // Google requires the video of an ad to show, but only recommends its picture.
+        media.isHidden =
+            !(content.hasVideoContent || (layout != .small && content.aspectRatio > 0))
+        headline.numberOfLines = layout == .card ? 1 : 2
         let inner = width - 2 * Self.padding
+        if videoBeside(content) { return arrangeBesideVideo(inner) }
         return switch layout {
         case .small: arrangeSmall(inner)
         case .medium: arrangeMedium(content, inner)
@@ -189,16 +196,56 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
 
     private func isEmpty(_ label: UILabel) -> Bool { label.text?.isEmpty ?? true }
 
-    /// One row: icon, then the headline and one line of text, then the badge.
+    /// One row: icon, then the headline over one line of text with the badge at its end, then the
+    /// picture and the button.
     private func arrangeRow(_ inner: CGFloat) -> CGFloat {
+        let side: CGFloat = 48
+        var left = Self.padding
+        var right = Self.padding + inner
+        let buttonWidth =
+            button.isHidden ? 0 : min(max(button.intrinsicContentSize.width + 20, 64), inner * 0.3)
+        let badgeSize = badge.size
+        if !icon.isHidden { left += side + Self.gap }
+        if !button.isHidden { right -= buttonWidth + Self.gap }
+        if !media.isHidden { right -= side + Self.gap }
+        let width = max(right - left, 0)
+        let fit = CGSize(width: width, height: .infinity)
+        let texts = headline.sizeThatFits(fit).height + 2 + badgeSize.height
+        let height = max(side, texts)
+        let middle = Self.padding + height / 2
+        icon.frame = CGRect(x: Self.padding, y: middle - side / 2, width: side, height: side)
+        media.frame = CGRect(
+            x: right + Self.gap, y: middle - side / 2, width: side, height: side)
+        button.frame = CGRect(
+            x: Self.padding + inner - buttonWidth, y: middle - 16, width: buttonWidth, height: 32)
+        let y = line(headline, y: middle - texts / 2, x: left, width: width, gap: 0) + 2
+        badge.frame = CGRect(
+            origin: CGPoint(x: left + width - badgeSize.width, y: y), size: badgeSize)
         body.numberOfLines = 1
-        return (names(second: body, iconSide: 48, inner) + Self.padding).rounded(.up)
+        let bodyHeight = body.intrinsicContentSize.height
+        body.frame = CGRect(
+            x: left, y: y + (badgeSize.height - bodyHeight) / 2,
+            width: max(width - badgeSize.width - Self.gap, 0), height: bodyHeight)
+        return (height + 2 * Self.padding).rounded(.up)
+    }
+
+    /// The video, and beside it the icon, headline, one line of text and badge over the button.
+    private func arrangeBesideVideo(_ inner: CGFloat) -> CGFloat {
+        let side = Self.smallestVideoSide
+        let top = Self.padding
+        media.frame = CGRect(x: Self.padding, y: top, width: side, height: side)
+        let x = media.frame.maxX + Self.gap
+        let width = max(inner - side - Self.gap, 0)
+        body.numberOfLines = 1
+        _ = names(second: body, iconSide: 40, x: x, width)
+        button.frame = CGRect(x: x, y: top + side - 36, width: width, height: 36)
+        return top + side + Self.padding
     }
 
     /// Icon, headline, advertiser and badge, then text, the media, and a wide button.
     private func arrangeCard(_ inner: CGFloat) -> CGFloat {
         let x = Self.padding
-        var y = names(second: advertiser, iconSide: 44, inner)
+        var y = names(second: advertiser, iconSide: 44, x: x, inner)
         body.numberOfLines = 2
         y = line(body, y: y, x: x, width: inner, gap: Self.gap)
         if !media.isHidden {
@@ -214,8 +261,9 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
 
     /// The icon, two lines beside it, and the badge at the end, all on one middle line; returns
     /// the bottom.
-    private func names(second: UILabel, iconSide: CGFloat, _ inner: CGFloat) -> CGFloat {
-        let x = Self.padding
+    private func names(second: UILabel, iconSide: CGFloat, x: CGFloat, _ inner: CGFloat)
+        -> CGFloat
+    {
         let top = Self.padding
         let side = icon.isHidden ? 0 : iconSide
         let textX = x + (side > 0 ? side + Self.gap : 0)
@@ -266,8 +314,7 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         var y = Self.padding
         if !media.isHidden {
             let ratio = content.aspectRatio > 0 ? content.aspectRatio : 16 / 9
-            // Google needs at least 120 by 120 points for a video.
-            let height = min(max(inner / ratio, 120), inner)
+            let height = min(max(inner / ratio, Self.smallestVideoSide), inner)
             media.frame = CGRect(x: x, y: y, width: inner, height: height.rounded())
             y = media.frame.maxY + Self.gap
         }
@@ -387,7 +434,7 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
         adView.mediaView = shown(media)
         adView.nativeAd = nativeAd
         // Google's view applies this only to the picture it already has.
-        media.contentMode = layout == .card ? .scaleAspectFill : .scaleAspectFit
+        media.contentMode = badgeAtEnd ? .scaleAspectFill : .scaleAspectFit
     }
 
     func adLoader(_ adLoader: AdLoader, didFailToReceiveAdWithError error: any Error) {

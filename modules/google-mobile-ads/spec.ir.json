@@ -1029,7 +1029,7 @@
       "variants": [
         {
           "name": "Small",
-          "docs": "One row: icon, headline, text, and the button. About 90 points\nhigh."
+          "docs": "One row: icon, headline, text, and the button. About 90 points\nhigh, and 144 with a video, which stands beside them."
         },
         {
           "name": "Medium",
@@ -1037,7 +1037,7 @@
         },
         {
           "name": "Row",
-          "docs": "One row like a chat or a contact in a list: icon, headline, one line\nof text, and the badge at the end. It has no button. About 72 points\nhigh."
+          "docs": "One row like a chat or a contact in a list: icon, headline over\none line of text with the badge, a small picture, and the button. 72\nto 90 points high, and 144 with a video, which stands beside the rest."
         },
         {
           "name": "Card",

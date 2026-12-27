@@ -265,7 +265,7 @@ export type BannerSize =
 export type NativeAdLayout =
   /**
    * One row: icon, headline, text, and the button. About 90 points
-   * high.
+   * high, and 144 with a video, which stands beside them.
    */
   | 'small'
   /**
@@ -274,9 +274,9 @@ export type NativeAdLayout =
    */
   | 'medium'
   /**
-   * One row like a chat or a contact in a list: icon, headline, one line
-   * of text, and the badge at the end. It has no button. About 72 points
-   * high.
+   * One row like a chat or a contact in a list: icon, headline over
+   * one line of text with the badge, a small picture, and the button. 72
+   * to 90 points high, and 144 with a video, which stands beside the rest.
    */
   | 'row'
   /**

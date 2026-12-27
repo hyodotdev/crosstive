@@ -349,14 +349,14 @@ pub struct NativeAdProps {
 #[crosstive::enumeration]
 pub enum NativeAdLayout {
     /// One row: icon, headline, text, and the button. About 90 points
-    /// high.
+    /// high, and 144 with a video, which stands beside them.
     Small,
     /// The picture or video on top, then icon, headline, text, and the
     /// button.
     Medium,
-    /// One row like a chat or a contact in a list: icon, headline, one line
-    /// of text, and the badge at the end. It has no button. About 72 points
-    /// high.
+    /// One row like a chat or a contact in a list: icon, headline over
+    /// one line of text with the badge, a small picture, and the button. 72
+    /// to 90 points high, and 144 with a video, which stands beside the rest.
     Row,
     /// A card like a post in a feed: icon, headline, and advertiser with the
     /// badge at the end, then text, the picture or video cropped to a fixed

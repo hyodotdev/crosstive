@@ -423,11 +423,13 @@ Pick the `layout` that looks like the list around it:
 | `layout`           | What it draws                                                                                                                  | For                      |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
 | `medium` (default) | The picture or video on top, then icon, headline, text, and the button                                                         | An ad on its own         |
-| `small`            | One row: icon, headline, text, and the button, about 90 points high                                                            | Below or between content |
-| `row`              | One row without a button: icon, headline, one line of text, and the badge at the end, about 72 points high                     | A list of chats          |
+| `small`            | One row: icon, headline, text, and the button, about 90 points high; it shows no picture                                       | Below or between content |
+| `row`              | One row: icon, headline over one line of text with the badge, a small picture, and the button, 72 to 90 points high            | A list of chats          |
 | `card`             | Icon, headline, advertiser, and badge, then text, the picture or video cropped to 180 points, and a button as wide as the card | A feed of posts          |
 
-It reports the height it needs:
+Google requires the video of a video ad to be seen, at 120 × 120 points or
+more. `small` and `row` then put it beside the other parts and are 144 points
+high, so take the height from `onLoaded` instead of a fixed one:
 
 ```tsx
 import { NativeAd } from "@crosstive/google-mobile-ads";
@@ -520,7 +522,8 @@ A `load-failed` with no fill is normal: not every request gets an ad.
 - **Do not cover a native ad's "Ad" badge or AdChoices icon**, which the SDK
   puts in the top right corner, and keep the whole view visible.
 - **A video in a native ad needs 120 × 120 points**; give `medium` at least
-  144 points of width.
+  144 points of width, and `small` and `row` at least 300. An ad unit that
+  should bring no video turns it off in AdMob, under the unit's media types.
 - **Show interstitials at natural breaks**, such as between levels, never
   while the user is in the middle of something or right as the app opens.
 - **A rewarded ad is the user's choice**: show it only after they tap to

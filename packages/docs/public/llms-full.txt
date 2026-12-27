@@ -32704,11 +32704,13 @@ Pick the `layout` that looks like the list around it:
 | `layout`           | What it draws                                                                                                                  | For                      |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
 | `medium` (default) | The picture or video on top, then icon, headline, text, and the button                                                         | An ad on its own         |
-| `small`            | One row: icon, headline, text, and the button, about 90 points high                                                            | Below or between content |
-| `row`              | One row without a button: icon, headline, one line of text, and the badge at the end, about 72 points high                     | A list of chats          |
+| `small`            | One row: icon, headline, text, and the button, about 90 points high; it shows no picture                                       | Below or between content |
+| `row`              | One row: icon, headline over one line of text with the badge, a small picture, and the button, 72 to 90 points high            | A list of chats          |
 | `card`             | Icon, headline, advertiser, and badge, then text, the picture or video cropped to 180 points, and a button as wide as the card | A feed of posts          |
 
-It reports the height it needs:
+Google requires the video of a video ad to be seen, at 120 × 120 points or
+more. `small` and `row` then put it beside the other parts and are 144 points
+high, so take the height from `onLoaded` instead of a fixed one:
 
 ```tsx
 import { NativeAd } from "@crosstive/google-mobile-ads";
@@ -32801,7 +32803,8 @@ A `load-failed` with no fill is normal: not every request gets an ad.
 - **Do not cover a native ad's "Ad" badge or AdChoices icon**, which the SDK
   puts in the top right corner, and keep the whole view visible.
 - **A video in a native ad needs 120 × 120 points**; give `medium` at least
-  144 points of width.
+  144 points of width, and `small` and `row` at least 300. An ad unit that
+  should bring no video turns it off in AdMob, under the unit's media types.
 - **Show interstitials at natural breaks**, such as between levels, never
   while the user is in the middle of something or right as the app opens.
 - **A rewarded ad is the user's choice**: show it only after they tap to
@@ -33313,9 +33316,9 @@ How a native ad is laid out.
 
 | Value | Description |
 | --- | --- |
-| `small` | One row: icon, headline, text, and the button. About 90 points high. |
+| `small` | One row: icon, headline, text, and the button. About 90 points high, and 144 with a video, which stands beside them. |
 | `medium` | The picture or video on top, then icon, headline, text, and the button. |
-| `row` | One row like a chat or a contact in a list: icon, headline, one line of text, and the badge at the end. It has no button. About 72 points high. |
+| `row` | One row like a chat or a contact in a list: icon, headline over one line of text with the badge, a small picture, and the button. 72 to 90 points high, and 144 with a video, which stands beside the rest. |
 | `card` | A card like a post in a feed: icon, headline, and advertiser with the badge at the end, then text, the picture or video cropped to a fixed height, and a button as wide as the card. |
 
 ### Errors
@@ -43985,6 +43988,20 @@ Release notes for the Crosstive runtime, command line tool, and official modules
 The runtime, the CLI, and every module are released together at one version,
 so [an upgrade](/guides/upgrading) moves them all. This site describes the
 latest code: a card can appear here shortly before its packages do.
+
+## Native ads in a row show all that Google requires (2026-12-27)
+
+The `row` layout of `NativeAd` now has the ad's button and picture, and `row` and `small` show the video of a video ad.
+
+### Modules
+
+- [`NativeAd`](/modules/google-mobile-ads#native-ads-in-a-feed) with `layout="row"` draws the button, which Google requires, and a small picture. The row is 72 to 90 points high, by the length of the headline.
+- On Android the headline no longer disappears when the `layout` changes.
+- With a video ad, `row` and `small` put the video beside the other parts and are 144 points high. A list that takes the height from `onLoaded` needs no change.
+
+### [Package Releases 0.2.2](https://github.com/hyodotdev/crosstive/releases/tag/v0.2.2)
+
+- `@crosstive/google-mobile-ads`
 
 ## The same Podfile.lock in every folder (2026-12-27)
 

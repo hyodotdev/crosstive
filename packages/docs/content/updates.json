@@ -1,5 +1,23 @@
 [
   {
+    "id": "native-ad-row-2026-12-27",
+    "date": "2026-12-27",
+    "title": "Native ads in a row show all that Google requires",
+    "summary": "The `row` layout of `NativeAd` now has the ad's button and picture, and `row` and `small` show the video of a video ad.",
+    "sections": [
+      {
+        "title": "Modules",
+        "items": [
+          "[`NativeAd`](/modules/google-mobile-ads#native-ads-in-a-feed) with `layout=\"row\"` draws the button, which Google requires, and a small picture. The row is 72 to 90 points high, by the length of the headline.",
+          "On Android the headline no longer disappears when the `layout` changes.",
+          "With a video ad, `row` and `small` put the video beside the other parts and are 144 points high. A list that takes the height from `onLoaded` needs no change."
+        ]
+      }
+    ],
+    "version": "0.2.2",
+    "packages": ["@crosstive/google-mobile-ads"]
+  },
+  {
     "id": "stable-podfile-lock-2026-12-27",
     "date": "2026-12-27",
     "title": "The same Podfile.lock in every folder",
