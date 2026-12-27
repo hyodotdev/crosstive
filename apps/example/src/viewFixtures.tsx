@@ -287,10 +287,11 @@ async function runBarcodeScannerView(draw: Draw): Promise<Result[]> {
   const answer = await answers.next(10_000);
   const outcome =
     answer === null ? "silent" : "reason" in answer ? answer.reason : "started";
-  // The checks ask for no camera, so a device may refuse it.
-  const expected = (await BarcodeScanner.available())
-    ? ["started", "permission-denied"]
-    : ["unavailable"];
+  // The checks ask for no camera, so a device may refuse it, also one that has none.
+  const expected = [
+    "permission-denied",
+    (await BarcodeScanner.available()) ? "started" : "unavailable",
+  ];
   checks.equal(
     "starts, or says why not",
     expected.includes(outcome) ? "answered" : outcome,
