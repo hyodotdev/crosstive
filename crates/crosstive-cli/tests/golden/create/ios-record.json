@@ -18,9 +18,5 @@
     "ReactNativeSPM/ReactNativeSPM.xcconfig",
     "ReactNativeSPM/Scripts/embed-flavored-frameworks.sh",
     "ReactNativeSPM/Scripts/sync-autolinking.sh"
-  ],
-  "hashes": {
-    "MyApp.xcodeproj/project.pbxproj": "369EABCCF762701400DF3C29",
-    "MyApp/PrivacyInfo.xcprivacy": "1B1AB7A15D50ED5D974C0190"
-  }
+  ]
 }

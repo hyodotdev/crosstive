@@ -21,9 +21,5 @@
     "CrosstiveExample/PrivacyInfo.xcprivacy",
     "CrosstiveExample/SceneDelegate.swift",
     "Podfile"
-  ],
-  "hashes": {
-    "CrosstiveExample.xcodeproj/project.pbxproj": "968A67C42ADE39C968A11990",
-    "CrosstiveExample/PrivacyInfo.xcprivacy": "1B1AB7A15D50ED5D974C0190"
-  }
+  ]
 }

@@ -1085,7 +1085,8 @@ So `ios/` and `android/` can be deleted and built again at any time. Commit
 them, or leave them out of Git. In an app that
 [builds with CocoaPods](/cli/build#swiftpm-or-cocoapods), if you leave
 `ios/` out, keep `Podfile.lock` and `.crosstive-native.json`: the first pins
-the pods, and the second lets a build write around it.
+the pods, and the second lets a build write around it. After a pull, the next
+build replaces an Xcode project made from older settings.
 
 ## Build in Xcode or Android Studio
 
@@ -32898,6 +32899,8 @@ A `load-failed` with no fill is normal: not every request gets an ad.
 - **A video in a native ad needs 120 × 120 points**; give `medium` at least
   144 points of width, and `small` and `row` at least 300. An ad unit that
   should bring no video turns it off in AdMob, under the unit's media types.
+  On a test ad, Google's validator can warn "MediaView is too small for video"
+  about a picture in `row`. Nothing is wrong: a video ad gets its own layout.
 - **Show interstitials at natural breaks**, such as between levels, never
   while the user is in the middle of something or right as the app opens.
 - **A rewarded ad is the user's choice**: show it only after they tap to
@@ -41607,8 +41610,8 @@ so its simulator builds run on Apple silicon Macs only.
 - It does not keep an edit you made to a file it wrote.
 - It does not report an edit to `project.pbxproj` or `PrivacyInfo.xcprivacy`.
   Other tools, such as `pod install`, change both, so a build rewrites them
-  only when
-  `crosstive.json`, `native/`, or the template asks for something new.
+  only when `crosstive.json`, `native/`, or the template asks for something
+  other than what they were made from.
 
 When a build changes `android/`, it also deletes
 `android/build/generated/autolinking`. React Native reruns autolinking only
@@ -44081,6 +44084,19 @@ Release notes for the Crosstive runtime, command line tool, and official modules
 The runtime, the CLI, and every module are released together at one version,
 so [an upgrade](/guides/upgrading) moves them all. This site describes the
 latest code: a card can appear here shortly before its packages do.
+
+## A build after a pull uses the new iOS settings (2026-12-28)
+
+In an app that leaves `ios/` out of Git, a build after a pull could keep the old Xcode project, and with it the old app version. It now writes the project again.
+
+### Runtime and CLI
+
+- This happened when [`.crosstive-native.json` is in Git](/getting-started/build#what-it-owns) and `ios/` is not: someone else's record made the old project look current, and `crosstive doctor` found nothing. `build`, `build --check`, `doctor`, and the check in Xcode now read the project itself.
+- The first iOS build after this update writes the Xcode project once more. Nothing changes in `crosstive.json` or in the commands.
+
+### [Package Releases 0.2.4](https://github.com/hyodotdev/crosstive/releases/tag/v0.2.4)
+
+- `crosstive`
 
 ## Sign in with Apple on Android (2026-12-28)
 

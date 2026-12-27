@@ -2331,9 +2331,11 @@ app's `native/` folder. `crosstive schema config` prints its JSON Schema;
   the template; a new hook point is an added method with a default.
 - No code of the app or of a module runs while the native project is written.
 - A text value may hold `${env.NAME}`. An unset name is `CONFIG_INVALID`.
-- `pod install` edits `project.pbxproj` and `PrivacyInfo.xcprivacy`, so the
-  record holds a hash of what was rendered, and drift in these two means that
-  the hash changed.
+- `pod install` edits `project.pbxproj` and `PrivacyInfo.xcprivacy`, so their
+  bytes prove nothing. The project attribute `CrosstiveProject` holds a hash
+  of what both were rendered from, and drift in these two means that it
+  changed. It is not in the record: an app can keep the record in Git without
+  `ios/`, and a pull would then vouch for a project that is still the old one.
 - An iOS app builds with SwiftPM, and with CocoaPods when
   `ios.packageManager` is `cocoapods` or the app is on react-native-tvos
   ([ADR 0019](../decisions/0019-swiftpm-and-one-run-command.md)).

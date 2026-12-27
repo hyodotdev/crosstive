@@ -1,5 +1,22 @@
 [
   {
+    "id": "stale-xcode-project-2026-12-28",
+    "date": "2026-12-28",
+    "title": "A build after a pull uses the new iOS settings",
+    "summary": "In an app that leaves `ios/` out of Git, a build after a pull could keep the old Xcode project, and with it the old app version. It now writes the project again.",
+    "sections": [
+      {
+        "title": "Runtime and CLI",
+        "items": [
+          "This happened when [`.crosstive-native.json` is in Git](/getting-started/build#what-it-owns) and `ios/` is not: someone else's record made the old project look current, and `crosstive doctor` found nothing. `build`, `build --check`, `doctor`, and the check in Xcode now read the project itself.",
+          "The first iOS build after this update writes the Xcode project once more. Nothing changes in `crosstive.json` or in the commands."
+        ]
+      }
+    ],
+    "version": "0.2.4",
+    "packages": ["crosstive"]
+  },
+  {
     "id": "apple-sign-in-android-2026-12-28",
     "date": "2026-12-28",
     "title": "Sign in with Apple on Android",

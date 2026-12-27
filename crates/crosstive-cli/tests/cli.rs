@@ -1120,6 +1120,50 @@ fn build_keeps_what_pod_install_added() {
 }
 
 #[test]
+fn build_replaces_an_older_project_beside_a_newer_record() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    install_dependencies(&app);
+    let project = "my-app/ios/MyApp.xcodeproj/project.pbxproj";
+    let privacy = "my-app/ios/MyApp/PrivacyInfo.xcprivacy";
+    assert_eq!(build_all(&app, &[]).code, 0);
+    let old = temp.read(project);
+    temp.write(
+        "my-app/crosstive.json",
+        "{ \"name\": \"MyApp\", \"version\": \"9.9.9\" }\n",
+    );
+    assert_eq!(build_all(&app, &[]).code, 0);
+    let new = temp.read(project);
+    // What Git brings to an app that leaves `ios/` out of it: all but the project.
+    temp.write(project, &old);
+    let run = build_all(&app, &["--check"]);
+    assert_eq!(run.code, 1);
+    assert!(
+        run.stdout.contains("project.pbxproj: out of date"),
+        "{}",
+        run.stdout
+    );
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    finding(&data, "native/config-drift");
+    assert_eq!(build_all(&app, &[]).code, 0);
+    assert_eq!(temp.read(project), new);
+
+    // A project from before the mark is replaced once, with its privacy file.
+    let unmarked: String = new
+        .split_inclusive('\n')
+        .filter(|line| !line.contains("CrosstiveProject"))
+        .collect();
+    assert_ne!(unmarked, new);
+    let manifest = temp.read(privacy);
+    temp.write(project, &unmarked);
+    temp.write(privacy, "older\n");
+    assert_eq!(build_all(&app, &[]).code, 0);
+    assert_eq!(temp.read(project), new);
+    assert_eq!(temp.read(privacy), manifest);
+    assert_eq!(build_all(&app, &["--check"]).code, 0);
+}
+
+#[test]
 fn build_refuses_a_native_file_nothing_reads() {
     let temp = Temp::new();
     let app = create_app(&temp);

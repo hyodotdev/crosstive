@@ -140,8 +140,8 @@ so its simulator builds run on Apple silicon Macs only.
 - It does not keep an edit you made to a file it wrote.
 - It does not report an edit to `project.pbxproj` or `PrivacyInfo.xcprivacy`.
   Other tools, such as `pod install`, change both, so a build rewrites them
-  only when
-  `crosstive.json`, `native/`, or the template asks for something new.
+  only when `crosstive.json`, `native/`, or the template asks for something
+  other than what they were made from.
 
 When a build changes `android/`, it also deletes
 `android/build/generated/autolinking`. React Native reruns autolinking only

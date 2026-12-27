@@ -39,9 +39,5 @@
     "CrosstiveExampleWidgets/StoredWidget.swift",
     "CrosstiveExampleWidgets/WidgetViews.swift",
     "Podfile"
-  ],
-  "hashes": {
-    "CrosstiveExample.xcodeproj/project.pbxproj": "671285DE5BC78008283DB7D3",
-    "CrosstiveExample/PrivacyInfo.xcprivacy": "1B1AB7A15D50ED5D974C0190"
-  }
+  ]
 }

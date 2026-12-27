@@ -54,7 +54,8 @@ So `ios/` and `android/` can be deleted and built again at any time. Commit
 them, or leave them out of Git. In an app that
 [builds with CocoaPods](/cli/build#swiftpm-or-cocoapods), if you leave
 `ios/` out, keep `Podfile.lock` and `.crosstive-native.json`: the first pins
-the pods, and the second lets a build write around it.
+the pods, and the second lets a build write around it. After a pull, the next
+build replaces an Xcode project made from older settings.
 
 ## Build in Xcode or Android Studio
 

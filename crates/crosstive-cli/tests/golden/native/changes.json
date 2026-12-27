@@ -37,10 +37,6 @@
   },
   {
     "change": "updated",
-    "path": "ios/.crosstive-native.json"
-  },
-  {
-    "change": "updated",
     "path": "ios/MyApp.xcodeproj/project.pbxproj"
   },
   {

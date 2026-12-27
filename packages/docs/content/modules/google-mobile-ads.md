@@ -524,6 +524,8 @@ A `load-failed` with no fill is normal: not every request gets an ad.
 - **A video in a native ad needs 120 × 120 points**; give `medium` at least
   144 points of width, and `small` and `row` at least 300. An ad unit that
   should bring no video turns it off in AdMob, under the unit's media types.
+  On a test ad, Google's validator can warn "MediaView is too small for video"
+  about a picture in `row`. Nothing is wrong: a video ad gets its own layout.
 - **Show interstitials at natural breaks**, such as between levels, never
   while the user is in the middle of something or right as the app opens.
 - **A rewarded ad is the user's choice**: show it only after they tap to

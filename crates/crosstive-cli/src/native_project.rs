@@ -393,6 +393,7 @@ pub fn render(
         platform
     };
     files.sort_by(|a, b| a.path.cmp(&b.path));
+    mark_xcode_project(&mut files);
     let listed: Vec<&str> = files
         .iter()
         .map(|file| {
@@ -402,22 +403,8 @@ pub fn render(
                 .expect("under the platform directory")
         })
         .collect();
-    let mut record = json!({ "files": listed });
-    let hashes: BTreeMap<&str, String> = files
-        .iter()
-        .zip(&listed)
-        .filter(|(file, _)| edited_by_pod_install(&file.path))
-        .map(|(file, listed)| {
-            (
-                *listed,
-                native::object_id(&String::from_utf8_lossy(&file.bytes)),
-            )
-        })
-        .collect();
-    if !hashes.is_empty() {
-        record["hashes"] = json!(hashes);
-    }
-    let mut record = serde_json::to_string_pretty(&record).expect("the record serializes");
+    let mut record =
+        serde_json::to_string_pretty(&json!({ "files": listed })).expect("the record serializes");
     record.push('\n');
     files.push(Rendered {
         path: format!("{platform}/{RECORD}"),
@@ -440,10 +427,41 @@ fn from_xcode_project(root: &Path, path: &str) -> String {
 }
 
 /// `pod install` adds packages, search paths, and privacy reasons to these, so
-/// their bytes on disk say nothing about `crosstive.json`. The record keeps a
-/// hash of what was rendered instead.
+/// their bytes on disk say nothing about `crosstive.json`.
 fn edited_by_pod_install(path: &str) -> bool {
-    path.ends_with(".xcodeproj/project.pbxproj") || path.ends_with("/PrivacyInfo.xcprivacy")
+    path.ends_with(XCODE_PROJECT) || path.ends_with("/PrivacyInfo.xcprivacy")
+}
+
+const XCODE_PROJECT: &str = ".xcodeproj/project.pbxproj";
+
+/// The project attribute that names what `edited_by_pod_install` files were
+/// rendered from. Xcode and CocoaPods keep it. It is in the project and not in
+/// the record, which Git can bring without the project.
+const MARK: &str = "CrosstiveProject = ";
+
+fn mark_xcode_project(files: &mut [Rendered]) {
+    let rendered: String = files
+        .iter()
+        .filter(|file| edited_by_pod_install(&file.path))
+        .map(|file| String::from_utf8_lossy(&file.bytes))
+        .collect();
+    let id = native::object_id(&rendered);
+    for file in files {
+        if file.path.ends_with(XCODE_PROJECT) {
+            let start = "\t\t\tattributes = {\n";
+            let marked = format!("{start}\t\t\t\t{MARK}{id};\n");
+            file.bytes = String::from_utf8_lossy(&file.bytes)
+                .replacen(start, &marked, 1)
+                .into_bytes();
+        }
+    }
+}
+
+/// The id `mark_xcode_project` put into `project`.
+fn mark(project: &[u8]) -> Option<String> {
+    let project = String::from_utf8_lossy(project);
+    let (_, rest) = project.split_once(MARK)?;
+    Some(rest.split_once(';')?.0.to_owned())
 }
 
 /// What builds the iOS app's native libraries. React Native publishes SwiftPM
@@ -1731,17 +1749,11 @@ fn check_android_values(config: &Config, modules: &[InstalledModule]) -> Result<
     ))
 }
 
-/// What the record in `directory` says the last build wrote there.
-struct Recorded {
-    files: Vec<String>,
-    hashes: Value,
-}
-
-fn recorded(directory: &Path) -> Option<Recorded> {
-    let mut record = project::read_json(&directory.join(RECORD))?;
-    Some(Recorded {
-        hashes: record["hashes"].take(),
-        files: record["files"]
+/// The files that the record in `directory` says the last build wrote there.
+fn recorded(directory: &Path) -> Option<Vec<String>> {
+    let record = project::read_json(&directory.join(RECORD))?;
+    Some(
+        record["files"]
             .as_array()?
             .iter()
             .filter_map(|file| file.as_str())
@@ -1749,7 +1761,7 @@ fn recorded(directory: &Path) -> Option<Recorded> {
             .filter(|file| config::is_relative_path(file))
             .map(str::to_owned)
             .collect(),
-    })
+    )
 }
 
 /// What must change under `root` for `platform` to match `files`.
@@ -1766,22 +1778,18 @@ pub fn plan(root: &Path, platform: &str, files: &[Rendered]) -> Result<Vec<Chang
     }
     let mut changes = Vec::new();
     let rendered: BTreeSet<&str> = files.iter().map(|file| file.path.as_str()).collect();
-    let (previous, hashes) = match previous {
-        Some(record) => (record.files, record.hashes),
-        None => (Vec::new(), Value::Null),
-    };
     // Still what was rendered, whatever `pod install` did to it since.
-    let unchanged = |file: &Rendered| {
-        edited_by_pod_install(&file.path)
-            && file
-                .path
-                .strip_prefix(&format!("{platform}/"))
-                .and_then(|path| hashes[path].as_str())
-                .is_some_and(|hash| {
-                    hash == native::object_id(&String::from_utf8_lossy(&file.bytes))
-                })
-    };
+    let kept = files
+        .iter()
+        .find(|file| file.path.ends_with(XCODE_PROJECT))
+        .and_then(|project| {
+            let current = mark(&fs::read(root.join(&project.path)).ok()?)?;
+            Some(Some(current) == mark(&project.bytes))
+        })
+        .unwrap_or(false);
+    let unchanged = |file: &Rendered| kept && edited_by_pod_install(&file.path);
     let stale: Vec<String> = previous
+        .unwrap_or_default()
         .iter()
         .map(|old| format!("{platform}/{old}"))
         .filter(|path| !rendered.contains(path.as_str()) && root.join(path).is_file())
