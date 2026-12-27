@@ -54,10 +54,13 @@ fn podspec(module: &Module, packages: &[SwiftPackage]) -> String {
          author = author['name'] if author.is_a?(Hash)\n\
          repository = package['repository']\n\
          repository = repository['url'] if repository.is_a?(Hash)\n\n\
-         # The `crosstive` package holds the C++ runtime headers.\n\
+         # The `crosstive` package holds the C++ runtime headers. Podfile.lock has a\n\
+         # checksum of this spec, so the path must not name the app's own folder.\n\
+         root = Pod::Config.instance.installation_root.realpath\n\
          crosstive = Pod::Executable.execute_command('node', ['--print',\n  \
          'require(\"path\").dirname(require.resolve(\"crosstive/package.json\", {paths: [process.argv[1]]}))',\n  \
-         Pod::Config.instance.installation_root.to_s]).strip\n\n\
+         root.to_s]).strip\n\
+         crosstive = \"$(PODS_ROOT)/../#{Pathname.new(crosstive).relative_path_from(root)}\"\n\n\
          Pod::Spec.new do |s|\n",
     );
     writeln!(out, "  s.name = '{name}'").unwrap();

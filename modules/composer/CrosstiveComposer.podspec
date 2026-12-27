@@ -9,10 +9,13 @@ author = author['name'] if author.is_a?(Hash)
 repository = package['repository']
 repository = repository['url'] if repository.is_a?(Hash)
 
-# The `crosstive` package holds the C++ runtime headers.
+# The `crosstive` package holds the C++ runtime headers. Podfile.lock has a
+# checksum of this spec, so the path must not name the app's own folder.
+root = Pod::Config.instance.installation_root.realpath
 crosstive = Pod::Executable.execute_command('node', ['--print',
   'require("path").dirname(require.resolve("crosstive/package.json", {paths: [process.argv[1]]}))',
-  Pod::Config.instance.installation_root.to_s]).strip
+  root.to_s]).strip
+crosstive = "$(PODS_ROOT)/../#{Pathname.new(crosstive).relative_path_from(root)}"
 
 Pod::Spec.new do |s|
   s.name = 'CrosstiveComposer'

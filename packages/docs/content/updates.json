@@ -1,5 +1,21 @@
 [
   {
+    "id": "stable-podfile-lock-2026-12-27",
+    "date": "2026-12-27",
+    "title": "The same Podfile.lock in every folder",
+    "summary": "In an app that builds with CocoaPods, `ios/Podfile.lock` no longer changes when the app is in another folder or on another computer.",
+    "sections": [
+      {
+        "title": "Modules",
+        "items": [
+          "The file changes once, on the first build after the update; commit it if your app keeps `ios/` in Git."
+        ]
+      }
+    ],
+    "version": "0.2.1",
+    "packages": ["crosstive"]
+  },
+  {
     "id": "crosstive-ui-2026-12-27",
     "date": "2026-12-27",
     "title": "Components, themes, and styles in one package",

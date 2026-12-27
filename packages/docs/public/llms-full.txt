@@ -43986,6 +43986,18 @@ The runtime, the CLI, and every module are released together at one version,
 so [an upgrade](/guides/upgrading) moves them all. This site describes the
 latest code: a card can appear here shortly before its packages do.
 
+## The same Podfile.lock in every folder (2026-12-27)
+
+In an app that builds with CocoaPods, `ios/Podfile.lock` no longer changes when the app is in another folder or on another computer.
+
+### Modules
+
+- The file changes once, on the first build after the update; commit it if your app keeps `ios/` in Git.
+
+### [Package Releases 0.2.1](https://github.com/hyodotdev/crosstive/releases/tag/v0.2.1)
+
+- `crosstive`
+
 ## Components, themes, and styles in one package (2026-12-27)
 
 `@crosstive/ui` draws buttons, fields, sheets, dialogs, a calendar, and charts on iOS, Android, and the web. It needs no Expo package.
