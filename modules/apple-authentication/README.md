@@ -1,8 +1,9 @@
 # @crosstive/apple-authentication
 
-Sign in with Apple and Apple's own button, implemented in Swift.
+Sign in with Apple, with Apple's own sheet and button on iOS and Apple TV, and
+with Apple's page in the browser on Android.
 
-**Works on:** iOS, Apple TV.
+**Works on:** iOS, Android (part of it), Apple TV.
 
 ```tsx
 import {
@@ -29,7 +30,10 @@ npm install
 
 Set the entitlement `com.apple.developer.applesignin` to `["Default"]` under
 `ios.entitlements` in `crosstive.json`, and turn on Sign in with Apple for the
-app's identifier in the Apple developer account.
+app's identifier in the Apple developer account. Android needs a Services ID and
+one address on your server, which the
+[documentation](https://crosstive.hyo.dev/modules/apple-authentication#android)
+sets up.
 
 Then build the app again: `npm run ios` or `npm run android`. An app whose
 native projects you maintain by hand runs `pod install` and

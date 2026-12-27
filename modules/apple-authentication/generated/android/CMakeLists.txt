@@ -18,6 +18,7 @@ endif()
 
 add_library(CrosstiveAppleAuthentication STATIC
   ${MODULE_ROOT}/generated/cpp/CrosstiveAppleAuthentication.cpp
+  ${MODULE_ROOT}/generated/android/jni/AppleAuthenticationJni.cpp
 )
 target_include_directories(CrosstiveAppleAuthentication
   PUBLIC ${MODULE_ROOT}/generated/cpp ${CROSSTIVE_DIR}/cpp

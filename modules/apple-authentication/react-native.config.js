@@ -7,6 +7,7 @@ module.exports = {
         cxxModuleCMakeListsModuleName: 'CrosstiveAppleAuthentication',
         cxxModuleCMakeListsPath: 'android/CMakeLists.txt',
         cxxModuleHeaderName: 'CrosstiveAppleAuthentication',
+        cmakeListsPath: '../build/android/generated/source/codegen/jni/CMakeLists.txt',
       },
     },
   },

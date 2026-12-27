@@ -39,6 +39,11 @@ struct AppleSignInOptionsCodec {
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
 
+struct AppleWebSignInCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
 struct AppleButtonPropsCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
@@ -57,11 +62,28 @@ struct AppleButtonPressedEventCodec {
 void AppleSignInOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "nonce"), w, "nonce");
+  crosstive::Opt<AppleWebSignInCodec>::write(rt, object.getProperty(rt, "android"), w, "android");
 }
 
 jsi::Value AppleSignInOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "nonce", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "android", crosstive::Opt<AppleWebSignInCodec>::read(rt, r));
+  return object;
+}
+
+void AppleWebSignInCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  crosstive::Str::write(rt, object.getProperty(rt, "servicesId"), w, "servicesId");
+  crosstive::Str::write(rt, object.getProperty(rt, "returnUrl"), w, "returnUrl");
+  crosstive::Str::write(rt, object.getProperty(rt, "appUrl"), w, "appUrl");
+}
+
+jsi::Value AppleWebSignInCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "servicesId", crosstive::Str::read(rt, r));
+  object.setProperty(rt, "returnUrl", crosstive::Str::read(rt, r));
+  object.setProperty(rt, "appUrl", crosstive::Str::read(rt, r));
   return object;
 }
 
@@ -117,8 +139,13 @@ struct AppleAuthenticationErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "AppleAuthenticationError", "busy", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "AppleAuthenticationError", "not-configured", std::move(fields));
       case 1:
+        crosstive::throwError(rt, module, "AppleAuthenticationError", "busy", std::move(fields));
+      case 2:
+        crosstive::throwError(rt, module, "AppleAuthenticationError", "unavailable", std::move(fields));
+      case 3:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "AppleAuthenticationError", "failed", std::move(fields));
       default:
@@ -140,7 +167,7 @@ struct CrosstiveAppleAuthentication::Events {
 namespace crosstive::generated::apple_authentication {
 
 jsi::Value signIn_(jsi::Runtime &rt, react::TurboModule &turboModule, const jsi::Value *args, size_t count) {
-#if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
   crosstive::requireArgs(rt, count, 0, "AppleAuthentication.signIn");
   crosstive::Writer a0;
   AppleSignInOptionsCodec::write(rt, crosstive::optionsArg(rt, args, count, 0), a0, "options");
@@ -212,7 +239,7 @@ jsi::Value onAppleButtonViewEventPressed_(jsi::Runtime &rt, react::TurboModule &
 
 CrosstiveAppleAuthentication::CrosstiveAppleAuthentication(std::shared_ptr<facebook::react::CallInvoker> jsInvoker)
     : crosstive::Module(kModuleName, std::move(jsInvoker)), events(std::make_shared<Events>()) {
-#if CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
+#if CROSSTIVE_PLATFORM_ANDROID || CROSSTIVE_PLATFORM_IOS || CROSSTIVE_PLATFORM_TVOS
   session = std::make_shared<crosstive::Session<&cts_apple_authentication_javascript_stopped>>();
 #endif
   methodMap_["signIn"] = MethodMetadata{1, crosstive::generated::apple_authentication::signIn_};

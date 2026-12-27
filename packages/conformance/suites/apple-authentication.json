@@ -59,10 +59,119 @@
     },
     {
       "name": "signIn is unavailable elsewhere",
-      "platforms": ["android", "web"],
+      "platforms": ["web"],
       "steps": [
         {
           "call": "signIn",
+          "throws": {
+            "code": "unavailable"
+          }
+        }
+      ]
+    },
+    {
+      "name": "signIn on Android needs its options",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "signIn",
+          "throws": {
+            "code": "not-configured"
+          }
+        }
+      ]
+    },
+    {
+      "name": "signIn refuses an empty Services ID",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "signIn",
+          "args": [
+            {
+              "android": {
+                "servicesId": " ",
+                "returnUrl": "https://example.com/auth/apple/return",
+                "appUrl": "crosstive-example://apple"
+              }
+            }
+          ],
+          "throws": {
+            "code": "not-configured"
+          }
+        }
+      ]
+    },
+    {
+      "name": "signIn refuses a return URL without https",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "signIn",
+          "args": [
+            {
+              "android": {
+                "servicesId": "com.example.app.signin",
+                "returnUrl": "http://example.com/auth/apple/return",
+                "appUrl": "crosstive-example://apple"
+              }
+            }
+          ],
+          "throws": {
+            "code": "not-configured"
+          }
+        }
+      ]
+    },
+    {
+      "name": "signIn refuses a return URL with a fragment",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "signIn",
+          "args": [
+            {
+              "android": {
+                "servicesId": "com.example.app.signin",
+                "returnUrl": "https://example.com/auth/apple/return#done",
+                "appUrl": "crosstive-example://apple"
+              }
+            }
+          ],
+          "throws": {
+            "code": "not-configured"
+          }
+        }
+      ]
+    },
+    {
+      "name": "signIn refuses an app URL without a scheme of the app",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "signIn",
+          "args": [
+            {
+              "android": {
+                "servicesId": "com.example.app.signin",
+                "returnUrl": "https://example.com/auth/apple/return",
+                "appUrl": "https://example.com/apple"
+              }
+            }
+          ],
+          "throws": {
+            "code": "not-configured"
+          }
+        }
+      ]
+    },
+    {
+      "name": "credentialState is unavailable elsewhere",
+      "platforms": ["android", "web"],
+      "steps": [
+        {
+          "call": "credentialState",
+          "args": ["000000.00000000000000000000000000000000.0000"],
           "throws": {
             "code": "unavailable"
           }

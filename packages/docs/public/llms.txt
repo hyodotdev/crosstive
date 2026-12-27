@@ -102,7 +102,7 @@ Versions: crosstive 0.2.2.
 
 ## Accounts, payments, and privacy
 
-- [AppleAuthentication](https://crosstive.hyo.dev/modules/apple-authentication): Sign in with Apple and Apple's own button, implemented in Swift.
+- [AppleAuthentication](https://crosstive.hyo.dev/modules/apple-authentication): Sign in with Apple, with Apple's sheet and button on iOS and Apple TV and Apple's page in the browser on Android.
 - [GoogleSignIn](https://crosstive.hyo.dev/modules/google-sign-in): Sign in with Google, implemented in Swift without Google's SDK and in Kotlin with Android's Credential Manager.
 - [KakaoLogin](https://crosstive.hyo.dev/modules/kakao-login): Sign in with Kakao through KakaoTalk or Kakao's web page, implemented in Swift and Kotlin on Kakao's SDK.
 - [NaverLogin](https://crosstive.hyo.dev/modules/naver-login): Sign in with Naver through the Naver app or Naver's web page, implemented in Swift and Kotlin on Naver's SDK.

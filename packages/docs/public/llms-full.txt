@@ -2836,7 +2836,7 @@ The modules maintained in the Crosstive repository, released together at one ver
 | [VideoThumbnails](/modules/video-thumbnails)            | `@crosstive/video-thumbnails`       | Swift, Kotlin, and TypeScript | A picture from one frame of a video                                         |
 | [VideoCompressor](/modules/video-compressor)            | `@crosstive/video-compressor`       | Swift and Kotlin              | Smaller video files before an upload on iOS and Android                     |
 | [Location](/modules/location)                           | `@crosstive/location`               | Swift, Kotlin, and TypeScript | The device's position and its address                                       |
-| [AppleAuthentication](/modules/apple-authentication)    | `@crosstive/apple-authentication`   | Swift                         | Sign in with Apple, with Apple's own button                                 |
+| [AppleAuthentication](/modules/apple-authentication)    | `@crosstive/apple-authentication`   | Swift and Kotlin              | Sign in with Apple on iOS, Apple TV, and Android                            |
 | [GoogleSignIn](/modules/google-sign-in)                 | `@crosstive/google-sign-in`         | Swift and Kotlin              | Sign in with Google on iOS and Android                                      |
 | [KakaoLogin](/modules/kakao-login)                      | `@crosstive/kakao-login`            | Swift and Kotlin              | Sign in with Kakao on iOS and Android                                       |
 | [NaverLogin](/modules/naver-login)                      | `@crosstive/naver-login`            | Swift and Kotlin              | Sign in with Naver on iOS and Android                                       |
@@ -3015,7 +3015,7 @@ has the reasons.
 | [Location](/modules/location#platforms) | ✓ | ✓ | In part | In part |
 | [BackgroundLocation](/modules/background-location#platforms) | ✓ | ✓ | – | – |
 | [Maps](/modules/maps#platforms) | ✓ | ✓ | – | ✓ |
-| [AppleAuthentication](/modules/apple-authentication#platforms) | ✓ | – | ✓ | – |
+| [AppleAuthentication](/modules/apple-authentication#platforms) | ✓ | In part | ✓ | – |
 | [GoogleSignIn](/modules/google-sign-in#platforms) | ✓ | ✓ | – | – |
 | [KakaoLogin](/modules/kakao-login#platforms) | ✓ | ✓ | – | – |
 | [NaverLogin](/modules/naver-login#platforms) | ✓ | ✓ | – | – |
@@ -18884,7 +18884,7 @@ Why a Maps operation failed.
 
 Page: https://crosstive.hyo.dev/modules/apple-authentication
 
-Sign in with Apple and Apple's own button, implemented in Swift.
+Sign in with Apple, with Apple's sheet and button on iOS and Apple TV and Apple's page in the browser on Android.
 
 ```bash
 npx crosstive add apple-authentication
@@ -18914,7 +18914,9 @@ export function SignIn() {
 
 ## Setup
 
-**iOS and Apple TV** require the `com.apple.developer.applesignin` entitlement with the
+### iOS and Apple TV
+
+They require the `com.apple.developer.applesignin` entitlement with the
 value `["Default"]`, and Sign in with Apple turned on for the app's identifier
 in the Apple developer account:
 
@@ -18928,12 +18930,81 @@ in the Apple developer account:
 
 Put this in `crosstive.json` and build the app again.
 
+### Android
+
+Apple has no sign-in sheet for Android, so `signIn` opens Apple's page in the
+browser. Apple sends its answer to a server, never to an app, so you need one
+address on yours that passes the answer on:
+
+1. In the Apple developer account, under
+   [Identifiers](https://developer.apple.com/account/resources/identifiers/list/serviceId),
+   add a **Services ID**, such as `com.example.app.signin`.
+2. Turn on **Sign in with Apple** for it and press **Configure**. Choose your iOS
+   app as the primary App ID, so a person has the same `user` in both apps. Enter
+   your domain, and as the return URL an `https://` address on it, such as
+   `https://example.com/auth/apple/return`. Apple takes no `localhost` and no IP
+   address.
+3. Answer at that address. Apple posts a form, and the server sends the browser
+   to the app with the same fields:
+
+   ```ts
+   // POST https://example.com/auth/apple/return
+   export async function POST(request: Request): Promise<Response> {
+     const answer = new URLSearchParams(await request.text());
+     return new Response(null, {
+       status: 303,
+       headers: { Location: `myapp://apple?${answer}` },
+     });
+   }
+   ```
+
+   Write the app's URL into the server. Never take it from the request, which
+   anyone can send.
+
+4. Add the scheme of that URL to `crosstive.json` and build the app again. Use one
+   only your app uses:
+
+   ```json
+   {
+     "scheme": ["myapp"]
+   }
+   ```
+
+Then pass the three names. iOS ignores them, so one call serves both:
+
+```ts
+import { AppleAuthentication } from "@crosstive/apple-authentication";
+
+const credential = await AppleAuthentication.signIn({
+  android: {
+    servicesId: "com.example.app.signin",
+    returnUrl: "https://example.com/auth/apple/return",
+    appUrl: "myapp://apple",
+  },
+});
+// null: the user closed the page or pressed Cancel
+```
+
+On your server:
+
+- **Accept both audiences.** The `aud` of the token is the Services ID on Android
+  and the bundle identifier on iOS.
+- **Exchange `authorizationCode` with the same names**: the Services ID as
+  `client_id`, and the return URL as `redirect_uri`. The code works once, for
+  five minutes.
+- **Check the nonce.** Send one with [every sign-in](#with-a-nonce). The module
+  opens Apple's page in a browser that hands the answer to your app alone, such as
+  Chrome 137 or later. On a device without such a browser, another app that claims
+  your scheme could receive the answer; without the text behind the nonce, your
+  server does not accept that token.
+
 ## The button
 
 Apple reviews how the button looks. `AppleButton` is the one the system draws,
 in the language of the device, so it always follows
 [Apple's rules](https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple).
-Its size comes from `style`: at least 140 points wide and 30 high, and no
+Android has no such button, and `AppleButton` draws nothing there: draw your own
+by the same rules. Its size comes from `style`: at least 140 points wide and 30 high, and no
 smaller than your other sign-in buttons.
 
 - **`title`** is `sign-in` unless set, `continue`, or `sign-up`.
@@ -19045,24 +19116,31 @@ export async function stillSignedIn(user: string): Promise<boolean> {
 
 A failed call rejects with an `AppleAuthenticationError`.
 
-| `code`   | When                                                                                    |
-| -------- | --------------------------------------------------------------------------------------- |
-| `busy`   | The sheet is already open, or the app is not on screen                                  |
-| `failed` | Apple reported a failure, such as a device without an Apple account; `message` names it |
+| `code`           | When                                                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `busy`           | A sign-in is already open, or the app is not on screen                                                                                       |
+| `not-configured` | On Android, `android` is missing or one of its values cannot work; `message` names it                                                        |
+| `unavailable`    | On Android, the device has no browser that can show Apple's page                                                                             |
+| `failed`         | Apple reported a failure, such as a device without an Apple account, or the server passed on an answer that does not fit; `message` names it |
 
 ## Platform notes
 
 - **On a device without an Apple account** iOS asks the user to sign in to one in
   Settings, and `signIn` rejects with `failed`. An app without the entitlement
   gets the same code; the message names both.
-- **On Android and the web** `AppleButton` is an empty view and every member
-  rejects with a `CrosstiveError` whose code is `unavailable`. Apple offers a web page for other platforms.
+- **On Android** a Services ID or return URL that Apple does not know shows
+  Apple's error page, which tells the app nothing: `signIn` returns `null` once
+  the user closes it. `credentialState` rejects with a `CrosstiveError` whose code
+  is `unavailable`.
+- **On the web** `AppleButton` is an empty view, and every member rejects with a
+  `CrosstiveError` whose code is `unavailable`.
 
 ## Platforms
 
 |  | iOS | Android | Apple TV | Web |
 | --- | --- | --- | --- | --- |
-| `AppleAuthentication` | ✓ | – | ✓ | – |
+| `AppleAuthentication` | ✓ | In part | ✓ | – |
+| `AppleAuthentication.credentialState` | ✓ | – | ✓ | – |
 
 Importing `AppleAuthentication` is safe on every platform. Where the table shows –, a call does not crash the app: a value is `null`, an event never fires, and a Promise rejects with the code `unavailable`.
 
@@ -19095,12 +19173,13 @@ It also takes the props of React Native's `View`, and its size comes from
 AppleAuthentication.signIn(options?: AppleSignInOptions): Promise<AppleCredential | null>
 ```
 
-Shows Apple's sign-in sheet, asking for the user's name and email, and
-returns what they shared, or nothing when they closed the sheet.
+Shows Apple's sign-in sheet, or on Android Apple's page in the
+browser, asking for the user's name and email, and returns what they
+shared, or nothing when they closed it.
 
 Throws [`AppleAuthenticationError`](#appleauthenticationerror).
 
-Available on iOS and tvOS only. On other platforms it rejects with a
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
 #### `credentialState`
@@ -19127,6 +19206,18 @@ Options of `signIn`.
 | Field | Type | Description |
 | --- | --- | --- |
 | `nonce` | `string \| null` | Text that comes back inside the identity token, which proves the token was issued for this sign-in. |
+| `android` | `AppleWebSignIn \| null` | What Android needs. iOS and Apple TV ignore it. |
+
+#### `AppleWebSignIn`
+
+How a sign-in on Apple's web page comes back to an Android app. Apple sends
+its answer to `returnUrl`, and the server there passes it on to `appUrl`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `servicesId` | `string` | The Services ID from the Apple developer account, such as `com.example.app.signin`. |
+| `returnUrl` | `string` | The `https://` address on your server that is registered as a return URL of the Services ID. |
+| `appUrl` | `string` | The URL your server opens with Apple's answer, of a scheme only your app uses, such as `myapp://apple`. |
 
 #### `AppleButtonProps`
 
@@ -19190,7 +19281,9 @@ Why signing in failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `busy` |  | The app is not on screen, or a sign-in sheet is already open. |
+| `not-configured` | `message: string` | Android only: `options.android` is missing, or one of its values cannot work. |
+| `busy` |  | The app is not on screen, or a sign-in is already open. |
+| `unavailable` |  | Android only: the device has no browser that can show Apple's page. |
 | `failed` | `message: string` | Apple reported a failure. |
 
 ---
@@ -43988,6 +44081,20 @@ Release notes for the Crosstive runtime, command line tool, and official modules
 The runtime, the CLI, and every module are released together at one version,
 so [an upgrade](/guides/upgrading) moves them all. This site describes the
 latest code: a card can appear here shortly before its packages do.
+
+## Sign in with Apple on Android (2026-12-28)
+
+`AppleAuthentication.signIn` now works on Android too, with Apple's page in the browser. It returns the same credential as on iOS.
+
+### Modules
+
+- [`signIn`](/modules/apple-authentication#android) takes `android`: a Services ID, a return URL on your server, and the URL that opens your app. The page has the few lines the server needs. iOS calls need no change.
+- The answer goes straight from the browser to your app where the browser can do that, such as Chrome 137 or later, and `signIn` checks that it belongs to this sign-in.
+- [Two new error codes](/modules/apple-authentication#errors), `not-configured` and `unavailable`, come from Android only. Code that handles every code of `AppleAuthenticationError` needs a case for each.
+
+### [Package Releases 0.2.3](https://github.com/hyodotdev/crosstive/releases/tag/v0.2.3)
+
+- `@crosstive/apple-authentication`
 
 ## Native ads in a row show all that Google requires (2026-12-27)
 

@@ -1,5 +1,23 @@
 [
   {
+    "id": "apple-sign-in-android-2026-12-28",
+    "date": "2026-12-28",
+    "title": "Sign in with Apple on Android",
+    "summary": "`AppleAuthentication.signIn` now works on Android too, with Apple's page in the browser. It returns the same credential as on iOS.",
+    "sections": [
+      {
+        "title": "Modules",
+        "items": [
+          "[`signIn`](/modules/apple-authentication#android) takes `android`: a Services ID, a return URL on your server, and the URL that opens your app. The page has the few lines the server needs. iOS calls need no change.",
+          "The answer goes straight from the browser to your app where the browser can do that, such as Chrome 137 or later, and `signIn` checks that it belongs to this sign-in.",
+          "[Two new error codes](/modules/apple-authentication#errors), `not-configured` and `unavailable`, come from Android only. Code that handles every code of `AppleAuthenticationError` needs a case for each."
+        ]
+      }
+    ],
+    "version": "0.2.3",
+    "packages": ["@crosstive/apple-authentication"]
+  },
+  {
     "id": "native-ad-row-2026-12-27",
     "date": "2026-12-27",
     "title": "Native ads in a row show all that Google requires",

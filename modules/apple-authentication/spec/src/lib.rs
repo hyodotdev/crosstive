@@ -1,11 +1,17 @@
 //! Spec of the AppleAuthentication module: declarations only.
 
-/// Sign in with Apple. Implemented in Swift; the app needs the
-/// `com.apple.developer.applesignin` entitlement.
-#[crosstive::module(name = "AppleAuthentication", kind = "platform", platforms(ios, tvos))]
+/// Sign in with Apple. Implemented in Swift, where the app needs the
+/// `com.apple.developer.applesignin` entitlement, and in Kotlin with Apple's
+/// web page, which needs a Services ID and one address on your server.
+#[crosstive::module(
+    name = "AppleAuthentication",
+    kind = "platform",
+    platforms(android, ios, tvos)
+)]
 pub trait AppleAuthentication {
-    /// Shows Apple's sign-in sheet, asking for the user's name and email, and
-    /// returns what they shared, or nothing when they closed the sheet.
+    /// Shows Apple's sign-in sheet, or on Android Apple's page in the
+    /// browser, asking for the user's name and email, and returns what they
+    /// shared, or nothing when they closed it.
     async fn sign_in(
         &self,
         options: AppleSignInOptions,
@@ -14,6 +20,7 @@ pub trait AppleAuthentication {
     /// Whether a user who signed in still lets the app sign them in. `user` is
     /// the one of their credential. Ask when the app starts, and sign the
     /// user out unless the answer is `Authorized`.
+    #[crosstive::platforms(ios, tvos)]
     async fn credential_state(
         &self,
         user: String,
@@ -26,6 +33,23 @@ pub struct AppleSignInOptions {
     /// Text that comes back inside the identity token, which proves the token
     /// was issued for this sign-in.
     pub nonce: Option<String>,
+    /// What Android needs. iOS and Apple TV ignore it.
+    pub android: Option<AppleWebSignIn>,
+}
+
+/// How a sign-in on Apple's web page comes back to an Android app. Apple sends
+/// its answer to `return_url`, and the server there passes it on to `app_url`.
+#[crosstive::record]
+pub struct AppleWebSignIn {
+    /// The Services ID from the Apple developer account, such as
+    /// `com.example.app.signin`.
+    pub services_id: String,
+    /// The `https://` address on your server that is registered as a return
+    /// URL of the Services ID.
+    pub return_url: String,
+    /// The URL your server opens with Apple's answer, of a scheme only your
+    /// app uses, such as `myapp://apple`.
+    pub app_url: String,
 }
 
 /// What a user's Apple account says about the app.
@@ -44,6 +68,7 @@ pub enum AppleCredentialState {
 /// Apple's own button for signing in, drawn by the system in the user's
 /// language. Apple's guidelines accept it as it is.
 #[crosstive::view(name = "AppleButton", props = AppleButtonProps)]
+#[crosstive::platforms(ios, tvos)]
 pub trait AppleButton {
     /// The user pressed the button.
     #[crosstive::event]
@@ -105,8 +130,16 @@ pub struct AppleCredential {
 /// Why signing in failed.
 #[crosstive::error]
 pub enum AppleAuthenticationError {
-    /// The app is not on screen, or a sign-in sheet is already open.
+    /// Android only: `options.android` is missing, or one of its values cannot
+    /// work.
+    NotConfigured {
+        /// Which value, and why.
+        message: String,
+    },
+    /// The app is not on screen, or a sign-in is already open.
     Busy,
+    /// Android only: the device has no browser that can show Apple's page.
+    Unavailable,
     /// Apple reported a failure.
     Failed {
         /// What it reported.

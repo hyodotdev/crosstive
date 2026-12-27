@@ -22,7 +22,7 @@ generated: platforms
 | [VideoThumbnails](/modules/video-thumbnails)            | `@crosstive/video-thumbnails`       | Swift, Kotlin, and TypeScript | A picture from one frame of a video                                         |
 | [VideoCompressor](/modules/video-compressor)            | `@crosstive/video-compressor`       | Swift and Kotlin              | Smaller video files before an upload on iOS and Android                     |
 | [Location](/modules/location)                           | `@crosstive/location`               | Swift, Kotlin, and TypeScript | The device's position and its address                                       |
-| [AppleAuthentication](/modules/apple-authentication)    | `@crosstive/apple-authentication`   | Swift                         | Sign in with Apple, with Apple's own button                                 |
+| [AppleAuthentication](/modules/apple-authentication)    | `@crosstive/apple-authentication`   | Swift and Kotlin              | Sign in with Apple on iOS, Apple TV, and Android                            |
 | [GoogleSignIn](/modules/google-sign-in)                 | `@crosstive/google-sign-in`         | Swift and Kotlin              | Sign in with Google on iOS and Android                                      |
 | [KakaoLogin](/modules/kakao-login)                      | `@crosstive/kakao-login`            | Swift and Kotlin              | Sign in with Kakao on iOS and Android                                       |
 | [NaverLogin](/modules/naver-login)                      | `@crosstive/naver-login`            | Swift and Kotlin              | Sign in with Naver on iOS and Android                                       |

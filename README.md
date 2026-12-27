@@ -124,7 +124,7 @@ framework and when Expo fits better.
 | [`@crosstive/application`](https://crosstive.hyo.dev/modules/application)                     | Identifier, version, and build of the installed app                         |
 | [`@crosstive/localization`](https://crosstive.hyo.dev/modules/localization)                   | The user's preferred languages                                              |
 | [`@crosstive/system-ui`](https://crosstive.hyo.dev/modules/system-ui)                         | The launch screen, the color behind the app, Android's navigation bar       |
-| [`@crosstive/apple-authentication`](https://crosstive.hyo.dev/modules/apple-authentication)   | Sign in with Apple, with Apple's own button                                 |
+| [`@crosstive/apple-authentication`](https://crosstive.hyo.dev/modules/apple-authentication)   | Sign in with Apple on iOS, Apple TV, and Android                            |
 | [`@crosstive/google-sign-in`](https://crosstive.hyo.dev/modules/google-sign-in)               | Sign in with Google on iOS and Android                                      |
 | [`@crosstive/kakao-login`](https://crosstive.hyo.dev/modules/kakao-login)                     | Sign in with Kakao on iOS and Android                                       |
 | [`@crosstive/naver-login`](https://crosstive.hyo.dev/modules/naver-login)                     | Sign in with Naver on iOS and Android                                       |

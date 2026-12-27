@@ -3,15 +3,16 @@
   "name": "AppleAuthentication",
   "kind": "platform",
   "platforms": [
+    "android",
     "ios",
     "tvos"
   ],
-  "docs": "Sign in with Apple. Implemented in Swift; the app needs the\n`com.apple.developer.applesignin` entitlement.",
+  "docs": "Sign in with Apple. Implemented in Swift, where the app needs the\n`com.apple.developer.applesignin` entitlement, and in Kotlin with Apple's\nweb page, which needs a Services ID and one address on your server.",
   "members": [
     {
       "name": "sign_in",
       "kind": "async",
-      "docs": "Shows Apple's sign-in sheet, asking for the user's name and email, and\nreturns what they shared, or nothing when they closed the sheet.",
+      "docs": "Shows Apple's sign-in sheet, or on Android Apple's page in the\nbrowser, asking for the user's name and email, and returns what they\nshared, or nothing when they closed it.",
       "params": [
         {
           "name": "options",
@@ -46,7 +47,11 @@
         "kind": "enum",
         "name": "AppleCredentialState"
       },
-      "error": "AppleAuthenticationError"
+      "error": "AppleAuthenticationError",
+      "platforms": [
+        "ios",
+        "tvos"
+      ]
     }
   ],
   "views": [
@@ -64,6 +69,10 @@
             "kind": "unit"
           }
         }
+      ],
+      "platforms": [
+        "ios",
+        "tvos"
       ]
     }
   ],
@@ -81,6 +90,44 @@
             }
           },
           "docs": "Text that comes back inside the identity token, which proves the token\nwas issued for this sign-in."
+        },
+        {
+          "name": "android",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "record",
+              "name": "AppleWebSignIn"
+            }
+          },
+          "docs": "What Android needs. iOS and Apple TV ignore it."
+        }
+      ]
+    },
+    {
+      "name": "AppleWebSignIn",
+      "docs": "How a sign-in on Apple's web page comes back to an Android app. Apple sends\nits answer to `return_url`, and the server there passes it on to `app_url`.",
+      "fields": [
+        {
+          "name": "services_id",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The Services ID from the Apple developer account, such as\n`com.example.app.signin`."
+        },
+        {
+          "name": "return_url",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The `https://` address on your server that is registered as a return\nURL of the Services ID."
+        },
+        {
+          "name": "app_url",
+          "type": {
+            "kind": "string"
+          },
+          "docs": "The URL your server opens with Apple's answer, of a scheme only your\napp uses, such as `myapp://apple`."
         }
       ]
     },
@@ -252,8 +299,25 @@
       "docs": "Why signing in failed.",
       "variants": [
         {
+          "name": "NotConfigured",
+          "docs": "Android only: `options.android` is missing, or one of its values cannot\nwork.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which value, and why."
+            }
+          ]
+        },
+        {
           "name": "Busy",
-          "docs": "The app is not on screen, or a sign-in sheet is already open."
+          "docs": "The app is not on screen, or a sign-in is already open."
+        },
+        {
+          "name": "Unavailable",
+          "docs": "Android only: the device has no browser that can show Apple's page."
         },
         {
           "name": "Failed",

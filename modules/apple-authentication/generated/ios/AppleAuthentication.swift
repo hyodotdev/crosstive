@@ -9,19 +9,58 @@ public struct AppleSignInOptions: Equatable, Sendable {
     /// Text that comes back inside the identity token, which proves the token
     /// was issued for this sign-in.
     public var nonce: String?
+    /// What Android needs. iOS and Apple TV ignore it.
+    public var android: AppleWebSignIn?
 
-    public init(nonce: String?) {
+    public init(nonce: String?, android: AppleWebSignIn?) {
         self.nonce = nonce
+        self.android = android
     }
 }
 
 extension AppleSignInOptions: Wire {
     public init(from reader: inout WireReader) throws {
         nonce = try Optional<String>(from: &reader)
+        android = try Optional<AppleWebSignIn>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         nonce.write(to: &writer)
+        android.write(to: &writer)
+    }
+}
+
+/// How a sign-in on Apple's web page comes back to an Android app. Apple sends
+/// its answer to `return_url`, and the server there passes it on to `app_url`.
+public struct AppleWebSignIn: Equatable, Sendable {
+    /// The Services ID from the Apple developer account, such as
+    /// `com.example.app.signin`.
+    public var servicesId: String
+    /// The `https://` address on your server that is registered as a return
+    /// URL of the Services ID.
+    public var returnUrl: String
+    /// The URL your server opens with Apple's answer, of a scheme only your
+    /// app uses, such as `myapp://apple`.
+    public var appUrl: String
+
+    public init(servicesId: String, returnUrl: String, appUrl: String) {
+        self.servicesId = servicesId
+        self.returnUrl = returnUrl
+        self.appUrl = appUrl
+    }
+}
+
+extension AppleWebSignIn: Wire {
+    public init(from reader: inout WireReader) throws {
+        servicesId = try String(from: &reader)
+        returnUrl = try String(from: &reader)
+        appUrl = try String(from: &reader)
+    }
+
+    public func write(to writer: inout WireWriter) {
+        servicesId.write(to: &writer)
+        returnUrl.write(to: &writer)
+        appUrl.write(to: &writer)
     }
 }
 
@@ -205,8 +244,15 @@ extension AppleButtonColor: Wire {
 
 /// Why signing in failed.
 public enum AppleAuthenticationError: Error, Equatable, Sendable {
-    /// The app is not on screen, or a sign-in sheet is already open.
+    /// Android only: `options.android` is missing, or one of its values cannot
+    /// work.
+    ///
+    /// - `message`: Which value, and why.
+    case notConfigured(message: String)
+    /// The app is not on screen, or a sign-in is already open.
     case busy
+    /// Android only: the device has no browser that can show Apple's page.
+    case unavailable
     /// Apple reported a failure.
     ///
     /// - `message`: What it reported.
@@ -216,8 +262,13 @@ public enum AppleAuthenticationError: Error, Equatable, Sendable {
 extension AppleAuthenticationError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .busy
-        case 1:
+        case 0:
+            self = .notConfigured(
+                message: try String(from: &reader)
+            )
+        case 1: self = .busy
+        case 2: self = .unavailable
+        case 3:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -227,10 +278,15 @@ extension AppleAuthenticationError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .busy:
+        case let .notConfigured(message):
             UInt32(0).write(to: &writer)
-        case let .failed(message):
+            message.write(to: &writer)
+        case .busy:
             UInt32(1).write(to: &writer)
+        case .unavailable:
+            UInt32(2).write(to: &writer)
+        case let .failed(message):
+            UInt32(3).write(to: &writer)
             message.write(to: &writer)
         }
     }
@@ -295,8 +351,9 @@ extension AppleButtonPressedEvent: Wire {
     }
 }
 
-/// Sign in with Apple. Implemented in Swift; the app needs the
-/// `com.apple.developer.applesignin` entitlement.
+/// Sign in with Apple. Implemented in Swift, where the app needs the
+/// `com.apple.developer.applesignin` entitlement, and in Kotlin with Apple's
+/// web page, which needs a Services ID and one address on your server.
 ///
 /// Implement this protocol in a class named `AppleAuthenticationModule`.
 public protocol AppleAuthenticationSpec: AnyObject {
@@ -305,8 +362,9 @@ public protocol AppleAuthenticationSpec: AnyObject {
     /// JavaScript from every member.
     init() throws
 
-    /// Shows Apple's sign-in sheet, asking for the user's name and email, and
-    /// returns what they shared, or nothing when they closed the sheet.
+    /// Shows Apple's sign-in sheet, or on Android Apple's page in the
+    /// browser, asking for the user's name and email, and returns what they
+    /// shared, or nothing when they closed it.
     func signIn(options: AppleSignInOptions) async throws(AppleAuthenticationError) -> AppleCredential?
 
     /// Whether a user who signed in still lets the app sign them in. `user` is

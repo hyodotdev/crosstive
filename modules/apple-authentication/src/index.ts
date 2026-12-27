@@ -9,6 +9,30 @@ export interface AppleSignInOptions {
    * was issued for this sign-in.
    */
   nonce?: string | null;
+  /** What Android needs. iOS and Apple TV ignore it. */
+  android?: AppleWebSignIn | null;
+}
+
+/**
+ * How a sign-in on Apple's web page comes back to an Android app. Apple sends
+ * its answer to `returnUrl`, and the server there passes it on to `appUrl`.
+ */
+export interface AppleWebSignIn {
+  /**
+   * The Services ID from the Apple developer account, such as
+   * `com.example.app.signin`.
+   */
+  servicesId: string;
+  /**
+   * The `https://` address on your server that is registered as a return
+   * URL of the Services ID.
+   */
+  returnUrl: string;
+  /**
+   * The URL your server opens with Apple's answer, of a scheme only your
+   * app uses, such as `myapp://apple`.
+   */
+  appUrl: string;
 }
 
 /** How an `AppleButton` looks. */
@@ -74,8 +98,15 @@ export type AppleButtonColor =
 
 /** Code of a {@link AppleAuthenticationError}. */
 export type AppleAuthenticationErrorCode =
-  /** The app is not on screen, or a sign-in sheet is already open. */
+  /**
+   * Android only: `options.android` is missing, or one of its values cannot
+   * work.
+   */
+  | 'not-configured'
+  /** The app is not on screen, or a sign-in is already open. */
   | 'busy'
+  /** Android only: the device has no browser that can show Apple's page. */
+  | 'unavailable'
   /** Apple reported a failure. */
   | 'failed';
 
@@ -115,15 +146,17 @@ export const AppleButton: ViewComponent<AppleButtonProps, AppleButtonEvents, App
 });
 
 /**
- * Sign in with Apple. Implemented in Swift; the app needs the
- * `com.apple.developer.applesignin` entitlement.
+ * Sign in with Apple. Implemented in Swift, where the app needs the
+ * `com.apple.developer.applesignin` entitlement, and in Kotlin with Apple's
+ * web page, which needs a Services ID and one address on your server.
  */
 export interface AppleAuthenticationModule {
   /**
-   * Shows Apple's sign-in sheet, asking for the user's name and email, and
-   * returns what they shared, or nothing when they closed the sheet.
+   * Shows Apple's sign-in sheet, or on Android Apple's page in the
+   * browser, asking for the user's name and email, and returns what they
+   * shared, or nothing when they closed it.
    *
-   * Available on iOS and tvOS only. On other platforms it rejects with a
+   * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
    *
    * @throws {AppleAuthenticationError}
@@ -144,11 +177,13 @@ export interface AppleAuthenticationModule {
 }
 
 /**
- * Sign in with Apple. Implemented in Swift; the app needs the
- * `com.apple.developer.applesignin` entitlement.
+ * Sign in with Apple. Implemented in Swift, where the app needs the
+ * `com.apple.developer.applesignin` entitlement, and in Kotlin with Apple's
+ * web page, which needs a Services ID and one address on your server.
  */
 export const AppleAuthentication: AppleAuthenticationModule = requireModule<AppleAuthenticationModule>('AppleAuthentication', {AppleAuthenticationError}, {
   AppleAuthenticationError: {
-    "busy": "The app is not on screen, or a sign-in sheet is already open.",
+    "busy": "The app is not on screen, or a sign-in is already open.",
+    "unavailable": "Android only: the device has no browser that can show Apple's page.",
   },
 });

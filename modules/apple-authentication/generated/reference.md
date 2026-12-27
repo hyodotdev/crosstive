@@ -29,12 +29,13 @@ It also takes the props of React Native's `View`, and its size comes from
 AppleAuthentication.signIn(options?: AppleSignInOptions): Promise<AppleCredential | null>
 ```
 
-Shows Apple's sign-in sheet, asking for the user's name and email, and
-returns what they shared, or nothing when they closed the sheet.
+Shows Apple's sign-in sheet, or on Android Apple's page in the
+browser, asking for the user's name and email, and returns what they
+shared, or nothing when they closed it.
 
 Throws [`AppleAuthenticationError`](#appleauthenticationerror).
 
-Available on iOS and tvOS only. On other platforms it rejects with a
+Available on Android, iOS, and tvOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
 
 #### `credentialState`
@@ -61,6 +62,18 @@ Options of `signIn`.
 | Field | Type | Description |
 | --- | --- | --- |
 | `nonce` | `string \| null` | Text that comes back inside the identity token, which proves the token was issued for this sign-in. |
+| `android` | `AppleWebSignIn \| null` | What Android needs. iOS and Apple TV ignore it. |
+
+#### `AppleWebSignIn`
+
+How a sign-in on Apple's web page comes back to an Android app. Apple sends
+its answer to `returnUrl`, and the server there passes it on to `appUrl`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `servicesId` | `string` | The Services ID from the Apple developer account, such as `com.example.app.signin`. |
+| `returnUrl` | `string` | The `https://` address on your server that is registered as a return URL of the Services ID. |
+| `appUrl` | `string` | The URL your server opens with Apple's answer, of a scheme only your app uses, such as `myapp://apple`. |
 
 #### `AppleButtonProps`
 
@@ -124,5 +137,7 @@ Why signing in failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `busy` |  | The app is not on screen, or a sign-in sheet is already open. |
+| `not-configured` | `message: string` | Android only: `options.android` is missing, or one of its values cannot work. |
+| `busy` |  | The app is not on screen, or a sign-in is already open. |
+| `unavailable` |  | Android only: the device has no browser that can show Apple's page. |
 | `failed` | `message: string` | Apple reported a failure. |
