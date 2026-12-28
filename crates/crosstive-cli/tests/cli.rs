@@ -2033,7 +2033,7 @@ fn add_moves_the_other_crosstive_packages_too() {
     assert_eq!(crosstive(&app, &["add", "kv", "device"]).code, 0);
     let text = temp
         .read("my-app/package.json")
-        .replace(r#""@crosstive/kv": "0.0.0""#, r#""@crosstive/kv": "0.0.1""#)
+        .replace(r#""@crosstive/kv": "0.0.0""#, r#""@crosstive/kv": "0.1.0""#)
         .replace(
             r#""@crosstive/router": "0.0.0""#,
             r#""@crosstive/router": "^0.0.1""#,
@@ -2048,7 +2048,7 @@ fn add_moves_the_other_crosstive_packages_too() {
     assert_eq!(
         data["changes"],
         json!([
-            { "package": "@crosstive/kv", "from": "0.0.1", "to": "0.0.0" },
+            { "package": "@crosstive/kv", "from": "0.1.0", "to": "0.0.0" },
             { "package": "@crosstive/router", "from": "^0.0.1", "to": "0.0.0" },
         ])
     );
@@ -2115,8 +2115,75 @@ fn doctor_reports_a_router_of_another_version() {
     let found = finding(&data, "modules/runtime-version-mismatch");
     assert_eq!(
         (&found["actual"], &found["expected"]),
-        (&json!("0.0.1"), &json!("0.0.0"))
+        (&json!("0.0.0"), &json!("0.0.1"))
     );
+
+    // One released alone names the runtime it was built for.
+    install(&app, "@crosstive/router", "0.0.1", &[]);
+    let path = app.join("node_modules/@crosstive/router/package.json");
+    fs::write(
+        &path,
+        r#"{ "version": "0.0.1", "peerDependencies": { "crosstive": "0.0.0" } }"#,
+    )
+    .unwrap();
+    let data = crosstive(&app, &["doctor", "--json"]).data();
+    assert!(!finding_ids(&data).contains(&"modules/runtime-version-mismatch"));
+}
+
+/// Answers npm's lookups on a free port until the test ends.
+fn fake_registry(package: &'static str, body: &'static str) -> String {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut lines = BufReader::new(stream.try_clone().unwrap()).lines();
+            let request = lines.next().unwrap().unwrap();
+            while lines.next().is_some_and(|line| !line.unwrap().is_empty()) {}
+            let found = request.contains(&package.replace('/', "%2F"));
+            let (status, body) = if found { (200, body) } else { (404, "{}") };
+            write!(
+                stream,
+                "HTTP/1.1 {status} X\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            )
+            .unwrap();
+        }
+    });
+    address
+}
+
+#[test]
+fn add_takes_the_newest_module_built_for_the_runtime() {
+    let temp = Temp::new();
+    let app = create_app(&temp);
+    let registry = fake_registry(
+        "@crosstive/audio",
+        r#"{ "versions": {
+            "0.0.0": { "peerDependencies": { "crosstive": "0.0.0" } },
+            "0.0.2": { "peerDependencies": { "crosstive": "0.0.0" } },
+            "0.0.10": { "peerDependencies": { "crosstive": "0.0.0" } },
+            "0.0.11": { "peerDependencies": { "crosstive": "0.0.0" }, "deprecated": "x" },
+            "0.0.12": { "peerDependencies": { "crosstive": "0.0.12" } },
+            "0.1.0": { "peerDependencies": { "crosstive": "0.0.0" } }
+        } }"#,
+    );
+    let path = std::env::var("PATH").unwrap();
+    let online = [
+        ("PATH", path.as_str()),
+        ("npm_config_registry", registry.as_str()),
+    ];
+    let data = crosstive_with(&app, &["add", "audio", "--json"], &online).data();
+    assert_eq!(data["changes"][0]["to"], "0.0.10");
+    // The registry had no answer for the router the app already has.
+    assert_eq!(data["newest"], false);
+
+    // Without the registry, a later fix stays, and the output says so.
+    let run = crosstive(&app, &["add", "kv"]);
+    assert!(run.stdout.contains("Added @crosstive/kv 0.0.0"));
+    assert!(!run.stdout.contains("@crosstive/audio"));
+    assert!(run.stdout.contains("The npm registry did not answer"));
 }
 
 #[test]
@@ -2196,9 +2263,11 @@ fn add_pins_official_modules_to_the_runtime_version() {
         json!([{ "package": "@crosstive/kv", "from": "^1.0.0", "to": "0.0.0" }])
     );
     let run = crosstive(&app, &["add", "kv"]);
-    assert_eq!(
-        run.stdout,
-        "package.json already has these modules at 0.0.0.\n"
+    assert!(
+        run.stdout
+            .starts_with("package.json already has these modules for crosstive 0.0.0.\n"),
+        "{}",
+        run.stdout
     );
 
     let run = crosstive(&app, &["add", "no-such-module", "--json"]);

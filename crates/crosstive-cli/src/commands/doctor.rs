@@ -638,29 +638,36 @@ fn check_modules(
     let installed = |package: &str| {
         project::resolve(root, package)
             .and_then(|directory| project::read_json(&directory.join("package.json")))
-            .and_then(|package| package["version"].as_str().map(str::to_owned))
     };
-    let runtime = installed(RUNTIME_PACKAGE);
+    let text = |value: &Value| value.as_str().map(str::to_owned);
+    let runtime = installed(RUNTIME_PACKAGE).and_then(|package| text(&package["version"]));
     // Another app of a monorepo may have one that this app does not use.
     let used = project::dependencies(root).unwrap_or_default();
     for name in ["router", "ui"] {
         if !used.contains(&format!("@crosstive/{name}")) {
             continue;
         }
-        if let (Some(version), Some(library)) = (&runtime, installed(&format!("@crosstive/{name}")))
-            && library != *version
+        let Some(library) = installed(&format!("@crosstive/{name}")) else {
+            continue;
+        };
+        // One released before it named its runtime has the runtime's version.
+        let needs = text(&library["peerDependencies"][RUNTIME_PACKAGE])
+            .or_else(|| text(&library["version"]));
+        if let (Some(version), Some(needs)) = (&runtime, needs)
+            && needs != *version
         {
             report.findings.push(Finding {
                 id: "modules/runtime-version-mismatch",
                 file: Some("package.json".into()),
                 message: format!(
-                    "@crosstive/{name} {library} is installed with crosstive {version}."
+                    "@crosstive/{name} {} needs crosstive {needs}; {version} is installed.",
+                    library["version"].as_str().unwrap_or_default()
                 ),
                 fix: format!(
-                    "Run `npx crosstive add {name}`: it pins @crosstive/{name} to the version of crosstive."
+                    "Run `npx crosstive add {name}`: it takes the @crosstive/{name} built for crosstive {version}."
                 ),
-                expected: Some(version.clone()),
-                actual: Some(library),
+                expected: Some(needs),
+                actual: Some(version.clone()),
                 ..Finding::default()
             });
         }
@@ -707,7 +714,7 @@ fn check_modules(
                             module.package, module.version
                         ),
                         fix: format!(
-                            "Run `npx crosstive add {}`: it pins the module to crosstive {version}, the one version every Crosstive package is released at.",
+                            "Run `npx crosstive add {}`: it takes the version of the module built for crosstive {version}.",
                             module.package.trim_start_matches("@crosstive/")
                         ),
                         expected: Some(range.clone()),

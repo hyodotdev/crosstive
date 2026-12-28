@@ -70,7 +70,7 @@ crosstive/
 ├── Cargo.toml                 # Cargo workspace (crates/*, modules/*/spec, modules/*/rust)
 ├── rust-toolchain.toml        # Rust pin
 ├── package.json               # Bun workspace, packageManager pin
-├── crosstive-versions.json    # spec version and the one release version
+├── crosstive-versions.json    # spec version and the runtime's version
 ├── examples-versions.jsonc    # Example dependency mode: local or published
 ├── specs/
 │   └── module-spec/           # CONVENTION.md, compatibility.json, fixtures/
@@ -149,9 +149,10 @@ golden fixtures. `crates/crosstive-ir` owns the IR types.
 specification.
 
 `crosstive-versions.json` mirrors two versions: `spec` (the module spec
-format) and `crosstive`, the one version the runtime, the CLI, and every
-module are released at
-([ADR 0016](../decisions/0016-one-release-version.md)).
+format) and `crosstive`, the version of the runtime and the CLI, which every
+module is built for
+([ADR 0016](../decisions/0016-one-release-version.md),
+[ADR 0035](../decisions/0035-a-package-is-released-alone.md)).
 
 ## Public Contract Design Gate
 

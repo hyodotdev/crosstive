@@ -6,14 +6,18 @@
 // module.
 //
 // Usage: node scripts/pack-npm.mjs --out <dir> [--target <name>]...
+//        node scripts/pack-npm.mjs --out <dir> --plan <file>
 // With no --target, the CLI is built for this machine only. Target names are
-// in packages/cli-binaries/targets.json.
+// in packages/cli-binaries/targets.json. With the plan of scripts/release.mjs,
+// it packs what the plan publishes and nothing else.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { LIBRARIES } from "./audit-versions.mjs";
 
 const scriptPath = fileURLToPath(import.meta.url);
 const repositoryRoot = path.resolve(path.dirname(scriptPath), "..");
@@ -193,10 +197,11 @@ export function missingLibraries(moduleRoot, ir, androidAbis) {
 }
 
 function parseArguments(argv) {
-  const options = { out: null, targets: [] };
+  const options = { out: null, plan: null, targets: [] };
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index + 1];
     if (argv[index] === "--out" && value) options.out = value;
+    else if (argv[index] === "--plan" && value) options.plan = value;
     else if (argv[index] === "--target" && value) options.targets.push(value);
     else throw new Error(`Unknown argument ${argv[index]}`);
     index += 1;
@@ -277,7 +282,24 @@ function main() {
     process.env.CARGO_TARGET_DIR ?? "target",
   );
   const host = `${process.platform}-${process.arch}`;
-  const requested = options.targets.length > 0 ? options.targets : [host];
+  // A plan packs what it publishes; without one, everything for this machine.
+  const planned =
+    options.plan &&
+    new Set(
+      readJson(path.resolve(options.plan)).publish.map((one) => one.name),
+    );
+  const packs = (directory) =>
+    !planned ||
+    planned.has(
+      readJson(path.join(repositoryRoot, directory, "package.json")).name,
+    );
+  const requested = planned
+    ? targets()
+        .filter((target) => planned.has(cliPackageName(target)))
+        .map((target) => target.name)
+    : options.targets.length > 0
+      ? options.targets
+      : [host];
   const tarballs = [];
   let hostBinary = null;
   for (const name of requested) {
@@ -326,17 +348,18 @@ function main() {
     if (name === host) hostBinary = built;
   }
 
-  tarballs.push(pack(copy(path.join(repositoryRoot, "packages/core"))));
-  for (const library of ["packages/router", "packages/ui"]) {
-    tarballs.push(pack(copy(path.join(repositoryRoot, library))));
+  for (const directory of ["packages/core", ...LIBRARIES].filter(packs)) {
+    tarballs.push(pack(copy(path.join(repositoryRoot, directory))));
   }
 
   // The CLI knows which Android ABIs a Rust module is built for.
-  const cli =
-    hostBinary ??
-    path.join(cargoTargetDir, "debug", binaryName({ os: process.platform }));
-  const schema = JSON.parse(run(cli, ["schema", "build-rust", "--json"]));
-  const androidAbis = schema.data.properties.androidAbi.items.enum;
+  const androidAbis = () => {
+    const cli =
+      hostBinary ??
+      path.join(cargoTargetDir, "debug", binaryName({ os: process.platform }));
+    const schema = JSON.parse(run(cli, ["schema", "build-rust", "--json"]));
+    return schema.data.properties.androidAbi.items.enum;
+  };
   const modulesRoot = path.join(repositoryRoot, "modules");
   for (const entry of fs.readdirSync(modulesRoot, { withFileTypes: true })) {
     const moduleRoot = path.join(modulesRoot, entry.name);
@@ -348,9 +371,10 @@ function main() {
       );
       continue;
     }
+    if (!packs(`modules/${entry.name}`)) continue;
     const ir = readJson(path.join(moduleRoot, "spec.ir.json"));
     const missing =
-      ir.kind === "rust" ? missingLibraries(moduleRoot, ir, androidAbis) : [];
+      ir.kind === "rust" ? missingLibraries(moduleRoot, ir, androidAbis()) : [];
     if (missing.length > 0) {
       throw new Error(
         `modules/${entry.name} lacks ${missing.join(", ")}. Run \`bun run build:rust\`.`,

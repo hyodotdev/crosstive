@@ -1,5 +1,24 @@
 [
   {
+    "id": "package-releases-2026-12-28",
+    "date": "2026-12-28",
+    "title": "A fix to one module, without the rest",
+    "summary": "A module can now be released alone. `crosstive add` finds its newest version for the `crosstive` you have, and nothing else in the app has to change.",
+    "sections": [
+      {
+        "title": "Runtime and CLI",
+        "items": [
+          "[`crosstive add`](/cli/add) looks up versions on npm and moves each package to the newest one built for your `crosstive`. `create` does the same for the router.",
+          "When npm does not answer, `add` says so, takes the versions released with your `crosstive`, and keeps a later fix you have.",
+          "The last number of two Crosstive packages may differ from now on. Each names the one `crosstive` it was built for, and [`crosstive doctor`](/cli/doctor) reports one that does not fit.",
+          "`@crosstive/router` and `@crosstive/ui` name their `crosstive` too, as modules do."
+        ]
+      }
+    ],
+    "version": "0.2.5",
+    "packages": ["crosstive", "@crosstive/router", "@crosstive/ui"]
+  },
+  {
     "id": "stale-xcode-project-2026-12-28",
     "date": "2026-12-28",
     "title": "A build after a pull uses the new iOS settings",

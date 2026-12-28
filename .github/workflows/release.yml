@@ -1,4 +1,4 @@
-# Checks, builds, and publishes every npm package at the version in the tree.
+# Checks, builds, and publishes the npm packages at the tree's last version.
 # Started by hand only; see knowledge/internal/06-git-deployment.md#releases.
 name: Release
 
@@ -49,25 +49,31 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A package released alone is compared with the runtime's tag.
+          fetch-depth: 0
       - name: Plan the release
         run: |
           mkdir out
-          node scripts/release.mjs plan --bump current | tee out/plan.json
+          node scripts/release.mjs plan --bump current > out/plan.json
+          cat out/plan.json
+          echo "ALONE=$(jq .alone out/plan.json)" >> "$GITHUB_ENV"
+          echo "RUST=$(jq -r '.rust | map("--module " + .) | join(" ")' out/plan.json)" >> "$GITHUB_ENV"
       - name: Require the release tag
         if: ${{ !inputs.dry_run }}
         run: test "$GITHUB_REF" = "refs/tags/$(jq -r '.tags[0]' out/plan.json)"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
       - name: Install the linkers for Linux and Windows
+        if: ${{ env.ALONE == 'false' }}
         run: |
           brew install zig
           cargo install --locked cargo-zigbuild@0.24.1 cargo-xwin@0.24.2
-      - run: bun run build:rust
-      - name: Pack every package
-        run: |
-          targets=$(jq -r '.[] | "--target " + .name' packages/cli-binaries/targets.json)
-          # shellcheck disable=SC2086 # One word per flag and name.
-          node scripts/pack-npm.mjs --out out/tarballs $targets
+      - name: Build the libraries of the Rust modules
+        if: ${{ env.RUST != '' }}
+        # shellcheck disable=SC2086 # One word per flag and name.
+        run: bun run build:rust $RUST
+      - run: node scripts/pack-npm.mjs --out out/tarballs --plan out/plan.json
       - run: node scripts/release.mjs publish --dry-run --plan out/plan.json --tarballs out/tarballs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

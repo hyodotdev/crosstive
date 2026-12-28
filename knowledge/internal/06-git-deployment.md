@@ -160,19 +160,37 @@ Merging publishes nothing. A release is the steps below, started from a clean
 checkout of `main`; the GitHub workflow
 [`release.yml`](../../.github/workflows/release.yml) does the building and the
 publishing ([ADR 0023](../decisions/0023-release-workflow.md)).
-**Everything is released together at one version**
-([ADR 0016](../decisions/0016-one-release-version.md)): the runtime crates,
-the npm package `crosstive`, the `@crosstive/cli-<os>-<arch>` packages,
-`@crosstive/router`, `@crosstive/ui`, the agent plugin, and every implemented module. The
-`peerDependencies` of a module and of `@crosstive/ui` name that same version. `scripts/release.mjs` takes two flags:
+A release is one of two kinds:
 
-| Flag     | Value                                         |
-| -------- | --------------------------------------------- |
-| `--bump` | Bump of the one version every package carries |
-| `--spec` | Bump of the module spec format version        |
+- **A whole release** publishes everything at one version
+  ([ADR 0016](../decisions/0016-one-release-version.md)): the runtime crates,
+  the npm package `crosstive`, the `@crosstive/cli-<os>-<arch>` packages,
+  `@crosstive/router`, `@crosstive/ui`, the agent plugin, and every implemented
+  module.
+- **A release alone** publishes the modules or libraries it names, for the runtime
+  that is out ([ADR 0035](../decisions/0035-a-package-is-released-alone.md)).
+  Prefer it for a fix inside a module: the packages that did not change stay as
+  they are.
+
+Every module and library names the one `crosstive` version it was built for in
+its `peerDependencies`, and `@crosstive/ui` names `@crosstive/haptics` the same
+way. `scripts/release.mjs` takes these flags:
+
+| Flag     | Value                                                                  |
+| -------- | ---------------------------------------------------------------------- |
+| `--bump` | A whole release: the bump of the version                               |
+| `--only` | A release alone: `audio`, or `audio,ui`. Always the next patch version |
+| `--spec` | Bump of the module spec format version                                 |
+
+Both kinds count from the last version in the tree, so no two releases share a
+number or a tag. `--only` stops when something the package is built on is not
+what the runtime's tag holds: the runtime, the generator, `packages/core`, the
+Rust toolchain, or, when a `crosstive-module.json` changed, the CLI. Then release
+everything, or fix the module on a branch from that tag, release it from there,
+and merge the branch.
 
 A bump is `none` (no release, the default), `current` (publish the version
-already in the tree, to finish a release that failed part way), `patch`,
+already in the tree, whole or alone, to finish a release that failed part way), `patch`,
 `minor`, `major`, or an exact version above the current one. An exact version
 may be a pre-release such as `0.0.1-alpha`; npm gets it under the tag named by
 its first word (`alpha`), not `latest`. A module still at its spec is bumped
@@ -188,9 +206,10 @@ The steps:
 2. The versions are committed with the `release` scope on a `release/<id>`
    branch and pushed. The docs audit fails when no release card covers the new
    version.
-3. The workflow runs on that branch as a dry run, which is its default:
+3. The workflow runs on that branch as a dry run, which is its default. It
+   finds in the tree what the release publishes, and builds only that:
    `gh workflow run release.yml --ref release/<id>`. It runs the checks, packs
-   every package, checks each against npm, and keeps the plan and the tarballs
+   each package of the release, checks each against npm, and keeps the plan and the tarballs
    as the run's `release` artifact. It publishes nothing.
 4. The plan's tag is created on that commit and pushed.
 5. The workflow runs on the tag with the dry run off:
@@ -204,9 +223,9 @@ The workflow calls these commands, which also run on a Mac:
 
 - `bun run build:rust` builds the prebuilt Rust libraries for every platform
   and ABI.
-- `node scripts/pack-npm.mjs --out <dir> --target <name>`, with one `--target`
-  per target, builds the CLI for every target in
-  `packages/cli-binaries/targets.json` and packs every npm package. Like
+- `node scripts/pack-npm.mjs --out <dir> --plan <file>` packs what the plan
+  publishes. For a whole release it builds the CLI for every target in
+  `packages/cli-binaries/targets.json`. Like
   `build:rust`, it adds the Rust targets it needs with `rustup`. A Linux target built on another system needs
   `cargo-zigbuild`; a Windows target needs `cargo-xwin`, which downloads
   Microsoft's CRT and Windows SDK, under Microsoft's license, on its first
@@ -311,19 +330,20 @@ is the only writer.
 
 `crosstive-versions.json` mirrors exactly two versions:
 
-| Key         | Meaning                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------- |
-| `spec`      | Module spec format version                                                                        |
-| `crosstive` | The one version of the runtime, the CLI, the router, the components, the plugin, and every module |
+| Key         | Meaning                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------ |
+| `spec`      | Module spec format version                                                                       |
+| `crosstive` | The version of the runtime, the CLI, and the plugin, which every module and library is built for |
 
-Never add a per-package key. The docs site has no version.
+Never add a per-package key: a package released alone states its version in its
+`package.json`. The docs site has no version.
 
 `bun run audit:versions` checks that each manifest carries its key's version.
 `MIRRORED` in `scripts/audit-versions.mjs` lists the manifests under
-`crosstive`: the six crates, `packages/core` and its podspec,
-`packages/router`, `packages/ui`, and the two manifests of `plugins/crosstive`. The audit also
-checks that every `modules/<name>/package.json` is at that version and names it as its
-`crosstive` peer dependency, and that `packages/ui` names it for the modules it uses.
+`crosstive`: the six crates, `packages/core` and its podspec, and the two manifests of
+`plugins/crosstive`. The audit also checks that every module, `packages/router`, and
+`packages/ui` is at that version or a later patch of it, names it as its `crosstive`
+peer dependency, and names another Crosstive package at the version in the tree.
 
 The `@crosstive/cli-<os>-<arch>` packages have no checked-in manifest:
 `scripts/pack-npm.mjs` writes each at the `crosstive` version, and the same

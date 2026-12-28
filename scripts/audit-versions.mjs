@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 // Enforces Version File Management in knowledge/internal/06-git-deployment.md:
-// crosstive-versions.json mirrors `spec` and `crosstive`, the one version the
-// runtime, the CLI, and every module are released at, and every manifest
-// released under it carries the same number.
+// crosstive-versions.json mirrors `spec` and `crosstive`, the version of the
+// runtime and the CLI. A module or a library is at that version too, or above
+// it after a release of its own, and names the runtime it was built for.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -16,8 +16,7 @@ export const MIRROR_FILE = "crosstive-versions.json";
 
 /**
  * The manifests released under each mirror key. `spec` is the module spec
- * format, which no manifest carries: the mirror is its only home. Modules
- * follow `crosstive` too; `auditVersions` finds them under `modules/`.
+ * format, which no manifest carries: the mirror is its only home.
  */
 export const MIRRORED = Object.freeze({
   spec: [],
@@ -27,8 +26,6 @@ export const MIRRORED = Object.freeze({
     "crates/crosstive-runtime/Cargo.toml",
     "packages/core/package.json",
     "packages/core/CrosstiveRuntime.podspec",
-    "packages/router/package.json",
-    "packages/ui/package.json",
     "crates/crosstive-cli/Cargo.toml",
     "crates/crosstive-codegen/Cargo.toml",
     "crates/crosstive-ir/Cargo.toml",
@@ -37,6 +34,9 @@ export const MIRRORED = Object.freeze({
     "plugins/crosstive/.codex-plugin/plugin.json",
   ],
 });
+
+/** The JavaScript packages that are released as a module is. */
+export const LIBRARIES = Object.freeze(["packages/router", "packages/ui"]);
 
 const VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/u;
 
@@ -47,6 +47,57 @@ const READERS = Object.freeze({
     text.match(/^\[package\][^[]*?^version\s*=\s*"([^"]+)"/msu)?.[1],
   ".podspec": (text) => text.match(/\.version\s*=\s*['"]([^'"]+)['"]/u)?.[1],
 });
+
+/**
+ * The packages that can be released on their own, modules first: where each
+ * is and its `package.json`.
+ */
+export function packages(root = repositoryRoot) {
+  const modules = path.join(root, "modules");
+  return [
+    ...(fs.existsSync(modules) ? fs.readdirSync(modules).sort() : []).map(
+      (name) => `modules/${name}`,
+    ),
+    ...LIBRARIES,
+  ]
+    .map((directory) => ({
+      directory,
+      file: path.join(root, directory, "package.json"),
+    }))
+    .filter(({ file }) => fs.existsSync(file))
+    .map(({ directory, file }) => ({
+      directory,
+      manifest: JSON.parse(fs.readFileSync(file, "utf8")),
+    }));
+}
+
+const numbers = (version) => version.split(/[-+]/u)[0].split(".").map(Number);
+
+/** Whether `version` is `base`, or a later patch of a `base` that is stable. */
+function isPatchOf(version, base) {
+  if (version === base) return true;
+  if (!/^[\d.]+$/u.test(`${version}${base}`)) return false;
+  const [a, b] = [numbers(version), numbers(base)];
+  return a[0] === b[0] && a[1] === b[1] && a[2] > b[2];
+}
+
+/**
+ * The version of the last release in the tree: the runtime's, or the one of
+ * the packages released on their own since.
+ */
+export function treeVersion(root = repositoryRoot) {
+  const { crosstive } = JSON.parse(
+    fs.readFileSync(path.join(root, MIRROR_FILE), "utf8"),
+  );
+  return packages(root)
+    .map(({ manifest }) => manifest.version)
+    .filter((version) => version && isPatchOf(version, crosstive))
+    .reduce(
+      (last, version) =>
+        numbers(version)[2] > numbers(last)[2] ? version : last,
+      crosstive,
+    );
+}
 
 /** Problems with the mirror and the manifests under the repository `root`. */
 export function auditVersions(root = repositoryRoot) {
@@ -89,43 +140,30 @@ export function auditVersions(root = repositoryRoot) {
   }
 
   const release = mirror.crosstive;
-
-  // A library is released with the modules it names, at the same version.
-  for (const manifest of MIRRORED.crosstive) {
-    const file = path.join(root, manifest);
-    if (path.extname(manifest) !== ".json" || !fs.existsSync(file)) continue;
-    const { peerDependencies = {} } = JSON.parse(fs.readFileSync(file, "utf8"));
-    for (const [name, version] of Object.entries(peerDependencies)) {
-      if (name.startsWith("@crosstive/") && version !== release) {
+  const released = packages(root);
+  const versions = new Map(
+    released.map(({ manifest }) => [manifest.name, manifest.version]),
+  );
+  for (const { directory, manifest } of released) {
+    const file = `${directory}/package.json`;
+    const { version, peerDependencies = {} } = manifest;
+    if (!version || !isPatchOf(version, release)) {
+      problems.push(
+        `${file} is at ${version ?? "no version"}; it needs ${release} or a later patch of it`,
+      );
+    }
+    // The one runtime it was built for, and that was tested with it.
+    if (peerDependencies.crosstive !== release) {
+      problems.push(
+        `${file} needs crosstive ${peerDependencies.crosstive ?? "(no peer dependency)"}; ${MIRROR_FILE} "crosstive" is ${release}`,
+      );
+    }
+    for (const [name, needed] of Object.entries(peerDependencies)) {
+      if (name.startsWith("@crosstive/") && needed !== versions.get(name)) {
         problems.push(
-          `${manifest} needs ${name} ${version}; ${MIRROR_FILE} "crosstive" is ${release}`,
+          `${file} needs ${name} ${needed}; the tree has ${versions.get(name) ?? "none"}`,
         );
       }
-    }
-  }
-
-  // A module is released with the runtime it names, at the same version.
-  const modulesRoot = path.join(root, "modules");
-  const modules = fs.existsSync(modulesRoot)
-    ? fs.readdirSync(modulesRoot).sort()
-    : [];
-  for (const directory of modules) {
-    const manifest = `modules/${directory}/package.json`;
-    const file = path.join(root, manifest);
-    if (!fs.existsSync(file)) continue;
-    const { version, peerDependencies } = JSON.parse(
-      fs.readFileSync(file, "utf8"),
-    );
-    if (version !== release) {
-      problems.push(
-        `${manifest} is at ${version ?? "no version"}; ${MIRROR_FILE} "crosstive" is ${release}`,
-      );
-    }
-    const runtime = peerDependencies?.crosstive;
-    if (runtime !== release) {
-      problems.push(
-        `${manifest} needs crosstive ${runtime ?? "(no peer dependency)"}; ${MIRROR_FILE} "crosstive" is ${release}`,
-      );
     }
   }
 

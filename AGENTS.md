@@ -199,9 +199,10 @@ A module's `package.json`, its `spec/`, and its implementation (`rust/`,
 `bun run generate:check` fails when regenerated output differs from the
 committed files.
 
-`crosstive-versions.json` mirrors only `spec` and `crosstive`, the one
-version the runtime, the CLI, and every module are released at, and only a
-release changes it; feature work never edits version fields. See
+`crosstive-versions.json` mirrors only `spec` and `crosstive`, the version of
+the runtime and the CLI. A module or library released alone is a later patch
+that names that runtime. Only a release changes a version; feature work never
+edits version fields. See
 [Version File Management](knowledge/internal/06-git-deployment.md#version-file-management).
 
 ### Commits and Releases

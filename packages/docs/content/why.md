@@ -171,7 +171,7 @@ Crosstive.
   included;
 - you do not want to maintain Xcode and Gradle projects, or plugins that edit
   them;
-- you want one official set of modules, with one API style, one version, and one
+- you want one official set of modules, with one API style and one
   set of rules for errors and missing platforms.
 
 An app you have on Expo [can move](/getting-started/from-expo) and keep its

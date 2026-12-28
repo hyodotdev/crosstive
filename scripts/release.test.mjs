@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -6,6 +7,7 @@ import test from "node:test";
 
 import { auditVersions } from "./audit-versions.mjs";
 import {
+  aloneProblems,
   applyBump,
   distTag,
   nextVersion,
@@ -65,11 +67,16 @@ function repository(t) {
     "packages/router/package.json": {
       name: "@crosstive/router",
       version: "1.2.3",
+      peerDependencies: { crosstive: "1.2.3" },
     },
     "packages/ui/package.json": {
       name: "@crosstive/ui",
       version: "1.2.3",
-      peerDependencies: { "@crosstive/kv": "1.2.3", react: ">=19.0.0" },
+      peerDependencies: {
+        "@crosstive/kv": "1.2.3",
+        crosstive: "1.2.3",
+        react: ">=19.0.0",
+      },
     },
     "packages/cli-binaries/targets.json": TARGETS,
     "plugins/crosstive/.claude-plugin/plugin.json": { version: "1.2.3" },
@@ -170,11 +177,8 @@ test("current publishes the version already in the tree", (t) => {
 });
 
 test("a module still at its spec is not published", (t) => {
-  const { publish, modules } = plan(repository(t), { bump: "patch" });
-  assert.deepEqual(
-    modules.map((module) => module.directory),
-    ["kv"],
-  );
+  const { publish, packages } = plan(repository(t), { bump: "patch" });
+  assert.deepEqual(packages, ["modules/kv", "packages/router", "packages/ui"]);
   assert.ok(!publish.some((item) => item.name === "@crosstive/draft"));
 });
 
@@ -226,7 +230,7 @@ test("a bump rewrites every file that states a version", (t) => {
   // A library follows the modules it uses, and leaves other packages alone.
   assert.deepEqual(
     JSON.parse(read(root, "packages/ui/package.json")).peerDependencies,
-    { "@crosstive/kv": "1.3.0", react: ">=19.0.0" },
+    { "@crosstive/kv": "1.3.0", crosstive: "1.3.0", react: ">=19.0.0" },
   );
   for (const module of ["kv", "draft"]) {
     const manifest = JSON.parse(read(root, `modules/${module}/package.json`));
@@ -247,6 +251,125 @@ test("a spec-only bump moves only the spec version", (t) => {
     crosstive: "1.2.3",
   });
   assert.equal(read(root, "modules/kv/package.json"), before);
+});
+
+/** `root` with the next module, `audio`, and all of it tagged as released. */
+function released(root) {
+  const audio = path.join(root, "modules/audio");
+  fs.cpSync(path.join(root, "modules/kv"), audio, { recursive: true });
+  const file = path.join(audio, "package.json");
+  fs.writeFileSync(
+    file,
+    fs.readFileSync(file, "utf8").replace("@crosstive/kv", "@crosstive/audio"),
+  );
+  commit(root);
+  git(root, "tag", "v1.2.3");
+  return root;
+}
+
+const git = (root, ...args) => {
+  // A git hook exports these, and they would point at this repository.
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
+  );
+  execFileSync("git", args, { cwd: root, env, stdio: "ignore" });
+};
+
+function commit(root) {
+  git(root, "init");
+  git(root, "add", "--all");
+  const who = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+  git(root, ...who, "-c", "core.hooksPath=/dev/null", "commit", "-m", "x");
+}
+
+const names = ({ publish }) =>
+  publish.map((item) => `${item.name}@${item.version}`);
+
+test("a module released alone moves nothing else", (t) => {
+  const root = released(repository(t));
+  const release = plan(root, { only: "audio" });
+  assert.deepEqual(names(release), ["@crosstive/audio@1.2.4"]);
+  assert.deepEqual(release.tags, ["v1.2.4"]);
+  const kv = read(root, "modules/kv/package.json");
+  applyBump(release, root);
+
+  assert.deepEqual(auditVersions(root), []);
+  const audio = JSON.parse(read(root, "modules/audio/package.json"));
+  assert.equal(audio.version, "1.2.4");
+  assert.equal(audio.peerDependencies.crosstive, "1.2.3");
+  assert.equal(read(root, "modules/kv/package.json"), kv);
+  assert.equal(readState(root).crosstive, "1.2.3");
+  // The workflow finds the same release in the tree.
+  assert.deepEqual(names(plan(root, { bump: "current" })), names(release));
+  assert.deepEqual(aloneProblems(plan(root, { bump: "current" }), root), []);
+
+  // The next release, alone or whole, is above it.
+  assert.deepEqual(names(plan(root, { only: "router" })), [
+    "@crosstive/router@1.2.5",
+  ]);
+  applyBump(plan(root, { bump: "patch" }), root);
+  assert.deepEqual(auditVersions(root), []);
+  assert.equal(readState(root).crosstive, "1.2.5");
+  assert.equal(
+    JSON.parse(read(root, "modules/audio/package.json")).version,
+    "1.2.5",
+  );
+});
+
+test("a library comes with the module it names", (t) => {
+  const root = released(repository(t));
+  const release = plan(root, { only: "@crosstive/kv" });
+  assert.deepEqual(names(release), [
+    "@crosstive/kv@1.2.4",
+    "@crosstive/ui@1.2.4",
+  ]);
+  applyBump(release, root);
+  assert.deepEqual(auditVersions(root), []);
+});
+
+test("a package is not released alone once what it is built on changed", (t) => {
+  const root = released(repository(t));
+  const change = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), text);
+    commit(root);
+  };
+  const problems = (only) => aloneProblems(plan(root, { only }), root);
+  change("packages/core/README.md", "x");
+  change("crates/crosstive-cli/src/main.rs", "x");
+  assert.deepEqual(problems("audio"), []);
+  change(
+    "modules/audio/crosstive-module.json",
+    '{ "status": "implemented", "ios": {} }',
+  );
+  assert.deepEqual(problems("audio"), [
+    "crates/crosstive-cli/src/main.rs changed since v1.2.3, and so did a crosstive-module.json, which it reads",
+  ]);
+  assert.deepEqual(problems("router"), []);
+  change("packages/core/src/index.ts", "x");
+  assert.deepEqual(problems("router"), [
+    "packages/core/src/index.ts changed since v1.2.3",
+  ]);
+  assert.deepEqual(aloneProblems(plan(root, { bump: "patch" }), root), []);
+
+  change("modules/draft/crosstive-module.json", '{ "status": "implemented" }');
+  assert.match(
+    problems("draft").join(),
+    /modules\/draft is new since v1\.2\.3/u,
+  );
+  git(root, "tag", "-d", "v1.2.3");
+  assert.deepEqual(problems("audio"), [
+    "the tag v1.2.3 is not here; run `git fetch --tags`",
+  ]);
+});
+
+test("a release alone names packages there are, and no other bump", (t) => {
+  const root = repository(t);
+  const rejects = (request, message) =>
+    assert.throws(() => plan(root, request), message);
+  rejects({ only: "nope" }, /@crosstive\/nope is not a module or a library/u);
+  rejects({ only: "draft" }, /@crosstive\/draft is not implemented/u);
+  rejects({ only: "kv", bump: "minor" }, /leave out --bump/u);
 });
 
 test("a tarball is named as npm pack names it", () => {

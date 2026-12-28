@@ -797,6 +797,7 @@
         "@types/bun": "^1.3.0",
         "@types/react": "^19.2.0",
         "@types/react-dom": "^19.3.0",
+        "crosstive": "workspace:*",
         "react": "19.3.0",
         "react-dom": "19.3.0",
         "react-native": "0.88.1",
@@ -809,6 +810,7 @@
       },
       "peerDependencies": {
         "@react-navigation/drawer": "^7.14.0",
+        "crosstive": "0.2.4",
         "react": ">=19.0.0",
         "react-dom": ">=19.0.0",
         "react-native": ">=0.88.0",
@@ -880,6 +882,7 @@
         "@babel/core": ">=7.25.0",
         "@crosstive/haptics": "0.2.4",
         "@shopify/flash-list": ">=2.3.0",
+        "crosstive": "0.2.4",
         "react": ">=19.0.0",
         "react-native": ">=0.88.0",
         "react-native-gesture-handler": ">=3.0.0",
@@ -1179,6 +1182,16 @@
     "@crosstive/calls": ["@crosstive/calls@workspace:modules/calls"],
 
     "@crosstive/camera": ["@crosstive/camera@workspace:modules/camera"],
+
+    "@crosstive/cli-darwin-arm64": ["@crosstive/cli-darwin-arm64@0.2.4", "", { "os": "darwin", "cpu": "arm64" }, "sha512-C0BZcxMYBj8rqXE8UZ4VgiRgqn5emfLoXlq2nqAwjTAZH2v2Ht8gOMtNWFjv6ULXN9WMRSgK/plHjzYDWu+HFw=="],
+
+    "@crosstive/cli-darwin-x64": ["@crosstive/cli-darwin-x64@0.2.4", "", { "os": "darwin", "cpu": "x64" }, "sha512-plo1zCX13Sww82ot3MpXZZo3BFnQwkqAD9D7cczsdRSJ0gPRI7XTjyuZZjzivWq2oy0ao6T4+L9TRLiO461Wxw=="],
+
+    "@crosstive/cli-linux-arm64": ["@crosstive/cli-linux-arm64@0.2.4", "", { "os": "linux", "cpu": "arm64" }, "sha512-FRy0S3gtSnMrcT79V1dXrGsg/cdcSuWMr2IO0y4zxu/bC6YGJr1Sgdplzom9RBxkphWT+ftVc5qXO5LaC4sK5A=="],
+
+    "@crosstive/cli-linux-x64": ["@crosstive/cli-linux-x64@0.2.4", "", { "os": "linux", "cpu": "x64" }, "sha512-54kPu6ige2HFPV1kmTMKW4vy3gHH4M6+2a2mtu9oZbxfQM16Efg3Lvj4LNhHI1+/S0UNhVnzQEL+7ieqWgOufA=="],
+
+    "@crosstive/cli-win32-x64": ["@crosstive/cli-win32-x64@0.2.4", "", { "os": "win32", "cpu": "x64" }, "sha512-I68wI3FsJ47bDegO4/ZTIyn6luR0t9Y5GUtU+c2F73cQ7e8l8p6GGgCkkdFM94Yoqi5KwI40eQqiqRWQmsUS5A=="],
 
     "@crosstive/clipboard": ["@crosstive/clipboard@workspace:modules/clipboard"],
 

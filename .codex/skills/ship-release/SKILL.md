@@ -13,14 +13,18 @@ steps, and never from a checkout with other work in it.
 ## 1. Confirm the request
 
 A release needs Hyo's explicit approval for that release; approval to merge is
-not approval to release. Everything is released together at one version, so
-confirm the bump.
+not approval to release. Confirm what it publishes: the packages that changed, alone,
+or everything at one version.
 
 ## 2. Plan it locally
 
 ```bash
+node scripts/release.mjs plan --only <name>,<name>
 node scripts/release.mjs plan --bump <bump>
 ```
+
+Use `--only` for a change inside modules or libraries. When it answers that the
+runtime changed too, the release is a whole one.
 
 It writes nothing. It prints the versions, the packages in publish order, and
 the tags, or the reason the combination cannot be released. Show Hyo the plan.

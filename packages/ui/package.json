@@ -101,6 +101,7 @@
     "@babel/core": ">=7.25.0",
     "@crosstive/haptics": "0.2.4",
     "@shopify/flash-list": ">=2.3.0",
+    "crosstive": "0.2.4",
     "react": ">=19.0.0",
     "react-native": ">=0.88.0",
     "react-native-gesture-handler": ">=3.0.0",

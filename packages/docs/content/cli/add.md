@@ -1,6 +1,6 @@
 ---
 title: crosstive add
-description: Add official modules to an app, pinned to the one version Crosstive releases everything at.
+description: Add official modules to an app, each at its newest version for the app's Crosstive.
 generated: flags add
 ---
 
@@ -22,17 +22,21 @@ Next:
   npx crosstive build web
 ```
 
-Writes each module into the `dependencies` of `package.json` at the version
-of the app's `crosstive`. The runtime, the CLI, and every official module are
-released together at one version, so that is the version each module was
-built for; you choose modules, never their versions.
+Writes each module into the `dependencies` of `package.json`, at its newest version
+that was built for the app's `crosstive`. You choose modules, never their versions. A
+fix to one module can be released alone, so its last number may be above the one of
+`crosstive`: run `add` with its name to get the fix.
 
 - `router` and `ui` work like a module's name: they add
   [`@crosstive/router`](/guides/navigation) and [`@crosstive/ui`](/ui), the second
   with `@crosstive/haptics`, which it uses. When the app has none, both bring
   `react-native-safe-area-context`, and `router` brings `react-native-screens`.
-- Every Crosstive package the app already has moves to that version too. One installed from a file or a workspace stays.
-- An app without `crosstive` gets it too, at the same version. An app with
+- Every Crosstive package the app already has moves to its newest version too. One
+  installed from a file or a workspace stays.
+- The versions come from the npm registry, or the one `npm_config_registry` names. When it does
+  not answer, `add` takes the version released with `crosstive`, keeps a later fix the
+  app has, and says so.
+- An app without `crosstive` gets it too, at the version of the command. An app with
   it keeps the range it has.
 - `Set in crosstive.json` lists the permission texts and keys the new modules
   need and the app has not set, each with the page that explains it. A build
@@ -60,6 +64,7 @@ lacks is [an issue or a pull request](/modules#missing-a-module).
   "ok": true,
   "data": {
     "version": "0.1.0",
+    "newest": true,
     "changes": [{ "package": "@crosstive/kv", "from": null, "to": "0.1.0" }],
     "configure": [],
     "next": [
@@ -71,3 +76,6 @@ lacks is [an issue or a pull request](/modules#missing-a-module).
   }
 }
 ```
+
+`version` is the app's `crosstive`. `newest` is `false` when the registry did not answer
+for every package.

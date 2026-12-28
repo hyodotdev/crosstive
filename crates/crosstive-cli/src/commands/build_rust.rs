@@ -52,6 +52,8 @@ const WASM_TARGET: &str = "wasm32-wasip1";
 /// What to build. Empty lists mean everything.
 #[derive(Debug, Default)]
 struct Options {
+    /// Directory names of the modules to build.
+    modules: Vec<String>,
     /// Platform ids to build for.
     platforms: Vec<String>,
     /// Android ABIs to build.
@@ -112,6 +114,7 @@ fn targets(module: &Module, platform: &str) -> bool {
 
 pub fn command(invocation: &Invocation) -> Result<Outcome, Failure> {
     let options = Options {
+        modules: invocation.list("module").to_vec(),
         platforms: invocation.list("platform").to_vec(),
         android_abis: invocation.list("android-abi").to_vec(),
     };
@@ -147,6 +150,17 @@ fn run(root: &Path, options: &Options) -> io::Result<Vec<String>> {
         }
         modules.push((dir, module, crate_manifest));
     }
+    let named = |dir: &ModuleDir, name: &str| dir.root.file_name().is_some_and(|own| own == name);
+    for name in &options.modules {
+        if !modules.iter().any(|(dir, ..)| named(dir, name)) {
+            return Err(io::Error::other(format!(
+                "`{name}` is not a module implemented in Rust."
+            )));
+        }
+    }
+    modules.retain(|(dir, ..)| {
+        options.modules.is_empty() || options.modules.iter().any(|name| named(dir, name))
+    });
     add_rust_targets(
         &modules
             .iter()
@@ -383,6 +397,7 @@ mod tests {
         let needs = |module: &Module, platforms: &[&str], abis: &[&str]| {
             let list = |ids: &[&str]| ids.iter().map(ToString::to_string).collect();
             Options {
+                modules: Vec::new(),
                 platforms: list(platforms),
                 android_abis: list(abis),
             }

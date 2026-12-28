@@ -21,7 +21,8 @@ IDs, and the `crosstive.json` format are public contracts: Hyo approved them on
 
 The CLI has no bundler and no compiler of its own, and it does not submit to
 a store: `build` and `run` start React Native's and Xcode's own tools. No
-command uses the network except `build-rust`, which runs `rustup target add`
+command uses the network except `add` and `create`, which look up versions in
+the npm registry, `build-rust`, which runs `rustup target add`
 and `cargo build --locked`, and `build` and `run`, through the tools they
 start.
 
@@ -174,11 +175,12 @@ holds `{ok, data: {platform, changes}}`.
 
 ### `crosstive add <modules...>`
 
-Adds official modules to the app's `package.json`, pinned to the version of
-its `crosstive`: the runtime, the CLI, and every module are released together
-at one version, so that version is the one the module was built for. It also
-moves a module that is at another version, and adds `crosstive` when the app
-lacks it. `router` and `ui` bring the React Native libraries they need, when the
+Adds official modules to the app's `package.json`, each pinned to its newest
+version that was built for the app's `crosstive`, which it looks up in the npm
+registry (`npm_config_registry`). Without an answer it takes the version released
+with `crosstive`, or the later patch the app has, and says so; `newest` is then
+`false` in the JSON. It also moves the app's other Crosstive packages, and adds
+`crosstive` when the app lacks it. `router` and `ui` bring the React Native libraries they need, when the
 app has none. It then prints the commands to run next: the install command for the
 lockfile it found, then `crosstive run` for each platform this machine
 builds. An app without a `crosstive.json` gets `doctor` instead, and on macOS
@@ -274,6 +276,7 @@ static library per Android ABI, under the module's `rust/dist/`.
 
 | Flag                  | Meaning                                                              |
 | --------------------- | -------------------------------------------------------------------- |
+| `--module <name>`     | Build this module only. Repeat for more. Default: every module       |
 | `--platform <id>`     | `ios` or `android`. Repeat for more. Default: every platform         |
 | `--android-abi <abi>` | `arm64-v8a`, `armeabi-v7a`, `x86`, or `x86_64`. Repeat. Default: all |
 

@@ -1,5 +1,5 @@
-//! `crosstive add`: official modules into the app's `package.json`, at the
-//! one version `crosstive` and every module are released at.
+//! `crosstive add`: official modules into the app's `package.json`, each at
+//! its newest version for the app's `crosstive`.
 
 use std::fs;
 use std::io::ErrorKind;
@@ -10,11 +10,12 @@ use serde_json::{Map, Value, json};
 use crate::cli::Invocation;
 use crate::config;
 use crate::output::{Failure, Outcome};
+use crate::registry;
 use crate::suggest;
 use crate::template;
 
 const RUNTIME_PACKAGE: &str = "crosstive";
-/// A package that is not a module, but released with them at their version. An
+/// A package that is not a module, but released and added as one is. An
 /// app builds only the native code of its own dependencies, so `add` writes what
 /// the package needs beside it.
 struct Library {
@@ -110,7 +111,7 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
         }
     }
 
-    // The app's other packages follow, since one version is released together.
+    // The app's other packages follow, since each is built for one `crosstive`.
     // A link or a file, as in a monorepo, is the app's own choice.
     let others = template::MODULES
         .iter()
@@ -130,11 +131,15 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
     packages.sort();
     packages.dedup();
 
-    // Modules are pinned to the runtime's version; an app's own range for
-    // `crosstive` is left alone, and `doctor` reports a mismatch.
+    // Modules are pinned to a version built for the runtime; an app's own range
+    // for `crosstive` is left alone, and `doctor` reports a mismatch.
+    let versions = registry::versions(&version, &packages);
     let mut wanted: Vec<(String, String)> = packages
         .into_iter()
-        .map(|package| (package, version.clone()))
+        .map(|package| {
+            let to = versions.of(&package, declared(&manifest, &package).as_deref());
+            (package, to)
+        })
         .collect();
     if declared(&manifest, RUNTIME_PACKAGE).is_none() {
         wanted.insert(0, (RUNTIME_PACKAGE.to_owned(), version.clone()));
@@ -193,7 +198,7 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
     }
     if changes.is_empty() {
         out.push_str(&format!(
-            "package.json already has these modules at {version}.\n"
+            "package.json already has these modules for crosstive {version}.\n"
         ));
     } else {
         if !missing.is_empty() {
@@ -209,9 +214,15 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
             out.push_str(&format!("  {step}\n"));
         }
     }
+    if !versions.complete {
+        out.push_str(&format!(
+            "\nThe npm registry did not answer, so a newer fix of a module may be missing. These are the versions for crosstive {version} that are known here; run `add` again later.\n"
+        ));
+    }
     Ok(Outcome::new(
         json!({
             "version": version,
+            "newest": versions.complete,
             "changes": changes
                 .iter()
                 .map(|change| json!({

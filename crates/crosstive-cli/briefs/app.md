@@ -86,8 +86,9 @@ project's name, which `index.js` registers, so do not change it for a label.
 - **`--clean` and writing into a non-empty directory are destructive.** They
   need `--yes`; without it the command exits with code 3. Ask before passing it.
 - **Add modules with `npx crosstive add <name>`**, not with a version you
-  pick: `crosstive` and every module are released together, and a module at
-  another version fails `doctor` with `modules/runtime-version-mismatch`.
+  pick: it takes the newest one built for the app's `crosstive`. A module built
+  for another fails `doctor` with `modules/runtime-version-mismatch`. The last
+  number of two packages may differ.
 - **Do not write a Crosstive module inside the app.** When no installed or
   official module has the API the app needs, say so and suggest an issue or
   a pull request at https://github.com/hyodotdev/crosstive. Every module is

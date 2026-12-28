@@ -116,6 +116,14 @@
           "type": "boolean",
           "x-flag": "--json"
         },
+        "module": {
+          "description": "Build this module, such as `kv`. Repeat for more. Default: every module.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-flag": "--module"
+        },
         "platform": {
           "description": "Build for this platform. Repeat for more. Default: every platform.",
           "items": {

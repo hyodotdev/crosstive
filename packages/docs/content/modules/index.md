@@ -1,6 +1,6 @@
 ---
 title: Official modules
-description: The modules maintained in the Crosstive repository, released together at one version, where each works, and how to install one.
+description: The modules maintained in the Crosstive repository, where each works, and how to install one.
 generated: platforms
 ---
 
@@ -109,9 +109,8 @@ npm install
 Then build the app again with `npm run ios`, `npm run android`, or
 `npm run web`; each first applies what the module declares to the native
 project. Every module is
-released with `crosstive` at one version, and `add` pins the module to the
-version of yours, as the .NET MAUI or Expo SDK version does: pick the modules,
-not their versions. In an app whose native projects you maintain by hand,
+built for one version of `crosstive`, and `add` pins the newest one for
+yours: pick the modules, not their versions. In an app whose native projects you maintain by hand,
 run `pod install` and `npx crosstive doctor` instead; see
 [Add Crosstive to an app](/getting-started/existing-app).
 

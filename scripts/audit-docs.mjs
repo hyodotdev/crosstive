@@ -21,6 +21,7 @@ import {
   pageMarkdown,
 } from "../packages/docs/lib/generated.mjs";
 import { facadeName, platformLine } from "../packages/docs/lib/platforms.mjs";
+import { treeVersion } from "./audit-versions.mjs";
 
 const scriptPath = fileURLToPath(import.meta.url);
 const repositoryRoot = path.resolve(path.dirname(scriptPath), "..");
@@ -814,9 +815,8 @@ export function auditDocs(root = repositoryRoot) {
     ]);
   }
 
-  const versions = readJson(path.join(root, "crosstive-versions.json"));
   const release = {
-    version: versions.crosstive,
+    version: treeVersion(root),
     packages: new Set([
       ...packageExports.map(([name]) => name),
       ...modules.map((module) => module.package),

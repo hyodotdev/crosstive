@@ -19,7 +19,7 @@ toolchain.
 | [`create <dir>`](/cli/create)                   | Creates a React Native app with the Crosstive runtime              | The new app directory                     |
 | [`build <platform>`](/cli/build)                | Builds the app for Android, iOS, Apple TV, or the web              | That platform's native directory          |
 | [`run <platform>`](/cli/run)                    | Builds the app and starts it on a simulator, emulator, or device   | `ios/` or `android/`                      |
-| [`add <modules...>`](/cli/add)                  | Adds official modules at the version of the app's `crosstive`      | `package.json`                            |
+| [`add <modules...>`](/cli/add)                  | Adds official modules, at the versions for the app's `crosstive`   | `package.json`                            |
 | [`updates export <platforms...>`](/cli/updates) | Writes a signed update of the app's JavaScript, for a web host     | `build/updates/`                          |
 | [`modules list`](/cli/modules-list)             | Lists the installed modules and what each requires                 | No                                        |
 | [`doctor`](/cli/doctor)                         | Checks the tools and the project                                   | No                                        |

@@ -7,14 +7,16 @@
 //
 // Usage:
 //   node scripts/release.mjs plan    [--bump <bump>] [--spec <bump>]
+//   node scripts/release.mjs plan    --only <package>[,<package>...]
 //   node scripts/release.mjs bump    <the same flags> --plan <file>
 //   node scripts/release.mjs publish --plan <file> --tarballs <dir> [--dry-run]
 //
-// The runtime, the CLI, and every implemented module are released together
-// at one version, `crosstive` in crosstive-versions.json. A bump is `none`
-// (no release, the default), `current` (publish the version already in the
-// tree), `patch`, `minor`, `major`, or an exact version. `--spec` moves the
-// spec format version alone.
+// `--bump` releases the runtime, the CLI, and every implemented module at one
+// version. It is `none` (no release, the default), `current` (publish what the
+// tree holds at its last version), `patch`, `minor`, `major`, or an exact
+// version. `--only` releases the named modules or libraries, such as `audio`
+// or `ui`, at the next patch version, for the runtime that is out. `--spec`
+// moves the spec format version alone.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -22,7 +24,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { releaseTag } from "../packages/docs/lib/content.mjs";
-import { MIRROR_FILE, MIRRORED } from "./audit-versions.mjs";
+import {
+  LIBRARIES,
+  MIRROR_FILE,
+  MIRRORED,
+  packages,
+  treeVersion,
+} from "./audit-versions.mjs";
 import { cliPackageName, targets } from "./pack-npm.mjs";
 
 const scriptPath = fileURLToPath(import.meta.url);
@@ -31,11 +39,30 @@ const repositoryRoot = path.resolve(path.dirname(scriptPath), "..");
 /** npm name of the runtime package, which also carries the CLI launcher. */
 const RUNTIME_PACKAGE = "crosstive";
 const CORE_MANIFEST = "packages/core/package.json";
-/** The JavaScript packages released with the runtime, by their directory. */
-const LIBRARIES = Object.freeze({
-  "packages/router": "@crosstive/router",
-  "packages/ui": "@crosstive/ui",
-});
+/**
+ * What a module is built from and runs on. A package is released on its own
+ * only while these are as the runtime that is out has them.
+ */
+const SHARED = Object.freeze([
+  "crates/crosstive",
+  "crates/crosstive-codegen",
+  "crates/crosstive-ir",
+  "crates/crosstive-macros",
+  "crates/crosstive-runtime",
+  "packages/core",
+  "rust-toolchain.toml",
+]);
+/** What reads a module's `crosstive-module.json`. */
+const DECLARATION_READERS = Object.freeze([
+  "crates/crosstive-cli/src",
+  "packages/template",
+]);
+/** Files under those that reach no app. */
+const UNSHIPPED = Object.freeze([
+  ":(exclude,glob)**/*.md",
+  ":(exclude,glob)**/*.test.*",
+  ":(exclude,glob)**/tests/**",
+]);
 const VERSION = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.]+))?$/u;
 const STEPS = Object.freeze(["major", "minor", "patch"]);
 
@@ -119,66 +146,173 @@ function crates(root) {
     });
 }
 
-/** The versions in the tree and the official modules. */
+/** The versions in the tree and the packages released under them. */
 export function readState(root = repositoryRoot) {
-  const modulesRoot = path.join(root, "modules");
-  const modules = fs.existsSync(modulesRoot)
-    ? fs
-        .readdirSync(modulesRoot)
-        .filter((name) =>
-          fs.existsSync(path.join(modulesRoot, name, "crosstive-module.json")),
-        )
-        .sort()
-        .map((directory) => {
-          const manifest = readJson(root, `modules/${directory}/package.json`);
-          return {
-            directory,
-            package: manifest.name,
-            implemented:
-              readJson(root, `modules/${directory}/crosstive-module.json`)
-                .status === "implemented",
-          };
-        })
-    : [];
-  return { ...readJson(root, MIRROR_FILE), modules };
+  return {
+    ...readJson(root, MIRROR_FILE),
+    tree: treeVersion(root),
+    packages: packages(root).map(({ directory, manifest }) => {
+      const isModule = !LIBRARIES.includes(directory);
+      const ir = `${directory}/spec.ir.json`;
+      return {
+        directory,
+        name: manifest.name,
+        version: manifest.version,
+        needs: Object.keys(manifest.peerDependencies ?? {}),
+        implemented:
+          !isModule ||
+          readJson(root, `${directory}/crosstive-module.json`).status ===
+            "implemented",
+        rust:
+          isModule &&
+          fs.existsSync(path.join(root, ir)) &&
+          readJson(root, ir).kind === "rust",
+      };
+    }),
+  };
+}
+
+/** The packages `only` names, and those that name one of them as a peer. */
+function selectPackages(state, only) {
+  const selected = new Set(
+    only.split(",").map((word) => {
+      const name = `@crosstive/${word.trim().replace(/^@crosstive\//u, "")}`;
+      const found = state.packages.find((one) => one.name === name);
+      if (!found) throw new Error(`${name} is not a module or a library`);
+      if (!found.implemented) throw new Error(`${name} is not implemented`);
+      return name;
+    }),
+  );
+  return state.packages.filter(
+    (one) =>
+      selected.has(one.name) || one.needs.some((name) => selected.has(name)),
+  );
 }
 
 /**
- * What a release changes and publishes: the runtime, the CLI, the libraries,
- * and every implemented module, all at the one new version.
+ * What a release changes and publishes: the runtime, the CLI, and every
+ * implemented package at one new version, or some packages alone.
  * @param {ReturnType<typeof readState>} state
- * @param {{bump?: string, spec?: string}} request
+ * @param {{bump?: string, only?: string, spec?: string}} request
  */
 export function planRelease(state, request, root = repositoryRoot) {
-  const change = (from, bump) => {
-    const to = nextVersion(from, bump ?? "none");
+  const { only, bump = "none" } = request;
+  if (only && (request.bump || request.spec)) {
+    throw new Error(
+      "--only is a patch of the packages it names; leave out --bump and --spec",
+    );
+  }
+  if (only && state.tree.includes("-")) {
+    throw new Error(`${state.tree} is a pre-release; release everything`);
+  }
+  const change = (from, step) => {
+    const to = nextVersion(from, step);
     return { from, to, changed: to !== null && to !== from };
   };
-  const spec = change(state.spec, request.spec);
-  const release = change(state.crosstive, request.bump);
-  const modules = state.modules.filter((module) => module.implemented);
+  const spec = change(state.spec, request.spec ?? "none");
+  // One count of versions, so a release's number and its tag are its own.
+  const release = change(state.tree, only ? "patch" : bump);
+  const version = release.to;
+  const alone = only
+    ? true
+    : bump === "current" && state.tree !== state.crosstive;
+  const implemented = state.packages.filter((one) => one.implemented);
+  const selected = !version
+    ? []
+    : only
+      ? selectPackages(state, only)
+      : alone
+        ? implemented.filter((one) => one.version === version)
+        : implemented;
 
   // Runtime crates, modules, the libraries, which use modules, CLI binaries,
   // then the package users install.
-  const publish = [];
-  const version = release.to;
-  if (version) {
-    for (const crate of crates(root).filter((one) => one.publishable)) {
-      publish.push({ registry: "crates.io", name: crate.name, version });
-    }
-    for (const module of modules) {
-      publish.push({ registry: "npm", name: module.package, version });
-    }
-    for (const name of Object.values(LIBRARIES)) {
-      publish.push({ registry: "npm", name, version });
-    }
-    for (const target of targets(root)) {
-      publish.push({ registry: "npm", name: cliPackageName(target), version });
-    }
-    publish.push({ registry: "npm", name: RUNTIME_PACKAGE, version });
+  const npm = (name) => ({ registry: "npm", name, version });
+  const publish = selected.map((one) => npm(one.name));
+  if (version && !alone) {
+    publish.unshift(
+      ...crates(root)
+        .filter((one) => one.publishable)
+        .map(({ name }) => ({ registry: "crates.io", name, version })),
+    );
+    publish.push(
+      ...targets(root).map((target) => npm(cliPackageName(target))),
+      npm(RUNTIME_PACKAGE),
+    );
   }
-  const tags = version ? [releaseTag(version)] : [];
-  return { spec, release, modules, publish, tags };
+  return {
+    spec,
+    release,
+    /** The runtime the packages are for: theirs, or the one that is out. */
+    runtime: alone ? state.crosstive : version,
+    alone,
+    packages: selected.map((one) => one.directory),
+    rust: selected
+      .filter((one) => one.rust)
+      .map((one) => path.basename(one.directory)),
+    publish,
+    tags: version ? [releaseTag(version)] : [],
+  };
+}
+
+/**
+ * Why the packages of `plan` cannot be released alone: something they are
+ * built from is not what the runtime that is out was built from, so nobody
+ * has run the two together.
+ */
+export function aloneProblems(plan, root = repositoryRoot) {
+  if (!plan.alone) return [];
+  const tag = releaseTag(plan.runtime);
+  // A git hook exports `GIT_DIR` and others; without them `root` decides.
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
+  );
+  const git = (...args) =>
+    execFileSync("git", args, {
+      cwd: root,
+      env,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  try {
+    git("rev-parse", "--verify", `${tag}^{commit}`);
+  } catch {
+    return [`the tag ${tag} is not here; run \`git fetch --tags\``];
+  }
+  const changed = (paths) =>
+    git("diff", "--name-only", tag, "--", ...paths, ...UNSHIPPED)
+      .split("\n")
+      .filter(Boolean);
+
+  const problems = changed(SHARED).map(
+    (file) => `${file} changed since ${tag}`,
+  );
+  const modules = plan.packages.filter((one) => !LIBRARIES.includes(one));
+  let declares = false;
+  for (const directory of modules) {
+    const file = `${directory}/crosstive-module.json`;
+    let before;
+    try {
+      before = JSON.parse(git("show", `${tag}:${file}`));
+    } catch {
+      before = {};
+    }
+    if (before.status !== "implemented") {
+      problems.push(
+        `${directory} is new since ${tag}, so its CLI has no such module`,
+      );
+    }
+    declares ||= changed([file]).length > 0;
+  }
+  if (declares) {
+    problems.push(
+      ...changed(DECLARATION_READERS).map(
+        (file) =>
+          `${file} changed since ${tag}, and so did a crosstive-module.json, which it reads`,
+      ),
+    );
+  }
+  return problems;
 }
 
 /** Every `Cargo.toml` of the workspace, relative to `root`. */
@@ -225,6 +359,27 @@ export function applyBump(plan, root = repositoryRoot) {
       return `${JSON.stringify(manifest, null, 2)}\n`;
     });
 
+  const version = plan.release.changed ? plan.release.to : null;
+  // The packages of the release; in a whole one a draft too, so the tree
+  // keeps one version.
+  if (version) {
+    const state = readState(root);
+    const moving = state.packages.filter(
+      (one) => !plan.alone || plan.packages.includes(one.directory),
+    );
+    const names = moving.map((one) => one.name);
+    for (const { directory } of moving) {
+      setJson(`${directory}/package.json`, (manifest) => {
+        manifest.version = version;
+        manifest.peerDependencies[RUNTIME_PACKAGE] = plan.runtime;
+        for (const name of Object.keys(manifest.peerDependencies)) {
+          if (names.includes(name)) manifest.peerDependencies[name] = version;
+        }
+      });
+    }
+  }
+  if (plan.alone) return;
+
   const moved = Object.fromEntries(
     [
       ["spec", plan.spec],
@@ -235,12 +390,11 @@ export function applyBump(plan, root = repositoryRoot) {
   );
   setJson(MIRROR_FILE, (mirror) => Object.assign(mirror, moved));
 
-  for (const [key, version] of Object.entries(moved)) {
+  for (const [key, to] of Object.entries(moved)) {
     for (const manifest of MIRRORED[key]) {
-      edit(manifest, (text) => WRITERS[path.extname(manifest)](text, version));
+      edit(manifest, (text) => WRITERS[path.extname(manifest)](text, to));
     }
   }
-  const version = moved.crosstive;
   if (!version) return;
 
   // A path dependency also states the version it expects.
@@ -265,21 +419,6 @@ export function applyBump(plan, root = repositoryRoot) {
       manifest.optionalDependencies[name] = version;
     }
   });
-  // A library names the modules it uses at the version it is released with.
-  for (const directory of Object.keys(LIBRARIES)) {
-    setJson(`${directory}/package.json`, ({ peerDependencies = {} }) => {
-      for (const name of Object.keys(peerDependencies)) {
-        if (name.startsWith("@crosstive/")) peerDependencies[name] = version;
-      }
-    });
-  }
-  // Every module, a draft too, so the tree keeps one version.
-  for (const module of readState(root).modules) {
-    setJson(`modules/${module.directory}/package.json`, (manifest) => {
-      manifest.version = version;
-      manifest.peerDependencies[RUNTIME_PACKAGE] = version;
-    });
-  }
 }
 
 /** File name `npm pack` gives a package: `@crosstive/kv` → `crosstive-kv-1.0.0.tgz`. */
@@ -434,6 +573,12 @@ async function main() {
   const { command, options } = parseArguments(process.argv.slice(2));
   if (command === "plan" || command === "bump") {
     const plan = planRelease(readState(), options);
+    const problems = aloneProblems(plan);
+    if (problems.length > 0) {
+      throw new Error(
+        `These packages cannot be released without the runtime:\n- ${problems.join("\n- ")}\nRelease everything with --bump, or start from the tag ${releaseTag(plan.runtime)}.`,
+      );
+    }
     if (command === "bump") {
       if (!options.plan) throw new Error("bump needs --plan <file>");
       applyBump(plan);

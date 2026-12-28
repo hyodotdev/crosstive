@@ -299,6 +299,15 @@ pub const COMMANDS: &[Command] = &[
         positionals: &[],
         flags: &[
             Flag {
+                name: "module",
+                kind: FlagKind::List {
+                    placeholder: "name",
+                    choices: &[],
+                },
+                help: "Build this module, such as `kv`. Repeat for more. Default: every module.",
+                required: false,
+            },
+            Flag {
                 name: "platform",
                 kind: FlagKind::List {
                     placeholder: "id",

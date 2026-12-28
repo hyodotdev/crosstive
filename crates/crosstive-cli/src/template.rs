@@ -3,8 +3,8 @@
 /// Path under `packages/template` and the file's bytes.
 static FILES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/template.rs"));
 
-/// The Crosstive version an app depends on: `crosstive` and every module are
-/// released at it. The launcher passes its own version; a binary run by
+/// The version of `crosstive` an app depends on, which each of its modules is
+/// built for. The launcher passes its own version; a binary run by
 /// itself uses the one it was built with.
 pub fn runtime_version() -> String {
     std::env::var("CROSSTIVE_PACKAGE_VERSION")

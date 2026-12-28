@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@crosstive/router": "__CROSSTIVE_VERSION__",
+    "@crosstive/router": "__ROUTER_VERSION__",
     "crosstive": "__CROSSTIVE_VERSION__",
     "react": "19.3.0",
     "react-dom": "19.3.0",

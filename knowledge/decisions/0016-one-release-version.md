@@ -4,7 +4,8 @@
 
 Accepted. Hyo asked on 2026-12-09 to apply what fits from .NET MAUI; this is
 that change. The `crosstive add` command is a public contract and is part of
-the same review.
+the same review. [ADR 0035](0035-a-package-is-released-alone.md) later let a module
+or a library be released alone, which replaces points 1 and 2 for those packages.
 
 ## Context
 

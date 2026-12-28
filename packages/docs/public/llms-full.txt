@@ -182,7 +182,7 @@ Crosstive.
   included;
 - you do not want to maintain Xcode and Gradle projects, or plugins that edit
   them;
-- you want one official set of modules, with one API style, one version, and one
+- you want one official set of modules, with one API style and one
   set of rules for errors and missing platforms.
 
 An app you have on Expo [can move](/getting-started/from-expo) and keep its
@@ -354,8 +354,7 @@ npm install
 npm run ios
 ```
 
-`add` pins the module to the version of your `crosstive`. The runtime, the
-CLI, and every module are released together at one version, so there is no
+`add` pins the module to its newest version for your `crosstive`, so there is no
 compatibility table to check.
 
 Call it from any component:
@@ -2552,7 +2551,7 @@ Page: https://crosstive.hyo.dev/guides/upgrading
 
 Move an app to a new Crosstive version or a new React Native version, and check that the native projects followed.
 
-Crosstive and its modules are one version, so an upgrade changes them
+Every module is built for one version of `crosstive`, so an upgrade changes them
 together. The next build rewrites the native projects for the new version.
 
 ## Upgrade Crosstive
@@ -2569,7 +2568,7 @@ npm run android
    and read its card on [Updates](/updates) first: a release may change an
    API.
 2. Run `add` with one Crosstive package of the app, such as `router`. It moves
-   all the others too, to the version of the new `crosstive`.
+   all the others too, to the versions for the new `crosstive`.
 3. Build the app with `npm run ios` and `npm run android`. The templates of
    `ios/`, `android/`, and `web/` ship inside the command, so the first build
    on a new version may rewrite files there. Your `crosstive.json` and
@@ -2577,6 +2576,20 @@ npm run android
 
 `npx crosstive doctor` reports a package left behind as
 `modules/runtime-version-mismatch`.
+
+## Take a fix to one module
+
+A module or a library can be released alone, for the `crosstive` that is out. Its card
+on [Updates](/updates) does not list `crosstive`, and you change nothing else:
+
+```bash
+npx crosstive add audio
+npm install
+npm run ios
+npm run android
+```
+
+`add` also brings the fixes there are for the app's other Crosstive packages.
 
 ## An app created before SwiftPM
 
@@ -2998,7 +3011,7 @@ not.
 
 Page: https://crosstive.hyo.dev/modules
 
-The modules maintained in the Crosstive repository, released together at one version, where each works, and how to install one.
+The modules maintained in the Crosstive repository, where each works, and how to install one.
 
 | Module                                                  | Package                             | Written in                    | What it does                                                                |
 | ------------------------------------------------------- | ----------------------------------- | ----------------------------- | --------------------------------------------------------------------------- |
@@ -3105,9 +3118,8 @@ npm install
 Then build the app again with `npm run ios`, `npm run android`, or
 `npm run web`; each first applies what the module declares to the native
 project. Every module is
-released with `crosstive` at one version, and `add` pins the module to the
-version of yours, as the .NET MAUI or Expo SDK version does: pick the modules,
-not their versions. In an app whose native projects you maintain by hand,
+built for one version of `crosstive`, and `add` pins the newest one for
+yours: pick the modules, not their versions. In an app whose native projects you maintain by hand,
 run `pod install` and `npx crosstive doctor` instead; see
 [Add Crosstive to an app](/getting-started/existing-app).
 
@@ -41461,7 +41473,7 @@ toolchain.
 | [`create <dir>`](/cli/create)                   | Creates a React Native app with the Crosstive runtime              | The new app directory                     |
 | [`build <platform>`](/cli/build)                | Builds the app for Android, iOS, Apple TV, or the web              | That platform's native directory          |
 | [`run <platform>`](/cli/run)                    | Builds the app and starts it on a simulator, emulator, or device   | `ios/` or `android/`                      |
-| [`add <modules...>`](/cli/add)                  | Adds official modules at the version of the app's `crosstive`      | `package.json`                            |
+| [`add <modules...>`](/cli/add)                  | Adds official modules, at the versions for the app's `crosstive`   | `package.json`                            |
 | [`updates export <platforms...>`](/cli/updates) | Writes a signed update of the app's JavaScript, for a web host     | `build/updates/`                          |
 | [`modules list`](/cli/modules-list)             | Lists the installed modules and what each requires                 | No                                        |
 | [`doctor`](/cli/doctor)                         | Checks the tools and the project                                   | No                                        |
@@ -42248,7 +42260,7 @@ crosstive run <platform> [arguments] [flags]
 
 Page: https://crosstive.hyo.dev/cli/add
 
-Add official modules to an app, pinned to the one version Crosstive releases everything at.
+Add official modules to an app, each at its newest version for the app's Crosstive.
 
 ```bash
 npx crosstive add kv barcode-scanner
@@ -42268,17 +42280,21 @@ Next:
   npx crosstive build web
 ```
 
-Writes each module into the `dependencies` of `package.json` at the version
-of the app's `crosstive`. The runtime, the CLI, and every official module are
-released together at one version, so that is the version each module was
-built for; you choose modules, never their versions.
+Writes each module into the `dependencies` of `package.json`, at its newest version
+that was built for the app's `crosstive`. You choose modules, never their versions. A
+fix to one module can be released alone, so its last number may be above the one of
+`crosstive`: run `add` with its name to get the fix.
 
 - `router` and `ui` work like a module's name: they add
   [`@crosstive/router`](/guides/navigation) and [`@crosstive/ui`](/ui), the second
   with `@crosstive/haptics`, which it uses. When the app has none, both bring
   `react-native-safe-area-context`, and `router` brings `react-native-screens`.
-- Every Crosstive package the app already has moves to that version too. One installed from a file or a workspace stays.
-- An app without `crosstive` gets it too, at the same version. An app with
+- Every Crosstive package the app already has moves to its newest version too. One
+  installed from a file or a workspace stays.
+- The versions come from the npm registry, or the one `npm_config_registry` names. When it does
+  not answer, `add` takes the version released with `crosstive`, keeps a later fix the
+  app has, and says so.
+- An app without `crosstive` gets it too, at the version of the command. An app with
   it keeps the range it has.
 - `Set in crosstive.json` lists the permission texts and keys the new modules
   need and the app has not set, each with the page that explains it. A build
@@ -42306,6 +42322,7 @@ lacks is [an issue or a pull request](/modules#missing-a-module).
   "ok": true,
   "data": {
     "version": "0.1.0",
+    "newest": true,
     "changes": [{ "package": "@crosstive/kv", "from": null, "to": "0.1.0" }],
     "configure": [],
     "next": [
@@ -42317,6 +42334,9 @@ lacks is [an issue or a pull request](/modules#missing-a-module).
   }
 }
 ```
+
+`version` is the app's `crosstive`. `newest` is `false` when the registry did not answer
+for every package.
 
 ## Usage
 
@@ -42860,6 +42880,7 @@ crosstive build-rust [flags]
 | --- | --- | --- |
 | `--android-abi` | `arm64-v8a` \| `armeabi-v7a` \| `x86` \| `x86_64` | Build this Android ABI. Repeat for more. Default: every ABI. |
 | `--json` | boolean | Print one JSON object on stdout: `{ok, data}` or `{ok, error}`. |
+| `--module` | string, repeatable | Build this module, such as `kv`. Repeat for more. Default: every module. |
 | `--platform` | `android` \| `ios` \| `tvos` \| `web` | Build for this platform. Repeat for more. Default: every platform. |
 | `--root` | string | Project or repository directory. Default: the current directory. |
 
@@ -44266,9 +44287,27 @@ Page: https://crosstive.hyo.dev/updates
 
 Release notes for the Crosstive runtime, command line tool, and official modules.
 
-The runtime, the CLI, and every module are released together at one version,
-so [an upgrade](/guides/upgrading) moves them all. This site describes the
+A card names the packages of its release. One with `crosstive` moves everything, and you
+take it by [upgrading](/guides/upgrading). One without it is a fix to those packages for
+the `crosstive` you have: run [`npx crosstive add`](/cli/add) with their names. This site describes the
 latest code: a card can appear here shortly before its packages do.
+
+## A fix to one module, without the rest (2026-12-28)
+
+A module can now be released alone. `crosstive add` finds its newest version for the `crosstive` you have, and nothing else in the app has to change.
+
+### Runtime and CLI
+
+- [`crosstive add`](/cli/add) looks up versions on npm and moves each package to the newest one built for your `crosstive`. `create` does the same for the router.
+- When npm does not answer, `add` says so, takes the versions released with your `crosstive`, and keeps a later fix you have.
+- The last number of two Crosstive packages may differ from now on. Each names the one `crosstive` it was built for, and [`crosstive doctor`](/cli/doctor) reports one that does not fit.
+- `@crosstive/router` and `@crosstive/ui` name their `crosstive` too, as modules do.
+
+### [Package Releases 0.2.5](https://github.com/hyodotdev/crosstive/releases/tag/v0.2.5)
+
+- `crosstive`
+- `@crosstive/router`
+- `@crosstive/ui`
 
 ## A build after a pull uses the new iOS settings (2026-12-28)
 

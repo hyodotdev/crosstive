@@ -90,6 +90,7 @@ when a placeholder is left in a rendered app.
 | `__WEB_MODULE_IMPORTS__`, `__WEB_MODULES__`                                       | An import of each installed module's web glue, and their names                           |
 | `__PACKAGE_NAME__`                                                                | The app's npm package name (`create` only)                                               |
 | `__CROSSTIVE_VERSION__`                                                           | The `crosstive` version the app depends on (`create` only)                               |
+| `__ROUTER_VERSION__`                                                              | The newest `@crosstive/router` built for that version (`create` only)                    |
 
 ## Changing it
 

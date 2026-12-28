@@ -153,8 +153,8 @@ export function usageOf(command, schema) {
 }
 
 /**
- * Git tag of a release, which its release page is named after. Every package
- * is released together at one version, so one tag names them all.
+ * Git tag of a release, which its release page is named after. Every release
+ * takes the next version, so one tag names all it publishes.
  */
 export function releaseTag(version) {
   return `v${version}`;

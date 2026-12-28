@@ -3,7 +3,7 @@ title: Upgrade an app
 description: Move an app to a new Crosstive version or a new React Native version, and check that the native projects followed.
 ---
 
-Crosstive and its modules are one version, so an upgrade changes them
+Every module is built for one version of `crosstive`, so an upgrade changes them
 together. The next build rewrites the native projects for the new version.
 
 ## Upgrade Crosstive
@@ -20,7 +20,7 @@ npm run android
    and read its card on [Updates](/updates) first: a release may change an
    API.
 2. Run `add` with one Crosstive package of the app, such as `router`. It moves
-   all the others too, to the version of the new `crosstive`.
+   all the others too, to the versions for the new `crosstive`.
 3. Build the app with `npm run ios` and `npm run android`. The templates of
    `ios/`, `android/`, and `web/` ship inside the command, so the first build
    on a new version may rewrite files there. Your `crosstive.json` and
@@ -28,6 +28,20 @@ npm run android
 
 `npx crosstive doctor` reports a package left behind as
 `modules/runtime-version-mismatch`.
+
+## Take a fix to one module
+
+A module or a library can be released alone, for the `crosstive` that is out. Its card
+on [Updates](/updates) does not list `crosstive`, and you change nothing else:
+
+```bash
+npx crosstive add audio
+npm install
+npm run ios
+npm run android
+```
+
+`add` also brings the fixes there are for the app's other Crosstive packages.
 
 ## An app created before SwiftPM
 

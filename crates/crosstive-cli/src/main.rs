@@ -12,6 +12,7 @@ mod native;
 mod native_project;
 mod output;
 mod project;
+mod registry;
 mod runtime_id;
 mod semver;
 mod suggest;

@@ -40,6 +40,7 @@ change.
 | [0032](0032-an-app-updates-its-javascript-from-its-own-host.md) | Accepted | An app takes signed updates of its JavaScript from its own web host                                  |
 | [0033](0033-an-app-lists-its-intents.md)                        | Accepted | An app lists what Siri and Shortcuts can ask for in `crosstive.json`, and JavaScript answers         |
 | [0034](0034-a-ui-package.md)                                    | Accepted | Components, themes, and compiled styles in one package, `@crosstive/ui`; a package can bring fonts   |
+| [0035](0035-a-package-is-released-alone.md)                     | Accepted | A module or a library can be released alone, for the one runtime it names                            |
 
 ## Format
 

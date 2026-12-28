@@ -9,7 +9,10 @@ use crate::cli::{Invocation, PLATFORMS};
 use crate::config::{self, Config};
 use crate::native_project;
 use crate::output::{Failure, Outcome};
+use crate::registry;
 use crate::template;
+
+const ROUTER: &str = "@crosstive/router";
 
 /// `my-app` → `MyApp`: the words of a directory name, joined in PascalCase.
 fn app_name(directory: &str) -> String {
@@ -105,9 +108,15 @@ pub fn run(invocation: &Invocation) -> Result<Outcome, Failure> {
     }
 
     let app = Config::new(&name);
+    let runtime = template::runtime_version();
+    let router = [ROUTER.to_owned()];
     let tokens = [
         ("__PACKAGE_NAME__", package_name(&basename)),
-        ("__CROSSTIVE_VERSION__", template::runtime_version()),
+        (
+            "__ROUTER_VERSION__",
+            registry::versions(&runtime, &router).of(ROUTER, None),
+        ),
+        ("__CROSSTIVE_VERSION__", runtime),
     ];
     let mut files = template::render("app", "", &tokens);
     files.push(template::Rendered {

@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { MIRRORED, auditVersions } from "./audit-versions.mjs";
+import { MIRRORED, auditVersions, treeVersion } from "./audit-versions.mjs";
 
 const manifest = (file, version) => {
   if (file.endsWith(".json")) return JSON.stringify({ version });
@@ -19,6 +19,13 @@ function repository(t, versions, overrides = {}) {
   const files = { "crosstive-versions.json": JSON.stringify(versions) };
   for (const [key, manifests] of Object.entries(MIRRORED)) {
     for (const file of manifests) files[file] = manifest(file, versions[key]);
+  }
+  for (const name of ["router", "ui"]) {
+    files[`packages/${name}/package.json`] = JSON.stringify({
+      name: `@crosstive/${name}`,
+      version: versions.crosstive,
+      peerDependencies: { crosstive: versions.crosstive },
+    });
   }
   for (const [file, content] of Object.entries({ ...files, ...overrides })) {
     if (content === null) continue;
@@ -55,12 +62,22 @@ test("reports a manifest that differs from the mirror", (t) => {
 test("reports a library that needs a module of another version", (t) => {
   const root = repository(t, VERSIONS, {
     "packages/ui/package.json": JSON.stringify({
+      name: "@crosstive/ui",
       version: "0.3.1",
-      peerDependencies: { "@crosstive/haptics": "0.3.0", react: ">=19.0.0" },
+      peerDependencies: {
+        crosstive: "0.3.1",
+        "@crosstive/haptics": "0.3.0",
+        react: ">=19.0.0",
+      },
+    }),
+    "modules/haptics/package.json": JSON.stringify({
+      name: "@crosstive/haptics",
+      version: "0.3.1",
+      peerDependencies: { crosstive: "0.3.1" },
     }),
   });
   assert.deepEqual(auditVersions(root), [
-    'packages/ui/package.json needs @crosstive/haptics 0.3.0; crosstive-versions.json "crosstive" is 0.3.1',
+    "packages/ui/package.json needs @crosstive/haptics 0.3.0; the tree has 0.3.1",
   ]);
 });
 
@@ -93,15 +110,19 @@ test("reports a missing manifest and a crate with no key", (t) => {
   ]);
 });
 
-test("a module is released at the one version, for the same runtime", (t) => {
+test("a module is at the runtime's version or a later patch, for that runtime", (t) => {
   const module = (version, runtime) =>
     JSON.stringify({ version, peerDependencies: { crosstive: runtime } });
   const root = repository(t, VERSIONS, {
-    "modules/kv/package.json": module("0.3.1", "0.3.1"),
+    "modules/audio/package.json": module("0.3.10", "0.3.1"),
     "modules/device/package.json": module("0.2.0", "0.3.0"),
+    "modules/kv/package.json": module("0.3.1", "0.3.1"),
+    "modules/zip/package.json": module("0.4.0", "0.3.1"),
   });
   assert.deepEqual(auditVersions(root), [
-    'modules/device/package.json is at 0.2.0; crosstive-versions.json "crosstive" is 0.3.1',
+    "modules/device/package.json is at 0.2.0; it needs 0.3.1 or a later patch of it",
     'modules/device/package.json needs crosstive 0.3.0; crosstive-versions.json "crosstive" is 0.3.1',
+    "modules/zip/package.json is at 0.4.0; it needs 0.3.1 or a later patch of it",
   ]);
+  assert.equal(treeVersion(root), "0.3.10");
 });

@@ -52,8 +52,7 @@ npm install
 npm run ios
 ```
 
-`add` pins the module to the version of your `crosstive`. The runtime, the
-CLI, and every module are released together at one version, so there is no
+`add` pins the module to its newest version for your `crosstive`, so there is no
 compatibility table to check.
 
 Call it from any component:
