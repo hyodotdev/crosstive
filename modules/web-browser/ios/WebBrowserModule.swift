@@ -5,14 +5,18 @@ import UIKit
 
 /// The Swift implementation of the WebBrowser module.
 final class WebBrowserModule: WebBrowserSpec {
+    /// The calls of `dismiss` and the reloads, for a page that still waits for the screen.
+    private let stops = Stops()
+
     init() {}
 
     func open(url: String, options: BrowserOptions) async throws(WebBrowserError) {
         guard let page = URL(string: url), page.isWeb else { throw .invalidUrl }
-        try await Page.show(page, options: options)
+        try await Page.show(page, options: options, unless: stops, after: CallOrder.current)
     }
 
     func dismiss() async throws(WebBrowserError) {
+        stops.add()
         await SignIn.cancelCurrent()
         await Page.close()
     }
@@ -24,11 +28,13 @@ final class WebBrowserModule: WebBrowserSpec {
             let redirect = URL(string: redirectUrl), redirect.returnsToApp
         else { throw .invalidUrl }
         let returned = try await SignIn.run(
-            page, redirect: redirect, ephemeral: options.ephemeral ?? false)
+            page, redirect: redirect, ephemeral: options.ephemeral ?? false, unless: stops,
+            after: CallOrder.current)
         return returned?.absoluteString
     }
 
     func javaScriptStopped() {
+        stops.add()
         // Nobody waits for the page any more, and it would cover the next JavaScript's screens.
         Task { @MainActor in
             Page.current?.requestClose()
@@ -86,12 +92,15 @@ private final class Page: NSObject, SFSafariViewControllerDelegate,
         self.controller = controller
     }
 
-    static func show(_ url: URL, options: BrowserOptions) async throws(WebBrowserError) {
+    /// Shows nothing when one of `stops` came after `call`.
+    static func show(
+        _ url: URL, options: BrowserOptions, unless stops: Stops, after call: Int
+    ) async throws(WebBrowserError) {
         let bars = try color(options.toolbarColor)
         let controls = try color(options.controlsColor)
-        guard let host = await AppScreen.ready(), current == nil, SignIn.current == nil else {
-            throw .busy
-        }
+        let screen = await AppScreen.ready()
+        guard !stops.came(after: call) else { return }
+        guard let host = screen, current == nil, SignIn.current == nil else { throw .busy }
         let configuration = SFSafariViewController.Configuration()
         configuration.entersReaderIfAvailable = options.readerMode ?? false
         configuration.barCollapsingEnabled = options.barCollapsing ?? true
@@ -212,11 +221,14 @@ private final class SignIn: NSObject, ASWebAuthenticationPresentationContextProv
         self.window = window
     }
 
-    /// Returns the URL the page went to when it reached `redirect`, or `nil` when the user closed it.
-    static func run(_ url: URL, redirect: URL, ephemeral: Bool) async throws(WebBrowserError)
-        -> URL?
-    {
-        guard let window = await AppScreen.ready()?.view.window, current == nil, Page.current == nil
+    /// Returns the URL the page went to when it reached `redirect`, or `nil` when the user closed it
+    /// or one of `stops` came after `call`.
+    static func run(
+        _ url: URL, redirect: URL, ephemeral: Bool, unless stops: Stops, after call: Int
+    ) async throws(WebBrowserError) -> URL? {
+        let screen = await AppScreen.ready()
+        guard !stops.came(after: call) else { return nil }
+        guard let window = screen?.view.window, current == nil, Page.current == nil
         else { throw .busy }
         let signIn = SignIn(window: window)
         let session = signIn.session(url, redirect: redirect)

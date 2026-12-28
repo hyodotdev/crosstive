@@ -20,9 +20,11 @@ internal class Tracker(private val context: Context, private val manager: Locati
     @SuppressLint("MissingPermission")
     fun watch(provider: String, accuracy: LocationAccuracy, distance: Double) {
         unwatch()
+        // Android refuses NaN and infinity.
+        val meters = distance.toFloat().coerceAtMost(Float.MAX_VALUE).takeIf { it > 0 } ?: 0f
         val request = LocationRequestCompat.Builder(INTERVAL_MS)
             .setQuality(accuracy.quality)
-            .setMinUpdateDistanceMeters(distance.coerceAtLeast(0.0).toFloat())
+            .setMinUpdateDistanceMeters(meters)
             .build()
         LocationManagerCompat.requestLocationUpdates(manager, provider, request, this, context.mainLooper)
     }

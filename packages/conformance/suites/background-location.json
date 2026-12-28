@@ -137,6 +137,29 @@
       ]
     },
     {
+      "name": "start takes a distance that no device moves",
+      "platforms": ["android", "ios"],
+      "needs": ["location"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [
+            {
+              "notificationTitle": "Conformance",
+              "distance": 1e300
+            }
+          ]
+        },
+        {
+          "call": "tracking",
+          "returns": true
+        },
+        {
+          "call": "stop"
+        }
+      ]
+    },
+    {
       "name": "setAreas replaces the areas",
       "platforms": ["android", "ios"],
       "needs": ["location-always"],

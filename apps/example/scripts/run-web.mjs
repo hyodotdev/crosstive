@@ -21,7 +21,7 @@ const provides = [
   "location",
   "camera-allowed",
 ];
-const TIMEOUT_MS = 180_000;
+const TIMEOUT_MS = 300_000;
 
 const server = createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, "http://host").pathname);

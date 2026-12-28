@@ -21,12 +21,15 @@ final class NaverLoginModule: NaverLoginSpec {
     func unlink() async throws(NaverLoginError) {
         try await Naver.shared.unlink()
     }
+
+    func javaScriptStopped() { Naver.reloads.add() }
 }
 
 /// Naver's SDK, which keeps one sign-in and one set of tokens for the app.
 @MainActor
 private final class Naver {
     static let shared = Naver()
+    nonisolated static let reloads = Stops()
 
     /// Set by a sign-out. Naver's web page keeps its own session, so the next sign-in asks again.
     private static let signedOutKey = "crosstive.naver-login.signed-out"
@@ -37,8 +40,11 @@ private final class Naver {
     private var attempt: Attempt?
 
     func signIn() async throws(NaverLoginError) -> NaverToken? {
+        let call = CallOrder.current
         try configure()
-        guard await AppScreen.ready() != nil, attempt == nil else { throw .busy }
+        guard await AppScreen.ready() != nil, attempt == nil, !Self.reloads.came(after: call) else {
+            throw .busy
+        }
         let behavior = Self.behavior
         let viaApp = behavior != .inAppBrowser
         oauth.setLoginBehavior(behavior)

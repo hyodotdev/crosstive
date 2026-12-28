@@ -536,9 +536,7 @@ class Connection {
 
   private value(statement: number, column: number): Json {
     const {capi, wasm} = this.sqlite;
-    const bytes = () => {
-      // The address first: asking for the text may change its length.
-      const address = wasm.exports.sqlite3_column_blob(statement, column);
+    const bytes = (address: number) => {
       return wasm.heap8u().subarray(address, address + capi.sqlite3_column_bytes(statement, column));
     };
     switch (capi.sqlite3_column_type(statement, column)) {
@@ -551,9 +549,10 @@ class Connection {
         return Number.isFinite(value) ? value : null;
       }
       case capi.SQLITE_TEXT:
-        return decoder.decode(bytes());
+        // It turns the text of a UTF-16 database into UTF-8, so it comes before the length.
+        return decoder.decode(bytes(wasm.exports.sqlite3_column_text(statement, column)));
       case capi.SQLITE_BLOB:
-        return {base64: base64Of(bytes())};
+        return {base64: base64Of(bytes(wasm.exports.sqlite3_column_blob(statement, column)))};
       default:
         return null;
     }

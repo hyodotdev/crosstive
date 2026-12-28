@@ -11,6 +11,9 @@ struct Scan: @unchecked Sendable {
 final class Scanner: NSObject, @preconcurrency VNDocumentCameraViewControllerDelegate {
     private typealias Outcome = Result<Scan?, DocumentScannerError>
 
+    /// A call that still waits for its screen opens none after a reload.
+    nonisolated static let reloads = Stops()
+
     /// The scanner on screen.
     private static var current: Scanner?
 
@@ -22,7 +25,9 @@ final class Scanner: NSObject, @preconcurrency VNDocumentCameraViewControllerDel
 
     /// The scan, or `nil` when the user left the scanner.
     static func show() async throws(DocumentScannerError) -> Scan? {
-        guard let host = await AppScreen.ready(), current == nil else { throw .busy }
+        guard let host = await AppScreen.ready(), current == nil,
+            !reloads.came(after: CallOrder.current)
+        else { throw .busy }
         return try await withCheckedContinuation { answer in
             let scanner = Scanner(answer)
             current = scanner

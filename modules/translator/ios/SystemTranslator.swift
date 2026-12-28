@@ -6,6 +6,8 @@ import Translation
 @available(iOS 18.0, *)
 @MainActor
 enum SystemTranslator {
+    nonisolated static let reloads = Stops()
+
     nonisolated static func languages() async -> [String] {
         await LanguageAvailability().supportedLanguages.map(\.minimalIdentifier).sorted()
     }
@@ -71,10 +73,13 @@ enum SystemTranslator {
         _ from: String, _ to: String,
         _ work: @escaping @Sendable (TranslationSession) async throws -> [String]
     ) async throws(TranslatorError) -> [String] {
+        let call = CallOrder.current
         let before = last
         let task = Task { () -> Result<[String], any Error> in
             await before?.value
-            guard let top = await AppScreen.ready() else { return .failure(NoScreen()) }
+            guard let top = await AppScreen.ready(), !reloads.came(after: call) else {
+                return .failure(NoScreen())
+            }
             return await withCheckedContinuation { continuation in
                 SessionView.show(from, to, on: top, work) { continuation.resume(returning: $0) }
             }

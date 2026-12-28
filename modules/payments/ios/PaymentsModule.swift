@@ -5,6 +5,7 @@ import PassKit
 final class PaymentsModule: PaymentsSpec, Sendable {
     /// The sheet that shows, or waits for `finish`.
     @MainActor private var sheet: PaymentSheet?
+    private let reloads = Stops()
 
     init() {}
 
@@ -23,7 +24,10 @@ final class PaymentsModule: PaymentsSpec, Sendable {
 
     @MainActor
     private func show(_ request: PKPaymentRequest) async throws(PaymentsError) -> Payment? {
-        guard await AppScreen.ready() != nil, sheet == nil else { throw .busy }
+        let call = CallOrder.current
+        guard await AppScreen.ready() != nil, sheet == nil, !reloads.came(after: call) else {
+            throw .busy
+        }
         let sheet = PaymentSheet(request)
         self.sheet = sheet
         sheet.onClosed = { [weak self, weak sheet] in
@@ -38,6 +42,7 @@ final class PaymentsModule: PaymentsSpec, Sendable {
 
     /// A sheet of the last JavaScript would wait for an answer that never comes.
     func javaScriptStopped() {
+        reloads.add()
         Task { @MainActor in await sheet?.cancel() }
     }
 

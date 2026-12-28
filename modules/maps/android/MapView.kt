@@ -180,8 +180,12 @@ class MapView(context: Context) :
         styleUrl = url
         overlays?.close()
         overlays = null
-        map.setStyle(Style.Builder().fromUri(url)) { style ->
-            val drawn = drawn ?: return@setStyle
+        map.setStyle(Style.Builder().fromUri(url))
+        // `setStyle` drops its own callback when a load fails, and the style can still come later.
+        map.getStyle { style ->
+            val drawn = drawn
+            // Every style asked for before this one waits too, and hears of it.
+            if (drawn == null || url != styleUrl || this.overlays != null) return@getStyle
             val overlays = Overlays(context, drawn, style, dark)
             this.overlays = overlays
             this.props?.let(overlays::show)

@@ -37,10 +37,11 @@ final class ScreenCaptureModule: ScreenCaptureSpec {
                 at: directory, withIntermediateDirectories: true)
             let file = directory.appendingPathComponent(
                 "\(UUID().uuidString).\(jpeg ? "jpg" : "png")")
-            let quality = CGFloat(min(max(options.quality ?? 0.9, 0), 1))
+            let quality = options.quality.flatMap { $0.isNaN ? nil : $0 } ?? 0.9
             let data =
                 jpeg
-                ? ViewPicture.onWhite(picture).jpegData(compressionQuality: quality)
+                ? ViewPicture.onWhite(picture).jpegData(
+                    compressionQuality: CGFloat(min(max(quality, 0), 1)))
                 : picture.pngData()
             guard let data else { throw CocoaError(.fileWriteUnknown) }
             try data.write(to: file)

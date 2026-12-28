@@ -21,7 +21,7 @@ final class WifiModule: WifiSpec, @unchecked Sendable {
 
     func save(network: WifiCredentials) async throws(WifiError) -> Bool {
         do {
-            try await apply(network, once: false)
+            _ = try await apply(network, once: false)
             return true
         } catch .notJoined {
             return false
@@ -30,13 +30,18 @@ final class WifiModule: WifiSpec, @unchecked Sendable {
 
     func join(network: WifiCredentials) async throws(WifiError) {
         let call = CallOrder.current
-        try await apply(network, once: true)
+        let wasThere = try await apply(network, once: true)
         // iOS reports success once it has tried, whether or not it worked.
-        guard let current = await NEHotspotNetwork.fetchCurrent() else { throw .notJoined }
-        let isThere =
+        guard let current = await NEHotspotNetwork.fetchCurrent(),
             network.isPrefix == true
-            ? current.ssid.hasPrefix(network.name) : current.ssid == network.name
-        guard isThere else { throw .notJoined }
+                ? current.ssid.hasPrefix(network.name) : current.ssid == network.name
+        else {
+            // Otherwise iOS could still connect to it later.
+            if !wasThere {
+                NEHotspotConfigurationManager.shared.removeConfiguration(forSSID: network.name)
+            }
+            throw .notJoined
+        }
         lock.withLock { found[network.name] = current.ssid }
         if reloads.came(after: call) { await leave(name: network.name) }
     }
@@ -65,16 +70,20 @@ final class WifiModule: WifiSpec, @unchecked Sendable {
             .map { WifiNetwork(name: $0.ssid, accessPoint: $0.bssid, strengthAndroid: nil) }
     }
 
-    private func apply(_ network: WifiCredentials, once: Bool) async throws(WifiError) {
+    /// Returns whether the app had added the network before.
+    private func apply(_ network: WifiCredentials, once: Bool) async throws(WifiError) -> Bool {
         guard canSave() else { throw .unsupported }
         let configuration = try Self.configuration(network)
         configuration.joinOnce = once
         configuration.hidden = network.isHidden == true
+        let manager = NEHotspotConfigurationManager.shared
+        let wasThere = await manager.configuredSSIDs().contains(network.name)
         do {
-            try await NEHotspotConfigurationManager.shared.apply(configuration)
+            try await manager.apply(configuration)
+            return wasThere
         } catch let error as NSError where error.domain == NEHotspotConfigurationErrorDomain {
             switch NEHotspotConfigurationError(rawValue: error.code) {
-            case .alreadyAssociated: return
+            case .alreadyAssociated: return wasThere
             case .userDenied: throw .notJoined
             case .pending, .applicationIsNotInForeground: throw .busy
             case .invalid, .invalidSSID, .invalidSSIDPrefix, .invalidWPAPassphrase:

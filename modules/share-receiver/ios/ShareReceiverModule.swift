@@ -113,7 +113,28 @@ private struct SharedWords {
         let link = text.flatMap { text in
             text.range(of: #"https?://\S+"#, options: .regularExpression).map { String(text[$0]) }
         }
-        self.url = url ?? link
+        // Alone, a link is as the other app wrote it.
+        self.url = url ?? link.map { $0 == text ? $0 : Self.withoutMarks($0) }
         self.text = text == self.url || text?.isEmpty == true ? nil : text
+    }
+
+    private static let marks: Set<Character> = Set(".,;:!?'\"…。、，．！？；：’”")
+    private static let brackets: [Character: Character] = [
+        ")": "(", "]": "[", "}": "{", ">": "<", "）": "（", "」": "「", "』": "『", "】": "【",
+        "》": "《", "〉": "〈", "»": "«",
+    ]
+
+    /// The link without the marks of the sentence around it. A bracket that opens in the link stays.
+    private static func withoutMarks(_ link: String) -> String {
+        var url = link
+        while let last = url.last {
+            if let opening = brackets[last] {
+                if url.filter({ $0 == opening }).count >= url.filter({ $0 == last }).count { break }
+            } else if !marks.contains(last) {
+                break
+            }
+            url.removeLast()
+        }
+        return url
     }
 }

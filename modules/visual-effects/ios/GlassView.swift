@@ -34,7 +34,10 @@ final class GlassView: UIView, GlassViewSpec {
                 effectView.effect = UIBlurEffect(
                     style: props.variant == .clear ? .systemUltraThinMaterial : .systemThinMaterial)
             #endif
-            effectView.contentView.backgroundColor = color
+            // Lets the blur through, as on Android and the web.
+            effectView.contentView.backgroundColor = color.map {
+                $0.withAlphaComponent($0.cgColor.alpha * 0.7)
+            }
         }
         setNeedsLayout()
     }

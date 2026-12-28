@@ -33,6 +33,8 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
         session.begin()
     }
 
+    func show(_ message: String) { lock.withLock { session }?.alertMessage = message }
+
     func close(_ message: String?, failed: Bool) {
         let session = lock.withLock { self.session.take() }
         settle(.failure(.cancelled))
@@ -90,12 +92,11 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
             try await session.connect(to: tag)
             lock.withLock { self.tag = tag }
             let (status, capacity) = try await content.queryNDEFStatus()
-            // A tag that never held a record fails to read.
-            let message = status == .notSupported ? nil : try? await content.readNDEF()
+            let records = status == .notSupported ? [] : try await content.records()
             return NfcTag(
                 id: tag.number?.map { String(format: "%02x", $0) }.joined(),
                 technologies: tag.technologies,
-                records: (message?.records ?? []).map(NfcRecord.init),
+                records: records,
                 writable: status == .readWrite,
                 capacity: UInt32(capacity)
             )
@@ -206,10 +207,41 @@ extension NFCTag {
     }
 }
 
+extension NFCNDEFTag {
+    /// Reads what is on the tag. A tag that never held a record fails to read, and has none.
+    fileprivate func records() async throws -> [NfcRecord] {
+        do {
+            return try await readNDEF().records.map(NfcRecord.init)
+        } catch let error as NFCReaderError {
+            switch error.code {
+            case .readerTransceiveErrorTagConnectionLost, .readerTransceiveErrorRetryExceeded,
+                .readerTransceiveErrorSessionInvalidated, .readerTransceiveErrorTagNotConnected,
+                .readerSessionInvalidationErrorUserCanceled,
+                .readerSessionInvalidationErrorSessionTimeout,
+                .readerSessionInvalidationErrorSessionTerminatedUnexpectedly:
+                throw error
+            default: return []
+            }
+        }
+    }
+}
+
+extension NFCNDEFPayload {
+    /// The link of a link record, of an absolute URI, or in a smart poster.
+    fileprivate var link: String? {
+        switch typeNameFormat {
+        case .absoluteURI: String(data: type, encoding: .utf8)
+        case .nfcWellKnown where type == Data("Sp".utf8):
+            NFCNDEFMessage(data: payload)?.records.lazy.compactMap(\.link).first
+        default: wellKnownTypeURIPayload()?.absoluteString
+        }
+    }
+}
+
 extension NfcRecord {
     fileprivate init(_ payload: NFCNDEFPayload) {
         let (text, locale) = payload.wellKnownTypeTextPayload()
-        let url = payload.wellKnownTypeURIPayload()?.absoluteString
+        let url = payload.link
         self.init(
             text: text,
             url: url,

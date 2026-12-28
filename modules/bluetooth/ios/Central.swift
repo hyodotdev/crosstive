@@ -16,6 +16,8 @@ final class Central: NSObject {
     /// Making it asks the user, so it waits until it is needed.
     private var manager: CBCentralManager?
     private var starting: [CheckedContinuation<Void, Never>] = []
+    /// What the system said last. Its first word after the start is no change.
+    private var lastState: BluetoothState?
     /// The system lets go of a device that nobody holds.
     private var devices: [UUID: CBPeripheral] = [:]
     private var connections: [UUID: Connection] = [:]
@@ -124,8 +126,10 @@ final class Central: NSObject {
                 self?.end(id, .failed(message: error.localizedDescription))
             }
             manager.connect(peripheral)
+            // NaN is not above 0, so it ends the wait at once.
+            let seconds = timeout > 0 ? min(timeout, 1e9) : 0
             connection.timer = Task { [weak self] in
-                try? await Task.sleep(nanoseconds: UInt64(min(max(timeout, 0), 1e9) * 1e9))
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
                 if !Task.isCancelled { self?.end(id, .timedOut) }
             }
         }.get()
@@ -184,7 +188,9 @@ extension Central: @preconcurrency CBCentralManagerDelegate {
         if central.state != .unknown, central.state != .resetting {
             for waiting in starting { waiting.resume() }
             starting = []
-            states.send(central.state.told)
+            let state = central.state.told
+            if lastState != nil, state != lastState { states.send(state) }
+            lastState = state
         }
         guard central.state != .poweredOn else { return }
         // The system forgets every connection without a word.

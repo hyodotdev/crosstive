@@ -48,7 +48,7 @@ internal object GooglePayJson {
         return result.toString()
     }
 
-    fun payment(json: String): Payment {
+    fun payment(json: String, request: PaymentRequest): Payment {
         val data = JSONObject(json)
         val method = data.getJSONObject("paymentMethodData")
         val info = method.getJSONObject("info")
@@ -60,7 +60,8 @@ internal object GooglePayJson {
             network = info.getString("cardNetwork"),
             email = data.text("email"),
             phone = shipping?.text("phoneNumber") ?: billing?.text("phoneNumber"),
-            billingAddress = billing?.let(::address),
+            // It is also there when only the phone number was asked for.
+            billingAddress = billing?.takeIf { request.needsBillingAddress == true }?.let(::address),
             shippingAddress = shipping?.let(::address)
         )
     }

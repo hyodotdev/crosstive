@@ -117,7 +117,12 @@ private final class Push: NSObject, MessagingDelegate {
     }
 
     func register() async throws(FirebaseMessagingError) -> String {
-        try await inTurn { () throws(FirebaseMessagingError) in try await self.connect() }
+        try await inTurn { () throws(FirebaseMessagingError) in
+            let id = try await self.connect()
+            // Firebase may now refresh the registration at later starts by itself.
+            Messaging.messaging().isAutoInitEnabled = true
+            return id
+        }
     }
 
     private func inTurn<T: Sendable>(
@@ -144,17 +149,11 @@ private final class Push: NSObject, MessagingDelegate {
         }
         if let failure { throw .failed(message: failure.localizedDescription) }
         // Firebase reports nothing when an ID it registered again did not change.
-        let id: String
-        if let installationID {
-            id = installationID
-        } else if let reported = await nextRegistration() {
-            id = reported
-        } else {
+        if let installationID { return installationID }
+        guard let reported = await nextRegistration() else {
             throw .unavailable(message: "Firebase did not report the installation ID.")
         }
-        // Firebase may now refresh the registration at later starts by itself.
-        Messaging.messaging().isAutoInitEnabled = true
-        return id
+        return reported
     }
 
     func unregister() async throws(FirebaseMessagingError) {

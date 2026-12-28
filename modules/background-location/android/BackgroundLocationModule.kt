@@ -87,9 +87,11 @@ class BackgroundLocationModule : BackgroundLocationSpec {
             invalid("An id has 1 to $MAX_ID characters, not ${it.id.length}.")
         }
         areas.firstOrNull {
+            // Android takes the radius as a `Float`, where a very small one is 0 and a huge one infinite.
+            val radius = it.radius.toFloat()
             !(
-                it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0 && it.radius > 0 &&
-                    it.radius.isFinite()
+                it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0 && radius > 0 &&
+                    radius.isFinite()
                 )
         }?.let { invalid("The area ${it.id} is not on the map.") }
     }

@@ -109,7 +109,8 @@ class ScreenCaptureModule : ScreenCaptureSpec {
                 // It tells of a full disk only with its answer.
                 val written = file.outputStream().use { output ->
                     if (jpeg) {
-                        val percent = ((options.quality ?: 0.9f).coerceIn(0f, 1f) * 100).roundToInt()
+                        val quality = options.quality?.takeUnless { it.isNaN() } ?: 0.9f
+                        val percent = (quality.coerceIn(0f, 1f) * 100).roundToInt()
                         ViewPicture.onWhite(picture).compress(Bitmap.CompressFormat.JPEG, percent, output)
                     } else {
                         picture.compress(Bitmap.CompressFormat.PNG, 100, output)

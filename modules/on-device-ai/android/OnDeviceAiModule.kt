@@ -5,6 +5,7 @@ import android.os.Build
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
+import com.google.mlkit.genai.prompt.Candidate
 import com.google.mlkit.genai.prompt.Content
 import com.google.mlkit.genai.prompt.Feature
 import com.google.mlkit.genai.prompt.GenerateContentRequest
@@ -186,7 +187,10 @@ class OnDeviceAiModule : OnDeviceAiSpec {
         val options = GenerateOptions(Editor.INSTRUCTIONS, null, null, 0.0, null)
         return one(call) {
             val answer = model.generateContent(request(model, Editor.prompt(task, text), options))
-            Editor.edited(answer.candidates.firstOrNull()?.text.orEmpty())
+                .candidates.firstOrNull()
+            // Otherwise the first part would pass for the whole text.
+            if (answer?.finishReason == Candidate.FinishReason.MAX_TOKENS) throw OnDeviceAiError.TooLong()
+            Editor.edited(answer?.text.orEmpty())
         }
     }
 

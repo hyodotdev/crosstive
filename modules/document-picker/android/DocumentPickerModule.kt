@@ -26,6 +26,9 @@ import kotlinx.coroutines.withContext
 class DocumentPickerModule : DocumentPickerSpec {
     private val context get() = Crosstive.applicationContext
 
+    /** What the last pick copied. */
+    private val copies get() = File(context.cacheDir, "crosstive-document-picker")
+
     /** Held while a file browser is open. */
     private val open = Mutex()
 
@@ -46,11 +49,14 @@ class DocumentPickerModule : DocumentPickerSpec {
             if (uris.isEmpty()) return@whileOpen emptyList()
             withContext(Dispatchers.IO) {
                 reading {
-                    if (options.copy == false) {
+                    val previous = copies.listFiles().orEmpty()
+                    val documents = if (options.copy == false) {
                         uris.map { keep(it, result.flags) }
                     } else {
                         copyAll(uris)
                     }
+                    previous.forEach { it.deleteRecursively() }
+                    documents
                 }
             }
         }
@@ -160,17 +166,15 @@ class DocumentPickerModule : DocumentPickerSpec {
         )
     }
 
-    /** Copies each file to its own folder, then removes what the previous pick copied. */
+    /** Copies each file to its own folder. */
     private fun copyAll(uris: List<Uri>): List<PickedDocument> {
-        val root = File(context.cacheDir, "crosstive-document-picker")
-        val previous = root.listFiles().orEmpty()
         val copied = mutableListOf<File>()
-        val documents = try {
+        return try {
             uris.map { uri ->
                 val about = describe(uri)
                 val type = context.contentResolver.getType(uri)
                 val name = withExtension(safeName(about.name), type)
-                val file = File(File(root, UUID.randomUUID().toString()), name)
+                val file = File(File(copies, UUID.randomUUID().toString()), name)
                 file.parentFile?.mkdirs()
                 copied += file
                 val input =
@@ -189,8 +193,6 @@ class DocumentPickerModule : DocumentPickerSpec {
             copied.forEach { it.parentFile?.deleteRecursively() }
             throw error
         }
-        previous.forEach { it.deleteRecursively() }
-        return documents
     }
 
     private class About(val name: String, val size: Double?, val modifiedAt: Double?)

@@ -133,11 +133,13 @@ export async function record(options: RecordOptions | null): Promise<Recording> 
   const type = ['video/mp4', 'video/webm'].find((each) => MediaRecorder.isTypeSupported(each));
   const active = new MediaRecorder(new MediaStream(tracks), {mimeType: type});
   recorder = active;
+  camera.setRecording(true);
   try {
     return await finished(active, options);
   } finally {
     recorder = null;
     camera.onStop = null;
+    camera.setRecording(false);
     sound?.getTracks().forEach((track) => track.stop());
   }
 

@@ -79,6 +79,18 @@
       ]
     },
     {
+      "name": "a sound without tracks is rejected",
+      "steps": [
+        {
+          "call": "loadTracks",
+          "args": [[]],
+          "throws": {
+            "code": "no-such-track"
+          }
+        }
+      ]
+    },
+    {
       "name": "load rejects a file that does not exist",
       "steps": [
         {

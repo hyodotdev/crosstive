@@ -24,6 +24,22 @@
       ]
     },
     {
+      "name": "start refuses a class without its app and a mixed list",
+      "platforms": ["android"],
+      "steps": [
+        {
+          "call": "start",
+          "args": [{ "className": "dev.hyo.crosstive.Nothing" }],
+          "throws": { "code": "internal" }
+        },
+        {
+          "call": "start",
+          "args": [{ "extras": { "mixed": ["a", 1] } }],
+          "throws": { "code": "internal" }
+        }
+      ]
+    },
+    {
       "name": "openApp reports an app that is not installed",
       "platforms": ["android"],
       "steps": [

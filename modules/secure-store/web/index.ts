@@ -65,15 +65,22 @@ async function open(): Promise<Vault> {
   return {db, key};
 }
 
-/** Runs `work` on the open vault; a failure becomes a SecureStoreError. */
-async function using<T>(work: (vault: Vault) => Promise<T>): Promise<T> {
-  try {
-    opened ??= open();
-    return await work(await opened);
-  } catch (thrown) {
-    opened = null;
-    throw moduleError('SecureStore', 'SecureStoreError', 'failed', {message: String(thrown)});
-  }
+/** The last call. `set` encrypts first, so a `remove` that did not wait for it would come too early. */
+let last: Promise<unknown> = Promise.resolve();
+
+/** Runs `work` on the open vault, after earlier calls; a failure becomes a SecureStoreError. */
+function using<T>(work: (vault: Vault) => Promise<T>): Promise<T> {
+  const turn = last.then(async () => {
+    try {
+      opened ??= open();
+      return await work(await opened);
+    } catch (thrown) {
+      opened = null;
+      throw moduleError('SecureStore', 'SecureStoreError', 'failed', {message: String(thrown)});
+    }
+  });
+  last = turn.catch(() => {});
+  return turn;
 }
 
 export function get(key: string): Promise<string | null> {

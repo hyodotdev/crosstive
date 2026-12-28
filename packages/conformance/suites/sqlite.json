@@ -180,6 +180,36 @@
       ]
     },
     {
+      "name": "text of a UTF-16 database comes back as it is",
+      "steps": [
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "PRAGMA encoding = 'UTF-16'", []]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "CREATE TABLE t (x TEXT)", []]
+        },
+        {
+          "call": "run",
+          "args": ["conformance", "INSERT INTO t VALUES ('hi 한글')", []]
+        },
+        {
+          "call": "query",
+          "args": ["conformance", "SELECT x FROM t", []],
+          "returns": [{ "x": "hi 한글" }]
+        },
+        {
+          "call": "remove",
+          "args": ["conformance"]
+        }
+      ]
+    },
+    {
       "name": "an integer a number cannot hold exactly is text",
       "steps": [
         {

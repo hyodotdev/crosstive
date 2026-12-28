@@ -17,6 +17,7 @@ import android.util.Log
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.Crosstive
 import java.io.File
 import java.io.IOException
@@ -25,7 +26,6 @@ import java.net.URL
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -63,7 +63,7 @@ internal object Notifier {
     @Volatile
     var presentation = ForegroundPresentation(banner = true, sound = true, badge = true)
 
-    val arrivals = MutableSharedFlow<Notification>(extraBufferCapacity = 16)
+    val arrivals = Broadcast<Notification>()
 
     fun preferences(context: Context): SharedPreferences =
         context.getSharedPreferences("crosstive.notifications", Context.MODE_PRIVATE)
@@ -124,7 +124,7 @@ internal object Notifier {
         val shown = presentation
         if (!inFront || shown.badge) content.badge?.let { setBadge(context, it.toInt()) }
         if (inFront) {
-            arrivals.tryEmit(
+            arrivals.send(
                 Notification(id, content.title, content.subtitle, content.body, content.data.orEmpty(), false)
             )
             if (!shown.banner) return
@@ -306,6 +306,8 @@ internal object Notifier {
         val data = Bundle()
         content.data?.forEach { (key, value) -> data.putString(key, value) }
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            // Android compares no extras: without it two notifications could share one intent.
+            .addCategory(EXTRA + id)
             .putExtra(EXTRA + "id", id)
             .putExtra(EXTRA + "title", content.title)
             .putExtra(EXTRA + "subtitle", content.subtitle)
@@ -313,7 +315,7 @@ internal object Notifier {
             .putExtra(EXTRA + "data", data)
         return PendingIntent.getActivity(
             context,
-            id.hashCode(),
+            0,
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )

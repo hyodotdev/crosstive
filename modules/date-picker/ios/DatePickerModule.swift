@@ -3,6 +3,9 @@ import UIKit
 
 /// The Swift implementation of the DatePicker module.
 final class DatePickerModule: DatePickerSpec {
+    /// The reloads, for a `pick` that still waits for the screen.
+    private let reloads = Stops()
+
     init() {}
 
     func pick(options: PickOptions) async throws(DatePickerError) -> String? {
@@ -10,11 +13,14 @@ final class DatePickerModule: DatePickerSpec {
             mode: options.mode, value: options.value, minimum: options.minimum,
             maximum: options.maximum, locale: options.locale, hour24: options.hour24,
             minuteInterval: options.minuteInterval)
-        guard let date = try await PickSheet.show(setup, options) else { return nil }
+        let date = try await PickSheet.show(
+            setup, options, unless: reloads, after: CallOrder.current)
+        guard let date else { return nil }
         return setup.text(date)
     }
 
     func javaScriptStopped() {
+        reloads.add()
         Task { @MainActor in PickSheet.open?.dismiss(animated: false) }
     }
 }
@@ -34,10 +40,13 @@ private final class PickSheet: UIViewController {
     private var chosen: Date?
     private var continuation: CheckedContinuation<Date?, Never>?
 
-    static func show(_ setup: PickerSetup, _ options: PickOptions) async throws(DatePickerError)
-        -> Date?
-    {
-        guard let host = await AppScreen.ready(), open == nil else { throw .busy }
+    /// Shows nothing when one of `stops` came after `call`.
+    static func show(
+        _ setup: PickerSetup, _ options: PickOptions, unless stops: Stops, after call: Int
+    ) async throws(DatePickerError) -> Date? {
+        let screen = await AppScreen.ready()
+        guard !stops.came(after: call) else { return nil }
+        guard let host = screen, open == nil else { throw .busy }
         let sheet = PickSheet(setup, options)
         sheet.loadViewIfNeeded()
         sheet.place(over: host.view)

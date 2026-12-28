@@ -136,6 +136,10 @@ internal class UpdateStore(private val runtime: String) {
             failed = state.getJSONArray("failed").let { ids -> List(ids.length()) { ids.getString(it) } }
             channel = state.optionalString("channel")
             isOnTrial = state.getBoolean("isOnTrial")
+            // Older versions of the module did not store the native code that `newest` counts for.
+            val counted = state.optionalString("runtime") ?: (next ?: chosen ?: proven)?.runtime
+            // What this native code has counts, however old it is.
+            if (counted != null && counted != runtime) newest = 0.0
         } catch (_: IOException) {
             // Nothing was stored yet.
         } catch (error: JSONException) {
@@ -286,6 +290,7 @@ internal class UpdateStore(private val runtime: String) {
     private fun save() {
         val state = JSONObject()
             .put("newest", newest)
+            .put("runtime", runtime)
             .put("running", chosen?.text)
             .put("next", next?.text)
             .put("goesBack", goesBack)

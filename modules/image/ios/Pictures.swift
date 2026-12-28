@@ -4,12 +4,15 @@ import UIKit
 
 /// What the module and its views share: the SDWebImage setup, sources, and cache rules.
 enum Pictures {
-    /// Registers the decoders for animated WebP and HEIC, and the one that sizes a view's
-    /// picture, once. GIF, APNG, and stills are built in.
+    /// Registers the decoders for animated WebP and HEIC, the one that sizes a view's
+    /// picture, and the download, once. GIF, APNG, and stills are built in.
     static let started: Void = {
         SDImageCodersManager.shared.addCoder(SDImageAWebPCoder.shared)
         SDImageCodersManager.shared.addCoder(SDImageHEICCoder.shared)
         SDImageCodersManager.shared.addCoder(CoverCoder.shared)
+        let config = SDWebImageDownloader.shared.config
+        // An app that has its own keeps it.
+        if config.operationClass == nil { config.operationClass = HeaderDownload.self }
     }()
 
     /// The URL of a `source`: an `https://`, `http://`, `file://`, or `data:` URI, or a path.
@@ -90,6 +93,32 @@ enum Pictures {
         }
         let parts = channels.map { CGFloat($0 & 255) / 255 }
         return UIColor(red: parts[0], green: parts[1], blue: parts[2], alpha: parts[3])
+    }
+}
+
+/// Keeps the app's `Authorization` and `Cookie` with the origin of the picture on a redirect.
+final class HeaderDownload: SDWebImageDownloaderOperation, @unchecked Sendable {
+    override func urlSession(
+        _ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        var request = request
+        let asked = task.originalRequest
+        let isHome = request.url?.origin == asked?.url?.origin
+        for name in ["Authorization", "Cookie"] {
+            guard let value = asked?.value(forHTTPHeaderField: name) else { continue }
+            request.setValue(isHome ? value : nil, forHTTPHeaderField: name)
+        }
+        completionHandler(request)
+    }
+}
+
+extension URL {
+    /// The scheme, host, and port.
+    fileprivate var origin: [String?] {
+        let scheme = scheme?.lowercased()
+        return [scheme, host?.lowercased(), String(port ?? (scheme == "https" ? 443 : 80))]
     }
 }
 

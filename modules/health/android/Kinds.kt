@@ -48,7 +48,9 @@ internal class Quantity<T : Record>(
     private val times: (T) -> Pair<Instant, Instant>,
     /** The measurements in a record: most hold one. */
     private val values: (T) -> List<Pair<Instant?, Double>>,
-    private val make: (Double, Instant, Instant) -> T
+    private val make: (Double, Instant, Instant) -> T,
+    /** Whether a record holds many measurements. */
+    val isSeries: Boolean = false
 ) {
     fun record(value: Double, start: Instant, end: Instant): Record = make(value, start, end)
 
@@ -150,7 +152,8 @@ private val HEART_RATE = Quantity(
         val last = maxOf(end, start.plusMillis(1))
         val samples = listOf(HeartRateRecord.Sample(start, value.roundToLong()))
         HeartRateRecord(start, start.offset, last, last.offset, samples, note())
-    }
+    },
+    isSeries = true
 )
 
 private val RESTING_HEART_RATE = moment(

@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 internal object CallCenter {
     /** By their `key`. */
     private val calls = ConcurrentHashMap<String, CallSession>()
+    private var hasSound = false
     private val manager by lazy {
         CallsManager(Crosstive.applicationContext).apply {
             registerAppWithTelecom(
@@ -28,6 +29,16 @@ internal object CallCenter {
 
     fun forget(session: CallSession) {
         calls.remove(session.key, session)
+        updateSound()
+    }
+
+    /** The app has the sound while any call is connected: one that waits does not take it from another. */
+    @Synchronized
+    fun updateSound() {
+        val sounds = calls.values.any { it.active.state == CallState.CONNECTED }
+        if (sounds == hasSound) return
+        hasSound = sounds
+        CallEvents.audioChanged.send(AudioChange(sounds))
     }
 
     suspend fun ring(call: Call) = add(CallSession(call, CallState.RINGING))

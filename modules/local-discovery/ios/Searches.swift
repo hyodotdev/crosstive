@@ -7,12 +7,17 @@ import dnssd
 actor Searches {
     nonisolated let found = Broadcast<Service>(waits: true)
     nonisolated let lost = Broadcast<Service>(waits: true)
-    private var browsers: [String: NWBrowser] = [:]
+    private var searches: [String: Search] = [:]
+
+    private struct Search {
+        let browser: NWBrowser
+        /// Ends when the search runs, or cannot.
+        let start: Task<Result<Void, LocalDiscoveryError>, Never>
+    }
 
     func start(_ type: String) async throws(LocalDiscoveryError) {
-        guard browsers[type] == nil else { return }
+        if let running = searches[type] { return try await running.start.value.get() }
         let browser = NWBrowser(for: .bonjour(type: type, domain: nil), using: NWParameters())
-        browsers[type] = browser
         browser.browseResultsChangedHandler = { [found, lost] _, changes in
             for change in changes {
                 switch change {
@@ -31,8 +36,10 @@ actor Searches {
             }
         }
         browser.start(queue: DispatchQueue(label: "crosstive.local-discovery"))
+        let start = Task { await Self.wait(for: states) }
+        searches[type] = Search(browser: browser, start: start)
         do {
-            try await Self.wait(for: states)
+            try await start.value.get()
         } catch {
             forget(browser, type)
             throw error
@@ -41,26 +48,26 @@ actor Searches {
 
     private func forget(_ browser: NWBrowser, _ type: String) {
         browser.cancel()
-        if browsers[type] === browser { browsers[type] = nil }
+        if searches[type]?.browser === browser { searches[type] = nil }
     }
 
     func stop(_ type: String) {
-        browsers.removeValue(forKey: type)?.cancel()
+        searches.removeValue(forKey: type)?.browser.cancel()
         // The next listener wants the services of its own search.
         for services in [found, lost] { services.forget { $0.serviceType == type } }
     }
 
     func stopAll() {
-        for browser in browsers.values { browser.cancel() }
-        browsers = [:]
+        for search in searches.values { search.browser.cancel() }
+        searches = [:]
         for services in [found, lost] { services.forget { _ in true } }
     }
 
     /// Returns when the search runs.
     private static func wait(
         for states: AsyncStream<NWBrowser.State>
-    ) async throws(LocalDiscoveryError) {
-        let result = await withTaskGroup(of: Result<Void, LocalDiscoveryError>?.self) { group in
+    ) async -> Result<Void, LocalDiscoveryError> {
+        await withTaskGroup(of: Result<Void, LocalDiscoveryError>?.self) { group in
             group.addTask {
                 for await state in states {
                     switch state {
@@ -85,7 +92,6 @@ actor Searches {
             }
             return .success(())
         }
-        try result.get()
     }
 
     /// Returns when no question can be open any more. The system does not tell: an app with a

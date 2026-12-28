@@ -17,6 +17,8 @@ final class MapView: UIView, MapViewSpec, MKMapViewDelegate, UIGestureRecognizer
     private var movedByUser = false
     /// How far the place of the dragged marker is from the finger.
     private var grip = CGVector.zero
+    /// Where that marker was before the drag.
+    private var origin = CLLocationCoordinate2D()
 
     init() {
         super.init(frame: .zero)
@@ -261,7 +263,8 @@ final class MapView: UIView, MapViewSpec, MKMapViewDelegate, UIGestureRecognizer
         let finger = recognizer.location(in: map)
         switch recognizer.state {
         case .began:
-            let place = map.convert(marker.coordinate, toPointTo: map)
+            origin = marker.coordinate
+            let place = map.convert(origin, toPointTo: map)
             grip = CGVector(dx: place.x - finger.x, dy: place.y - finger.y)
             map.isScrollEnabled = false
             UIImpactFeedbackGenerator().impactOccurred()
@@ -276,7 +279,7 @@ final class MapView: UIView, MapViewSpec, MKMapViewDelegate, UIGestureRecognizer
                     longitude: marker.coordinate.longitude))
         default:
             map.isScrollEnabled = props?.scrolls ?? true
-            marker.coordinate = marker.marker.coordinate
+            marker.coordinate = origin
         }
     }
 

@@ -33,9 +33,14 @@ internal class Search(
     private val started = CompletableDeferred<Unit>()
 
     suspend fun start() {
-        allowed { manager.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, this) }
-        started.await()
+        // A second call may wait too, so the failure goes to both.
+        runCatching { allowed { manager.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, this) } }
+            .onFailure { started.completeExceptionally(it) }
+        awaitStart()
     }
+
+    /** Returns when the search runs, or throws why it does not. */
+    suspend fun awaitStart() = started.await()
 
     fun stop() {
         // Android throws for a search that ended by itself.

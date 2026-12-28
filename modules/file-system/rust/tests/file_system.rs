@@ -80,7 +80,10 @@ fn a_missing_file_is_nothing_or_not_found() {
         ready(files.write_text(deep, String::new())),
         Err(FileSystemError::NotFound)
     );
-    ready(files.remove(uri)).unwrap();
+    ready(files.remove(uri.clone())).unwrap();
+    // A file has nothing below it.
+    ready(files.write_text(uri.clone(), String::new())).unwrap();
+    assert_eq!(ready(files.info(uri + "/below")).unwrap(), None);
 }
 
 #[test]

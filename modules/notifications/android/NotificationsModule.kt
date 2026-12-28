@@ -145,7 +145,7 @@ class NotificationsModule : NotificationsSpec {
 
     override suspend fun deleteChannelAndroid(id: String) = manager.deleteNotificationChannel(id)
 
-    override fun received(): Flow<Notification> = Notifier.arrivals
+    override fun received(): Flow<Notification> = Notifier.arrivals.flow
 
     override fun opened(): Flow<NotificationResponse> = callbackFlow {
         synchronized(tapSinks) {

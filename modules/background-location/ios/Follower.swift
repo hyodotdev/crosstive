@@ -8,7 +8,8 @@ struct Plan: Codable {
     let distance: Double
 
     init(accuracy: TrackingAccuracy, distance: Double) {
-        self.distance = distance
+        // NaN is not above 0, and JSON cannot hold infinity.
+        self.distance = distance > 0 ? min(distance, CLLocationDistanceMax) : 0
         self.accuracy =
             switch accuracy {
             case .low: kCLLocationAccuracyKilometer

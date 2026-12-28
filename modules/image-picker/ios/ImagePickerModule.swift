@@ -77,6 +77,8 @@ final class ImagePickerModule: ImagePickerSpec {
         }
     }
 
+    func javaScriptStopped() { reloads.add() }
+
     private static func reporting<T>(_ work: () async throws -> T) async throws(ImagePickerError)
         -> T
     {
@@ -212,11 +214,15 @@ private struct LivePhotoParts: @unchecked Sendable {
     }
 }
 
+/// A call that still waits for its screen opens none after a reload.
+private let reloads = Stops()
+
 /// Where a picker goes: on top of what the app shows now.
 @MainActor
 private func presenter() async throws(ImagePickerError) -> UIViewController {
     guard let controller = await AppScreen.ready(),
-        !(controller is PHPickerViewController), !(controller is UIImagePickerController)
+        !(controller is PHPickerViewController), !(controller is UIImagePickerController),
+        !reloads.came(after: CallOrder.current)
     else { throw .busy }
     return controller
 }

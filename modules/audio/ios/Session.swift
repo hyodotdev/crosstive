@@ -166,6 +166,8 @@ final class Session: @unchecked Sendable {
         func available() throws(AudioError) -> [Microphone] {
             lock.lock()
             defer { lock.unlock() }
+            // What listens now set a category that lists them, and nothing else may change it.
+            if AudioUse.microphone.isOn { return microphonesNow() }
             let before = (session.category, session.mode, session.categoryOptions)
             let options: AVAudioSession.CategoryOptions = [
                 .allowBluetoothA2DP, .allowBluetoothHFP, .defaultToSpeaker, .mixWithOthers,
@@ -173,12 +175,14 @@ final class Session: @unchecked Sendable {
             do {
                 try session.setCategory(.playAndRecord, options: options)
                 defer { try? session.setCategory(before.0, mode: before.1, options: before.2) }
-                return (session.availableInputs ?? []).map {
-                    Microphone(id: $0.uid, name: $0.portName)
-                }
+                return microphonesNow()
             } catch {
                 throw .failed(message: error.localizedDescription)
             }
+        }
+
+        private func microphonesNow() -> [Microphone] {
+            (session.availableInputs ?? []).map { Microphone(id: $0.uid, name: $0.portName) }
         }
 
         /// Records in stereo where the microphone can, and returns whether it does.

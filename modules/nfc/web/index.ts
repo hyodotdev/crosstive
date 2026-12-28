@@ -16,9 +16,18 @@ interface Content {
   lang?: string;
   data?: BufferSource | string;
 }
+interface Found {
+  recordType: string;
+  mediaType?: string;
+  lang?: string;
+  encoding?: string;
+  data?: DataView;
+  /** The records inside this one, as in a smart poster. */
+  toRecords?(): Found[] | null;
+}
 interface Reading extends Event {
   serialNumber: string;
-  message: {records: {recordType: string; mediaType?: string; lang?: string; encoding?: string; data?: DataView}[]};
+  message: {records: Found[]};
 }
 
 const error = (code: string, fields: Record<string, unknown> = {}) =>
@@ -95,28 +104,46 @@ function tagOf({serialNumber, message}: Reading): NfcTag {
     technologies: [],
     writable: true,
     capacity: 0,
-    records: message.records.map(({recordType, mediaType, lang, encoding, data}): NfcRecord => {
-      const bytes = data
-        ? (data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer)
-        : new ArrayBuffer(0);
-      const isText = recordType === 'text';
-      const isUrl = recordType === 'url' || recordType === 'absolute-url';
-      const text = isText || isUrl ? new TextDecoder(encoding ?? 'utf-8').decode(bytes) : null;
-      return {
-        text: isText ? text : null,
-        url: isUrl ? text : null,
-        language: isText ? (lang ?? null) : null,
-        kind: isUrl ? 'url' : recordType === 'empty' ? '' : (mediaType ?? recordType),
-        data: bytes,
-      };
-    }),
+    records: message.records.map(recordOf),
   };
+}
+
+function recordOf(found: Found): NfcRecord {
+  const {recordType, mediaType, lang, encoding, data} = found;
+  const bytes = data
+    ? (data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer)
+    : new ArrayBuffer(0);
+  const isText = recordType === 'text';
+  const url = linkOf(found);
+  return {
+    text: isText ? new TextDecoder(encoding ?? 'utf-8').decode(bytes) : null,
+    url,
+    language: isText ? (lang ?? null) : null,
+    kind: url !== null ? 'url' : recordType === 'empty' ? '' : (mediaType ?? recordType),
+    data: bytes,
+  };
+}
+
+/** The link of a link record, of an absolute URL, or in a smart poster. */
+function linkOf(found: Found): string | null {
+  switch (found.recordType) {
+    case 'url':
+    case 'absolute-url':
+      return new TextDecoder().decode(found.data);
+    case 'smart-poster':
+      return found.toRecords?.()?.map(linkOf).find((link) => link !== null) ?? null;
+    default:
+      return null;
+  }
 }
 
 export async function write(
   records: readonly NewRecord[],
   options?: WriteOptions | null,
 ): Promise<NfcTag> {
+  if (records.length === 0) {
+    throw error('failed', {message: 'There is no record to write.'});
+  }
   const message = {records: records.map(contentOf)};
   return use(async (reader, signal) => {
     await reader.write(message, {signal});

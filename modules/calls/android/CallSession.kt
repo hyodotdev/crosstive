@@ -35,7 +35,6 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
 
     @Volatile private var cause = DisconnectCause.LOCAL
     private var isOver = false
-    private var hasSound = false
 
     val active get() = ActiveCall(id, state, muted)
 
@@ -120,7 +119,6 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
         CallCenter.forget(this)
         CallScreen.hide(this)
         if (muted) mute(false)
-        if (hasSound) CallEvents.audioChanged.send(AudioChange(false))
         if (!isOwn) CallEvents.ended.send(CallId(id))
     }
 
@@ -129,11 +127,7 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
         if (isOver || state == next) return
         state = next
         CallScreen.show(this, next)
-        val sounds = next == CallState.CONNECTED
-        if (sounds != hasSound) {
-            hasSound = sounds
-            CallEvents.audioChanged.send(AudioChange(sounds))
-        }
+        CallCenter.updateSound()
     }
 
     private fun check(result: CallControlResult?) {

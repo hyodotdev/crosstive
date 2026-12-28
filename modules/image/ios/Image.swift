@@ -90,6 +90,9 @@ public final class Image: UIView, ImageSpec {
         accessibilityElementsHidden = props.description == nil
         accessibilityLabel = props.description
         pictureView.autoPlayAnimatedImage = props.autoplay ?? true
+        if previous.autoplay != props.autoplay {
+            if props.autoplay == false { stopAnimating() } else { startAnimating() }
+        }
         let tint = Pictures.color(props.tintColor)
         pictureView.tintColor = tint
         placeholderView.tintColor = tint

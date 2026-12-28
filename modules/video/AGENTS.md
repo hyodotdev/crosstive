@@ -19,7 +19,7 @@ This file holds what is specific to Video, a module whose only surface is the
   `AVURLAssetOverrideMIMETypeKey` for HLS; Android sets the `MediaItem` MIME
   type; the web picks native playback or hls.js. DASH fails at once on iOS,
   tvOS, and browsers that cannot play it.
-- **`progressed` runs on its own clock** (a periodic time observer, a main
+- **`progressed` runs on its own clock** (a `Timer`, a main
   `Handler`, `setInterval`) and only in state `playing`.
 - **A seek before the video is ready** is kept and applied once it is, and
   only the last of several seeks reports `seeked`. On iOS that includes a seek
@@ -35,6 +35,11 @@ This file holds what is specific to Video, a module whose only surface is the
   headers goes through `HeaderLoader`, an `AVAssetResourceLoaderDelegate` on a
   custom scheme; HLS gets only the public cookie and user-agent options.
   `PlaybackSession` counts the views that hold the shared audio session.
+- **Credentials stay with their origin.** On a redirect, `HeaderLoader` on iOS and
+  `HeaderSource` on Android keep `Authorization` and `Cookie` from another origin,
+  as `fetch` does. Media3's own HTTP source sends every header on, so Android uses it
+  only without those two.
+  The files a playlist names get every header, wherever they are, as with hls.js.
 - **Android** makes its ExoPlayer when the view is attached and releases it
   when the view is detached. `Resume` keeps the position, whether it played, the
   speed, and whether it had ended; props that change meanwhile win over it. An

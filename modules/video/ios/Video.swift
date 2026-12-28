@@ -21,7 +21,7 @@ public final class Video: UIView, VideoSpec {
     private var itemNotifications: [NSObjectProtocol] = []
     private var observers: [NSKeyValueObservation] = []
     private var notifications: [NSObjectProtocol] = []
-    private var ticker: Any?
+    private var ticker: Timer?
     private var details: Task<Void, Never>?
     private var posterTask: Task<Void, Never>?
 
@@ -34,6 +34,9 @@ public final class Video: UIView, VideoSpec {
     private var asset: (duration: CMTime, size: CGSize?)?
     /// A `seek` that came before the item could play.
     private var pendingSeek: Double?
+    /// A `seek` left the end, so the video plays again once one lands.
+    private var playsAfterSeek = false
+    private var hasFailed = false
     private var state = VideoState.idle
     private var holdsSession = false
     private var pausedForBackground = false
@@ -183,6 +186,11 @@ public final class Video: UIView, VideoSpec {
         loadSent = false
         asset = nil
         pendingSeek = nil
+        playsAfterSeek = false
+        hasFailed = false
+        #if os(iOS)
+            wantsPip = false
+        #endif
     }
 
     /// `rate` when it is a speed, otherwise normal speed.
@@ -275,18 +283,18 @@ public final class Video: UIView, VideoSpec {
             }
     }
 
+    /// Ticks while the video plays. The player's own time observer would tick faster at a higher rate.
     private func applyTicker() {
-        if let ticker {
-            player.removeTimeObserver(ticker)
-            self.ticker = nil
-        }
+        ticker?.invalidate()
+        ticker = nil
         let interval = props?.progressIntervalMs ?? 250
-        guard interval > 0 else { return }
-        ticker = player.addPeriodicTimeObserver(
-            forInterval: CMTime(value: CMTimeValue(interval), timescale: 1000), queue: .main
-        ) { [weak self] _ in
+        guard interval > 0, state == .playing else { return }
+        let ticker = Timer(timeInterval: TimeInterval(interval) / 1000, repeats: true) {
+            [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        RunLoop.main.add(ticker, forMode: .common)
+        self.ticker = ticker
     }
 
     private func tick() {
@@ -452,7 +460,7 @@ public final class Video: UIView, VideoSpec {
             pendingSeek = seconds
             return
         }
-        let resume = atEnd
+        if atEnd { playsAfterSeek = true }
         atEnd = false
         let id = ObjectIdentifier(item)
         player.seek(
@@ -465,7 +473,10 @@ public final class Video: UIView, VideoSpec {
                 guard let self, let item = self.item, ObjectIdentifier(item) == id else { return }
                 self.events.seeked(VideoPosition(position: self.position))
                 self.nowPlaying?.update()
-                if resume { self.applyPlayback() }
+                if self.playsAfterSeek {
+                    self.playsAfterSeek = false
+                    self.applyPlayback()
+                }
                 self.refreshState()
             }
         }
@@ -499,7 +510,7 @@ public final class Video: UIView, VideoSpec {
 
     public func enterPictureInPicture() {
         #if os(iOS)
-            guard let pip, !pip.isPictureInPictureActive else { return }
+            guard ready, let pip, !pip.isPictureInPictureActive else { return }
             if pip.isPictureInPicturePossible {
                 pip.startPictureInPicture()
             } else {
@@ -625,6 +636,10 @@ public final class Video: UIView, VideoSpec {
             item.observe(\.presentationSize) { [weak self] _, _ in
                 onMain { [self] in self?.sendLoad() }
             })
+        itemObservers.append(
+            item.observe(\.tracks) { [weak self] _, _ in
+                onMain { [self] in self?.sendLoad() }
+            })
         let center = NotificationCenter.default
         itemNotifications.append(
             center.addObserver(
@@ -657,10 +672,10 @@ public final class Video: UIView, VideoSpec {
             let start = pendingSeek ?? props?.startAt ?? 0
             let seeked = pendingSeek != nil
             pendingSeek = nil
-            guard start > 0 else { return becameReady() }
+            guard seeked || start > 0 else { return becameReady() }
             let id = ObjectIdentifier(item)
             player.seek(
-                to: CMTime(seconds: start, preferredTimescale: 600), toleranceBefore: .zero,
+                to: CMTime(seconds: max(0, start), preferredTimescale: 600), toleranceBefore: .zero,
                 toleranceAfter: .zero
             ) { [weak self] _ in
                 onMain { [self] in
@@ -690,6 +705,7 @@ public final class Video: UIView, VideoSpec {
         }
         applyPlayback()
         refreshState()
+        sendLoad()
     }
 
     /// Reads the length and the turned size of the picture from the asset.
@@ -717,11 +733,11 @@ public final class Video: UIView, VideoSpec {
     }
 
     /// Sends `loaded` once the length and size are known. A stream lists no tracks,
-    /// so its size comes from the player once the first picture arrives.
+    /// so its size comes from the player once the first picture arrives, unless it has only sound.
     private func sendLoad() {
         guard !loadSent, let item, let asset else { return }
         let size = asset.size ?? item.presentationSize
-        guard size != .zero || asset.size == .zero else { return }
+        guard size != .zero || asset.size == .zero || (ready && hasOnlySound(item)) else { return }
         loadSent = true
         let live = asset.duration.isIndefinite
         events.loaded(
@@ -729,6 +745,11 @@ public final class Video: UIView, VideoSpec {
                 duration: live ? 0 : Self.seconds(asset.duration),
                 width: UInt32(size.width.rounded()), height: UInt32(size.height.rounded()),
                 live: live))
+    }
+
+    private func hasOnlySound(_ item: AVPlayerItem) -> Bool {
+        let types = item.tracks.compactMap { $0.assetTrack?.mediaType }
+        return types.contains(.audio) && !types.contains(.video)
     }
 
     private func reachedEnd() {
@@ -745,7 +766,10 @@ public final class Video: UIView, VideoSpec {
         events.ended(VideoPosition(position: position))
     }
 
+    /// Reports the first failure; the player may report one problem twice.
     private func fail(_ message: String) {
+        guard !hasFailed else { return }
+        hasFailed = true
         ready = false
         events.failed(VideoFailure(message: message))
         refreshState()
@@ -773,6 +797,7 @@ public final class Video: UIView, VideoSpec {
         guard next != state else { return }
         let starts = next.isStarted && !state.isStarted
         state = next
+        applyTicker()
         nowPlaying?.update(starts: starts)
         events.stateChanged(VideoStateChange(state: next))
     }
@@ -820,7 +845,7 @@ public final class Video: UIView, VideoSpec {
         fullscreen = nil
         props?.controls = false
         applyControls()
-        if let ticker { player.removeTimeObserver(ticker) }
+        ticker?.invalidate()
         ticker = nil
         posterTask?.cancel()
         dropItem()
@@ -876,12 +901,15 @@ public final class Video: UIView, VideoSpec {
         header.split(separator: ";").compactMap { pair in
             let parts = pair.split(separator: "=", maxSplits: 1)
             guard parts.count == 2 else { return nil }
-            return HTTPCookie(properties: [
+            var properties: [HTTPCookiePropertyKey: Any] = [
                 .name: parts[0].trimmingCharacters(in: .whitespaces),
                 .value: parts[1].trimmingCharacters(in: .whitespaces),
                 .domain: url.host ?? "",
                 .path: "/",
-            ])
+            ]
+            // Keeps it from a redirect to `http`.
+            if url.scheme?.lowercased() == "https" { properties[.secure] = "TRUE" }
+            return HTTPCookie(properties: properties)
         }
     }
 }

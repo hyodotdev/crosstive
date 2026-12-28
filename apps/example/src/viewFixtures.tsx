@@ -154,23 +154,32 @@ async function runVideo(draw: Draw, clip: string | null): Promise<Result[]> {
     (await states.next(10_000, (change) => change.state === wanted))?.state;
 
   draw(video(true));
+  await sleep(0);
+  // Comes before the clip can play, and waits for it.
+  (handle as VideoHandle | null)?.seek(0);
   const load = await loaded.next(10_000);
   checks.equal(
     "a clip loads",
     load && { ...load, duration: Math.round(load.duration) },
     { duration: 20, width: 1280, height: 720, live: false },
   );
+  const start = (await seeked.next(10_000))?.position;
+  checks.equal("a seek to the start waits for the clip", start, 0);
   draw(video(false));
   checks.equal("plays", await state("playing"), "playing");
   draw(video(true));
   checks.equal("pauses", await state("paused"), "paused");
-  (handle as VideoHandle | null)?.seek(5);
+  for (const seconds of [12, 8, 5]) {
+    (handle as VideoHandle | null)?.seek(seconds);
+  }
   const position = (await seeked.next(10_000))?.position;
   checks.equal(
-    "seeks",
+    "seeks to the last of several places",
     position === undefined ? null : Math.round(position),
     5,
   );
+  await sleep(500);
+  checks.equal("quick seeks land once", seeked.count, 2);
   draw(null);
   return checks.results;
 }

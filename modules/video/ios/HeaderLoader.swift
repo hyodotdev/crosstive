@@ -83,6 +83,22 @@ final class HeaderLoader: NSObject, AVAssetResourceLoaderDelegate, URLSessionDat
         loads[id] = nil
     }
 
+    /// The app's `Authorization` and `Cookie` stay with the origin of the file.
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        var request = request
+        let asked = task.originalRequest
+        let isHome = request.url?.origin == asked?.url?.origin
+        for name in ["Authorization", "Cookie"] {
+            guard let value = asked?.value(forHTTPHeaderField: name) else { continue }
+            request.setValue(isHome ? value : nil, forHTTPHeaderField: name)
+        }
+        completionHandler(request)
+    }
+
     func urlSession(
         _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
         completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
@@ -145,5 +161,13 @@ final class HeaderLoader: NSObject, AVAssetResourceLoaderDelegate, URLSessionDat
             let total = range.split(separator: "/").last
         else { return nil }
         return Int64(total)
+    }
+}
+
+extension URL {
+    /// The scheme, host, and port.
+    fileprivate var origin: [String?] {
+        let scheme = scheme?.lowercased()
+        return [scheme, host?.lowercased(), String(port ?? (scheme == "https" ? 443 : 80))]
     }
 }

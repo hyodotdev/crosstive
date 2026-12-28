@@ -86,7 +86,12 @@ impl FileSystem for Implementation {
     async fn info(&self, uri: String) -> Result<Option<FileInfo>, FileSystemError> {
         let metadata = match fs::metadata(path(&uri)?) {
             Ok(metadata) => metadata,
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+            // `NotADirectory`: the location is below a file.
+            Err(error)
+                if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) =>
+            {
+                return Ok(None);
+            }
             Err(error) => return Err(failure(error)),
         };
         let modified_at = metadata

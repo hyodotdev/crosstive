@@ -20,17 +20,24 @@ final class DocumentPickerModule: DocumentPickerSpec {
         guard let source = URL(string: uri), source.isFileURL,
             (try? source.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
         else { throw .invalidInput(message: "\(uri) is not a file:// URI of a file.") }
-        var type: UTType?
-        if let mimeType = options.mimeType { type = try FileTypes.forSaving(mimeType) }
-        return try await Picker.save(source, name: options.name, type: type)
+        // Without `mimeType`, the source file's extension tells the type, as on Android.
+        var suffix: String? = source.pathExtension
+        if let mimeType = options.mimeType {
+            suffix = try FileTypes.forSaving(mimeType)?.preferredFilenameExtension
+        }
+        return try await Picker.save(source, name: options.name, suffix: suffix)
     }
 
     func javaScriptStopped() {
+        reloads.add()
         DispatchQueue.main.async {
             MainActor.assumeIsolated { Picker.release() }
         }
     }
 }
+
+/// A call that still waits for its screen opens none after a reload.
+private let reloads = Stops()
 
 /// MIME types as iOS's file types.
 private enum FileTypes {
@@ -73,6 +80,11 @@ private enum FileTypes {
             throw .invalidInput(message: "`\(mimeType)` is not a MIME type.")
         }
         return UTType(mimeType: type).flatMap { $0.isDynamic ? nil : $0 }
+    }
+
+    /// Whether iOS has a file type for an extension. It has none for the "2" of "Report 1.2".
+    static func knows(_ suffix: String) -> Bool {
+        UTType(filenameExtension: suffix)?.isDynamic == false
     }
 }
 
@@ -158,10 +170,10 @@ private enum Picker {
         accessed = []
     }
 
-    static func save(_ source: URL, name: String?, type: UTType?) async throws(DocumentPickerError)
-        -> Bool
+    static func save(_ source: URL, name: String?, suffix: String?)
+        async throws(DocumentPickerError) -> Bool
     {
-        let exported = try named(source, name: name, type: type)
+        let exported = try named(source, name: name, suffix: suffix)
         defer {
             if exported != source {
                 try? FileManager.default.removeItem(at: exported.deletingLastPathComponent())
@@ -172,7 +184,7 @@ private enum Picker {
     }
 
     /// The file under the name to offer, linked or copied into its own folder when that differs.
-    private static func named(_ source: URL, name: String?, type: UTType?)
+    private static func named(_ source: URL, name: String?, suffix: String?)
         throws(DocumentPickerError)
         -> URL
     {
@@ -180,9 +192,11 @@ private enum Picker {
             name.map { $0.replacingOccurrences(of: "/", with: "_") }
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .flatMap { $0.isEmpty ? nil : $0 } ?? source.lastPathComponent
-        // Without `mimeType`, the source file's extension tells the type, as on Android.
-        let suffix = type?.preferredFilenameExtension ?? source.pathExtension
-        if (wanted as NSString).pathExtension.isEmpty, !suffix.isEmpty {
+        let ending = (wanted as NSString).pathExtension
+        if ending.isEmpty {
+            let suffix = suffix ?? source.pathExtension
+            if !suffix.isEmpty { wanted += ".\(suffix)" }
+        } else if let suffix, FileTypes.knows(suffix), !FileTypes.knows(ending) {
             wanted += ".\(suffix)"
         }
         guard wanted != source.lastPathComponent else { return source }
@@ -226,7 +240,9 @@ private final class Browser: NSObject, UIDocumentPickerDelegate,
         _ make: () -> UIDocumentPickerViewController, cancelled: T,
         accept: @escaping ([URL]) -> Result<T, DocumentPickerError>
     ) async throws(DocumentPickerError) -> T {
-        guard let host = await AppScreen.ready(), current == nil else { throw .busy }
+        guard let host = await AppScreen.ready(), current == nil,
+            !reloads.came(after: CallOrder.current)
+        else { throw .busy }
         let result: Result<T, DocumentPickerError> = await withCheckedContinuation { continuation in
             let answer = Answer { urls in
                 guard let urls else { return continuation.resume(returning: .failure(.busy)) }

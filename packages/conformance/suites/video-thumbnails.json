@@ -42,6 +42,35 @@
           }
         }
       ]
+    },
+    {
+      "name": "a time past the end takes a frame near it",
+      "needs": ["video"],
+      "steps": [
+        {
+          "call": "generate",
+          "args": [
+            {
+              "$saved": "video"
+            },
+            {
+              "timeMs": 3600000,
+              "maxSize": 64
+            }
+          ],
+          "returns": {
+            "uri": {
+              "$type": "string"
+            },
+            "width": {
+              "$type": "number"
+            },
+            "height": {
+              "$type": "number"
+            }
+          }
+        }
+      ]
     }
   ]
 }

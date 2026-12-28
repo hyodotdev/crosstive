@@ -73,6 +73,8 @@ final class UpdateStore: @unchecked Sendable {
         var channel: String?
         /// When the newest update that was accepted was made. An older one is not taken again.
         var newest: Double = 0
+        /// The native code that `newest` counts for. Older versions of the module did not store it.
+        var runtime: String?
         /// Chosen at the last start; missing for the JavaScript in the app.
         var running: Manifest?
         /// Runs from the next start.
@@ -102,6 +104,10 @@ final class UpdateStore: @unchecked Sendable {
             .appendingPathComponent("crosstive-updates", isDirectory: true)
         let stored = try? Data(contentsOf: directory.appendingPathComponent("state.json"))
         state = stored.flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
+        let counted = state.runtime ?? (state.next ?? state.running ?? state.proven)?.runtime
+        // What this native code has counts, however old it is.
+        if let counted, counted != runtime { state.newest = 0 }
+        state.runtime = runtime
     }
 
     // MARK: - Starting

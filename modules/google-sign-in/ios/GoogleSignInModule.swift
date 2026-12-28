@@ -5,13 +5,17 @@ import Security
 
 /// The Swift implementation of the GoogleSignIn module.
 final class GoogleSignInModule: GoogleSignInSpec {
+    private let reloads = Stops()
+
     init() {}
 
     func signIn(options: GoogleSignInOptions) async throws(GoogleSignInError) -> GoogleUser? {
+        let call = CallOrder.current
         guard let client = Self.setting("GIDClientID") else { throw .notConfigured }
         let exchange = CodeExchange(client: client, audience: Self.setting("GIDServerClientID"))
         do {
-            guard let window = await AppScreen.ready()?.view.window else {
+            guard let window = await AppScreen.ready()?.view.window, !reloads.came(after: call)
+            else {
                 throw GoogleSignInError.busy
             }
             let returned = try await WebSignIn(window: window).open(
@@ -47,6 +51,8 @@ final class GoogleSignInModule: GoogleSignInSpec {
         }
         KeptToken.save(nil)
     }
+
+    func javaScriptStopped() { reloads.add() }
 
     private static func setting(_ key: String) -> String? {
         let text = Bundle.main.object(forInfoDictionaryKey: key) as? String

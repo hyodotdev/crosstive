@@ -60,6 +60,8 @@ final class PasskeysModule: PasskeysSpec {
             ])
     }
 
+    nonisolated func javaScriptStopped() { Sheet.reloads.add() }
+
     /// The part of the standard's JSON both answers share.
     private func json(_ credential: any ASPublicKeyCredential, response: [String: Json]) -> Json {
         let id = Json.string(credential.credentialID.base64URL)
@@ -120,6 +122,7 @@ private final class Sheet: NSObject, ASAuthorizationControllerDelegate,
 {
     /// The sheet that is open. The controller holds its delegate weakly.
     private static var current: Sheet?
+    nonisolated static let reloads = Stops()
 
     private let window: UIWindow
     private var continuation: CheckedContinuation<any ASAuthorizationCredential, any Error>?
@@ -132,7 +135,10 @@ private final class Sheet: NSObject, ASAuthorizationControllerDelegate,
     static func answer(
         to request: ASAuthorizationRequest
     ) async throws(PasskeysError) -> (any ASAuthorizationCredential)? {
-        guard let window = await AppScreen.ready()?.view.window, current == nil else { throw .busy }
+        let call = CallOrder.current
+        guard let window = await AppScreen.ready()?.view.window, current == nil,
+            !reloads.came(after: call)
+        else { throw .busy }
         let sheet = Sheet(window: window)
         current = sheet
         defer { current = nil }

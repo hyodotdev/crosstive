@@ -57,6 +57,7 @@ final class GoogleMobileAdsModule: GoogleMobileAdsSpec {
     }
 
     func javaScriptStopped() {
+        Ads.shared.reloads.add()
         Task { @MainActor in Ads.shared.dropFullScreenAds() }
     }
 }

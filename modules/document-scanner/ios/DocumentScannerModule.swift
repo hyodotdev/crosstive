@@ -25,4 +25,6 @@ final class DocumentScannerModule: DocumentScannerSpec {
             }
         }.value.get()
     }
+
+    func javaScriptStopped() { Scanner.reloads.add() }
 }

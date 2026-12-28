@@ -99,6 +99,8 @@ final class KakaoLoginModule: KakaoLoginSpec {
             try await kakao.finish { UserApi.shared.unlink(completion: $0) }
         }
     }
+
+    func javaScriptStopped() { Kakao.reloads.add() }
 }
 
 /// Runs `work` and turns what the SDK throws into the module's errors.
@@ -169,6 +171,7 @@ private func failure(_ error: any Error) -> KakaoLoginError {
 @MainActor
 private final class Kakao {
     static let shared = Kakao()
+    nonisolated static let reloads = Stops()
 
     private var configured = false
     private var open = false
@@ -232,7 +235,10 @@ private final class Kakao {
 
     /// Runs `work` as the only sign-in screen, while the app is on screen.
     func screen<T>(_ work: @MainActor () async throws -> T) async throws -> T {
-        guard await AppScreen.ready() != nil, !open else { throw KakaoLoginError.busy }
+        let call = CallOrder.current
+        guard await AppScreen.ready() != nil, !open, !Self.reloads.came(after: call) else {
+            throw KakaoLoginError.busy
+        }
         open = true
         defer { open = false }
         return try await work()

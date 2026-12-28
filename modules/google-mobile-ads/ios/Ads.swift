@@ -17,6 +17,7 @@ final class Ads {
 
     nonisolated let paidEvents = Broadcast<AdRevenue>()
     nonisolated let clickedEvents = Broadcast<AdUnit>()
+    nonisolated let reloads = Stops()
     /// The start in progress or finished; `start` runs the SDK's once.
     private var starting: Task<Void, Never>?
     private(set) var isStarted = false
@@ -216,14 +217,12 @@ final class Ads {
     }
 
     func show(_ unitId: String) async throws(AdsError) -> AdReward? {
-        guard let slot = slots[unitId], !slot.expired else {
-            slots[unitId] = nil
-            throw .notLoaded
-        }
+        guard loaded(unitId) else { throw .notLoaded }
         let presenter = try await beginPresenting()
         defer { presenting = false }
-        // An ad shows once, so `load` can hold the next while this one shows.
-        slots[unitId] = nil
+        // Read again, since a `load` may have replaced the ad while the screen got ready. An ad shows
+        // once, so `load` can hold the next while this one shows.
+        guard loaded(unitId), let slot = slots.removeValue(forKey: unitId) else { throw .notLoaded }
         return try await slot.present(from: presenter)
     }
 
@@ -245,10 +244,14 @@ final class Ads {
         if let failure { throw .failed(message: failure) }
     }
 
-    /// Where a full-screen ad or form goes; `busy` while one shows or the
-    /// app is not in front. The caller sets `presenting` back to `false`.
+    /// Where a full-screen ad or form goes; `busy` while one shows, the app is not in front, or
+    /// after a reload. The caller sets `presenting` back to `false`.
     private func beginPresenting() async throws(AdsError) -> UIViewController {
-        guard let presenter = await AppScreen.ready(), !presenting else { throw .busy }
+        let call = CallOrder.current
+        guard let presenter = await AppScreen.ready(), !presenting, !reloads.came(after: call)
+        else {
+            throw .busy
+        }
         presenting = true
         return presenter
     }

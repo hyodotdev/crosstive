@@ -256,12 +256,17 @@ private final class Listening {
 }
 
 extension SpeechRecognitionError {
+    private static let noConnection: Set<URLError.Code> = [
+        .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed,
+        .internationalRoamingOff, .callIsActive,
+    ]
+
     fileprivate init(_ error: any Error) {
         if let error = error as? Self {
             self = error
         } else if error is CancellationError {
             self = .failed(message: "Listening was cancelled.")
-        } else if (error as? URLError)?.code == .notConnectedToInternet {
+        } else if let code = (error as? URLError)?.code, Self.noConnection.contains(code) {
             self = .offline
         } else {
             self = .failed(message: error.localizedDescription)

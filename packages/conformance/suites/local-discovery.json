@@ -132,6 +132,10 @@
           "args": ["_crosstive-test._tcp"]
         },
         {
+          "call": "startSearch",
+          "args": ["_crosstive-test._tcp"]
+        },
+        {
           "event": "found",
           "within": 10000,
           "emits": {

@@ -184,7 +184,8 @@
                 },
                 "test": true
               },
-              "needsEmail": true
+              "needsEmail": true,
+              "needsPhone": true
             }
           ],
           "returns": {
@@ -197,7 +198,11 @@
               },
               "network": {
                 "$type": "string"
-              }
+              },
+              "phone": {
+                "$type": "string"
+              },
+              "billingAddress": null
             }
           }
         },

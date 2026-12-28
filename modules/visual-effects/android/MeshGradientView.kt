@@ -66,6 +66,11 @@ class MeshGradientView(context: Context) :
 private class Mesh(private val columns: Int, private val values: FloatArray) {
     private val rows = values.size / CHANNELS / columns
 
+    /** Triangles along a side of a cell: fewer in a big grid, since `drawVertices` counts corners in 16 bits. */
+    private val steps = (MOST_STEPS downTo 1).firstOrNull {
+        ((columns - 1) * it + 1) * ((rows - 1) * it + 1) <= MOST_CORNERS
+    } ?: 1
+
     override fun equals(other: Any?) =
         other is Mesh && columns == other.columns && values.contentEquals(other.values)
 
@@ -77,8 +82,8 @@ private class Mesh(private val columns: Int, private val values: FloatArray) {
         Mesh(columns, FloatArray(values.size) { values[it] + (other.values[it] - values[it]) * part })
 
     fun draw(canvas: Canvas, width: Float, height: Float, paint: Paint) {
-        val across = (columns - 1) * STEPS + 1
-        val down = (rows - 1) * STEPS + 1
+        val across = (columns - 1) * steps + 1
+        val down = (rows - 1) * steps + 1
         val vertices = FloatArray(across * down * 2)
         val colors = IntArray(across * down)
         val point = FloatArray(CHANNELS)
@@ -108,10 +113,10 @@ private class Mesh(private val columns: Int, private val values: FloatArray) {
 
     /** Puts the point [x] and [y] steps into the grid into [out], on a Catmull-Rom surface through its points. */
     private fun sample(x: Int, y: Int, out: FloatArray) {
-        val column = (x / STEPS).coerceAtMost(columns - 2)
-        val row = (y / STEPS).coerceAtMost(rows - 2)
-        val across = weights((x - column * STEPS).toFloat() / STEPS)
-        val down = weights((y - row * STEPS).toFloat() / STEPS)
+        val column = (x / steps).coerceAtMost(columns - 2)
+        val row = (y / steps).coerceAtMost(rows - 2)
+        val across = weights((x - column * steps).toFloat() / steps)
+        val down = weights((y - row * steps).toFloat() / steps)
         for (channel in 0 until CHANNELS) {
             var sum = 0f
             for (i in 0..3) {
@@ -142,8 +147,8 @@ private class Mesh(private val columns: Int, private val values: FloatArray) {
     companion object {
         private const val CHANNELS = 6
 
-        /** Triangles along a side of a cell. */
-        private const val STEPS = 12
+        private const val MOST_STEPS = 12
+        private const val MOST_CORNERS = 65536
 
         /** Nothing when the colors or points do not fill the grid. */
         fun of(props: MeshGradientViewProps): Mesh? {

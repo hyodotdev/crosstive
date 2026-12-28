@@ -34,7 +34,7 @@ class LocalDiscoveryModule : LocalDiscoverySpec {
         val call = CallOrder.current()
         requireType(serviceType)
         val search = Search(manager, serviceType, found::send, lost::send)
-        if (searches.putIfAbsent(serviceType, search) != null) return
+        searches.putIfAbsent(serviceType, search)?.let { return it.awaitStart() }
         try {
             search.start()
         } catch (error: LocalDiscoveryError) {

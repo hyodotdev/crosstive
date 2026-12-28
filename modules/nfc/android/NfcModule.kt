@@ -2,13 +2,17 @@ package io.github.hyodotdev.crosstive.nfc
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -122,6 +126,16 @@ private class Reader(private val adapter: NfcAdapter, private val activity: Acti
         }
     }
 
+    /** Android goes on waiting without a word when the user turns NFC off. */
+    private val switch = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val state = intent.getIntExtra(NfcAdapter.EXTRA_ADAPTER_STATE, NfcAdapter.STATE_ON)
+            if (state == NfcAdapter.STATE_TURNING_OFF || state == NfcAdapter.STATE_OFF) {
+                found.completeExceptionally(NfcError.Off())
+            }
+        }
+    }
+
     fun begin() {
         main.post {
             // Off and on again, or Android would not tell of a tag that is still there.
@@ -154,6 +168,14 @@ private class Reader(private val adapter: NfcAdapter, private val activity: Acti
             current = this
             // Reader mode ends with the activity, and no tag would come any more.
             (activity as? LifecycleOwner)?.lifecycle?.addObserver(destroyed)
+            val filter = IntentFilter(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED)
+            // The NFC service is an app of its own, which `RECEIVER_NOT_EXPORTED` leaves out.
+            ContextCompat.registerReceiver(
+                Crosstive.applicationContext,
+                switch,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
         } catch (_: UnsupportedOperationException) {
             // The device has NFC only to pay.
             found.completeExceptionally(NfcError.Unsupported())
@@ -164,6 +186,7 @@ private class Reader(private val adapter: NfcAdapter, private val activity: Acti
         if (current !== this) return
         current = null
         (activity as? LifecycleOwner)?.lifecycle?.removeObserver(destroyed)
+        Crosstive.applicationContext.unregisterReceiver(switch)
         if (!activity.isDestroyed) adapter.disableReaderMode(activity)
     }
 

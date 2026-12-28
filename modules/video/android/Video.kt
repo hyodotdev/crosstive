@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -43,7 +44,6 @@ import androidx.media3.common.audio.AudioFocusRequestCompat
 import androidx.media3.common.audio.AudioManagerCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -66,7 +66,8 @@ class Video(context: Context) :
     FrameLayout(context),
     VideoSpec,
     Player.Listener,
-    DefaultLifecycleObserver {
+    DefaultLifecycleObserver,
+    AutoCloseable {
     override var events = VideoEvents()
 
     private val playerView = PlayerView(context).apply {
@@ -88,7 +89,7 @@ class Video(context: Context) :
             if (state == VideoState.ENDED) lastFrame.visibility = VISIBLE
         }
     }
-    private val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+    private val http = HeaderSource.Factory()
     private val main = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() = tick()
@@ -112,10 +113,15 @@ class Video(context: Context) :
 
     /** A `seek` that came before the video could play. */
     private var pendingSeek: Double? = null
-    private var seeks = 0
+
+    /** A `seek` is on its way. */
+    private var seeking = false
     private var state = VideoState.IDLE
     private var audio: Pair<VideoAudioMix, Boolean>? = null
     private var duck: AudioFocusRequestCompat? = null
+
+    /** A call or another app paused a `duck` video, which goes on once it has the focus again. */
+    private var pausedForFocus = false
     private var host: Activity? = null
     private var pausedForStop = false
     private var fullscreen: Dialog? = null
@@ -169,6 +175,7 @@ class Video(context: Context) :
         player.setWakeMode(if (props.playsInBackground == true) C.WAKE_MODE_NETWORK else C.WAKE_MODE_NONE)
         // The user's pause or play in the controls stays until `paused` or the source changes.
         if (fresh || old?.paused != props.paused) {
+            if (pausedForFocus) dropDuck()
             val plays = saved?.plays ?: (props.paused != true)
             // `onStart` plays one that would start while the app is away.
             pausedForStop = plays && mustWait
@@ -209,8 +216,8 @@ class Video(context: Context) :
         ready = false
         stillEnded = saved?.ended == true
         firstFrame = false
-        seeks = 0
-        http.setDefaultRequestProperties(props.headers.orEmpty())
+        seeking = false
+        http.headers = props.headers.orEmpty()
         val source = props.source
         if (source == null) {
             // Stopping first keeps the emptied player idle instead of ended.
@@ -265,18 +272,46 @@ class Video(context: Context) :
         }
         val ducking = next.first == VideoAudioMix.DUCK && !next.second && player.isPlaying
         val manager = AudioManagerCompat.getAudioManager(context)
-        if (ducking && duck == null) {
+        if (ducking && (duck == null || pausedForFocus)) {
+            // Playing again before the focus came back asks for it anew.
+            dropDuck()
             duck = AudioFocusRequestCompat.Builder(AudioManagerCompat.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
                 .setAudioAttributes(ATTRIBUTES)
-                .setOnAudioFocusChangeListener {}
+                .setOnAudioFocusChangeListener(::focusChanged)
                 .build()
                 .also { AudioManagerCompat.requestAudioFocus(manager, it) }
-        } else if (!ducking) {
+        } else if (!ducking && !pausedForFocus) {
             dropDuck()
         }
     }
 
+    /** What ExoPlayer does itself for `solo`. */
+    private fun focusChanged(change: Int) {
+        val player = player ?: return
+        when (change) {
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                if (!pausedForFocus) return
+                pausedForFocus = false
+                pausedForStop = mustWait
+                player.playWhenReady = !mustWait
+                applyAudio()
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                if (!player.playWhenReady) return
+                pausedForFocus = true
+                player.playWhenReady = false
+            }
+
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                dropDuck()
+                player.playWhenReady = false
+            }
+        }
+    }
+
     private fun dropDuck() {
+        pausedForFocus = false
         val request = duck ?: return
         duck = null
         AudioManagerCompat.abandonAudioFocusRequest(AudioManagerCompat.getAudioManager(context), request)
@@ -290,7 +325,7 @@ class Video(context: Context) :
             pendingSeek = seconds
             return
         }
-        seeks++
+        seeking = true
         player.seekTo((seconds * 1000).toLong().coerceAtLeast(0))
     }
 
@@ -332,7 +367,7 @@ class Video(context: Context) :
     }
 
     override fun enterPictureInPicture() {
-        if (props?.pictureInPicture != true || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (!ready || props?.pictureInPicture != true || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val activity = activity ?: return
         if (!activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
         pipRequested = true
@@ -423,7 +458,13 @@ class Video(context: Context) :
         val player = player ?: return
         val ended = playbackState == Player.STATE_ENDED && player.mediaItemCount > 0
         // A video loaded at its end may end without `STATE_READY`.
-        if ((playbackState == Player.STATE_READY || ended) && !ready) {
+        val canPlay = playbackState == Player.STATE_READY || ended
+        // The player loads after a seek, so of several quick ones only the last gets here.
+        if (canPlay && seeking) {
+            seeking = false
+            emit?.seeked(VideoPosition(player.currentPosition / 1000.0))
+        }
+        if (canPlay && !ready) {
             ready = true
             pendingSeek?.let {
                 pendingSeek = null
@@ -471,9 +512,6 @@ class Video(context: Context) :
             stillEnded = false
             refresh()
         }
-        if (reason != Player.DISCONTINUITY_REASON_SEEK || seeks == 0) return
-        // Only the last of several quick seeks reports.
-        if (--seeks == 0) emit?.seeked(VideoPosition(newPosition.positionMs / 1000.0))
     }
 
     override fun onPlayerError(error: PlaybackException) {
@@ -637,6 +675,18 @@ class Video(context: Context) :
         if (!pipActive) leaveWindow()
     }
 
+    /** The component is gone, and the small window with it. */
+    override fun close() {
+        if (pipActive) {
+            pipActive = false
+            pipRequested = false
+            detachPlayer()
+            // The small window is the whole activity, which closes it by going to the back.
+            host?.moveTaskToBack(true)
+        }
+        leaveWindow()
+    }
+
     private fun leaveWindow() {
         fullscreen?.let(::leaveFullscreen)
         (host as? LifecycleOwner)?.lifecycle?.removeObserver(this)
@@ -673,7 +723,7 @@ class Video(context: Context) :
         resume = if (player.mediaItemCount > 0) {
             Resume(
                 positionMs = player.currentPosition,
-                plays = player.playWhenReady || pausedForStop,
+                plays = player.playWhenReady || pausedForStop || pausedForFocus,
                 speed = player.playbackParameters.speed,
                 ended = ended
             )

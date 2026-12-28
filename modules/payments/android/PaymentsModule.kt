@@ -16,7 +16,9 @@ import com.google.android.gms.wallet.Wallet
 import com.google.android.gms.wallet.WalletConstants
 import com.google.android.gms.wallet.contract.ApiTaskResult
 import com.google.android.gms.wallet.contract.TaskResultContracts.GetPaymentDataResult
+import io.github.hyodotdev.crosstive.CallOrder
 import io.github.hyodotdev.crosstive.Crosstive
+import io.github.hyodotdev.crosstive.Stops
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +30,7 @@ import kotlinx.coroutines.withContext
 class PaymentsModule : PaymentsSpec {
     /** Held while the sheet is open. */
     private val open = Mutex()
+    private val reloads = Stops()
 
     override suspend fun readiness(options: ReadinessOptions?): PayReadiness {
         val client = client(options?.testAndroid == true)
@@ -40,6 +43,7 @@ class PaymentsModule : PaymentsSpec {
     }
 
     override suspend fun pay(request: PaymentRequest): Payment? {
+        val call = CallOrder.current()
         val google = request.google
             ?: throw PaymentsError.InvalidInput("`google` is missing, which Google Pay needs.")
         val json = GooglePayJson.request(request, google)
@@ -49,10 +53,11 @@ class PaymentsModule : PaymentsSpec {
         try {
             val result = withContext(Dispatchers.Main) {
                 val activity = Crosstive.currentActivity as? ComponentActivity ?: throw PaymentsError.Busy()
-                show(activity, client.loadPaymentData(PaymentDataRequest.fromJson(json)))
+                show(activity, client.loadPaymentData(PaymentDataRequest.fromJson(json)), call)
             } ?: throw PaymentsError.Failed("Android replaced the app's activity and lost the result.")
             return when (result.status.statusCode) {
-                CommonStatusCodes.SUCCESS -> result.result?.let { GooglePayJson.payment(it.toJson()) }
+                CommonStatusCodes.SUCCESS ->
+                    result.result?.let { GooglePayJson.payment(it.toJson(), request) }
 
                 CommonStatusCodes.CANCELED -> null
 
@@ -69,6 +74,10 @@ class PaymentsModule : PaymentsSpec {
 
     /** Google's sheet closes as soon as the user agrees. */
     override suspend fun finish(paid: Boolean) = Unit
+
+    override fun javaScriptStopped() {
+        reloads.add()
+    }
 
     private fun client(isTest: Boolean): PaymentsClient {
         val environment =
@@ -97,12 +106,14 @@ class PaymentsModule : PaymentsSpec {
     /** Opens the sheet and returns its result, or `null` when its activity went away. */
     private suspend fun show(
         activity: ComponentActivity,
-        task: Task<PaymentData>
+        task: Task<PaymentData>,
+        call: Long
     ): ApiTaskResult<PaymentData>? {
         // The launcher takes only a task that is done: it holds the sheet to open.
         suspendCancellableCoroutine { continuation ->
             task.addOnCompleteListener { continuation.resume(Unit) }
         }
+        if (reloads.cameAfter(call)) throw PaymentsError.Busy()
         // It went away while the sheet loaded, and would never tell a result.
         if (activity.isDestroyed) return null
         return suspendCancellableCoroutine { continuation ->

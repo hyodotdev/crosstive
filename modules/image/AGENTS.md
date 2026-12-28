@@ -52,6 +52,9 @@ members that manage its cache.
   `style` radii and `overflow` on every platform. The module only crops a
   covering picture to its own bounds (`clipsToBounds`, `clipChildren`, CSS
   `overflow`); it never reads or copies a corner radius.
+- **Credentials stay with their origin.** On a redirect, `HeaderDownload` on iOS and
+  `keepCookiesHome` on Android keep `Authorization` and `Cookie` from another origin,
+  as `fetch` does.
 - **Android** registers its own Glide `ModelLoader` for `Remote` (an
   `http(s)` source with headers) with `registry.prepend`, so the app's Glide
   setup stays; it fetches with React Native's OkHttp client and reports

@@ -37,7 +37,9 @@ internal class Plan(val title: String, val text: String?, val quality: Int, val 
                 TrackingAccuracy.BALANCED -> LocationRequestCompat.QUALITY_BALANCED_POWER_ACCURACY
                 TrackingAccuracy.HIGH -> LocationRequestCompat.QUALITY_HIGH_ACCURACY
             },
-            distance = (options.distance ?: 10.0).coerceAtLeast(0.0).toFloat()
+            // Android refuses NaN and infinity.
+            distance = (options.distance ?: 10.0).toFloat().coerceAtMost(Float.MAX_VALUE)
+                .takeIf { it > 0 } ?: 0f
         )
 
         fun stored(context: Context): Plan? = preferences(context).run {

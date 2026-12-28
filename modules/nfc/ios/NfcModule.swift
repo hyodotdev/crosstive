@@ -19,6 +19,7 @@ final class NfcModule: NfcSpec, @unchecked Sendable {
     }
 
     func write(records: [NewRecord], options: WriteOptions?) async throws(NfcError) -> NfcTag {
+        guard !records.isEmpty else { throw .failed(message: "There is no record to write.") }
         let message = NFCNDEFMessage(records: try records.map(payload))
         let reader = try begin(options?.message)
         return try await finish(reader, options?.doneMessage) { () async throws(NfcError) in
@@ -31,7 +32,9 @@ final class NfcModule: NfcSpec, @unchecked Sendable {
     func open(options: NfcOptions?) async throws(NfcError) -> NfcTag {
         let reader = try begin(options?.message)
         do {
-            return try await reader.tag()
+            let tag = try await reader.tag()
+            if let message = options?.doneMessage { reader.show(message) }
+            return tag
         } catch {
             end(reader, error.message, failed: true)
             throw error

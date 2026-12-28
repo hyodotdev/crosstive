@@ -54,6 +54,9 @@ private val WIDER_READING = mapOf(
 
 private const val STORE = "com.google.android.apps.healthdata"
 
+/** How long before a time to look for a night or a series of heart rates that reaches into it. */
+private val LONGEST_RECORD = Duration.ofDays(1)
+
 /** The Kotlin implementation of the Health module. */
 class HealthModule : HealthSpec {
     private val context get() = Crosstive.applicationContext
@@ -223,14 +226,21 @@ class HealthModule : HealthSpec {
     override suspend fun samples(kind: HealthKind, range: HealthRange, limit: UInt?): List<HealthSample> =
         asking { client ->
             val quantity = kind.quantity
-            val (from, to) = range.from to range.to
-            if (from >= to) return@asking emptyList()
-            // One record of a heart rate holds many measurements, also some after the time.
-            val samples = client.all(quantity.type, TimeRangeFilter.between(from, to), limit?.toInt())
-                .flatMap(quantity::samples)
-                .filter { it.start >= from.milliseconds && it.start < to.milliseconds }
-                .sortedByDescending { it.start }
-            if (limit == null) samples else samples.take(limit.toInt())
+            if (range.isEmpty || limit == 0u) return@asking emptyList()
+            val most = limit?.coerceAtMost(Int.MAX_VALUE.toUInt())?.toInt() ?: Int.MAX_VALUE
+            val longest = if (quantity.isSeries) LONGEST_RECORD else Duration.ZERO
+            val size = if (quantity.isSeries) PAGE else minOf(PAGE, most)
+            val starts = range.starts
+            var newest = emptyList<HealthSample>()
+            client.read(quantity.type, range.filterFrom(longest), size) { records ->
+                newest = (newest + records.flatMap(quantity::samples).filter { it.start in starts })
+                    .sortedByDescending { it.start }
+                    .take(most)
+                // The records of later pages start earlier, but a series may still hold newer measurements.
+                val next = records.lastOrNull()?.let { quantity.time(it) + longest }
+                newest.size == most && next != null && next.milliseconds <= newest.last().start
+            }
+            newest
         }
 
     override suspend fun add(kind: HealthKind, samples: List<NewHealthSample>): List<String> =
@@ -268,7 +278,8 @@ class HealthModule : HealthSpec {
 
     override suspend fun sleep(range: HealthRange): List<SleepStage> = asking { client ->
         if (range.isEmpty) return@asking emptyList()
-        client.all(SleepSessionRecord::class, range.filter).flatMap { night ->
+        val starts = range.starts
+        client.all(SleepSessionRecord::class, range.filterFrom(LONGEST_RECORD)).flatMap { night ->
             val source = night.metadata.dataOrigin.packageName
             val stages = night.stages.map {
                 SleepStage(sleepKindOf(it.stage), it.startTime.milliseconds, it.endTime.milliseconds, source)
@@ -283,7 +294,7 @@ class HealthModule : HealthSpec {
                     )
                 )
             }
-        }.sortedBy { it.start }
+        }.filter { it.start in starts }.sortedBy { it.start }
     }
 
     override suspend fun addSleep(stages: List<NewSleepStage>) = asking { client ->
@@ -294,8 +305,11 @@ class HealthModule : HealthSpec {
             SleepSessionRecord.Stage(start, end, it.kind.stage)
         }
         val (start, end) = parts.first().startTime to parts.maxOf { it.endTime }
-        // Health Connect takes no stages that overlap, such as the time in bed around the others.
-        val apart = parts.filter { it.stage != SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED }.ifEmpty { parts }
+        // Health Connect takes no stages that overlap, so the time in bed fills what the others leave free.
+        val (inBed, others) = parts.partition { it.stage == SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED }
+        val apart = inBed.fold(others) { taken, stage ->
+            (taken + stage.around(taken)).sortedBy { it.startTime }
+        }
         client.insertRecords(
             listOf(
                 SleepSessionRecord(
@@ -309,6 +323,15 @@ class HealthModule : HealthSpec {
             )
         )
     }
+
+    /** The parts of a stage that [others], sorted by their start, leave free. */
+    private fun SleepSessionRecord.Stage.around(
+        others: List<SleepSessionRecord.Stage>
+    ): List<SleepSessionRecord.Stage> =
+        (listOf(startTime) + others.map { it.endTime }).zip(others.map { it.startTime } + endTime)
+            .map { (from, to) -> maxOf(from, startTime) to minOf(to, endTime) }
+            .filter { (from, to) -> from < to }
+            .map { (from, to) -> SleepSessionRecord.Stage(from, to, stage) }
 
     // Workouts.
 
@@ -379,24 +402,33 @@ class HealthModule : HealthSpec {
 
     // Asking Health Connect.
 
-    /** Every record in a time, the newest first, which Health Connect gives in pages. */
+    /** Every record in a time, the newest first. */
     private suspend fun <T : Record> HealthConnectClient.all(
         type: KClass<T>,
-        filter: TimeRangeFilter,
-        limit: Int? = null
+        filter: TimeRangeFilter
     ): List<T> {
-        val records = mutableListOf<T>()
+        val all = mutableListOf<T>()
+        read(type, filter, PAGE) { records ->
+            all += records
+            false
+        }
+        return all
+    }
+
+    /** Reads the records in a time page by page, the newest first, until one [isEnough]. */
+    private suspend fun <T : Record> HealthConnectClient.read(
+        type: KClass<T>,
+        filter: TimeRangeFilter,
+        size: Int,
+        isEnough: (List<T>) -> Boolean
+    ) {
         var page: String? = null
         do {
-            val size = minOf(PAGE, limit?.minus(records.size) ?: PAGE)
-            if (size <= 0) break
             val answer = readRecords(
                 ReadRecordsRequest(type, filter, ascendingOrder = false, pageSize = size, pageToken = page)
             )
-            records += answer.records
             page = answer.pageToken
-        } while (page != null)
-        return records
+        } while (!isEnough(answer.records) && page != null)
     }
 
     private suspend fun <T> asking(work: suspend (HealthConnectClient) -> T): T {
@@ -436,6 +468,13 @@ private val HealthRange.to get() = end?.instant ?: Instant.now()
 /** Health Connect refuses a time without a length. */
 private val HealthRange.isEmpty get() = from >= to
 private val HealthRange.filter get() = TimeRangeFilter.between(from, to)
+
+/** Also finds what starts up to [earlier] before the time, but not before 1970. */
+private fun HealthRange.filterFrom(earlier: Duration) =
+    TimeRangeFilter.between(minOf(from, maxOf(from - earlier, Instant.EPOCH)), to)
+
+/** What starts here counts, as on iOS. */
+private val HealthRange.starts get() = from.milliseconds..<to.milliseconds
 
 /** The parts from the start of the first hour or day to [to], in the user's calendar. */
 private fun HealthPeriod.parts(from: Instant, to: Instant): List<Pair<Instant, Instant>> {

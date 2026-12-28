@@ -1,3 +1,4 @@
+import CrosstiveRuntime
 import Foundation
 import NaturalLanguage
 
@@ -57,6 +58,10 @@ final class TranslatorModule: TranslatorSpec {
     func prepare(from: String, to: String) async throws(TranslatorError) {
         guard #available(iOS 18.0, *) else { throw .unavailable }
         try await SystemTranslator.prepare(from, to)
+    }
+
+    func javaScriptStopped() {
+        if #available(iOS 18.0, *) { SystemTranslator.reloads.add() }
     }
 }
 

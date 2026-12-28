@@ -78,7 +78,7 @@ class DocumentScannerModule : DocumentScannerSpec {
         } else {
             wanted.setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
         }
-        options?.pageLimit?.let { wanted.setPageLimit(it.toInt().coerceAtLeast(1)) }
+        options?.pageLimit?.let { wanted.setPageLimit(it.coerceIn(1u, Int.MAX_VALUE.toUInt()).toInt()) }
         return suspendCancellableCoroutine { continuation ->
             GmsDocumentScanning.getClient(wanted.build()).getStartScanIntent(activity)
                 .addOnSuccessListener { continuation.resume(it) }

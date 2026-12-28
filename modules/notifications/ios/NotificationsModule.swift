@@ -242,12 +242,14 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
                 guard let status = (response as? HTTPURLResponse)?.statusCode,
                     (200..<300).contains(status)
                 else { throw NotificationsError.imageUnreadable }
-                // iOS tells the picture's type by the file's extension.
+                // iOS tells the picture's type by the file's extension, and a URL may end in another one.
+                let isPicture =
+                    UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true
                 let type = response.mimeType.flatMap { UTType(mimeType: $0) }
                 file = withExtension(
                     copy,
-                    url.pathExtension.isEmpty
-                        ? type?.preferredFilenameExtension ?? "" : url.pathExtension)
+                    isPicture
+                        ? url.pathExtension : type?.preferredFilenameExtension ?? url.pathExtension)
                 try FileManager.default.moveItem(at: downloaded, to: file)
             default:
                 throw NotificationsError.imageUnreadable

@@ -42,6 +42,8 @@ final class WalletPassesModule: WalletPassesSpec, Sendable {
         return await UIApplication.shared.open(url)
     }
 
+    func javaScriptStopped() { PassScreen.reloads.add() }
+
     @MainActor
     private static func find(_ type: String, _ serialNumber: String) -> PKPass? {
         guard PKPassLibrary.isPassLibraryAvailable() else { return nil }
@@ -74,6 +76,7 @@ private final class PassScreen: NSObject, PKAddPassesViewControllerDelegate,
 {
     /// The one that is open.
     private static weak var open: PassScreen?
+    nonisolated static let reloads = Stops()
     /// The key under which Apple's screen owns its delegate.
     private static var owned: UInt8 = 0
 
@@ -86,7 +89,11 @@ private final class PassScreen: NSObject, PKAddPassesViewControllerDelegate,
     private init(_ reply: @escaping @Sendable (End) -> Void) { self.reply = reply }
 
     static func show(_ passes: [PKPass]) async throws(WalletPassesError) {
-        guard let presenter = await AppScreen.ready(), open == nil else { throw .busy }
+        let call = CallOrder.current
+        guard let presenter = await AppScreen.ready(), open == nil, !reloads.came(after: call)
+        else {
+            throw .busy
+        }
         let end = await withCheckedContinuation { continuation in
             // Made here, so only UIKit keeps it.
             guard let controller = PKAddPassesViewController(passes: passes) else {

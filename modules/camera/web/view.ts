@@ -1,10 +1,12 @@
 // The camera's picture in a `<video>` element that fills its parent.
 
-import {createElement, useEffect, useRef} from 'react';
+import {createElement, useEffect, useRef, useState} from 'react';
 import type {WebView} from 'crosstive/src/web';
 
 import type {
   CameraFailureReason,
+  CameraMode,
+  CameraSide,
   CameraViewEvents,
   CameraViewHandle,
   CameraViewProps,
@@ -29,6 +31,8 @@ export interface Running {
   records: boolean;
   /** Called when the camera stops. */
   onStop: (() => void) | null;
+  /** While it records, a change of the camera waits. */
+  setRecording(isRecording: boolean): void;
 }
 
 let current: Running | null = null;
@@ -79,12 +83,32 @@ async function adjust(track: MediaStreamTrack, props: CameraViewProps): Promise<
   }
 }
 
+/** What the camera is opened for. A change of anything else keeps it open. */
+interface Setup {
+  side: CameraSide;
+  cameraId: string | null;
+  mode: CameraMode;
+  lines: number;
+}
+
+function setupOf({side, cameraId, mode, videoQuality}: CameraViewProps): Setup {
+  return {
+    side: side ?? 'back',
+    cameraId: cameraId ?? null,
+    mode: mode ?? 'photo',
+    // A photo is as large as the picture the camera sends.
+    lines: mode === 'video' ? LINES[videoQuality ?? 'fhd'] : LINES.uhd,
+  };
+}
+
 export const CameraView: WebView<CameraViewProps, CameraViewEvents, CameraViewHandle> = (props) => {
-  const side = props.side ?? 'back';
-  const cameraId = props.cameraId ?? null;
-  const mode = props.mode ?? 'photo';
-  // A photo is as large as the picture the camera sends.
-  const lines = mode === 'photo' ? LINES.uhd : LINES[props.videoQuality ?? 'fhd'];
+  const [isRecording, setRecording] = useState(false);
+  const setup = useRef<Setup | null>(null);
+  // A recording keeps its camera; the change follows when it ends.
+  if (setup.current === null || !isRecording) {
+    setup.current = setupOf(props);
+  }
+  const {side, cameraId, mode, lines} = setup.current;
   const paused = props.paused ?? false;
   const {torch, zoom, exposure} = props;
 
@@ -163,6 +187,7 @@ export const CameraView: WebView<CameraViewProps, CameraViewEvents, CameraViewHa
           photoQuality: () => latest.current.photoQuality ?? 0.9,
           records: mode === 'video',
           onStop: null,
+          setRecording,
         };
         current = mine;
         const extras = extrasOf(source);

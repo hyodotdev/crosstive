@@ -3,6 +3,9 @@ import Security
 
 /// The Swift implementation of the SecureStore module.
 final class SecureStoreModule: SecureStoreSpec {
+    /// Held while `set` looks for the item and adds it.
+    private let lock = NSLock()
+
     init() {}
 
     private static let service = "\(Bundle.main.bundleIdentifier ?? "app").crosstive.secure-store"
@@ -13,9 +16,12 @@ final class SecureStoreModule: SecureStoreSpec {
 
     func set(key: String, value: String) async throws(SecureStoreError) {
         let data = [kSecValueData: Data(value.utf8)] as [CFString: Any]
-        let updated = SecItemUpdate(item(key) as CFDictionary, data as CFDictionary)
-        guard updated == errSecItemNotFound else { return try check(updated) }
-        try check(SecItemAdd(item(key).merging(data) { $1 } as CFDictionary, nil))
+        let status = lock.withLock {
+            let updated = SecItemUpdate(item(key) as CFDictionary, data as CFDictionary)
+            guard updated == errSecItemNotFound else { return updated }
+            return SecItemAdd(item(key).merging(data) { $1 } as CFDictionary, nil)
+        }
+        try check(status)
     }
 
     func remove(key: String) async throws(SecureStoreError) {

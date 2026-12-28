@@ -5,12 +5,16 @@ final class Picker: UIView, PickerSpec {
     var events = PickerEvents()
 
     private let held = HeldValue<String?>(nil)
+    private var shown: String?
     private var props: PickerProps?
     private var control: any PickerControl = MenuPicker()
 
     init() {
         super.init(frame: .zero)
-        held.show = { [weak self] id in self?.control.select(id) }
+        held.show = { [weak self] id in
+            self?.shown = id
+            self?.control.select(id)
+        }
         held.isBusy = { [weak self] in self?.control.isMoving ?? false }
         install()
     }
@@ -41,8 +45,11 @@ final class Picker: UIView, PickerSpec {
         control.frame = bounds
         control.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         control.chosen = { [weak self] id in
-            self?.held.report(id)
-            self?.events.changed(ControlChoice(id: id))
+            // iOS tells also when the user chose the same option again.
+            guard let self, id != shown else { return }
+            shown = id
+            held.report(id)
+            events.changed(ControlChoice(id: id))
         }
         addSubview(control)
     }

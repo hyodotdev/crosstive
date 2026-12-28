@@ -131,11 +131,38 @@ class ShareReceiverModule : ShareReceiverSpec {
     /** A link and a text, told apart the same way as on iOS. */
     private fun words(shared: String?): Words {
         val text = shared?.trim()?.ifEmpty { null }
-        val url = text?.let { LINK.find(it)?.value }
+        // Alone, a link is as the other app wrote it.
+        val url = text?.let { LINK.find(it)?.value }?.let { if (it == text) it else withoutMarks(it) }
         return Words(url, text.takeIf { it != url })
+    }
+
+    /** The link without the marks of the sentence around it. A bracket that opens in the link stays. */
+    private fun withoutMarks(link: String): String {
+        var url = link
+        while (url.last() in MARKS || url.last() in BRACKETS) {
+            val last = url.last()
+            val opening = BRACKETS[last]
+            if (opening != null && url.count { it == opening } >= url.count { it == last }) break
+            url = url.dropLast(1)
+        }
+        return url
     }
 
     private companion object {
         val LINK = Regex("""https?://\S+""")
+        const val MARKS = ".,;:!?'\"…。、，．！？；：’”"
+        val BRACKETS = mapOf(
+            ')' to '(',
+            ']' to '[',
+            '}' to '{',
+            '>' to '<',
+            '）' to '（',
+            '」' to '「',
+            '』' to '『',
+            '】' to '【',
+            '》' to '《',
+            '〉' to '〈',
+            '»' to '«'
+        )
     }
 }

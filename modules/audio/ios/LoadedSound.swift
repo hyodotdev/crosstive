@@ -69,8 +69,14 @@ final class LoadedSound: @unchecked Sendable {
             guard let self, isInterruption == true else { return }
             self.lock.withLock { self.isInterrupted = true }
         }
+        lock.withLock { applyTicks() }
+    }
+
+    /// Ticks four times a second. The player counts the sound's own time, which passes at `rate`.
+    private func applyTicks() {
+        if let ticks { player.removeTimeObserver(ticks) }
         ticks = player.addPeriodicTimeObserver(
-            forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main
+            forInterval: CMTime(seconds: 0.25 * Double(rate), preferredTimescale: 600), queue: .main
         ) { [weak self] _ in
             guard let self, self.player.timeControlStatus == .playing else { return }
             self.report(isTick: true)
@@ -330,6 +336,7 @@ final class LoadedSound: @unchecked Sendable {
             }
             if let rate = options.rate, rate.isFinite {
                 self.rate = Float(min(max(rate, 0.25), 4))
+                applyTicks()
                 if isPlaying { setRate(self.rate) }
             }
             if let repeats = options.repeats, repeats != self.repeats {
@@ -341,8 +348,9 @@ final class LoadedSound: @unchecked Sendable {
     }
 
     func close() {
-        if let ticks { player.removeTimeObserver(ticks) }
         lock.withLock {
+            if let ticks { player.removeTimeObserver(ticks) }
+            ticks = nil
             for observation in observations { observation.invalidate() }
             itemObservation?.invalidate()
             itemObservers.forEach(NotificationCenter.default.removeObserver)

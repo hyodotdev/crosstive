@@ -3,14 +3,18 @@ import CrosstiveRuntime
 
 /// The Swift implementation of the AppleAuthentication module.
 final class AppleAuthenticationModule: AppleAuthenticationSpec {
+    private let reloads = Stops()
+
     init() {}
 
     func signIn(
         options: AppleSignInOptions
     ) async throws(AppleAuthenticationError) -> AppleCredential? {
+        let call = CallOrder.current
         let credential: ASAuthorizationAppleIDCredential
         do {
-            guard let window = await AppScreen.ready()?.view.window else {
+            guard let window = await AppScreen.ready()?.view.window, !reloads.came(after: call)
+            else {
                 throw AppleAuthenticationError.busy
             }
             credential = try await SignIn(window: window).credential(nonce: options.nonce)
@@ -56,6 +60,8 @@ final class AppleAuthenticationModule: AppleAuthenticationSpec {
         default: return .revoked
         }
     }
+
+    func javaScriptStopped() { reloads.add() }
 }
 
 /// Waits for Apple's sign-in sheet.

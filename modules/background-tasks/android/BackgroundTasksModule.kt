@@ -4,7 +4,6 @@ import android.app.ActivityManager
 import android.os.Build
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
@@ -53,7 +52,8 @@ class BackgroundTasksModule : BackgroundTasksSpec {
     }
 
     override suspend fun cancel(name: String) {
-        work.cancelUniqueWork(tagOf(name)).await()
+        // Also ends the runs of `runNow`, which have the same tag.
+        work.cancelAllWorkByTag(tagOf(name)).await()
     }
 
     override suspend fun scheduled(): List<String> = work.getWorkInfosByTagFlow(TAG).first()
@@ -65,8 +65,9 @@ class BackgroundTasksModule : BackgroundTasksSpec {
         if (name !in scheduled()) throw BackgroundTasksError.NotScheduled()
         val request = OneTimeWorkRequestBuilder<RunWorker>()
             .setInputData(workDataOf(RunWorker.NAME to name))
+            .addTag(tagOf(name))
             .build()
-        reporting { work.enqueueUniqueWork("$TAG-now:$name", ExistingWorkPolicy.KEEP, request).await() }
+        reporting { work.enqueue(request).await() }
     }
 
     override fun started(): Flow<BackgroundRun> = Runs.started

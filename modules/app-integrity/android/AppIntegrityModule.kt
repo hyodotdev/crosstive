@@ -55,7 +55,7 @@ class AppIntegrityModule : AppIntegritySpec {
                 throw error.toModuleError()
             }
             // What was prepared does not last forever.
-            val again = prepare(ready.project)
+            val again = prepare(ready.project, instead = ready)
             try {
                 again.token(requestHash)
             } catch (error: StandardIntegrityException) {
@@ -72,11 +72,14 @@ class AppIntegrityModule : AppIntegritySpec {
     override suspend fun signAndroid(keyId: String, data: ByteArray): String =
         withContext(Dispatchers.IO) { AttestedKeys.sign(keyId, data).base64() }
 
-    private suspend fun prepare(project: Long): Prepared {
+    /** Prepares again only while [instead] is what is prepared, since calls that expire together all ask. */
+    private suspend fun prepare(project: Long, instead: Prepared? = null): Prepared {
         val request = PrepareIntegrityTokenRequest.builder().setCloudProjectNumber(project).build()
         try {
             return preparing.withLock {
-                Prepared(project, manager.prepareIntegrityToken(request).result()).also { prepared = it }
+                prepared.takeIf { instead != null && it !== instead }
+                    ?: Prepared(project, manager.prepareIntegrityToken(request).result())
+                        .also { prepared = it }
             }
         } catch (error: StandardIntegrityException) {
             throw error.toModuleError()

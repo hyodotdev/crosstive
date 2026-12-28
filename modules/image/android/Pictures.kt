@@ -45,8 +45,10 @@ import kotlin.math.min
 import kotlin.math.sqrt
 import okhttp3.Call
 import okhttp3.Headers.Companion.toHeaders
+import okhttp3.Interceptor
 import okhttp3.JavaNetCookieJar
 import okhttp3.Request
+import okhttp3.Response
 
 /** A picture fetched over HTTP. Two are the same picture when their URLs match. */
 internal class Remote(val url: String, val headers: Map<String, String>) {
@@ -211,15 +213,18 @@ internal object Pictures {
 
     /** Calls `listener` on the main thread as bytes of `url` arrive, until it is removed. */
     fun listen(url: String, listener: (Long, Long) -> Unit) {
-        listeners.getOrPut(url) { CopyOnWriteArraySet() }.add(listener)
+        listeners.compute(url) { _, known -> (known ?: CopyOnWriteArraySet()).apply { add(listener) } }
     }
 
     fun stopListening(url: String, listener: (Long, Long) -> Unit) {
-        listeners[url]?.remove(listener)
+        listeners.computeIfPresent(url) { _, known ->
+            known.remove(listener)
+            known.takeIf { it.isNotEmpty() }
+        }
     }
 
     fun progressed(url: String, loaded: Long, total: Long) {
-        val waiting = listeners[url]?.takeIf { it.isNotEmpty() } ?: return
+        val waiting = listeners[url] ?: return
         main.post { for (listener in waiting) listener(loaded, total) }
     }
 
@@ -296,7 +301,19 @@ private val client by lazy {
         .newBuilder()
         .connectTimeout(60, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
+        .addNetworkInterceptor(::keepCookiesHome)
         .build()
+}
+
+/** On a redirect to another origin OkHttp drops `Authorization` itself, but not the app's `Cookie`. */
+private fun keepCookiesHome(chain: Interceptor.Chain): Response {
+    val asked = chain.call().request()
+    val request = chain.request()
+    val (from, to) = asked.url to request.url
+    val isHome = from.scheme == to.scheme && from.host == to.host && from.port == to.port
+    // A cookie of the app's jar for the new origin has another value, and stays.
+    if (isHome || request.header("Cookie") != asked.header("Cookie")) return chain.proceed(request)
+    return chain.proceed(request.newBuilder().removeHeader("Cookie").build())
 }
 
 /** Fetches a `Remote` picture. */

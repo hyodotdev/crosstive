@@ -99,7 +99,9 @@ actor Updater {
         for (sha256, files) in wanted {
             let address = settings.url.appendingPathComponent("files").appendingPathComponent(
                 sha256)
-            let (file, response) = try await answer { try await downloads.file(at: address) }
+            let (file, response) = try await answer {
+                try await downloads.file(at: address, size: files[0].size)
+            }
             defer { try? FileManager.default.removeItem(at: file) }
             guard response == 200 else {
                 throw UpdatesError.network(message: "The host answered \(response) for \(address).")
@@ -182,6 +184,8 @@ private final class FileDownloads: NSObject, URLSessionDownloadDelegate, @unchec
     private var continuation: CheckedContinuation<(URL, URLResponse), Error>?
     private var file: Result<URL, Error>?
     private var before: Int64 = 0
+    /// The size of the file that comes, which a host that compresses sends in fewer bytes.
+    private var size: Int64 = 0
     private var reported = Date.distantPast
 
     init(report: @escaping @Sendable (Int64) -> Void) {
@@ -192,10 +196,11 @@ private final class FileDownloads: NSObject, URLSessionDownloadDelegate, @unchec
         session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
     }
 
-    func file(at url: URL) async throws -> (URL, URLResponse) {
+    func file(at url: URL, size: Int64) async throws -> (URL, URLResponse) {
         try await withCheckedThrowingContinuation { continuation in
             session.delegateQueue.addOperation {
                 self.continuation = continuation
+                self.size = size
                 self.session.downloadTask(with: url).resume()
             }
         }
@@ -209,7 +214,7 @@ private final class FileDownloads: NSObject, URLSessionDownloadDelegate, @unchec
     ) {
         guard -reported.timeIntervalSinceNow >= 0.1 else { return }
         reported = Date()
-        report(before + totalBytesWritten)
+        report(before + min(totalBytesWritten, size))
     }
 
     func urlSession(
@@ -228,7 +233,7 @@ private final class FileDownloads: NSObject, URLSessionDownloadDelegate, @unchec
     {
         let result = file
         file = nil
-        before += task.countOfBytesReceived
+        before += size
         if error == nil, result != nil { report(before) }
         guard let continuation else { return }
         self.continuation = nil

@@ -124,8 +124,8 @@ class DrawnMap {
     map.on('style.load', () => this.begin());
     map.setMissingStyleImageResolver((name) => this.overlays?.draw(name));
     map.on('error', ({error}) => {
-      // A tile that did not load is not the end of the map.
-      if (!this.isLoaded) {
+      // Once the style is there, a tile that did not load is not the end of the map.
+      if (!this.overlays) {
         this.props.onFailed?.({message: error?.message ?? 'The map did not load.'});
       }
     });

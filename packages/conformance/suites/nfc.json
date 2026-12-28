@@ -47,6 +47,19 @@
       ]
     },
     {
+      "name": "a write without records is refused",
+      "platforms": ["ios", "android", "web"],
+      "steps": [
+        {
+          "call": "write",
+          "args": [[]],
+          "throws": {
+            "code": "failed"
+          }
+        }
+      ]
+    },
+    {
       "name": "commands need an open tag",
       "platforms": ["ios", "android"],
       "steps": [

@@ -31,16 +31,20 @@ final class UpdatesModule: UpdatesSpec {
 
     func running() -> RunningUpdate {
         let update = store.running
-        let source: UpdateSource
-        if settings != nil, !store.canRun {
-            source = .development
-        } else {
-            source = update == nil ? .builtIn : .update
-        }
         return RunningUpdate(
-            source: source, update: update.map { Update($0, isDownloaded: true) },
+            source: update == nil ? Self.ownSource : .update,
+            update: update.map { Update($0, isDownloaded: true) },
             channel: settings.map { store.channel ?? $0.channel }, runtime: settings?.runtime,
             failedId: store.failedID)
+    }
+
+    /// Where the JavaScript comes from when no update runs.
+    private static var ownSource: UpdateSource {
+        #if DEBUG
+            return .development
+        #else
+            return .builtIn
+        #endif
     }
 
     func check() async throws(UpdatesError) -> Update? {

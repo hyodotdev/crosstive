@@ -1,5 +1,6 @@
 package io.github.hyodotdev.crosstive.updates
 
+import android.content.pm.ApplicationInfo
 import android.util.Log
 import io.github.hyodotdev.crosstive.Broadcast
 import io.github.hyodotdev.crosstive.Crosstive
@@ -30,10 +31,11 @@ class UpdatesModule : UpdatesSpec {
 
     override fun running(): RunningUpdate {
         val update = store.running
+        val flags = Crosstive.applicationContext.applicationInfo.flags
         val source = when {
-            settings != null && !store.canRun -> UpdateSource.DEVELOPMENT
-            update == null -> UpdateSource.BUILT_IN
-            else -> UpdateSource.UPDATE
+            update != null -> UpdateSource.UPDATE
+            flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 -> UpdateSource.DEVELOPMENT
+            else -> UpdateSource.BUILT_IN
         }
         return RunningUpdate(
             source,

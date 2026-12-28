@@ -193,10 +193,10 @@ class CameraView(context: Context) :
     }
 
     private fun start(provider: () -> ProcessCameraProvider) {
-        // The provider takes a moment, in which the view can pause, go, or change its camera.
+        // The provider takes a moment, in which the view can pause, go, change its camera, or record.
         val setup = props?.setup ?: return
         val owner = owner?.takeIf { wanted() } ?: return
-        if (session?.setup == setup) return
+        if (session?.setup == setup || recording != null) return
         stop()
         try {
             val cameras = provider()

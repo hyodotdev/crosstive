@@ -369,6 +369,14 @@
           ]
         },
         {
+          "call": "watch",
+          "args": [
+            {
+              "distance": 1e300
+            }
+          ]
+        },
+        {
           "call": "unwatch"
         },
         {

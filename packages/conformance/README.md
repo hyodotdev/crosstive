@@ -233,7 +233,7 @@ A case can be limited with two fields:
 | `share-sheet-closed`        | The user closes the share sheet without choosing                                           |
 | `share-target`              | The user chooses an app in the share sheet                                                 |
 | `shared-picture`            | The host shares one picture to the app after the case starts                               |
-| `shared-text`               | The host shares `Read https://crosstive.hyo.dev/ later` to the app after the case starts   |
+| `shared-text`               | The host shares `Read (https://crosstive.hyo.dev/).` to the app after the case starts      |
 | `simulator`                 | The host is the iOS simulator                                                              |
 | `speech-engine`             | The device has a speech engine with a voice                                                |
 | `speech-heard`              | The host calls `SpeechRecognition.listen()` and someone speaks                             |

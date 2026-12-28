@@ -35,8 +35,11 @@ internal object AlarmNotices {
     fun ringing(alarm: StoredAlarm): Notification {
         val screen = PendingIntent.getActivity(
             context,
-            alarm.id.hashCode(),
-            Intent(context, RingActivity::class.java).putExtra(RingActivity.ID, alarm.id),
+            0,
+            Intent(context, RingActivity::class.java)
+                // Android compares no extras, and would open the screen of another alarm.
+                .addCategory(alarm.id)
+                .putExtra(RingActivity.ID, alarm.id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val stop = AlarmBook.intent(AlarmReceiver.STOP, alarm.id)

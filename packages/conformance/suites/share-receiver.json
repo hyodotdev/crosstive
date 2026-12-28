@@ -11,7 +11,7 @@
           "within": 30000,
           "emits": {
             "url": "https://crosstive.hyo.dev/",
-            "text": "Read https://crosstive.hyo.dev/ later",
+            "text": "Read (https://crosstive.hyo.dev/).",
             "title": { "$oneOf": [{ "$type": "string" }, null] },
             "files": [],
             "unreadableFiles": 0
