@@ -9,12 +9,12 @@ pub trait Updates {
     /// The JavaScript that runs now.
     fn running(&self) -> RunningUpdate;
 
-    /// Asks the host for an update this app can run. `null` when it already
+    /// Asks the host for an update this app can run. `None` when it already
     /// runs the newest one, and in a debug build, which runs no updates.
     async fn check(&self) -> Result<Option<Update>, UpdatesError>;
 
     /// Gets the newest update, which runs from the next start of the app or
-    /// `reload`. `null` when the app already runs it, and in a debug build.
+    /// `reload`. `None` when the app already runs it, and in a debug build.
     /// Files the app has are not downloaded again.
     async fn download(&self) -> Result<Option<Update>, UpdatesError>;
 
@@ -22,7 +22,7 @@ pub trait Updates {
     /// What the screens show and hold in memory is lost.
     async fn reload(&self);
 
-    /// Follows another channel from now on, such as `beta` for testers. `null`
+    /// Follows another channel from now on, such as `beta` for testers. `None`
     /// goes back to the one in `crosstive.json`. The update of the old channel
     /// runs until the next start or `reload`.
     async fn set_channel(&self, channel: Option<String>) -> Result<(), UpdatesError>;
@@ -77,7 +77,7 @@ pub struct Update {
     pub size_bytes: f64,
     /// It goes back to the JavaScript in the app: `updates export --built-in`.
     pub is_built_in: bool,
-    /// It is on the device, and runs from the next start.
+    /// It is on the device: it runs now, or from the next start.
     pub is_downloaded: bool,
 }
 

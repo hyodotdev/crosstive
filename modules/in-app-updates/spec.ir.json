@@ -52,7 +52,7 @@
     {
       "name": "progress",
       "kind": "event",
-      "docs": "Emits the state of an update that started with the flexible flow each\ntime it changes.",
+      "docs": "Emits when an update that started with the flexible flow is\ndownloaded, canceled, or failed, not while it downloads.",
       "params": [],
       "returns": {
         "kind": "enum",

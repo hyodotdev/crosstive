@@ -100,7 +100,7 @@ Android gives each extra a type, and a screen ignores one of the wrong type:
 | A list of other numbers | `double[]`                                         |
 | An object               | `Bundle`                                           |
 
-A list of anything else rejects the call.
+No other list works, such as one that mixes texts and numbers.
 
 ## Errors
 
@@ -115,7 +115,9 @@ Android 11 and later hide which apps are installed, so there is no call that
 asks first. Open the intent, and handle `no-app`. On Android 11 and 12 `openApp` can
 fail with `no-app` for an app that is installed but hidden from yours.
 
-`className` names a screen of the app in `packageName`, so set both.
+`className` names a screen of the app in `packageName`, so set both. A call with
+`className` alone, or with a list that [extras](#extras) cannot hold, rejects with
+the code `internal`. That error is a `CrosstiveError`, not an `IntentsError`.
 
 A screen may need a permission of your app: `android.intent.action.SET_ALARM`
 needs `com.android.alarm.permission.SET_ALARM`. Add it under

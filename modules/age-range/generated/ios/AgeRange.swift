@@ -120,7 +120,8 @@ extension ChangeApproval: Wire {
     }
 }
 
-/// What a law asks of the app for this user.
+/// What a law asks of the app for this user. Google Play reports only
+/// `AgeRange`.
 public enum AgeRequirement: Equatable, Sendable {
     /// The app has to ask for the age range.
     case ageRange
@@ -233,7 +234,7 @@ public protocol AgeRangeSpec: AnyObject {
     func request(ages: [UInt32]) async throws(AgeRangeError) -> UserAge?
 
     /// Tells the user about a significant change of the app, where
-    /// `requirements` holds `"update-notice"`. It returns when the user has
+    /// `requirements` holds `UpdateNotice`. It returns when the user has
     /// acknowledged it. Needs iOS 26.4.
     func showUpdateNoticeIOS(description: String) async throws(AgeRangeError)
 

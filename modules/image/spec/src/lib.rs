@@ -33,7 +33,8 @@ pub trait Images {
 /// A picture. Animated pictures (GIF, APNG, WebP) play.
 #[crosstive::view(name = "Image", props = ImageProps)]
 pub trait Image {
-    /// Plays an animated picture from where it stopped.
+    /// Plays an animated picture from where it stopped. On the web, and for
+    /// WebP on Android, it shows where it would be without the stop.
     fn start_animating(&self);
 
     /// Stops an animated picture on its current frame.
@@ -43,7 +44,8 @@ pub trait Image {
     #[crosstive::event]
     fn load_started(&self) -> ImageRequest;
 
-    /// More of the picture arrived from the network.
+    /// More of the picture arrived from the network. The web tells it only
+    /// for a picture with `headers`.
     #[crosstive::event]
     fn progressed(&self) -> ImageProgress;
 
@@ -86,18 +88,21 @@ pub struct ImageProps {
     pub recycling_key: Option<String>,
     /// How soon this picture loads among others. `Normal` unless set.
     pub priority: Option<ImagePriority>,
-    /// Where the picture is kept. `Disk` unless set.
+    /// Where the picture is kept. `Disk` unless set. The web's browser
+    /// decides itself, except for `None` with `headers`.
     pub cache_policy: Option<CachePolicy>,
     /// Draws every opaque pixel in this color, as `#RRGGBB` or
-    /// `#RRGGBBAA`, for a one-color icon. A still picture only on iOS.
+    /// `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still
+    /// picture only on iOS.
     pub tint_color: Option<String>,
     /// Blurs the picture by this radius, in points. A still picture only
     /// on iOS, and on Android before 12.
     pub blur_radius: Option<f64>,
-    /// Whether an animated picture plays when it loads. `true` unless set.
+    /// Whether an animated picture plays when it loads or this changes.
+    /// `true` unless set.
     pub autoplay: Option<bool>,
     /// Whether a picture larger than the view is decoded at the view's
-    /// size, which saves memory. `true` unless set.
+    /// size, which saves memory. `true` unless set. No effect on the web.
     pub downscale: Option<bool>,
     /// What a screen reader says for the picture.
     pub description: Option<String>,
@@ -168,7 +173,8 @@ pub enum CachePolicy {
 pub struct PrefetchOptions {
     /// HTTP headers sent with each request.
     pub headers: Option<HashMap<String, String>>,
-    /// Where the pictures are kept. `Disk` unless set.
+    /// Where the pictures are kept. `Disk` unless set. The web's browser
+    /// decides itself, except for `None` with `headers`.
     pub cache_policy: Option<CachePolicy>,
 }
 

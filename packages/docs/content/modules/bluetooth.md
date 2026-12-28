@@ -81,6 +81,8 @@ the system connects itself.
 | `denied`      | The user said no. Only the settings change that              |
 | `unavailable` | The device or browser has none, such as the simulator of iOS |
 
+`onStateChanged` tells when the user turns Bluetooth on or off later:
+
 ```ts
 const subscription = Bluetooth.onStateChanged((state) => {
   if (state === "off") console.log("Turn on Bluetooth to go on.");

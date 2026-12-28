@@ -4,11 +4,12 @@
 /// another format. Implemented in Swift and Kotlin, and in TypeScript on the web.
 #[crosstive::module(name = "ImageManipulator", kind = "platform")]
 pub trait ImageManipulator {
-    /// Writes the picture at `uri` as a JPEG into the cache directory, or the
-    /// page's memory on the web, at most `max_width` pixels wide and never
-    /// enlarged. `quality` is from `0.0` to
-    /// `1.0`. The picture is turned upright, and what the original says about
-    /// itself, such as where it was taken, is left out.
+    /// Writes the picture at `uri`, a `file://` URI or on the web any URL the
+    /// page can read, as a JPEG into the cache directory, or the page's memory
+    /// on the web, at most `max_width` pixels wide and never enlarged.
+    /// `quality` is from `0.0` to `1.0`. The picture is turned upright, and
+    /// what the original says about itself, such as where it was taken, is left
+    /// out.
     async fn resize(
         &self,
         uri: String,
@@ -16,11 +17,11 @@ pub trait ImageManipulator {
         quality: f32,
     ) -> Result<ImageFile, ImageManipulatorError>;
 
-    /// Applies `steps` to the picture at `uri`, in order, and writes the result
-    /// into the cache directory, or the page's memory on the web. Each step
-    /// works on what the one before it made, and the first one on the picture
-    /// turned upright. Without steps only the format changes. What the original
-    /// says about itself is left out.
+    /// Applies `steps` in order to the picture at `uri`, which is what `resize`
+    /// takes, and writes the result into the cache directory, or the page's
+    /// memory on the web. Each step works on what the one before it made, and
+    /// the first one on the picture turned upright. Without steps only the
+    /// format changes. What the original says about itself is left out.
     async fn edit(
         &self,
         uri: String,
@@ -76,9 +77,9 @@ pub enum FlipDirection {
 /// How `edit` writes its result.
 #[crosstive::record]
 pub struct EditOptions {
-    /// The format of the file. Without it, `jpeg`.
+    /// The format of the file. Without it, `Jpeg`.
     pub format: Option<ImageFormat>,
-    /// From `0.0` to `1.0`, for `jpeg` and `webp`. Without it, `0.8`.
+    /// From `0.0` to `1.0`, for `Jpeg` and `Webp`. Without it, `0.8`.
     pub quality: Option<f32>,
 }
 

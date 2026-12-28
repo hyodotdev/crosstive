@@ -20,7 +20,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `html?` | `string \| null` | The page itself, instead of `url`. |
 | `baseUrl?` | `string \| null` | The address `html` counts as, for its relative links. It may use what that site keeps on the device, so name only a site of yours. Without one the page can keep nothing. |
 | `script?` | `string \| null` | JavaScript that runs in every page before the page's own, but not in the frames of a page. On the web only in a page from `html`. |
-| `javaScript?` | `boolean \| null` | Whether pages run JavaScript. `true` unless set. |
+| `javaScript?` | `boolean \| null` | Whether pages run JavaScript. `true` unless set. With `false`, `script`, `runScript`, and `onSized` work on iOS only. |
 | `opens?` | `string[] \| null` | The sites the user may go to in the view, besides the one of `url`: such as `https://example.com`, or `https://*.example.com` for all below it. Links to others go to `onLinkLeft`. Every site unless set. Not on the web. |
 | `opensWindows?` | `boolean \| null` | Whether a link that wants a window of its own opens in this view. With `false` it goes to `onLinkLeft`. `true` unless set. On the web such a link always opens a new tab. |
 | `messageOrigins?` | `string[] \| null` | The sites that may send messages to the app and get them from it, written as in `opens`. The site of `url`, or the page from `html`, unless set. |
@@ -38,7 +38,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `inspectable?` | `boolean \| null` | Whether Safari's or Chrome's developer tools can open the page. On Android it counts for every web view of the app. `true` in a debug build unless set. Not on the web. |
 | `onChanged?` | `(event: WebPage) => void` | Something about the page changed, such as its address or how much of it is loaded. Not sent on the web. |
 | `onLoaded?` | `(event: WebLoad) => void` | A page is loaded, with its pictures. |
-| `onFailed?` | `(event: WebFailure) => void` | A page did not load, or its process ended. The view is empty then, except for `"http"`, where it shows what the server sent. Not sent on the web. |
+| `onFailed?` | `(event: WebFailure) => void` | A page did not load, or its process ended. The view is empty then, except for `"http"`, where it shows what the server sent. On the web only sent for a `url` that is not a web address. |
 | `onMessage?` | `(event: WebMessage) => void` | The page called `crosstive.postMessage(value)`. |
 | `onLinkLeft?` | `(event: WebLink) => void` | The page wants to go somewhere the view does not: another app, a site that is not in `opens`, or a window of its own. The app decides what happens. |
 | `onDownload?` | `(event: WebDownload) => void` | The page offers a file. Save it with `@crosstive/transfer`. Not sent on the web, where the browser saves it. |
@@ -97,7 +97,8 @@ WebViews.openLink(url: string): Promise<boolean>
 
 Opens a link from `onLinkLeft` outside the view: in the app it is for,
 or in the browser. Reads the `intent:` links payment and sign-in pages
-use on Android. Returns whether something opened it.
+use on Android. Returns whether something opened it. A browser does not
+tell, so on the web `true` means that it was asked to.
 
 Throws [`WebViewsError`](#webviewserror).
 
@@ -156,7 +157,7 @@ What a web view shows, and what its pages may do.
 | `html` | `string \| null` | The page itself, instead of `url`. |
 | `baseUrl` | `string \| null` | The address `html` counts as, for its relative links. It may use what that site keeps on the device, so name only a site of yours. Without one the page can keep nothing. |
 | `script` | `string \| null` | JavaScript that runs in every page before the page's own, but not in the frames of a page. On the web only in a page from `html`. |
-| `javaScript` | `boolean \| null` | Whether pages run JavaScript. `true` unless set. |
+| `javaScript` | `boolean \| null` | Whether pages run JavaScript. `true` unless set. With `false`, `script`, `runScript`, and `onSized` work on iOS only. |
 | `opens` | `string[] \| null` | The sites the user may go to in the view, besides the one of `url`: such as `https://example.com`, or `https://*.example.com` for all below it. Links to others go to `onLinkLeft`. Every site unless set. Not on the web. |
 | `opensWindows` | `boolean \| null` | Whether a link that wants a window of its own opens in this view. With `false` it goes to `onLinkLeft`. `true` unless set. On the web such a link always opens a new tab. |
 | `messageOrigins` | `string[] \| null` | The sites that may send messages to the app and get them from it, written as in `opens`. The site of `url`, or the page from `html`, unless set. |

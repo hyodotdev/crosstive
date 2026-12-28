@@ -106,7 +106,7 @@ export interface MediaLibraryModule {
   /**
    * A JPEG of the photo, or of a picture in the video, scaled to fit `size`
    * pixels on its longer side, as a `file://` URI an `Image` shows. The
-   * copy lives in the cache directory.
+   * system may delete the copy.
    *
    * Available on Android, iOS, and tvOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

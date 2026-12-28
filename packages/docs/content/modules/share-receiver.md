@@ -56,7 +56,8 @@ extension the group, and make a provisioning profile for each.
 Listen when the app starts, at the top of a component that is always there. The first listener also
 receives the share that opened the app.
 
-- **`url`** is the link: what a browser shares, or the first link in a text.
+- **`url`** is the link: what a browser shares, or the first link in a text, without the punctuation
+  that follows it.
 - **`text`** is the text, or `null` when it was only the link.
 - **`title`** is a name the other app gave, such as the title of the page.
 - **`files`** are copies in the app's cache. Each has a `uri`, a `name`, a `mimeType`, and a `size` in

@@ -4,9 +4,9 @@ import {CrosstiveError, requireModule} from 'crosstive';
 
 /** How `edit` writes its result. */
 export interface EditOptions {
-  /** The format of the file. Without it, `jpeg`. */
+  /** The format of the file. Without it, `"jpeg"`. */
   format?: ImageFormat | null;
-  /** From `0.0` to `1.0`, for `jpeg` and `webp`. Without it, `0.8`. */
+  /** From `0.0` to `1.0`, for `"jpeg"` and `"webp"`. Without it, `0.8`. */
   quality?: number | null;
 }
 
@@ -103,22 +103,23 @@ export interface ImageManipulatorError {
  */
 export interface ImageManipulatorModule {
   /**
-   * Writes the picture at `uri` as a JPEG into the cache directory, or the
-   * page's memory on the web, at most `maxWidth` pixels wide and never
-   * enlarged. `quality` is from `0.0` to
-   * `1.0`. The picture is turned upright, and what the original says about
-   * itself, such as where it was taken, is left out.
+   * Writes the picture at `uri`, a `file://` URI or on the web any URL the
+   * page can read, as a JPEG into the cache directory, or the page's memory
+   * on the web, at most `maxWidth` pixels wide and never enlarged.
+   * `quality` is from `0.0` to `1.0`. The picture is turned upright, and
+   * what the original says about itself, such as where it was taken, is left
+   * out.
    *
    * @throws {ImageManipulatorError}
    */
   resize(uri: string, maxWidth: number, quality: number): Promise<ImageFile>;
 
   /**
-   * Applies `steps` to the picture at `uri`, in order, and writes the result
-   * into the cache directory, or the page's memory on the web. Each step
-   * works on what the one before it made, and the first one on the picture
-   * turned upright. Without steps only the format changes. What the original
-   * says about itself is left out.
+   * Applies `steps` in order to the picture at `uri`, which is what `resize`
+   * takes, and writes the result into the cache directory, or the page's
+   * memory on the web. Each step works on what the one before it made, and
+   * the first one on the picture turned upright. Without steps only the
+   * format changes. What the original says about itself is left out.
    *
    * @throws {ImageManipulatorError}
    */

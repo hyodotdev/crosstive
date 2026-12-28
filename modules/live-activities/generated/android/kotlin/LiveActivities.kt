@@ -96,7 +96,7 @@ data class RemovedLiveActivity(
 
 /** A token of Apple's push service. */
 data class LiveActivityToken(
-    /** The live activity it updates, or `null` for the token that starts one. */
+    /** The live activity it updates, or `None` for the token that starts one. */
     val id: String?,
     /** The token as lowercase hex. */
     val token: String,

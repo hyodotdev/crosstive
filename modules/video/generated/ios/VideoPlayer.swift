@@ -26,7 +26,7 @@ public struct VideoProps: Equatable, Sendable {
     public var muted: Bool?
     /// Loudness from `0` to `1`. `1` unless set.
     public var volume: Double?
-    /// Speed, where `1` is normal. `1` unless set.
+    /// Speed, where `1` is normal. `1` unless set, and for `0` or less.
     public var rate: Double?
     /// Whether the video starts again when it ends. `false` unless set.
     public var `repeat`: Bool?
@@ -39,7 +39,8 @@ public struct VideoProps: Equatable, Sendable {
     /// sends none.
     public var progressIntervalMs: UInt32?
     /// Whether the user and `enter_picture_in_picture` can start Picture
-    /// in Picture. `false` unless set.
+    /// in Picture. `false` unless set. iOS also needs the `audio`
+    /// background mode.
     public var pictureInPicture: Bool?
     /// Whether the sound goes on when the app leaves the screen. `false`
     /// unless set. iOS also needs the `audio` background mode.

@@ -140,7 +140,7 @@ enum class PayButtonTitle {
     DONATE,
     /** "Order with". */
     ORDER,
-    /** "Pay with". */
+    /** "Pay with", or "Continue with" on iOS. */
     PAY,
     /** "Subscribe with". */
     SUBSCRIBE,
@@ -184,7 +184,7 @@ enum class CardNetwork {
 
 /** Why a payment failed. */
 sealed class PaymentsError : Exception() {
-    /** The device cannot pay so. */
+    /** The phone cannot pay, or the user may not, as `readiness` tells. */
     class Unavailable : PaymentsError()
     /** A sheet shows already, or the app is not in front. */
     class Busy : PaymentsError()

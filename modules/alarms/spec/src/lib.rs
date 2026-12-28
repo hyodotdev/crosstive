@@ -12,7 +12,8 @@ pub trait Alarms {
     async fn permission(&self) -> Result<AlarmPermission, AlarmsError>;
 
     /// Asks the user. On Android it asks for notifications, and opens the
-    /// settings screen for alarms where the user turns them on.
+    /// settings screen for alarms where the user turns them on; while the app
+    /// is not on screen, it fails with `Failed`.
     #[crosstive::requires(
         ios = "NSAlarmKitUsageDescription",
         android = "android.permission.POST_NOTIFICATIONS"

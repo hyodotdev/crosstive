@@ -22,14 +22,15 @@ pub trait BackgroundTasks {
     ) -> Result<(), BackgroundTasksError>;
 
     /// Stops the task `name` from running again. Does nothing for a name that
-    /// is not scheduled.
+    /// is not scheduled. On Android this ends a run in progress, which reports
+    /// `expiring`; on iOS the run goes on.
     async fn cancel(&self, name: String);
 
     /// The names of the scheduled tasks, in alphabetical order.
     async fn scheduled(&self) -> Vec<String>;
 
     /// Runs a scheduled task now, once, for trying it out. Its next run stays
-    /// where it is.
+    /// where it is. Every call starts a run, also while another goes on.
     async fn run_now(&self, name: String) -> Result<(), BackgroundTasksError>;
 
     /// A run began, and the app does its work now. Listen in a file that
@@ -83,7 +84,7 @@ pub struct BackgroundRun {
 /// Why a BackgroundTasks operation failed.
 #[crosstive::error]
 pub enum BackgroundTasksError {
-    /// The name is empty, or `everyMinutes` is under `15`.
+    /// The name is empty, or `every_minutes` is under `15`.
     InvalidInput {
         /// Which one, and what it may be.
         message: String,

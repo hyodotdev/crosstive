@@ -56,7 +56,7 @@ Playing or recording while the app is in the background needs
 
 ## Record from the microphone
 
-`startRecording` never asks for the microphone; call
+Outside a browser `startRecording` never asks for the microphone; call
 `requestRecordingPermission` first, or it fails with `permission-denied`. That
 returns `granted` or `denied`, a text, so compare it: `if ("denied")` is true too.
 `recordingPermission` tells the same without asking, and `not-asked` before the
@@ -163,9 +163,10 @@ interrupted.remove();
 
 `sampleRate` is from `8000` to `48000`, and `16000` unless set, which is what
 speech models expect. The samples are 16-bit PCM, low byte first, ready to send
-over a WebSocket. Listening needs the same permission as a recording, and only
-works while the app is on the screen. When a call or another app takes the
-microphone, listening ends, and `onListeningInterrupted` tells so. To turn
+over a WebSocket. A second `startListening` fails with `busy`. Listening needs the
+same permission as a recording, and only works while the app is on the screen. When
+a call or another app takes the microphone, listening ends, and
+`onListeningInterrupted` tells so. To turn
 speech into text on the device, use
 [SpeechRecognition](/modules/speech-recognition) instead.
 

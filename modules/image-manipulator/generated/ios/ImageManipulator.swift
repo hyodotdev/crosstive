@@ -5,9 +5,9 @@ import Foundation
 
 /// How `edit` writes its result.
 public struct EditOptions: Equatable, Sendable {
-    /// The format of the file. Without it, `jpeg`.
+    /// The format of the file. Without it, `Jpeg`.
     public var format: ImageFormat?
-    /// From `0.0` to `1.0`, for `jpeg` and `webp`. Without it, `0.8`.
+    /// From `0.0` to `1.0`, for `Jpeg` and `Webp`. Without it, `0.8`.
     public var quality: Float?
 
     public init(format: ImageFormat?, quality: Float?) {
@@ -256,18 +256,19 @@ public protocol ImageManipulatorSpec: AnyObject {
     /// JavaScript from every member.
     init() throws
 
-    /// Writes the picture at `uri` as a JPEG into the cache directory, or the
-    /// page's memory on the web, at most `max_width` pixels wide and never
-    /// enlarged. `quality` is from `0.0` to
-    /// `1.0`. The picture is turned upright, and what the original says about
-    /// itself, such as where it was taken, is left out.
+    /// Writes the picture at `uri`, a `file://` URI or on the web any URL the
+    /// page can read, as a JPEG into the cache directory, or the page's memory
+    /// on the web, at most `max_width` pixels wide and never enlarged.
+    /// `quality` is from `0.0` to `1.0`. The picture is turned upright, and
+    /// what the original says about itself, such as where it was taken, is left
+    /// out.
     func resize(uri: String, maxWidth: UInt32, quality: Float) async throws(ImageManipulatorError) -> ImageFile
 
-    /// Applies `steps` to the picture at `uri`, in order, and writes the result
-    /// into the cache directory, or the page's memory on the web. Each step
-    /// works on what the one before it made, and the first one on the picture
-    /// turned upright. Without steps only the format changes. What the original
-    /// says about itself is left out.
+    /// Applies `steps` in order to the picture at `uri`, which is what `resize`
+    /// takes, and writes the result into the cache directory, or the page's
+    /// memory on the web. Each step works on what the one before it made, and
+    /// the first one on the picture turned upright. Without steps only the
+    /// format changes. What the original says about itself is left out.
     func edit(uri: String, steps: [EditStep], options: EditOptions) async throws(ImageManipulatorError) -> ImageFile
 
     /// Runs when the JavaScript that used the module is gone, such as on a

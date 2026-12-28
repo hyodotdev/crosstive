@@ -46,7 +46,7 @@ pub struct PackOptions {
     /// readable. No password unless set.
     pub password: Option<String>,
     /// How hard to compress, from `0`, which only stores, to `9`, the slowest
-    /// and smallest. `6` unless set.
+    /// and smallest. A higher number counts as `9`. `6` unless set.
     pub level: Option<u32>,
 }
 
@@ -101,7 +101,7 @@ pub enum ZipError {
     InvalidZip,
     /// The files need a password, and it is missing or wrong.
     WrongPassword,
-    /// The files are larger than `maxSize`. What was written before stays.
+    /// The files are larger than `max_size`. What was written before stays.
     TooLarge,
     /// The operating system reported another failure, such as a full disk.
     Failed {

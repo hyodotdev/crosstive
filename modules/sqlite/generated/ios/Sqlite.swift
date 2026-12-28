@@ -207,7 +207,7 @@ public protocol SqliteSpec: AnyObject {
 
     /// Makes a database from a SQLite file, which stays as it is. `from`
     /// is a `file://` URI. With a database of this name there, it rejects
-    /// with `exists`, unless `replace` is set.
+    /// with `Exists`, unless `replace` is set.
     func importFile(database: String, from: String, options: ImportOptions) async throws(SqliteError)
 
     /// Writes a database to one SQLite file, replacing it. `to` is a

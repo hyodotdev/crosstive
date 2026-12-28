@@ -25,7 +25,10 @@ data class BatteryState(
      * report it.
      */
     val level: Float?,
-    /** Whether the device is connected to power. */
+    /**
+     * Whether the device is connected to power. `false` also in a browser
+     * that does not report it, where `level` is `None`.
+     */
     val charging: Boolean,
 )
 

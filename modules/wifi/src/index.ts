@@ -9,15 +9,19 @@ export interface WifiCredentials {
   /** The password. `null` for a network without one. */
   password?: string | null;
   /**
-   * How the network is protected. `wpa2` unless set. iOS finds out by
+   * How the network is protected. `"wpa2"` unless set. iOS finds out by
    * itself.
    */
   securityAndroid?: WifiSecurity | null;
-  /** Whether the network does not send its name. */
+  /**
+   * Whether the network does not send its name. Android ignores it with
+   * `isPrefix`.
+   */
   isHidden?: boolean | null;
   /**
    * Whether `name` is only the beginning, such as `Camera-` for a device
-   * that ends its name with a number. For `join`.
+   * that ends its name with a number. For `join`: with `save`, Android
+   * fails with `"invalid-input"`.
    */
   isPrefix?: boolean | null;
 }

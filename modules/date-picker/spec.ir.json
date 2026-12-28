@@ -104,7 +104,7 @@
               "kind": "string"
             }
           },
-          "docs": "A BCP 47 language tag for the names and the order of the fields,\nsuch as `ko-KR`. The app's language unless set."
+          "docs": "A BCP 47 language tag for the names and the order of the fields,\nsuch as `ko-KR`. The app's language unless set. A browser always\nuses its own."
         },
         {
           "name": "hour24",
@@ -124,7 +124,7 @@
               "kind": "u32"
             }
           },
-          "docs": "Steps between minutes the user can choose: a divisor of 60 up to\n`30`, such as `5` or `15`. `1` unless set. Only iOS applies it;\nevery platform rejects another value with `invalid-value`."
+          "docs": "Steps between minutes the user can choose: a divisor of 60 up to\n`30`, such as `5` or `15`. `1` unless set. Only iOS applies it;\nevery platform rejects another value with `InvalidValue`."
         },
         {
           "name": "title",
@@ -134,7 +134,7 @@
               "kind": "string"
             }
           },
-          "docs": "Text above the picker."
+          "docs": "Text above the picker. A browser shows none."
         },
         {
           "name": "confirm_text",
@@ -144,7 +144,7 @@
               "kind": "string"
             }
           },
-          "docs": "Text of the button that confirms. The system's unless set."
+          "docs": "Text of the button that confirms. The system's unless set, and always\nin a browser."
         },
         {
           "name": "cancel_text",
@@ -154,7 +154,7 @@
               "kind": "string"
             }
           },
-          "docs": "Text of the button that cancels. The system's unless set."
+          "docs": "Text of the button that cancels. The system's unless set, and always\nin a browser."
         },
         {
           "name": "appearance",
@@ -230,7 +230,7 @@
               "kind": "string"
             }
           },
-          "docs": "A BCP 47 language tag, such as `ko-KR`. The app's language unless\nset."
+          "docs": "A BCP 47 language tag, such as `ko-KR`. The app's language unless\nset. A browser always uses its own."
         },
         {
           "name": "hour24",

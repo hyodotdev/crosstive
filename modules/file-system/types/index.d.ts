@@ -22,7 +22,10 @@ export type FileSystemErrorCode =
   | 'invalid-uri'
   /** The file is not UTF-8 text. */
   | 'not-text'
-  /** The operating system reported a failure. */
+  /**
+   * The operating system reported another failure, such as for a location
+   * below a file.
+   */
   | 'failed';
 
 /** Why a FileSystem operation failed. */

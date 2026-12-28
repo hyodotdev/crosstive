@@ -12,7 +12,7 @@
     {
       "name": "open",
       "kind": "async",
-      "docs": "Opens an `https://` page over the app and waits until the user\ncloses it or `dismiss` is called. The page shares the browser's\ncookies on Android and the web; on iOS it keeps the app's own. On\nthe web it opens a new tab and returns at once.",
+      "docs": "Opens an `https://` or `http://` page over the app and waits until the\nuser closes it or `dismiss` is called. The page shares the browser's\ncookies on Android and the web; on iOS it keeps the app's own. On\nthe web it opens a new tab and returns at once.",
       "params": [
         {
           "name": "url",
@@ -117,7 +117,7 @@
               "kind": "string"
             }
           },
-          "docs": "Color of the bars, as `#RRGGBB`."
+          "docs": "Color of the bars on Android and on iOS before 26, as `#RRGGBB`."
         },
         {
           "name": "controls_color",
@@ -127,7 +127,7 @@
               "kind": "string"
             }
           },
-          "docs": "Color of the buttons on iOS, as `#RRGGBB`."
+          "docs": "Color of the buttons on iOS before 26, as `#RRGGBB`."
         },
         {
           "name": "reader_mode",
@@ -184,7 +184,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether the page starts without the browser's cookies, so nobody\nis signed in and iOS shows no alert first. `false` unless set."
+          "docs": "Whether the page starts without the browser's cookies, so nobody\nis signed in and iOS shows no alert first. `false` unless set.\nThe web ignores it, and so do some browsers on Android."
         }
       ]
     }

@@ -89,8 +89,8 @@ interface InAppUpdatesSpec {
     suspend fun install()
 
     /**
-     * Emits the state of an update that started with the flexible flow each
-     * time it changes.
+     * Emits when an update that started with the flexible flow is
+     * downloaded, canceled, or failed, not while it downloads.
      *
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.

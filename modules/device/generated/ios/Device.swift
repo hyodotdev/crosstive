@@ -34,7 +34,8 @@ public struct BatteryState: Equatable, Sendable {
     /// Charge from `0.0` to `1.0`, or nothing when the device does not
     /// report it.
     public var level: Float?
-    /// Whether the device is connected to power.
+    /// Whether the device is connected to power. `false` also in a browser
+    /// that does not report it, where `level` is `None`.
     public var charging: Bool
 
     public init(level: Float?, charging: Bool) {

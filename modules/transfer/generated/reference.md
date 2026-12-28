@@ -13,7 +13,7 @@ Transfer.download(id: string, url: string, to: string, options?: DownloadOptions
 Downloads a URL to a file, replacing it once the whole file has
 arrived. `to` is a `file://` URI in a directory that exists. An
 answer with a status outside 200 to 299 writes no file and rejects
-with `http-status`.
+with `"http-status"`.
 
 Throws [`TransferError`](#transfererror).
 
@@ -35,7 +35,7 @@ Throws [`TransferError`](#transfererror).
 Transfer.cancel(id: string): Promise<void>
 ```
 
-Stops a transfer, which rejects with `cancelled`. A download whose
+Stops a transfer, which rejects with `"cancelled"`. A download whose
 file is being put in place still succeeds. Does nothing when no
 transfer has this ID.
 
@@ -127,7 +127,7 @@ Why a Transfer operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `cancelled` |  | The transfer was cancelled. |
-| `busy` |  | A transfer with this ID is running, or one with `resume` that downloads the same URL to the same file. |
+| `busy` |  | A transfer with this ID is running, or, except in a browser, one with `resume` that downloads the same URL to the same file. |
 | `invalid-input` | `message: string` | A URL is not `http://` or `https://`, a header is malformed, `fields` is set without `field`, or `resume` with a `Range` header. |
 | `file-unreadable` |  | The file to upload cannot be read. |
 | `file-unwritable` | `message: string` | The file to download to cannot be written. |

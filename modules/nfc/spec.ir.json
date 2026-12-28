@@ -155,7 +155,7 @@
     {
       "name": "close",
       "kind": "async",
-      "docs": "Ends `open`, and also a `read` or `write` that waits for a tag, which\nthen fails with `cancelled`. Without one, nothing happens.",
+      "docs": "Ends `open`, and also a `read` or `write` that waits for a tag, which\nthen fails with `Cancelled`. Without one, nothing happens.",
       "params": [
         {
           "name": "options",

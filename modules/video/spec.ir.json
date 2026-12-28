@@ -229,7 +229,7 @@
               "kind": "f64"
             }
           },
-          "docs": "Speed, where `1` is normal. `1` unless set."
+          "docs": "Speed, where `1` is normal. `1` unless set, and for `0` or less."
         },
         {
           "name": "repeat",
@@ -280,7 +280,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether the user and `enter_picture_in_picture` can start Picture\nin Picture. `false` unless set."
+          "docs": "Whether the user and `enter_picture_in_picture` can start Picture\nin Picture. `false` unless set. iOS also needs the `audio`\nbackground mode."
         },
         {
           "name": "plays_in_background",

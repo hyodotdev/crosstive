@@ -92,7 +92,7 @@ Sqlite.importFile(database: string, from: string, options?: ImportOptions): Prom
 
 Makes a database from a SQLite file, which stays as it is. `from`
 is a `file://` URI. With a database of this name there, it rejects
-with `exists`, unless `replace` is set.
+with `"exists"`, unless `replace` is set.
 
 Throws [`SqliteError`](#sqliteerror).
 

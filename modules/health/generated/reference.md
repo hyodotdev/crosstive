@@ -95,7 +95,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 Health.samples(kind: HealthKind, range: HealthRange, limit?: number | null): Promise<HealthSample[]>
 ```
 
-The single measurements in a time, the newest first.
+The single measurements that start in a time, the newest first.
 
 Throws [`HealthError`](#healtherror).
 
@@ -135,7 +135,8 @@ Available on Android and iOS only. On other platforms it rejects with a
 Health.sleep(range: HealthRange): Promise<SleepStage[]>
 ```
 
-The nights in a time, stage by stage, the oldest first.
+The stages of sleep that start in a time, the oldest first. A night that
+began before the time gives only its later ones.
 
 Throws [`HealthError`](#healtherror).
 
@@ -148,7 +149,8 @@ Available on Android and iOS only. On other platforms it rejects with a
 Health.addSleep(stages: NewSleepStage[]): Promise<void>
 ```
 
-Adds a night.
+Adds a night. Android keeps the parts of `"in-bed"` that no other stage
+covers.
 
 Throws [`HealthError`](#healtherror).
 
@@ -194,11 +196,11 @@ What to ask the user for.
 
 #### `HealthRange`
 
-A time.
+A span of time.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `start` | `number` | Its start, in milliseconds as of `Date.now()`. |
+| `start` | `number` | Its start, in milliseconds since 1970. |
 | `end` | `number \| null` | Its end. Now unless set. |
 
 #### `HealthTotal`
@@ -207,7 +209,7 @@ The number for a part of a time.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `start` | `number` | The part's start, in milliseconds as of `Date.now()`. |
+| `start` | `number` | The part's start, in milliseconds since 1970. |
 | `end` | `number` | The part's end. |
 | `value` | `number \| null` | The sum or average. Nothing without data. |
 
@@ -218,7 +220,7 @@ A measurement.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `string` | Identifies it for `remove`. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number` | When it ended. The same as `start` for a moment. |
 | `value` | `number` | The value, in the unit of its kind. |
 | `source` | `string` | The app that added it: a bundle ID or package name. |
@@ -230,7 +232,7 @@ A measurement to add.
 | Field | Type | Description |
 | --- | --- | --- |
 | `value` | `number` | The value, in the unit of its kind. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number \| null` | When it ended. Needed for what adds up over time, such as steps. |
 
 #### `SleepStage`
@@ -240,7 +242,7 @@ A part of a night.
 | Field | Type | Description |
 | --- | --- | --- |
 | `kind` | `SleepKind` | How the user slept. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number` | When it ended. |
 | `source` | `string` | The app that added it: a bundle ID or package name. |
 
@@ -251,7 +253,7 @@ A part of a night to add.
 | Field | Type | Description |
 | --- | --- | --- |
 | `kind` | `SleepKind` | How the user slept. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number` | When it ended. |
 
 #### `Workout`
@@ -262,7 +264,7 @@ A workout.
 | --- | --- | --- |
 | `id` | `string` | Identifies it. |
 | `kind` | `WorkoutKind` | What the user did. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number` | When it ended. |
 | `distance` | `number \| null` | The way, in meters. |
 | `energy` | `number \| null` | The energy, in kilocalories. |
@@ -275,7 +277,7 @@ A workout to add.
 | Field | Type | Description |
 | --- | --- | --- |
 | `kind` | `WorkoutKind` | What the user did. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number` | When it ended. |
 | `distance` | `number \| null` | The way, in meters. Needs the write permission of `"distance"`. |
 | `energy` | `number \| null` | The energy, in kilocalories. Needs the write permission of `"active-energy"`. |

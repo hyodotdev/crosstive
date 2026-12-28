@@ -107,12 +107,12 @@ const styles = StyleSheet.create({
 });
 ```
 
-| Prop          | Meaning                                                                             |
-| ------------- | ----------------------------------------------------------------------------------- |
-| `variant`     | `regular` (the default) keeps text on it readable; `clear` is for controls on media |
-| `color`       | Colors the glass, as `#RRGGBB` or `#RRGGBBAA`. Keep it for the main button          |
-| `interactive` | The glass grows and shines under a finger. Only Liquid Glass does                   |
-| `tint`        | `system` (the default), `light`, or `dark`                                          |
+| Prop          | Meaning                                                                                |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `variant`     | `regular` (the default) keeps text on it readable; `clear` is for controls on media    |
+| `color`       | Colors the glass or the blur, as `#RRGGBB` or `#RRGGBBAA`. Keep it for the main button |
+| `interactive` | The glass grows and shines under a finger. Only Liquid Glass does                      |
+| `tint`        | `system` (the default), `light`, or `dark`                                             |
 
 `VisualEffects.glassAvailable()` tells whether the system has Liquid Glass, for
 a screen that should look different without it.

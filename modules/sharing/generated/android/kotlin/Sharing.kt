@@ -21,7 +21,7 @@ data class ShareContent(
      * The MIME type of the files, such as `application/pdf`, for a file
      * whose name does not tell it. Android offers the apps that take this
      * type. `share` rejects text that is not a MIME type with
-     * `invalid-content`.
+     * `InvalidContent`.
      */
     val mimeType: String?,
     /**
@@ -58,8 +58,9 @@ data class ShareResult(
     /**
      * The target the user chose: an activity type on iOS, such as
      * `com.apple.UIKit.activity.Message`, and a component name on Android.
-     * `None` when they closed the sheet without choosing, and on the web.
-     * iOS also names a target the user opened and then cancelled.
+     * `None` when they closed the sheet without choosing, on the web, and
+     * for the sheet's own actions on Android, such as copying. iOS also
+     * names a target the user opened and then cancelled.
      */
     val target: String?,
 )

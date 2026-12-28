@@ -8,10 +8,11 @@ public struct SpeechOptions: Equatable, Sendable {
     /// A BCP 47 language tag, such as `ko-KR`. The device's language
     /// unless set.
     public var language: String?
-    /// The `id` of a voice from `voices`. The system's choice for the
-    /// language unless set.
+    /// The `id` of a voice from `voices`, which wins over `language`. The
+    /// system's choice for the language unless set.
     public var voice: String?
-    /// Speed, where `1` is the voice's normal speed, from `0.1` to `4`.
+    /// Speed, where `1` is the voice's normal speed, from `0.1` to `4`. iOS
+    /// only comes close to a speed in between.
     public var rate: Double?
     /// Pitch, where `1` is the voice's own, from `0.5` to `2`.
     public var pitch: Double?
@@ -59,7 +60,7 @@ public struct Voice: Equatable, Sendable {
     public var name: String
     /// Its BCP 47 language tag.
     public var language: String
-    /// How good it sounds.
+    /// How good it sounds. Always `Default` on the web.
     public var quality: VoiceQuality
     /// Whether it needs the network.
     public var needsNetwork: Bool
@@ -256,8 +257,8 @@ public protocol SpeechSpec: AnyObject {
     /// each one.
     func stop() async
 
-    /// Holds reading where it is. Android stops instead, since it cannot
-    /// pause, and returns `false`.
+    /// Holds reading where it is. Returns `false` when nothing is being read.
+    /// Android stops instead, since it cannot pause, and returns `false`.
     func pause() async -> Bool
 
     /// Goes on after `pause`. Returns `false` when nothing was paused.

@@ -110,7 +110,7 @@
     {
       "name": "pause_recording",
       "kind": "async",
-      "docs": "Pauses the recording. What is said until `resume_recording` is left\nout.",
+      "docs": "Pauses the recording. What is said until `resume_recording` is left\nout. Does nothing once an interruption ended the recording.",
       "params": [],
       "returns": {
         "kind": "unit"
@@ -125,7 +125,7 @@
     {
       "name": "resume_recording",
       "kind": "async",
-      "docs": "Goes on with a paused recording, in the same file.",
+      "docs": "Goes on with a paused recording, in the same file. Does nothing once an\ninterruption ended the recording.",
       "params": [],
       "returns": {
         "kind": "unit"
@@ -640,7 +640,7 @@
               "name": "RecordingNotification"
             }
           },
-          "docs": "Records on when the app leaves the screen, with this notification on\nAndroid. Unset, Android silences the recording there. iOS needs the\n`audio` background mode and shows its own sign."
+          "docs": "Records on when the app leaves the screen, with this notification on\nAndroid. Unset, Android ends the recording there, and before Android 10\nrecords silence. iOS needs the `audio` background mode and shows its\nown sign."
         }
       ]
     },
@@ -679,7 +679,7 @@
               "kind": "u32"
             }
           },
-          "docs": "Samples a second of `heard`. `16000` unless set, which is what speech\nmodels expect."
+          "docs": "Samples a second of `heard`, from `8000` to `48000`; another number\nfails with `Failed`. `16000` unless set, which is what speech models\nexpect."
         },
         {
           "name": "microphone",
@@ -1117,7 +1117,7 @@
         },
         {
           "name": "Busy",
-          "docs": "A recording is already in progress."
+          "docs": "A recording is already in progress, or the app already listens."
         },
         {
           "name": "NotRecording",
@@ -1129,7 +1129,7 @@
         },
         {
           "name": "NoSuchTrack",
-          "docs": "The sound has no track at this position."
+          "docs": "The sound has no track at this position, or `load_tracks` got none."
         },
         {
           "name": "CannotLoad",

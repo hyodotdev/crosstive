@@ -14,15 +14,19 @@ data class WifiCredentials(
     /** The password. `None` for a network without one. */
     val password: String?,
     /**
-     * How the network is protected. `wpa2` unless set. iOS finds out by
+     * How the network is protected. `Wpa2` unless set. iOS finds out by
      * itself.
      */
     val securityAndroid: WifiSecurity?,
-    /** Whether the network does not send its name. */
+    /**
+     * Whether the network does not send its name. Android ignores it with
+     * `is_prefix`.
+     */
     val isHidden: Boolean?,
     /**
      * Whether `name` is only the beginning, such as `Camera-` for a device
-     * that ends its name with a number. For `join`.
+     * that ends its name with a number. For `join`: with `save`, Android
+     * fails with `InvalidInput`.
      */
     val isPrefix: Boolean?,
 )

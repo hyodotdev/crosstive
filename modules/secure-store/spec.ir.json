@@ -100,7 +100,7 @@
       "variants": [
         {
           "name": "Locked",
-          "docs": "The device is locked, and secrets open only when it is not."
+          "docs": "The device is locked, and the Keychain opens secrets only when it is\nnot. Android opens them on a locked device too."
         },
         {
           "name": "Failed",

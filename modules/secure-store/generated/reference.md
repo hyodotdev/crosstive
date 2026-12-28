@@ -57,5 +57,5 @@ Why a SecureStore operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `locked` |  | The device is locked, and secrets open only when it is not. |
+| `locked` |  | The device is locked, and the Keychain opens secrets only when it is not. Android opens them on a locked device too. |
 | `failed` | `message: string` | The operating system or the browser reported a failure. |

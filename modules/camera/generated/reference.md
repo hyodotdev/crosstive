@@ -20,7 +20,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `side?` | `CameraSide \| null` | The side to look at. `"back"` unless set. |
 | `cameraId?` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
 | `mode?` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `"video"` records. |
-| `flash?` | `FlashMode \| null` | The flash for photos. `"off"` unless set. |
+| `flash?` | `FlashMode \| null` | The flash for photos. `"off"` unless set. Browsers have none. |
 | `torch?` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom?` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure?` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
@@ -108,7 +108,8 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 Camera.takePhoto(options?: PhotoOptions | null): Promise<Photo>
 ```
 
-Takes a photo and returns the JPEG file, upright, in the app's cache.
+Takes a photo and returns the JPEG file, upright. The system
+may delete the file, so move what the app keeps.
 
 Throws [`CameraError`](#cameraerror).
 
@@ -185,7 +186,7 @@ What a `CameraView` shows.
 | `side` | `CameraSide \| null` | The side to look at. `"back"` unless set. |
 | `cameraId` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
 | `mode` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `"video"` records. |
-| `flash` | `FlashMode \| null` | The flash for photos. `"off"` unless set. |
+| `flash` | `FlashMode \| null` | The flash for photos. `"off"` unless set. Browsers have none. |
 | `torch` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
@@ -221,7 +222,7 @@ How to take a photo.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `sound` | `boolean \| null` | Whether the system plays its shutter sound. On unless set. It always does before iOS 18 and in some countries. |
+| `sound` | `boolean \| null` | Whether the system plays its shutter sound. On unless set. It always does before iOS 18 and in some countries, and never on the web. |
 
 #### `Photo`
 
@@ -279,7 +280,7 @@ A side of the device.
 | --- | --- |
 | `back` | Away from the user. |
 | `front` | Toward the user. |
-| `external` | Connected by a cable, or continuing from an iPhone. |
+| `external` | Connected by a cable, or continuing from an iPhone. The web takes it as `"back"`. |
 
 #### `CameraMode`
 
@@ -287,7 +288,7 @@ What a `CameraView` is for.
 
 | Value | Description |
 | --- | --- |
-| `photo` | Photos, in the best quality of the camera. |
+| `photo` | Photos, in the camera's usual size. |
 | `video` | Videos, and photos in the size of the video on iOS. |
 
 #### `FlashMode`

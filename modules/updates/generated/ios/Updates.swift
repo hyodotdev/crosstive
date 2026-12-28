@@ -56,7 +56,7 @@ public struct Update: Equatable, Sendable {
     public var sizeBytes: Double
     /// It goes back to the JavaScript in the app: `updates export --built-in`.
     public var isBuiltIn: Bool
-    /// It is on the device, and runs from the next start.
+    /// It is on the device: it runs now, or from the next start.
     public var isDownloaded: Bool
 
     public init(id: String, createdMs: Double, message: String?, sizeBytes: Double, isBuiltIn: Bool, isDownloaded: Bool) {
@@ -223,12 +223,12 @@ public protocol UpdatesSpec: AnyObject {
     /// The JavaScript that runs now.
     func running() -> RunningUpdate
 
-    /// Asks the host for an update this app can run. `null` when it already
+    /// Asks the host for an update this app can run. `None` when it already
     /// runs the newest one, and in a debug build, which runs no updates.
     func check() async throws(UpdatesError) -> Update?
 
     /// Gets the newest update, which runs from the next start of the app or
-    /// `reload`. `null` when the app already runs it, and in a debug build.
+    /// `reload`. `None` when the app already runs it, and in a debug build.
     /// Files the app has are not downloaded again.
     func download() async throws(UpdatesError) -> Update?
 
@@ -236,7 +236,7 @@ public protocol UpdatesSpec: AnyObject {
     /// What the screens show and hold in memory is lost.
     func reload() async
 
-    /// Follows another channel from now on, such as `beta` for testers. `null`
+    /// Follows another channel from now on, such as `beta` for testers. `None`
     /// goes back to the one in `crosstive.json`. The update of the old channel
     /// runs until the next start or `reload`.
     func setChannel(channel: String?) async throws(UpdatesError)

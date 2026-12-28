@@ -313,8 +313,8 @@ public protocol BackgroundLocationSpec: AnyObject {
     func tracking() async -> Bool
 
     /// The device moved. Listen in a file that `index.js` imports, not in a
-    /// component: no screen exists in the background. Positions from before
-    /// the listener are reported to it together.
+    /// component: no screen exists in the background. A listener first gets the
+    /// events from before it, up to the newest 64.
     ///
     /// Called when the first listener subscribes. The stream ends when the
     /// last one leaves; stop the source in the stream's `onTermination`.

@@ -17,7 +17,7 @@ pub trait AgeRange {
     async fn request(&self, ages: Vec<u32>) -> Result<Option<UserAge>, AgeRangeError>;
 
     /// Tells the user about a significant change of the app, where
-    /// `requirements` holds `"update-notice"`. It returns when the user has
+    /// `requirements` holds `UpdateNotice`. It returns when the user has
     /// acknowledged it. Needs iOS 26.4.
     #[crosstive::platforms(ios)]
     async fn show_update_notice_ios(&self, description: String) -> Result<(), AgeRangeError>;
@@ -67,7 +67,8 @@ pub enum ChangeApproval {
     Declined,
 }
 
-/// What a law asks of the app for this user.
+/// What a law asks of the app for this user. Google Play reports only
+/// `AgeRange`.
 #[crosstive::enumeration]
 pub enum AgeRequirement {
     /// The app has to ask for the age range.

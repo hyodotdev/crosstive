@@ -144,7 +144,7 @@
     {
       "name": "random_bytes",
       "kind": "sync",
-      "docs": "Returns `length` bytes from the operating system's secure random\nsource.",
+      "docs": "Returns `length` bytes from the operating system's secure random\nsource, at most 1 MiB in one call.",
       "params": [
         {
           "name": "length",

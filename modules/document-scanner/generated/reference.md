@@ -11,7 +11,7 @@ DocumentScanner.available(): Promise<boolean>
 ```
 
 Whether this device can scan. `false` on the iOS simulator, and on
-Android without Google Play services.
+Android without Google Play services or with too little memory.
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.

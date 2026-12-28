@@ -366,7 +366,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether the app is directed at children, under COPPA. Not said\nunless set."
+          "docs": "Whether the app is directed at children, under COPPA. `false` tells\nGoogle nothing, as when it is not set."
         },
         {
           "name": "under_age_of_consent",
@@ -376,7 +376,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether the user is under the age of consent, under the GDPR. Not\nsaid unless set."
+          "docs": "Whether the user is under the age of consent, under the GDPR. Google\nhas one setting for this and `child_directed`, which either turns on."
         },
         {
           "name": "muted",
@@ -396,7 +396,7 @@
               "kind": "f64"
             }
           },
-          "docs": "Loudness of every ad from `0` to `1`. `1` unless set. `configure`\nrejects another value with `failed`."
+          "docs": "Loudness of every ad from `0` to `1`. `1` unless set. `configure`\nrejects another value with `Failed`."
         }
       ]
     },

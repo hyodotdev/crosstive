@@ -112,7 +112,10 @@ sealed class OnDeviceAiError : Exception() {
     class Cancelled : OnDeviceAiError()
     /** The app is not in front, where Android lets it use the model. */
     class InBackground : OnDeviceAiError()
-    /** The input is longer than the model can hold. Send less of it. */
+    /**
+     * The input, or the input with its answer, is longer than the model can
+     * hold. Send less of it.
+     */
     class TooLong : OnDeviceAiError()
     /** The model does not answer this, for safety. */
     class Refused(
@@ -154,11 +157,11 @@ interface OnDeviceAiSpec {
 
     /**
      * Gets the model ready, so the next call answers sooner. Downloads it
-     * when `availability` is `downloadable`, which can take minutes, and
+     * when `availability` is `Downloadable`, which can take minutes, and
      * emits `download_progress`. Call it when the user opens the screen
      * that needs it. A browser downloads only after the user pressed
      * something. iOS downloads its model by itself, so there it fails with
-     * `not-ready` until that is done.
+     * `NotReady` until that is done.
      */
     @Throws(OnDeviceAiError::class)
     suspend fun prepare()
@@ -190,7 +193,7 @@ interface OnDeviceAiSpec {
      * of `type` (`object`, `array`, `string`, `number`, `integer`,
      * `boolean`), `properties`, `required`, `items`, `minItems`, `maxItems`,
      * `enum` of strings, and `description`. Any other key fails with
-     * `invalid-input`.
+     * `InvalidInput`.
      */
     @Throws(OnDeviceAiError::class)
     suspend fun generateJson(prompt: String, schema: Json, options: GenerateOptions): Json
@@ -211,7 +214,7 @@ interface OnDeviceAiSpec {
     suspend fun proofread(text: String): String
 
     /**
-     * Stops the answer being written; its call fails with `cancelled`. Does
+     * Stops the answer being written; its call fails with `Cancelled`. Does
      * nothing when none is.
      */
     fun cancel()

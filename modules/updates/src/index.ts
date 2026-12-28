@@ -31,7 +31,7 @@ export interface Update {
   sizeBytes: number;
   /** It goes back to the JavaScript in the app: `updates export --built-in`. */
   isBuiltIn: boolean;
-  /** It is on the device, and runs from the next start. */
+  /** It is on the device: it runs now, or from the next start. */
   isDownloaded: boolean;
 }
 

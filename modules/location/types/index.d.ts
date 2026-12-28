@@ -130,7 +130,10 @@ export type LocationErrorCode =
   | 'permission-denied'
   /** The device could not find its position, or location is off. */
   | 'unavailable'
-  /** The address lookup could not reach the network. */
+  /**
+   * The address lookup could not reach the network, or iOS needed it to
+   * find the position.
+   */
   | 'network'
   /** The operating system reported a failure. */
   | 'failed';
@@ -177,7 +180,8 @@ export interface LocationModule {
   current(options?: CurrentOptions | null): Promise<Position>;
 
   /**
-   * Returns the last position the system found, at once, or `null`.
+   * Returns the last position the system found, at once, or `null`. In a
+   * browser, the last one that this page got.
    *
    * @throws {LocationError}
    */

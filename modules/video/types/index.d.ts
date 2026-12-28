@@ -34,7 +34,7 @@ export interface VideoProps {
   muted?: boolean | null;
   /** Loudness from `0` to `1`. `1` unless set. */
   volume?: number | null;
-  /** Speed, where `1` is normal. `1` unless set. */
+  /** Speed, where `1` is normal. `1` unless set, and for `0` or less. */
   rate?: number | null;
   /** Whether the video starts again when it ends. `false` unless set. */
   repeat?: boolean | null;
@@ -52,7 +52,8 @@ export interface VideoProps {
   progressIntervalMs?: number | null;
   /**
    * Whether the user and `enterPictureInPicture` can start Picture
-   * in Picture. `false` unless set.
+   * in Picture. `false` unless set. iOS also needs the `audio`
+   * background mode.
    */
   pictureInPicture?: boolean | null;
   /**

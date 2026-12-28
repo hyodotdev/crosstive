@@ -90,7 +90,7 @@ extension BackgroundPermission: Wire {
 
 /// Why a BackgroundTasks operation failed.
 public enum BackgroundTasksError: Error, Equatable, Sendable {
-    /// The name is empty, or `everyMinutes` is under `15`.
+    /// The name is empty, or `every_minutes` is under `15`.
     ///
     /// - `message`: Which one, and what it may be.
     case invalidInput(message: String)
@@ -156,14 +156,15 @@ public protocol BackgroundTasksSpec: AnyObject {
     func schedule(name: String, options: TaskOptions?) async throws(BackgroundTasksError)
 
     /// Stops the task `name` from running again. Does nothing for a name that
-    /// is not scheduled.
+    /// is not scheduled. On Android this ends a run in progress, which reports
+    /// `expiring`; on iOS the run goes on.
     func cancel(name: String) async
 
     /// The names of the scheduled tasks, in alphabetical order.
     func scheduled() async -> [String]
 
     /// Runs a scheduled task now, once, for trying it out. Its next run stays
-    /// where it is.
+    /// where it is. Every call starts a run, also while another goes on.
     func runNow(name: String) async throws(BackgroundTasksError)
 
     /// A run began, and the app does its work now. Listen in a file that

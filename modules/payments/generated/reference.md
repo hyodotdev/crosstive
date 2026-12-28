@@ -181,7 +181,7 @@ What a pay button says beside the mark.
 | `checkout` | "Check out with". |
 | `donate` | "Donate with". |
 | `order` | "Order with". |
-| `pay` | "Pay with". |
+| `pay` | "Pay with", or "Continue with" on iOS. |
 | `subscribe` | "Subscribe with". |
 
 #### `PayButtonColor`
@@ -225,7 +225,7 @@ Why a payment failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `unavailable` |  | The device cannot pay so. |
+| `unavailable` |  | The phone cannot pay, or the user may not, as `readiness` tells. |
 | `busy` |  | A sheet shows already, or the app is not in front. |
 | `invalid-input` | `message: string` | Something in the request is missing or wrong. |
 | `failed` | `message: string` | Apple or Google refused, such as for a merchant ID the app does not have. |

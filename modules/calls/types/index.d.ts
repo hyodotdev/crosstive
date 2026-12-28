@@ -97,8 +97,8 @@ export type CallsErrorCode =
   /** No call has this `id`, or it is over. */
   | 'no-such-call'
   /**
-   * The system did not let it ring: the user blocked the caller or turned on
-   * Do Not Disturb.
+   * iOS did not let it ring: the user blocked the caller or turned on Do Not
+   * Disturb. Android does not tell.
    */
   | 'filtered'
   /**

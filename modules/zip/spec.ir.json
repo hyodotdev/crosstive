@@ -166,7 +166,7 @@
               "kind": "u32"
             }
           },
-          "docs": "How hard to compress, from `0`, which only stores, to `9`, the slowest\nand smallest. `6` unless set."
+          "docs": "How hard to compress, from `0`, which only stores, to `9`, the slowest\nand smallest. A higher number counts as `9`. `6` unless set."
         }
       ]
     },
@@ -293,7 +293,7 @@
         },
         {
           "name": "TooLarge",
-          "docs": "The files are larger than `maxSize`. What was written before stays."
+          "docs": "The files are larger than `max_size`. What was written before stays."
         },
         {
           "name": "Failed",

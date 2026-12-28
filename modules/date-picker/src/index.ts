@@ -17,7 +17,8 @@ export interface PickOptions {
   maximum?: string | null;
   /**
    * A BCP 47 language tag for the names and the order of the fields,
-   * such as `ko-KR`. The app's language unless set.
+   * such as `ko-KR`. The app's language unless set. A browser always
+   * uses its own.
    */
   locale?: string | null;
   /**
@@ -28,14 +29,20 @@ export interface PickOptions {
   /**
    * Steps between minutes the user can choose: a divisor of 60 up to
    * `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
-   * every platform rejects another value with `invalid-value`.
+   * every platform rejects another value with `"invalid-value"`.
    */
   minuteInterval?: number | null;
-  /** Text above the picker. */
+  /** Text above the picker. A browser shows none. */
   title?: string | null;
-  /** Text of the button that confirms. The system's unless set. */
+  /**
+   * Text of the button that confirms. The system's unless set, and always
+   * in a browser.
+   */
   confirmText?: string | null;
-  /** Text of the button that cancels. The system's unless set. */
+  /**
+   * Text of the button that cancels. The system's unless set, and always
+   * in a browser.
+   */
   cancelText?: string | null;
   /** Light or dark. The app's appearance unless set. */
   appearance?: PickerAppearance | null;
@@ -61,7 +68,7 @@ export interface DatePickerViewProps {
   maximum?: string | null;
   /**
    * A BCP 47 language tag, such as `ko-KR`. The app's language unless
-   * set.
+   * set. A browser always uses its own.
    */
   locale?: string | null;
   /**

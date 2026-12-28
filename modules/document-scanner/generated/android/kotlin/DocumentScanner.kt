@@ -71,7 +71,7 @@ sealed class DocumentScannerError : Exception() {
 interface DocumentScannerSpec {
     /**
      * Whether this device can scan. `false` on the iOS simulator, and on
-     * Android without Google Play services.
+     * Android without Google Play services or with too little memory.
      */
     suspend fun available(): Boolean
 

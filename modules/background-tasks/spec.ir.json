@@ -48,7 +48,7 @@
     {
       "name": "cancel",
       "kind": "async",
-      "docs": "Stops the task `name` from running again. Does nothing for a name that\nis not scheduled.",
+      "docs": "Stops the task `name` from running again. Does nothing for a name that\nis not scheduled. On Android this ends a run in progress, which reports\n`expiring`; on iOS the run goes on.",
       "params": [
         {
           "name": "name",
@@ -76,7 +76,7 @@
     {
       "name": "run_now",
       "kind": "async",
-      "docs": "Runs a scheduled task now, once, for trying it out. Its next run stays\nwhere it is.",
+      "docs": "Runs a scheduled task now, once, for trying it out. Its next run stays\nwhere it is. Every call starts a run, also while another goes on.",
       "params": [
         {
           "name": "name",
@@ -208,7 +208,7 @@
       "variants": [
         {
           "name": "InvalidInput",
-          "docs": "The name is empty, or `everyMinutes` is under `15`.",
+          "docs": "The name is empty, or `every_minutes` is under `15`.",
           "fields": [
             {
               "name": "message",

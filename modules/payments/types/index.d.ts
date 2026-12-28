@@ -135,7 +135,7 @@ export type PayButtonTitle =
   | 'donate'
   /** "Order with". */
   | 'order'
-  /** "Pay with". */
+  /** "Pay with", or "Continue with" on iOS. */
   | 'pay'
   /** "Subscribe with". */
   | 'subscribe';
@@ -175,7 +175,7 @@ export type CardNetwork =
 
 /** Code of a {@link PaymentsError}. */
 export type PaymentsErrorCode =
-  /** The device cannot pay so. */
+  /** The phone cannot pay, or the user may not, as `readiness` tells. */
   | 'unavailable'
   /** A sheet shows already, or the app is not in front. */
   | 'busy'

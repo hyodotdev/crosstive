@@ -125,7 +125,7 @@ Why a FirebaseRemoteConfig operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` |  | `crosstive.json` lacks the values of your Firebase project, or this platform has no Remote Config. |
+| `not-configured` |  | `crosstive.json` lacks the values of your Firebase project. |
 | `throttled` | `retryAtMs: number \| null` | The app asked too often. The values it has stay in use. |
 | `network` | `message: string` | Firebase could not be reached. The values the app has stay in use. |
 | `failed` | `message: string` | Firebase reported another failure. |

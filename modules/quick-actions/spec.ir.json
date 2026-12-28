@@ -149,7 +149,7 @@
         },
         {
           "name": "IconUnreadable",
-          "docs": "`iconAndroid` is not a picture the app can read."
+          "docs": "`icon_android` is not a picture the app can read."
         },
         {
           "name": "Refused",

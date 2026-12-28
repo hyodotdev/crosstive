@@ -46,7 +46,7 @@
     {
       "name": "pause",
       "kind": "async",
-      "docs": "Holds reading where it is. Android stops instead, since it cannot\npause, and returns `false`.",
+      "docs": "Holds reading where it is. Returns `false` when nothing is being read.\nAndroid stops instead, since it cannot pause, and returns `false`.",
       "params": [],
       "returns": {
         "kind": "bool"
@@ -157,7 +157,7 @@
               "kind": "string"
             }
           },
-          "docs": "The `id` of a voice from `voices`. The system's choice for the\nlanguage unless set."
+          "docs": "The `id` of a voice from `voices`, which wins over `language`. The\nsystem's choice for the language unless set."
         },
         {
           "name": "rate",
@@ -167,7 +167,7 @@
               "kind": "f64"
             }
           },
-          "docs": "Speed, where `1` is the voice's normal speed, from `0.1` to `4`."
+          "docs": "Speed, where `1` is the voice's normal speed, from `0.1` to `4`. iOS\nonly comes close to a speed in between."
         },
         {
           "name": "pitch",
@@ -232,7 +232,7 @@
             "kind": "enum",
             "name": "VoiceQuality"
           },
-          "docs": "How good it sounds."
+          "docs": "How good it sounds. Always `Default` on the web."
         },
         {
           "name": "needs_network",

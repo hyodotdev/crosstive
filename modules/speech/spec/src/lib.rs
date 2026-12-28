@@ -12,8 +12,8 @@ pub trait Speech {
     /// each one.
     async fn stop(&self);
 
-    /// Holds reading where it is. Android stops instead, since it cannot
-    /// pause, and returns `false`.
+    /// Holds reading where it is. Returns `false` when nothing is being read.
+    /// Android stops instead, since it cannot pause, and returns `false`.
     async fn pause(&self) -> bool;
 
     /// Goes on after `pause`. Returns `false` when nothing was paused.
@@ -52,10 +52,11 @@ pub struct SpeechOptions {
     /// A BCP 47 language tag, such as `ko-KR`. The device's language
     /// unless set.
     pub language: Option<String>,
-    /// The `id` of a voice from `voices`. The system's choice for the
-    /// language unless set.
+    /// The `id` of a voice from `voices`, which wins over `language`. The
+    /// system's choice for the language unless set.
     pub voice: Option<String>,
-    /// Speed, where `1` is the voice's normal speed, from `0.1` to `4`.
+    /// Speed, where `1` is the voice's normal speed, from `0.1` to `4`. iOS
+    /// only comes close to a speed in between.
     pub rate: Option<f64>,
     /// Pitch, where `1` is the voice's own, from `0.5` to `2`.
     pub pitch: Option<f64>,
@@ -75,7 +76,7 @@ pub struct Voice {
     pub name: String,
     /// Its BCP 47 language tag.
     pub language: String,
-    /// How good it sounds.
+    /// How good it sounds. Always `Default` on the web.
     pub quality: VoiceQuality,
     /// Whether it needs the network.
     pub needs_network: bool,

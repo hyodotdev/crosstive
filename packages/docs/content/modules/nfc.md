@@ -67,7 +67,8 @@ have no reader. `unavailable` is also what every simulator tells.
 `read` waits until the user holds a tag to the phone, and returns what is on it.
 iOS shows its own sheet with your `message` meanwhile. Android and the web show
 nothing: draw your own hint, with a button that calls `close`, which ends the wait
-with `cancelled`.
+with `cancelled`. On Android it fails with `off` when
+the user turns NFC off meanwhile.
 
 ```tsx
 import { useEffect, useState } from "react";
@@ -111,7 +112,7 @@ A record is one of these:
 | `kind`                                    | Filled in          |
 | ----------------------------------------- | ------------------ |
 | `text`                                    | `text`, `language` |
-| `url`                                     | `url`              |
+| `url`, also a link in a smart poster      | `url`              |
 | A media type, such as `image/png`         | `data`             |
 | A name of an app, such as `acme.com:seat` | `data`             |
 
@@ -141,6 +142,8 @@ await Nfc.write([
 With `locks`, nobody can ever change the tag again, also not you. It cannot be
 undone, so write tags that you hand out with it, and your own without.
 
+An empty list fails with `failed`, and leaves the tag as it is.
+
 `too-long` means that the tag is too small, `read-only` that it is locked, and
 `tag-lost` that it was taken away before the end; ask the user to hold it longer.
 
@@ -151,7 +154,10 @@ language, such as the ISO 7816 commands (APDUs) of access cards:
 
 ```ts
 if (Platform.OS === "web") return;
-await Nfc.open({ message: "Hold your card to the phone" });
+await Nfc.open({
+  message: "Hold your card to the phone",
+  doneMessage: "Keep holding it",
+});
 try {
   const command = new Uint8Array([0x00, 0xa4, 0x04, 0x00, 0x00]);
   const answer = new Uint8Array(await Nfc.send(command));

@@ -42,11 +42,15 @@ export interface ImageProps {
   recyclingKey?: string | null;
   /** How soon this picture loads among others. `"normal"` unless set. */
   priority?: ImagePriority | null;
-  /** Where the picture is kept. `"disk"` unless set. */
+  /**
+   * Where the picture is kept. `"disk"` unless set. The web's browser
+   * decides itself, except for `null` with `headers`.
+   */
   cachePolicy?: CachePolicy | null;
   /**
    * Draws every opaque pixel in this color, as `#RRGGBB` or
-   * `#RRGGBBAA`, for a one-color icon. A still picture only on iOS.
+   * `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still
+   * picture only on iOS.
    */
   tintColor?: string | null;
   /**
@@ -54,11 +58,14 @@ export interface ImageProps {
    * on iOS, and on Android before 12.
    */
   blurRadius?: number | null;
-  /** Whether an animated picture plays when it loads. `true` unless set. */
+  /**
+   * Whether an animated picture plays when it loads or this changes.
+   * `true` unless set.
+   */
   autoplay?: boolean | null;
   /**
    * Whether a picture larger than the view is decoded at the view's
-   * size, which saves memory. `true` unless set.
+   * size, which saves memory. `true` unless set. No effect on the web.
    */
   downscale?: boolean | null;
   /** What a screen reader says for the picture. */
@@ -69,7 +76,10 @@ export interface ImageProps {
 export interface PrefetchOptions {
   /** HTTP headers sent with each request. */
   headers?: Record<string, string> | null;
-  /** Where the pictures are kept. `"disk"` unless set. */
+  /**
+   * Where the pictures are kept. `"disk"` unless set. The web's browser
+   * decides itself, except for `null` with `headers`.
+   */
   cachePolicy?: CachePolicy | null;
 }
 
@@ -176,7 +186,10 @@ export type ImageOrigin =
 export interface ImageEvents {
   /** Loading `source` started. */
   onLoadStarted?: (event: ImageRequest) => void;
-  /** More of the picture arrived from the network. */
+  /**
+   * More of the picture arrived from the network. The web tells it only
+   * for a picture with `headers`.
+   */
   onProgressed?: (event: ImageProgress) => void;
   /** The picture is on screen. */
   onLoaded?: (event: ImageLoad) => void;
@@ -189,7 +202,10 @@ export interface ImageEvents {
 
 /** What a `ref` to a {@link Image} holds. */
 export interface ImageHandle {
-  /** Plays an animated picture from where it stopped. */
+  /**
+   * Plays an animated picture from where it stopped. On the web, and for
+   * WebP on Android, it shows where it would be without the stop.
+   */
   startAnimating(): void;
   /** Stops an animated picture on its current frame. */
   stopAnimating(): void;

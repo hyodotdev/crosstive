@@ -47,11 +47,15 @@ data class ImageProps(
     val recyclingKey: String?,
     /** How soon this picture loads among others. `Normal` unless set. */
     val priority: ImagePriority?,
-    /** Where the picture is kept. `Disk` unless set. */
+    /**
+     * Where the picture is kept. `Disk` unless set. The web's browser
+     * decides itself, except for `None` with `headers`.
+     */
     val cachePolicy: CachePolicy?,
     /**
      * Draws every opaque pixel in this color, as `#RRGGBB` or
-     * `#RRGGBBAA`, for a one-color icon. A still picture only on iOS.
+     * `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still
+     * picture only on iOS.
      */
     val tintColor: String?,
     /**
@@ -59,11 +63,14 @@ data class ImageProps(
      * on iOS, and on Android before 12.
      */
     val blurRadius: Double?,
-    /** Whether an animated picture plays when it loads. `true` unless set. */
+    /**
+     * Whether an animated picture plays when it loads or this changes.
+     * `true` unless set.
+     */
     val autoplay: Boolean?,
     /**
      * Whether a picture larger than the view is decoded at the view's
-     * size, which saves memory. `true` unless set.
+     * size, which saves memory. `true` unless set. No effect on the web.
      */
     val downscale: Boolean?,
     /** What a screen reader says for the picture. */
@@ -74,7 +81,10 @@ data class ImageProps(
 data class PrefetchOptions(
     /** HTTP headers sent with each request. */
     val headers: Map<String, String>?,
-    /** Where the pictures are kept. `Disk` unless set. */
+    /**
+     * Where the pictures are kept. `Disk` unless set. The web's browser
+     * decides itself, except for `None` with `headers`.
+     */
     val cachePolicy: CachePolicy?,
 )
 
@@ -196,7 +206,10 @@ interface ImageSpec {
     /** Shows [props]: the first ones right after the constructor, then every change. */
     fun update(props: ImageProps)
 
-    /** Plays an animated picture from where it stopped. */
+    /**
+     * Plays an animated picture from where it stopped. On the web, and for
+     * WebP on Android, it shows where it would be without the stop.
+     */
     fun startAnimating()
 
     /** Stops an animated picture on its current frame. */
@@ -215,7 +228,10 @@ class ImageEvents internal constructor(private val viewId: Int?) {
         viewId?.let { ImageChannels.loadStarted.send(ImageLoadStartedEvent(it, event)) }
     }
 
-    /** More of the picture arrived from the network. */
+    /**
+     * More of the picture arrived from the network. The web tells it only
+     * for a picture with `headers`.
+     */
     fun progressed(event: ImageProgress) {
         viewId?.let { ImageChannels.progressed.send(ImageProgressedEvent(it, event)) }
     }

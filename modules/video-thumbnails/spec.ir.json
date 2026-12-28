@@ -49,7 +49,7 @@
               "kind": "f64"
             }
           },
-          "docs": "Where the frame is, in milliseconds from the start. The first frame\nwhen missing."
+          "docs": "Where the frame is, in milliseconds from the start. The first frame\nwhen missing, and one near the end for a time past it."
         },
         {
           "name": "max_size",

@@ -118,7 +118,7 @@ BackgroundTasks.onExpiring(({ id }) => uploads.get(id)?.abort());
 ## Trying it out
 
 `runNow` runs a scheduled task at once, while the app is open, on a simulator
-too:
+too. Every call starts a run, also while another goes on:
 
 ```ts
 await BackgroundTasks.runNow("sync-notes");

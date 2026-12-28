@@ -68,7 +68,7 @@ Audio.pauseRecording(): Promise<void>
 ```
 
 Pauses the recording. What is said until `resumeRecording` is left
-out.
+out. Does nothing once an interruption ended the recording.
 
 Throws [`AudioError`](#audioerror).
 
@@ -81,7 +81,8 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 Audio.resumeRecording(): Promise<void>
 ```
 
-Goes on with a paused recording, in the same file.
+Goes on with a paused recording, in the same file. Does nothing once an
+interruption ended the recording.
 
 Throws [`AudioError`](#audioerror).
 
@@ -363,7 +364,7 @@ How to record.
 | `quality` | `RecordingQuality \| null` | How the sound is kept. `"standard"` unless set. A browser records in its own way. |
 | `maxDuration` | `number \| null` | Ends the recording after this many seconds, which `onRecordingInterrupted` tells. |
 | `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
-| `backgroundNotification` | `RecordingNotification \| null` | Records on when the app leaves the screen, with this notification on Android. Unset, Android silences the recording there. iOS needs the `audio` background mode and shows its own sign. |
+| `backgroundNotification` | `RecordingNotification \| null` | Records on when the app leaves the screen, with this notification on Android. Unset, Android ends the recording there, and before Android 10 records silence. iOS needs the `audio` background mode and shows its own sign. |
 
 #### `RecordingNotification`
 
@@ -380,7 +381,7 @@ How to listen.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `sampleRate` | `number \| null` | Samples a second of `onHeard`. `16000` unless set, which is what speech models expect. |
+| `sampleRate` | `number \| null` | Samples a second of `onHeard`, from `8000` to `48000`; another number fails with `"failed"`. `16000` unless set, which is what speech models expect. |
 | `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
 
 #### `HeardSound`
@@ -550,9 +551,9 @@ Why an Audio operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `permission-denied` |  | The user did not allow the microphone. |
-| `busy` |  | A recording is already in progress. |
+| `busy` |  | A recording is already in progress, or the app already listens. |
 | `not-recording` |  | No recording is in progress. |
 | `not-loaded` |  | No loaded sound has this id. |
-| `no-such-track` |  | The sound has no track at this position. |
+| `no-such-track` |  | The sound has no track at this position, or `loadTracks` got none. |
 | `cannot-load` | `message: string` | The sound could not be opened. |
 | `failed` | `message: string` | The operating system reported a failure. |

@@ -11,7 +11,7 @@ public struct ListenOptions: Equatable, Sendable {
     /// Goes on over pauses, until `stop`.
     public var continuous: Bool?
     /// Words that are likely, such as names, which the recognizer then
-    /// prefers. Browsers ignore them.
+    /// prefers. Android uses them from version 13 on, browsers never.
     public var phrases: [String]?
     /// Fails rather than sending the sound to a server.
     public var onDevice: Bool?

@@ -4,9 +4,9 @@ import {CrosstiveError} from 'crosstive';
 
 /** How the page looks. */
 export interface BrowserOptions {
-  /** Color of the bars, as `#RRGGBB`. */
+  /** Color of the bars on Android and on iOS before 26, as `#RRGGBB`. */
   toolbarColor?: string | null;
-  /** Color of the buttons on iOS, as `#RRGGBB`. */
+  /** Color of the buttons on iOS before 26, as `#RRGGBB`. */
   controlsColor?: string | null;
   /** Whether Reader shows at once when the page has it. iOS only. */
   readerMode?: boolean | null;
@@ -23,6 +23,7 @@ export interface AuthOptions {
   /**
    * Whether the page starts without the browser's cookies, so nobody
    * is signed in and iOS shows no alert first. `false` unless set.
+   * The web ignores it, and so do some browsers on Android.
    */
   ephemeral?: boolean | null;
 }
@@ -70,8 +71,8 @@ export interface WebBrowserError {
  */
 export interface WebBrowserModule {
   /**
-   * Opens an `https://` page over the app and waits until the user
-   * closes it or `dismiss` is called. The page shares the browser's
+   * Opens an `https://` or `http://` page over the app and waits until the
+   * user closes it or `dismiss` is called. The page shares the browser's
    * cookies on Android and the web; on iOS it keeps the app's own. On
    * the web it opens a new tab and returns at once.
    *

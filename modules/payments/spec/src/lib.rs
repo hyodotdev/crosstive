@@ -65,7 +65,7 @@ pub enum PayButtonTitle {
     Donate,
     /// "Order with".
     Order,
-    /// "Pay with".
+    /// "Pay with", or "Continue with" on iOS.
     Pay,
     /// "Subscribe with".
     Subscribe,
@@ -217,7 +217,7 @@ pub struct PostalAddress {
 /// Why a payment failed.
 #[crosstive::error]
 pub enum PaymentsError {
-    /// The device cannot pay so.
+    /// The phone cannot pay, or the user may not, as `readiness` tells.
     Unavailable,
     /// A sheet shows already, or the app is not in front.
     Busy,

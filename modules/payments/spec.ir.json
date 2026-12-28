@@ -509,7 +509,7 @@
         },
         {
           "name": "Pay",
-          "docs": "\"Pay with\"."
+          "docs": "\"Pay with\", or \"Continue with\" on iOS."
         },
         {
           "name": "Subscribe",
@@ -591,7 +591,7 @@
       "variants": [
         {
           "name": "Unavailable",
-          "docs": "The device cannot pay so."
+          "docs": "The phone cannot pay, or the user may not, as `readiness` tells."
         },
         {
           "name": "Busy",

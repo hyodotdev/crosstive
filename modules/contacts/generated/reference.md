@@ -248,7 +248,7 @@ A phone number or an address with what it is for.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `label` | `string \| null` | `home`, `work`, `mobile`, or a word of the user's own. |
+| `label` | `string \| null` | `home`, `work`, `mobile`, `main`, `other`, `home fax`, `work fax`, `other fax`, `pager`, or another word, such as the user's own. |
 | `value` | `string` | The number or the address. |
 
 #### `PostalAddress`
@@ -257,7 +257,7 @@ A postal address.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `label` | `string \| null` | `home`, `work`, or a word of the user's own. |
+| `label` | `string \| null` | `home`, `work`, `other`, or another word, such as the user's own. |
 | `street` | `string \| null` | Street and number. |
 | `city` | `string \| null` | City. |
 | `region` | `string \| null` | State or province. |

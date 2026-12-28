@@ -93,8 +93,8 @@ export type TransferErrorCode =
   /** The transfer was cancelled. */
   | 'cancelled'
   /**
-   * A transfer with this ID is running, or one with `resume` that
-   * downloads the same URL to the same file.
+   * A transfer with this ID is running, or, except in a browser, one with
+   * `resume` that downloads the same URL to the same file.
    */
   | 'busy'
   /**
@@ -140,7 +140,7 @@ export interface TransferModule {
    * Downloads a URL to a file, replacing it once the whole file has
    * arrived. `to` is a `file://` URI in a directory that exists. An
    * answer with a status outside 200 to 299 writes no file and rejects
-   * with `http-status`.
+   * with `"http-status"`.
    *
    * @throws {TransferError}
    */
@@ -156,7 +156,7 @@ export interface TransferModule {
   upload(id: string, uri: string, url: string, options?: UploadOptions): Promise<UploadAnswer>;
 
   /**
-   * Stops a transfer, which rejects with `cancelled`. A download whose
+   * Stops a transfer, which rejects with `"cancelled"`. A download whose
    * file is being put in place still succeeds. Does nothing when no
    * transfer has this ID.
    */

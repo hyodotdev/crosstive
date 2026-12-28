@@ -10,7 +10,7 @@ import io.github.hyodotdev.crosstive.WireWriter
 data class ThumbnailOptions(
     /**
      * Where the frame is, in milliseconds from the start. The first frame
-     * when missing.
+     * when missing, and one near the end for a time past it.
      */
     val timeMs: Double?,
     /**

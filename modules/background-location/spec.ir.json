@@ -89,7 +89,7 @@
     {
       "name": "moved",
       "kind": "event",
-      "docs": "The device moved. Listen in a file that `index.js` imports, not in a\ncomponent: no screen exists in the background. Positions from before\nthe listener are reported to it together.",
+      "docs": "The device moved. Listen in a file that `index.js` imports, not in a\ncomponent: no screen exists in the background. A listener first gets the\nevents from before it, up to the newest 64.",
       "params": [],
       "returns": {
         "kind": "list",

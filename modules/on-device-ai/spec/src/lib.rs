@@ -11,11 +11,11 @@ pub trait OnDeviceAi {
     async fn availability(&self) -> AiAvailability;
 
     /// Gets the model ready, so the next call answers sooner. Downloads it
-    /// when `availability` is `downloadable`, which can take minutes, and
+    /// when `availability` is `Downloadable`, which can take minutes, and
     /// emits `download_progress`. Call it when the user opens the screen
     /// that needs it. A browser downloads only after the user pressed
     /// something. iOS downloads its model by itself, so there it fails with
-    /// `not-ready` until that is done.
+    /// `NotReady` until that is done.
     async fn prepare(&self) -> Result<(), OnDeviceAiError>;
 
     /// How far the download of `prepare` is.
@@ -39,7 +39,7 @@ pub trait OnDeviceAi {
     /// of `type` (`object`, `array`, `string`, `number`, `integer`,
     /// `boolean`), `properties`, `required`, `items`, `minItems`, `maxItems`,
     /// `enum` of strings, and `description`. Any other key fails with
-    /// `invalid-input`.
+    /// `InvalidInput`.
     async fn generate_json(
         &self,
         prompt: String,
@@ -61,7 +61,7 @@ pub trait OnDeviceAi {
     /// nothing else changed.
     async fn proofread(&self, text: String) -> Result<String, OnDeviceAiError>;
 
-    /// Stops the answer being written; its call fails with `cancelled`. Does
+    /// Stops the answer being written; its call fails with `Cancelled`. Does
     /// nothing when none is.
     fn cancel(&self);
 
@@ -183,7 +183,8 @@ pub enum OnDeviceAiError {
     Cancelled,
     /// The app is not in front, where Android lets it use the model.
     InBackground,
-    /// The input is longer than the model can hold. Send less of it.
+    /// The input, or the input with its answer, is longer than the model can
+    /// hold. Send less of it.
     TooLong,
     /// The model does not answer this, for safety.
     Refused {

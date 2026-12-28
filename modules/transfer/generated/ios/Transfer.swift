@@ -221,8 +221,8 @@ extension UploadMethod: Wire {
 public enum TransferError: Error, Equatable, Sendable {
     /// The transfer was cancelled.
     case cancelled
-    /// A transfer with this ID is running, or one with `resume` that
-    /// downloads the same URL to the same file.
+    /// A transfer with this ID is running, or, except in a browser, one with
+    /// `resume` that downloads the same URL to the same file.
     case busy
     /// A URL is not `http://` or `https://`, a header is malformed,
     /// `fields` is set without `field`, or `resume` with a `Range` header.
@@ -239,7 +239,7 @@ public enum TransferError: Error, Equatable, Sendable {
     ///
     /// - `status`: The status.
     case httpStatus(status: UInt32)
-    /// The transfer timed out: no data moved for `timeoutMs`.
+    /// The transfer timed out: no data moved for `timeout_ms`.
     case timedOut
     /// The server could not be reached, or the connection broke. In a
     /// browser, also when the server does not allow the site.
@@ -317,7 +317,7 @@ public protocol TransferSpec: AnyObject {
     /// Downloads a URL to a file, replacing it once the whole file has
     /// arrived. `to` is a `file://` URI in a directory that exists. An
     /// answer with a status outside 200 to 299 writes no file and rejects
-    /// with `http-status`.
+    /// with `HttpStatus`.
     func download(id: String, url: String, to: String, options: DownloadOptions) async throws(TransferError) -> Downloaded
 
     /// Uploads a file and returns the server's answer, whatever its status.
@@ -325,7 +325,7 @@ public protocol TransferSpec: AnyObject {
     /// in that field.
     func upload(id: String, uri: String, url: String, options: UploadOptions) async throws(TransferError) -> UploadAnswer
 
-    /// Stops a transfer, which rejects with `cancelled`. A download whose
+    /// Stops a transfer, which rejects with `Cancelled`. A download whose
     /// file is being put in place still succeeds. Does nothing when no
     /// transfer has this ID.
     func cancel(id: String) async

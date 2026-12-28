@@ -15,20 +15,20 @@ data class AdSettings(
     /** The most mature ads the app shows. Google's choice unless set. */
     val maxContentRating: AdContentRating?,
     /**
-     * Whether the app is directed at children, under COPPA. Not said
-     * unless set.
+     * Whether the app is directed at children, under COPPA. `false` tells
+     * Google nothing, as when it is not set.
      */
     val childDirected: Boolean?,
     /**
-     * Whether the user is under the age of consent, under the GDPR. Not
-     * said unless set.
+     * Whether the user is under the age of consent, under the GDPR. Google
+     * has one setting for this and `child_directed`, which either turns on.
      */
     val underAgeOfConsent: Boolean?,
     /** Whether the sound of every ad is off. `false` unless set. */
     val muted: Boolean?,
     /**
      * Loudness of every ad from `0` to `1`. `1` unless set. `configure`
-     * rejects another value with `failed`.
+     * rejects another value with `Failed`.
      */
     val volume: Double?,
 )

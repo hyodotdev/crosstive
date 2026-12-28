@@ -25,7 +25,7 @@ pub trait Crypto {
     fn random_uuid(&self) -> Result<String, CryptoError>;
 
     /// Returns `length` bytes from the operating system's secure random
-    /// source.
+    /// source, at most 1 MiB in one call.
     fn random_bytes(&self, length: u32) -> Result<Vec<u8>, CryptoError>;
 }
 

@@ -4,7 +4,10 @@ import {CrosstiveError} from 'crosstive';
 
 /** Code of a {@link SecureStoreError}. */
 export type SecureStoreErrorCode =
-  /** The device is locked, and secrets open only when it is not. */
+  /**
+   * The device is locked, and the Keychain opens secrets only when it is
+   * not. Android opens them on a locked device too.
+   */
   | 'locked'
   /** The operating system or the browser reported a failure. */
   | 'failed';

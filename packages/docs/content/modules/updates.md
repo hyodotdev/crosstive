@@ -154,8 +154,9 @@ npx crosstive updates export ios android --built-in
 
 To go back to an earlier state of your code, check it out and export it again. Do not put
 old files on the host: an app takes only an update that was made after the last one it
-took. A new installation, or an app that just changed its channel, took none yet, and
-would run the old one.
+took. An app took none yet when it is newly installed, just changed its channel, or came from
+the store with another runtime, and would run the old one. After a store release with the same
+runtime, the last one it took still counts.
 
 ## Channels
 

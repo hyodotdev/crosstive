@@ -99,5 +99,5 @@ const apiLevel = Device.sdkIntAndroid(); // 34, or null outside Android
   `Device.onBatteryChanged` never fires.
 - **On the web** `Device.model` is what the browser tells, often only `iPhone` or
   `Macintosh`, and `Device.isSimulator` is always `false`. `Device.system` returns `Web` and the browser's user agent.
-  Only Chromium browsers report the battery; in others `level` is `null` and
-  `Device.onBatteryChanged` never fires.
+  Only Chromium browsers report the battery; in others `level` is `null`,
+  `charging` is `false`, and `Device.onBatteryChanged` never fires.

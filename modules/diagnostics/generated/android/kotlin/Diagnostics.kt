@@ -43,7 +43,10 @@ data class DiagnosticReport(
     val appVersion: String?,
     /** What the system says about it, such as the message of an exception. */
     val message: String?,
-    /** How long it took, for a freeze or a slow start, in milliseconds. */
+    /**
+     * How long a freeze or a slow start took, or the processor time that a
+     * `Resources` report is about, in milliseconds. Android does not tell.
+     */
     val durationMs: Double?,
     /**
      * Where in the code it happened: Apple's call stacks as JSON, or Android's

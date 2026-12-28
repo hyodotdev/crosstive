@@ -51,7 +51,7 @@ pub enum QuickActionsError {
         /// How many it takes.
         limit: u32,
     },
-    /// `iconAndroid` is not a picture the app can read.
+    /// `icon_android` is not a picture the app can read.
     IconUnreadable,
     /// The system refused, such as when the app sets them too often in the
     /// background, or an `id` or a `title` is empty.

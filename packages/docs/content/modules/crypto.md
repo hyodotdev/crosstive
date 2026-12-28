@@ -102,8 +102,8 @@ const signature = Crypto.hmac("sha256", "the shared secret", body);
   them, such as a checksum of an upload.
 - **Random bytes come from the operating system's secure generator** on iOS
   and Android, and from `crypto.getRandomValues` on the web.
-- **`Crypto.randomBytes` has an upper limit per call** and throws
-  `CryptoError` with the code `length-too-large` above it. The error carries
+- **`Crypto.randomBytes` returns at most 1 MiB per call** and throws
+  `CryptoError` with the code `length-too-large` above that. The error carries
   the limit.
 
 ## Handling errors
@@ -112,7 +112,7 @@ const signature = Crypto.hmac("sha256", "the shared secret", body);
 import { Crypto, CryptoError } from "@crosstive/crypto";
 
 try {
-  Crypto.randomBytes(1_000_000);
+  Crypto.randomBytes(2_000_000);
 } catch (error) {
   if (error instanceof CryptoError && error.code === "length-too-large") {
     console.log(`Ask for at most ${error.max} bytes`);

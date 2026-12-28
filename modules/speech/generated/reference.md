@@ -30,8 +30,8 @@ each one.
 Speech.pause(): Promise<boolean>
 ```
 
-Holds reading where it is. Android stops instead, since it cannot
-pause, and returns `false`.
+Holds reading where it is. Returns `false` when nothing is being read.
+Android stops instead, since it cannot pause, and returns `false`.
 
 #### `resume`
 
@@ -108,8 +108,8 @@ How a text is read.
 | Field | Type | Description |
 | --- | --- | --- |
 | `language` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The device's language unless set. |
-| `voice` | `string \| null` | The `id` of a voice from `voices`. The system's choice for the language unless set. |
-| `rate` | `number \| null` | Speed, where `1` is the voice's normal speed, from `0.1` to `4`. |
+| `voice` | `string \| null` | The `id` of a voice from `voices`, which wins over `language`. The system's choice for the language unless set. |
+| `rate` | `number \| null` | Speed, where `1` is the voice's normal speed, from `0.1` to `4`. iOS only comes close to a speed in between. |
 | `pitch` | `number \| null` | Pitch, where `1` is the voice's own, from `0.5` to `2`. |
 | `volume` | `number \| null` | Loudness from `0` to `1`. `1` unless set. |
 | `interrupt` | `boolean \| null` | Whether everything waiting is dropped first, so this text is read at once. `false` unless set. |
@@ -123,7 +123,7 @@ A voice of the device.
 | `id` | `string` | What `SpeechOptions.voice` takes. |
 | `name` | `string` | The name the system shows. |
 | `language` | `string` | Its BCP 47 language tag. |
-| `quality` | `VoiceQuality` | How good it sounds. |
+| `quality` | `VoiceQuality` | How good it sounds. Always `"default"` on the web. |
 | `needsNetwork` | `boolean` | Whether it needs the network. |
 
 #### `Utterance`

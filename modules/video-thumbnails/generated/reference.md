@@ -24,7 +24,7 @@ Which frame to take and how to save it.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `timeMs` | `number \| null` | Where the frame is, in milliseconds from the start. The first frame when missing. |
+| `timeMs` | `number \| null` | Where the frame is, in milliseconds from the start. The first frame when missing, and one near the end for a time past it. |
 | `maxSize` | `number \| null` | Longest side of the picture in pixels. The video's own size when missing. |
 | `quality` | `number \| null` | JPEG quality from `0` to `1`. `0.8` when missing. |
 

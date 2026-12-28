@@ -27,7 +27,10 @@ export interface WebViewProps {
    * the frames of a page. On the web only in a page from `html`.
    */
   script?: string | null;
-  /** Whether pages run JavaScript. `true` unless set. */
+  /**
+   * Whether pages run JavaScript. `true` unless set. With `false`, `script`,
+   * `runScript`, and `onSized` work on iOS only.
+   */
   javaScript?: boolean | null;
   /**
    * The sites the user may go to in the view, besides the one of `url`:
@@ -331,8 +334,8 @@ export interface WebViewEvents {
   onLoaded?: (event: WebLoad) => void;
   /**
    * A page did not load, or its process ended. The view is empty then,
-   * except for `"http"`, where it shows what the server sent. Not sent on the
-   * web.
+   * except for `"http"`, where it shows what the server sent. On the web only
+   * sent for a `url` that is not a web address.
    */
   onFailed?: (event: WebFailure) => void;
   /** The page called `crosstive.postMessage(value)`. */
@@ -402,7 +405,8 @@ export interface WebViewsModule {
   /**
    * Opens a link from `onLinkLeft` outside the view: in the app it is for,
    * or in the browser. Reads the `intent:` links payment and sign-in pages
-   * use on Android. Returns whether something opened it.
+   * use on Android. Returns whether something opened it. A browser does not
+   * tell, so on the web `true` means that it was asked to.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

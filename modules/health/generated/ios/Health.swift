@@ -28,9 +28,9 @@ extension HealthAccess: Wire {
     }
 }
 
-/// A time.
+/// A span of time.
 public struct HealthRange: Equatable, Sendable {
-    /// Its start, in milliseconds as of `Date.now()`.
+    /// Its start, in milliseconds since 1970.
     public var start: Double
     /// Its end. Now unless set.
     public var end: Double?
@@ -55,7 +55,7 @@ extension HealthRange: Wire {
 
 /// The number for a part of a time.
 public struct HealthTotal: Equatable, Sendable {
-    /// The part's start, in milliseconds as of `Date.now()`.
+    /// The part's start, in milliseconds since 1970.
     public var start: Double
     /// The part's end.
     public var end: Double
@@ -87,7 +87,7 @@ extension HealthTotal: Wire {
 public struct HealthSample: Equatable, Sendable {
     /// Identifies it for `remove`.
     public var id: String
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     public var start: Double
     /// When it ended. The same as `start` for a moment.
     public var end: Double
@@ -127,7 +127,7 @@ extension HealthSample: Wire {
 public struct NewHealthSample: Equatable, Sendable {
     /// The value, in the unit of its kind.
     public var value: Double
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     public var start: Double
     /// When it ended. Needed for what adds up over time, such as steps.
     public var end: Double?
@@ -157,7 +157,7 @@ extension NewHealthSample: Wire {
 public struct SleepStage: Equatable, Sendable {
     /// How the user slept.
     public var kind: SleepKind
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     public var start: Double
     /// When it ended.
     public var end: Double
@@ -192,7 +192,7 @@ extension SleepStage: Wire {
 public struct NewSleepStage: Equatable, Sendable {
     /// How the user slept.
     public var kind: SleepKind
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     public var start: Double
     /// When it ended.
     public var end: Double
@@ -224,7 +224,7 @@ public struct Workout: Equatable, Sendable {
     public var id: String
     /// What the user did.
     public var kind: WorkoutKind
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     public var start: Double
     /// When it ended.
     public var end: Double
@@ -272,7 +272,7 @@ extension Workout: Wire {
 public struct NewWorkout: Equatable, Sendable {
     /// What the user did.
     public var kind: WorkoutKind
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     public var start: Double
     /// When it ended.
     public var end: Double
@@ -793,7 +793,7 @@ public protocol HealthSpec: AnyObject {
     /// chart. A part without data has no value.
     func totals(kind: HealthKind, range: HealthRange, every: HealthPeriod) async throws(HealthError) -> [HealthTotal]
 
-    /// The single measurements in a time, the newest first.
+    /// The single measurements that start in a time, the newest first.
     func samples(kind: HealthKind, range: HealthRange, limit: UInt32?) async throws(HealthError) -> [HealthSample]
 
     /// Adds measurements, and returns their IDs for `remove`.
@@ -803,10 +803,12 @@ public protocol HealthSpec: AnyObject {
     /// A workout goes with the distance and the energy it was added with.
     func remove(kind: HealthKind, ids: [String]) async throws(HealthError)
 
-    /// The nights in a time, stage by stage, the oldest first.
+    /// The stages of sleep that start in a time, the oldest first. A night that
+    /// began before the time gives only its later ones.
     func sleep(range: HealthRange) async throws(HealthError) -> [SleepStage]
 
-    /// Adds a night.
+    /// Adds a night. Android keeps the parts of `InBed` that no other stage
+    /// covers.
     func addSleep(stages: [NewSleepStage]) async throws(HealthError)
 
     /// The workouts in a time, the newest first.

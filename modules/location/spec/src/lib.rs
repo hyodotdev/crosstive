@@ -32,7 +32,8 @@ pub trait Location {
     /// Finds the device once, which can take half a minute indoors.
     async fn current(&self, options: Option<CurrentOptions>) -> Result<Position, LocationError>;
 
-    /// Returns the last position the system found, at once, or `null`.
+    /// Returns the last position the system found, at once, or `None`. In a
+    /// browser, the last one that this page got.
     async fn last_known(&self) -> Result<Option<Position>, LocationError>;
 
     /// Follows the device until `unwatch`, and reports it with `moved`.
@@ -134,7 +135,8 @@ pub enum LocationError {
     PermissionDenied,
     /// The device could not find its position, or location is off.
     Unavailable,
-    /// The address lookup could not reach the network.
+    /// The address lookup could not reach the network, or iOS needed it to
+    /// find the position.
     Network,
     /// The operating system reported a failure.
     Failed {
@@ -192,10 +194,10 @@ pub struct Coordinates {
 pub struct Heading {
     /// Degrees clockwise from magnetic north.
     pub magnetic: f64,
-    /// Degrees clockwise from the North Pole, or `null` while the position
+    /// Degrees clockwise from the North Pole, or `None` while the position
     /// is not known.
     pub geographic: Option<f64>,
-    /// How far off it can be, in degrees, or `null` when the system does not
+    /// How far off it can be, in degrees, or `None` when the system does not
     /// tell.
     pub accuracy: Option<f64>,
 }

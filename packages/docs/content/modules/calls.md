@@ -110,7 +110,8 @@ app that shows it.
 
 Start your sound when `onAudioChanged` says so, not when the user answers: iOS gives an app
 the microphone and the speaker only then. For a call of the app, iOS says so while it still
-dials, and Android only after `setConnected`, so a dialing tone cannot wait for it there.
+dials, and Android only after `setConnected`, so a dialing tone cannot wait for it there. With
+two calls, Android says `false` once neither is connected.
 
 ```ts
 import { Calls } from "@crosstive/calls";

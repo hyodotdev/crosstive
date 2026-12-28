@@ -7,10 +7,10 @@ pub trait AppIcon {
     /// The names under `alternateIcons` in `crosstive.json`.
     fn names(&self) -> Vec<String>;
 
-    /// The name of the icon in use, or `null` for the app's usual one.
+    /// The name of the icon in use, or `None` for the app's usual one.
     async fn current(&self) -> Option<String>;
 
-    /// Changes the icon, or brings the usual one back with `null`. iOS tells
+    /// Changes the icon, or brings the usual one back with `None`. iOS tells
     /// the user. Android changes it when the user leaves the app.
     async fn set(&self, name: Option<String>) -> Result<(), AppIconError>;
 }

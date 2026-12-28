@@ -32,18 +32,21 @@ public struct ImageProps: Equatable, Sendable {
     public var recyclingKey: String?
     /// How soon this picture loads among others. `Normal` unless set.
     public var priority: ImagePriority?
-    /// Where the picture is kept. `Disk` unless set.
+    /// Where the picture is kept. `Disk` unless set. The web's browser
+    /// decides itself, except for `None` with `headers`.
     public var cachePolicy: CachePolicy?
     /// Draws every opaque pixel in this color, as `#RRGGBB` or
-    /// `#RRGGBBAA`, for a one-color icon. A still picture only on iOS.
+    /// `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still
+    /// picture only on iOS.
     public var tintColor: String?
     /// Blurs the picture by this radius, in points. A still picture only
     /// on iOS, and on Android before 12.
     public var blurRadius: Double?
-    /// Whether an animated picture plays when it loads. `true` unless set.
+    /// Whether an animated picture plays when it loads or this changes.
+    /// `true` unless set.
     public var autoplay: Bool?
     /// Whether a picture larger than the view is decoded at the view's
-    /// size, which saves memory. `true` unless set.
+    /// size, which saves memory. `true` unless set. No effect on the web.
     public var downscale: Bool?
     /// What a screen reader says for the picture.
     public var description: String?
@@ -109,7 +112,8 @@ extension ImageProps: Wire {
 public struct PrefetchOptions: Equatable, Sendable {
     /// HTTP headers sent with each request.
     public var headers: [String: String]?
-    /// Where the pictures are kept. `Disk` unless set.
+    /// Where the pictures are kept. `Disk` unless set. The web's browser
+    /// decides itself, except for `None` with `headers`.
     public var cachePolicy: CachePolicy?
 
     public init(headers: [String: String]?, cachePolicy: CachePolicy?) {
@@ -459,7 +463,8 @@ public protocol ImageSpec: UIView {
     /// Shows `props`: the first ones right after `init`, then every change.
     func update(_ props: ImageProps)
 
-    /// Plays an animated picture from where it stopped.
+    /// Plays an animated picture from where it stopped. On the web, and for
+    /// WebP on Android, it shows where it would be without the stop.
     func startAnimating()
 
     /// Stops an animated picture on its current frame.
@@ -485,7 +490,8 @@ public struct ImageEvents {
         ImageChannels.loadStarted.send(ImageLoadStartedEvent(viewId: viewId, value: event))
     }
 
-    /// More of the picture arrived from the network.
+    /// More of the picture arrived from the network. The web tells it only
+    /// for a picture with `headers`.
     public func progressed(_ event: ImageProgress) {
         guard let viewId else { return }
         ImageChannels.progressed.send(ImageProgressedEvent(viewId: viewId, value: event))

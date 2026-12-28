@@ -6,7 +6,7 @@ import {CrosstiveError} from 'crosstive';
 export interface ThumbnailOptions {
   /**
    * Where the frame is, in milliseconds from the start. The first frame
-   * when missing.
+   * when missing, and one near the end for a time past it.
    */
   timeMs?: number | null;
   /**

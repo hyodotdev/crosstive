@@ -12,7 +12,7 @@
     {
       "name": "open_link",
       "kind": "async",
-      "docs": "Opens a link from `onLinkLeft` outside the view: in the app it is for,\nor in the browser. Reads the `intent:` links payment and sign-in pages\nuse on Android. Returns whether something opened it.",
+      "docs": "Opens a link from `link_left` outside the view: in the app it is for,\nor in the browser. Reads the `intent:` links payment and sign-in pages\nuse on Android. Returns whether something opened it. A browser does not\ntell, so on the web `true` means that it was asked to.",
       "params": [
         {
           "name": "url",
@@ -116,7 +116,7 @@
         {
           "name": "reload",
           "kind": "sync",
-          "docs": "Loads the page again, also after `onFailed`.",
+          "docs": "Loads the page again, also after `failed`.",
           "params": [],
           "returns": {
             "kind": "unit"
@@ -168,7 +168,7 @@
         {
           "name": "post_message",
           "kind": "sync",
-          "docs": "Sends `data` to the page, once it is loaded, where it arrives as a `message` event of\n`window` with the value in `event.data`. Dropped when the page is not\nof `messageOrigins`.",
+          "docs": "Sends `data` to the page, once it is loaded, where it arrives as a `message` event of\n`window` with the value in `event.data`. Dropped when the page is not\nof `message_origins`.",
           "params": [
             {
               "name": "data",
@@ -204,7 +204,7 @@
         {
           "name": "failed",
           "kind": "event",
-          "docs": "A page did not load, or its process ended. The view is empty then,\nexcept for `Http`, where it shows what the server sent. Not sent on the\nweb.",
+          "docs": "A page did not load, or its process ended. The view is empty then,\nexcept for `Http`, where it shows what the server sent. On the web only\nsent for a `url` that is not a web address.",
           "params": [],
           "returns": {
             "kind": "record",
@@ -320,7 +320,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether pages run JavaScript. `true` unless set."
+          "docs": "Whether pages run JavaScript. `true` unless set. With `false`, `script`,\n`run_script`, and `sized` work on iOS only."
         },
         {
           "name": "opens",
@@ -333,7 +333,7 @@
               }
             }
           },
-          "docs": "The sites the user may go to in the view, besides the one of `url`:\nsuch as `https://example.com`, or `https://*.example.com` for all below\nit. Links to others go to `onLinkLeft`. Every site unless set. Not on\nthe web."
+          "docs": "The sites the user may go to in the view, besides the one of `url`:\nsuch as `https://example.com`, or `https://*.example.com` for all below\nit. Links to others go to `link_left`. Every site unless set. Not on\nthe web."
         },
         {
           "name": "opens_windows",
@@ -343,7 +343,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether a link that wants a window of its own opens in this view. With\n`false` it goes to `onLinkLeft`. `true` unless set. On the web such a\nlink always opens a new tab."
+          "docs": "Whether a link that wants a window of its own opens in this view. With\n`false` it goes to `link_left`. `true` unless set. On the web such a\nlink always opens a new tab."
         },
         {
           "name": "message_origins",
@@ -877,7 +877,7 @@
         },
         {
           "name": "Window",
-          "docs": "It wants a window of its own, and `opensWindows` is `false`."
+          "docs": "It wants a window of its own, and `opens_windows` is `false`."
         }
       ]
     },

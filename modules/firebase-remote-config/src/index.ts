@@ -10,10 +10,7 @@ export interface ConfigUpdate {
 
 /** Code of a {@link FirebaseRemoteConfigError}. */
 export type FirebaseRemoteConfigErrorCode =
-  /**
-   * `crosstive.json` lacks the values of your Firebase project, or this
-   * platform has no Remote Config.
-   */
+  /** `crosstive.json` lacks the values of your Firebase project. */
   | 'not-configured'
   /** The app asked too often. The values it has stay in use. */
   | 'throttled'
@@ -125,7 +122,7 @@ export interface FirebaseRemoteConfigModule {
  */
 export const FirebaseRemoteConfig: FirebaseRemoteConfigModule = requireModule<FirebaseRemoteConfigModule>('FirebaseRemoteConfig', {FirebaseRemoteConfigError}, {
   FirebaseRemoteConfigError: {
-    "not-configured": "`crosstive.json` lacks the values of your Firebase project, or this platform has no Remote Config.",
+    "not-configured": "`crosstive.json` lacks the values of your Firebase project.",
     "throttled": "The app asked too often. The values it has stay in use.",
   },
 });

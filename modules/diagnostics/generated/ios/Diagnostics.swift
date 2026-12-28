@@ -68,7 +68,8 @@ public struct DiagnosticReport: Equatable, Sendable {
     public var appVersion: String?
     /// What the system says about it, such as the message of an exception.
     public var message: String?
-    /// How long it took, for a freeze or a slow start, in milliseconds.
+    /// How long a freeze or a slow start took, or the processor time that a
+    /// `Resources` report is about, in milliseconds. Android does not tell.
     public var durationMs: Double?
     /// Where in the code it happened: Apple's call stacks as JSON, or Android's
     /// text. The names are not in there for a release build; see the

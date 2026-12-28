@@ -54,7 +54,7 @@
     {
       "name": "cancel",
       "kind": "sync",
-      "docs": "Stops the compression that runs; `compress` then fails with\n`cancelled`. Does nothing when none runs.",
+      "docs": "Stops the compression that runs; `compress` then fails with\n`Cancelled`. Does nothing when none runs.",
       "params": [],
       "returns": {
         "kind": "unit"

@@ -44,7 +44,7 @@ is there again at the next start. The newest 50 are kept.
 | `hang`        | A freeze, with how long it took         | Android 11 and newer, when the system ended the app for it                   |
 | `memory`      | iOS 27 and newer                        | Android 11 and newer, when the user was looking at the app                   |
 | `slow-start`  | iOS 16 and newer, with how long it took | Android 11 and newer, when the app never came up                             |
-| `resources`   | Too much processor time                 | Android 11 and newer                                                         |
+| `resources`   | Too much processor time, with how much  | Android 11 and newer                                                         |
 | `disk-writes` | Yes                                     | No                                                                           |
 
 **When they come:** Android has all reports at the next start. iOS hands them over

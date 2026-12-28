@@ -147,7 +147,7 @@ public protocol DocumentScannerSpec: AnyObject {
     init() throws
 
     /// Whether this device can scan. `false` on the iOS simulator, and on
-    /// Android without Google Play services.
+    /// Android without Google Play services or with too little memory.
     func available() async -> Bool
 
     /// Opens the scanner and returns the pages, or `None` when the user left

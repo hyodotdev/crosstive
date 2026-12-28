@@ -37,8 +37,9 @@ data class RecordingOptions(
     val microphone: String?,
     /**
      * Records on when the app leaves the screen, with this notification on
-     * Android. Unset, Android silences the recording there. iOS needs the
-     * `audio` background mode and shows its own sign.
+     * Android. Unset, Android ends the recording there, and before Android 10
+     * records silence. iOS needs the `audio` background mode and shows its
+     * own sign.
      */
     val backgroundNotification: RecordingNotification?,
 )
@@ -54,8 +55,9 @@ data class RecordingNotification(
 /** How to listen. */
 data class ListeningOptions(
     /**
-     * Samples a second of `heard`. `16000` unless set, which is what speech
-     * models expect.
+     * Samples a second of `heard`, from `8000` to `48000`; another number
+     * fails with `Failed`. `16000` unless set, which is what speech models
+     * expect.
      */
     val sampleRate: UInt?,
     /**
@@ -257,13 +259,13 @@ enum class AudioMix {
 sealed class AudioError : Exception() {
     /** The user did not allow the microphone. */
     class PermissionDenied : AudioError()
-    /** A recording is already in progress. */
+    /** A recording is already in progress, or the app already listens. */
     class Busy : AudioError()
     /** No recording is in progress. */
     class NotRecording : AudioError()
     /** No loaded sound has this id. */
     class NotLoaded : AudioError()
-    /** The sound has no track at this position. */
+    /** The sound has no track at this position, or `load_tracks` got none. */
     class NoSuchTrack : AudioError()
     /** The sound could not be opened. */
     class CannotLoad(
@@ -307,12 +309,15 @@ interface AudioSpec {
 
     /**
      * Pauses the recording. What is said until `resume_recording` is left
-     * out.
+     * out. Does nothing once an interruption ended the recording.
      */
     @Throws(AudioError::class)
     suspend fun pauseRecording()
 
-    /** Goes on with a paused recording, in the same file. */
+    /**
+     * Goes on with a paused recording, in the same file. Does nothing once an
+     * interruption ended the recording.
+     */
     @Throws(AudioError::class)
     suspend fun resumeRecording()
 

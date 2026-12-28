@@ -199,10 +199,10 @@ extension Coordinates: Wire {
 public struct Heading: Equatable, Sendable {
     /// Degrees clockwise from magnetic north.
     public var magnetic: Double
-    /// Degrees clockwise from the North Pole, or `null` while the position
+    /// Degrees clockwise from the North Pole, or `None` while the position
     /// is not known.
     public var geographic: Double?
-    /// How far off it can be, in degrees, or `null` when the system does not
+    /// How far off it can be, in degrees, or `None` when the system does not
     /// tell.
     public var accuracy: Double?
 
@@ -350,7 +350,8 @@ public enum LocationError: Error, Equatable, Sendable {
     case permissionDenied
     /// The device could not find its position, or location is off.
     case unavailable
-    /// The address lookup could not reach the network.
+    /// The address lookup could not reach the network, or iOS needed it to
+    /// find the position.
     case network
     /// The operating system reported a failure.
     ///
@@ -417,7 +418,8 @@ public protocol LocationSpec: AnyObject {
     /// Finds the device once, which can take half a minute indoors.
     func current(options: CurrentOptions?) async throws(LocationError) -> Position
 
-    /// Returns the last position the system found, at once, or `null`.
+    /// Returns the last position the system found, at once, or `None`. In a
+    /// browser, the last one that this page got.
     func lastKnown() async throws(LocationError) -> Position?
 
 #if os(iOS)

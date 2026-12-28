@@ -6,7 +6,7 @@ import {CrosstiveError, requireModule} from 'crosstive';
 export type KeepAwakeErrorCode =
   /**
    * The browser has no Screen Wake Lock API, or refused: the page is
-   * hidden, or the device saves power Only on the web.
+   * hidden, or the device saves power. Only on the web.
    */
   | 'unavailable';
 
@@ -50,6 +50,6 @@ export interface KeepAwakeModule {
  */
 export const KeepAwake: KeepAwakeModule = requireModule<KeepAwakeModule>('KeepAwake', {KeepAwakeError}, {
   KeepAwakeError: {
-    "unavailable": "The browser has no Screen Wake Lock API, or refused: the page is hidden, or the device saves power Only on the web.",
+    "unavailable": "The browser has no Screen Wake Lock API, or refused: the page is hidden, or the device saves power. Only on the web.",
   },
 });

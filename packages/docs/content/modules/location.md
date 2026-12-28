@@ -125,7 +125,8 @@ more battery:
 | `balanced` | A hundred meters   | Shops nearby. Used unless set |
 | `high`     | As good as it gets | Directions, tracking a run    |
 
-`lastKnown` returns at once with the last position the system found, or `null`.
+`lastKnown` returns at once with the last position the system found, or `null`. A
+browser has only the one that this page got.
 Its `time` tells how old it is. Show it while `current` looks for a new one.
 
 ## Compass
@@ -175,12 +176,12 @@ ask too often.
 
 ## Errors
 
-| Code                | When                                                | Then                                      |
-| ------------------- | --------------------------------------------------- | ----------------------------------------- |
-| `permission-denied` | The user did not allow the location                 | Explain why, and link to the settings     |
-| `unavailable`       | Location is off, or the device found no position    | Check `servicesEnabled` to tell which     |
-| `network`           | `address` or `find` could not reach the network     | Try again later                           |
-| `failed`            | Anything else; `message` holds what the system said | Show it, and let the user type an address |
+| Code                | When                                                               | Then                                      |
+| ------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| `permission-denied` | The user did not allow the location                                | Explain why, and link to the settings     |
+| `unavailable`       | Location is off, or the device found no position                   | Check `servicesEnabled` to tell which     |
+| `network`           | `address`, `find`, or on iOS `current` could not reach the network | Try again later                           |
+| `failed`            | Anything else; `message` holds what the system said                | Show it, and let the user type an address |
 
 ## Platform notes
 

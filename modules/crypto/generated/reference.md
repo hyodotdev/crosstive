@@ -70,7 +70,7 @@ Crypto.randomBytes(length: number): ArrayBuffer
 ```
 
 Returns `length` bytes from the operating system's secure random
-source.
+source, at most 1 MiB in one call.
 
 Throws [`CryptoError`](#cryptoerror).
 

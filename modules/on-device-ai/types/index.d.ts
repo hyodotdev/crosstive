@@ -103,7 +103,10 @@ export type OnDeviceAiErrorCode =
   | 'cancelled'
   /** The app is not in front, where Android lets it use the model. */
   | 'in-background'
-  /** The input is longer than the model can hold. Send less of it. */
+  /**
+   * The input, or the input with its answer, is longer than the model can
+   * hold. Send less of it.
+   */
   | 'too-long'
   /** The model does not answer this, for safety. */
   | 'refused'
@@ -142,11 +145,11 @@ export interface OnDeviceAiModule {
 
   /**
    * Gets the model ready, so the next call answers sooner. Downloads it
-   * when `availability` is `downloadable`, which can take minutes, and
+   * when `availability` is `"downloadable"`, which can take minutes, and
    * emits `onDownloadProgress`. Call it when the user opens the screen
    * that needs it. A browser downloads only after the user pressed
    * something. iOS downloads its model by itself, so there it fails with
-   * `not-ready` until that is done.
+   * `"not-ready"` until that is done.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -188,7 +191,7 @@ export interface OnDeviceAiModule {
    * of `type` (`object`, `array`, `string`, `number`, `integer`,
    * `boolean`), `properties`, `required`, `items`, `minItems`, `maxItems`,
    * `enum` of strings, and `description`. Any other key fails with
-   * `invalid-input`.
+   * `"invalid-input"`.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -229,7 +232,7 @@ export interface OnDeviceAiModule {
   proofread(text: string): Promise<string>;
 
   /**
-   * Stops the answer being written; its call fails with `cancelled`. Does
+   * Stops the answer being written; its call fails with `"cancelled"`. Does
    * nothing when none is.
    *
    * Available on Android, iOS, and Web only. On other platforms it does nothing.

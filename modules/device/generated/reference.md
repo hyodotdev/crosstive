@@ -107,7 +107,7 @@ Battery level and charging state.
 | Field | Type | Description |
 | --- | --- | --- |
 | `level` | `number \| null` | Charge from `0.0` to `1.0`, or nothing when the device does not report it. |
-| `charging` | `boolean` | Whether the device is connected to power. |
+| `charging` | `boolean` | Whether the device is connected to power. `false` also in a browser that does not report it, where `level` is `null`. |
 
 ### Errors
 

@@ -118,7 +118,7 @@ export type CameraFailureReason =
 export type BarcodeScannerErrorCode =
   /** The picture could not be read. Choose another one. */
   | 'image-unreadable'
-  /** This device or browser cannot read these codes. Use another one. */
+  /** The browser cannot read codes, or not these formats. Use another one. */
   | 'unavailable'
   /** The app is not on screen. Return to it, and try again. */
   | 'busy'
@@ -224,7 +224,7 @@ export interface BarcodeScannerModule {
 export const BarcodeScanner: BarcodeScannerModule = requireModule<BarcodeScannerModule>('BarcodeScanner', {BarcodeScannerError}, {
   BarcodeScannerError: {
     "image-unreadable": "The picture could not be read. Choose another one.",
-    "unavailable": "This device or browser cannot read these codes. Use another one.",
+    "unavailable": "The browser cannot read codes, or not these formats. Use another one.",
     "busy": "The app is not on screen. Return to it, and try again.",
   },
 });

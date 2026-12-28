@@ -153,7 +153,7 @@
     {
       "name": "samples",
       "kind": "async",
-      "docs": "The single measurements in a time, the newest first.",
+      "docs": "The single measurements that start in a time, the newest first.",
       "params": [
         {
           "name": "kind",
@@ -249,7 +249,7 @@
     {
       "name": "sleep",
       "kind": "async",
-      "docs": "The nights in a time, stage by stage, the oldest first.",
+      "docs": "The stages of sleep that start in a time, the oldest first. A night that\nbegan before the time gives only its later ones.",
       "params": [
         {
           "name": "range",
@@ -271,7 +271,7 @@
     {
       "name": "add_sleep",
       "kind": "async",
-      "docs": "Adds a night.",
+      "docs": "Adds a night. Android keeps the parts of `InBed` that no other stage\ncovers.",
       "params": [
         {
           "name": "stages",
@@ -367,14 +367,14 @@
     },
     {
       "name": "HealthRange",
-      "docs": "A time.",
+      "docs": "A span of time.",
       "fields": [
         {
           "name": "start",
           "type": {
             "kind": "f64"
           },
-          "docs": "Its start, in milliseconds as of `Date.now()`."
+          "docs": "Its start, in milliseconds since 1970."
         },
         {
           "name": "end",
@@ -397,7 +397,7 @@
           "type": {
             "kind": "f64"
           },
-          "docs": "The part's start, in milliseconds as of `Date.now()`."
+          "docs": "The part's start, in milliseconds since 1970."
         },
         {
           "name": "end",
@@ -434,7 +434,7 @@
           "type": {
             "kind": "f64"
           },
-          "docs": "When it started, in milliseconds as of `Date.now()`."
+          "docs": "When it started, in milliseconds since 1970."
         },
         {
           "name": "end",
@@ -475,7 +475,7 @@
           "type": {
             "kind": "f64"
           },
-          "docs": "When it started, in milliseconds as of `Date.now()`."
+          "docs": "When it started, in milliseconds since 1970."
         },
         {
           "name": "end",
@@ -506,7 +506,7 @@
           "type": {
             "kind": "f64"
           },
-          "docs": "When it started, in milliseconds as of `Date.now()`."
+          "docs": "When it started, in milliseconds since 1970."
         },
         {
           "name": "end",
@@ -541,7 +541,7 @@
           "type": {
             "kind": "f64"
           },
-          "docs": "When it started, in milliseconds as of `Date.now()`."
+          "docs": "When it started, in milliseconds since 1970."
         },
         {
           "name": "end",
@@ -576,7 +576,7 @@
           "type": {
             "kind": "f64"
           },
-          "docs": "When it started, in milliseconds as of `Date.now()`."
+          "docs": "When it started, in milliseconds since 1970."
         },
         {
           "name": "end",
@@ -631,7 +631,7 @@
           "type": {
             "kind": "f64"
           },
-          "docs": "When it started, in milliseconds as of `Date.now()`."
+          "docs": "When it started, in milliseconds since 1970."
         },
         {
           "name": "end",

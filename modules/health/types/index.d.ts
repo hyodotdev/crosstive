@@ -10,9 +10,9 @@ export interface HealthAccess {
   write?: HealthKind[] | null;
 }
 
-/** A time. */
+/** A span of time. */
 export interface HealthRange {
-  /** Its start, in milliseconds as of `Date.now()`. */
+  /** Its start, in milliseconds since 1970. */
   start: number;
   /** Its end. Now unless set. */
   end?: number | null;
@@ -20,7 +20,7 @@ export interface HealthRange {
 
 /** The number for a part of a time. */
 export interface HealthTotal {
-  /** The part's start, in milliseconds as of `Date.now()`. */
+  /** The part's start, in milliseconds since 1970. */
   start: number;
   /** The part's end. */
   end: number;
@@ -32,7 +32,7 @@ export interface HealthTotal {
 export interface HealthSample {
   /** Identifies it for `remove`. */
   id: string;
-  /** When it started, in milliseconds as of `Date.now()`. */
+  /** When it started, in milliseconds since 1970. */
   start: number;
   /** When it ended. The same as `start` for a moment. */
   end: number;
@@ -46,7 +46,7 @@ export interface HealthSample {
 export interface NewHealthSample {
   /** The value, in the unit of its kind. */
   value: number;
-  /** When it started, in milliseconds as of `Date.now()`. */
+  /** When it started, in milliseconds since 1970. */
   start: number;
   /** When it ended. Needed for what adds up over time, such as steps. */
   end?: number | null;
@@ -56,7 +56,7 @@ export interface NewHealthSample {
 export interface SleepStage {
   /** How the user slept. */
   kind: SleepKind;
-  /** When it started, in milliseconds as of `Date.now()`. */
+  /** When it started, in milliseconds since 1970. */
   start: number;
   /** When it ended. */
   end: number;
@@ -68,7 +68,7 @@ export interface SleepStage {
 export interface NewSleepStage {
   /** How the user slept. */
   kind: SleepKind;
-  /** When it started, in milliseconds as of `Date.now()`. */
+  /** When it started, in milliseconds since 1970. */
   start: number;
   /** When it ended. */
   end: number;
@@ -80,7 +80,7 @@ export interface Workout {
   id: string;
   /** What the user did. */
   kind: WorkoutKind;
-  /** When it started, in milliseconds as of `Date.now()`. */
+  /** When it started, in milliseconds since 1970. */
   start: number;
   /** When it ended. */
   end: number;
@@ -96,7 +96,7 @@ export interface Workout {
 export interface NewWorkout {
   /** What the user did. */
   kind: WorkoutKind;
-  /** When it started, in milliseconds as of `Date.now()`. */
+  /** When it started, in milliseconds since 1970. */
   start: number;
   /** When it ended. */
   end: number;
@@ -335,7 +335,7 @@ export interface HealthModule {
   totals(kind: HealthKind, range: HealthRange, every: HealthPeriod): Promise<HealthTotal[]>;
 
   /**
-   * The single measurements in a time, the newest first.
+   * The single measurements that start in a time, the newest first.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -366,7 +366,8 @@ export interface HealthModule {
   remove(kind: HealthKind, ids: string[]): Promise<void>;
 
   /**
-   * The nights in a time, stage by stage, the oldest first.
+   * The stages of sleep that start in a time, the oldest first. A night that
+   * began before the time gives only its later ones.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -376,7 +377,8 @@ export interface HealthModule {
   sleep(range: HealthRange): Promise<SleepStage[]>;
 
   /**
-   * Adds a night.
+   * Adds a night. Android keeps the parts of `"in-bed"` that no other stage
+   * covers.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

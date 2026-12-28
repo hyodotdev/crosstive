@@ -143,10 +143,11 @@ export async function exportCsv(rows: string[][]): Promise<boolean> {
 }
 ```
 
-`name` is the name the browser offers; when it has no extension, the one for
-`mimeType` is added (`Orders 2026-12.csv`). The user can still change it. On
-Android, a write that fails deletes the half-written document and rejects
-with `failed`.
+`name` is the name the browser offers. When it has no extension that the system
+knows, the one for `mimeType` is added: `Orders 2026-12.csv`, and `Report 1.2.pdf`
+for a PDF named `Report 1.2`. Without `mimeType`, the file at `uri`
+tells the type. The user can still change the name. On Android, a write that
+fails deletes the half-written document and rejects with `failed`.
 
 ## Without a copy
 

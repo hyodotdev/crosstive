@@ -155,8 +155,8 @@ const [latest] = await Health.samples("weight", { start: 0 }, 1);
 console.log(latest?.value, "kg, from", latest?.source);
 ```
 
-The newest comes first. Give a `limit` for a long time: a watch measures the
-heart rate hundreds of times a day.
+The newest comes first, and each one that starts in the time counts. Give a
+`limit` for a long time: a watch measures the heart rate hundreds of times a day.
 
 ## Add and remove
 
@@ -187,7 +187,25 @@ const deep = night
 console.log(Math.round(deep / 60_000), "minutes of deep sleep");
 ```
 
+A part counts when it starts in the time you ask for. To get a whole night, start
+before the user went to bed.
+
 Two apps may both have written the same night. Choose one `source`.
+
+`addSleep` adds a night, and needs the permission to write `sleep`:
+
+```ts
+const hour = 3_600_000;
+const bedtime = Date.now() - 8 * hour;
+await Health.addSleep([
+  { kind: "in-bed", start: bedtime, end: bedtime + 8 * hour },
+  { kind: "light", start: bedtime + hour, end: bedtime + 4 * hour },
+  { kind: "deep", start: bedtime + 4 * hour, end: bedtime + 7 * hour },
+]);
+```
+
+Only `in-bed` may overlap the other parts. iOS keeps it whole, and Android keeps
+the time that no other part covers.
 
 ## Workouts
 

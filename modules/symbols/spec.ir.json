@@ -11,7 +11,7 @@
     {
       "name": "exists",
       "kind": "sync",
-      "docs": "Whether this device has a symbol. Newer systems have more, and\nsystems of other makers none.",
+      "docs": "Whether this device has a symbol. Newer systems have more.",
       "params": [
         {
           "name": "name",

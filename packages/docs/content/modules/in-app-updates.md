@@ -73,6 +73,9 @@ An update can finish downloading after the app was closed. `check` then
 returns it with the state `downloaded`, ready to install. The state
 `interrupted` means an immediate update did not finish: start it again.
 
+`onProgress` reports `downloaded`, `canceled`, or `failed`, and nothing while the
+update downloads.
+
 ## Platform notes
 
 - **Only an app installed from Google Play can check.** In a development

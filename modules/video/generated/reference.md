@@ -20,12 +20,12 @@ It also takes the props of React Native's `View`, and its size comes from
 | `paused?` | `boolean \| null` | Whether playback is stopped. `false` unless set, so a video plays as soon as it can. |
 | `muted?` | `boolean \| null` | Whether the sound is off. `false` unless set. |
 | `volume?` | `number \| null` | Loudness from `0` to `1`. `1` unless set. |
-| `rate?` | `number \| null` | Speed, where `1` is normal. `1` unless set. |
+| `rate?` | `number \| null` | Speed, where `1` is normal. `1` unless set, and for `0` or less. |
 | `repeat?` | `boolean \| null` | Whether the video starts again when it ends. `false` unless set. |
 | `controls?` | `boolean \| null` | Whether the system's controls show over the video. `false` unless set. |
 | `contentFit?` | `VideoFit \| null` | How the picture fits the view. `"contain"` unless set. |
 | `progressIntervalMs?` | `number \| null` | Milliseconds between `onProgressed` events. `250` unless set; `0` sends none. |
-| `pictureInPicture?` | `boolean \| null` | Whether the user and `enterPictureInPicture` can start Picture in Picture. `false` unless set. |
+| `pictureInPicture?` | `boolean \| null` | Whether the user and `enterPictureInPicture` can start Picture in Picture. `false` unless set. iOS also needs the `audio` background mode. |
 | `playsInBackground?` | `boolean \| null` | Whether the sound goes on when the app leaves the screen. `false` unless set. iOS also needs the `audio` background mode. |
 | `nowPlaying?` | `VideoDetails \| null` | What the system's controls show of the video: on the lock screen, in the notifications, on a headset, and in a car. They belong to the video that started last. Needs `playsInBackground`, and on Android the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`. |
 | `audioMix?` | `VideoAudioMix \| null` | How the sound mixes with other apps'. `"solo"` unless set. No effect on the web. |
@@ -83,12 +83,12 @@ What a video shows and how it plays.
 | `paused` | `boolean \| null` | Whether playback is stopped. `false` unless set, so a video plays as soon as it can. |
 | `muted` | `boolean \| null` | Whether the sound is off. `false` unless set. |
 | `volume` | `number \| null` | Loudness from `0` to `1`. `1` unless set. |
-| `rate` | `number \| null` | Speed, where `1` is normal. `1` unless set. |
+| `rate` | `number \| null` | Speed, where `1` is normal. `1` unless set, and for `0` or less. |
 | `repeat` | `boolean \| null` | Whether the video starts again when it ends. `false` unless set. |
 | `controls` | `boolean \| null` | Whether the system's controls show over the video. `false` unless set. |
 | `contentFit` | `VideoFit \| null` | How the picture fits the view. `"contain"` unless set. |
 | `progressIntervalMs` | `number \| null` | Milliseconds between `onProgressed` events. `250` unless set; `0` sends none. |
-| `pictureInPicture` | `boolean \| null` | Whether the user and `enterPictureInPicture` can start Picture in Picture. `false` unless set. |
+| `pictureInPicture` | `boolean \| null` | Whether the user and `enterPictureInPicture` can start Picture in Picture. `false` unless set. iOS also needs the `audio` background mode. |
 | `playsInBackground` | `boolean \| null` | Whether the sound goes on when the app leaves the screen. `false` unless set. iOS also needs the `audio` background mode. |
 | `nowPlaying` | `VideoDetails \| null` | What the system's controls show of the video: on the lock screen, in the notifications, on a headset, and in a car. They belong to the video that started last. Needs `playsInBackground`, and on Android the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`. |
 | `audioMix` | `VideoAudioMix \| null` | How the sound mixes with other apps'. `"solo"` unless set. No effect on the web. |

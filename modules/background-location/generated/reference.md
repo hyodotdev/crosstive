@@ -102,8 +102,8 @@ BackgroundLocation.onMoved(listener: (event: TrackedPosition[]) => void): Subscr
 ```
 
 The device moved. Listen in a file that `index.js` imports, not in a
-component: no screen exists in the background. Positions from before
-the listener are reported to it together.
+component: no screen exists in the background. A listener first gets the
+events from before it, up to the newest 64.
 
 Available on Android and iOS only. On other platforms the listener is
 never called.

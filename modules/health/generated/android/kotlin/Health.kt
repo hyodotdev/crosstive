@@ -14,9 +14,9 @@ data class HealthAccess(
     val write: List<HealthKind>?,
 )
 
-/** A time. */
+/** A span of time. */
 data class HealthRange(
-    /** Its start, in milliseconds as of `Date.now()`. */
+    /** Its start, in milliseconds since 1970. */
     val start: Double,
     /** Its end. Now unless set. */
     val end: Double?,
@@ -24,7 +24,7 @@ data class HealthRange(
 
 /** The number for a part of a time. */
 data class HealthTotal(
-    /** The part's start, in milliseconds as of `Date.now()`. */
+    /** The part's start, in milliseconds since 1970. */
     val start: Double,
     /** The part's end. */
     val end: Double,
@@ -36,7 +36,7 @@ data class HealthTotal(
 data class HealthSample(
     /** Identifies it for `remove`. */
     val id: String,
-    /** When it started, in milliseconds as of `Date.now()`. */
+    /** When it started, in milliseconds since 1970. */
     val start: Double,
     /** When it ended. The same as `start` for a moment. */
     val end: Double,
@@ -50,7 +50,7 @@ data class HealthSample(
 data class NewHealthSample(
     /** The value, in the unit of its kind. */
     val value: Double,
-    /** When it started, in milliseconds as of `Date.now()`. */
+    /** When it started, in milliseconds since 1970. */
     val start: Double,
     /** When it ended. Needed for what adds up over time, such as steps. */
     val end: Double?,
@@ -60,7 +60,7 @@ data class NewHealthSample(
 data class SleepStage(
     /** How the user slept. */
     val kind: SleepKind,
-    /** When it started, in milliseconds as of `Date.now()`. */
+    /** When it started, in milliseconds since 1970. */
     val start: Double,
     /** When it ended. */
     val end: Double,
@@ -72,7 +72,7 @@ data class SleepStage(
 data class NewSleepStage(
     /** How the user slept. */
     val kind: SleepKind,
-    /** When it started, in milliseconds as of `Date.now()`. */
+    /** When it started, in milliseconds since 1970. */
     val start: Double,
     /** When it ended. */
     val end: Double,
@@ -84,7 +84,7 @@ data class Workout(
     val id: String,
     /** What the user did. */
     val kind: WorkoutKind,
-    /** When it started, in milliseconds as of `Date.now()`. */
+    /** When it started, in milliseconds since 1970. */
     val start: Double,
     /** When it ended. */
     val end: Double,
@@ -100,7 +100,7 @@ data class Workout(
 data class NewWorkout(
     /** What the user did. */
     val kind: WorkoutKind,
-    /** When it started, in milliseconds as of `Date.now()`. */
+    /** When it started, in milliseconds since 1970. */
     val start: Double,
     /** When it ended. */
     val end: Double,
@@ -325,7 +325,7 @@ interface HealthSpec {
     @Throws(HealthError::class)
     suspend fun totals(kind: HealthKind, range: HealthRange, every: HealthPeriod): List<HealthTotal>
 
-    /** The single measurements in a time, the newest first. */
+    /** The single measurements that start in a time, the newest first. */
     @Throws(HealthError::class)
     suspend fun samples(kind: HealthKind, range: HealthRange, limit: UInt?): List<HealthSample>
 
@@ -340,11 +340,17 @@ interface HealthSpec {
     @Throws(HealthError::class)
     suspend fun remove(kind: HealthKind, ids: List<String>)
 
-    /** The nights in a time, stage by stage, the oldest first. */
+    /**
+     * The stages of sleep that start in a time, the oldest first. A night that
+     * began before the time gives only its later ones.
+     */
     @Throws(HealthError::class)
     suspend fun sleep(range: HealthRange): List<SleepStage>
 
-    /** Adds a night. */
+    /**
+     * Adds a night. Android keeps the parts of `InBed` that no other stage
+     * covers.
+     */
     @Throws(HealthError::class)
     suspend fun addSleep(stages: List<NewSleepStage>)
 

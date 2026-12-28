@@ -53,8 +53,8 @@ Available on Android only. On other platforms it rejects with a
 InAppUpdates.onProgress(listener: (event: UpdateProgress) => void): Subscription
 ```
 
-Emits the state of an update that started with the flexible flow each
-time it changes.
+Emits when an update that started with the flexible flow is
+downloaded, canceled, or failed, not while it downloads.
 
 Available on Android only. On other platforms the listener is
 never called.

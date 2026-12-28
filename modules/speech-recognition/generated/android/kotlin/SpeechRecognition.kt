@@ -18,7 +18,7 @@ data class ListenOptions(
     val continuous: Boolean?,
     /**
      * Words that are likely, such as names, which the recognizer then
-     * prefers. Browsers ignore them.
+     * prefers. Android uses them from version 13 on, browsers never.
      */
     val phrases: List<String>?,
     /** Fails rather than sending the sound to a server. */

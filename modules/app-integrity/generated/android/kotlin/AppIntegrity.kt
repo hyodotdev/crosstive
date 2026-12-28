@@ -15,7 +15,7 @@ sealed class AppIntegrityError : Exception() {
      * Create another one.
      */
     class InvalidKey : AppIntegrityError()
-    /** `tokenAndroid` before `prepareAndroid`. */
+    /** `token_android` before `prepare_android`. */
     class NotPrepared : AppIntegrityError()
     /**
      * Apple or Google cannot be reached now, or gets too many requests. Try
@@ -74,7 +74,7 @@ interface AppIntegritySpec {
     suspend fun createKeyAndroid(keyId: String, challenge: ByteArray): List<String>
 
     /**
-     * Signs data with a key of `createKeyAndroid`, and returns the signature
+     * Signs data with a key of `create_key_android`, and returns the signature
      * in Base64: ECDSA with SHA-256.
      */
     @Throws(AppIntegrityError::class)

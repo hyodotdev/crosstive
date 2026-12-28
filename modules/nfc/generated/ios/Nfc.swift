@@ -392,7 +392,7 @@ public protocol NfcSpec: AnyObject {
     func send(command: Data) async throws(NfcError) -> Data
 
     /// Ends `open`, and also a `read` or `write` that waits for a tag, which
-    /// then fails with `cancelled`. Without one, nothing happens.
+    /// then fails with `Cancelled`. Without one, nothing happens.
     func close(options: CloseOptions?) async throws(NfcError)
 
     /// Runs when the JavaScript that used the module is gone, such as on a

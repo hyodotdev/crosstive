@@ -194,7 +194,7 @@
     {
       "name": "import_file",
       "kind": "async",
-      "docs": "Makes a database from a SQLite file, which stays as it is. `from`\nis a `file://` URI. With a database of this name there, it rejects\nwith `exists`, unless `replace` is set.",
+      "docs": "Makes a database from a SQLite file, which stays as it is. `from`\nis a `file://` URI. With a database of this name there, it rejects\nwith `Exists`, unless `replace` is set.",
       "params": [
         {
           "name": "database",

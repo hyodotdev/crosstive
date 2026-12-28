@@ -231,7 +231,8 @@ extension PostalAddressDetails: Wire {
 
 /// A phone number or an address with what it is for.
 public struct LabeledValue: Equatable, Sendable {
-    /// `home`, `work`, `mobile`, or a word of the user's own.
+    /// `home`, `work`, `mobile`, `main`, `other`, `home fax`, `work fax`,
+    /// `other fax`, `pager`, or another word, such as the user's own.
     public var label: String?
     /// The number or the address.
     public var value: String
@@ -256,7 +257,7 @@ extension LabeledValue: Wire {
 
 /// A postal address.
 public struct PostalAddress: Equatable, Sendable {
-    /// `home`, `work`, or a word of the user's own.
+    /// `home`, `work`, `other`, or another word, such as the user's own.
     public var label: String?
     /// Street and number.
     public var street: String?

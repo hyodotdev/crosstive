@@ -31,11 +31,11 @@ interface AppIconSpec {
     /** The names under `alternateIcons` in `crosstive.json`. */
     fun names(): List<String>
 
-    /** The name of the icon in use, or `null` for the app's usual one. */
+    /** The name of the icon in use, or `None` for the app's usual one. */
     suspend fun current(): String?
 
     /**
-     * Changes the icon, or brings the usual one back with `null`. iOS tells
+     * Changes the icon, or brings the usual one back with `None`. iOS tells
      * the user. Android changes it when the user leaves the app.
      */
     @Throws(AppIconError::class)

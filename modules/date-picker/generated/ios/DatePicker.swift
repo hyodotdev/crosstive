@@ -16,20 +16,23 @@ public struct PickOptions: Equatable, Sendable {
     /// The latest value the user can choose.
     public var maximum: String?
     /// A BCP 47 language tag for the names and the order of the fields,
-    /// such as `ko-KR`. The app's language unless set.
+    /// such as `ko-KR`. The app's language unless set. A browser always
+    /// uses its own.
     public var locale: String?
     /// Whether the clock has 24 hours. The user's setting unless set. A
     /// browser always follows its own setting.
     public var hour24: Bool?
     /// Steps between minutes the user can choose: a divisor of 60 up to
     /// `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
-    /// every platform rejects another value with `invalid-value`.
+    /// every platform rejects another value with `InvalidValue`.
     public var minuteInterval: UInt32?
-    /// Text above the picker.
+    /// Text above the picker. A browser shows none.
     public var title: String?
-    /// Text of the button that confirms. The system's unless set.
+    /// Text of the button that confirms. The system's unless set, and always
+    /// in a browser.
     public var confirmText: String?
-    /// Text of the button that cancels. The system's unless set.
+    /// Text of the button that cancels. The system's unless set, and always
+    /// in a browser.
     public var cancelText: String?
     /// Light or dark. The app's appearance unless set.
     public var appearance: PickerAppearance?
@@ -94,7 +97,7 @@ public struct DatePickerViewProps: Equatable, Sendable {
     /// The latest value the user can choose.
     public var maximum: String?
     /// A BCP 47 language tag, such as `ko-KR`. The app's language unless
-    /// set.
+    /// set. A browser always uses its own.
     public var locale: String?
     /// Whether the clock has 24 hours. The user's setting unless set. A
     /// browser always follows its own setting.

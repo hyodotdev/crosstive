@@ -411,7 +411,7 @@
         },
         {
           "name": "Unavailable",
-          "docs": "This device or browser cannot read these codes. Use another one."
+          "docs": "The browser cannot read codes, or not these formats. Use another one."
         },
         {
           "name": "Busy",

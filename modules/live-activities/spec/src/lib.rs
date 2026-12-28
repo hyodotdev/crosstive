@@ -147,7 +147,7 @@ pub struct RemovedLiveActivity {
 /// A token of Apple's push service.
 #[crosstive::record]
 pub struct LiveActivityToken {
-    /// The live activity it updates, or `null` for the token that starts one.
+    /// The live activity it updates, or `None` for the token that starts one.
     pub id: Option<String>,
     /// The token as lowercase hex.
     pub token: String,

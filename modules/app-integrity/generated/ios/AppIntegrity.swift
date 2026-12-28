@@ -10,7 +10,7 @@ public enum AppIntegrityError: Error, Equatable, Sendable {
     /// There is no such key, or Apple attested it before or refuses it.
     /// Create another one.
     case invalidKey
-    /// `tokenAndroid` before `prepareAndroid`.
+    /// `token_android` before `prepare_android`.
     case notPrepared
     /// Apple or Google cannot be reached now, or gets too many requests. Try
     /// again later, with the same key.

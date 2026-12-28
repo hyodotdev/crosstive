@@ -10,7 +10,7 @@ import io.github.hyodotdev.crosstive.WireWriter
 sealed class KeepAwakeError : Exception() {
     /**
      * The browser has no Screen Wake Lock API, or refused: the page is
-     * hidden, or the device saves power Only on the web.
+     * hidden, or the device saves power. Only on the web.
      */
     class Unavailable : KeepAwakeError()
 }

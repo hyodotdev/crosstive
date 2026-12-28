@@ -117,7 +117,7 @@ How to listen.
 | --- | --- | --- |
 | `locale` | `string \| null` | The language as a BCP 47 tag, such as `"ko-KR"`. The device's language unless set. |
 | `continuous` | `boolean \| null` | Goes on over pauses, until `stop`. |
-| `phrases` | `string[] \| null` | Words that are likely, such as names, which the recognizer then prefers. Browsers ignore them. |
+| `phrases` | `string[] \| null` | Words that are likely, such as names, which the recognizer then prefers. Android uses them from version 13 on, browsers never. |
 | `onDevice` | `boolean \| null` | Fails rather than sending the sound to a server. |
 
 #### `TranscribeOptions`

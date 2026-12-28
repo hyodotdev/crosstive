@@ -80,7 +80,7 @@ public enum QuickActionsError: Error, Equatable, Sendable {
     ///
     /// - `limit`: How many it takes.
     case tooMany(limit: UInt32)
-    /// `iconAndroid` is not a picture the app can read.
+    /// `icon_android` is not a picture the app can read.
     case iconUnreadable
     /// The system refused, such as when the app sets them too often in the
     /// background, or an `id` or a `title` is empty.

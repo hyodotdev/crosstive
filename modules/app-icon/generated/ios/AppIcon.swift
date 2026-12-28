@@ -54,10 +54,10 @@ public protocol AppIconSpec: AnyObject {
     /// The names under `alternateIcons` in `crosstive.json`.
     func names() -> [String]
 
-    /// The name of the icon in use, or `null` for the app's usual one.
+    /// The name of the icon in use, or `None` for the app's usual one.
     func current() async -> String?
 
-    /// Changes the icon, or brings the usual one back with `null`. iOS tells
+    /// Changes the icon, or brings the usual one back with `None`. iOS tells
     /// the user. Android changes it when the user leaves the app.
     func set(name: String?) async throws(AppIconError)
 

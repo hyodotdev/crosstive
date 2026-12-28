@@ -44,7 +44,7 @@ enum class BackgroundPermission {
 
 /** Why a BackgroundTasks operation failed. */
 sealed class BackgroundTasksError : Exception() {
-    /** The name is empty, or `everyMinutes` is under `15`. */
+    /** The name is empty, or `every_minutes` is under `15`. */
     class InvalidInput(
         /** Which one, and what it may be. */
         override val message: String,
@@ -87,7 +87,8 @@ interface BackgroundTasksSpec {
 
     /**
      * Stops the task `name` from running again. Does nothing for a name that
-     * is not scheduled.
+     * is not scheduled. On Android this ends a run in progress, which reports
+     * `expiring`; on iOS the run goes on.
      */
     suspend fun cancel(name: String)
 
@@ -96,7 +97,7 @@ interface BackgroundTasksSpec {
 
     /**
      * Runs a scheduled task now, once, for trying it out. Its next run stays
-     * where it is.
+     * where it is. Every call starts a run, also while another goes on.
      */
     @Throws(BackgroundTasksError::class)
     suspend fun runNow(name: String)

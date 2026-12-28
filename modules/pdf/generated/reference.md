@@ -60,7 +60,7 @@ Pdf.text(uri: string, page: number, password?: string | null): Promise<string>
 The text of one page, which is empty for a scanned one. Read such a
 page with `render` and `@crosstive/text-recognition`. The first page
 is `0`. Android before 15 needs a recent system update for it, and
-throws `unavailable` without one.
+throws `"unavailable"` without one.
 
 Throws [`PdfError`](#pdferror).
 

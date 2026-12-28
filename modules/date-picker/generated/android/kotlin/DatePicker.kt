@@ -22,7 +22,8 @@ data class PickOptions(
     val maximum: String?,
     /**
      * A BCP 47 language tag for the names and the order of the fields,
-     * such as `ko-KR`. The app's language unless set.
+     * such as `ko-KR`. The app's language unless set. A browser always
+     * uses its own.
      */
     val locale: String?,
     /**
@@ -33,14 +34,20 @@ data class PickOptions(
     /**
      * Steps between minutes the user can choose: a divisor of 60 up to
      * `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
-     * every platform rejects another value with `invalid-value`.
+     * every platform rejects another value with `InvalidValue`.
      */
     val minuteInterval: UInt?,
-    /** Text above the picker. */
+    /** Text above the picker. A browser shows none. */
     val title: String?,
-    /** Text of the button that confirms. The system's unless set. */
+    /**
+     * Text of the button that confirms. The system's unless set, and always
+     * in a browser.
+     */
     val confirmText: String?,
-    /** Text of the button that cancels. The system's unless set. */
+    /**
+     * Text of the button that cancels. The system's unless set, and always
+     * in a browser.
+     */
     val cancelText: String?,
     /** Light or dark. The app's appearance unless set. */
     val appearance: PickerAppearance?,
@@ -66,7 +73,7 @@ data class DatePickerViewProps(
     val maximum: String?,
     /**
      * A BCP 47 language tag, such as `ko-KR`. The app's language unless
-     * set.
+     * set. A browser always uses its own.
      */
     val locale: String?,
     /**

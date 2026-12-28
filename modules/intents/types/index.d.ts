@@ -24,7 +24,10 @@ export interface Intent {
    * Android chooses unless set.
    */
   packageName?: string | null;
-  /** The full name of the screen's class in that app. Needs `packageName`. */
+  /**
+   * The full name of the screen's class in that app. Without
+   * `packageName` the call fails with the code `internal`.
+   */
   className?: string | null;
   /** Further categories, such as `"android.intent.category.HOME"`. */
   categories?: string[] | null;
@@ -32,7 +35,7 @@ export interface Intent {
    * More values, by their full names. A whole number goes as an `int`, or
    * as a `long` when it is too large for one, and a list of texts as a
    * `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`,
-   * or a `double[]`. A mixed list is refused.
+   * or a `double[]`. Any other list fails with the code `internal`.
    */
   extras?: Record<string, Json> | null;
   /**

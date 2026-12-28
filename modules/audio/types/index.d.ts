@@ -32,8 +32,9 @@ export interface RecordingOptions {
   microphone?: string | null;
   /**
    * Records on when the app leaves the screen, with this notification on
-   * Android. Unset, Android silences the recording there. iOS needs the
-   * `audio` background mode and shows its own sign.
+   * Android. Unset, Android ends the recording there, and before Android 10
+   * records silence. iOS needs the `audio` background mode and shows its
+   * own sign.
    */
   backgroundNotification?: RecordingNotification | null;
 }
@@ -49,8 +50,9 @@ export interface RecordingNotification {
 /** How to listen. */
 export interface ListeningOptions {
   /**
-   * Samples a second of `onHeard`. `16000` unless set, which is what speech
-   * models expect.
+   * Samples a second of `onHeard`, from `8000` to `48000`; another number
+   * fails with `"failed"`. `16000` unless set, which is what speech models
+   * expect.
    */
   sampleRate?: number | null;
   /**
@@ -248,13 +250,13 @@ export type AudioMix =
 export type AudioErrorCode =
   /** The user did not allow the microphone. */
   | 'permission-denied'
-  /** A recording is already in progress. */
+  /** A recording is already in progress, or the app already listens. */
   | 'busy'
   /** No recording is in progress. */
   | 'not-recording'
   /** No loaded sound has this id. */
   | 'not-loaded'
-  /** The sound has no track at this position. */
+  /** The sound has no track at this position, or `loadTracks` got none. */
   | 'no-such-track'
   /** The sound could not be opened. */
   | 'cannot-load'
@@ -315,7 +317,7 @@ export interface AudioModule {
 
   /**
    * Pauses the recording. What is said until `resumeRecording` is left
-   * out.
+   * out. Does nothing once an interruption ended the recording.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.
@@ -325,7 +327,8 @@ export interface AudioModule {
   pauseRecording(): Promise<void>;
 
   /**
-   * Goes on with a paused recording, in the same file.
+   * Goes on with a paused recording, in the same file. Does nothing once an
+   * interruption ended the recording.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

@@ -84,7 +84,7 @@ pub struct VideoProps {
     pub muted: Option<bool>,
     /// Loudness from `0` to `1`. `1` unless set.
     pub volume: Option<f64>,
-    /// Speed, where `1` is normal. `1` unless set.
+    /// Speed, where `1` is normal. `1` unless set, and for `0` or less.
     pub rate: Option<f64>,
     /// Whether the video starts again when it ends. `false` unless set.
     pub repeat: Option<bool>,
@@ -97,7 +97,8 @@ pub struct VideoProps {
     /// sends none.
     pub progress_interval_ms: Option<u32>,
     /// Whether the user and `enter_picture_in_picture` can start Picture
-    /// in Picture. `false` unless set.
+    /// in Picture. `false` unless set. iOS also needs the `audio`
+    /// background mode.
     pub picture_in_picture: Option<bool>,
     /// Whether the sound goes on when the app leaves the screen. `false`
     /// unless set. iOS also needs the `audio` background mode.

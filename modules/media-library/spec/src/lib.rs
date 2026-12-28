@@ -30,7 +30,7 @@ pub trait MediaLibrary {
 
     /// A JPEG of the photo, or of a picture in the video, scaled to fit `size`
     /// pixels on its longer side, as a `file://` URI an `Image` shows. The
-    /// copy lives in the cache directory.
+    /// system may delete the copy.
     async fn thumbnail(&self, id: String, size: u32) -> Result<String, MediaLibraryError>;
 
     /// Adds a copy of a photo or a video, given by its `file://` URI, and

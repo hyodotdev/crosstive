@@ -38,7 +38,7 @@ pub trait Nfc {
     async fn send(&self, command: Vec<u8>) -> Result<Vec<u8>, NfcError>;
 
     /// Ends `open`, and also a `read` or `write` that waits for a tag, which
-    /// then fails with `cancelled`. Without one, nothing happens.
+    /// then fails with `Cancelled`. Without one, nothing happens.
     async fn close(&self, options: Option<CloseOptions>) -> Result<(), NfcError>;
 }
 

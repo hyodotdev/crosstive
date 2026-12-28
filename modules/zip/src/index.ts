@@ -11,7 +11,7 @@ export interface PackOptions {
   password?: string | null;
   /**
    * How hard to compress, from `0`, which only stores, to `9`, the slowest
-   * and smallest. `6` unless set.
+   * and smallest. A higher number counts as `9`. `6` unless set.
    */
   level?: number | null;
 }

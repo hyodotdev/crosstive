@@ -101,7 +101,9 @@ never larger than the original, and reads even a very large photo with little
 memory. `edit` reads the whole picture, so make a large photo smaller with
 `resize` first.
 
-A file that is missing or is not a picture fails with `unreadable`.
+A file that is missing or is not a picture fails with `unreadable`. So does a URI
+other than `file://` on iOS and Android, such as the `content://` one that
+[DocumentPicker](/modules/document-picker) returns with `copy: false`.
 
 On the web a copy is a `blob:` URL that lasts as long as the page, and a
 picture from another site can be read only when that site allows it (CORS).

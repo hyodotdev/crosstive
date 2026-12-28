@@ -15,8 +15,8 @@ pub trait InAppUpdates {
     /// Installs an update that has been downloaded, which restarts the app.
     async fn install(&self) -> Result<(), InAppUpdatesError>;
 
-    /// Emits the state of an update that started with the flexible flow each
-    /// time it changes.
+    /// Emits when an update that started with the flexible flow is
+    /// downloaded, canceled, or failed, not while it downloads.
     #[crosstive::event]
     fn progress(&self) -> UpdateProgress;
 }

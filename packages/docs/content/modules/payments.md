@@ -140,4 +140,5 @@ export async function preparePayment() {
 
 Apple and Google allow only their own buttons for this, which `PayButton` shows in the user's
 language. Give it a height of at least 44, and nothing on top. `title`, `color`, and `cornerRadius`
-change what they allow to change.
+change what they allow to change. With the title `pay`, Google's button says "Pay with" and Apple's
+"Continue with".

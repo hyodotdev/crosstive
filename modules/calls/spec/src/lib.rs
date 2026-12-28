@@ -171,8 +171,8 @@ pub enum CallsError {
     InvalidInput,
     /// No call has this `id`, or it is over.
     NoSuchCall,
-    /// The system did not let it ring: the user blocked the caller or turned on
-    /// Do Not Disturb.
+    /// iOS did not let it ring: the user blocked the caller or turned on Do Not
+    /// Disturb. Android does not tell.
     Filtered,
     /// The app is not set up for calls. On iOS it lacks the background mode
     /// `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module

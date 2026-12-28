@@ -172,7 +172,7 @@
               }
             }
           },
-          "docs": "Words that are likely, such as names, which the recognizer then\nprefers. Browsers ignore them."
+          "docs": "Words that are likely, such as names, which the recognizer then\nprefers. Android uses them from version 13 on, browsers never."
         },
         {
           "name": "on_device",

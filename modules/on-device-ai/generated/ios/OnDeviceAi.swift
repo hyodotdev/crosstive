@@ -265,7 +265,8 @@ public enum OnDeviceAiError: Error, Equatable, Sendable {
     case cancelled
     /// The app is not in front, where Android lets it use the model.
     case inBackground
-    /// The input is longer than the model can hold. Send less of it.
+    /// The input, or the input with its answer, is longer than the model can
+    /// hold. Send less of it.
     case tooLong
     /// The model does not answer this, for safety.
     ///
@@ -365,11 +366,11 @@ public protocol OnDeviceAiSpec: AnyObject {
     func availability() async -> AiAvailability
 
     /// Gets the model ready, so the next call answers sooner. Downloads it
-    /// when `availability` is `downloadable`, which can take minutes, and
+    /// when `availability` is `Downloadable`, which can take minutes, and
     /// emits `download_progress`. Call it when the user opens the screen
     /// that needs it. A browser downloads only after the user pressed
     /// something. iOS downloads its model by itself, so there it fails with
-    /// `not-ready` until that is done.
+    /// `NotReady` until that is done.
     func prepare() async throws(OnDeviceAiError)
 
     /// How far the download of `prepare` is.
@@ -393,7 +394,7 @@ public protocol OnDeviceAiSpec: AnyObject {
     /// of `type` (`object`, `array`, `string`, `number`, `integer`,
     /// `boolean`), `properties`, `required`, `items`, `minItems`, `maxItems`,
     /// `enum` of strings, and `description`. Any other key fails with
-    /// `invalid-input`.
+    /// `InvalidInput`.
     func generateJson(prompt: String, schema: Json, options: GenerateOptions) async throws(OnDeviceAiError) -> Json
 
     /// The main points of `text`, in its own language.
@@ -406,7 +407,7 @@ public protocol OnDeviceAiSpec: AnyObject {
     /// nothing else changed.
     func proofread(text: String) async throws(OnDeviceAiError) -> String
 
-    /// Stops the answer being written; its call fails with `cancelled`. Does
+    /// Stops the answer being written; its call fails with `Cancelled`. Does
     /// nothing when none is.
     func cancel()
 

@@ -48,13 +48,15 @@ pub struct WifiCredentials {
     pub name: String,
     /// The password. `None` for a network without one.
     pub password: Option<String>,
-    /// How the network is protected. `wpa2` unless set. iOS finds out by
+    /// How the network is protected. `Wpa2` unless set. iOS finds out by
     /// itself.
     pub security_android: Option<WifiSecurity>,
-    /// Whether the network does not send its name.
+    /// Whether the network does not send its name. Android ignores it with
+    /// `is_prefix`.
     pub is_hidden: Option<bool>,
     /// Whether `name` is only the beginning, such as `Camera-` for a device
-    /// that ends its name with a number. For `join`.
+    /// that ends its name with a number. For `join`: with `save`, Android
+    /// fails with `InvalidInput`.
     pub is_prefix: Option<bool>,
 }
 

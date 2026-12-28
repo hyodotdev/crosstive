@@ -7,7 +7,7 @@
 #[crosstive::module(name = "DocumentScanner", kind = "platform", platforms(android, ios))]
 pub trait DocumentScanner {
     /// Whether this device can scan. `false` on the iOS simulator, and on
-    /// Android without Google Play services.
+    /// Android without Google Play services or with too little memory.
     async fn available(&self) -> bool;
 
     /// Opens the scanner and returns the pages, or `None` when the user left

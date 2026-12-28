@@ -122,16 +122,16 @@ pub struct AdSettings {
     pub test_device_ids: Option<Vec<String>>,
     /// The most mature ads the app shows. Google's choice unless set.
     pub max_content_rating: Option<AdContentRating>,
-    /// Whether the app is directed at children, under COPPA. Not said
-    /// unless set.
+    /// Whether the app is directed at children, under COPPA. `false` tells
+    /// Google nothing, as when it is not set.
     pub child_directed: Option<bool>,
-    /// Whether the user is under the age of consent, under the GDPR. Not
-    /// said unless set.
+    /// Whether the user is under the age of consent, under the GDPR. Google
+    /// has one setting for this and `child_directed`, which either turns on.
     pub under_age_of_consent: Option<bool>,
     /// Whether the sound of every ad is off. `false` unless set.
     pub muted: Option<bool>,
     /// Loudness of every ad from `0` to `1`. `1` unless set. `configure`
-    /// rejects another value with `failed`.
+    /// rejects another value with `Failed`.
     pub volume: Option<f64>,
 }
 

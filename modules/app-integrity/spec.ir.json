@@ -154,7 +154,7 @@
     {
       "name": "sign_android",
       "kind": "async",
-      "docs": "Signs data with a key of `createKeyAndroid`, and returns the signature\nin Base64: ECDSA with SHA-256.",
+      "docs": "Signs data with a key of `create_key_android`, and returns the signature\nin Base64: ECDSA with SHA-256.",
       "params": [
         {
           "name": "key_id",
@@ -195,7 +195,7 @@
         },
         {
           "name": "NotPrepared",
-          "docs": "`tokenAndroid` before `prepareAndroid`."
+          "docs": "`token_android` before `prepare_android`."
         },
         {
           "name": "TryLater",

@@ -186,7 +186,7 @@ too. `permission()` and `microphonePermission()` never ask.
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `side`         | `"back"` unless set, `"front"`, or `"external"`, such as a camera on an iPad's cable                                      |
 | `cameraId`     | One camera of `Camera.cameras()`, in place of `side`                                                                      |
-| `mode`         | `"photo"` unless set, for the best photos, or `"video"`, which `record` needs                                             |
+| `mode`         | `"photo"` unless set, for photos in the camera's usual size, or `"video"`, which `record` needs                           |
 | `flash`        | For photos: `"off"` unless set, `"on"`, or `"auto"`                                                                       |
 | `torch`        | Keeps the light on, where the camera has one                                                                              |
 | `zoom`         | `1` is the normal lens. From `minZoom`, under `1` with an ultra wide lens, to `maxZoom` of `onStarted`                    |
@@ -230,9 +230,9 @@ import { Camera } from "@crosstive/camera";
 const { uri, width, height } = await Camera.takePhoto({ sound: false });
 ```
 
-A photo is a JPEG file in the app's cache, upright however the device is held.
-`width` and `height` are the size as it is seen. Move a file you keep out of the
-cache with [FileSystem](/modules/file-system), or into the user's photos with
+A photo is a JPEG file, upright however the device is held. `width` and `height`
+are the size as it is seen. The system may delete the file, so move one you keep
+with [FileSystem](/modules/file-system), or into the user's photos with
 [MediaLibrary](/modules/media-library).
 
 `sound: false` leaves out the shutter sound, except before iOS 18 and in
@@ -292,9 +292,10 @@ zooms, so an app rarely needs `cameraId`.
   the view draws nothing.
 - **The web** takes a photo from the picture, so it is as large as the picture.
   A recording is an MP4 or a WebM file, whichever the browser writes, and `uri`
-  is a `blob:` URL. A recording is never mirrored. There is no flash and no `focus`; `torch`, `zoom`, and
-  `exposure` work where the browser offers them, mostly Chrome on Android.
-  `cameras()` is empty until the user allowed the camera.
+  is a `blob:` URL. A recording is never mirrored. There is no flash, no shutter
+  sound, and no `focus`, and `side: "external"` is taken as `"back"`. `torch`,
+  `zoom`, and `exposure` work where the browser offers them, mostly Chrome on
+  Android. `cameras()` is empty until the user allowed the camera.
 - **`focus`** holds until the picture changes on iOS, and for 5 seconds on
   Android.
 - **When the screen turns**, the picture stays upright.

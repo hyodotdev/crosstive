@@ -395,7 +395,7 @@
               "kind": "string"
             }
           },
-          "docs": "The live activity it updates, or `null` for the token that starts one."
+          "docs": "The live activity it updates, or `None` for the token that starts one."
         },
         {
           "name": "token",

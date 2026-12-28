@@ -164,7 +164,7 @@
       "variants": [
         {
           "name": "NotConfigured",
-          "docs": "`crosstive.json` lacks the values of your Firebase project, or this\nplatform has no Remote Config."
+          "docs": "`crosstive.json` lacks the values of your Firebase project."
         },
         {
           "name": "Throttled",

@@ -13,7 +13,7 @@
     {
       "name": "download",
       "kind": "async",
-      "docs": "Downloads a URL to a file, replacing it once the whole file has\narrived. `to` is a `file://` URI in a directory that exists. An\nanswer with a status outside 200 to 299 writes no file and rejects\nwith `http-status`.",
+      "docs": "Downloads a URL to a file, replacing it once the whole file has\narrived. `to` is a `file://` URI in a directory that exists. An\nanswer with a status outside 200 to 299 writes no file and rejects\nwith `HttpStatus`.",
       "params": [
         {
           "name": "id",
@@ -87,7 +87,7 @@
     {
       "name": "cancel",
       "kind": "async",
-      "docs": "Stops a transfer, which rejects with `cancelled`. A download whose\nfile is being put in place still succeeds. Does nothing when no\ntransfer has this ID.",
+      "docs": "Stops a transfer, which rejects with `Cancelled`. A download whose\nfile is being put in place still succeeds. Does nothing when no\ntransfer has this ID.",
       "params": [
         {
           "name": "id",
@@ -363,7 +363,7 @@
         },
         {
           "name": "Busy",
-          "docs": "A transfer with this ID is running, or one with `resume` that\ndownloads the same URL to the same file."
+          "docs": "A transfer with this ID is running, or, except in a browser, one with\n`resume` that downloads the same URL to the same file."
         },
         {
           "name": "InvalidInput",
@@ -410,7 +410,7 @@
         },
         {
           "name": "TimedOut",
-          "docs": "The transfer timed out: no data moved for `timeoutMs`."
+          "docs": "The transfer timed out: no data moved for `timeout_ms`."
         },
         {
           "name": "Network",

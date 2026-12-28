@@ -8,9 +8,9 @@ import io.github.hyodotdev.crosstive.WireWriter
 
 /** How the page looks. */
 data class BrowserOptions(
-    /** Color of the bars, as `#RRGGBB`. */
+    /** Color of the bars on Android and on iOS before 26, as `#RRGGBB`. */
     val toolbarColor: String?,
-    /** Color of the buttons on iOS, as `#RRGGBB`. */
+    /** Color of the buttons on iOS before 26, as `#RRGGBB`. */
     val controlsColor: String?,
     /** Whether Reader shows at once when the page has it. iOS only. */
     val readerMode: Boolean?,
@@ -27,6 +27,7 @@ data class AuthOptions(
     /**
      * Whether the page starts without the browser's cookies, so nobody
      * is signed in and iOS shows no alert first. `false` unless set.
+     * The web ignores it, and so do some browsers on Android.
      */
     val ephemeral: Boolean?,
 )
@@ -80,8 +81,8 @@ sealed class WebBrowserError : Exception() {
  */
 interface WebBrowserSpec {
     /**
-     * Opens an `https://` page over the app and waits until the user
-     * closes it or `dismiss` is called. The page shares the browser's
+     * Opens an `https://` or `http://` page over the app and waits until the
+     * user closes it or `dismiss` is called. The page shares the browser's
      * cookies on Android and the web; on iOS it keeps the app's own. On
      * the web it opens a new tab and returns at once.
      */

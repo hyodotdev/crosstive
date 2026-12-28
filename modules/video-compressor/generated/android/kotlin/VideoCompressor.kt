@@ -80,7 +80,7 @@ interface VideoCompressorSpec {
 
     /**
      * Stops the compression that runs; `compress` then fails with
-     * `cancelled`. Does nothing when none runs.
+     * `Cancelled`. Does nothing when none runs.
      */
     fun cancel()
 

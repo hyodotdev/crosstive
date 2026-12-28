@@ -20,7 +20,7 @@ pub trait GoogleSignIn {
     /// Takes back what the user allowed the app, and signs out. Google asks
     /// again at the next sign-in. Call it when the user deletes their account.
     /// It is about the account that signed in last on this device, and fails
-    /// with `signed-out` when there is none.
+    /// with `SignedOut` when there is none.
     async fn revoke(&self) -> Result<(), GoogleSignInError>;
 }
 

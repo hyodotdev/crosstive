@@ -76,9 +76,9 @@ A page shorter than `limit` is the last one. A call before the user allowed
 the photos fails with `permission-denied`.
 
 `thumbnail(id, size)` writes a JPEG that fits `size` pixels on its longer
-side to the cache directory and returns its `file://` URI. The same photo and
-size return the same file until the user edits the photo. For a full-screen view,
-pass the screen's longer side in pixels.
+side and returns its `file://` URI. The same photo and size return the same file
+until the user edits the photo or the system deletes the file. For a full-screen
+view, pass the screen's longer side in pixels.
 
 `created` is in seconds since 1970, and a JavaScript `Date` counts milliseconds:
 

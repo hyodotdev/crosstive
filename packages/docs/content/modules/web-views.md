@@ -100,6 +100,9 @@ export function OldShop() {
 `script` runs before the page's own scripts. To run something later, call
 `runScript` on the `ref`.
 
+`javaScript={false}` stops the page's own scripts. On Android and the web it also
+stops `script`, `runScript`, and `onSized`.
+
 ## Links
 
 Links to other apps, such as `mailto:`, `tel:`, or a payment app, never open in the
@@ -131,6 +134,8 @@ export function Checkout({ url }: { url: string }) {
 - **New windows**: a link with `target="_blank"` opens in the same view. With
   `opensWindows={false}` it goes to `onLinkLeft` with the reason `window`. On the
   web it always opens a new tab.
+- **On the web** `openLink` returns `true` once the browser was asked, because a
+  browser does not tell whether something opened.
 
 ## Loading, going back, and errors
 
@@ -191,7 +196,8 @@ export function Browser({ url }: { url: string }) {
   again.
 
 A browser tells an app nothing of this about a page of another site, so on the web
-only `onLoaded` arrives, also for a page that did not load.
+only `onLoaded` arrives, also for a page that did not load. `onFailed` arrives there
+only when `url` is not a web address.
 
 ## As high as its page
 

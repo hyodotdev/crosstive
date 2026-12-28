@@ -47,7 +47,10 @@ export type ChangeApproval =
   /** The guardian refuses it. */
   | 'declined';
 
-/** What a law asks of the app for this user. */
+/**
+ * What a law asks of the app for this user. Google Play reports only
+ * `AgeRange`.
+ */
 export type AgeRequirement =
   /** The app has to ask for the age range. */
   | 'age-range'

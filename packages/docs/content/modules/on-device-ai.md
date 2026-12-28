@@ -272,7 +272,7 @@ Split a longer text into parts, summarize each, and summarize the summaries.
 | `not-ready`            | The model is not downloaded. Call `prepare`                               |
 | `busy`                 | Another answer is being written                                           |
 | `cancelled`            | `cancel` stopped the answer                                               |
-| `too-long`             | The input is longer than the model can hold                               |
+| `too-long`             | The input, or the input with its answer, is longer than the model holds   |
 | `refused`              | The model does not answer this, for safety. Do not send it again          |
 | `unsupported-language` | The model does not know the language                                      |
 | `rate-limited`         | Too many calls in a short time. Wait before the next one                  |

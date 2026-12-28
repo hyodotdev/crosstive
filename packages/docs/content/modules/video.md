@@ -146,16 +146,16 @@ To play an ended video from the start, set `paused` to `false`; it needs no
 
 ### Events
 
-| Event                       | When                                                                                            |
-| --------------------------- | ----------------------------------------------------------------------------------------------- |
-| `onLoaded`                  | Once per source, when its length and size are known. A live stream has `duration` `0`.          |
-| `onProgressed`              | Every `progressIntervalMs` while the state is `playing`, with `position` and `buffered`.        |
-| `onStateChanged`            | `idle`, `buffering`, `playing`, `paused`, or `ended`; only when the state changes.              |
-| `onSeeked`                  | A `seek` landed.                                                                                |
-| `onEnded`                   | The video reached its end. Never while `repeat` is `true`.                                      |
-| `onFullscreenChanged`       | Full screen started or stopped, by a command, the controls, or the system.                      |
-| `onPictureInPictureChanged` | Picture in Picture started or stopped.                                                          |
-| `onFailed`                  | The source could not be played: a bad URI, an HTTP error, or a format the device cannot decode. |
+| Event                       | When                                                                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onLoaded`                  | Once per source, when its length and size are known. A live stream has `duration` `0`, and a source with only sound has `width` and `height` `0`. |
+| `onProgressed`              | Every `progressIntervalMs` while the state is `playing`, with `position` and `buffered`.                                                          |
+| `onStateChanged`            | `idle`, `buffering`, `playing`, `paused`, or `ended`; only when the state changes.                                                                |
+| `onSeeked`                  | A `seek` landed.                                                                                                                                  |
+| `onEnded`                   | The video reached its end. Never while `repeat` is `true`.                                                                                        |
+| `onFullscreenChanged`       | Full screen started or stopped, by a command, the controls, or the system.                                                                        |
+| `onPictureInPictureChanged` | Picture in Picture started or stopped.                                                                                                            |
+| `onFailed`                  | The source could not be played: a bad URI, an HTTP error, or a format the device cannot decode.                                                   |
 
 A new `source` starts over: the state goes back to `idle`, and `onLoaded`
 comes again. A view that is removed sends nothing more, and its player stops
@@ -198,6 +198,12 @@ A URI ending in `.m3u8` plays as HLS and one ending in `.mpd` as DASH. For a
 stream whose URI does not end that way, such as one from a signing service,
 say what it is with `kind`: `"hls"`, `"dash"`, or `"file"`. `headers` go with
 each request, for a stream or file behind sign-in.
+
+When the server redirects to another origin (scheme, host, or port), the headers go
+along, except `Authorization` and `Cookie`. The files that an HLS playlist names are
+requests of their own: Android and hls.js send them every header, on any server, so
+play only streams you trust with it. On iOS the `Cookie` goes to any port of the same
+host.
 
 ```tsx
 <Video
@@ -293,7 +299,8 @@ a small window that stays over other apps. Apple TV has none.
   another name adds that attribute to it by hand. From Android 12 the video
   moves to the window by itself when the user goes home while it plays. The
   whole activity becomes the window, and the module shows only the video in
-  it.
+  it. Meanwhile React Native holds back `setTimeout` and `setInterval`; the
+  video's events still arrive.
 
 - **The web** uses the browser's Picture-in-Picture API, which Firefox lacks;
   with `controls`, Firefox shows its own Picture in Picture button.
@@ -372,6 +379,9 @@ the one that started last. `onStateChanged` tells when the user paused there.
 | `solo`     | Others stop; the silent switch is ignored             | Takes audio focus; others pause or go quieter | No effect |
 | `mix`      | Plays along with others                               | Takes no focus; plays along                   | No effect |
 | `duck`     | Others go quieter while it plays, and come back after | Asks for focus that lets others play quieter  | No effect |
+
+A phone call pauses the video, which goes on after it. On Android a `mix` or a muted
+video plays on, because Android tells only an app that asked for the sound.
 
 A muted video takes no audio focus on Android and leaves the iOS audio session
 alone, unless it plays in the background or in Picture in Picture.

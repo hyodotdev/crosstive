@@ -47,6 +47,14 @@ so a WebAuthn library for your server, such as
 the user creates in the app also works on your website, and on their other
 devices.
 
+iOS reads only a part of the options:
+
+- **It needs the website:** `rp.id` for `create` and `rpId` for `get`. The standard
+  lets a server leave them out; on iOS the call then rejects with `invalid-options`.
+- **It does not use** `pubKeyCredParams`, `timeout`, `extensions`, `hints`, and, in
+  `authenticatorSelection`, anything but `userVerification`. Its passkeys sign with
+  ES256, so let your server accept `-7`, and `clientExtensionResults` is always empty.
+
 ## Setup
 
 The website has to name the app, or every call rejects with `failed`. In all of

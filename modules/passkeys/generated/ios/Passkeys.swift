@@ -80,12 +80,12 @@ public protocol PasskeysSpec: AnyObject {
     func supported() -> Bool
 
     /// Asks the user to create a passkey, and returns what the server stores, or
-    /// `null` when the user closed the sheet. `options` is a
+    /// `None` when the user closed the sheet. `options` is a
     /// `PublicKeyCredentialCreationOptionsJSON`.
     func create(options: Json) async throws(PasskeysError) -> Json?
 
     /// Asks the user to sign in with a passkey, and returns what the server
-    /// checks, or `null` when the user closed the sheet. `options` is a
+    /// checks, or `None` when the user closed the sheet. `options` is a
     /// `PublicKeyCredentialRequestOptionsJSON`.
     func get(options: Json) async throws(PasskeysError) -> Json?
 

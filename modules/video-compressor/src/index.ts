@@ -83,7 +83,7 @@ export interface VideoCompressorModule {
 
   /**
    * Stops the compression that runs; `compress` then fails with
-   * `cancelled`. Does nothing when none runs.
+   * `"cancelled"`. Does nothing when none runs.
    *
    * Available on Android and iOS only. On other platforms it does nothing.
    */

@@ -10,11 +10,14 @@ export interface SpeechOptions {
    */
   language?: string | null;
   /**
-   * The `id` of a voice from `voices`. The system's choice for the
-   * language unless set.
+   * The `id` of a voice from `voices`, which wins over `language`. The
+   * system's choice for the language unless set.
    */
   voice?: string | null;
-  /** Speed, where `1` is the voice's normal speed, from `0.1` to `4`. */
+  /**
+   * Speed, where `1` is the voice's normal speed, from `0.1` to `4`. iOS
+   * only comes close to a speed in between.
+   */
   rate?: number | null;
   /** Pitch, where `1` is the voice's own, from `0.5` to `2`. */
   pitch?: number | null;
@@ -35,7 +38,7 @@ export interface Voice {
   name: string;
   /** Its BCP 47 language tag. */
   language: string;
-  /** How good it sounds. */
+  /** How good it sounds. Always `"default"` on the web. */
   quality: VoiceQuality;
   /** Whether it needs the network. */
   needsNetwork: boolean;
@@ -115,8 +118,8 @@ export interface SpeechModule {
   stop(): Promise<void>;
 
   /**
-   * Holds reading where it is. Android stops instead, since it cannot
-   * pause, and returns `false`.
+   * Holds reading where it is. Returns `false` when nothing is being read.
+   * Android stops instead, since it cannot pause, and returns `false`.
    */
   pause(): Promise<boolean>;
 

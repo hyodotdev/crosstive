@@ -10,8 +10,8 @@
 WebBrowser.open(url: string, options?: BrowserOptions): Promise<void>
 ```
 
-Opens an `https://` page over the app and waits until the user
-closes it or `dismiss` is called. The page shares the browser's
+Opens an `https://` or `http://` page over the app and waits until the
+user closes it or `dismiss` is called. The page shares the browser's
 cookies on Android and the web; on iOS it keeps the app's own. On
 the web it opens a new tab and returns at once.
 
@@ -73,8 +73,8 @@ How the page looks.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `toolbarColor` | `string \| null` | Color of the bars, as `#RRGGBB`. |
-| `controlsColor` | `string \| null` | Color of the buttons on iOS, as `#RRGGBB`. |
+| `toolbarColor` | `string \| null` | Color of the bars on Android and on iOS before 26, as `#RRGGBB`. |
+| `controlsColor` | `string \| null` | Color of the buttons on iOS before 26, as `#RRGGBB`. |
 | `readerMode` | `boolean \| null` | Whether Reader shows at once when the page has it. iOS only. |
 | `barCollapsing` | `boolean \| null` | Whether the bars shrink while the page scrolls. `true` unless set. |
 | `showTitle` | `boolean \| null` | Whether Android shows the page's title. `true` unless set. |
@@ -86,7 +86,7 @@ How a sign-in runs.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `ephemeral` | `boolean \| null` | Whether the page starts without the browser's cookies, so nobody is signed in and iOS shows no alert first. `false` unless set. |
+| `ephemeral` | `boolean \| null` | Whether the page starts without the browser's cookies, so nobody is signed in and iOS shows no alert first. `false` unless set. The web ignores it, and so do some browsers on Android. |
 
 #### `BrowserPresentation`
 

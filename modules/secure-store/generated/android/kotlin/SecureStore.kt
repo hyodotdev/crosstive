@@ -8,7 +8,10 @@ import io.github.hyodotdev.crosstive.WireWriter
 
 /** Why a SecureStore operation failed. */
 sealed class SecureStoreError : Exception() {
-    /** The device is locked, and secrets open only when it is not. */
+    /**
+     * The device is locked, and the Keychain opens secrets only when it is
+     * not. Android opens them on a locked device too.
+     */
     class Locked : SecureStoreError()
     /** The operating system or the browser reported a failure. */
     class Failed(

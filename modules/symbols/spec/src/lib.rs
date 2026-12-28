@@ -3,8 +3,7 @@
 /// Draws Apple's SF Symbols. Implemented in Swift.
 #[crosstive::module(name = "Symbols", kind = "platform", platforms(ios, tvos))]
 pub trait Symbols {
-    /// Whether this device has a symbol. Newer systems have more, and
-    /// systems of other makers none.
+    /// Whether this device has a symbol. Newer systems have more.
     fn exists(&self, name: String) -> bool;
 }
 

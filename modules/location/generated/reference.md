@@ -58,7 +58,8 @@ Throws [`LocationError`](#locationerror).
 Location.lastKnown(): Promise<Position | null>
 ```
 
-Returns the last position the system found, at once, or `null`.
+Returns the last position the system found, at once, or `null`. In a
+browser, the last one that this page got.
 
 Throws [`LocationError`](#locationerror).
 
@@ -274,5 +275,5 @@ Why a Location operation failed.
 | --- | --- | --- |
 | `permission-denied` |  | The user did not allow the location. |
 | `unavailable` |  | The device could not find its position, or location is off. |
-| `network` |  | The address lookup could not reach the network. |
+| `network` |  | The address lookup could not reach the network, or iOS needed it to find the position. |
 | `failed` | `message: string` | The operating system reported a failure. |

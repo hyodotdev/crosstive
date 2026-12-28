@@ -53,7 +53,10 @@ enum class ChangeApproval {
     DECLINED,
 }
 
-/** What a law asks of the app for this user. */
+/**
+ * What a law asks of the app for this user. Google Play reports only
+ * `AgeRange`.
+ */
 enum class AgeRequirement {
     /** The app has to ask for the age range. */
     AGE_RANGE,

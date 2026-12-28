@@ -292,6 +292,6 @@ Why a Calls operation failed.
 | `unavailable` |  | This device cannot show calls: a browser, or Android before 8. |
 | `invalid-input` |  | The `id` is no UUID, or a text is empty. |
 | `no-such-call` |  | No call has this `id`, or it is over. |
-| `filtered` |  | The system did not let it ring: the user blocked the caller or turned on Do Not Disturb. |
+| `filtered` |  | iOS did not let it ring: the user blocked the caller or turned on Do Not Disturb. Android does not tell. |
 | `not-allowed` |  | The app is not set up for calls. On iOS it lacks the background mode `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module brings. |
 | `failed` | `message: string` | The operating system reported a failure. |

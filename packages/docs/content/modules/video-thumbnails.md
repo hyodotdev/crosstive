@@ -67,7 +67,8 @@ Upload the picture like any file: `fetch(frame.uri)` gives its bytes.
 A JPEG in the cache directory, which the system may clear, so upload or move
 it. It is turned upright, and `width` and `height` are as shown. `maxSize`
 limits the longest side and never makes the picture larger than the video.
-Without `timeMs` the picture is the first frame, and `quality` is `0.8` unless
+Without `timeMs` the picture is the first frame, a time past the end gives one
+near the end, and `quality` is `0.8` unless
 you set it.
 
 `uri` is a `file://` URI or an `https://` URL. A video that is missing, cannot

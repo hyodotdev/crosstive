@@ -156,7 +156,8 @@ interface AlarmsSpec {
 
     /**
      * Asks the user. On Android it asks for notifications, and opens the
-     * settings screen for alarms where the user turns them on.
+     * settings screen for alarms where the user turns them on; while the app
+     * is not on screen, it fails with `Failed`.
      */
     @Throws(AlarmsError::class)
     suspend fun requestPermission(): AlarmPermission

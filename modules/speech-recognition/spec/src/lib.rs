@@ -60,7 +60,7 @@ pub struct ListenOptions {
     /// Goes on over pauses, until `stop`.
     pub continuous: Option<bool>,
     /// Words that are likely, such as names, which the recognizer then
-    /// prefers. Browsers ignore them.
+    /// prefers. Android uses them from version 13 on, browsers never.
     pub phrases: Option<Vec<String>>,
     /// Fails rather than sending the sound to a server.
     pub on_device: Option<bool>,

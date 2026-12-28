@@ -219,6 +219,43 @@ The map follows the light or dark appearance of the system; `dark` sets it.
   [MapLibre style](https://maplibre.org/maplibre-style-spec/), such as one from
   your own server or a map provider.
 
+## Without a network
+
+On Android and the web, `onFailed` tells that the look could not be loaded, such as
+without a network, also when `dark` or `styleUrl` changed later. Your markers and
+shapes come once a look is loaded. To try again, give the view a new `key`:
+
+```tsx
+import { type MapMarker, MapView } from "@crosstive/maps";
+import { useState } from "react";
+import { Button, View } from "react-native";
+
+export function Shops({ markers }: { markers: MapMarker[] }) {
+  const [failed, setFailed] = useState(false);
+  const [turn, setTurn] = useState(0);
+
+  const retry = () => {
+    setFailed(false);
+    setTurn(turn + 1);
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      {failed && <Button title="Load the map again" onPress={retry} />}
+      <MapView
+        key={turn}
+        style={{ flex: 1 }}
+        markers={markers}
+        onLoaded={() => setFailed(false)}
+        onFailed={() => setFailed(true)}
+      />
+    </View>
+  );
+}
+```
+
+iOS sends no `onFailed`: the system loads the map again by itself.
+
 ## Directions
 
 `Maps.openDirections` shows the way to a place in Apple Maps on iOS, and in Google

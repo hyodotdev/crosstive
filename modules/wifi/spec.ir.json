@@ -139,7 +139,7 @@
               "name": "WifiSecurity"
             }
           },
-          "docs": "How the network is protected. `wpa2` unless set. iOS finds out by\nitself."
+          "docs": "How the network is protected. `Wpa2` unless set. iOS finds out by\nitself."
         },
         {
           "name": "is_hidden",
@@ -149,7 +149,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether the network does not send its name."
+          "docs": "Whether the network does not send its name. Android ignores it with\n`is_prefix`."
         },
         {
           "name": "is_prefix",
@@ -159,7 +159,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether `name` is only the beginning, such as `Camera-` for a device\nthat ends its name with a number. For `join`."
+          "docs": "Whether `name` is only the beginning, such as `Camera-` for a device\nthat ends its name with a number. For `join`: with `save`, Android\nfails with `InvalidInput`."
         }
       ]
     },

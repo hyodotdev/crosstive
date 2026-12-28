@@ -66,7 +66,7 @@ How to pack.
 | Field | Type | Description |
 | --- | --- | --- |
 | `password` | `string \| null` | Locks the files with this password and AES-256. The names stay readable. No password unless set. |
-| `level` | `number \| null` | How hard to compress, from `0`, which only stores, to `9`, the slowest and smallest. `6` unless set. |
+| `level` | `number \| null` | How hard to compress, from `0`, which only stores, to `9`, the slowest and smallest. A higher number counts as `9`. `6` unless set. |
 
 #### `UnpackOptions`
 

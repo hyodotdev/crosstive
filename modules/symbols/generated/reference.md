@@ -31,8 +31,7 @@ It also takes the props of React Native's `View`, and its size comes from
 Symbols.exists(name: string): boolean | null
 ```
 
-Whether this device has a symbol. Newer systems have more, and
-systems of other makers none.
+Whether this device has a symbol. Newer systems have more.
 
 Available on iOS and tvOS only. On other platforms it returns `null`.
 

@@ -168,6 +168,9 @@ export function Receipt({ id, token }: { id: string; token: string }) {
 }
 ```
 
+When the server redirects to another origin (scheme, host, or port), the headers go
+along, except `Authorization` and `Cookie`.
+
 The cache stores a picture by its URL, not by its headers. Use
 `cachePolicy="memory"` or `"none"` for a picture that must not be written to
 disk. On the web the picture is fetched with `fetch`, so the server must allow
@@ -354,12 +357,16 @@ view reads: pass the `file://` URI that `MediaLibrary.thumbnail` gives from
   Remote pictures are fetched with React Native's HTTP client, so its cookies
   and interceptors apply. An `http://` source needs the app to allow
   cleartext traffic.
-- **Web:** the browser decodes and caches pictures, so `cachePolicy` and
-  `downscale` have no effect and the cache members are not on the web.
+- **Web:** the browser decodes and caches pictures, so `downscale` has no effect and
+  the cache members are not on the web. `cachePolicy` matters only as `none` for
+  a picture with `headers`, which is then fetched each time.
   `onProgressed` comes only for a picture with `headers`. `tintColor` uses a
   CSS mask, which needs the server to allow the page's origin (CORS).
   `animated` is read with the browser's `ImageDecoder` for GIF, WebP, APNG,
   and AVIF addresses, and is `false` where it cannot tell.
+- **Animation:** `startAnimating` goes on from the frame where the picture stopped on
+  iOS, and for a GIF on Android. On the web, and for WebP on Android, the picture
+  shows where it would be without the stop.
 - **Tint:** `tintColor` colors still pictures on iOS; Android and the web also
   color animated ones.
 - **Blur:** `blurRadius` is in points of the view. Android 12+ and the web

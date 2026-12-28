@@ -91,7 +91,7 @@
     {
       "name": "thumbnail",
       "kind": "async",
-      "docs": "A JPEG of the photo, or of a picture in the video, scaled to fit `size`\npixels on its longer side, as a `file://` URI an `Image` shows. The\ncopy lives in the cache directory.",
+      "docs": "A JPEG of the photo, or of a picture in the video, scaled to fit `size`\npixels on its longer side, as a `file://` URI an `Image` shows. The\nsystem may delete the copy.",
       "params": [
         {
           "name": "id",

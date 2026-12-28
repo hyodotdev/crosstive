@@ -204,7 +204,7 @@ extension RemovedLiveActivity: Wire {
 
 /// A token of Apple's push service.
 public struct LiveActivityToken: Equatable, Sendable {
-    /// The live activity it updates, or `null` for the token that starts one.
+    /// The live activity it updates, or `None` for the token that starts one.
     public var id: String?
     /// The token as lowercase hex.
     public var token: String

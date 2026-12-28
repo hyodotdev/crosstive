@@ -3741,7 +3741,7 @@ Why a FileSystem operation failed.
 | `permission-denied` |  | The app may not read or write there. |
 | `invalid-uri` |  | The location is not a `file://` URI or a path. |
 | `not-text` |  | The file is not UTF-8 text. |
-| `failed` | `message: string` | The operating system reported a failure. |
+| `failed` | `message: string` | The operating system reported another failure, such as for a location below a file. |
 
 ---
 
@@ -3800,7 +3800,7 @@ export async function readSession(): Promise<string | null> {
 ```
 
 That check runs in your JavaScript: the Keychain and the Keystore give the
-value to the app whenever the device is unlocked.
+value to the app without it.
 
 ## Replacing expo-secure-store
 
@@ -3824,7 +3824,7 @@ A failed call rejects with a `SecureStoreError`.
 
 | `code`   | When                                                                                           |
 | -------- | ---------------------------------------------------------------------------------------------- |
-| `locked` | The device is locked; secrets open only while it is not                                        |
+| `locked` | iOS: the device is locked; Android opens secrets then too                                      |
 | `failed` | The system or the browser reported a failure, such as full storage; `message` says what it was |
 
 ## On the web
@@ -3910,7 +3910,7 @@ Why a SecureStore operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `locked` |  | The device is locked, and secrets open only when it is not. |
+| `locked` |  | The device is locked, and the Keychain opens secrets only when it is not. Android opens them on a locked device too. |
 | `failed` | `message: string` | The operating system or the browser reported a failure. |
 
 ---
@@ -4019,8 +4019,8 @@ const signature = Crypto.hmac("sha256", "the shared secret", body);
   them, such as a checksum of an upload.
 - **Random bytes come from the operating system's secure generator** on iOS
   and Android, and from `crypto.getRandomValues` on the web.
-- **`Crypto.randomBytes` has an upper limit per call** and throws
-  `CryptoError` with the code `length-too-large` above it. The error carries
+- **`Crypto.randomBytes` returns at most 1 MiB per call** and throws
+  `CryptoError` with the code `length-too-large` above that. The error carries
   the limit.
 
 ## Handling errors
@@ -4029,7 +4029,7 @@ const signature = Crypto.hmac("sha256", "the shared secret", body);
 import { Crypto, CryptoError } from "@crosstive/crypto";
 
 try {
-  Crypto.randomBytes(1_000_000);
+  Crypto.randomBytes(2_000_000);
 } catch (error) {
   if (error instanceof CryptoError && error.code === "length-too-large") {
     console.log(`Ask for at most ${error.max} bytes`);
@@ -4120,7 +4120,7 @@ Crypto.randomBytes(length: number): ArrayBuffer
 ```
 
 Returns `length` bytes from the operating system's secure random
-source.
+source, at most 1 MiB in one call.
 
 Throws [`CryptoError`](#cryptoerror).
 
@@ -4657,7 +4657,7 @@ Sqlite.importFile(database: string, from: string, options?: ImportOptions): Prom
 
 Makes a database from a SQLite file, which stays as it is. `from`
 is a `file://` URI. With a database of this name there, it rejects
-with `exists`, unless `replace` is set.
+with `"exists"`, unless `replace` is set.
 
 Throws [`SqliteError`](#sqliteerror).
 
@@ -5359,7 +5359,7 @@ How to pack.
 | Field | Type | Description |
 | --- | --- | --- |
 | `password` | `string \| null` | Locks the files with this password and AES-256. The names stay readable. No password unless set. |
-| `level` | `number \| null` | How hard to compress, from `0`, which only stores, to `9`, the slowest and smallest. `6` unless set. |
+| `level` | `number \| null` | How hard to compress, from `0`, which only stores, to `9`, the slowest and smallest. A higher number counts as `9`. `6` unless set. |
 
 #### `UnpackOptions`
 
@@ -5511,8 +5511,8 @@ const apiLevel = Device.sdkIntAndroid(); // 34, or null outside Android
   `Device.onBatteryChanged` never fires.
 - **On the web** `Device.model` is what the browser tells, often only `iPhone` or
   `Macintosh`, and `Device.isSimulator` is always `false`. `Device.system` returns `Web` and the browser's user agent.
-  Only Chromium browsers report the battery; in others `level` is `null` and
-  `Device.onBatteryChanged` never fires.
+  Only Chromium browsers report the battery; in others `level` is `null`,
+  `charging` is `false`, and `Device.onBatteryChanged` never fires.
 
 ## Platforms
 
@@ -5633,7 +5633,7 @@ Battery level and charging state.
 | Field | Type | Description |
 | --- | --- | --- |
 | `level` | `number \| null` | Charge from `0.0` to `1.0`, or nothing when the device does not report it. |
-| `charging` | `boolean` | Whether the device is connected to power. |
+| `charging` | `boolean` | Whether the device is connected to power. `false` also in a browser that does not report it, where `level` is `null`. |
 
 ### Errors
 
@@ -6608,7 +6608,7 @@ Why a KeepAwake operation failed.
 
 | `code` | Description |
 | --- | --- |
-| `unavailable` | The browser has no Screen Wake Lock API, or refused: the page is hidden, or the device saves power Only on the web. |
+| `unavailable` | The browser has no Screen Wake Lock API, or refused: the page is hidden, or the device saves power. Only on the web. |
 
 ---
 
@@ -8925,7 +8925,8 @@ It returns `false` when the user left the form.
 
 `label` is the same word on both platforms, in any language of the device:
 `home`, `work`, `mobile`, `main`, `other`, `home fax`, `work fax`, `other fax`,
-or `pager`. Another word is the user's own label, and `null` means none. Phones
+or `pager`. Android has further ones for a phone, such as `car`. Another word is
+the user's own label, and `null` means none. Phones
 take all of them; on Android an email has `home`, `work`, `mobile`, and `other`
 of its own, an address `home`, `work`, and `other`, and the rest are kept as the
 user's labels.
@@ -9231,7 +9232,7 @@ A phone number or an address with what it is for.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `label` | `string \| null` | `home`, `work`, `mobile`, or a word of the user's own. |
+| `label` | `string \| null` | `home`, `work`, `mobile`, `main`, `other`, `home fax`, `work fax`, `other fax`, `pager`, or another word, such as the user's own. |
 | `value` | `string` | The number or the address. |
 
 #### `PostalAddress`
@@ -9240,7 +9241,7 @@ A postal address.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `label` | `string \| null` | `home`, `work`, or a word of the user's own. |
+| `label` | `string \| null` | `home`, `work`, `other`, or another word, such as the user's own. |
 | `street` | `string \| null` | Street and number. |
 | `city` | `string \| null` | City. |
 | `region` | `string \| null` | State or province. |
@@ -9700,7 +9701,8 @@ Calendar.showNew(event: EventDetails): Promise<boolean | null>
 Opens the system's screen for a new event, filled in, for the user
 to save. Needs no permission, except on iOS 15 and 16, which ask for
 it. Returns whether they saved it; Android does not tell and returns
-`null`, and does not take `reminders`.
+`null`, and does not take `reminders`. iOS 15 and 16 look up guests in
+the contacts, and stop an app without the text for them.
 
 Throws [`CalendarError`](#calendarerror).
 
@@ -10105,7 +10107,7 @@ BackgroundTasks.onExpiring(({ id }) => uploads.get(id)?.abort());
 ## Trying it out
 
 `runNow` runs a scheduled task at once, while the app is open, on a simulator
-too:
+too. Every call starts a run, also while another goes on:
 
 ```ts
 await BackgroundTasks.runNow("sync-notes");
@@ -10220,7 +10222,8 @@ BackgroundTasks.cancel(name: string): Promise<void>
 ```
 
 Stops the task `name` from running again. Does nothing for a name that
-is not scheduled.
+is not scheduled. On Android this ends a run in progress, which reports
+`onExpiring`; on iOS the run goes on.
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -10243,7 +10246,7 @@ BackgroundTasks.runNow(name: string): Promise<void>
 ```
 
 Runs a scheduled task now, once, for trying it out. Its next run stays
-where it is.
+where it is. Every call starts a run, also while another goes on.
 
 Throws [`BackgroundTasksError`](#backgroundtaskserror).
 
@@ -10434,7 +10437,7 @@ Android gives each extra a type, and a screen ignores one of the wrong type:
 | A list of other numbers | `double[]`                                         |
 | An object               | `Bundle`                                           |
 
-A list of anything else rejects the call.
+No other list works, such as one that mixes texts and numbers.
 
 ## Errors
 
@@ -10449,7 +10452,9 @@ Android 11 and later hide which apps are installed, so there is no call that
 asks first. Open the intent, and handle `no-app`. On Android 11 and 12 `openApp` can
 fail with `no-app` for an app that is installed but hidden from yours.
 
-`className` names a screen of the app in `packageName`, so set both.
+`className` names a screen of the app in `packageName`, so set both. A call with
+`className` alone, or with a list that [extras](#extras) cannot hold, rejects with
+the code `internal`. That error is a `CrosstiveError`, not an `IntentsError`.
 
 A screen may need a permission of your app: `android.intent.action.SET_ALARM`
 needs `com.android.alarm.permission.SET_ALARM`. Add it under
@@ -10522,9 +10527,9 @@ What to open. Android's documentation names what each screen takes.
 | `data` | `string \| null` | What to do it with: a URI such as `"geo:37.57,126.98"`. The other app may read a `file://` or `content://` one. |
 | `mimeType` | `string \| null` | The type of the data, such as `"application/pdf"`. Found out for a file unless set. |
 | `packageName` | `string \| null` | The app that has to open it, such as `"com.google.android.apps.maps"`. Android chooses unless set. |
-| `className` | `string \| null` | The full name of the screen's class in that app. Needs `packageName`. |
+| `className` | `string \| null` | The full name of the screen's class in that app. Without `packageName` the call fails with the code `internal`. |
 | `categories` | `string[] \| null` | Further categories, such as `"android.intent.category.HOME"`. |
-| `extras` | `Record<string, Json> \| null` | More values, by their full names. A whole number goes as an `int`, or as a `long` when it is too large for one, and a list of texts as a `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`, or a `double[]`. A mixed list is refused. |
+| `extras` | `Record<string, Json> \| null` | More values, by their full names. A whole number goes as an `int`, or as a `long` when it is too large for one, and a list of texts as a `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`, or a `double[]`. Any other list fails with the code `internal`. |
 | `flags` | `number \| null` | Flags of `android.content.Intent`, added up. With `0x10000000`, a new task, there is no answer to wait for. |
 
 #### `IntentResult`
@@ -11046,8 +11051,8 @@ const [latest] = await Health.samples("weight", { start: 0 }, 1);
 console.log(latest?.value, "kg, from", latest?.source);
 ```
 
-The newest comes first. Give a `limit` for a long time: a watch measures the
-heart rate hundreds of times a day.
+The newest comes first, and each one that starts in the time counts. Give a
+`limit` for a long time: a watch measures the heart rate hundreds of times a day.
 
 ## Add and remove
 
@@ -11078,7 +11083,25 @@ const deep = night
 console.log(Math.round(deep / 60_000), "minutes of deep sleep");
 ```
 
+A part counts when it starts in the time you ask for. To get a whole night, start
+before the user went to bed.
+
 Two apps may both have written the same night. Choose one `source`.
+
+`addSleep` adds a night, and needs the permission to write `sleep`:
+
+```ts
+const hour = 3_600_000;
+const bedtime = Date.now() - 8 * hour;
+await Health.addSleep([
+  { kind: "in-bed", start: bedtime, end: bedtime + 8 * hour },
+  { kind: "light", start: bedtime + hour, end: bedtime + 4 * hour },
+  { kind: "deep", start: bedtime + 4 * hour, end: bedtime + 7 * hour },
+]);
+```
+
+Only `in-bed` may overlap the other parts. iOS keeps it whole, and Android keeps
+the time that no other part covers.
 
 ## Workouts
 
@@ -11220,7 +11243,7 @@ Available on Android and iOS only. On other platforms it rejects with a
 Health.samples(kind: HealthKind, range: HealthRange, limit?: number | null): Promise<HealthSample[]>
 ```
 
-The single measurements in a time, the newest first.
+The single measurements that start in a time, the newest first.
 
 Throws [`HealthError`](#healtherror).
 
@@ -11260,7 +11283,8 @@ Available on Android and iOS only. On other platforms it rejects with a
 Health.sleep(range: HealthRange): Promise<SleepStage[]>
 ```
 
-The nights in a time, stage by stage, the oldest first.
+The stages of sleep that start in a time, the oldest first. A night that
+began before the time gives only its later ones.
 
 Throws [`HealthError`](#healtherror).
 
@@ -11273,7 +11297,8 @@ Available on Android and iOS only. On other platforms it rejects with a
 Health.addSleep(stages: NewSleepStage[]): Promise<void>
 ```
 
-Adds a night.
+Adds a night. Android keeps the parts of `"in-bed"` that no other stage
+covers.
 
 Throws [`HealthError`](#healtherror).
 
@@ -11319,11 +11344,11 @@ What to ask the user for.
 
 #### `HealthRange`
 
-A time.
+A span of time.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `start` | `number` | Its start, in milliseconds as of `Date.now()`. |
+| `start` | `number` | Its start, in milliseconds since 1970. |
 | `end` | `number \| null` | Its end. Now unless set. |
 
 #### `HealthTotal`
@@ -11332,7 +11357,7 @@ The number for a part of a time.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `start` | `number` | The part's start, in milliseconds as of `Date.now()`. |
+| `start` | `number` | The part's start, in milliseconds since 1970. |
 | `end` | `number` | The part's end. |
 | `value` | `number \| null` | The sum or average. Nothing without data. |
 
@@ -11343,7 +11368,7 @@ A measurement.
 | Field | Type | Description |
 | --- | --- | --- |
 | `id` | `string` | Identifies it for `remove`. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number` | When it ended. The same as `start` for a moment. |
 | `value` | `number` | The value, in the unit of its kind. |
 | `source` | `string` | The app that added it: a bundle ID or package name. |
@@ -11355,7 +11380,7 @@ A measurement to add.
 | Field | Type | Description |
 | --- | --- | --- |
 | `value` | `number` | The value, in the unit of its kind. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number \| null` | When it ended. Needed for what adds up over time, such as steps. |
 
 #### `SleepStage`
@@ -11365,7 +11390,7 @@ A part of a night.
 | Field | Type | Description |
 | --- | --- | --- |
 | `kind` | `SleepKind` | How the user slept. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number` | When it ended. |
 | `source` | `string` | The app that added it: a bundle ID or package name. |
 
@@ -11376,7 +11401,7 @@ A part of a night to add.
 | Field | Type | Description |
 | --- | --- | --- |
 | `kind` | `SleepKind` | How the user slept. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number` | When it ended. |
 
 #### `Workout`
@@ -11387,7 +11412,7 @@ A workout.
 | --- | --- | --- |
 | `id` | `string` | Identifies it. |
 | `kind` | `WorkoutKind` | What the user did. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number` | When it ended. |
 | `distance` | `number \| null` | The way, in meters. |
 | `energy` | `number \| null` | The energy, in kilocalories. |
@@ -11400,7 +11425,7 @@ A workout to add.
 | Field | Type | Description |
 | --- | --- | --- |
 | `kind` | `WorkoutKind` | What the user did. |
-| `start` | `number` | When it started, in milliseconds as of `Date.now()`. |
+| `start` | `number` | When it started, in milliseconds since 1970. |
 | `end` | `number` | When it ended. |
 | `distance` | `number \| null` | The way, in meters. Needs the write permission of `"distance"`. |
 | `energy` | `number \| null` | The energy, in kilocalories. Needs the write permission of `"active-energy"`. |
@@ -11572,7 +11597,7 @@ is there again at the next start. The newest 50 are kept.
 | `hang`        | A freeze, with how long it took         | Android 11 and newer, when the system ended the app for it                   |
 | `memory`      | iOS 27 and newer                        | Android 11 and newer, when the user was looking at the app                   |
 | `slow-start`  | iOS 16 and newer, with how long it took | Android 11 and newer, when the app never came up                             |
-| `resources`   | Too much processor time                 | Android 11 and newer                                                         |
+| `resources`   | Too much processor time, with how much  | Android 11 and newer                                                         |
 | `disk-writes` | Yes                                     | No                                                                           |
 
 **When they come:** Android has all reports at the next start. iOS hands them over
@@ -11761,7 +11786,7 @@ One thing that went wrong.
 | `atMs` | `number` | When, in milliseconds since 1970. iOS before 27 tells only the day. |
 | `appVersion` | `string \| null` | The version of the app that had the problem, where the system tells it. |
 | `message` | `string \| null` | What the system says about it, such as the message of an exception. |
-| `durationMs` | `number \| null` | How long it took, for a freeze or a slow start, in milliseconds. |
+| `durationMs` | `number \| null` | How long a freeze or a slow start took, or the processor time that a `"resources"` report is about, in milliseconds. Android does not tell. |
 | `stack` | `string \| null` | Where in the code it happened: Apple's call stacks as JSON, or Android's text. The names are not in there for a release build; see the module's page. |
 
 #### `DiagnosticKind`
@@ -11902,7 +11927,8 @@ app that shows it.
 
 Start your sound when `onAudioChanged` says so, not when the user answers: iOS gives an app
 the microphone and the speaker only then. For a call of the app, iOS says so while it still
-dials, and Android only after `setConnected`, so a dialing tone cannot wait for it there.
+dials, and Android only after `setConnected`, so a dialing tone cannot wait for it there. With
+two calls, Android says `false` once neither is connected.
 
 ```ts
 import { Calls } from "@crosstive/calls";
@@ -12281,7 +12307,7 @@ Why a Calls operation failed.
 | `unavailable` |  | This device cannot show calls: a browser, or Android before 8. |
 | `invalid-input` |  | The `id` is no UUID, or a text is empty. |
 | `no-such-call` |  | No call has this `id`, or it is over. |
-| `filtered` |  | The system did not let it ring: the user blocked the caller or turned on Do Not Disturb. |
+| `filtered` |  | iOS did not let it ring: the user blocked the caller or turned on Do Not Disturb. Android does not tell. |
 | `not-allowed` |  | The app is not set up for calls. On iOS it lacks the background mode `voip`, on Android the permission `MANAGE_OWN_CALLS`, which the module brings. |
 | `failed` | `message: string` | The operating system reported a failure. |
 
@@ -13165,9 +13191,9 @@ What it takes to connect to a network.
 | --- | --- | --- |
 | `name` | `string` | The name people see, or its beginning with `isPrefix`. |
 | `password` | `string \| null` | The password. `null` for a network without one. |
-| `securityAndroid` | `WifiSecurity \| null` | How the network is protected. `wpa2` unless set. iOS finds out by itself. |
-| `isHidden` | `boolean \| null` | Whether the network does not send its name. |
-| `isPrefix` | `boolean \| null` | Whether `name` is only the beginning, such as `Camera-` for a device that ends its name with a number. For `join`. |
+| `securityAndroid` | `WifiSecurity \| null` | How the network is protected. `"wpa2"` unless set. iOS finds out by itself. |
+| `isHidden` | `boolean \| null` | Whether the network does not send its name. Android ignores it with `isPrefix`. |
+| `isPrefix` | `boolean \| null` | Whether `name` is only the beginning, such as `Camera-` for a device that ends its name with a number. For `join`: with `save`, Android fails with `"invalid-input"`. |
 
 #### `WifiNetwork`
 
@@ -13466,7 +13492,7 @@ Playing or recording while the app is in the background needs
 
 ## Record from the microphone
 
-`startRecording` never asks for the microphone; call
+Outside a browser `startRecording` never asks for the microphone; call
 `requestRecordingPermission` first, or it fails with `permission-denied`. That
 returns `granted` or `denied`, a text, so compare it: `if ("denied")` is true too.
 `recordingPermission` tells the same without asking, and `not-asked` before the
@@ -13573,9 +13599,10 @@ interrupted.remove();
 
 `sampleRate` is from `8000` to `48000`, and `16000` unless set, which is what
 speech models expect. The samples are 16-bit PCM, low byte first, ready to send
-over a WebSocket. Listening needs the same permission as a recording, and only
-works while the app is on the screen. When a call or another app takes the
-microphone, listening ends, and `onListeningInterrupted` tells so. To turn
+over a WebSocket. A second `startListening` fails with `busy`. Listening needs the
+same permission as a recording, and only works while the app is on the screen. When
+a call or another app takes the microphone, listening ends, and
+`onListeningInterrupted` tells so. To turn
 speech into text on the device, use
 [SpeechRecognition](/modules/speech-recognition) instead.
 
@@ -13877,7 +13904,7 @@ Audio.pauseRecording(): Promise<void>
 ```
 
 Pauses the recording. What is said until `resumeRecording` is left
-out.
+out. Does nothing once an interruption ended the recording.
 
 Throws [`AudioError`](#audioerror).
 
@@ -13890,7 +13917,8 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 Audio.resumeRecording(): Promise<void>
 ```
 
-Goes on with a paused recording, in the same file.
+Goes on with a paused recording, in the same file. Does nothing once an
+interruption ended the recording.
 
 Throws [`AudioError`](#audioerror).
 
@@ -14172,7 +14200,7 @@ How to record.
 | `quality` | `RecordingQuality \| null` | How the sound is kept. `"standard"` unless set. A browser records in its own way. |
 | `maxDuration` | `number \| null` | Ends the recording after this many seconds, which `onRecordingInterrupted` tells. |
 | `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
-| `backgroundNotification` | `RecordingNotification \| null` | Records on when the app leaves the screen, with this notification on Android. Unset, Android silences the recording there. iOS needs the `audio` background mode and shows its own sign. |
+| `backgroundNotification` | `RecordingNotification \| null` | Records on when the app leaves the screen, with this notification on Android. Unset, Android ends the recording there, and before Android 10 records silence. iOS needs the `audio` background mode and shows its own sign. |
 
 #### `RecordingNotification`
 
@@ -14189,7 +14217,7 @@ How to listen.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `sampleRate` | `number \| null` | Samples a second of `onHeard`. `16000` unless set, which is what speech models expect. |
+| `sampleRate` | `number \| null` | Samples a second of `onHeard`, from `8000` to `48000`; another number fails with `"failed"`. `16000` unless set, which is what speech models expect. |
 | `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
 
 #### `HeardSound`
@@ -14359,10 +14387,10 @@ Why an Audio operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `permission-denied` |  | The user did not allow the microphone. |
-| `busy` |  | A recording is already in progress. |
+| `busy` |  | A recording is already in progress, or the app already listens. |
 | `not-recording` |  | No recording is in progress. |
 | `not-loaded` |  | No loaded sound has this id. |
-| `no-such-track` |  | The sound has no track at this position. |
+| `no-such-track` |  | The sound has no track at this position, or `loadTracks` got none. |
 | `cannot-load` | `message: string` | The sound could not be opened. |
 | `failed` | `message: string` | The operating system reported a failure. |
 
@@ -14827,7 +14855,9 @@ never larger than the original, and reads even a very large photo with little
 memory. `edit` reads the whole picture, so make a large photo smaller with
 `resize` first.
 
-A file that is missing or is not a picture fails with `unreadable`.
+A file that is missing or is not a picture fails with `unreadable`. So does a URI
+other than `file://` on iOS and Android, such as the `content://` one that
+[DocumentPicker](/modules/document-picker) returns with `copy: false`.
 
 On the web a copy is a `blob:` URL that lasts as long as the page, and a
 picture from another site can be read only when that site allows it (CORS).
@@ -14850,11 +14880,12 @@ Importing `ImageManipulator` is safe on every platform. Where the table shows â€
 ImageManipulator.resize(uri: string, maxWidth: number, quality: number): Promise<ImageFile>
 ```
 
-Writes the picture at `uri` as a JPEG into the cache directory, or the
-page's memory on the web, at most `maxWidth` pixels wide and never
-enlarged. `quality` is from `0.0` to
-`1.0`. The picture is turned upright, and what the original says about
-itself, such as where it was taken, is left out.
+Writes the picture at `uri`, a `file://` URI or on the web any URL the
+page can read, as a JPEG into the cache directory, or the page's memory
+on the web, at most `maxWidth` pixels wide and never enlarged.
+`quality` is from `0.0` to `1.0`. The picture is turned upright, and
+what the original says about itself, such as where it was taken, is left
+out.
 
 Throws [`ImageManipulatorError`](#imagemanipulatorerror).
 
@@ -14864,11 +14895,11 @@ Throws [`ImageManipulatorError`](#imagemanipulatorerror).
 ImageManipulator.edit(uri: string, steps: EditStep[], options?: EditOptions): Promise<ImageFile>
 ```
 
-Applies `steps` to the picture at `uri`, in order, and writes the result
-into the cache directory, or the page's memory on the web. Each step
-works on what the one before it made, and the first one on the picture
-turned upright. Without steps only the format changes. What the original
-says about itself is left out.
+Applies `steps` in order to the picture at `uri`, which is what `resize`
+takes, and writes the result into the cache directory, or the page's
+memory on the web. Each step works on what the one before it made, and
+the first one on the picture turned upright. Without steps only the
+format changes. What the original says about itself is left out.
 
 Throws [`ImageManipulatorError`](#imagemanipulatorerror).
 
@@ -14880,8 +14911,8 @@ How `edit` writes its result.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `format` | `ImageFormat \| null` | The format of the file. Without it, `jpeg`. |
-| `quality` | `number \| null` | From `0.0` to `1.0`, for `jpeg` and `webp`. Without it, `0.8`. |
+| `format` | `ImageFormat \| null` | The format of the file. Without it, `"jpeg"`. |
+| `quality` | `number \| null` | From `0.0` to `1.0`, for `"jpeg"` and `"webp"`. Without it, `0.8`. |
 
 #### `ImageFile`
 
@@ -15016,9 +15047,9 @@ A page shorter than `limit` is the last one. A call before the user allowed
 the photos fails with `permission-denied`.
 
 `thumbnail(id, size)` writes a JPEG that fits `size` pixels on its longer
-side to the cache directory and returns its `file://` URI. The same photo and
-size return the same file until the user edits the photo. For a full-screen view,
-pass the screen's longer side in pixels.
+side and returns its `file://` URI. The same photo and size return the same file
+until the user edits the photo or the system deletes the file. For a full-screen
+view, pass the screen's longer side in pixels.
 
 `created` is in seconds since 1970, and a JavaScript `Date` counts milliseconds:
 
@@ -15309,7 +15340,7 @@ MediaLibrary.thumbnail(id: string, size: number): Promise<string>
 
 A JPEG of the photo, or of a picture in the video, scaled to fit `size`
 pixels on its longer side, as a `file://` URI an `Image` shows. The
-copy lives in the cache directory.
+system may delete the copy.
 
 Throws [`MediaLibraryError`](#medialibraryerror).
 
@@ -15478,7 +15509,8 @@ Upload the picture like any file: `fetch(frame.uri)` gives its bytes.
 A JPEG in the cache directory, which the system may clear, so upload or move
 it. It is turned upright, and `width` and `height` are as shown. `maxSize`
 limits the longest side and never makes the picture larger than the video.
-Without `timeMs` the picture is the first frame, and `quality` is `0.8` unless
+Without `timeMs` the picture is the first frame, a time past the end gives one
+near the end, and `quality` is `0.8` unless
 you set it.
 
 `uri` is a `file://` URI or an `https://` URL. A video that is missing, cannot
@@ -15529,7 +15561,7 @@ Which frame to take and how to save it.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `timeMs` | `number \| null` | Where the frame is, in milliseconds from the start. The first frame when missing. |
+| `timeMs` | `number \| null` | Where the frame is, in milliseconds from the start. The first frame when missing, and one near the end for a time past it. |
 | `maxSize` | `number \| null` | Longest side of the picture in pixels. The video's own size when missing. |
 | `quality` | `number \| null` | JPEG quality from `0` to `1`. `0.8` when missing. |
 
@@ -15762,7 +15794,7 @@ VideoCompressor.cancel(): void
 ```
 
 Stops the compression that runs; `compress` then fails with
-`cancelled`. Does nothing when none runs.
+`"cancelled"`. Does nothing when none runs.
 
 Available on Android and iOS only. On other platforms it does nothing.
 
@@ -16099,8 +16131,8 @@ each one.
 Speech.pause(): Promise<boolean>
 ```
 
-Holds reading where it is. Android stops instead, since it cannot
-pause, and returns `false`.
+Holds reading where it is. Returns `false` when nothing is being read.
+Android stops instead, since it cannot pause, and returns `false`.
 
 #### `resume`
 
@@ -16177,8 +16209,8 @@ How a text is read.
 | Field | Type | Description |
 | --- | --- | --- |
 | `language` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The device's language unless set. |
-| `voice` | `string \| null` | The `id` of a voice from `voices`. The system's choice for the language unless set. |
-| `rate` | `number \| null` | Speed, where `1` is the voice's normal speed, from `0.1` to `4`. |
+| `voice` | `string \| null` | The `id` of a voice from `voices`, which wins over `language`. The system's choice for the language unless set. |
+| `rate` | `number \| null` | Speed, where `1` is the voice's normal speed, from `0.1` to `4`. iOS only comes close to a speed in between. |
 | `pitch` | `number \| null` | Pitch, where `1` is the voice's own, from `0.5` to `2`. |
 | `volume` | `number \| null` | Loudness from `0` to `1`. `1` unless set. |
 | `interrupt` | `boolean \| null` | Whether everything waiting is dropped first, so this text is read at once. `false` unless set. |
@@ -16192,7 +16224,7 @@ A voice of the device.
 | `id` | `string` | What `SpeechOptions.voice` takes. |
 | `name` | `string` | The name the system shows. |
 | `language` | `string` | Its BCP 47 language tag. |
-| `quality` | `VoiceQuality` | How good it sounds. |
+| `quality` | `VoiceQuality` | How good it sounds. Always `"default"` on the web. |
 | `needsNetwork` | `boolean` | Whether it needs the network. |
 
 #### `Utterance`
@@ -16434,7 +16466,7 @@ too. `permission()` and `microphonePermission()` never ask.
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `side`         | `"back"` unless set, `"front"`, or `"external"`, such as a camera on an iPad's cable                                      |
 | `cameraId`     | One camera of `Camera.cameras()`, in place of `side`                                                                      |
-| `mode`         | `"photo"` unless set, for the best photos, or `"video"`, which `record` needs                                             |
+| `mode`         | `"photo"` unless set, for photos in the camera's usual size, or `"video"`, which `record` needs                           |
 | `flash`        | For photos: `"off"` unless set, `"on"`, or `"auto"`                                                                       |
 | `torch`        | Keeps the light on, where the camera has one                                                                              |
 | `zoom`         | `1` is the normal lens. From `minZoom`, under `1` with an ultra wide lens, to `maxZoom` of `onStarted`                    |
@@ -16478,9 +16510,9 @@ import { Camera } from "@crosstive/camera";
 const { uri, width, height } = await Camera.takePhoto({ sound: false });
 ```
 
-A photo is a JPEG file in the app's cache, upright however the device is held.
-`width` and `height` are the size as it is seen. Move a file you keep out of the
-cache with [FileSystem](/modules/file-system), or into the user's photos with
+A photo is a JPEG file, upright however the device is held. `width` and `height`
+are the size as it is seen. The system may delete the file, so move one you keep
+with [FileSystem](/modules/file-system), or into the user's photos with
 [MediaLibrary](/modules/media-library).
 
 `sound: false` leaves out the shutter sound, except before iOS 18 and in
@@ -16540,9 +16572,10 @@ zooms, so an app rarely needs `cameraId`.
   the view draws nothing.
 - **The web** takes a photo from the picture, so it is as large as the picture.
   A recording is an MP4 or a WebM file, whichever the browser writes, and `uri`
-  is a `blob:` URL. A recording is never mirrored. There is no flash and no `focus`; `torch`, `zoom`, and
-  `exposure` work where the browser offers them, mostly Chrome on Android.
-  `cameras()` is empty until the user allowed the camera.
+  is a `blob:` URL. A recording is never mirrored. There is no flash, no shutter
+  sound, and no `focus`, and `side: "external"` is taken as `"back"`. `torch`,
+  `zoom`, and `exposure` work where the browser offers them, mostly Chrome on
+  Android. `cameras()` is empty until the user allowed the camera.
 - **`focus`** holds until the picture changes on iOS, and for 5 seconds on
   Android.
 - **When the screen turns**, the picture stays upright.
@@ -16591,7 +16624,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `side?` | `CameraSide \| null` | The side to look at. `"back"` unless set. |
 | `cameraId?` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
 | `mode?` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `"video"` records. |
-| `flash?` | `FlashMode \| null` | The flash for photos. `"off"` unless set. |
+| `flash?` | `FlashMode \| null` | The flash for photos. `"off"` unless set. Browsers have none. |
 | `torch?` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom?` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure?` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
@@ -16679,7 +16712,8 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 Camera.takePhoto(options?: PhotoOptions | null): Promise<Photo>
 ```
 
-Takes a photo and returns the JPEG file, upright, in the app's cache.
+Takes a photo and returns the JPEG file, upright. The system
+may delete the file, so move what the app keeps.
 
 Throws [`CameraError`](#cameraerror).
 
@@ -16756,7 +16790,7 @@ What a `CameraView` shows.
 | `side` | `CameraSide \| null` | The side to look at. `"back"` unless set. |
 | `cameraId` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
 | `mode` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `"video"` records. |
-| `flash` | `FlashMode \| null` | The flash for photos. `"off"` unless set. |
+| `flash` | `FlashMode \| null` | The flash for photos. `"off"` unless set. Browsers have none. |
 | `torch` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
 | `exposure` | `number \| null` | How much brighter or darker than measured, in steps of exposure, such as `-1`. Limited to what the camera can. |
@@ -16792,7 +16826,7 @@ How to take a photo.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `sound` | `boolean \| null` | Whether the system plays its shutter sound. On unless set. It always does before iOS 18 and in some countries. |
+| `sound` | `boolean \| null` | Whether the system plays its shutter sound. On unless set. It always does before iOS 18 and in some countries, and never on the web. |
 
 #### `Photo`
 
@@ -16850,7 +16884,7 @@ A side of the device.
 | --- | --- |
 | `back` | Away from the user. |
 | `front` | Toward the user. |
-| `external` | Connected by a cable, or continuing from an iPhone. |
+| `external` | Connected by a cable, or continuing from an iPhone. The web takes it as `"back"`. |
 
 #### `CameraMode`
 
@@ -16858,7 +16892,7 @@ What a `CameraView` is for.
 
 | Value | Description |
 | --- | --- |
-| `photo` | Photos, in the best quality of the camera. |
+| `photo` | Photos, in the camera's usual size. |
 | `video` | Videos, and photos in the size of the video on iOS. |
 
 #### `FlashMode`
@@ -17213,7 +17247,7 @@ How to listen.
 | --- | --- | --- |
 | `locale` | `string \| null` | The language as a BCP 47 tag, such as `"ko-KR"`. The device's language unless set. |
 | `continuous` | `boolean \| null` | Goes on over pauses, until `stop`. |
-| `phrases` | `string[] \| null` | Words that are likely, such as names, which the recognizer then prefers. Browsers ignore them. |
+| `phrases` | `string[] \| null` | Words that are likely, such as names, which the recognizer then prefers. Android uses them from version 13 on, browsers never. |
 | `onDevice` | `boolean \| null` | Fails rather than sending the sound to a server. |
 
 #### `TranscribeOptions`
@@ -17427,7 +17461,7 @@ DocumentScanner.available(): Promise<boolean>
 ```
 
 Whether this device can scan. `false` on the iOS simulator, and on
-Android without Google Play services.
+Android without Google Play services or with too little memory.
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -17822,7 +17856,8 @@ more battery:
 | `balanced` | A hundred meters   | Shops nearby. Used unless set |
 | `high`     | As good as it gets | Directions, tracking a run    |
 
-`lastKnown` returns at once with the last position the system found, or `null`.
+`lastKnown` returns at once with the last position the system found, or `null`. A
+browser has only the one that this page got.
 Its `time` tells how old it is. Show it while `current` looks for a new one.
 
 ## Compass
@@ -17872,12 +17907,12 @@ ask too often.
 
 ## Errors
 
-| Code                | When                                                | Then                                      |
-| ------------------- | --------------------------------------------------- | ----------------------------------------- |
-| `permission-denied` | The user did not allow the location                 | Explain why, and link to the settings     |
-| `unavailable`       | Location is off, or the device found no position    | Check `servicesEnabled` to tell which     |
-| `network`           | `address` or `find` could not reach the network     | Try again later                           |
-| `failed`            | Anything else; `message` holds what the system said | Show it, and let the user type an address |
+| Code                | When                                                               | Then                                      |
+| ------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| `permission-denied` | The user did not allow the location                                | Explain why, and link to the settings     |
+| `unavailable`       | Location is off, or the device found no position                   | Check `servicesEnabled` to tell which     |
+| `network`           | `address`, `find`, or on iOS `current` could not reach the network | Try again later                           |
+| `failed`            | Anything else; `message` holds what the system said                | Show it, and let the user type an address |
 
 ## Platform notes
 
@@ -17961,7 +17996,8 @@ Throws [`LocationError`](#locationerror).
 Location.lastKnown(): Promise<Position | null>
 ```
 
-Returns the last position the system found, at once, or `null`.
+Returns the last position the system found, at once, or `null`. In a
+browser, the last one that this page got.
 
 Throws [`LocationError`](#locationerror).
 
@@ -18177,7 +18213,7 @@ Why a Location operation failed.
 | --- | --- | --- |
 | `permission-denied` |  | The user did not allow the location. |
 | `unavailable` |  | The device could not find its position, or location is off. |
-| `network` |  | The address lookup could not reach the network. |
+| `network` |  | The address lookup could not reach the network, or iOS needed it to find the position. |
 | `failed` | `message: string` | The operating system reported a failure. |
 
 ---
@@ -18462,8 +18498,8 @@ BackgroundLocation.onMoved(listener: (event: TrackedPosition[]) => void): Subscr
 ```
 
 The device moved. Listen in a file that `index.js` imports, not in a
-component: no screen exists in the background. Positions from before
-the listener are reported to it together.
+component: no screen exists in the background. A listener first gets the
+events from before it, up to the newest 64.
 
 Available on Android and iOS only. On other platforms the listener is
 never called.
@@ -18785,6 +18821,43 @@ The map follows the light or dark appearance of the system; `dark` sets it.
 - **Android and the web**: `styleUrl` takes the address of any
   [MapLibre style](https://maplibre.org/maplibre-style-spec/), such as one from
   your own server or a map provider.
+
+## Without a network
+
+On Android and the web, `onFailed` tells that the look could not be loaded, such as
+without a network, also when `dark` or `styleUrl` changed later. Your markers and
+shapes come once a look is loaded. To try again, give the view a new `key`:
+
+```tsx
+import { type MapMarker, MapView } from "@crosstive/maps";
+import { useState } from "react";
+import { Button, View } from "react-native";
+
+export function Shops({ markers }: { markers: MapMarker[] }) {
+  const [failed, setFailed] = useState(false);
+  const [turn, setTurn] = useState(0);
+
+  const retry = () => {
+    setFailed(false);
+    setTurn(turn + 1);
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      {failed && <Button title="Load the map again" onPress={retry} />}
+      <MapView
+        key={turn}
+        style={{ flex: 1 }}
+        markers={markers}
+        onLoaded={() => setFailed(false)}
+        onFailed={() => setFailed(true)}
+      />
+    </View>
+  );
+}
+```
+
+iOS sends no `onFailed`: the system loads the map again by itself.
 
 ## Directions
 
@@ -19709,7 +19782,7 @@ GoogleSignIn.revoke(): Promise<void>
 Takes back what the user allowed the app, and signs out. Google asks
 again at the next sign-in. Call it when the user deletes their account.
 It is about the account that signed in last on this device, and fails
-with `signed-out` when there is none.
+with `"signed-out"` when there is none.
 
 Throws [`GoogleSignInError`](#googlesigninerror).
 
@@ -20707,7 +20780,8 @@ A guardian's answer to a significant change of the app.
 
 #### `AgeRequirement`
 
-What a law asks of the app for this user.
+What a law asks of the app for this user. Google Play reports only
+`AgeRange`.
 
 | Value | Description |
 | --- | --- |
@@ -20781,6 +20855,14 @@ so a WebAuthn library for your server, such as
 [SimpleWebAuthn](https://simplewebauthn.dev), makes and checks them. A passkey
 the user creates in the app also works on your website, and on their other
 devices.
+
+iOS reads only a part of the options:
+
+- **It needs the website:** `rp.id` for `create` and `rpId` for `get`. The standard
+  lets a server leave them out; on iOS the call then rejects with `invalid-options`.
+- **It does not use** `pubKeyCredParams`, `timeout`, `extensions`, `hints`, and, in
+  `authenticatorSelection`, anything but `userVerification`. Its passkeys sign with
+  ES256, so let your server accept `-7`, and `clientExtensionResults` is always empty.
 
 ## Setup
 
@@ -21113,7 +21195,8 @@ export async function preparePayment() {
 
 Apple and Google allow only their own buttons for this, which `PayButton` shows in the user's
 language. Give it a height of at least 44, and nothing on top. `title`, `color`, and `cornerRadius`
-change what they allow to change.
+change what they allow to change. With the title `pay`, Google's button says "Pay with" and Apple's
+"Continue with".
 
 ## Platforms
 
@@ -21305,7 +21388,7 @@ What a pay button says beside the mark.
 | `checkout` | "Check out with". |
 | `donate` | "Donate with". |
 | `order` | "Order with". |
-| `pay` | "Pay with". |
+| `pay` | "Pay with", or "Continue with" on iOS. |
 | `subscribe` | "Subscribe with". |
 
 #### `PayButtonColor`
@@ -21349,7 +21432,7 @@ Why a payment failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `unavailable` |  | The device cannot pay so. |
+| `unavailable` |  | The phone cannot pay, or the user may not, as `readiness` tells. |
 | `busy` |  | A sheet shows already, or the app is not in front. |
 | `invalid-input` | `message: string` | Something in the request is missing or wrong. |
 | `failed` | `message: string` | Apple or Google refused, such as for a merchant ID the app does not have. |
@@ -21660,6 +21743,9 @@ An update can finish downloading after the app was closed. `check` then
 returns it with the state `downloaded`, ready to install. The state
 `interrupted` means an immediate update did not finish: start it again.
 
+`onProgress` reports `downloaded`, `canceled`, or `failed`, and nothing while the
+update downloads.
+
 ## Platform notes
 
 - **Only an app installed from Google Play can check.** In a development
@@ -21728,8 +21814,8 @@ Available on Android only. On other platforms it rejects with a
 InAppUpdates.onProgress(listener: (event: UpdateProgress) => void): Subscription
 ```
 
-Emits the state of an update that started with the flexible flow each
-time it changes.
+Emits when an update that started with the flexible flow is
+downloaded, canceled, or failed, not while it downloads.
 
 Available on Android only. On other platforms the listener is
 never called.
@@ -21945,8 +22031,9 @@ npx crosstive updates export ios android --built-in
 
 To go back to an earlier state of your code, check it out and export it again. Do not put
 old files on the host: an app takes only an update that was made after the last one it
-took. A new installation, or an app that just changed its channel, took none yet, and
-would run the old one.
+took. An app took none yet when it is newly installed, just changed its channel, or came from
+the store with another runtime, and would run the old one. After a store release with the same
+runtime, the last one it took still counts.
 
 ## Channels
 
@@ -22195,7 +22282,7 @@ JavaScript and images from `npx crosstive updates export`.
 | `message` | `string \| null` | The text of `--message`. |
 | `sizeBytes` | `number` | The size of all its files, of which the app gets only those it lacks. |
 | `isBuiltIn` | `boolean` | It goes back to the JavaScript in the app: `updates export --built-in`. |
-| `isDownloaded` | `boolean` | It is on the device, and runs from the next start. |
+| `isDownloaded` | `boolean` | It is on the device: it runs now, or from the next start. |
 
 #### `UpdateProgress`
 
@@ -22401,6 +22488,9 @@ export function Receipt({ id, token }: { id: string; token: string }) {
 }
 ```
 
+When the server redirects to another origin (scheme, host, or port), the headers go
+along, except `Authorization` and `Cookie`.
+
 The cache stores a picture by its URL, not by its headers. Use
 `cachePolicy="memory"` or `"none"` for a picture that must not be written to
 disk. On the web the picture is fetched with `fetch`, so the server must allow
@@ -22587,12 +22677,16 @@ view reads: pass the `file://` URI that `MediaLibrary.thumbnail` gives from
   Remote pictures are fetched with React Native's HTTP client, so its cookies
   and interceptors apply. An `http://` source needs the app to allow
   cleartext traffic.
-- **Web:** the browser decodes and caches pictures, so `cachePolicy` and
-  `downscale` have no effect and the cache members are not on the web.
+- **Web:** the browser decodes and caches pictures, so `downscale` has no effect and
+  the cache members are not on the web. `cachePolicy` matters only as `none` for
+  a picture with `headers`, which is then fetched each time.
   `onProgressed` comes only for a picture with `headers`. `tintColor` uses a
   CSS mask, which needs the server to allow the page's origin (CORS).
   `animated` is read with the browser's `ImageDecoder` for GIF, WebP, APNG,
   and AVIF addresses, and is `false` where it cannot tell.
+- **Animation:** `startAnimating` goes on from the frame where the picture stopped on
+  iOS, and for a GIF on Android. On the web, and for WebP on Android, the picture
+  shows where it would be without the stop.
 - **Tint:** `tintColor` colors still pictures on iOS; Android and the web also
   color animated ones.
 - **Blur:** `blurRadius` is in points of the view. Android 12+ and the web
@@ -22632,14 +22726,14 @@ It also takes the props of React Native's `View`, and its size comes from
 | `transitionMs?` | `number \| null` | Milliseconds the picture takes to fade in over the placeholder. `0` unless set. A picture from the memory cache does not fade. |
 | `recyclingKey?` | `string \| null` | A list item shown again for another picture starts empty when this differs from before, and keeps the old picture until the new one loads when it is the same. |
 | `priority?` | `ImagePriority \| null` | How soon this picture loads among others. `"normal"` unless set. |
-| `cachePolicy?` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. |
-| `tintColor?` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. A still picture only on iOS. |
+| `cachePolicy?` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `null` with `headers`. |
+| `tintColor?` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still picture only on iOS. |
 | `blurRadius?` | `number \| null` | Blurs the picture by this radius, in points. A still picture only on iOS, and on Android before 12. |
-| `autoplay?` | `boolean \| null` | Whether an animated picture plays when it loads. `true` unless set. |
-| `downscale?` | `boolean \| null` | Whether a picture larger than the view is decoded at the view's size, which saves memory. `true` unless set. |
+| `autoplay?` | `boolean \| null` | Whether an animated picture plays when it loads or this changes. `true` unless set. |
+| `downscale?` | `boolean \| null` | Whether a picture larger than the view is decoded at the view's size, which saves memory. `true` unless set. No effect on the web. |
 | `description?` | `string \| null` | What a screen reader says for the picture. |
 | `onLoadStarted?` | `(event: ImageRequest) => void` | Loading `source` started. |
-| `onProgressed?` | `(event: ImageProgress) => void` | More of the picture arrived from the network. |
+| `onProgressed?` | `(event: ImageProgress) => void` | More of the picture arrived from the network. The web tells it only for a picture with `headers`. |
 | `onLoaded?` | `(event: ImageLoad) => void` | The picture is on screen. |
 | `onFailed?` | `(event: ImageFailure) => void` | The picture could not be loaded, or `source` is not a URI. The placeholder stays. |
 
@@ -22649,7 +22743,8 @@ A `ref` to it holds:
 ref.current.startAnimating(): void
 ```
 
-Plays an animated picture from where it stopped.
+Plays an animated picture from where it stopped. On the web, and for
+WebP on Android, it shows where it would be without the stop.
 
 ```ts
 ref.current.stopAnimating(): void
@@ -22731,11 +22826,11 @@ What an image shows.
 | `transitionMs` | `number \| null` | Milliseconds the picture takes to fade in over the placeholder. `0` unless set. A picture from the memory cache does not fade. |
 | `recyclingKey` | `string \| null` | A list item shown again for another picture starts empty when this differs from before, and keeps the old picture until the new one loads when it is the same. |
 | `priority` | `ImagePriority \| null` | How soon this picture loads among others. `"normal"` unless set. |
-| `cachePolicy` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. |
-| `tintColor` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. A still picture only on iOS. |
+| `cachePolicy` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `null` with `headers`. |
+| `tintColor` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still picture only on iOS. |
 | `blurRadius` | `number \| null` | Blurs the picture by this radius, in points. A still picture only on iOS, and on Android before 12. |
-| `autoplay` | `boolean \| null` | Whether an animated picture plays when it loads. `true` unless set. |
-| `downscale` | `boolean \| null` | Whether a picture larger than the view is decoded at the view's size, which saves memory. `true` unless set. |
+| `autoplay` | `boolean \| null` | Whether an animated picture plays when it loads or this changes. `true` unless set. |
+| `downscale` | `boolean \| null` | Whether a picture larger than the view is decoded at the view's size, which saves memory. `true` unless set. No effect on the web. |
 | `description` | `string \| null` | What a screen reader says for the picture. |
 
 #### `PrefetchOptions`
@@ -22745,7 +22840,7 @@ How `prefetch` loads.
 | Field | Type | Description |
 | --- | --- | --- |
 | `headers` | `Record<string, string> \| null` | HTTP headers sent with each request. |
-| `cachePolicy` | `CachePolicy \| null` | Where the pictures are kept. `"disk"` unless set. |
+| `cachePolicy` | `CachePolicy \| null` | Where the pictures are kept. `"disk"` unless set. The web's browser decides itself, except for `null` with `headers`. |
 
 #### `ImageRequest`
 
@@ -22994,16 +23089,16 @@ To play an ended video from the start, set `paused` to `false`; it needs no
 
 ### Events
 
-| Event                       | When                                                                                            |
-| --------------------------- | ----------------------------------------------------------------------------------------------- |
-| `onLoaded`                  | Once per source, when its length and size are known. A live stream has `duration` `0`.          |
-| `onProgressed`              | Every `progressIntervalMs` while the state is `playing`, with `position` and `buffered`.        |
-| `onStateChanged`            | `idle`, `buffering`, `playing`, `paused`, or `ended`; only when the state changes.              |
-| `onSeeked`                  | A `seek` landed.                                                                                |
-| `onEnded`                   | The video reached its end. Never while `repeat` is `true`.                                      |
-| `onFullscreenChanged`       | Full screen started or stopped, by a command, the controls, or the system.                      |
-| `onPictureInPictureChanged` | Picture in Picture started or stopped.                                                          |
-| `onFailed`                  | The source could not be played: a bad URI, an HTTP error, or a format the device cannot decode. |
+| Event                       | When                                                                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onLoaded`                  | Once per source, when its length and size are known. A live stream has `duration` `0`, and a source with only sound has `width` and `height` `0`. |
+| `onProgressed`              | Every `progressIntervalMs` while the state is `playing`, with `position` and `buffered`.                                                          |
+| `onStateChanged`            | `idle`, `buffering`, `playing`, `paused`, or `ended`; only when the state changes.                                                                |
+| `onSeeked`                  | A `seek` landed.                                                                                                                                  |
+| `onEnded`                   | The video reached its end. Never while `repeat` is `true`.                                                                                        |
+| `onFullscreenChanged`       | Full screen started or stopped, by a command, the controls, or the system.                                                                        |
+| `onPictureInPictureChanged` | Picture in Picture started or stopped.                                                                                                            |
+| `onFailed`                  | The source could not be played: a bad URI, an HTTP error, or a format the device cannot decode.                                                   |
 
 A new `source` starts over: the state goes back to `idle`, and `onLoaded`
 comes again. A view that is removed sends nothing more, and its player stops
@@ -23046,6 +23141,12 @@ A URI ending in `.m3u8` plays as HLS and one ending in `.mpd` as DASH. For a
 stream whose URI does not end that way, such as one from a signing service,
 say what it is with `kind`: `"hls"`, `"dash"`, or `"file"`. `headers` go with
 each request, for a stream or file behind sign-in.
+
+When the server redirects to another origin (scheme, host, or port), the headers go
+along, except `Authorization` and `Cookie`. The files that an HLS playlist names are
+requests of their own: Android and hls.js send them every header, on any server, so
+play only streams you trust with it. On iOS the `Cookie` goes to any port of the same
+host.
 
 ```tsx
 <Video
@@ -23141,7 +23242,8 @@ a small window that stays over other apps. Apple TV has none.
   another name adds that attribute to it by hand. From Android 12 the video
   moves to the window by itself when the user goes home while it plays. The
   whole activity becomes the window, and the module shows only the video in
-  it.
+  it. Meanwhile React Native holds back `setTimeout` and `setInterval`; the
+  video's events still arrive.
 
 - **The web** uses the browser's Picture-in-Picture API, which Firefox lacks;
   with `controls`, Firefox shows its own Picture in Picture button.
@@ -23220,6 +23322,9 @@ the one that started last. `onStateChanged` tells when the user paused there.
 | `solo`     | Others stop; the silent switch is ignored             | Takes audio focus; others pause or go quieter | No effect |
 | `mix`      | Plays along with others                               | Takes no focus; plays along                   | No effect |
 | `duck`     | Others go quieter while it plays, and come back after | Asks for focus that lets others play quieter  | No effect |
+
+A phone call pauses the video, which goes on after it. On Android a `mix` or a muted
+video plays on, because Android tells only an app that asked for the sound.
 
 A muted video takes no audio focus on Android and leaves the iOS audio session
 alone, unless it plays in the background or in Picture in Picture.
@@ -23307,12 +23412,12 @@ It also takes the props of React Native's `View`, and its size comes from
 | `paused?` | `boolean \| null` | Whether playback is stopped. `false` unless set, so a video plays as soon as it can. |
 | `muted?` | `boolean \| null` | Whether the sound is off. `false` unless set. |
 | `volume?` | `number \| null` | Loudness from `0` to `1`. `1` unless set. |
-| `rate?` | `number \| null` | Speed, where `1` is normal. `1` unless set. |
+| `rate?` | `number \| null` | Speed, where `1` is normal. `1` unless set, and for `0` or less. |
 | `repeat?` | `boolean \| null` | Whether the video starts again when it ends. `false` unless set. |
 | `controls?` | `boolean \| null` | Whether the system's controls show over the video. `false` unless set. |
 | `contentFit?` | `VideoFit \| null` | How the picture fits the view. `"contain"` unless set. |
 | `progressIntervalMs?` | `number \| null` | Milliseconds between `onProgressed` events. `250` unless set; `0` sends none. |
-| `pictureInPicture?` | `boolean \| null` | Whether the user and `enterPictureInPicture` can start Picture in Picture. `false` unless set. |
+| `pictureInPicture?` | `boolean \| null` | Whether the user and `enterPictureInPicture` can start Picture in Picture. `false` unless set. iOS also needs the `audio` background mode. |
 | `playsInBackground?` | `boolean \| null` | Whether the sound goes on when the app leaves the screen. `false` unless set. iOS also needs the `audio` background mode. |
 | `nowPlaying?` | `VideoDetails \| null` | What the system's controls show of the video: on the lock screen, in the notifications, on a headset, and in a car. They belong to the video that started last. Needs `playsInBackground`, and on Android the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`. |
 | `audioMix?` | `VideoAudioMix \| null` | How the sound mixes with other apps'. `"solo"` unless set. No effect on the web. |
@@ -23370,12 +23475,12 @@ What a video shows and how it plays.
 | `paused` | `boolean \| null` | Whether playback is stopped. `false` unless set, so a video plays as soon as it can. |
 | `muted` | `boolean \| null` | Whether the sound is off. `false` unless set. |
 | `volume` | `number \| null` | Loudness from `0` to `1`. `1` unless set. |
-| `rate` | `number \| null` | Speed, where `1` is normal. `1` unless set. |
+| `rate` | `number \| null` | Speed, where `1` is normal. `1` unless set, and for `0` or less. |
 | `repeat` | `boolean \| null` | Whether the video starts again when it ends. `false` unless set. |
 | `controls` | `boolean \| null` | Whether the system's controls show over the video. `false` unless set. |
 | `contentFit` | `VideoFit \| null` | How the picture fits the view. `"contain"` unless set. |
 | `progressIntervalMs` | `number \| null` | Milliseconds between `onProgressed` events. `250` unless set; `0` sends none. |
-| `pictureInPicture` | `boolean \| null` | Whether the user and `enterPictureInPicture` can start Picture in Picture. `false` unless set. |
+| `pictureInPicture` | `boolean \| null` | Whether the user and `enterPictureInPicture` can start Picture in Picture. `false` unless set. iOS also needs the `audio` background mode. |
 | `playsInBackground` | `boolean \| null` | Whether the sound goes on when the app leaves the screen. `false` unless set. iOS also needs the `audio` background mode. |
 | `nowPlaying` | `VideoDetails \| null` | What the system's controls show of the video: on the lock screen, in the notifications, on a headset, and in a car. They belong to the video that started last. Needs `playsInBackground`, and on Android the permission `FOREGROUND_SERVICE_MEDIA_PLAYBACK`. |
 | `audioMix` | `VideoAudioMix \| null` | How the sound mixes with other apps'. `"solo"` unless set. No effect on the web. |
@@ -23779,7 +23884,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `display?` | `PickerDisplay \| null` | How iOS draws the picker. `"wheels"` unless set. |
 | `minimum?` | `string \| null` | The earliest value the user can choose. |
 | `maximum?` | `string \| null` | The latest value the user can choose. |
-| `locale?` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. |
+| `locale?` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. A browser always uses its own. |
 | `hour24?` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
 | `minuteInterval?` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. Only iOS applies it. |
 | `accentColor?` | `string \| null` | Color of the chosen day and the controls, as `#RRGGBB`. iOS and the web. |
@@ -23817,12 +23922,12 @@ What `pick` shows.
 | `value` | `string \| null` | The value shown first. Now unless set. |
 | `minimum` | `string \| null` | The earliest value the user can choose. |
 | `maximum` | `string \| null` | The latest value the user can choose. |
-| `locale` | `string \| null` | A BCP 47 language tag for the names and the order of the fields, such as `ko-KR`. The app's language unless set. |
+| `locale` | `string \| null` | A BCP 47 language tag for the names and the order of the fields, such as `ko-KR`. The app's language unless set. A browser always uses its own. |
 | `hour24` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
-| `minuteInterval` | `number \| null` | Steps between minutes the user can choose: a divisor of 60 up to `30`, such as `5` or `15`. `1` unless set. Only iOS applies it; every platform rejects another value with `invalid-value`. |
-| `title` | `string \| null` | Text above the picker. |
-| `confirmText` | `string \| null` | Text of the button that confirms. The system's unless set. |
-| `cancelText` | `string \| null` | Text of the button that cancels. The system's unless set. |
+| `minuteInterval` | `number \| null` | Steps between minutes the user can choose: a divisor of 60 up to `30`, such as `5` or `15`. `1` unless set. Only iOS applies it; every platform rejects another value with `"invalid-value"`. |
+| `title` | `string \| null` | Text above the picker. A browser shows none. |
+| `confirmText` | `string \| null` | Text of the button that confirms. The system's unless set, and always in a browser. |
+| `cancelText` | `string \| null` | Text of the button that cancels. The system's unless set, and always in a browser. |
 | `appearance` | `PickerAppearance \| null` | Light or dark. The app's appearance unless set. |
 
 #### `DatePickerViewProps`
@@ -23836,7 +23941,7 @@ What a `DatePickerView` shows.
 | `display` | `PickerDisplay \| null` | How iOS draws the picker. `"wheels"` unless set. |
 | `minimum` | `string \| null` | The earliest value the user can choose. |
 | `maximum` | `string \| null` | The latest value the user can choose. |
-| `locale` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. |
+| `locale` | `string \| null` | A BCP 47 language tag, such as `ko-KR`. The app's language unless set. A browser always uses its own. |
 | `hour24` | `boolean \| null` | Whether the clock has 24 hours. The user's setting unless set. A browser always follows its own setting. |
 | `minuteInterval` | `number \| null` | Steps between minutes, a divisor of 60 up to `30`. `1` unless set. Only iOS applies it. |
 | `accentColor` | `string \| null` | Color of the chosen day and the controls, as `#RRGGBB`. iOS and the web. |
@@ -24389,7 +24494,7 @@ Why a BarcodeScanner operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `image-unreadable` |  | The picture could not be read. Choose another one. |
-| `unavailable` |  | This device or browser cannot read these codes. Use another one. |
+| `unavailable` |  | The browser cannot read codes, or not these formats. Use another one. |
 | `busy` |  | The app is not on screen. Return to it, and try again. |
 | `failed` | `message: string` | Scanning failed. Try again. |
 
@@ -24504,12 +24609,12 @@ const styles = StyleSheet.create({
 });
 ```
 
-| Prop          | Meaning                                                                             |
-| ------------- | ----------------------------------------------------------------------------------- |
-| `variant`     | `regular` (the default) keeps text on it readable; `clear` is for controls on media |
-| `color`       | Colors the glass, as `#RRGGBB` or `#RRGGBBAA`. Keep it for the main button          |
-| `interactive` | The glass grows and shines under a finger. Only Liquid Glass does                   |
-| `tint`        | `system` (the default), `light`, or `dark`                                          |
+| Prop          | Meaning                                                                                |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `variant`     | `regular` (the default) keeps text on it readable; `clear` is for controls on media    |
+| `color`       | Colors the glass or the blur, as `#RRGGBB` or `#RRGGBBAA`. Keep it for the main button |
+| `interactive` | The glass grows and shines under a finger. Only Liquid Glass does                      |
+| `tint`        | `system` (the default), `light`, or `dark`                                             |
 
 `VisualEffects.glassAvailable()` tells whether the system has Liquid Glass, for
 a screen that should look different without it.
@@ -24946,8 +25051,7 @@ It also takes the props of React Native's `View`, and its size comes from
 Symbols.exists(name: string): boolean | null
 ```
 
-Whether this device has a symbol. Newer systems have more, and
-systems of other makers none.
+Whether this device has a symbol. Newer systems have more.
 
 Available on iOS and tvOS only. On other platforms it returns `null`.
 
@@ -25493,6 +25597,9 @@ export function OldShop() {
 `script` runs before the page's own scripts. To run something later, call
 `runScript` on the `ref`.
 
+`javaScript={false}` stops the page's own scripts. On Android and the web it also
+stops `script`, `runScript`, and `onSized`.
+
 ## Links
 
 Links to other apps, such as `mailto:`, `tel:`, or a payment app, never open in the
@@ -25524,6 +25631,8 @@ export function Checkout({ url }: { url: string }) {
 - **New windows**: a link with `target="_blank"` opens in the same view. With
   `opensWindows={false}` it goes to `onLinkLeft` with the reason `window`. On the
   web it always opens a new tab.
+- **On the web** `openLink` returns `true` once the browser was asked, because a
+  browser does not tell whether something opened.
 
 ## Loading, going back, and errors
 
@@ -25584,7 +25693,8 @@ export function Browser({ url }: { url: string }) {
   again.
 
 A browser tells an app nothing of this about a page of another site, so on the web
-only `onLoaded` arrives, also for a page that did not load.
+only `onLoaded` arrives, also for a page that did not load. `onFailed` arrives there
+only when `url` is not a web address.
 
 ## As high as its page
 
@@ -25771,7 +25881,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `html?` | `string \| null` | The page itself, instead of `url`. |
 | `baseUrl?` | `string \| null` | The address `html` counts as, for its relative links. It may use what that site keeps on the device, so name only a site of yours. Without one the page can keep nothing. |
 | `script?` | `string \| null` | JavaScript that runs in every page before the page's own, but not in the frames of a page. On the web only in a page from `html`. |
-| `javaScript?` | `boolean \| null` | Whether pages run JavaScript. `true` unless set. |
+| `javaScript?` | `boolean \| null` | Whether pages run JavaScript. `true` unless set. With `false`, `script`, `runScript`, and `onSized` work on iOS only. |
 | `opens?` | `string[] \| null` | The sites the user may go to in the view, besides the one of `url`: such as `https://example.com`, or `https://*.example.com` for all below it. Links to others go to `onLinkLeft`. Every site unless set. Not on the web. |
 | `opensWindows?` | `boolean \| null` | Whether a link that wants a window of its own opens in this view. With `false` it goes to `onLinkLeft`. `true` unless set. On the web such a link always opens a new tab. |
 | `messageOrigins?` | `string[] \| null` | The sites that may send messages to the app and get them from it, written as in `opens`. The site of `url`, or the page from `html`, unless set. |
@@ -25789,7 +25899,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `inspectable?` | `boolean \| null` | Whether Safari's or Chrome's developer tools can open the page. On Android it counts for every web view of the app. `true` in a debug build unless set. Not on the web. |
 | `onChanged?` | `(event: WebPage) => void` | Something about the page changed, such as its address or how much of it is loaded. Not sent on the web. |
 | `onLoaded?` | `(event: WebLoad) => void` | A page is loaded, with its pictures. |
-| `onFailed?` | `(event: WebFailure) => void` | A page did not load, or its process ended. The view is empty then, except for `"http"`, where it shows what the server sent. Not sent on the web. |
+| `onFailed?` | `(event: WebFailure) => void` | A page did not load, or its process ended. The view is empty then, except for `"http"`, where it shows what the server sent. On the web only sent for a `url` that is not a web address. |
 | `onMessage?` | `(event: WebMessage) => void` | The page called `crosstive.postMessage(value)`. |
 | `onLinkLeft?` | `(event: WebLink) => void` | The page wants to go somewhere the view does not: another app, a site that is not in `opens`, or a window of its own. The app decides what happens. |
 | `onDownload?` | `(event: WebDownload) => void` | The page offers a file. Save it with `@crosstive/transfer`. Not sent on the web, where the browser saves it. |
@@ -25848,7 +25958,8 @@ WebViews.openLink(url: string): Promise<boolean>
 
 Opens a link from `onLinkLeft` outside the view: in the app it is for,
 or in the browser. Reads the `intent:` links payment and sign-in pages
-use on Android. Returns whether something opened it.
+use on Android. Returns whether something opened it. A browser does not
+tell, so on the web `true` means that it was asked to.
 
 Throws [`WebViewsError`](#webviewserror).
 
@@ -25907,7 +26018,7 @@ What a web view shows, and what its pages may do.
 | `html` | `string \| null` | The page itself, instead of `url`. |
 | `baseUrl` | `string \| null` | The address `html` counts as, for its relative links. It may use what that site keeps on the device, so name only a site of yours. Without one the page can keep nothing. |
 | `script` | `string \| null` | JavaScript that runs in every page before the page's own, but not in the frames of a page. On the web only in a page from `html`. |
-| `javaScript` | `boolean \| null` | Whether pages run JavaScript. `true` unless set. |
+| `javaScript` | `boolean \| null` | Whether pages run JavaScript. `true` unless set. With `false`, `script`, `runScript`, and `onSized` work on iOS only. |
 | `opens` | `string[] \| null` | The sites the user may go to in the view, besides the one of `url`: such as `https://example.com`, or `https://*.example.com` for all below it. Links to others go to `onLinkLeft`. Every site unless set. Not on the web. |
 | `opensWindows` | `boolean \| null` | Whether a link that wants a window of its own opens in this view. With `false` it goes to `onLinkLeft`. `true` unless set. On the web such a link always opens a new tab. |
 | `messageOrigins` | `string[] \| null` | The sites that may send messages to the app and get them from it, written as in `opens`. The site of `url`, or the page from `html`, unless set. |
@@ -26226,10 +26337,11 @@ export async function exportCsv(rows: string[][]): Promise<boolean> {
 }
 ```
 
-`name` is the name the browser offers; when it has no extension, the one for
-`mimeType` is added (`Orders 2026-12.csv`). The user can still change it. On
-Android, a write that fails deletes the half-written document and rejects
-with `failed`.
+`name` is the name the browser offers. When it has no extension that the system
+knows, the one for `mimeType` is added: `Orders 2026-12.csv`, and `Report 1.2.pdf`
+for a PDF named `Report 1.2`. Without `mimeType`, the file at `uri`
+tells the type. The user can still change the name. On Android, a write that
+fails deletes the half-written document and rejects with `failed`.
 
 ## Without a copy
 
@@ -26653,7 +26765,7 @@ What to share.
 | `text` | `string \| null` | Text, such as a message. |
 | `url` | `string \| null` | A link. Apps that take a link show its preview. |
 | `files` | `string[] \| null` | `file://` URIs of files to share, such as a picture another module returned. On the web, URLs the page can fetch, such as `blob:`. |
-| `mimeType` | `string \| null` | The MIME type of the files, such as `application/pdf`, for a file whose name does not tell it. Android offers the apps that take this type. `share` rejects text that is not a MIME type with `invalid-content`. |
+| `mimeType` | `string \| null` | The MIME type of the files, such as `application/pdf`, for a file whose name does not tell it. Android offers the apps that take this type. `share` rejects text that is not a MIME type with `"invalid-content"`. |
 | `title` | `string \| null` | The title Android shows above the sheet, and the subject of an email on both platforms. |
 | `anchor` | `ShareAnchor \| null` | Where the sheet points on an iPad, which shows it as a popover. The middle of the screen unless set. |
 
@@ -26675,7 +26787,7 @@ How the share sheet closed.
 | Field | Type | Description |
 | --- | --- | --- |
 | `completed` | `boolean` | Whether the user chose a target and it finished. Android reports that a target was chosen, not that it finished. |
-| `target` | `string \| null` | The target the user chose: an activity type on iOS, such as `com.apple.UIKit.activity.Message`, and a component name on Android. `null` when they closed the sheet without choosing, and on the web. iOS also names a target the user opened and then cancelled. |
+| `target` | `string \| null` | The target the user chose: an activity type on iOS, such as `com.apple.UIKit.activity.Message`, and a component name on Android. `null` when they closed the sheet without choosing, on the web, and for the sheet's own actions on Android, such as copying. iOS also names a target the user opened and then cancelled. |
 
 ### Errors
 
@@ -27093,8 +27205,8 @@ Importing `WebBrowser` is safe on every platform. Where the table shows â€“, a c
 WebBrowser.open(url: string, options?: BrowserOptions): Promise<void>
 ```
 
-Opens an `https://` page over the app and waits until the user
-closes it or `dismiss` is called. The page shares the browser's
+Opens an `https://` or `http://` page over the app and waits until the
+user closes it or `dismiss` is called. The page shares the browser's
 cookies on Android and the web; on iOS it keeps the app's own. On
 the web it opens a new tab and returns at once.
 
@@ -27156,8 +27268,8 @@ How the page looks.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `toolbarColor` | `string \| null` | Color of the bars, as `#RRGGBB`. |
-| `controlsColor` | `string \| null` | Color of the buttons on iOS, as `#RRGGBB`. |
+| `toolbarColor` | `string \| null` | Color of the bars on Android and on iOS before 26, as `#RRGGBB`. |
+| `controlsColor` | `string \| null` | Color of the buttons on iOS before 26, as `#RRGGBB`. |
 | `readerMode` | `boolean \| null` | Whether Reader shows at once when the page has it. iOS only. |
 | `barCollapsing` | `boolean \| null` | Whether the bars shrink while the page scrolls. `true` unless set. |
 | `showTitle` | `boolean \| null` | Whether Android shows the page's title. `true` unless set. |
@@ -27169,7 +27281,7 @@ How a sign-in runs.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `ephemeral` | `boolean \| null` | Whether the page starts without the browser's cookies, so nobody is signed in and iOS shows no alert first. `false` unless set. |
+| `ephemeral` | `boolean \| null` | Whether the page starts without the browser's cookies, so nobody is signed in and iOS shows no alert first. `false` unless set. The web ignores it, and so do some browsers on Android. |
 
 #### `BrowserPresentation`
 
@@ -28020,9 +28132,9 @@ and write it, `native/android/res/xml/network_security_config.xml`:
 ```xml
 <network-security-config>
   <domain-config cleartextTrafficPermitted="true">
-    <domain>files.example.com</domain>
-    <domain>localhost</domain>
-    <domain>10.0.2.2</domain>
+    <domain includeSubdomains="false">files.example.com</domain>
+    <domain includeSubdomains="false">localhost</domain>
+    <domain includeSubdomains="false">10.0.2.2</domain>
   </domain-config>
 </network-security-config>
 ```
@@ -28230,7 +28342,7 @@ after the promise has settled.
 | `code`            | When                                                                                                                        |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `cancelled`       | `cancel` stopped it                                                                                                         |
-| `busy`            | A transfer with this ID is running, or one with `resume` of the same URL to the same file                                   |
+| `busy`            | A transfer with this ID is running, or, except in a browser, one with `resume` of the same URL to the same file             |
 | `invalid-input`   | The URL is not `http` or `https`, a header is malformed, `fields` is set without `field`, or `resume` with a `Range` header |
 | `file-unreadable` | The file to upload is missing, a directory, or not the app's to read                                                        |
 | `file-unwritable` | The directory is missing, or the storage or a browser's memory is full; `message` says which                                |
@@ -28286,7 +28398,7 @@ Transfer.download(id: string, url: string, to: string, options?: DownloadOptions
 Downloads a URL to a file, replacing it once the whole file has
 arrived. `to` is a `file://` URI in a directory that exists. An
 answer with a status outside 200 to 299 writes no file and rejects
-with `http-status`.
+with `"http-status"`.
 
 Throws [`TransferError`](#transfererror).
 
@@ -28308,7 +28420,7 @@ Throws [`TransferError`](#transfererror).
 Transfer.cancel(id: string): Promise<void>
 ```
 
-Stops a transfer, which rejects with `cancelled`. A download whose
+Stops a transfer, which rejects with `"cancelled"`. A download whose
 file is being put in place still succeeds. Does nothing when no
 transfer has this ID.
 
@@ -28400,7 +28512,7 @@ Why a Transfer operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `cancelled` |  | The transfer was cancelled. |
-| `busy` |  | A transfer with this ID is running, or one with `resume` that downloads the same URL to the same file. |
+| `busy` |  | A transfer with this ID is running, or, except in a browser, one with `resume` that downloads the same URL to the same file. |
 | `invalid-input` | `message: string` | A URL is not `http://` or `https://`, a header is malformed, `fields` is set without `field`, or `resume` with a `Range` header. |
 | `file-unreadable` |  | The file to upload cannot be read. |
 | `file-unwritable` | `message: string` | The file to download to cannot be written. |
@@ -28468,7 +28580,8 @@ extension the group, and make a provisioning profile for each.
 Listen when the app starts, at the top of a component that is always there. The first listener also
 receives the share that opened the app.
 
-- **`url`** is the link: what a browser shares, or the first link in a text.
+- **`url`** is the link: what a browser shares, or the first link in a text, without the punctuation
+  that follows it.
 - **`text`** is the text, or `null` when it was only the link.
 - **`title`** is a name the other app gave, such as the title of the page.
 - **`files`** are copies in the app's cache. Each has a `uri`, a `name`, a `mimeType`, and a `size` in
@@ -28841,7 +28954,7 @@ Pdf.text(uri: string, page: number, password?: string | null): Promise<string>
 The text of one page, which is empty for a scanned one. Read such a
 page with `render` and `@crosstive/text-recognition`. The first page
 is `0`. Android before 15 needs a recent system update for it, and
-throws `unavailable` without one.
+throws `"unavailable"` without one.
 
 Throws [`PdfError`](#pdferror).
 
@@ -32109,7 +32222,7 @@ Why a FirebaseRemoteConfig operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` |  | `crosstive.json` lacks the values of your Firebase project, or this platform has no Remote Config. |
+| `not-configured` |  | `crosstive.json` lacks the values of your Firebase project. |
 | `throttled` | `retryAtMs: number \| null` | The app asked too often. The values it has stay in use. |
 | `network` | `message: string` | Firebase could not be reached. The values the app has stay in use. |
 | `failed` | `message: string` | Firebase reported another failure. |
@@ -32329,7 +32442,8 @@ Alarms.requestPermission(): Promise<AlarmPermission>
 ```
 
 Asks the user. On Android it asks for notifications, and opens the
-settings screen for alarms where the user turns them on.
+settings screen for alarms where the user turns them on; while the app
+is not on screen, it fails with `"failed"`.
 
 Throws [`AlarmsError`](#alarmserror).
 
@@ -32757,6 +32871,9 @@ if (__DEV__) {
 `configure` replaces every setting it was given before, so pass all of them
 in one call: test devices, `maxContentRating`, `childDirected`,
 `underAgeOfConsent`, `volume`, and `muted`.
+
+Google has one setting for `childDirected` and `underAgeOfConsent`. Either one as `true`
+asks for ads fit for children, and `false` is the same as leaving it out.
 
 To test the consent form outside Europe, pass
 `{ debugGeography: "eea", testDeviceIds: ["<id from the log>"] }` to
@@ -33408,10 +33525,10 @@ What applies to every ad request.
 | --- | --- | --- |
 | `testDeviceIds` | `string[] \| null` | Devices that get test ads: the ids the SDK prints in the log. |
 | `maxContentRating` | `AdContentRating \| null` | The most mature ads the app shows. Google's choice unless set. |
-| `childDirected` | `boolean \| null` | Whether the app is directed at children, under COPPA. Not said unless set. |
-| `underAgeOfConsent` | `boolean \| null` | Whether the user is under the age of consent, under the GDPR. Not said unless set. |
+| `childDirected` | `boolean \| null` | Whether the app is directed at children, under COPPA. `false` tells Google nothing, as when it is not set. |
+| `underAgeOfConsent` | `boolean \| null` | Whether the user is under the age of consent, under the GDPR. Google has one setting for this and `childDirected`, which either turns on. |
 | `muted` | `boolean \| null` | Whether the sound of every ad is off. `false` unless set. |
-| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. `configure` rejects another value with `onFailed`. |
+| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. `configure` rejects another value with `"failed"`. |
 
 #### `ConsentOptions`
 
@@ -33904,7 +34021,7 @@ Split a longer text into parts, summarize each, and summarize the summaries.
 | `not-ready`            | The model is not downloaded. Call `prepare`                               |
 | `busy`                 | Another answer is being written                                           |
 | `cancelled`            | `cancel` stopped the answer                                               |
-| `too-long`             | The input is longer than the model can hold                               |
+| `too-long`             | The input, or the input with its answer, is longer than the model holds   |
 | `refused`              | The model does not answer this, for safety. Do not send it again          |
 | `unsupported-language` | The model does not know the language                                      |
 | `rate-limited`         | Too many calls in a short time. Wait before the next one                  |
@@ -33947,11 +34064,11 @@ OnDeviceAi.prepare(): Promise<void>
 ```
 
 Gets the model ready, so the next call answers sooner. Downloads it
-when `availability` is `downloadable`, which can take minutes, and
+when `availability` is `"downloadable"`, which can take minutes, and
 emits `onDownloadProgress`. Call it when the user opens the screen
 that needs it. A browser downloads only after the user pressed
 something. iOS downloads its model by itself, so there it fails with
-`not-ready` until that is done.
+`"not-ready"` until that is done.
 
 Throws [`OnDeviceAiError`](#ondeviceaierror).
 
@@ -33982,7 +34099,7 @@ categories or taking facts out of it. `schema` is a JSON Schema made
 of `type` (`object`, `array`, `string`, `number`, `integer`,
 `boolean`), `properties`, `required`, `items`, `minItems`, `maxItems`,
 `enum` of strings, and `description`. Any other key fails with
-`invalid-input`.
+`"invalid-input"`.
 
 Throws [`OnDeviceAiError`](#ondeviceaierror).
 
@@ -34035,7 +34152,7 @@ Available on Android, iOS, and Web only. On other platforms it rejects with a
 OnDeviceAi.cancel(): void
 ```
 
-Stops the answer being written; its call fails with `cancelled`. Does
+Stops the answer being written; its call fails with `"cancelled"`. Does
 nothing when none is.
 
 Available on Android, iOS, and Web only. On other platforms it does nothing.
@@ -34200,7 +34317,7 @@ Why an OnDeviceAi operation failed.
 | `busy` |  | Another answer is being written. |
 | `cancelled` |  | `cancel` stopped the answer. |
 | `in-background` |  | The app is not in front, where Android lets it use the model. |
-| `too-long` |  | The input is longer than the model can hold. Send less of it. |
+| `too-long` |  | The input, or the input with its answer, is longer than the model can hold. Send less of it. |
 | `refused` | `message: string` | The model does not answer this, for safety. |
 | `unsupported-language` |  | The model does not know the language. |
 | `rate-limited` |  | Too many calls in a short time. Try again later. |
@@ -34845,6 +34962,8 @@ the system connects itself.
 | `denied`      | The user said no. Only the settings change that              |
 | `unavailable` | The device or browser has none, such as the simulator of iOS |
 
+`onStateChanged` tells when the user turns Bluetooth on or off later:
+
 ```ts
 const subscription = Bluetooth.onStateChanged((state) => {
   if (state === "off") console.log("Turn on Bluetooth to go on.");
@@ -35439,7 +35558,8 @@ have no reader. `unavailable` is also what every simulator tells.
 `read` waits until the user holds a tag to the phone, and returns what is on it.
 iOS shows its own sheet with your `message` meanwhile. Android and the web show
 nothing: draw your own hint, with a button that calls `close`, which ends the wait
-with `cancelled`.
+with `cancelled`. On Android it fails with `off` when
+the user turns NFC off meanwhile.
 
 ```tsx
 import { useEffect, useState } from "react";
@@ -35483,7 +35603,7 @@ A record is one of these:
 | `kind`                                    | Filled in          |
 | ----------------------------------------- | ------------------ |
 | `text`                                    | `text`, `language` |
-| `url`                                     | `url`              |
+| `url`, also a link in a smart poster      | `url`              |
 | A media type, such as `image/png`         | `data`             |
 | A name of an app, such as `acme.com:seat` | `data`             |
 
@@ -35513,6 +35633,8 @@ await Nfc.write([
 With `locks`, nobody can ever change the tag again, also not you. It cannot be
 undone, so write tags that you hand out with it, and your own without.
 
+An empty list fails with `failed`, and leaves the tag as it is.
+
 `too-long` means that the tag is too small, `read-only` that it is locked, and
 `tag-lost` that it was taken away before the end; ask the user to hold it longer.
 
@@ -35523,7 +35645,10 @@ language, such as the ISO 7816 commands (APDUs) of access cards:
 
 ```ts
 if (Platform.OS === "web") return;
-await Nfc.open({ message: "Hold your card to the phone" });
+await Nfc.open({
+  message: "Hold your card to the phone",
+  doneMessage: "Keep holding it",
+});
 try {
   const command = new Uint8Array([0x00, 0xa4, 0x04, 0x00, 0x00]);
   const answer = new Uint8Array(await Nfc.send(command));
@@ -35671,7 +35796,7 @@ Nfc.close(options?: CloseOptions | null): Promise<void>
 ```
 
 Ends `open`, and also a `read` or `write` that waits for a tag, which
-then fails with `cancelled`. Without one, nothing happens.
+then fails with `"cancelled"`. Without one, nothing happens.
 
 Throws [`NfcError`](#nfcerror).
 
@@ -44291,6 +44416,104 @@ A card names the packages of its release. One with `crosstive` moves everything,
 take it by [upgrading](/guides/upgrading). One without it is a fix to those packages for
 the `crosstive` you have: run [`npx crosstive add`](/cli/add) with their names. This site describes the
 latest code: a card can appear here shortly before its packages do.
+
+## Every module, checked again (2026-12-29)
+
+All 90 modules were read again, and what did not work as its guide says is fixed. No name or type changed, but a few calls behave differently: see Integration notes.
+
+### Modules
+
+- [Video](/modules/video) on Android: removing a video during Picture in Picture stops it and closes the small window, and a `duck` video pauses for a call.
+- [Video](/modules/video) on Android sends one `onSeeked` for several quick seeks, once the video is there.
+- [Video](/modules/video) on iOS: moving back from the end plays on, streams with only sound send `onLoaded`, and `onProgressed` keeps its interval at any `rate`.
+- [Audio](/modules/audio) on iOS: `microphones` no longer disturbs a running recording, and `onPlaybackChanged` keeps its interval at any speed.
+- [Image](/modules/image) on iOS follows a change of `autoplay`.
+- [Camera](/modules/camera): a change of camera, mode, or quality while a video records waits for its end on the web, and no longer cuts it short on Android.
+- [DocumentPicker](/modules/document-picker) on iOS adds the missing extension to a name with a dot, such as `Report 1.2`.
+- [DocumentPicker](/modules/document-picker) on Android also removes the last pick's copies when `copy` is `false`.
+- [FileSystem](/modules/file-system): `info` returns `null` for a path below a file.
+- [SecureStore](/modules/secure-store): calls on the web take effect in the order you make them, and two first `set` calls at once no longer fail on iOS.
+- [Sqlite](/modules/sqlite) on the web reads the text of UTF-16 databases.
+- [Updates](/modules/updates): after a store release with new native code, the app takes the update made for it, even if it ran a later one before.
+- [Updates](/modules/updates): `running` says `development` in every debug build, and progress on iOS reaches the total when the host compresses files.
+- [Notifications](/modules/notifications) on Android: a tap always reports the notification that was tapped, and `onReceived` misses none when many arrive at once.
+- [Notifications](/modules/notifications) on iOS shows a picture whose address does not end in a picture's extension.
+- [Alarms](/modules/alarms) on Android always shows the screen of the alarm that rings.
+- [Calls](/modules/calls) on Android keeps the sound on while any call is connected, so holding one no longer silences another.
+- [BackgroundTasks](/modules/background-tasks) on Android: every `runNow` starts a run, and `cancel` ends those runs too.
+- [ShareReceiver](/modules/share-receiver): `url` no longer includes the punctuation after a link in a text.
+- [Health](/modules/health) on Android: `addSleep` keeps the time in bed that no other stage covers, and `sleep` returns the later stages of a night that began earlier.
+- [Health](/modules/health) on Android: `samples` finds heart rates in a record that began before the time, and `limit` counts measurements.
+- [Bluetooth](/modules/bluetooth) on iOS: `connect` with a timeout that is `NaN` no longer closes the app, and `onStateChanged` reports only changes.
+- [Nfc](/modules/nfc) on iOS: a tag taken away too early fails instead of returning no records, and `open` shows its `doneMessage`.
+- [Nfc](/modules/nfc) finds the link in a smart poster on iOS and the web, and a wait on Android fails with `off` when the user turns NFC off.
+- [Location](/modules/location) and [BackgroundLocation](/modules/background-location) take any number as `distance`; a huge one stopped the app on Android.
+- [SpeechRecognition](/modules/speech-recognition) on iOS reports more kinds of a missing connection as `offline`.
+- [Wifi](/modules/wifi) on iOS leaves no network behind when `join` fails.
+- [LocalDiscovery](/modules/local-discovery): a second `startSearch` for a type waits for the first and ends as it does.
+- [Maps](/modules/maps): Android shows markers when the map loads after a failed try, and the web sends `onFailed` when a later style does not load.
+- [Maps](/modules/maps) on iOS puts a marker back where the user last dropped it when a drag is interrupted.
+- [VisualEffects](/modules/visual-effects): a `GlassView` with a `color` stays see-through before iOS 26, and Android draws large `MeshGradientView` grids right.
+- [Controls](/modules/controls) on iOS: `Picker` no longer sends `onChanged` when the user chooses the option that is already on.
+- [GoogleMobileAds](/modules/google-mobile-ads) on iOS no longer loses an ad that finishes loading while `show` waits for the screen.
+- [FirebaseMessaging](/modules/firebase-messaging) on iOS: only `register` turns on Firebase's automatic registration, not a change of topics.
+- [AppIntegrity](/modules/app-integrity) on Android prepares once when many `tokenAndroid` calls find an expired preparation.
+- On iOS, a sign-in, payment, picker, ad, or browser page that still waits for the screen no longer opens after a reload.
+
+### Integration notes
+
+- [Video](/modules/video) and [Image](/modules/image) no longer send your `Authorization` and `Cookie` headers to another origin after a redirect, so give a protected file its final address.
+- [Payments](/modules/payments) on Android: `billingAddress` is `null` unless you set `needsBillingAddress`, also when you ask for the phone number.
+- [OnDeviceAi](/modules/on-device-ai) on Android: `summarize`, `rewrite`, and `proofread` fail with `too-long` instead of returning a text that was cut off.
+- [Nfc](/modules/nfc): `write` with an empty list fails with `failed` on every platform.
+- [DocumentPicker](/modules/document-picker) on iOS also adds the extension of `mimeType` after an ending that iOS does not know: `level.mygame` becomes `level.mygame.json`.
+- The guides and the API reference of about 60 modules say more exactly what differs between platforms; no name or type changed.
+
+### [Package Releases 0.2.6](https://github.com/hyodotdev/crosstive/releases/tag/v0.2.6)
+
+- `crosstive`
+- `@crosstive/alarms`
+- `@crosstive/app-integrity`
+- `@crosstive/apple-authentication`
+- `@crosstive/audio`
+- `@crosstive/background-location`
+- `@crosstive/background-tasks`
+- `@crosstive/bluetooth`
+- `@crosstive/calls`
+- `@crosstive/camera`
+- `@crosstive/controls`
+- `@crosstive/date-picker`
+- `@crosstive/document-picker`
+- `@crosstive/document-scanner`
+- `@crosstive/file-system`
+- `@crosstive/firebase-messaging`
+- `@crosstive/google-mobile-ads`
+- `@crosstive/google-sign-in`
+- `@crosstive/health`
+- `@crosstive/image`
+- `@crosstive/image-picker`
+- `@crosstive/kakao-login`
+- `@crosstive/local-discovery`
+- `@crosstive/location`
+- `@crosstive/maps`
+- `@crosstive/naver-login`
+- `@crosstive/nfc`
+- `@crosstive/notifications`
+- `@crosstive/on-device-ai`
+- `@crosstive/passkeys`
+- `@crosstive/payments`
+- `@crosstive/screen-capture`
+- `@crosstive/secure-store`
+- `@crosstive/share-receiver`
+- `@crosstive/speech-recognition`
+- `@crosstive/sqlite`
+- `@crosstive/translator`
+- `@crosstive/updates`
+- `@crosstive/video`
+- `@crosstive/visual-effects`
+- `@crosstive/wallet-passes`
+- `@crosstive/web-browser`
+- `@crosstive/wifi`
 
 ## A fix to one module, without the rest (2026-12-28)
 

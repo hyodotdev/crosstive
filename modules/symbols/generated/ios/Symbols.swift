@@ -241,8 +241,7 @@ public protocol SymbolsSpec: AnyObject {
     /// JavaScript from every member.
     init() throws
 
-    /// Whether this device has a symbol. Newer systems have more, and
-    /// systems of other makers none.
+    /// Whether this device has a symbol. Newer systems have more.
     func exists(name: String) -> Bool
 
     /// Runs when the JavaScript that used the module is gone, such as on a

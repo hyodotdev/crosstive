@@ -41,7 +41,7 @@ pub trait Health {
         every: HealthPeriod,
     ) -> Result<Vec<HealthTotal>, HealthError>;
 
-    /// The single measurements in a time, the newest first.
+    /// The single measurements that start in a time, the newest first.
     async fn samples(
         &self,
         kind: HealthKind,
@@ -60,10 +60,12 @@ pub trait Health {
     /// A workout goes with the distance and the energy it was added with.
     async fn remove(&self, kind: HealthKind, ids: Vec<String>) -> Result<(), HealthError>;
 
-    /// The nights in a time, stage by stage, the oldest first.
+    /// The stages of sleep that start in a time, the oldest first. A night that
+    /// began before the time gives only its later ones.
     async fn sleep(&self, range: HealthRange) -> Result<Vec<SleepStage>, HealthError>;
 
-    /// Adds a night.
+    /// Adds a night. Android keeps the parts of `InBed` that no other stage
+    /// covers.
     async fn add_sleep(&self, stages: Vec<NewSleepStage>) -> Result<(), HealthError>;
 
     /// The workouts in a time, the newest first.
@@ -155,10 +157,10 @@ pub enum HealthPermission {
     Unknown,
 }
 
-/// A time.
+/// A span of time.
 #[crosstive::record]
 pub struct HealthRange {
-    /// Its start, in milliseconds as of `Date.now()`.
+    /// Its start, in milliseconds since 1970.
     pub start: f64,
     /// Its end. Now unless set.
     pub end: Option<f64>,
@@ -180,7 +182,7 @@ pub enum HealthPeriod {
 /// The number for a part of a time.
 #[crosstive::record]
 pub struct HealthTotal {
-    /// The part's start, in milliseconds as of `Date.now()`.
+    /// The part's start, in milliseconds since 1970.
     pub start: f64,
     /// The part's end.
     pub end: f64,
@@ -193,7 +195,7 @@ pub struct HealthTotal {
 pub struct HealthSample {
     /// Identifies it for `remove`.
     pub id: String,
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     pub start: f64,
     /// When it ended. The same as `start` for a moment.
     pub end: f64,
@@ -208,7 +210,7 @@ pub struct HealthSample {
 pub struct NewHealthSample {
     /// The value, in the unit of its kind.
     pub value: f64,
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     pub start: f64,
     /// When it ended. Needed for what adds up over time, such as steps.
     pub end: Option<f64>,
@@ -236,7 +238,7 @@ pub enum SleepKind {
 pub struct SleepStage {
     /// How the user slept.
     pub kind: SleepKind,
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     pub start: f64,
     /// When it ended.
     pub end: f64,
@@ -249,7 +251,7 @@ pub struct SleepStage {
 pub struct NewSleepStage {
     /// How the user slept.
     pub kind: SleepKind,
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     pub start: f64,
     /// When it ended.
     pub end: f64,
@@ -307,7 +309,7 @@ pub struct Workout {
     pub id: String,
     /// What the user did.
     pub kind: WorkoutKind,
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     pub start: f64,
     /// When it ended.
     pub end: f64,
@@ -324,7 +326,7 @@ pub struct Workout {
 pub struct NewWorkout {
     /// What the user did.
     pub kind: WorkoutKind,
-    /// When it started, in milliseconds as of `Date.now()`.
+    /// When it started, in milliseconds since 1970.
     pub start: f64,
     /// When it ended.
     pub end: f64,

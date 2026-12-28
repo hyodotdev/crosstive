@@ -95,7 +95,7 @@ One thing that went wrong.
 | `atMs` | `number` | When, in milliseconds since 1970. iOS before 27 tells only the day. |
 | `appVersion` | `string \| null` | The version of the app that had the problem, where the system tells it. |
 | `message` | `string \| null` | What the system says about it, such as the message of an exception. |
-| `durationMs` | `number \| null` | How long it took, for a freeze or a slow start, in milliseconds. |
+| `durationMs` | `number \| null` | How long a freeze or a slow start took, or the processor time that a `"resources"` report is about, in milliseconds. Android does not tell. |
 | `stack` | `string \| null` | Where in the code it happened: Apple's call stacks as JSON, or Android's text. The names are not in there for a release build; see the module's page. |
 
 #### `DiagnosticKind`

@@ -283,7 +283,7 @@
         },
         {
           "name": "Failed",
-          "docs": "The operating system reported a failure.",
+          "docs": "The operating system reported another failure, such as for a location\nbelow a file.",
           "fields": [
             {
               "name": "message",

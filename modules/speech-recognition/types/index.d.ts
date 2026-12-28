@@ -13,7 +13,7 @@ export interface ListenOptions {
   continuous?: boolean | null;
   /**
    * Words that are likely, such as names, which the recognizer then
-   * prefers. Browsers ignore them.
+   * prefers. Android uses them from version 13 on, browsers never.
    */
   phrases?: string[] | null;
   /** Fails rather than sending the sound to a server. */

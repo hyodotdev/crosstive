@@ -120,7 +120,7 @@ JavaScript and images from `npx crosstive updates export`.
 | `message` | `string \| null` | The text of `--message`. |
 | `sizeBytes` | `number` | The size of all its files, of which the app gets only those it lacks. |
 | `isBuiltIn` | `boolean` | It goes back to the JavaScript in the app: `updates export --built-in`. |
-| `isDownloaded` | `boolean` | It is on the device, and runs from the next start. |
+| `isDownloaded` | `boolean` | It is on the device: it runs now, or from the next start. |
 
 #### `UpdateProgress`
 

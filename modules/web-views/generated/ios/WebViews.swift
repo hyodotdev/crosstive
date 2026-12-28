@@ -21,15 +21,16 @@ public struct WebViewProps: Equatable, Sendable {
     /// JavaScript that runs in every page before the page's own, but not in
     /// the frames of a page. On the web only in a page from `html`.
     public var script: String?
-    /// Whether pages run JavaScript. `true` unless set.
+    /// Whether pages run JavaScript. `true` unless set. With `false`, `script`,
+    /// `run_script`, and `sized` work on iOS only.
     public var javaScript: Bool?
     /// The sites the user may go to in the view, besides the one of `url`:
     /// such as `https://example.com`, or `https://*.example.com` for all below
-    /// it. Links to others go to `onLinkLeft`. Every site unless set. Not on
+    /// it. Links to others go to `link_left`. Every site unless set. Not on
     /// the web.
     public var opens: [String]?
     /// Whether a link that wants a window of its own opens in this view. With
-    /// `false` it goes to `onLinkLeft`. `true` unless set. On the web such a
+    /// `false` it goes to `link_left`. `true` unless set. On the web such a
     /// link always opens a new tab.
     public var opensWindows: Bool?
     /// The sites that may send messages to the app and get them from it,
@@ -528,7 +529,7 @@ public enum WebLinkReason: Equatable, Sendable {
     case app
     /// The site is not in `opens`.
     case site
-    /// It wants a window of its own, and `opensWindows` is `false`.
+    /// It wants a window of its own, and `opens_windows` is `false`.
     case window
 }
 
@@ -671,7 +672,7 @@ public protocol WebViewSpec: UIView {
     /// Shows `props`: the first ones right after `init`, then every change.
     func update(_ props: WebViewProps)
 
-    /// Loads the page again, also after `onFailed`.
+    /// Loads the page again, also after `failed`.
     func reload()
 
     /// Stops loading. Does nothing on the web.
@@ -691,7 +692,7 @@ public protocol WebViewSpec: UIView {
 
     /// Sends `data` to the page, once it is loaded, where it arrives as a `message` event of
     /// `window` with the value in `event.data`. Dropped when the page is not
-    /// of `messageOrigins`.
+    /// of `message_origins`.
     func postMessage(data: Json)
 }
 
@@ -722,8 +723,8 @@ public struct WebViewEvents {
     }
 
     /// A page did not load, or its process ended. The view is empty then,
-    /// except for `Http`, where it shows what the server sent. Not sent on the
-    /// web.
+    /// except for `Http`, where it shows what the server sent. On the web only
+    /// sent for a `url` that is not a web address.
     public func failed(_ event: WebFailure) {
         guard let viewId else { return }
         WebViewChannels.failed.send(WebViewFailedEvent(viewId: viewId, value: event))
@@ -935,9 +936,10 @@ public protocol WebViewsSpec: AnyObject {
     /// JavaScript from every member.
     init() throws
 
-    /// Opens a link from `onLinkLeft` outside the view: in the app it is for,
+    /// Opens a link from `link_left` outside the view: in the app it is for,
     /// or in the browser. Reads the `intent:` links payment and sign-in pages
-    /// use on Android. Returns whether something opened it.
+    /// use on Android. Returns whether something opened it. A browser does not
+    /// tell, so on the web `true` means that it was asked to.
     func openLink(url: String) async throws(WebViewsError) -> Bool
 
     /// The cookies web views send to `url`.

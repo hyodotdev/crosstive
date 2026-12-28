@@ -143,7 +143,7 @@ interface SqliteSpec {
     /**
      * Makes a database from a SQLite file, which stays as it is. `from`
      * is a `file://` URI. With a database of this name there, it rejects
-     * with `exists`, unless `replace` is set.
+     * with `Exists`, unless `replace` is set.
      */
     @Throws(SqliteError::class)
     suspend fun importFile(database: String, from: String, options: ImportOptions)

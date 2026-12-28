@@ -180,7 +180,7 @@ pub enum CameraFailureReason {
 pub enum BarcodeScannerError {
     /// The picture could not be read. Choose another one.
     ImageUnreadable,
-    /// This device or browser cannot read these codes. Use another one.
+    /// The browser cannot read codes, or not these formats. Use another one.
     Unavailable,
     /// The app is not on screen. Return to it, and try again.
     Busy,

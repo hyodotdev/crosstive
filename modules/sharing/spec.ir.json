@@ -92,7 +92,7 @@
               "kind": "string"
             }
           },
-          "docs": "The MIME type of the files, such as `application/pdf`, for a file\nwhose name does not tell it. Android offers the apps that take this\ntype. `share` rejects text that is not a MIME type with\n`invalid-content`."
+          "docs": "The MIME type of the files, such as `application/pdf`, for a file\nwhose name does not tell it. Android offers the apps that take this\ntype. `share` rejects text that is not a MIME type with\n`InvalidContent`."
         },
         {
           "name": "title",
@@ -170,7 +170,7 @@
               "kind": "string"
             }
           },
-          "docs": "The target the user chose: an activity type on iOS, such as\n`com.apple.UIKit.activity.Message`, and a component name on Android.\n`None` when they closed the sheet without choosing, and on the web.\niOS also names a target the user opened and then cancelled."
+          "docs": "The target the user chose: an activity type on iOS, such as\n`com.apple.UIKit.activity.Message`, and a component name on Android.\n`None` when they closed the sheet without choosing, on the web, and\nfor the sheet's own actions on Android, such as copying. iOS also\nnames a target the user opened and then cancelled."
         }
       ]
     }

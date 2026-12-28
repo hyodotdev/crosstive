@@ -18,7 +18,7 @@ data class CameraViewProps(
      * photos; only `Video` records.
      */
     val mode: CameraMode?,
-    /** The flash for photos. `Off` unless set. */
+    /** The flash for photos. `Off` unless set. Browsers have none. */
     val flash: FlashMode?,
     /** Whether the light stays on. Off unless set. Ignored without one. */
     val torch: Boolean?,
@@ -49,7 +49,7 @@ data class CameraViewProps(
 
 /** A camera of the device. */
 data class CameraDevice(
-    /** What `cameraId` of a `CameraView` takes. */
+    /** What `camera_id` of a `CameraView` takes. */
     val id: String,
     /** Its name, for the user. Android has none, and tells its side. */
     val name: String,
@@ -71,7 +71,7 @@ data class CameraInfo(
 data class PhotoOptions(
     /**
      * Whether the system plays its shutter sound. On unless set. It always
-     * does before iOS 18 and in some countries.
+     * does before iOS 18 and in some countries, and never on the web.
      */
     val sound: Boolean?,
 )
@@ -131,13 +131,16 @@ enum class CameraSide {
     BACK,
     /** Toward the user. */
     FRONT,
-    /** Connected by a cable, or continuing from an iPhone. */
+    /**
+     * Connected by a cable, or continuing from an iPhone. The web takes it
+     * as `Back`.
+     */
     EXTERNAL,
 }
 
 /** What a `CameraView` is for. */
 enum class CameraMode {
-    /** Photos, in the best quality of the camera. */
+    /** Photos, in the camera's usual size. */
     PHOTO,
     /** Videos, and photos in the size of the video on iOS. */
     VIDEO,
@@ -298,7 +301,10 @@ interface CameraSpec {
     /** Whether the app may use the microphone, without asking. */
     suspend fun microphonePermission(): CameraAccess
 
-    /** Takes a photo and returns the JPEG file, upright, in the app's cache. */
+    /**
+     * Takes a photo and returns the JPEG file, upright. The system
+     * may delete the file, so move what the app keeps.
+     */
     @Throws(CameraError::class)
     suspend fun takePhoto(options: PhotoOptions?): Photo
 

@@ -88,7 +88,8 @@ A guardian's answer to a significant change of the app.
 
 #### `AgeRequirement`
 
-What a law asks of the app for this user.
+What a law asks of the app for this user. Google Play reports only
+`AgeRange`.
 
 | Value | Description |
 | --- | --- |

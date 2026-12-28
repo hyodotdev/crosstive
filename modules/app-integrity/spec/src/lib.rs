@@ -51,7 +51,7 @@ pub trait AppIntegrity {
         challenge: Vec<u8>,
     ) -> Result<Vec<String>, AppIntegrityError>;
 
-    /// Signs data with a key of `createKeyAndroid`, and returns the signature
+    /// Signs data with a key of `create_key_android`, and returns the signature
     /// in Base64: ECDSA with SHA-256.
     #[crosstive::platforms(android)]
     async fn sign_android(
@@ -69,7 +69,7 @@ pub enum AppIntegrityError {
     /// There is no such key, or Apple attested it before or refuses it.
     /// Create another one.
     InvalidKey,
-    /// `tokenAndroid` before `prepareAndroid`.
+    /// `token_android` before `prepare_android`.
     NotPrepared,
     /// Apple or Google cannot be reached now, or gets too many requests. Try
     /// again later, with the same key.

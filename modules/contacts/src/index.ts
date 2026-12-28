@@ -87,7 +87,10 @@ export interface PostalAddressDetails {
 
 /** A phone number or an address with what it is for. */
 export interface LabeledValue {
-  /** `home`, `work`, `mobile`, or a word of the user's own. */
+  /**
+   * `home`, `work`, `mobile`, `main`, `other`, `home fax`, `work fax`,
+   * `other fax`, `pager`, or another word, such as the user's own.
+   */
   label: string | null;
   /** The number or the address. */
   value: string;
@@ -95,7 +98,7 @@ export interface LabeledValue {
 
 /** A postal address. */
 export interface PostalAddress {
-  /** `home`, `work`, or a word of the user's own. */
+  /** `home`, `work`, `other`, or another word, such as the user's own. */
   label: string | null;
   /** Street and number. */
   street: string | null;

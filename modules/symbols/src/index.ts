@@ -105,8 +105,7 @@ export const SymbolView: ViewComponent<SymbolViewProps, SymbolViewEvents, Symbol
 /** Draws Apple's SF Symbols. Implemented in Swift. */
 export interface SymbolsModule {
   /**
-   * Whether this device has a symbol. Newer systems have more, and
-   * systems of other makers none.
+   * Whether this device has a symbol. Newer systems have more.
    *
    * Available on iOS and tvOS only. On other platforms it returns `null`.
    */

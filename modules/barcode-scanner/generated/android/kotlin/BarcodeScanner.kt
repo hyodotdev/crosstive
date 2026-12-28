@@ -127,7 +127,7 @@ enum class CameraFailureReason {
 sealed class BarcodeScannerError : Exception() {
     /** The picture could not be read. Choose another one. */
     class ImageUnreadable : BarcodeScannerError()
-    /** This device or browser cannot read these codes. Use another one. */
+    /** The browser cannot read codes, or not these formats. Use another one. */
     class Unavailable : BarcodeScannerError()
     /** The app is not on screen. Return to it, and try again. */
     class Busy : BarcodeScannerError()

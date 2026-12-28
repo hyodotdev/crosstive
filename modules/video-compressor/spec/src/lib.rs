@@ -19,7 +19,7 @@ pub trait VideoCompressor {
     ) -> Result<VideoMetadata, VideoCompressorError>;
 
     /// Stops the compression that runs; `compress` then fails with
-    /// `cancelled`. Does nothing when none runs.
+    /// `Cancelled`. Does nothing when none runs.
     fn cancel(&self);
 
     /// Emits a few times a second while a video is compressed.

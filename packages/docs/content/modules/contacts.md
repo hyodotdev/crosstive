@@ -254,7 +254,8 @@ It returns `false` when the user left the form.
 
 `label` is the same word on both platforms, in any language of the device:
 `home`, `work`, `mobile`, `main`, `other`, `home fax`, `work fax`, `other fax`,
-or `pager`. Another word is the user's own label, and `null` means none. Phones
+or `pager`. Android has further ones for a phone, such as `car`. Another word is
+the user's own label, and `null` means none. Phones
 take all of them; on Android an email has `home`, `work`, `mobile`, and `other`
 of its own, an address `home`, `work`, and `other`, and the rest are kept as the
 user's labels.

@@ -11,7 +11,7 @@
     {
       "name": "available",
       "kind": "async",
-      "docs": "Whether this device can scan. `false` on the iOS simulator, and on\nAndroid without Google Play services.",
+      "docs": "Whether this device can scan. `false` on the iOS simulator, and on\nAndroid without Google Play services or with too little memory.",
       "params": [],
       "returns": {
         "kind": "bool"

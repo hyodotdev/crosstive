@@ -39,7 +39,7 @@
     {
       "name": "text",
       "kind": "async",
-      "docs": "The text of one page, which is empty for a scanned one. Read such a\npage with `render` and `@crosstive/text-recognition`. The first page\nis `0`. Android before 15 needs a recent system update for it, and\nthrows `unavailable` without one.",
+      "docs": "The text of one page, which is empty for a scanned one. Read such a\npage with `render` and `@crosstive/text-recognition`. The first page\nis `0`. Android before 15 needs a recent system update for it, and\nthrows `Unavailable` without one.",
       "params": [
         {
           "name": "uri",

@@ -573,7 +573,7 @@
               "kind": "string"
             }
           },
-          "docs": "`home`, `work`, `mobile`, or a word of the user's own."
+          "docs": "`home`, `work`, `mobile`, `main`, `other`, `home fax`, `work fax`,\n`other fax`, `pager`, or another word, such as the user's own."
         },
         {
           "name": "value",
@@ -596,7 +596,7 @@
               "kind": "string"
             }
           },
-          "docs": "`home`, `work`, or a word of the user's own."
+          "docs": "`home`, `work`, `other`, or another word, such as the user's own."
         },
         {
           "name": "street",

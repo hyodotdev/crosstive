@@ -112,7 +112,7 @@
         {
           "name": "start_animating",
           "kind": "sync",
-          "docs": "Plays an animated picture from where it stopped.",
+          "docs": "Plays an animated picture from where it stopped. On the web, and for\nWebP on Android, it shows where it would be without the stop.",
           "params": [],
           "returns": {
             "kind": "unit"
@@ -140,7 +140,7 @@
         {
           "name": "progressed",
           "kind": "event",
-          "docs": "More of the picture arrived from the network.",
+          "docs": "More of the picture arrived from the network. The web tells it only\nfor a picture with `headers`.",
           "params": [],
           "returns": {
             "kind": "record",
@@ -280,7 +280,7 @@
               "name": "CachePolicy"
             }
           },
-          "docs": "Where the picture is kept. `Disk` unless set."
+          "docs": "Where the picture is kept. `Disk` unless set. The web's browser\ndecides itself, except for `None` with `headers`."
         },
         {
           "name": "tint_color",
@@ -290,7 +290,7 @@
               "kind": "string"
             }
           },
-          "docs": "Draws every opaque pixel in this color, as `#RRGGBB` or\n`#RRGGBBAA`, for a one-color icon. A still picture only on iOS."
+          "docs": "Draws every opaque pixel in this color, as `#RRGGBB` or\n`#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still\npicture only on iOS."
         },
         {
           "name": "blur_radius",
@@ -310,7 +310,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether an animated picture plays when it loads. `true` unless set."
+          "docs": "Whether an animated picture plays when it loads or this changes.\n`true` unless set."
         },
         {
           "name": "downscale",
@@ -320,7 +320,7 @@
               "kind": "bool"
             }
           },
-          "docs": "Whether a picture larger than the view is decoded at the view's\nsize, which saves memory. `true` unless set."
+          "docs": "Whether a picture larger than the view is decoded at the view's\nsize, which saves memory. `true` unless set. No effect on the web."
         },
         {
           "name": "description",
@@ -360,7 +360,7 @@
               "name": "CachePolicy"
             }
           },
-          "docs": "Where the pictures are kept. `Disk` unless set."
+          "docs": "Where the pictures are kept. `Disk` unless set. The web's browser\ndecides itself, except for `None` with `headers`."
         }
       ]
     },

@@ -16,7 +16,7 @@ pub trait Transfer {
     /// Downloads a URL to a file, replacing it once the whole file has
     /// arrived. `to` is a `file://` URI in a directory that exists. An
     /// answer with a status outside 200 to 299 writes no file and rejects
-    /// with `http-status`.
+    /// with `HttpStatus`.
     async fn download(
         &self,
         id: String,
@@ -36,7 +36,7 @@ pub trait Transfer {
         options: UploadOptions,
     ) -> Result<UploadAnswer, TransferError>;
 
-    /// Stops a transfer, which rejects with `cancelled`. A download whose
+    /// Stops a transfer, which rejects with `Cancelled`. A download whose
     /// file is being put in place still succeeds. Does nothing when no
     /// transfer has this ID.
     async fn cancel(&self, id: String);
@@ -136,8 +136,8 @@ pub struct TransferProgress {
 pub enum TransferError {
     /// The transfer was cancelled.
     Cancelled,
-    /// A transfer with this ID is running, or one with `resume` that
-    /// downloads the same URL to the same file.
+    /// A transfer with this ID is running, or, except in a browser, one with
+    /// `resume` that downloads the same URL to the same file.
     Busy,
     /// A URL is not `http://` or `https://`, a header is malformed,
     /// `fields` is set without `field`, or `resume` with a `Range` header.
@@ -157,7 +157,7 @@ pub enum TransferError {
         /// The status.
         status: u32,
     },
-    /// The transfer timed out: no data moved for `timeoutMs`.
+    /// The transfer timed out: no data moved for `timeout_ms`.
     TimedOut,
     /// The server could not be reached, or the connection broke. In a
     /// browser, also when the server does not allow the site.

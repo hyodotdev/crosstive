@@ -49,7 +49,7 @@
     {
       "name": "show_update_notice_ios",
       "kind": "async",
-      "docs": "Tells the user about a significant change of the app, where\n`requirements` holds `\"update-notice\"`. It returns when the user has\nacknowledged it. Needs iOS 26.4.",
+      "docs": "Tells the user about a significant change of the app, where\n`requirements` holds `UpdateNotice`. It returns when the user has\nacknowledged it. Needs iOS 26.4.",
       "params": [
         {
           "name": "description",
@@ -174,7 +174,7 @@
     },
     {
       "name": "AgeRequirement",
-      "docs": "What a law asks of the app for this user.",
+      "docs": "What a law asks of the app for this user. Google Play reports only\n`AgeRange`.",
       "variants": [
         {
           "name": "AgeRange",

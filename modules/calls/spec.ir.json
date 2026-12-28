@@ -458,7 +458,7 @@
         },
         {
           "name": "Filtered",
-          "docs": "The system did not let it ring: the user blocked the caller or turned on\nDo Not Disturb."
+          "docs": "iOS did not let it ring: the user blocked the caller or turned on Do Not\nDisturb. Android does not tell."
         },
         {
           "name": "NotAllowed",

@@ -151,8 +151,8 @@ interface BackgroundLocationSpec {
 
     /**
      * The device moved. Listen in a file that `index.js` imports, not in a
-     * component: no screen exists in the background. Positions from before
-     * the listener are reported to it together.
+     * component: no screen exists in the background. A listener first gets the
+     * events from before it, up to the newest 64.
      *
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.

@@ -192,7 +192,7 @@
               "kind": "f64"
             }
           },
-          "docs": "How long it took, for a freeze or a slow start, in milliseconds."
+          "docs": "How long a freeze or a slow start took, or the processor time that a\n`Resources` report is about, in milliseconds. Android does not tell."
         },
         {
           "name": "stack",

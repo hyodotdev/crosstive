@@ -323,7 +323,7 @@ public enum PayButtonTitle: Equatable, Sendable {
     case donate
     /// "Order with".
     case order
-    /// "Pay with".
+    /// "Pay with", or "Continue with" on iOS.
     case pay
     /// "Subscribe with".
     case subscribe
@@ -479,7 +479,7 @@ extension CardNetwork: Wire {
 
 /// Why a payment failed.
 public enum PaymentsError: Error, Equatable, Sendable {
-    /// The device cannot pay so.
+    /// The phone cannot pay, or the user may not, as `readiness` tells.
     case unavailable
     /// A sheet shows already, or the app is not in front.
     case busy

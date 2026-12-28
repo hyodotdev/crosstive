@@ -41,8 +41,9 @@ public struct RecordingOptions: Equatable, Sendable {
     /// gone.
     public var microphone: String?
     /// Records on when the app leaves the screen, with this notification on
-    /// Android. Unset, Android silences the recording there. iOS needs the
-    /// `audio` background mode and shows its own sign.
+    /// Android. Unset, Android ends the recording there, and before Android 10
+    /// records silence. iOS needs the `audio` background mode and shows its
+    /// own sign.
     public var backgroundNotification: RecordingNotification?
 
     public init(quality: RecordingQuality?, maxDuration: Double?, microphone: String?, backgroundNotification: RecordingNotification?) {
@@ -96,8 +97,9 @@ extension RecordingNotification: Wire {
 
 /// How to listen.
 public struct ListeningOptions: Equatable, Sendable {
-    /// Samples a second of `heard`. `16000` unless set, which is what speech
-    /// models expect.
+    /// Samples a second of `heard`, from `8000` to `48000`; another number
+    /// fails with `Failed`. `16000` unless set, which is what speech models
+    /// expect.
     public var sampleRate: UInt32?
     /// The `id` of a microphone. The system chooses unless set, and when it is
     /// gone.
@@ -610,13 +612,13 @@ extension AudioMix: Wire {
 public enum AudioError: Error, Equatable, Sendable {
     /// The user did not allow the microphone.
     case permissionDenied
-    /// A recording is already in progress.
+    /// A recording is already in progress, or the app already listens.
     case busy
     /// No recording is in progress.
     case notRecording
     /// No loaded sound has this id.
     case notLoaded
-    /// The sound has no track at this position.
+    /// The sound has no track at this position, or `load_tracks` got none.
     case noSuchTrack
     /// The sound could not be opened.
     ///
@@ -703,12 +705,13 @@ public protocol AudioSpec: AnyObject {
 
 #if os(iOS)
     /// Pauses the recording. What is said until `resume_recording` is left
-    /// out.
+    /// out. Does nothing once an interruption ended the recording.
     func pauseRecording() async throws(AudioError)
 #endif
 
 #if os(iOS)
-    /// Goes on with a paused recording, in the same file.
+    /// Goes on with a paused recording, in the same file. Does nothing once an
+    /// interruption ended the recording.
     func resumeRecording() async throws(AudioError)
 #endif
 

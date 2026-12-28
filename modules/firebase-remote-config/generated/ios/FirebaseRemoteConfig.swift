@@ -25,8 +25,7 @@ extension ConfigUpdate: Wire {
 
 /// Why a FirebaseRemoteConfig operation failed.
 public enum FirebaseRemoteConfigError: Error, Equatable, Sendable {
-    /// `crosstive.json` lacks the values of your Firebase project, or this
-    /// platform has no Remote Config.
+    /// `crosstive.json` lacks the values of your Firebase project.
     case notConfigured
     /// The app asked too often. The values it has stay in use.
     ///

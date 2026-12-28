@@ -53,7 +53,7 @@ export async function readSession(): Promise<string | null> {
 ```
 
 That check runs in your JavaScript: the Keychain and the Keystore give the
-value to the app whenever the device is unlocked.
+value to the app without it.
 
 ## Replacing expo-secure-store
 
@@ -77,7 +77,7 @@ A failed call rejects with a `SecureStoreError`.
 
 | `code`   | When                                                                                           |
 | -------- | ---------------------------------------------------------------------------------------------- |
-| `locked` | The device is locked; secrets open only while it is not                                        |
+| `locked` | iOS: the device is locked; Android opens secrets then too                                      |
 | `failed` | The system or the browser reported a failure, such as full storage; `message` says what it was |
 
 ## On the web

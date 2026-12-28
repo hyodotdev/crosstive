@@ -212,7 +212,7 @@ export interface NfcModule {
 
   /**
    * Ends `open`, and also a `read` or `write` that waits for a tag, which
-   * then fails with `cancelled`. Without one, nothing happens.
+   * then fails with `"cancelled"`. Without one, nothing happens.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

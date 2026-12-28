@@ -186,6 +186,9 @@ if (__DEV__) {
 in one call: test devices, `maxContentRating`, `childDirected`,
 `underAgeOfConsent`, `volume`, and `muted`.
 
+Google has one setting for `childDirected` and `underAgeOfConsent`. Either one as `true`
+asks for ads fit for children, and `false` is the same as leaving it out.
+
 To test the consent form outside Europe, pass
 `{ debugGeography: "eea", testDeviceIds: ["<id from the log>"] }` to
 `updateConsent`, and `resetConsent()` to see it again.

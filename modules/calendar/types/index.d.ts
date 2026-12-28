@@ -226,7 +226,8 @@ export interface CalendarModule {
    * Opens the system's screen for a new event, filled in, for the user
    * to save. Needs no permission, except on iOS 15 and 16, which ask for
    * it. Returns whether they saved it; Android does not tell and returns
-   * `null`, and does not take `reminders`.
+   * `null`, and does not take `reminders`. iOS 15 and 16 look up guests in
+   * the contacts, and stop an app without the text for them.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

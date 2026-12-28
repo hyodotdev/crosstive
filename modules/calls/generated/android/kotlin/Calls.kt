@@ -104,8 +104,8 @@ sealed class CallsError : Exception() {
     /** No call has this `id`, or it is over. */
     class NoSuchCall : CallsError()
     /**
-     * The system did not let it ring: the user blocked the caller or turned on
-     * Do Not Disturb.
+     * iOS did not let it ring: the user blocked the caller or turned on Do Not
+     * Disturb. Android does not tell.
      */
     class Filtered : CallsError()
     /**

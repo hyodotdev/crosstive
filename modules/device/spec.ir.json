@@ -162,7 +162,7 @@
           "type": {
             "kind": "bool"
           },
-          "docs": "Whether the device is connected to power."
+          "docs": "Whether the device is connected to power. `false` also in a browser\nthat does not report it, where `level` is `None`."
         }
       ]
     }

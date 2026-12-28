@@ -166,7 +166,8 @@ pub struct PostalAddressDetails {
 /// A phone number or an address with what it is for.
 #[crosstive::record]
 pub struct LabeledValue {
-    /// `home`, `work`, `mobile`, or a word of the user's own.
+    /// `home`, `work`, `mobile`, `main`, `other`, `home fax`, `work fax`,
+    /// `other fax`, `pager`, or another word, such as the user's own.
     pub label: Option<String>,
     /// The number or the address.
     pub value: String,
@@ -175,7 +176,7 @@ pub struct LabeledValue {
 /// A postal address.
 #[crosstive::record]
 pub struct PostalAddress {
-    /// `home`, `work`, or a word of the user's own.
+    /// `home`, `work`, `other`, or another word, such as the user's own.
     pub label: Option<String>,
     /// Street and number.
     pub street: Option<String>,

@@ -27,7 +27,8 @@ pub trait SecureStore {
 /// Why a SecureStore operation failed.
 #[crosstive::error]
 pub enum SecureStoreError {
-    /// The device is locked, and secrets open only when it is not.
+    /// The device is locked, and the Keychain opens secrets only when it is
+    /// not. Android opens them on a locked device too.
     Locked,
     /// The operating system or the browser reported a failure.
     Failed {

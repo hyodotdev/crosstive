@@ -92,7 +92,10 @@ data class PostalAddressDetails(
 
 /** A phone number or an address with what it is for. */
 data class LabeledValue(
-    /** `home`, `work`, `mobile`, or a word of the user's own. */
+    /**
+     * `home`, `work`, `mobile`, `main`, `other`, `home fax`, `work fax`,
+     * `other fax`, `pager`, or another word, such as the user's own.
+     */
     val label: String?,
     /** The number or the address. */
     val value: String,
@@ -100,7 +103,7 @@ data class LabeledValue(
 
 /** A postal address. */
 data class PostalAddress(
-    /** `home`, `work`, or a word of the user's own. */
+    /** `home`, `work`, `other`, or another word, such as the user's own. */
     val label: String?,
     /** Street and number. */
     val street: String?,

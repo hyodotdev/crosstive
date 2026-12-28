@@ -9,9 +9,10 @@ use crosstive::Json;
 /// article, prefer `@crosstive/web-browser`: it is the user's own browser.
 #[crosstive::module(name = "WebViews", kind = "platform", platforms(android, ios, web))]
 pub trait WebViews {
-    /// Opens a link from `onLinkLeft` outside the view: in the app it is for,
+    /// Opens a link from `link_left` outside the view: in the app it is for,
     /// or in the browser. Reads the `intent:` links payment and sign-in pages
-    /// use on Android. Returns whether something opened it.
+    /// use on Android. Returns whether something opened it. A browser does not
+    /// tell, so on the web `true` means that it was asked to.
     async fn open_link(&self, url: String) -> Result<bool, WebViewsError>;
 
     /// The cookies web views send to `url`.
@@ -33,7 +34,7 @@ pub trait WebViews {
 #[crosstive::view(name = "WebView", props = WebViewProps)]
 #[crosstive::platforms(android, ios, web)]
 pub trait WebView {
-    /// Loads the page again, also after `onFailed`.
+    /// Loads the page again, also after `failed`.
     fn reload(&self);
 
     /// Stops loading. Does nothing on the web.
@@ -53,7 +54,7 @@ pub trait WebView {
 
     /// Sends `data` to the page, once it is loaded, where it arrives as a `message` event of
     /// `window` with the value in `event.data`. Dropped when the page is not
-    /// of `messageOrigins`.
+    /// of `message_origins`.
     fn post_message(&self, data: Json);
 
     /// Something about the page changed, such as its address or how much of it
@@ -66,8 +67,8 @@ pub trait WebView {
     fn loaded(&self) -> WebLoad;
 
     /// A page did not load, or its process ended. The view is empty then,
-    /// except for `Http`, where it shows what the server sent. Not sent on the
-    /// web.
+    /// except for `Http`, where it shows what the server sent. On the web only
+    /// sent for a `url` that is not a web address.
     #[crosstive::event]
     fn failed(&self) -> WebFailure;
 
@@ -111,15 +112,16 @@ pub struct WebViewProps {
     /// JavaScript that runs in every page before the page's own, but not in
     /// the frames of a page. On the web only in a page from `html`.
     pub script: Option<String>,
-    /// Whether pages run JavaScript. `true` unless set.
+    /// Whether pages run JavaScript. `true` unless set. With `false`, `script`,
+    /// `run_script`, and `sized` work on iOS only.
     pub java_script: Option<bool>,
     /// The sites the user may go to in the view, besides the one of `url`:
     /// such as `https://example.com`, or `https://*.example.com` for all below
-    /// it. Links to others go to `onLinkLeft`. Every site unless set. Not on
+    /// it. Links to others go to `link_left`. Every site unless set. Not on
     /// the web.
     pub opens: Option<Vec<String>>,
     /// Whether a link that wants a window of its own opens in this view. With
-    /// `false` it goes to `onLinkLeft`. `true` unless set. On the web such a
+    /// `false` it goes to `link_left`. `true` unless set. On the web such a
     /// link always opens a new tab.
     pub opens_windows: Option<bool>,
     /// The sites that may send messages to the app and get them from it,
@@ -252,7 +254,7 @@ pub enum WebLinkReason {
     App,
     /// The site is not in `opens`.
     Site,
-    /// It wants a window of its own, and `opensWindows` is `false`.
+    /// It wants a window of its own, and `opens_windows` is `false`.
     Window,
 }
 

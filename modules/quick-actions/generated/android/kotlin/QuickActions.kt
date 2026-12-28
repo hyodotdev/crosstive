@@ -41,7 +41,7 @@ sealed class QuickActionsError : Exception() {
         /** How many it takes. */
         val limit: UInt,
     ) : QuickActionsError()
-    /** `iconAndroid` is not a picture the app can read. */
+    /** `icon_android` is not a picture the app can read. */
     class IconUnreadable : QuickActionsError()
     /**
      * The system refused, such as when the app sets them too often in the

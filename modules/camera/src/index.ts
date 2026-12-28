@@ -13,7 +13,7 @@ export interface CameraViewProps {
    * photos; only `"video"` records.
    */
   mode?: CameraMode | null;
-  /** The flash for photos. `"off"` unless set. */
+  /** The flash for photos. `"off"` unless set. Browsers have none. */
   flash?: FlashMode | null;
   /** Whether the light stays on. Off unless set. Ignored without one. */
   torch?: boolean | null;
@@ -66,7 +66,7 @@ export interface CameraInfo {
 export interface PhotoOptions {
   /**
    * Whether the system plays its shutter sound. On unless set. It always
-   * does before iOS 18 and in some countries.
+   * does before iOS 18 and in some countries, and never on the web.
    */
   sound?: boolean | null;
 }
@@ -125,12 +125,15 @@ export type CameraSide =
   | 'back'
   /** Toward the user. */
   | 'front'
-  /** Connected by a cable, or continuing from an iPhone. */
+  /**
+   * Connected by a cable, or continuing from an iPhone. The web takes it
+   * as `"back"`.
+   */
   | 'external';
 
 /** What a `CameraView` is for. */
 export type CameraMode =
-  /** Photos, in the best quality of the camera. */
+  /** Photos, in the camera's usual size. */
   | 'photo'
   /** Videos, and photos in the size of the video on iOS. */
   | 'video';
@@ -287,7 +290,8 @@ export interface CameraModule {
   microphonePermission(): Promise<CameraAccess>;
 
   /**
-   * Takes a photo and returns the JPEG file, upright, in the app's cache.
+   * Takes a photo and returns the JPEG file, upright. The system
+   * may delete the file, so move what the app keeps.
    *
    * Available on Android, iOS, and Web only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

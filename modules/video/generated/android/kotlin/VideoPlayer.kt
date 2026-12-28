@@ -39,7 +39,7 @@ data class VideoProps(
     val muted: Boolean?,
     /** Loudness from `0` to `1`. `1` unless set. */
     val volume: Double?,
-    /** Speed, where `1` is normal. `1` unless set. */
+    /** Speed, where `1` is normal. `1` unless set, and for `0` or less. */
     val rate: Double?,
     /** Whether the video starts again when it ends. `false` unless set. */
     val repeat: Boolean?,
@@ -57,7 +57,8 @@ data class VideoProps(
     val progressIntervalMs: UInt?,
     /**
      * Whether the user and `enter_picture_in_picture` can start Picture
-     * in Picture. `false` unless set.
+     * in Picture. `false` unless set. iOS also needs the `audio`
+     * background mode.
      */
     val pictureInPicture: Boolean?,
     /**

@@ -23,7 +23,7 @@
     {
       "name": "current",
       "kind": "async",
-      "docs": "The name of the icon in use, or `null` for the app's usual one.",
+      "docs": "The name of the icon in use, or `None` for the app's usual one.",
       "params": [],
       "returns": {
         "kind": "option",
@@ -35,7 +35,7 @@
     {
       "name": "set",
       "kind": "async",
-      "docs": "Changes the icon, or brings the usual one back with `null`. iOS tells\nthe user. Android changes it when the user leaves the app.",
+      "docs": "Changes the icon, or brings the usual one back with `None`. iOS tells\nthe user. Android changes it when the user leaves the app.",
       "params": [
         {
           "name": "name",

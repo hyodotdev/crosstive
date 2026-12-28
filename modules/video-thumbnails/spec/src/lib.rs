@@ -18,7 +18,7 @@ pub trait VideoThumbnails {
 #[crosstive::record]
 pub struct ThumbnailOptions {
     /// Where the frame is, in milliseconds from the start. The first frame
-    /// when missing.
+    /// when missing, and one near the end for a time past it.
     pub time_ms: Option<f64>,
     /// Longest side of the picture in pixels. The video's own size when
     /// missing.

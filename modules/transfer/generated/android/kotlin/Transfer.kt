@@ -99,8 +99,8 @@ sealed class TransferError : Exception() {
     /** The transfer was cancelled. */
     class Cancelled : TransferError()
     /**
-     * A transfer with this ID is running, or one with `resume` that
-     * downloads the same URL to the same file.
+     * A transfer with this ID is running, or, except in a browser, one with
+     * `resume` that downloads the same URL to the same file.
      */
     class Busy : TransferError()
     /**
@@ -123,7 +123,7 @@ sealed class TransferError : Exception() {
         /** The status. */
         val status: UInt,
     ) : TransferError()
-    /** The transfer timed out: no data moved for `timeoutMs`. */
+    /** The transfer timed out: no data moved for `timeout_ms`. */
     class TimedOut : TransferError()
     /**
      * The server could not be reached, or the connection broke. In a
@@ -151,7 +151,7 @@ interface TransferSpec {
      * Downloads a URL to a file, replacing it once the whole file has
      * arrived. `to` is a `file://` URI in a directory that exists. An
      * answer with a status outside 200 to 299 writes no file and rejects
-     * with `http-status`.
+     * with `HttpStatus`.
      */
     @Throws(TransferError::class)
     suspend fun download(id: String, url: String, to: String, options: DownloadOptions): Downloaded
@@ -165,7 +165,7 @@ interface TransferSpec {
     suspend fun upload(id: String, uri: String, url: String, options: UploadOptions): UploadAnswer
 
     /**
-     * Stops a transfer, which rejects with `cancelled`. A download whose
+     * Stops a transfer, which rejects with `Cancelled`. A download whose
      * file is being put in place still succeeds. Does nothing when no
      * transfer has this ID.
      */

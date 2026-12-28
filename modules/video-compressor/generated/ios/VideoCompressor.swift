@@ -158,7 +158,7 @@ public protocol VideoCompressorSpec: AnyObject {
     func compress(uri: String, options: CompressOptions) async throws(VideoCompressorError) -> VideoMetadata
 
     /// Stops the compression that runs; `compress` then fails with
-    /// `cancelled`. Does nothing when none runs.
+    /// `Cancelled`. Does nothing when none runs.
     func cancel()
 
     /// Emits a few times a second while a video is compressed.

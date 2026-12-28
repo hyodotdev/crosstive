@@ -42,7 +42,7 @@ What to share.
 | `text` | `string \| null` | Text, such as a message. |
 | `url` | `string \| null` | A link. Apps that take a link show its preview. |
 | `files` | `string[] \| null` | `file://` URIs of files to share, such as a picture another module returned. On the web, URLs the page can fetch, such as `blob:`. |
-| `mimeType` | `string \| null` | The MIME type of the files, such as `application/pdf`, for a file whose name does not tell it. Android offers the apps that take this type. `share` rejects text that is not a MIME type with `invalid-content`. |
+| `mimeType` | `string \| null` | The MIME type of the files, such as `application/pdf`, for a file whose name does not tell it. Android offers the apps that take this type. `share` rejects text that is not a MIME type with `"invalid-content"`. |
 | `title` | `string \| null` | The title Android shows above the sheet, and the subject of an email on both platforms. |
 | `anchor` | `ShareAnchor \| null` | Where the sheet points on an iPad, which shows it as a popover. The middle of the screen unless set. |
 
@@ -64,7 +64,7 @@ How the share sheet closed.
 | Field | Type | Description |
 | --- | --- | --- |
 | `completed` | `boolean` | Whether the user chose a target and it finished. Android reports that a target was chosen, not that it finished. |
-| `target` | `string \| null` | The target the user chose: an activity type on iOS, such as `com.apple.UIKit.activity.Message`, and a component name on Android. `null` when they closed the sheet without choosing, and on the web. iOS also names a target the user opened and then cancelled. |
+| `target` | `string \| null` | The target the user chose: an activity type on iOS, such as `com.apple.UIKit.activity.Message`, and a component name on Android. `null` when they closed the sheet without choosing, on the web, and for the sheet's own actions on Android, such as copying. iOS also names a target the user opened and then cancelled. |
 
 ### Errors
 

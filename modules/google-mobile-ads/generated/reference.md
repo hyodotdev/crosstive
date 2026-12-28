@@ -255,10 +255,10 @@ What applies to every ad request.
 | --- | --- | --- |
 | `testDeviceIds` | `string[] \| null` | Devices that get test ads: the ids the SDK prints in the log. |
 | `maxContentRating` | `AdContentRating \| null` | The most mature ads the app shows. Google's choice unless set. |
-| `childDirected` | `boolean \| null` | Whether the app is directed at children, under COPPA. Not said unless set. |
-| `underAgeOfConsent` | `boolean \| null` | Whether the user is under the age of consent, under the GDPR. Not said unless set. |
+| `childDirected` | `boolean \| null` | Whether the app is directed at children, under COPPA. `false` tells Google nothing, as when it is not set. |
+| `underAgeOfConsent` | `boolean \| null` | Whether the user is under the age of consent, under the GDPR. Google has one setting for this and `childDirected`, which either turns on. |
 | `muted` | `boolean \| null` | Whether the sound of every ad is off. `false` unless set. |
-| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. `configure` rejects another value with `onFailed`. |
+| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. `configure` rejects another value with `"failed"`. |
 
 #### `ConsentOptions`
 

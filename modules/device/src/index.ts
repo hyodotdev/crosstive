@@ -20,7 +20,10 @@ export interface BatteryState {
    * report it.
    */
   level: number | null;
-  /** Whether the device is connected to power. */
+  /**
+   * Whether the device is connected to power. `false` also in a browser
+   * that does not report it, where `level` is `null`.
+   */
   charging: boolean;
 }
 

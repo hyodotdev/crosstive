@@ -6,7 +6,7 @@ import Foundation
 /// Which frame to take and how to save it.
 public struct ThumbnailOptions: Equatable, Sendable {
     /// Where the frame is, in milliseconds from the start. The first frame
-    /// when missing.
+    /// when missing, and one near the end for a time past it.
     public var timeMs: Double?
     /// Longest side of the picture in pixels. The video's own size when
     /// missing.

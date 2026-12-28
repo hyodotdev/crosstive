@@ -40,7 +40,8 @@ BackgroundTasks.cancel(name: string): Promise<void>
 ```
 
 Stops the task `name` from running again. Does nothing for a name that
-is not scheduled.
+is not scheduled. On Android this ends a run in progress, which reports
+`onExpiring`; on iOS the run goes on.
 
 Available on Android and iOS only. On other platforms it rejects with a
 `CrosstiveError` with code `unavailable`.
@@ -63,7 +64,7 @@ BackgroundTasks.runNow(name: string): Promise<void>
 ```
 
 Runs a scheduled task now, once, for trying it out. Its next run stays
-where it is.
+where it is. Every call starts a run, also while another goes on.
 
 Throws [`BackgroundTasksError`](#backgroundtaskserror).
 

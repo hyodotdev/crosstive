@@ -13,7 +13,7 @@ public struct CameraViewProps: Equatable, Sendable {
     /// Whether the app takes photos or videos. `Photo` unless set. Both have
     /// photos; only `Video` records.
     public var mode: CameraMode?
-    /// The flash for photos. `Off` unless set.
+    /// The flash for photos. `Off` unless set. Browsers have none.
     public var flash: FlashMode?
     /// Whether the light stays on. Off unless set. Ignored without one.
     public var torch: Bool?
@@ -85,7 +85,7 @@ extension CameraViewProps: Wire {
 
 /// A camera of the device.
 public struct CameraDevice: Equatable, Sendable {
-    /// What `cameraId` of a `CameraView` takes.
+    /// What `camera_id` of a `CameraView` takes.
     public var id: String
     /// Its name, for the user. Android has none, and tells its side.
     public var name: String
@@ -146,7 +146,7 @@ extension CameraInfo: Wire {
 /// How to take a photo.
 public struct PhotoOptions: Equatable, Sendable {
     /// Whether the system plays its shutter sound. On unless set. It always
-    /// does before iOS 18 and in some countries.
+    /// does before iOS 18 and in some countries, and never on the web.
     public var sound: Bool?
 
     public init(sound: Bool?) {
@@ -313,7 +313,8 @@ public enum CameraSide: Equatable, Sendable {
     case back
     /// Toward the user.
     case front
-    /// Connected by a cable, or continuing from an iPhone.
+    /// Connected by a cable, or continuing from an iPhone. The web takes it
+    /// as `Back`.
     case external
 }
 
@@ -341,7 +342,7 @@ extension CameraSide: Wire {
 
 /// What a `CameraView` is for.
 public enum CameraMode: Equatable, Sendable {
-    /// Photos, in the best quality of the camera.
+    /// Photos, in the camera's usual size.
     case photo
     /// Videos, and photos in the size of the video on iOS.
     case video
@@ -674,7 +675,8 @@ public protocol CameraSpec: AnyObject {
     /// Whether the app may use the microphone, without asking.
     func microphonePermission() async -> CameraAccess
 
-    /// Takes a photo and returns the JPEG file, upright, in the app's cache.
+    /// Takes a photo and returns the JPEG file, upright. The system
+    /// may delete the file, so move what the app keeps.
     func takePhoto(options: PhotoOptions?) async throws(CameraError) -> Photo
 
     /// Records until `stop_recording`, or a limit of `options`, and returns

@@ -37,20 +37,23 @@ pub struct PickOptions {
     /// The latest value the user can choose.
     pub maximum: Option<String>,
     /// A BCP 47 language tag for the names and the order of the fields,
-    /// such as `ko-KR`. The app's language unless set.
+    /// such as `ko-KR`. The app's language unless set. A browser always
+    /// uses its own.
     pub locale: Option<String>,
     /// Whether the clock has 24 hours. The user's setting unless set. A
     /// browser always follows its own setting.
     pub hour24: Option<bool>,
     /// Steps between minutes the user can choose: a divisor of 60 up to
     /// `30`, such as `5` or `15`. `1` unless set. Only iOS applies it;
-    /// every platform rejects another value with `invalid-value`.
+    /// every platform rejects another value with `InvalidValue`.
     pub minute_interval: Option<u32>,
-    /// Text above the picker.
+    /// Text above the picker. A browser shows none.
     pub title: Option<String>,
-    /// Text of the button that confirms. The system's unless set.
+    /// Text of the button that confirms. The system's unless set, and always
+    /// in a browser.
     pub confirm_text: Option<String>,
-    /// Text of the button that cancels. The system's unless set.
+    /// Text of the button that cancels. The system's unless set, and always
+    /// in a browser.
     pub cancel_text: Option<String>,
     /// Light or dark. The app's appearance unless set.
     pub appearance: Option<PickerAppearance>,
@@ -72,7 +75,7 @@ pub struct DatePickerViewProps {
     /// The latest value the user can choose.
     pub maximum: Option<String>,
     /// A BCP 47 language tag, such as `ko-KR`. The app's language unless
-    /// set.
+    /// set. A browser always uses its own.
     pub locale: Option<String>,
     /// Whether the clock has 24 hours. The user's setting unless set. A
     /// browser always follows its own setting.

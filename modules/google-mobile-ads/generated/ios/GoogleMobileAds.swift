@@ -10,16 +10,16 @@ public struct AdSettings: Equatable, Sendable {
     public var testDeviceIds: [String]?
     /// The most mature ads the app shows. Google's choice unless set.
     public var maxContentRating: AdContentRating?
-    /// Whether the app is directed at children, under COPPA. Not said
-    /// unless set.
+    /// Whether the app is directed at children, under COPPA. `false` tells
+    /// Google nothing, as when it is not set.
     public var childDirected: Bool?
-    /// Whether the user is under the age of consent, under the GDPR. Not
-    /// said unless set.
+    /// Whether the user is under the age of consent, under the GDPR. Google
+    /// has one setting for this and `child_directed`, which either turns on.
     public var underAgeOfConsent: Bool?
     /// Whether the sound of every ad is off. `false` unless set.
     public var muted: Bool?
     /// Loudness of every ad from `0` to `1`. `1` unless set. `configure`
-    /// rejects another value with `failed`.
+    /// rejects another value with `Failed`.
     public var volume: Double?
 
     public init(testDeviceIds: [String]?, maxContentRating: AdContentRating?, childDirected: Bool?, underAgeOfConsent: Bool?, muted: Bool?, volume: Double?) {

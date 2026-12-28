@@ -29,7 +29,10 @@ data class Intent(
      * Android chooses unless set.
      */
     val packageName: String?,
-    /** The full name of the screen's class in that app. Needs `package_name`. */
+    /**
+     * The full name of the screen's class in that app. Without
+     * `package_name` the call fails with the code `internal`.
+     */
     val className: String?,
     /** Further categories, such as `"android.intent.category.HOME"`. */
     val categories: List<String>?,
@@ -37,7 +40,7 @@ data class Intent(
      * More values, by their full names. A whole number goes as an `int`, or
      * as a `long` when it is too large for one, and a list of texts as a
      * `String[]`. A list of numbers goes as an `ArrayList<Integer>`, a `long[]`,
-     * or a `double[]`. A mixed list is refused.
+     * or a `double[]`. Any other list fails with the code `internal`.
      */
     val extras: Map<String, Json>?,
     /**

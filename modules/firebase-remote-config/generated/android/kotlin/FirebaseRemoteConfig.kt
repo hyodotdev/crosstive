@@ -15,10 +15,7 @@ data class ConfigUpdate(
 
 /** Why a FirebaseRemoteConfig operation failed. */
 sealed class FirebaseRemoteConfigError : Exception() {
-    /**
-     * `crosstive.json` lacks the values of your Firebase project, or this
-     * platform has no Remote Config.
-     */
+    /** `crosstive.json` lacks the values of your Firebase project. */
     class NotConfigured : FirebaseRemoteConfigError()
     /** The app asked too often. The values it has stay in use. */
     class Throttled(

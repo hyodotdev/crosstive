@@ -103,9 +103,9 @@ What it takes to connect to a network.
 | --- | --- | --- |
 | `name` | `string` | The name people see, or its beginning with `isPrefix`. |
 | `password` | `string \| null` | The password. `null` for a network without one. |
-| `securityAndroid` | `WifiSecurity \| null` | How the network is protected. `wpa2` unless set. iOS finds out by itself. |
-| `isHidden` | `boolean \| null` | Whether the network does not send its name. |
-| `isPrefix` | `boolean \| null` | Whether `name` is only the beginning, such as `Camera-` for a device that ends its name with a number. For `join`. |
+| `securityAndroid` | `WifiSecurity \| null` | How the network is protected. `"wpa2"` unless set. iOS finds out by itself. |
+| `isHidden` | `boolean \| null` | Whether the network does not send its name. Android ignores it with `isPrefix`. |
+| `isPrefix` | `boolean \| null` | Whether `name` is only the beginning, such as `Camera-` for a device that ends its name with a number. For `join`: with `save`, Android fails with `"invalid-input"`. |
 
 #### `WifiNetwork`
 

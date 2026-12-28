@@ -34,7 +34,8 @@ pub trait Camera {
     /// Whether the app may use the microphone, without asking.
     async fn microphone_permission(&self) -> CameraAccess;
 
-    /// Takes a photo and returns the JPEG file, upright, in the app's cache.
+    /// Takes a photo and returns the JPEG file, upright. The system
+    /// may delete the file, so move what the app keeps.
     async fn take_photo(&self, options: Option<PhotoOptions>) -> Result<Photo, CameraError>;
 
     /// Records until `stop_recording`, or a limit of `options`, and returns
@@ -83,7 +84,7 @@ pub struct CameraViewProps {
     /// Whether the app takes photos or videos. `Photo` unless set. Both have
     /// photos; only `Video` records.
     pub mode: Option<CameraMode>,
-    /// The flash for photos. `Off` unless set.
+    /// The flash for photos. `Off` unless set. Browsers have none.
     pub flash: Option<FlashMode>,
     /// Whether the light stays on. Off unless set. Ignored without one.
     pub torch: Option<bool>,
@@ -124,14 +125,15 @@ pub enum CameraSide {
     Back,
     /// Toward the user.
     Front,
-    /// Connected by a cable, or continuing from an iPhone.
+    /// Connected by a cable, or continuing from an iPhone. The web takes it
+    /// as `Back`.
     External,
 }
 
 /// What a `CameraView` is for.
 #[crosstive::enumeration]
 pub enum CameraMode {
-    /// Photos, in the best quality of the camera.
+    /// Photos, in the camera's usual size.
     Photo,
     /// Videos, and photos in the size of the video on iOS.
     Video,
@@ -173,7 +175,7 @@ pub enum VideoQuality {
 /// A camera of the device.
 #[crosstive::record]
 pub struct CameraDevice {
-    /// What `cameraId` of a `CameraView` takes.
+    /// What `camera_id` of a `CameraView` takes.
     pub id: String,
     /// Its name, for the user. Android has none, and tells its side.
     pub name: String,
@@ -196,7 +198,7 @@ pub struct CameraInfo {
 #[crosstive::record]
 pub struct PhotoOptions {
     /// Whether the system plays its shutter sound. On unless set. It always
-    /// does before iOS 18 and in some countries.
+    /// does before iOS 18 and in some countries, and never on the web.
     pub sound: Option<bool>,
 }
 
