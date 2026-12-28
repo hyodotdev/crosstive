@@ -45,16 +45,19 @@ fn main() {
 
     // The implemented official modules, which `add` installs.
     let modules = repository.join("modules");
-    println!("cargo:rerun-if-changed={}", modules.display());
+    // A new module adds its crate here. Cargo would search all of `modules`, with its build output.
+    println!(
+        "cargo:rerun-if-changed={}",
+        repository.join("Cargo.lock").display()
+    );
     let mut names: Vec<String> = fs::read_dir(&modules)
         .expect("the modules directory")
         .filter_map(|entry| {
             let directory = entry.expect("a directory entry").path();
             let manifest = fs::read_to_string(directory.join("crosstive-module.json")).ok()?;
-            println!(
-                "cargo:rerun-if-changed={}",
-                directory.join("crosstive-module.json").display()
-            );
+            for file in ["crosstive-module.json", "spec.ir.json"] {
+                println!("cargo:rerun-if-changed={}", directory.join(file).display());
+            }
             let manifest: serde_json::Value =
                 serde_json::from_str(&manifest).expect("crosstive-module.json is JSON");
             (manifest["status"] == "implemented").then(|| {
