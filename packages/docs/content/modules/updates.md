@@ -41,6 +41,9 @@ That is all. The app looks for an update when it opens, gets it while people use
 and runs it from the next start. The upload is an example: any host that serves files
 over HTTPS will do, such as Cloudflare R2, GitHub Pages, or your own server.
 
+To publish from one button, or from every push, let Codemagic do both steps:
+[Publish updates with Codemagic](/guides/codemagic) has the whole workflow.
+
 ## Keep the private key
 
 Installed apps take only updates signed with your key. Whoever has it can run code in
@@ -49,6 +52,7 @@ your app, and without it you cannot update the apps people have, so:
 - Keep a copy outside the project, where you keep the keys for the stores.
 - `updates key` lists the file in `.gitignore`. Do not commit it.
 - On a build server, put the text of the file in the variable `$CROSSTIVE_UPDATES_KEY`.
+  [On Codemagic](/guides/codemagic#add-the-keys-to-codemagic) that is a secret variable.
 
 ## What an update can change
 

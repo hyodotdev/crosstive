@@ -26,6 +26,7 @@ const LANGUAGE_LABELS: Record<string, string> = {
   ts: "TypeScript",
   tsx: "TypeScript",
   json: "JSON",
+  yaml: "YAML",
   rust: "Rust",
   swift: "Swift",
   kotlin: "Kotlin",
@@ -61,7 +62,11 @@ type Heading = Tokens.Heading & { id?: string };
 const marked = new Marked({
   gfm: true,
   renderer: {
-    code: ({ text, lang }) => codeBlock(text, lang),
+    // The words after the fence: the language, then `title="file"` for a file.
+    code({ text, lang = "" }) {
+      const file = /\btitle="([^"]+)"/u.exec(lang)?.[1];
+      return codeBlock(text, lang.split(" ")[0], file && escapeHtml(file));
+    },
     heading({ tokens, depth, id }: Heading) {
       const html = this.parser.parseInline(tokens);
       return `<h${depth} id="${id}"><a class="anchor" href="#${id}">${html}</a></h${depth}>\n`;

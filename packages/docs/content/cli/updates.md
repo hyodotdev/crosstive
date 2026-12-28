@@ -66,7 +66,7 @@ patch one in `node_modules`: the ID does not change then.
 
 ## What it does not do
 
-- It uploads nothing and deletes nothing. Files of earlier exports stay in
+- It uploads nothing and deletes nothing; [Codemagic](/guides/codemagic) can do the upload. Files of earlier exports stay in
   `build/updates/`.
 - It does not build the native app. [`build`](/cli/build) does, and a store release brings
   it to people.

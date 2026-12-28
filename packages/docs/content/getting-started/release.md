@@ -113,3 +113,5 @@ the native code it was made for, so note the ID of each release:
 ```bash
 npx crosstive updates runtime ios
 ```
+
+[Codemagic](/guides/codemagic) can make and upload each update for you.

@@ -81,7 +81,8 @@ Markdown.
   `prefers-color-scheme` block, keep it readable on a phone, and say in the
   alt text everything the picture says.
 - A fenced code block names its language (`bash`, `ts`, `tsx`, `json`,
-  `swift`, `kotlin`, `rust`, `xml`, or `text` for output). The build colors
+  `yaml`, `swift`, `kotlin`, `rust`, `xml`, or `text` for output), and
+  `title="crosstive.json"` after it names the file it shows. The build colors
   it and adds the language label, the Copy button, and Expand on a long one; `LANGUAGE_LABELS` in
   `vite.config.ts` holds the labels.
 - Raw HTML is not needed. If a page seems to need a component, the content is

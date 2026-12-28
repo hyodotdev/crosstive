@@ -34,6 +34,7 @@
     "title": "Release and maintain",
     "pages": [
       "getting-started/release",
+      "guides/codemagic",
       "guides/upgrading",
       "guides/troubleshooting"
     ]
