@@ -60,8 +60,8 @@ them from:
 your users. Conditions on user properties and A/B tests also need
 [FirebaseAnalytics](/modules/firebase-analytics).
 
-**3. Build the app again.** Without the keys, every getter gives `null` and the other
-members reject with `not-configured`.
+**3. Build the app again.** Without the keys, every getter gives `null`, `all` gives
+`{}`, and the other members reject with `not-configured`.
 
 ## When new values count
 

@@ -19,7 +19,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | --- | --- | --- |
 | `side?` | `CameraSide \| null` | The side to look at. `"back"` unless set. |
 | `cameraId?` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
-| `mode?` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `"video"` records. |
+| `mode?` | `CameraMode \| null` | Whether the app takes photos or videos. `"photo"` unless set. Both have photos; only `"video"` records. |
 | `flash?` | `FlashMode \| null` | The flash for photos. `"off"` unless set. Browsers have none. |
 | `torch?` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom?` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
@@ -185,7 +185,7 @@ What a `CameraView` shows.
 | --- | --- | --- |
 | `side` | `CameraSide \| null` | The side to look at. `"back"` unless set. |
 | `cameraId` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
-| `mode` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `"video"` records. |
+| `mode` | `CameraMode \| null` | Whether the app takes photos or videos. `"photo"` unless set. Both have photos; only `"video"` records. |
 | `flash` | `FlashMode \| null` | The flash for photos. `"off"` unless set. Browsers have none. |
 | `torch` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |

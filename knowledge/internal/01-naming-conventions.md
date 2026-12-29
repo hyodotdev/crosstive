@@ -185,6 +185,12 @@ The user who closes a sheet gave an answer, not an error: return `None`,
 Moments and lengths are what `Date.now()` and `setTimeout` take, so no call
 converts them. A value the system does not know is `None`, never `0`.
 
+### Pictures
+
+A field that takes a picture is `image_uri`, and one that takes the name of an
+SF Symbol is `symbol_ios`, not `icon`. A field for what the picture is of names
+it: `artwork_uri`. A view takes `source`, `poster`, and `placeholder`.
+
 ### Booleans
 
 A member that answers a question starts with `is`, `has`, `can`, `did`, or

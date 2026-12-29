@@ -4,7 +4,7 @@
 
 import {c, type RustModule} from 'crosstive/src/web';
 
-const FileInfo: c.Codec = c.record([['isDirectory', () => c.bool], ['size', () => c.f64], ['modifiedAt', () => c.f64]]);
+const FileInfo: c.Codec = c.record([['isDirectory', () => c.bool], ['size', () => c.f64], ['modifiedAt', () => c.option(c.f64)]]);
 
 const FileSystemError = c.error('FileSystemError', [
   ['not-found', []],

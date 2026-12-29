@@ -97,13 +97,10 @@ export type BackgroundLocationErrorCode =
   | 'busy'
   /** Location is turned off, or the device has no source for it. */
   | 'unavailable'
-  /**
-   * An area is not valid, or there are more than the system takes: 20 on
-   * iOS, 100 on Android.
-   */
-  | 'invalid-input'
-  /** The system reported a failure. */
-  | 'failed';
+  /** There are more areas than the system takes: 20 on iOS, 100 on Android. */
+  | 'too-many'
+  /** An area is not valid. */
+  | 'invalid-input';
 
 /** Why a BackgroundLocation operation failed. */
 export declare class BackgroundLocationError extends CrosstiveError {}

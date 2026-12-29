@@ -135,7 +135,7 @@ How to end.
 | Field | Type | Description |
 | --- | --- | --- |
 | `messageIOS` | `string \| null` | The text in the sheet of iOS as it closes. |
-| `failed` | `boolean \| null` | Shows the text as a failure. `false` unless set. |
+| `failedIOS` | `boolean \| null` | Shows the text as a failure in the sheet of iOS. `false` unless set. |
 
 #### `NfcTag`
 
@@ -212,5 +212,5 @@ Why an NFC operation failed.
 | `read-only` |  | The tag cannot be written. |
 | `too-large` |  | The records do not fit on the tag. |
 | `timed-out` |  | The user held no tag to the phone in the time that iOS gives. |
-| `invalid-input` | `message: string` | There is no record to write, or one lacks a text, a url, and a kind. |
+| `invalid-input` | `message: string` | There is no record to write, one lacks a text, a url, and a kind, or a url or a kind is not valid. |
 | `failed` | `message: string` | The system reported a failure. |

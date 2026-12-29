@@ -96,7 +96,7 @@ data class VideoDetails(
     /** What it is part of, such as a show. */
     val album: String?,
     /** The picture: a `file://` URI or an `https://` URL. */
-    val artwork: String?,
+    val artworkUri: String?,
     /** Shows buttons that go back and ahead by this many milliseconds. */
     val skipMs: Double?,
 )
@@ -380,7 +380,7 @@ internal fun WireWriter.videoDetails(value: VideoDetails) {
     string(value.title)
     option(value.artist) { string(it) }
     option(value.album) { string(it) }
-    option(value.artwork) { string(it) }
+    option(value.artworkUri) { string(it) }
     option(value.skipMs) { f64(it) }
 }
 
@@ -388,7 +388,7 @@ internal fun WireReader.videoDetails(): VideoDetails = VideoDetails(
     title = string(),
     artist = option { string() },
     album = option { string() },
-    artwork = option { string() },
+    artworkUri = option { string() },
     skipMs = option { f64() },
 )
 

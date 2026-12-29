@@ -172,7 +172,7 @@ what they can and tell the app at launch:
 | `apns-missing`                                             | Carries no push entitlement                                                    |
 | `orientation-lock`                                         | Except on an iPad: the app does not set `UIRequiresFullScreen`                 |
 | `speech-words`                                             | On iOS and Apple TV, whose voices report every word                            |
-| `video-cancel`                                             | Calls `VideoCompressor.cancel()` at the first `progress`                       |
+| `video-cancel`                                             | Calls `VideoCompressor.cancel()` at the first `progressed`                     |
 | `clipboard-change`                                         | Copies a text while the case waits                                             |
 | `speech-stop`                                              | Stops the speech a second into the case                                        |
 | `notification-arrival`                                     | Shows a notification while the case waits                                      |

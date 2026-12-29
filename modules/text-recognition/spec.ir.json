@@ -172,8 +172,12 @@
           "docs": "None of the languages is one of `languages`."
         },
         {
+          "name": "Network",
+          "docs": "Android has to download the reader first, and could not: the device is\noffline."
+        },
+        {
           "name": "Unavailable",
-          "docs": "Android could not download the reader: the device is offline, or has\nno Google Play services."
+          "docs": "The device has no Google Play services, which bring the reader."
         },
         {
           "name": "Failed",

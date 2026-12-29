@@ -61,7 +61,7 @@ The age range of a user.
 | `atLeast` | `number` | The user is this old or older; `0` below the lowest of the ages. |
 | `under` | `number \| null` | The user is younger than this. Nothing from the highest age on. |
 | `source` | `AgeSource \| null` | Where the age comes from. Nothing when the system does not tell. |
-| `limitsCommunication` | `boolean` | Whether a guardian limits who the user communicates with. Always `false` on Android. |
+| `limitsCommunicationIOS` | `boolean \| null` | On iOS, whether a guardian limits who the user communicates with. |
 | `changeApprovalAndroid` | `ChangeApproval \| null` | On Android, whether a guardian allows the last significant change of the app. Nothing where no such change needs it. |
 | `installIdAndroid` | `string \| null` | On Android, the ID by which Google Play tells your server that a guardian no longer allows the app. Nothing for other users. |
 

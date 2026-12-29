@@ -17,8 +17,8 @@ struct Abi {
 };
 
 struct UpdateStateNames {
-  static constexpr const char *names[] = {"available", "interrupted", "downloaded"};
-  static constexpr const char *expected = "'available', 'interrupted', or 'downloaded'";
+  static constexpr const char *names[] = {"available", "downloading", "interrupted", "downloaded"};
+  static constexpr const char *expected = "'available', 'downloading', 'interrupted', or 'downloaded'";
 };
 using UpdateStateCodec = crosstive::PlainEnum<UpdateStateNames>;
 
@@ -28,13 +28,18 @@ struct UpdateFlowNames {
 };
 using UpdateFlowCodec = crosstive::PlainEnum<UpdateFlowNames>;
 
-struct UpdateProgressNames {
-  static constexpr const char *names[] = {"downloaded", "cancelled", "failed"};
-  static constexpr const char *expected = "'downloaded', 'cancelled', or 'failed'";
+struct UpdateProgressStateNames {
+  static constexpr const char *names[] = {"downloading", "downloaded", "cancelled", "failed"};
+  static constexpr const char *expected = "'downloading', 'downloaded', 'cancelled', or 'failed'";
 };
-using UpdateProgressCodec = crosstive::PlainEnum<UpdateProgressNames>;
+using UpdateProgressStateCodec = crosstive::PlainEnum<UpdateProgressStateNames>;
 
 struct UpdateCodec {
+  static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
+  static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
+};
+
+struct UpdateProgressCodec {
   static void write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what);
   static jsi::Value read(jsi::Runtime &rt, crosstive::Reader &r);
 };
@@ -53,6 +58,21 @@ jsi::Value UpdateCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "priority", crosstive::U32::read(rt, r));
   object.setProperty(rt, "immediateAllowed", crosstive::Bool::read(rt, r));
   object.setProperty(rt, "flexibleAllowed", crosstive::Bool::read(rt, r));
+  return object;
+}
+
+void UpdateProgressCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
+  auto object = crosstive::asObject(rt, value, what);
+  UpdateProgressStateCodec::write(rt, object.getProperty(rt, "state"), w, "state");
+  crosstive::F64::write(rt, object.getProperty(rt, "bytes"), w, "bytes");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "total"), w, "total");
+}
+
+jsi::Value UpdateProgressCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
+  jsi::Object object(rt);
+  object.setProperty(rt, "state", UpdateProgressStateCodec::read(rt, r));
+  object.setProperty(rt, "bytes", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "total", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 

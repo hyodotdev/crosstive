@@ -15,8 +15,8 @@ pub trait InAppUpdates {
     /// Installs an update that has been downloaded, which restarts the app.
     async fn install(&self) -> Result<(), InAppUpdatesError>;
 
-    /// Emits when an update that started with the flexible flow is
-    /// downloaded, canceled, or failed, not while it downloads.
+    /// Emits while an update that started with the flexible flow downloads,
+    /// and when it is downloaded, cancelled, or failed.
     #[crosstive::event]
     fn progressed(&self) -> UpdateProgress;
 }
@@ -39,6 +39,8 @@ pub struct Update {
 pub enum UpdateState {
     /// It can start.
     Available,
+    /// It downloads, after the flexible flow.
+    Downloading,
     /// An immediate update was interrupted. Start the immediate flow again.
     Interrupted,
     /// It is ready to install.
@@ -54,12 +56,25 @@ pub enum UpdateFlow {
     Flexible,
 }
 
-/// What happened to a flexible update.
+/// How far a flexible update is.
+#[crosstive::record]
+pub struct UpdateProgress {
+    /// What it does.
+    pub state: UpdateProgressState,
+    /// Bytes downloaded so far.
+    pub bytes: f64,
+    /// Bytes to download. Nothing while Google Play does not tell.
+    pub total: Option<f64>,
+}
+
+/// What a flexible update does.
 #[crosstive::enumeration]
-pub enum UpdateProgress {
+pub enum UpdateProgressState {
+    /// It downloads, or waits to.
+    Downloading,
     /// It is ready to install.
     Downloaded,
-    /// The user canceled it.
+    /// The user cancelled it.
     Cancelled,
     /// It could not be downloaded or installed.
     Failed,

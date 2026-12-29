@@ -132,11 +132,12 @@ export type NotificationsErrorCode =
    * `setChannelAndroid` first.
    */
   | 'not-found'
-  /**
-   * The device has no push service: an iOS simulator without one, or an
-   * app without the push entitlement.
-   */
+  /** The device has no push service, such as an old iOS simulator. */
   | 'unavailable'
+  /** The app has no push entitlement under `ios.entitlements`. */
+  | 'not-configured'
+  /** Apple did not answer in 30 seconds, such as without a network. */
+  | 'timed-out'
   /** The system refused the notification. */
   | 'failed';
 

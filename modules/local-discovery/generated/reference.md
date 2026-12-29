@@ -137,7 +137,7 @@ Why a LocalDiscovery operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `unavailable` |  | This platform cannot look for services. |
-| `invalid-input` | `message: string` | The type is not one such as `_ipp._tcp`. |
+| `invalid-input` | `message: string` | The type is not one such as `_ipp._tcp`, the name is empty, the port is `0`, or a detail is too long or has `=` in its name. |
 | `permission-denied` |  | The app may not do this: the user said no to the local network, or on iOS the type is missing from `NSBonjourServices`. |
 | `not-found` |  | The service does not answer. |
 | `failed` | `message: string` | The operating system reported a failure. |

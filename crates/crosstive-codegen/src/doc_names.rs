@@ -3,13 +3,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crosstive_ir::{Field, Member, MemberKind, Module, Type};
+use crosstive_ir::{Field, Member, MemberKind, Module, Type, Variant};
 
 use crate::names::{camel, kebab, pascal};
 
 /// `module` with the names inside backticks of its docs spelled as in
 /// JavaScript: `from_ms` as `fromMs`, the event `changed` as `onChanged`, the
-/// variant `NotAsked` as `"not-asked"`, and `None` as `null`.
+/// variant `NotAsked` as `"not-asked"`, and `None` as `null`. `CameraMode::Photo`
+/// names the variant where `Photo` alone is something else.
 pub fn for_javascript(module: &Module) -> Module {
     let names = Names::of(module);
     let mut module = module.clone();
@@ -65,12 +66,13 @@ impl Names {
             .chain(module.records.iter().map(|record| record.name.as_str()))
             .collect();
         let enums = || module.enums.iter().chain(&module.errors);
-        for variant in enums().flat_map(|item| &item.variants) {
-            if !types.contains(variant.name.as_str()) {
-                names.insert(
-                    variant.name.clone(),
-                    format!("\"{}\"", kebab(&variant.name)),
-                );
+        for item in enums() {
+            for Variant { name, .. } in &item.variants {
+                let code = format!("\"{}\"", kebab(name));
+                names.insert(format!("{}::{name}", item.name), code.clone());
+                if !types.contains(name.as_str()) {
+                    names.insert(name.clone(), code);
+                }
             }
         }
         let members = || {

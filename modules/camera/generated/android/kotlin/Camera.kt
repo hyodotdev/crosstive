@@ -14,8 +14,8 @@ data class CameraViewProps(
     /** The `id` of one camera of `cameras`, in place of `side`. */
     val cameraId: String?,
     /**
-     * Whether the app takes photos or videos. `Photo` unless set. Both have
-     * photos; only `Video` records.
+     * Whether the app takes photos or videos. `CameraMode::Photo` unless
+     * set. Both have photos; only `Video` records.
      */
     val mode: CameraMode?,
     /** The flash for photos. `Off` unless set. Browsers have none. */

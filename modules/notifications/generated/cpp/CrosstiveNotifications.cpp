@@ -186,6 +186,10 @@ struct NotificationsErrorCodec {
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "NotificationsError", "unavailable", std::move(fields));
       case 4:
+        crosstive::throwError(rt, module, "NotificationsError", "not-configured", std::move(fields));
+      case 5:
+        crosstive::throwError(rt, module, "NotificationsError", "timed-out", std::move(fields));
+      case 6:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "NotificationsError", "failed", std::move(fields));
       default:

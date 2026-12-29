@@ -66,7 +66,10 @@ export type SpeechRecognitionErrorCode =
   | 'permission-denied'
   /** It listens already, or the app is not on screen. */
   | 'busy'
-  /** The device or the browser has no recognizer: see `isAvailable`. */
+  /**
+   * The device or the browser has no recognizer: see `isAvailable`. Or it
+   * has no microphone, or the page is not served over HTTPS.
+   */
   | 'unavailable'
   /** The recognizer does not know this language, or not on the device. */
   | 'unsupported-language'

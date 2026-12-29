@@ -82,8 +82,8 @@ pub struct WriteOptions {
 pub struct CloseOptions {
     /// The text in the sheet of iOS as it closes.
     pub message_ios: Option<String>,
-    /// Shows the text as a failure. `false` unless set.
-    pub failed: Option<bool>,
+    /// Shows the text as a failure in the sheet of iOS. `false` unless set.
+    pub failed_ios: Option<bool>,
 }
 
 /// A tag.
@@ -170,7 +170,8 @@ pub enum NfcError {
     TooLarge,
     /// The user held no tag to the phone in the time that iOS gives.
     TimedOut,
-    /// There is no record to write, or one lacks a text, a url, and a kind.
+    /// There is no record to write, one lacks a text, a url, and a kind, or a
+    /// url or a kind is not valid.
     InvalidInput {
         /// Which one, and why.
         message: String,

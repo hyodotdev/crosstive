@@ -140,12 +140,15 @@ struct AppleAuthenticationErrorCodec {
     switch (r.take<uint32_t>()) {
       case 0:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "AppleAuthenticationError", "not-configured", std::move(fields));
+        crosstive::throwError(rt, module, "AppleAuthenticationError", "invalid-input", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "AppleAuthenticationError", "busy", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "AppleAuthenticationError", "not-configured", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "AppleAuthenticationError", "unavailable", std::move(fields));
+        crosstive::throwError(rt, module, "AppleAuthenticationError", "busy", std::move(fields));
       case 3:
+        crosstive::throwError(rt, module, "AppleAuthenticationError", "unavailable", std::move(fields));
+      case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "AppleAuthenticationError", "failed", std::move(fields));
       default:

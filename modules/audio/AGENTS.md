@@ -29,7 +29,7 @@ This file holds what is specific to Audio.
   notification: Android ends an app that calls `stopService` in between.
 - **Background services need a permission that the app sets**, because the Play
   Console asks what it is for. From Android 14 a service without it ends the
-  app, so `showControls` and `backgroundNotification` fail with `failed` and
+  app, so `showControls` and `backgroundNotificationAndroid` fail with `failed` and
   name the permission instead.
 - **Recordings are temporary files**: the cache directory on Android, the
   temporary directory on iOS, `blob:` URLs on the web. An app that keeps them

@@ -200,12 +200,13 @@ iPhone, Android, and the web ignore `anchor`.
 `share` rejects with a `SharingError`; `canShare` never rejects on iOS,
 Android, or the web.
 
-| Code            | When                                                                                                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid-input` | Nothing to share, a file that is missing or is a folder, a file that is not a `file://` URI, a `url` that is not a URL, or a `mimeType` that is not a MIME type; `message` says which |
-| `busy`          | A share sheet is already open, the app is in the background, or another screen is still closing                                                                                       |
-| `unavailable`   | The browser has no Web Share API, or cannot share this content, such as files in a desktop browser                                                                                    |
-| `failed`        | The system reported a failure, such as a file that could not be copied on Android; `message` says what it reported                                                                    |
+| Code            | When                                                                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-input` | Nothing to share, a file that is not a `file://` URI, a `url` that is not a URL, or a `mimeType` that is not a MIME type; `message` says which |
+| `unreadable`    | A file is missing, is a folder, or cannot be read; `message` says which                                                                        |
+| `busy`          | A share sheet is already open, the app is in the background, or another screen is still closing                                                |
+| `unavailable`   | The browser has no Web Share API, or cannot share this content, such as files in a desktop browser, or the call did not follow a tap           |
+| `failed`        | The system reported a failure, such as a file that could not be copied on Android; `message` says what it reported                             |
 
 ## Platform notes
 
@@ -219,7 +220,7 @@ Android, or the web.
   extensions: their common type, such as `image/*` for a JPEG and a PNG, or
   `*/*`.
 - **The web** needs a tap or a key press right before `share`: browsers open
-  the sheet at no other time, and reject with `failed` otherwise. Fetching
+  the sheet at no other time, and reject with `unavailable` otherwise. Fetching
   large `https:` files first can use up that moment. Chrome on Android and
   Safari share files; most desktop browsers share text and links only, which
   `canShare` tells.

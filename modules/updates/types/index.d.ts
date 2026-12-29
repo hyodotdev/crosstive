@@ -54,8 +54,13 @@ export type UpdateSource =
 
 /** Code of a {@link UpdatesError}. */
 export type UpdatesErrorCode =
-  /** `crosstive.json` has no `updates`, or the channel's name is not one. */
+  /** `crosstive.json` has no `updates` in this build. */
   | 'not-configured'
+  /**
+   * The channel's name has something other than letters, digits, `-`, and
+   * `_`, or more than 64 characters.
+   */
+  | 'invalid-input'
   /** The host did not answer, or not with the file. */
   | 'network'
   /**

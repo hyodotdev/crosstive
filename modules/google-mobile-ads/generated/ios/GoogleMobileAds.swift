@@ -19,7 +19,7 @@ public struct AdSettings: Equatable, Sendable {
     /// Whether the sound of every ad is off. `false` unless set.
     public var muted: Bool?
     /// Loudness of every ad from `0` to `1`. `1` unless set. `configure`
-    /// rejects another value with `Failed`.
+    /// rejects another value with `InvalidInput`.
     public var volume: Double?
 
     public init(testDeviceIds: [String]?, maxContentRating: AdContentRating?, childDirected: Bool?, underAgeOfConsent: Bool?, muted: Bool?, volume: Double?) {

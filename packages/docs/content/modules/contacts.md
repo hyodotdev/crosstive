@@ -278,6 +278,7 @@ system screen is no error.
 | `not-found`         | `image`, `update`, or `remove` got an ID no contact has. `find` returns `null` instead | Load the list again                            |
 | `busy`              | The app is not on screen, or another screen of this module is open                     | Call from a tap, once                          |
 | `invalid-input`     | `birthday` is no day in its form, or `add` got no field. `message` says which          | Correct the field                              |
+| `unavailable`       | The device has no contacts app                                                         | Hide the button                                |
 | `failed`            | The system reported a problem. `message` says which                                    | Show or report the message                     |
 
 ## Platform notes

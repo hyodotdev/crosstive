@@ -148,10 +148,13 @@ extension UpdateSource: Wire {
 
 /// Errors of the Updates module.
 public enum UpdatesError: Error, Equatable, Sendable {
-    /// `crosstive.json` has no `updates`, or the channel's name is not one.
+    /// `crosstive.json` has no `updates` in this build.
+    case notConfigured
+    /// The channel's name has something other than letters, digits, `-`, and
+    /// `_`, or more than 64 characters.
     ///
-    /// - `message`: Which of the two it is.
-    case notConfigured(message: String)
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
     /// The host did not answer, or not with the file.
     ///
     /// - `message`: The address, and the status or what went wrong.
@@ -170,19 +173,20 @@ public enum UpdatesError: Error, Equatable, Sendable {
 extension UpdatesError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0:
-            self = .notConfigured(
-                message: try String(from: &reader)
-            )
+        case 0: self = .notConfigured
         case 1:
-            self = .network(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
         case 2:
-            self = .untrusted(
+            self = .network(
                 message: try String(from: &reader)
             )
         case 3:
+            self = .untrusted(
+                message: try String(from: &reader)
+            )
+        case 4:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -192,17 +196,19 @@ extension UpdatesError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case let .notConfigured(message):
+        case .notConfigured:
             UInt32(0).write(to: &writer)
-            message.write(to: &writer)
-        case let .network(message):
+        case let .invalidInput(message):
             UInt32(1).write(to: &writer)
             message.write(to: &writer)
-        case let .untrusted(message):
+        case let .network(message):
             UInt32(2).write(to: &writer)
             message.write(to: &writer)
-        case let .failed(message):
+        case let .untrusted(message):
             UInt32(3).write(to: &writer)
+            message.write(to: &writer)
+        case let .failed(message):
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }
     }

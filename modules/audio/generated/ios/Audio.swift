@@ -44,13 +44,13 @@ public struct RecordingOptions: Equatable, Sendable {
     /// Android. Unset, Android ends the recording there, and before Android 10
     /// records silence. iOS needs the `audio` background mode and shows its
     /// own sign.
-    public var backgroundNotification: RecordingNotification?
+    public var backgroundNotificationAndroid: RecordingNotification?
 
-    public init(quality: RecordingQuality?, maxDurationMs: Double?, microphone: String?, backgroundNotification: RecordingNotification?) {
+    public init(quality: RecordingQuality?, maxDurationMs: Double?, microphone: String?, backgroundNotificationAndroid: RecordingNotification?) {
         self.quality = quality
         self.maxDurationMs = maxDurationMs
         self.microphone = microphone
-        self.backgroundNotification = backgroundNotification
+        self.backgroundNotificationAndroid = backgroundNotificationAndroid
     }
 }
 
@@ -59,14 +59,14 @@ extension RecordingOptions: Wire {
         quality = try Optional<RecordingQuality>(from: &reader)
         maxDurationMs = try Optional<Double>(from: &reader)
         microphone = try Optional<String>(from: &reader)
-        backgroundNotification = try Optional<RecordingNotification>(from: &reader)
+        backgroundNotificationAndroid = try Optional<RecordingNotification>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         quality.write(to: &writer)
         maxDurationMs.write(to: &writer)
         microphone.write(to: &writer)
-        backgroundNotification.write(to: &writer)
+        backgroundNotificationAndroid.write(to: &writer)
     }
 }
 
@@ -98,7 +98,7 @@ extension RecordingNotification: Wire {
 /// How to listen.
 public struct ListeningOptions: Equatable, Sendable {
     /// Samples a second of `heard`, from `8000` to `48000`; another number
-    /// fails with `Failed`. `16000` unless set, which is what speech models
+    /// fails with `InvalidInput`. `16000` unless set, which is what speech models
     /// expect.
     public var sampleRate: UInt32?
     /// The `id` of a microphone. The system chooses unless set, and when it is
@@ -201,7 +201,7 @@ extension Recording: Wire {
 
 /// The state of a recording in progress.
 public struct RecordingProgress: Equatable, Sendable {
-    /// Seconds recorded so far.
+    /// Milliseconds recorded so far.
     public var durationMs: Double
     /// Loudness of the last moment, from `0.0` (silence) to `1.0`.
     public var level: Float
@@ -226,7 +226,7 @@ extension RecordingProgress: Wire {
 
 /// A recording that ended before it was stopped.
 public struct RecordingInterruption: Equatable, Sendable {
-    /// Seconds recorded until then.
+    /// Milliseconds recorded until then.
     public var durationMs: Double
     /// Why it ended, for logs. The text differs between platforms.
     public var message: String
@@ -261,14 +261,14 @@ public struct Track: Equatable, Sendable {
     /// What it is part of, such as an album or a podcast.
     public var album: String?
     /// The picture in the controls: a `file://` URI or an `https://` URL.
-    public var artwork: String?
+    public var artworkUri: String?
 
-    public init(uri: String, title: String?, artist: String?, album: String?, artwork: String?) {
+    public init(uri: String, title: String?, artist: String?, album: String?, artworkUri: String?) {
         self.uri = uri
         self.title = title
         self.artist = artist
         self.album = album
-        self.artwork = artwork
+        self.artworkUri = artworkUri
     }
 }
 
@@ -278,7 +278,7 @@ extension Track: Wire {
         title = try Optional<String>(from: &reader)
         artist = try Optional<String>(from: &reader)
         album = try Optional<String>(from: &reader)
-        artwork = try Optional<String>(from: &reader)
+        artworkUri = try Optional<String>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -286,7 +286,7 @@ extension Track: Wire {
         title.write(to: &writer)
         artist.write(to: &writer)
         album.write(to: &writer)
-        artwork.write(to: &writer)
+        artworkUri.write(to: &writer)
     }
 }
 
@@ -622,6 +622,10 @@ public enum AudioError: Error, Equatable, Sendable {
     ///
     /// - `message`: What the operating system reported.
     case unreadable(message: String)
+    /// The server of an `https://` sound could not be reached.
+    ///
+    /// - `message`: What the operating system reported.
+    case network(message: String)
     /// `load_tracks` got no track, or a sample rate is out of range.
     ///
     /// - `message`: Which one, and why.
@@ -644,10 +648,14 @@ extension AudioError: Wire {
                 message: try String(from: &reader)
             )
         case 5:
-            self = .invalidInput(
+            self = .network(
                 message: try String(from: &reader)
             )
         case 6:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 7:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -668,11 +676,14 @@ extension AudioError: Wire {
         case let .unreadable(message):
             UInt32(4).write(to: &writer)
             message.write(to: &writer)
-        case let .invalidInput(message):
+        case let .network(message):
             UInt32(5).write(to: &writer)
             message.write(to: &writer)
-        case let .failed(message):
+        case let .invalidInput(message):
             UInt32(6).write(to: &writer)
+            message.write(to: &writer)
+        case let .failed(message):
+            UInt32(7).write(to: &writer)
             message.write(to: &writer)
         }
     }

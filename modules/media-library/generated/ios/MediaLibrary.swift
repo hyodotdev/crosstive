@@ -56,10 +56,11 @@ public struct Photo: Equatable, Sendable {
     public var width: UInt32
     /// Height in pixels.
     public var height: UInt32
-    /// When it was taken or added, in milliseconds since 1970.
-    public var createdAt: Double
+    /// When it was taken or added, in milliseconds since 1970. Nothing when
+    /// the library does not know.
+    public var createdAt: Double?
 
-    public init(id: String, width: UInt32, height: UInt32, createdAt: Double) {
+    public init(id: String, width: UInt32, height: UInt32, createdAt: Double?) {
         self.id = id
         self.width = width
         self.height = height
@@ -72,7 +73,7 @@ extension Photo: Wire {
         id = try String(from: &reader)
         width = try UInt32(from: &reader)
         height = try UInt32(from: &reader)
-        createdAt = try Double(from: &reader)
+        createdAt = try Optional<Double>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
@@ -91,12 +92,13 @@ public struct LibraryVideo: Equatable, Sendable {
     public var width: UInt32
     /// Height in pixels.
     public var height: UInt32
-    /// When it was taken or added, in milliseconds since 1970.
-    public var createdAt: Double
+    /// When it was taken or added, in milliseconds since 1970. Nothing when
+    /// the library does not know.
+    public var createdAt: Double?
     /// Length in milliseconds.
     public var durationMs: Double
 
-    public init(id: String, width: UInt32, height: UInt32, createdAt: Double, durationMs: Double) {
+    public init(id: String, width: UInt32, height: UInt32, createdAt: Double?, durationMs: Double) {
         self.id = id
         self.width = width
         self.height = height
@@ -110,7 +112,7 @@ extension LibraryVideo: Wire {
         id = try String(from: &reader)
         width = try UInt32(from: &reader)
         height = try UInt32(from: &reader)
-        createdAt = try Double(from: &reader)
+        createdAt = try Optional<Double>(from: &reader)
         durationMs = try Double(from: &reader)
     }
 
@@ -166,7 +168,7 @@ public enum MediaLibraryError: Error, Equatable, Sendable {
     case permissionDenied
     /// No photo or video the app may read has this ID.
     case notFound
-    /// The file to save is not a photo or a video that can be read.
+    /// The file to save, or the photo of a thumbnail, cannot be read.
     case unreadable
     /// The app is not on screen, where the system asks the user.
     case busy

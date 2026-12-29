@@ -137,6 +137,7 @@ Why the search could not be changed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `unavailable` |  | This device has no search for apps. |
-| `invalid-input` | `message: string` | An item cannot be used. |
+| `invalid-input` | `message: string` | An item has no `id` or no `title`. |
+| `unreadable` | `message: string` | The picture of an item could not be read. |
 | `too-many` |  | The app has added as much as the system takes. |
 | `failed` | `message: string` | The system refused. |

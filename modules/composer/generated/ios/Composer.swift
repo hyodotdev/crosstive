@@ -126,10 +126,14 @@ public enum ComposerError: Error, Equatable, Sendable {
     case unavailable
     /// The app is not on screen, or another one is open.
     case busy
-    /// An attachment is not a `file://` URI of a file the app can read.
+    /// An attachment is not a `file://` URI.
     ///
     /// - `message`: Which one, and why.
     case invalidInput(message: String)
+    /// An attachment is missing, or the app cannot read it.
+    ///
+    /// - `message`: Which one, and why.
+    case unreadable(message: String)
     /// The operating system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -146,6 +150,10 @@ extension ComposerError: Wire {
                 message: try String(from: &reader)
             )
         case 3:
+            self = .unreadable(
+                message: try String(from: &reader)
+            )
+        case 4:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -162,8 +170,11 @@ extension ComposerError: Wire {
         case let .invalidInput(message):
             UInt32(2).write(to: &writer)
             message.write(to: &writer)
-        case let .failed(message):
+        case let .unreadable(message):
             UInt32(3).write(to: &writer)
+            message.write(to: &writer)
+        case let .failed(message):
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }
     }

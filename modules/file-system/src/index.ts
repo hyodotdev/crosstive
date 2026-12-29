@@ -8,8 +8,11 @@ export interface FileInfo {
   isDirectory: boolean;
   /** Size in bytes; `0` for a directory. */
   size: number;
-  /** When it last changed, in milliseconds since 1970. */
-  modifiedAt: number;
+  /**
+   * When it last changed, in milliseconds since 1970. Nothing when the
+   * system does not know, as for a directory in a browser.
+   */
+  modifiedAt: number | null;
 }
 
 /** Code of a {@link FileSystemError}. */

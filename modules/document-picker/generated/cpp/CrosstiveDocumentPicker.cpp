@@ -88,8 +88,10 @@ struct DocumentPickerErrorCodec {
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "DocumentPickerError", "invalid-input", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "DocumentPickerError", "unavailable", std::move(fields));
+        crosstive::throwError(rt, module, "DocumentPickerError", "unreadable", std::move(fields));
       case 3:
+        crosstive::throwError(rt, module, "DocumentPickerError", "unavailable", std::move(fields));
+      case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "DocumentPickerError", "failed", std::move(fields));
       default:

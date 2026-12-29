@@ -18,9 +18,19 @@ sealed class WalletPassesError : Exception() {
     class Unavailable : WalletPassesError()
     /** The app is not on screen, or a pass shows already. */
     class Busy : WalletPassesError()
-    /** A pass could not be read, or is not signed as the wallet needs it. */
+    /** An address is not one, or a pass is not signed as the wallet needs it. */
     class InvalidInput(
         /** What is wrong with it. */
+        override val message: String,
+    ) : WalletPassesError()
+    /** The file of a pass is missing, or the app cannot read it. */
+    class Unreadable(
+        /** Which one, and why. */
+        override val message: String,
+    ) : WalletPassesError()
+    /** A pass on the web could not be loaded. */
+    class Network(
+        /** What the server or the system reported. */
         override val message: String,
     ) : WalletPassesError()
     /** The operating system reported a failure. */
@@ -81,8 +91,16 @@ internal fun WireWriter.walletPassesError(value: WalletPassesError) {
             i32(2)
             string(value.message)
         }
-        is WalletPassesError.Failed -> {
+        is WalletPassesError.Unreadable -> {
             i32(3)
+            string(value.message)
+        }
+        is WalletPassesError.Network -> {
+            i32(4)
+            string(value.message)
+        }
+        is WalletPassesError.Failed -> {
+            i32(5)
             string(value.message)
         }
     }
@@ -94,7 +112,13 @@ internal fun WireReader.walletPassesError(): WalletPassesError = when (i32()) {
     2 -> WalletPassesError.InvalidInput(
         message = string(),
     )
-    3 -> WalletPassesError.Failed(
+    3 -> WalletPassesError.Unreadable(
+        message = string(),
+    )
+    4 -> WalletPassesError.Network(
+        message = string(),
+    )
+    5 -> WalletPassesError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `WalletPassesError` variant")

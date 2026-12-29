@@ -13,13 +13,13 @@ use crate::spec::{self, *};
 static MODULE: abi::Slot<Implementation> = abi::Slot::new();
 
 fn write_compact_report(w: &mut wire::Writer, value: &CompactReport) {
-    w.u64(value.freed_bytes);
+    w.f64(value.freed_bytes);
     w.u32(value.live_keys);
 }
 
 fn read_compact_report(r: &mut wire::Reader<'_>) -> wire::Result<CompactReport> {
     Ok(CompactReport {
-        freed_bytes: r.u64()?,
+        freed_bytes: r.f64()?,
         live_keys: r.u32()?,
     })
 }

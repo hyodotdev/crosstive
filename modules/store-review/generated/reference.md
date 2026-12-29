@@ -55,5 +55,6 @@ Why a StoreReview operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen. |
-| `unavailable` |  | The device has no store that can do it: no Google Play, or `appStoreIdIOS` is missing or not a number on iOS. |
+| `unavailable` |  | The device has no store that can do it. |
+| `invalid-input` | `message: string` | On iOS, `appStoreIdIOS` is missing or not a number. |
 | `failed` | `message: string` | The store reported a failure. |

@@ -209,8 +209,10 @@ public enum SpeechError: Error, Equatable, Sendable {
     ///
     /// - `message`: What is wrong.
     case invalidInput(message: String)
-    /// The voice or the language is not on the device.
+    /// The device has no voice with this `voice`.
     case notFound
+    /// The device has no voice for this `language`.
+    case unsupportedLanguage
 }
 
 extension SpeechError: Wire {
@@ -222,6 +224,7 @@ extension SpeechError: Wire {
                 message: try String(from: &reader)
             )
         case 2: self = .notFound
+        case 3: self = .unsupportedLanguage
         default: throw WireError("unknown `SpeechError` variant")
         }
     }
@@ -235,6 +238,8 @@ extension SpeechError: Wire {
             message.write(to: &writer)
         case .notFound:
             UInt32(2).write(to: &writer)
+        case .unsupportedLanguage:
+            UInt32(3).write(to: &writer)
         }
     }
 }

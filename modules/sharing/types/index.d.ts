@@ -66,11 +66,16 @@ export type SharingErrorCode =
   /** The app is not on screen, or a share sheet is already open. */
   | 'busy'
   /**
-   * The content is empty, a file is missing, or `url` or `mimeType` is
-   * not in its form.
+   * The content is empty, or a URI, `url`, or `mimeType` is not in its
+   * form.
    */
   | 'invalid-input'
-  /** The browser cannot share this content. */
+  /** A file is missing, or the app cannot read it. */
+  | 'unreadable'
+  /**
+   * The browser cannot share this content, or shares only right after the
+   * user's tap.
+   */
   | 'unavailable'
   /** The system reported a failure. */
   | 'failed';

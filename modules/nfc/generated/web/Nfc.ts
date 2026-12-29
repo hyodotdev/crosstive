@@ -11,7 +11,7 @@ const NfcOptions: c.Codec = c.record([['messageIOS', () => c.option(c.string)], 
 
 const WriteOptions: c.Codec = c.record([['messageIOS', () => c.option(c.string)], ['doneMessageIOS', () => c.option(c.string)], ['locks', () => c.option(c.bool)]]);
 
-const CloseOptions: c.Codec = c.record([['messageIOS', () => c.option(c.string)], ['failed', () => c.option(c.bool)]]);
+const CloseOptions: c.Codec = c.record([['messageIOS', () => c.option(c.string)], ['failedIOS', () => c.option(c.bool)]]);
 
 const NfcTag: c.Codec = c.record([['id', () => c.option(c.string)], ['technologies', () => c.list(NfcTechnology)], ['records', () => c.list(NfcRecord)], ['writable', () => c.bool], ['capacity', () => c.option(c.u32)]]);
 

@@ -128,9 +128,14 @@ subscription.remove(); // an event listener is removed through the Subscription 
 ```
 
 A member with a platform suffix (`idfvIOS`, `sdkIntAndroid`) exists on that
-platform only. Errors are instances of the module's error class with a stable
-`code`. `generated/reference.md` in each module's package lists its members,
-errors, and requirements; `types/index.d.ts` has the same as types.
+platform only. `generated/reference.md` in each module's package lists its
+members, errors, and requirements; `types/index.d.ts` has the same as types.
+
+Errors are instances of the module's error class with a stable `code`, which
+means the same in every module: `unavailable`, `busy` (the app is not on screen,
+or a call is already open), `permission-denied`, `invalid-input`, `not-found`,
+`unreadable`, `network`, and `failed`. A sheet the user closes is no error: the
+call returns `null`, `false`, or an empty list. Times are in milliseconds.
 
 ## Documentation
 

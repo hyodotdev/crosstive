@@ -30,10 +30,18 @@ public enum WalletPassesError: Error, Equatable, Sendable {
     case unavailable
     /// The app is not on screen, or a pass shows already.
     case busy
-    /// A pass could not be read, or is not signed as the wallet needs it.
+    /// An address is not one, or a pass is not signed as the wallet needs it.
     ///
     /// - `message`: What is wrong with it.
     case invalidInput(message: String)
+    /// The file of a pass is missing, or the app cannot read it.
+    ///
+    /// - `message`: Which one, and why.
+    case unreadable(message: String)
+    /// A pass on the web could not be loaded.
+    ///
+    /// - `message`: What the server or the system reported.
+    case network(message: String)
     /// The operating system reported a failure.
     ///
     /// - `message`: What it reported.
@@ -50,6 +58,14 @@ extension WalletPassesError: Wire {
                 message: try String(from: &reader)
             )
         case 3:
+            self = .unreadable(
+                message: try String(from: &reader)
+            )
+        case 4:
+            self = .network(
+                message: try String(from: &reader)
+            )
+        case 5:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -66,8 +82,14 @@ extension WalletPassesError: Wire {
         case let .invalidInput(message):
             UInt32(2).write(to: &writer)
             message.write(to: &writer)
-        case let .failed(message):
+        case let .unreadable(message):
             UInt32(3).write(to: &writer)
+            message.write(to: &writer)
+        case let .network(message):
+            UInt32(4).write(to: &writer)
+            message.write(to: &writer)
+        case let .failed(message):
+            UInt32(5).write(to: &writer)
             message.write(to: &writer)
         }
     }

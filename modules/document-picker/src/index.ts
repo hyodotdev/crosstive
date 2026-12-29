@@ -6,7 +6,7 @@ import {CrosstiveError, requireModule} from 'crosstive';
 export interface PickOptions {
   /**
    * MIME types the user can choose, such as `application/pdf` or
-   * `image/​*`. Every file unless set.
+   * `image/*`. Every file unless set.
    */
   types?: string[] | null;
   /** Whether the user can choose more than one. `false` unless set. */
@@ -52,8 +52,10 @@ export interface PickedDocument {
 export type DocumentPickerErrorCode =
   /** The app is not on screen, or a file browser is already open. */
   | 'busy'
-  /** A MIME type is malformed, or the file to save is missing. */
+  /** A MIME type is malformed, or the file to save is not a `file://` URI. */
   | 'invalid-input'
+  /** The file to save is missing, or the app cannot read it. */
+  | 'unreadable'
   /**
    * The device has no file browser, or the browser opens one only from
    * the user's tap.
@@ -106,6 +108,7 @@ export interface DocumentPickerModule {
 export const DocumentPicker: DocumentPickerModule = requireModule<DocumentPickerModule>('DocumentPicker', {DocumentPickerError}, {
   DocumentPickerError: {
     "busy": "The app is not on screen, or a file browser is already open.",
+    "unreadable": "The file to save is missing, or the app cannot read it.",
     "unavailable": "The device has no file browser, or the browser opens one only from the user's tap.",
   },
 });

@@ -148,7 +148,7 @@
               "name": "AssetKind"
             }
           },
-          "docs": "A photo or a video. `Image` unless set."
+          "docs": "A photo or a video. `AssetKind::Image` unless set."
         },
         {
           "name": "side",

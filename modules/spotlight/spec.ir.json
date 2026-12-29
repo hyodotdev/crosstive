@@ -218,7 +218,7 @@
         },
         {
           "name": "InvalidInput",
-          "docs": "An item cannot be used.",
+          "docs": "An item has no `id` or no `title`.",
           "fields": [
             {
               "name": "message",
@@ -226,6 +226,19 @@
                 "kind": "string"
               },
               "docs": "What is wrong with it."
+            }
+          ]
+        },
+        {
+          "name": "Unreadable",
+          "docs": "The picture of an item could not be read.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
             }
           ]
         },

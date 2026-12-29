@@ -69,13 +69,19 @@ pub struct ShareResult {
 pub enum SharingError {
     /// The app is not on screen, or a share sheet is already open.
     Busy,
-    /// The content is empty, a file is missing, or `url` or `mime_type` is
-    /// not in its form.
+    /// The content is empty, or a URI, `url`, or `mime_type` is not in its
+    /// form.
     InvalidInput {
         /// What is wrong with it.
         message: String,
     },
-    /// The browser cannot share this content.
+    /// A file is missing, or the app cannot read it.
+    Unreadable {
+        /// Which one, and why.
+        message: String,
+    },
+    /// The browser cannot share this content, or shares only right after the
+    /// user's tap.
     Unavailable,
     /// The system reported a failure.
     Failed {

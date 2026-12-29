@@ -78,7 +78,7 @@ pub trait WebView {
 
     /// The page wants to go somewhere the view does not: another app, a site
     /// that is not in `opens`, or a window of its own. The app decides what
-    /// happens.
+    /// happens. Not sent on the web.
     #[crosstive::event]
     fn link_left(&self) -> WebLink;
 
@@ -210,9 +210,10 @@ pub struct WebFailure {
 /// Why a page is not there.
 #[crosstive::enumeration]
 pub enum WebFailureReason {
-    /// The device has no connection.
+    /// The server could not be reached: the device has no connection, no
+    /// server has this name, or it does not answer.
     Network,
-    /// No server has this name, or it does not answer.
+    /// There is no such file.
     NotFound,
     /// The server took too long.
     TimedOut,
@@ -287,7 +288,8 @@ pub enum WebPermission {
     /// `android.permission.CAMERA`.
     Camera,
     /// The microphone. iOS needs `NSMicrophoneUsageDescription`, Android
-    /// `android.permission.RECORD_AUDIO`.
+    /// `android.permission.RECORD_AUDIO` and
+    /// `android.permission.MODIFY_AUDIO_SETTINGS`.
     Microphone,
     /// Where the device is. Android needs
     /// `android.permission.ACCESS_COARSE_LOCATION`. iOS asks the user itself,

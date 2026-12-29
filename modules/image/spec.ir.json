@@ -280,7 +280,7 @@
               "name": "CachePolicy"
             }
           },
-          "docs": "Where the picture is kept. `Disk` unless set. The web's browser\ndecides itself, except for `None` with `headers`."
+          "docs": "Where the picture is kept. `Disk` unless set. The web's browser\ndecides itself, except for `CachePolicy::None` with\n`headers`."
         },
         {
           "name": "tint_color",
@@ -360,7 +360,7 @@
               "name": "CachePolicy"
             }
           },
-          "docs": "Where the pictures are kept. `Disk` unless set. The web's browser\ndecides itself, except for `None` with `headers`."
+          "docs": "Where the pictures are kept. `Disk` unless set. The web's browser\ndecides itself, except for `CachePolicy::None` with\n`headers`."
         }
       ]
     },

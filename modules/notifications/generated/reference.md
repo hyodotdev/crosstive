@@ -311,5 +311,7 @@ Why a Notifications operation failed.
 | `permission-denied` |  | The user has not allowed notifications. |
 | `unreadable` |  | The picture at `imageUri` could not be read. |
 | `not-found` |  | No channel has this `channelIdAndroid`. Create it with `setChannelAndroid` first. |
-| `unavailable` | `message: string` | The device has no push service: an iOS simulator without one, or an app without the push entitlement. |
+| `unavailable` | `message: string` | The device has no push service, such as an old iOS simulator. |
+| `not-configured` |  | The app has no push entitlement under `ios.entitlements`. |
+| `timed-out` |  | Apple did not answer in 30 seconds, such as without a network. |
 | `failed` | `message: string` | The system refused the notification. |

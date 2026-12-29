@@ -154,7 +154,7 @@ export type BluetoothErrorCode =
   | 'not-connected'
   /** The device did not answer in time. */
   | 'timed-out'
-  /** The id of a service or a value is not a UUID. */
+  /** The id of a service to look for is not a UUID. */
   | 'invalid-input'
   /** The system reported a failure. */
   | 'failed';

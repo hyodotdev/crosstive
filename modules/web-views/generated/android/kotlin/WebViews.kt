@@ -249,9 +249,12 @@ data class WebCookie(
 
 /** Why a page is not there. */
 enum class WebFailureReason {
-    /** The device has no connection. */
+    /**
+     * The server could not be reached: the device has no connection, no
+     * server has this name, or it does not answer.
+     */
     NETWORK,
-    /** No server has this name, or it does not answer. */
+    /** There is no such file. */
     NOT_FOUND,
     /** The server took too long. */
     TIMED_OUT,
@@ -290,7 +293,8 @@ enum class WebPermission {
     CAMERA,
     /**
      * The microphone. iOS needs `NSMicrophoneUsageDescription`, Android
-     * `android.permission.RECORD_AUDIO`.
+     * `android.permission.RECORD_AUDIO` and
+     * `android.permission.MODIFY_AUDIO_SETTINGS`.
      */
     MICROPHONE,
     /**
@@ -408,7 +412,7 @@ class WebViewEvents internal constructor(private val viewId: Int?) {
     /**
      * The page wants to go somewhere the view does not: another app, a site
      * that is not in `opens`, or a window of its own. The app decides what
-     * happens.
+     * happens. Not sent on the web.
      */
     fun linkLeft(event: WebLink) {
         viewId?.let { WebViewChannels.linkLeft.send(WebViewLinkLeftEvent(it, event)) }

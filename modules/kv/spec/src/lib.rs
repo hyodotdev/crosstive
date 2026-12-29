@@ -27,7 +27,7 @@ pub trait Kv {
 #[crosstive::record]
 pub struct CompactReport {
     /// Bytes the storage file shrank by.
-    pub freed_bytes: u64,
+    pub freed_bytes: f64,
     /// Number of keys that remain.
     pub live_keys: u32,
 }

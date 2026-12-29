@@ -255,9 +255,12 @@
         {
           "name": "created_at",
           "type": {
-            "kind": "f64"
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
           },
-          "docs": "When it was taken or added, in milliseconds since 1970."
+          "docs": "When it was taken or added, in milliseconds since 1970. Nothing when\nthe library does not know."
         }
       ]
     },
@@ -289,9 +292,12 @@
         {
           "name": "created_at",
           "type": {
-            "kind": "f64"
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
           },
-          "docs": "When it was taken or added, in milliseconds since 1970."
+          "docs": "When it was taken or added, in milliseconds since 1970. Nothing when\nthe library does not know."
         },
         {
           "name": "duration_ms",
@@ -342,7 +348,7 @@
         },
         {
           "name": "Unreadable",
-          "docs": "The file to save is not a photo or a video that can be read."
+          "docs": "The file to save, or the photo of a thumbnail, cannot be read."
         },
         {
           "name": "Busy",

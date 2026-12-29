@@ -188,7 +188,7 @@ pub struct RecordingOptions {
     /// Android. Unset, Android ends the recording there, and before Android 10
     /// records silence. iOS needs the `audio` background mode and shows its
     /// own sign.
-    pub background_notification: Option<RecordingNotification>,
+    pub background_notification_android: Option<RecordingNotification>,
 }
 
 /// How much of the sound a recording keeps.
@@ -217,7 +217,7 @@ pub struct RecordingNotification {
 #[crosstive::record]
 pub struct ListeningOptions {
     /// Samples a second of `heard`, from `8000` to `48000`; another number
-    /// fails with `Failed`. `16000` unless set, which is what speech models
+    /// fails with `InvalidInput`. `16000` unless set, which is what speech models
     /// expect.
     pub sample_rate: Option<u32>,
     /// The `id` of a microphone. The system chooses unless set, and when it is
@@ -256,7 +256,7 @@ pub struct Recording {
 /// The state of a recording in progress.
 #[crosstive::record]
 pub struct RecordingProgress {
-    /// Seconds recorded so far.
+    /// Milliseconds recorded so far.
     pub duration_ms: f64,
     /// Loudness of the last moment, from `0.0` (silence) to `1.0`.
     pub level: f32,
@@ -265,7 +265,7 @@ pub struct RecordingProgress {
 /// A recording that ended before it was stopped.
 #[crosstive::record]
 pub struct RecordingInterruption {
-    /// Seconds recorded until then.
+    /// Milliseconds recorded until then.
     pub duration_ms: f64,
     /// Why it ended, for logs. The text differs between platforms.
     pub message: String,
@@ -284,7 +284,7 @@ pub struct Track {
     /// What it is part of, such as an album or a podcast.
     pub album: Option<String>,
     /// The picture in the controls: a `file://` URI or an `https://` URL.
-    pub artwork: Option<String>,
+    pub artwork_uri: Option<String>,
 }
 
 /// A sound ready to play.
@@ -395,6 +395,11 @@ pub enum AudioError {
     NotFound,
     /// The sound could not be opened.
     Unreadable {
+        /// What the operating system reported.
+        message: String,
+    },
+    /// The server of an `https://` sound could not be reached.
+    Network {
         /// What the operating system reported.
         message: String,
     },

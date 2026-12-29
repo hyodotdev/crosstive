@@ -67,7 +67,8 @@ pub struct RemoteMessage {
 /// Why a FirebaseMessaging operation failed.
 #[crosstive::error]
 pub enum FirebaseMessagingError {
-    /// `crosstive.json` lacks the Firebase keys of the app.
+    /// `crosstive.json` lacks the Firebase keys of the app, or on iOS the push
+    /// entitlement under `ios.entitlements`.
     NotConfigured,
     /// The device has no push service: Google Play services are missing, or
     /// an iOS simulator has no connection to Apple's.
@@ -75,6 +76,15 @@ pub enum FirebaseMessagingError {
         /// What the system reported.
         message: String,
     },
+    /// The topic has a character that Firebase does not take. It takes
+    /// letters, digits, and `-_.~%`.
+    InvalidInput {
+        /// Which one, and why.
+        message: String,
+    },
+    /// The device is offline, or Firebase did not answer in 30 seconds. It
+    /// still makes the change of a topic once there is a network.
+    Network,
     /// Firebase reported a failure.
     Failed {
         /// What it reported.

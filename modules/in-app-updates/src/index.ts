@@ -14,10 +14,22 @@ export interface Update {
   flexibleAllowed: boolean;
 }
 
+/** How far a flexible update is. */
+export interface UpdateProgress {
+  /** What it does. */
+  state: UpdateProgressState;
+  /** Bytes downloaded so far. */
+  bytes: number;
+  /** Bytes to download. Nothing while Google Play does not tell. */
+  total: number | null;
+}
+
 /** How far an update is. */
 export type UpdateState =
   /** It can start. */
   | 'available'
+  /** It downloads, after the flexible flow. */
+  | 'downloading'
   /** An immediate update was interrupted. Start the immediate flow again. */
   | 'interrupted'
   /** It is ready to install. */
@@ -30,11 +42,13 @@ export type UpdateFlow =
   /** The update downloads while the app stays in use. */
   | 'flexible';
 
-/** What happened to a flexible update. */
-export type UpdateProgress =
+/** What a flexible update does. */
+export type UpdateProgressState =
+  /** It downloads, or waits to. */
+  | 'downloading'
   /** It is ready to install. */
   | 'downloaded'
-  /** The user canceled it. */
+  /** The user cancelled it. */
   | 'cancelled'
   /** It could not be downloaded or installed. */
   | 'failed';
@@ -93,8 +107,8 @@ export interface InAppUpdatesModule {
   install(): Promise<void>;
 
   /**
-   * Emits when an update that started with the flexible flow is
-   * downloaded, canceled, or failed, not while it downloads.
+   * Emits while an update that started with the flexible flow downloads,
+   * and when it is downloaded, cancelled, or failed.
    *
    * Available on Android only. On other platforms the listener is
    * never called.

@@ -22,7 +22,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `transitionMs?` | `number \| null` | Milliseconds the picture takes to fade in over the placeholder. `0` unless set. A picture from the memory cache does not fade. |
 | `recyclingKey?` | `string \| null` | A list item shown again for another picture starts empty when this differs from before, and keeps the old picture until the new one loads when it is the same. |
 | `priority?` | `ImagePriority \| null` | How soon this picture loads among others. `"normal"` unless set. |
-| `cachePolicy?` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `null` with `headers`. |
+| `cachePolicy?` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `"none"` with `headers`. |
 | `tintColor?` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still picture only on iOS. |
 | `blurRadius?` | `number \| null` | Blurs the picture by this radius, in points. A still picture only on iOS, and on Android before 12. |
 | `autoplays?` | `boolean \| null` | Whether an animated picture plays when it loads or this changes. `true` unless set. |
@@ -122,7 +122,7 @@ What an image shows.
 | `transitionMs` | `number \| null` | Milliseconds the picture takes to fade in over the placeholder. `0` unless set. A picture from the memory cache does not fade. |
 | `recyclingKey` | `string \| null` | A list item shown again for another picture starts empty when this differs from before, and keeps the old picture until the new one loads when it is the same. |
 | `priority` | `ImagePriority \| null` | How soon this picture loads among others. `"normal"` unless set. |
-| `cachePolicy` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `null` with `headers`. |
+| `cachePolicy` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `"none"` with `headers`. |
 | `tintColor` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still picture only on iOS. |
 | `blurRadius` | `number \| null` | Blurs the picture by this radius, in points. A still picture only on iOS, and on Android before 12. |
 | `autoplays` | `boolean \| null` | Whether an animated picture plays when it loads or this changes. `true` unless set. |
@@ -136,7 +136,7 @@ How `prefetch` loads.
 | Field | Type | Description |
 | --- | --- | --- |
 | `headers` | `Record<string, string> \| null` | HTTP headers sent with each request. |
-| `cachePolicy` | `CachePolicy \| null` | Where the pictures are kept. `"disk"` unless set. The web's browser decides itself, except for `null` with `headers`. |
+| `cachePolicy` | `CachePolicy \| null` | Where the pictures are kept. `"disk"` unless set. The web's browser decides itself, except for `"none"` with `headers`. |
 
 #### `ImageRequest`
 

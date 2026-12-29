@@ -52,10 +52,10 @@
     {
       "name": "progressed",
       "kind": "event",
-      "docs": "Emits when an update that started with the flexible flow is\ndownloaded, canceled, or failed, not while it downloads.",
+      "docs": "Emits while an update that started with the flexible flow downloads,\nand when it is downloaded, cancelled, or failed.",
       "params": [],
       "returns": {
-        "kind": "enum",
+        "kind": "record",
         "name": "UpdateProgress"
       }
     }
@@ -95,6 +95,37 @@
           "docs": "Whether Google Play allows the flexible flow."
         }
       ]
+    },
+    {
+      "name": "UpdateProgress",
+      "docs": "How far a flexible update is.",
+      "fields": [
+        {
+          "name": "state",
+          "type": {
+            "kind": "enum",
+            "name": "UpdateProgressState"
+          },
+          "docs": "What it does."
+        },
+        {
+          "name": "bytes",
+          "type": {
+            "kind": "f64"
+          },
+          "docs": "Bytes downloaded so far."
+        },
+        {
+          "name": "total",
+          "type": {
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
+          },
+          "docs": "Bytes to download. Nothing while Google Play does not tell."
+        }
+      ]
     }
   ],
   "enums": [
@@ -105,6 +136,10 @@
         {
           "name": "Available",
           "docs": "It can start."
+        },
+        {
+          "name": "Downloading",
+          "docs": "It downloads, after the flexible flow."
         },
         {
           "name": "Interrupted",
@@ -131,16 +166,20 @@
       ]
     },
     {
-      "name": "UpdateProgress",
-      "docs": "What happened to a flexible update.",
+      "name": "UpdateProgressState",
+      "docs": "What a flexible update does.",
       "variants": [
+        {
+          "name": "Downloading",
+          "docs": "It downloads, or waits to."
+        },
         {
           "name": "Downloaded",
           "docs": "It is ready to install."
         },
         {
           "name": "Cancelled",
-          "docs": "The user canceled it."
+          "docs": "The user cancelled it."
         },
         {
           "name": "Failed",

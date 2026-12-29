@@ -18,6 +18,10 @@ public enum AppIntegrityError: Error, Equatable, Sendable {
     /// Google Play is missing, turned off, or too old. Ask the user to update
     /// it.
     case playUnavailable
+    /// `cloud_project_number` is not a number.
+    ///
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
     /// The system reported a failure.
     ///
     /// - `message`: What the system reported.
@@ -33,6 +37,10 @@ extension AppIntegrityError: Wire {
         case 3: self = .network
         case 4: self = .playUnavailable
         case 5:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 6:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -52,8 +60,11 @@ extension AppIntegrityError: Wire {
             UInt32(3).write(to: &writer)
         case .playUnavailable:
             UInt32(4).write(to: &writer)
-        case let .failed(message):
+        case let .invalidInput(message):
             UInt32(5).write(to: &writer)
+            message.write(to: &writer)
+        case let .failed(message):
+            UInt32(6).write(to: &writer)
             message.write(to: &writer)
         }
     }

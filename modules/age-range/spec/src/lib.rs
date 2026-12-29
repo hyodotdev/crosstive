@@ -32,9 +32,8 @@ pub struct UserAge {
     pub under: Option<u32>,
     /// Where the age comes from. Nothing when the system does not tell.
     pub source: Option<AgeSource>,
-    /// Whether a guardian limits who the user communicates with. Always
-    /// `false` on Android.
-    pub limits_communication: bool,
+    /// On iOS, whether a guardian limits who the user communicates with.
+    pub limits_communication_ios: Option<bool>,
     /// On Android, whether a guardian allows the last significant change of
     /// the app. Nothing where no such change needs it.
     pub change_approval_android: Option<ChangeApproval>,

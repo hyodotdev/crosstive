@@ -17,10 +17,10 @@ export async function setQuickActions(): Promise<void> {
     {
       id: "new-note",
       title: "New note",
-      iconIOS: "square.and.pencil",
-      iconAndroid: Image.resolveAssetSource(require("./new-note.png"))?.uri,
+      symbolIOS: "square.and.pencil",
+      imageUriAndroid: Image.resolveAssetSource(require("./new-note.png"))?.uri,
     },
-    { id: "search", title: "Search", iconIOS: "magnifyingglass" },
+    { id: "search", title: "Search", symbolIOS: "magnifyingglass" },
   ]);
 }
 ```
@@ -68,7 +68,7 @@ export const showRecentChats = (chats: Chat[]) =>
       id: `chat-${chat.id}`,
       title: chat.name,
       subtitle: "Write a message",
-      iconIOS: "bubble.left",
+      symbolIOS: "bubble.left",
       data: { chat: chat.id },
     })),
   );
@@ -80,10 +80,10 @@ export const showRecentChats = (chats: Chat[]) =>
 
 - Home screens show about four actions, the first ones first. iOS lists its
   own, such as removing the app, below yours.
-- **iOS** draws `iconIOS`, the name of an
+- **iOS** draws `symbolIOS`, the name of an
   [SF Symbol](https://developer.apple.com/sf-symbols/).
 - **Android** shows actions from 7.1 on. On 7.0 `set` changes nothing.
-- **Android** draws `iconAndroid`, any picture of your app or a `file://` URI. A
+- **Android** draws `imageUriAndroid`, any picture of your app or a `file://` URI. A
   square of 192 × 192 pixels fits every screen. Users can also drag an action
   onto the home screen, where it stays until they remove it.
 
@@ -92,6 +92,6 @@ export const showRecentChats = (chats: Chat[]) =>
 | Code            | When                                                  | Then                                |
 | --------------- | ----------------------------------------------------- | ----------------------------------- |
 | `too-many`      | Android takes no more than `limit` actions, mostly 15 | Set fewer                           |
-| `unreadable`    | `iconAndroid` is not a picture the app can read       | Check the URI                       |
+| `unreadable`    | `imageUriAndroid` is not a picture the app can read   | Check the URI                       |
 | `invalid-input` | An `id` or a `title` is empty                         | Give each action both               |
 | `failed`        | Android refuses frequent changes in the background    | Set them while the app is on screen |

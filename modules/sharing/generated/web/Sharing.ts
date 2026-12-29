@@ -16,6 +16,7 @@ const ShareResult: c.Codec = c.record([['completed', () => c.bool], ['target', (
 const SharingError = c.error('SharingError', [
   ['busy', []],
   ['invalid-input', [['message', () => c.string]]],
+  ['unreadable', [['message', () => c.string]]],
   ['unavailable', []],
   ['failed', [['message', () => c.string]]],
 ]);

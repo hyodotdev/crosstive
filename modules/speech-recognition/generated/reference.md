@@ -169,7 +169,7 @@ Why a SpeechRecognition operation failed.
 | --- | --- | --- |
 | `permission-denied` |  | The app may not use the microphone or speech recognition. |
 | `busy` |  | It listens already, or the app is not on screen. |
-| `unavailable` |  | The device or the browser has no recognizer: see `isAvailable`. |
+| `unavailable` |  | The device or the browser has no recognizer: see `isAvailable`. Or it has no microphone, or the page is not served over HTTPS. |
 | `unsupported-language` |  | The recognizer does not know this language, or not on the device. |
 | `network` |  | The recognizer needs a network here, and there is none. |
 | `unreadable` |  | The file is not there, or holds no sound the system can read. |

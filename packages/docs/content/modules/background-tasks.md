@@ -172,7 +172,7 @@ unlock.
 | `invalid-input` | The name is empty, or `everyMinutes` is under `15`. `message` says which one. |
 | `not-found`     | `runNow` with a name that is not scheduled.                                   |
 | `failed`        | The system refused the task. `message` says what it reported.                 |
-| `unavailable`   | Every member on Apple TV and the web.                                         |
+| `unavailable`   | Every call but `finish` on Apple TV and the web.                              |
 
 ## Coming from Expo
 

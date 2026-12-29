@@ -85,7 +85,7 @@ try {
 
 | `code`              | When                                              |
 | ------------------- | ------------------------------------------------- |
-| `not-found`         | Nothing is at the location                        |
+| `not-found`         | Nothing is there, or the directory above is not   |
 | `permission-denied` | The system does not let the app read or write it  |
 | `invalid-input`     | The location is not a `file://` URI or a path     |
 | `not-text`          | `readText` met bytes that are not UTF-8           |

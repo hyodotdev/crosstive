@@ -14,6 +14,7 @@ const PickedDocument: c.Codec = c.record([['uri', () => c.string], ['name', () =
 const DocumentPickerError = c.error('DocumentPickerError', [
   ['busy', []],
   ['invalid-input', [['message', () => c.string]]],
+  ['unreadable', []],
   ['unavailable', []],
   ['failed', [['message', () => c.string]]],
 ]);

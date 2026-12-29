@@ -168,6 +168,6 @@ Why a Clipboard operation failed.
 | --- | --- | --- |
 | `permission-denied` |  | The user did not let the app paste, or the app is not in front: Android and browsers give the clipboard only to the app the user looks at. |
 | `unreadable` |  | The file is missing or is not a picture. |
-| `invalid-input` | `message: string` | `expires_after_ms` is below `0`. |
+| `invalid-input` | `message: string` | `expiresAfterMsIOS` is below `0`. |
 | `unavailable` |  | This browser has no clipboard for pages. |
 | `failed` | `message: string` | The system reported a failure. |

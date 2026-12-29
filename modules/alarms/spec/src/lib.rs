@@ -13,7 +13,7 @@ pub trait Alarms {
 
     /// Asks the user. On Android it asks for notifications, and opens the
     /// settings screen for alarms where the user turns them on; while the app
-    /// is not on screen, it fails with `Failed`.
+    /// is not on screen, it fails with `Busy`.
     #[crosstive::requires(
         ios = "NSAlarmKitUsageDescription",
         android = "android.permission.POST_NOTIFICATIONS"

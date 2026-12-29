@@ -133,7 +133,7 @@ export async function host(name: string) {
 }
 ```
 
-`announce` fails with `failed` for an empty name, port 0, and details that are too
+`announce` fails with `invalid-input` for an empty name, port 0, and details that are too
 long: a detail and its name have at most 254 bytes, and all of them together 1300. The
 name of a detail is plain ASCII without `=`.
 

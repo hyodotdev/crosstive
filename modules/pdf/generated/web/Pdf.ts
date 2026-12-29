@@ -15,6 +15,7 @@ const PdfImage: c.Codec = c.record([['uri', () => c.string], ['width', () => c.u
 
 const PdfError = c.error('PdfError', [
   ['not-found', []],
+  ['network', []],
   ['wrong-password', []],
   ['unreadable', []],
   ['invalid-input', [['message', () => c.string]]],

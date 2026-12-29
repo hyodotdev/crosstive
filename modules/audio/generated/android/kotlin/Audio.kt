@@ -41,7 +41,7 @@ data class RecordingOptions(
      * records silence. iOS needs the `audio` background mode and shows its
      * own sign.
      */
-    val backgroundNotification: RecordingNotification?,
+    val backgroundNotificationAndroid: RecordingNotification?,
 )
 
 /** The notification that Android shows while the app records in the background. */
@@ -56,7 +56,7 @@ data class RecordingNotification(
 data class ListeningOptions(
     /**
      * Samples a second of `heard`, from `8000` to `48000`; another number
-     * fails with `Failed`. `16000` unless set, which is what speech models
+     * fails with `InvalidInput`. `16000` unless set, which is what speech models
      * expect.
      */
     val sampleRate: UInt?,
@@ -96,7 +96,7 @@ data class Recording(
 
 /** The state of a recording in progress. */
 data class RecordingProgress(
-    /** Seconds recorded so far. */
+    /** Milliseconds recorded so far. */
     val durationMs: Double,
     /** Loudness of the last moment, from `0.0` (silence) to `1.0`. */
     val level: Float,
@@ -104,7 +104,7 @@ data class RecordingProgress(
 
 /** A recording that ended before it was stopped. */
 data class RecordingInterruption(
-    /** Seconds recorded until then. */
+    /** Milliseconds recorded until then. */
     val durationMs: Double,
     /** Why it ended, for logs. The text differs between platforms. */
     val message: String,
@@ -124,7 +124,7 @@ data class Track(
     /** What it is part of, such as an album or a podcast. */
     val album: String?,
     /** The picture in the controls: a `file://` URI or an `https://` URL. */
-    val artwork: String?,
+    val artworkUri: String?,
 )
 
 /** A sound ready to play. */
@@ -267,6 +267,11 @@ sealed class AudioError : Exception() {
     class NotFound : AudioError()
     /** The sound could not be opened. */
     class Unreadable(
+        /** What the operating system reported. */
+        override val message: String,
+    ) : AudioError()
+    /** The server of an `https://` sound could not be reached. */
+    class Network(
         /** What the operating system reported. */
         override val message: String,
     ) : AudioError()
@@ -498,14 +503,14 @@ internal fun WireWriter.recordingOptions(value: RecordingOptions) {
     option(value.quality) { recordingQuality(it) }
     option(value.maxDurationMs) { f64(it) }
     option(value.microphone) { string(it) }
-    option(value.backgroundNotification) { recordingNotification(it) }
+    option(value.backgroundNotificationAndroid) { recordingNotification(it) }
 }
 
 internal fun WireReader.recordingOptions(): RecordingOptions = RecordingOptions(
     quality = option { recordingQuality() },
     maxDurationMs = option { f64() },
     microphone = option { string() },
-    backgroundNotification = option { recordingNotification() },
+    backgroundNotificationAndroid = option { recordingNotification() },
 )
 
 internal fun WireWriter.recordingNotification(value: RecordingNotification) {
@@ -583,7 +588,7 @@ internal fun WireWriter.track(value: Track) {
     option(value.title) { string(it) }
     option(value.artist) { string(it) }
     option(value.album) { string(it) }
-    option(value.artwork) { string(it) }
+    option(value.artworkUri) { string(it) }
 }
 
 internal fun WireReader.track(): Track = Track(
@@ -591,7 +596,7 @@ internal fun WireReader.track(): Track = Track(
     title = option { string() },
     artist = option { string() },
     album = option { string() },
-    artwork = option { string() },
+    artworkUri = option { string() },
 )
 
 internal fun WireWriter.sound(value: Sound) {
@@ -704,12 +709,16 @@ internal fun WireWriter.audioError(value: AudioError) {
             i32(4)
             string(value.message)
         }
-        is AudioError.InvalidInput -> {
+        is AudioError.Network -> {
             i32(5)
             string(value.message)
         }
-        is AudioError.Failed -> {
+        is AudioError.InvalidInput -> {
             i32(6)
+            string(value.message)
+        }
+        is AudioError.Failed -> {
+            i32(7)
             string(value.message)
         }
     }
@@ -723,10 +732,13 @@ internal fun WireReader.audioError(): AudioError = when (i32()) {
     4 -> AudioError.Unreadable(
         message = string(),
     )
-    5 -> AudioError.InvalidInput(
+    5 -> AudioError.Network(
         message = string(),
     )
-    6 -> AudioError.Failed(
+    6 -> AudioError.InvalidInput(
+        message = string(),
+    )
+    7 -> AudioError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `AudioError` variant")

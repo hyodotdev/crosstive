@@ -11,12 +11,12 @@ export interface QuickAction {
   /** A second line. Android shows it after the title where there is room. */
   subtitle?: string | null;
   /** The name of an SF Symbol, such as `"square.and.pencil"`. */
-  iconIOS?: string | null;
+  symbolIOS?: string | null;
   /**
    * The URI of a picture, such as
    * `Image.resolveAssetSource(require("./new.png")).uri`.
    */
-  iconAndroid?: string | null;
+  imageUriAndroid?: string | null;
   /** Values of your own that `onChosen` gives back. */
   data?: Record<string, string> | null;
 }
@@ -33,7 +33,7 @@ export interface ChosenAction {
 export type QuickActionsErrorCode =
   /** The system takes no more than `limit` actions. */
   | 'too-many'
-  /** `iconAndroid` is not a picture the app can read. */
+  /** `imageUriAndroid` is not a picture the app can read. */
   | 'unreadable'
   /** An `id` or a `title` is empty. */
   | 'invalid-input'
@@ -88,6 +88,6 @@ export interface QuickActionsModule {
 export const QuickActions: QuickActionsModule = requireModule<QuickActionsModule>('QuickActions', {QuickActionsError}, {
   QuickActionsError: {
     "too-many": "The system takes no more than `limit` actions.",
-    "unreadable": "`iconAndroid` is not a picture the app can read.",
+    "unreadable": "`imageUriAndroid` is not a picture the app can read.",
   },
 });

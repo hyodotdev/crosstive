@@ -55,10 +55,9 @@ enum class CaptureFormat {
 
 /** Why `capture` failed. */
 sealed class ScreenCaptureError : Exception() {
-    /**
-     * No view on the screen has this `nativeID`, or the app shows no
-     * window.
-     */
+    /** The app is not on screen. */
+    class Busy : ScreenCaptureError()
+    /** No view on the screen has this `nativeID`. */
     class NotFound : ScreenCaptureError()
     /** The view could not be drawn, or the file not written. */
     class Failed(
@@ -179,19 +178,23 @@ internal fun WireReader.captureFormat(): CaptureFormat =
 
 internal fun WireWriter.screenCaptureError(value: ScreenCaptureError) {
     when (value) {
-        is ScreenCaptureError.NotFound -> {
+        is ScreenCaptureError.Busy -> {
             i32(0)
         }
-        is ScreenCaptureError.Failed -> {
+        is ScreenCaptureError.NotFound -> {
             i32(1)
+        }
+        is ScreenCaptureError.Failed -> {
+            i32(2)
             string(value.message)
         }
     }
 }
 
 internal fun WireReader.screenCaptureError(): ScreenCaptureError = when (i32()) {
-    0 -> ScreenCaptureError.NotFound()
-    1 -> ScreenCaptureError.Failed(
+    0 -> ScreenCaptureError.Busy()
+    1 -> ScreenCaptureError.NotFound()
+    2 -> ScreenCaptureError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `ScreenCaptureError` variant")

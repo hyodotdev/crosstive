@@ -154,15 +154,11 @@ pub enum BackgroundLocationError {
     Busy,
     /// Location is turned off, or the device has no source for it.
     Unavailable,
-    /// An area is not valid, or there are more than the system takes: 20 on
-    /// iOS, 100 on Android.
+    /// There are more areas than the system takes: 20 on iOS, 100 on Android.
+    TooMany,
+    /// An area is not valid.
     InvalidInput {
         /// Which one, and why.
-        message: String,
-    },
-    /// The system reported a failure.
-    Failed {
-        /// What it reported.
         message: String,
     },
 }

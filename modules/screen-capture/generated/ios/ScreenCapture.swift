@@ -134,8 +134,9 @@ extension CaptureFormat: Wire {
 
 /// Why `capture` failed.
 public enum ScreenCaptureError: Error, Equatable, Sendable {
-    /// No view on the screen has this `nativeID`, or the app shows no
-    /// window.
+    /// The app is not on screen.
+    case busy
+    /// No view on the screen has this `nativeID`.
     case notFound
     /// The view could not be drawn, or the file not written.
     ///
@@ -146,8 +147,9 @@ public enum ScreenCaptureError: Error, Equatable, Sendable {
 extension ScreenCaptureError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
-        case 0: self = .notFound
-        case 1:
+        case 0: self = .busy
+        case 1: self = .notFound
+        case 2:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -157,10 +159,12 @@ extension ScreenCaptureError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case .notFound:
+        case .busy:
             UInt32(0).write(to: &writer)
-        case let .failed(message):
+        case .notFound:
             UInt32(1).write(to: &writer)
+        case let .failed(message):
+            UInt32(2).write(to: &writer)
             message.write(to: &writer)
         }
     }

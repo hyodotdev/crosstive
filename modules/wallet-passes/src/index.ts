@@ -14,8 +14,12 @@ export type WalletPassesErrorCode =
   | 'unavailable'
   /** The app is not on screen, or a pass shows already. */
   | 'busy'
-  /** A pass could not be read, or is not signed as the wallet needs it. */
+  /** An address is not one, or a pass is not signed as the wallet needs it. */
   | 'invalid-input'
+  /** The file of a pass is missing, or the app cannot read it. */
+  | 'unreadable'
+  /** A pass on the web could not be loaded. */
+  | 'network'
   /** The operating system reported a failure. */
   | 'failed';
 

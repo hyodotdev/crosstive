@@ -189,7 +189,7 @@
         },
         {
           "name": "InvalidInput",
-          "docs": "A MIME type is malformed, or the file to save is missing.",
+          "docs": "A MIME type is malformed, or the file to save is not a `file://` URI.",
           "fields": [
             {
               "name": "message",
@@ -199,6 +199,10 @@
               "docs": "What is wrong."
             }
           ]
+        },
+        {
+          "name": "Unreadable",
+          "docs": "The file to save is missing, or the app cannot read it."
         },
         {
           "name": "Unavailable",

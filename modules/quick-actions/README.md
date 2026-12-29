@@ -8,7 +8,7 @@ Sets the actions that a long press on the app's icon shows, and tells which one 
 import { QuickActions } from "@crosstive/quick-actions";
 
 await QuickActions.set([
-  { id: "new-note", title: "New note", iconIOS: "square.and.pencil" },
+  { id: "new-note", title: "New note", symbolIOS: "square.and.pencil" },
 ]);
 
 QuickActions.onChosen(({ id }) => console.log(id));

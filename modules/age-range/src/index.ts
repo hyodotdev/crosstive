@@ -10,11 +10,8 @@ export interface UserAge {
   under: number | null;
   /** Where the age comes from. Nothing when the system does not tell. */
   source: AgeSource | null;
-  /**
-   * Whether a guardian limits who the user communicates with. Always
-   * `false` on Android.
-   */
-  limitsCommunication: boolean;
+  /** On iOS, whether a guardian limits who the user communicates with. */
+  limitsCommunicationIOS: boolean | null;
   /**
    * On Android, whether a guardian allows the last significant change of
    * the app. Nothing where no such change needs it.

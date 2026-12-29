@@ -160,10 +160,10 @@ together.
 
 ## Errors
 
-| Code                | When                                                | Then                                  |
-| ------------------- | --------------------------------------------------- | ------------------------------------- |
-| `permission-denied` | The user did not allow what the call needs          | Explain why, and link to the settings |
-| `busy`              | `start` was called while the app is not on screen   | Start it from a button                |
-| `unavailable`       | Location is off                                     | Ask the user to turn it on            |
-| `invalid-input`     | An area is wrong, or there are too many             | Read `message`, which names it        |
-| `failed`            | Anything else; `message` holds what the system said | Show it                               |
+| Code                | When                                              | Then                                  |
+| ------------------- | ------------------------------------------------- | ------------------------------------- |
+| `permission-denied` | The user did not allow what the call needs        | Explain why, and link to the settings |
+| `busy`              | `start` was called while the app is not on screen | Start it from a button                |
+| `unavailable`       | Location is off                                   | Ask the user to turn it on            |
+| `invalid-input`     | An area is wrong                                  | Read `message`, which names it        |
+| `too-many`          | More areas than the system watches                | Keep the nearest ones                 |

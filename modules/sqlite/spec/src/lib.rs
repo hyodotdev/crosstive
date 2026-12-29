@@ -108,8 +108,8 @@ pub struct RunResult {
 pub enum SqliteError {
     /// The database name is empty, starts with `.`, or holds something other
     /// than letters, digits, `-`, `_`, and `.`; the SQL is not one statement;
-    /// its parameters do not fit its `?`; or the file to export to has no
-    /// directory.
+    /// its parameters do not fit its `?`; a step or a transaction begins or
+    /// ends one itself; or the file to export to has no directory.
     InvalidInput {
         /// Which value, and why.
         message: String,

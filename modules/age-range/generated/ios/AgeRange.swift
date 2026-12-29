@@ -11,9 +11,8 @@ public struct UserAge: Equatable, Sendable {
     public var under: UInt32?
     /// Where the age comes from. Nothing when the system does not tell.
     public var source: AgeSource?
-    /// Whether a guardian limits who the user communicates with. Always
-    /// `false` on Android.
-    public var limitsCommunication: Bool
+    /// On iOS, whether a guardian limits who the user communicates with.
+    public var limitsCommunicationIOS: Bool?
     /// On Android, whether a guardian allows the last significant change of
     /// the app. Nothing where no such change needs it.
     public var changeApprovalAndroid: ChangeApproval?
@@ -21,11 +20,11 @@ public struct UserAge: Equatable, Sendable {
     /// guardian no longer allows the app. Nothing for other users.
     public var installIdAndroid: String?
 
-    public init(atLeast: UInt32, under: UInt32?, source: AgeSource?, limitsCommunication: Bool, changeApprovalAndroid: ChangeApproval?, installIdAndroid: String?) {
+    public init(atLeast: UInt32, under: UInt32?, source: AgeSource?, limitsCommunicationIOS: Bool?, changeApprovalAndroid: ChangeApproval?, installIdAndroid: String?) {
         self.atLeast = atLeast
         self.under = under
         self.source = source
-        self.limitsCommunication = limitsCommunication
+        self.limitsCommunicationIOS = limitsCommunicationIOS
         self.changeApprovalAndroid = changeApprovalAndroid
         self.installIdAndroid = installIdAndroid
     }
@@ -36,7 +35,7 @@ extension UserAge: Wire {
         atLeast = try UInt32(from: &reader)
         under = try Optional<UInt32>(from: &reader)
         source = try Optional<AgeSource>(from: &reader)
-        limitsCommunication = try Bool(from: &reader)
+        limitsCommunicationIOS = try Optional<Bool>(from: &reader)
         changeApprovalAndroid = try Optional<ChangeApproval>(from: &reader)
         installIdAndroid = try Optional<String>(from: &reader)
     }
@@ -45,7 +44,7 @@ extension UserAge: Wire {
         atLeast.write(to: &writer)
         under.write(to: &writer)
         source.write(to: &writer)
-        limitsCommunication.write(to: &writer)
+        limitsCommunicationIOS.write(to: &writer)
         changeApprovalAndroid.write(to: &writer)
         installIdAndroid.write(to: &writer)
     }

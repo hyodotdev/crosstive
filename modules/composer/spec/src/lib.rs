@@ -69,8 +69,13 @@ pub enum ComposerError {
     Unavailable,
     /// The app is not on screen, or another one is open.
     Busy,
-    /// An attachment is not a `file://` URI of a file the app can read.
+    /// An attachment is not a `file://` URI.
     InvalidInput {
+        /// Which one, and why.
+        message: String,
+    },
+    /// An attachment is missing, or the app cannot read it.
+    Unreadable {
         /// Which one, and why.
         message: String,
     },

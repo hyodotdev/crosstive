@@ -326,11 +326,14 @@ public enum NotificationsError: Error, Equatable, Sendable {
     /// No channel has this `channel_id_android`. Create it with
     /// `set_channel_android` first.
     case notFound
-    /// The device has no push service: an iOS simulator without one, or an
-    /// app without the push entitlement.
+    /// The device has no push service, such as an old iOS simulator.
     ///
     /// - `message`: What iOS reported.
     case unavailable(message: String)
+    /// The app has no push entitlement under `ios.entitlements`.
+    case notConfigured
+    /// Apple did not answer in 30 seconds, such as without a network.
+    case timedOut
     /// The system refused the notification.
     ///
     /// - `message`: What it reported.
@@ -347,7 +350,9 @@ extension NotificationsError: Wire {
             self = .unavailable(
                 message: try String(from: &reader)
             )
-        case 4:
+        case 4: self = .notConfigured
+        case 5: self = .timedOut
+        case 6:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -366,8 +371,12 @@ extension NotificationsError: Wire {
         case let .unavailable(message):
             UInt32(3).write(to: &writer)
             message.write(to: &writer)
-        case let .failed(message):
+        case .notConfigured:
             UInt32(4).write(to: &writer)
+        case .timedOut:
+            UInt32(5).write(to: &writer)
+        case let .failed(message):
+            UInt32(6).write(to: &writer)
             message.write(to: &writer)
         }
     }

@@ -22,11 +22,13 @@ data class StorePageOptions(
 sealed class StoreReviewError : Exception() {
     /** The app is not on screen. */
     class Busy : StoreReviewError()
-    /**
-     * The device has no store that can do it: no Google Play, or
-     * `app_store_id_ios` is missing or not a number on iOS.
-     */
+    /** The device has no store that can do it. */
     class Unavailable : StoreReviewError()
+    /** On iOS, `app_store_id_ios` is missing or not a number. */
+    class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : StoreReviewError()
     /** The store reported a failure. */
     class Failed(
         /** What it reported. */
@@ -87,8 +89,12 @@ internal fun WireWriter.storeReviewError(value: StoreReviewError) {
         is StoreReviewError.Unavailable -> {
             i32(1)
         }
-        is StoreReviewError.Failed -> {
+        is StoreReviewError.InvalidInput -> {
             i32(2)
+            string(value.message)
+        }
+        is StoreReviewError.Failed -> {
+            i32(3)
             string(value.message)
         }
     }
@@ -97,7 +103,10 @@ internal fun WireWriter.storeReviewError(value: StoreReviewError) {
 internal fun WireReader.storeReviewError(): StoreReviewError = when (i32()) {
     0 -> StoreReviewError.Busy()
     1 -> StoreReviewError.Unavailable()
-    2 -> StoreReviewError.Failed(
+    2 -> StoreReviewError.InvalidInput(
+        message = string(),
+    )
+    3 -> StoreReviewError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `StoreReviewError` variant")

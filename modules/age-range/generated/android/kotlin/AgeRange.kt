@@ -14,11 +14,8 @@ data class UserAge(
     val under: UInt?,
     /** Where the age comes from. Nothing when the system does not tell. */
     val source: AgeSource?,
-    /**
-     * Whether a guardian limits who the user communicates with. Always
-     * `false` on Android.
-     */
-    val limitsCommunication: Boolean,
+    /** On iOS, whether a guardian limits who the user communicates with. */
+    val limitsCommunicationIOS: Boolean?,
     /**
      * On Android, whether a guardian allows the last significant change of
      * the app. Nothing where no such change needs it.
@@ -129,7 +126,7 @@ internal fun WireWriter.userAge(value: UserAge) {
     u32(value.atLeast)
     option(value.under) { u32(it) }
     option(value.source) { ageSource(it) }
-    bool(value.limitsCommunication)
+    option(value.limitsCommunicationIOS) { bool(it) }
     option(value.changeApprovalAndroid) { changeApproval(it) }
     option(value.installIdAndroid) { string(it) }
 }
@@ -138,7 +135,7 @@ internal fun WireReader.userAge(): UserAge = UserAge(
     atLeast = u32(),
     under = option { u32() },
     source = option { ageSource() },
-    limitsCommunication = bool(),
+    limitsCommunicationIOS = option { bool() },
     changeApprovalAndroid = option { changeApproval() },
     installIdAndroid = option { string() },
 )

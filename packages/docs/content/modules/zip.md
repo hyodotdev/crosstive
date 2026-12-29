@@ -170,4 +170,4 @@ happens.
 
 - **All platforms** run the same Rust code and write the same file. ZIP files over 4 GB work.
 - **The web** has the files of [FileSystem](/modules/file-system), which are in memory. The page does
-  not answer while a large ZIP file is packed, and `progressed` arrives at the end.
+  not answer while a large ZIP file is packed, and `onProgressed` arrives at the end.

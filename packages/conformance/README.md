@@ -96,6 +96,7 @@ A case can be limited with two fields:
 | `app-intents-donate`        | A team signed the app, which a build for the simulator is not                              |
 | `app-intents-missing`       | The iPhone has a system before iOS 16                                                      |
 | `apple-account`             | An Apple account is signed in, and the user accepts                                        |
+| `area-crossed`              | The device enters the area while the case runs                                             |
 | `attested-keys`             | The device has hardware that attests keys                                                  |
 | `background-run`            | The system runs the task in the background                                                 |
 | `barcode-pictures`          | `values["qr-picture"]` and `values["upc-a-picture"]` are pictures of codes                 |
@@ -128,6 +129,7 @@ A case can be limited with two fields:
 | `camera-video`              | The user takes a video                                                                     |
 | `clipboard-change`          | Another app or the host changes the clipboard while the case waits                         |
 | `clipboard-read`            | The user allows the paste, where the system asks                                           |
+| `compass`                   | The device has a compass                                                                   |
 | `consent-answer`            | The user answers the consent form                                                          |
 | `contact-cancelled`         | The user closes the list of contacts                                                       |
 | `contact-picked`            | The user chooses a contact with one phone and nothing else                                 |
@@ -161,6 +163,7 @@ A case can be limited with two fields:
 | `health-history`            | The app may read health data older than 30 days, as always on iOS                          |
 | `health-missing`            | The device keeps no health data that apps can use                                          |
 | `health-settings`           | Android: Health Connect may open over the app                                              |
+| `icon-alerts`               | The user closes the notice of iOS about the new icon                                       |
 | `inspector-closed`          | The user closes the ad inspector                                                           |
 | `kakao-account`             | The Kakao app key is set, and a person signs in                                            |
 | `kakao-app-key`             | The Kakao app key is set                                                                   |
@@ -174,6 +177,9 @@ A case can be limited with two fields:
 | `live-activities-system`    | The device is new enough for live activities, from iOS 16.2                                |
 | `local-network`             | The app may look around a network that carries multicast                                   |
 | `location`                  | The app may read the location, and the device has one                                      |
+| `location-always`           | The user allowed the location all the time                                                 |
+| `location-denied`           | The user refused the location                                                              |
+| `location-off`              | Location gets turned off while the case runs                                               |
 | `mail-closed`               | The user closes the email without sending it                                               |
 | `mail-unavailable`          | The device has no app or account for email                                                 |
 | `microphone`                | The app may record from a microphone                                                       |
@@ -197,7 +203,7 @@ A case can be limited with two fields:
 | `offline`                   | The device has no network                                                                  |
 | `on-device-answer`          | A `generate` is writing its answer when the case starts                                    |
 | `on-device-answers`         | `generate` answers here. The simulator of iOS 26.5 has no safety model, so it fails there  |
-| `on-device-cancel`          | The host calls `OnDeviceAi.cancel()` at the first `text`                                   |
+| `on-device-cancel`          | The host calls `OnDeviceAi.cancel()` at the first `textChanged`                            |
 | `on-device-model`           | The device has a language model that is ready                                              |
 | `on-device-model-download`  | The model is not downloaded, and a person starts `OnDeviceAi.prepare()`                    |
 | `on-device-model-missing`   | The device has no language model, or it is turned off                                      |
@@ -205,6 +211,7 @@ A case can be limited with two fields:
 | `orientation-lock`          | The device applies a lock: not an iPad that shows apps side by side                        |
 | `page-close`                | The user closes the page the case opens                                                    |
 | `page-without-interaction`  | Web: the case runs before anyone taps the page                                             |
+| `passkeys`                  | The device can use passkeys                                                                |
 | `payment-closed`            | The user closes the payment sheet without paying                                           |
 | `pdf-files`                 | `values` has `pdf-file`, five pages, and `pdf-locked`, its fourth with the password `tide` |
 | `pdf-text`                  | The device reads the text of a PDF and opens a locked one                                  |
@@ -213,11 +220,13 @@ A case can be limited with two fields:
 | `photo-delete-declined`     | The user declines deleting a photo. iOS, or Android 11 or later                            |
 | `photo-saving`              | The run may add to the photo library, and leaves a photo and a video there                 |
 | `photos`                    | The app may read the photos, and the library has one                                       |
+| `photos-not-asked`          | The app never asked for the photos, or the user refused them                               |
 | `picture`                   | `values.picture` is the `file://` URI of a picture                                         |
 | `play-update`               | Google Play installed the app and has a newer version                                      |
 | `print-closed`              | The user closes the print screen                                                           |
 | `print-saved`               | The user saves the page as a PDF                                                           |
 | `proximity-sensor`          | The device tells when something is close to its front                                      |
+| `quick-action-chosen`       | The user chooses the quick action the case set                                             |
 | `recording-interruption`    | A call or similar ends the recording while the case runs, and is over 8 seconds later      |
 | `redirect-page`             | `values["redirect-page"]` is a page that redirects to the app at once                      |
 | `returns-to-app`            | The host brings the user back to the app from another screen                               |
@@ -257,7 +266,7 @@ A case can be limited with two fields:
 | `updates-restart`           | The host expects JavaScript to start again, which ends the run                             |
 | `video`                     | `values.video` is the URI of a short video                                                 |
 | `video-camera-missing`      | The device has no camera that records video, as an iOS simulator                           |
-| `video-cancel`              | The host calls `VideoCompressor.cancel()` at the first `progress`                          |
+| `video-cancel`              | The host calls `VideoCompressor.cancel()` at the first `progressed`                        |
 | `video-compression`         | The host starts compressing `values.video` in `onStart`                                    |
 | `walking`                   | The user allows the motion data and walks                                                  |
 | `wallet`                    | The device has Apple Pay or Google Pay                                                     |

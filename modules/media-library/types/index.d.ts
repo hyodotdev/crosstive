@@ -24,8 +24,11 @@ export interface Photo {
   width: number;
   /** Height in pixels. */
   height: number;
-  /** When it was taken or added, in milliseconds since 1970. */
-  createdAt: number;
+  /**
+   * When it was taken or added, in milliseconds since 1970. Nothing when
+   * the library does not know.
+   */
+  createdAt: number | null;
 }
 
 /** A video in the library. */
@@ -36,8 +39,11 @@ export interface LibraryVideo {
   width: number;
   /** Height in pixels. */
   height: number;
-  /** When it was taken or added, in milliseconds since 1970. */
-  createdAt: number;
+  /**
+   * When it was taken or added, in milliseconds since 1970. Nothing when
+   * the library does not know.
+   */
+  createdAt: number | null;
   /** Length in milliseconds. */
   durationMs: number;
 }
@@ -59,7 +65,7 @@ export type MediaLibraryErrorCode =
   | 'permission-denied'
   /** No photo or video the app may read has this ID. */
   | 'not-found'
-  /** The file to save is not a photo or a video that can be read. */
+  /** The file to save, or the photo of a thumbnail, cannot be read. */
   | 'unreadable'
   /** The app is not on screen, where the system asks the user. */
   | 'busy'

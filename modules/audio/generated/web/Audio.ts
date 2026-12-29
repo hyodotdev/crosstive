@@ -9,7 +9,7 @@ import * as web from '../../web';
 
 const Microphone: c.Codec = c.record([['id', () => c.string], ['name', () => c.string]]);
 
-const RecordingOptions: c.Codec = c.record([['quality', () => c.option(RecordingQuality)], ['maxDurationMs', () => c.option(c.f64)], ['microphone', () => c.option(c.string)], ['backgroundNotification', () => c.option(RecordingNotification)]]);
+const RecordingOptions: c.Codec = c.record([['quality', () => c.option(RecordingQuality)], ['maxDurationMs', () => c.option(c.f64)], ['microphone', () => c.option(c.string)], ['backgroundNotificationAndroid', () => c.option(RecordingNotification)]]);
 
 const RecordingNotification: c.Codec = c.record([['title', () => c.string], ['text', () => c.option(c.string)]]);
 
@@ -25,7 +25,7 @@ const RecordingProgress: c.Codec = c.record([['durationMs', () => c.f64], ['leve
 
 const RecordingInterruption: c.Codec = c.record([['durationMs', () => c.f64], ['message', () => c.string]]);
 
-const Track: c.Codec = c.record([['uri', () => c.string], ['title', () => c.option(c.string)], ['artist', () => c.option(c.string)], ['album', () => c.option(c.string)], ['artwork', () => c.option(c.string)]]);
+const Track: c.Codec = c.record([['uri', () => c.string], ['title', () => c.option(c.string)], ['artist', () => c.option(c.string)], ['album', () => c.option(c.string)], ['artworkUri', () => c.option(c.string)]]);
 
 const Sound: c.Codec = c.record([['id', () => c.u32], ['durationMs', () => c.option(c.f64)]]);
 
@@ -53,6 +53,7 @@ const AudioError = c.error('AudioError', [
   ['not-recording', []],
   ['not-found', []],
   ['unreadable', [['message', () => c.string]]],
+  ['network', [['message', () => c.string]]],
   ['invalid-input', [['message', () => c.string]]],
   ['failed', [['message', () => c.string]]],
 ]);

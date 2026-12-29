@@ -47,8 +47,10 @@ export type ComposerErrorCode =
   | 'unavailable'
   /** The app is not on screen, or another one is open. */
   | 'busy'
-  /** An attachment is not a `file://` URI of a file the app can read. */
+  /** An attachment is not a `file://` URI. */
   | 'invalid-input'
+  /** An attachment is missing, or the app cannot read it. */
+  | 'unreadable'
   /** The operating system reported a failure. */
   | 'failed';
 

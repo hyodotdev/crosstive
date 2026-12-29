@@ -164,7 +164,8 @@ public enum SpeechRecognitionError: Error, Equatable, Sendable {
     case permissionDenied
     /// It listens already, or the app is not on screen.
     case busy
-    /// The device or the browser has no recognizer: see `is_available`.
+    /// The device or the browser has no recognizer: see `is_available`. Or it
+    /// has no microphone, or the page is not served over HTTPS.
     case unavailable
     /// The recognizer does not know this language, or not on the device.
     case unsupportedLanguage

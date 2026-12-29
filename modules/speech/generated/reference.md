@@ -173,4 +173,5 @@ Why a Speech operation failed.
 | --- | --- | --- |
 | `unavailable` |  | The device has no speech engine, or the browser none. |
 | `invalid-input` | `message: string` | The text is empty or too long for the engine, or an option is out of range. |
-| `not-found` |  | The voice or the language is not on the device. |
+| `not-found` |  | The device has no voice with this `voice`. |
+| `unsupported-language` |  | The device has no voice for this `language`. |

@@ -719,11 +719,12 @@ public enum HealthError: Error, Equatable, Sendable {
     ///
     /// - `message`: What is missing.
     case notConfigured(message: String)
-    /// A value of the call is wrong, such as a range that ends before it starts.
+    /// A value of the call is wrong, such as a measurement that ends before
+    /// it starts.
     ///
     /// - `message`: Which one, and why.
     case invalidInput(message: String)
-    /// The app is not on screen, or asks already.
+    /// The app is not on screen.
     case busy
     /// The system locks the data while the phone is locked.
     case locked

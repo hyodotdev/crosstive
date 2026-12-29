@@ -130,8 +130,9 @@ details, and Swift or Kotlin of your own goes in
 ### You install features, not a way to write them
 
 `npx crosstive add location` installs a finished module. The official modules,
-[the router](/guides/navigation), and the build are released together at one
-version, so there is no table of versions that fit each other.
+[the router](/guides/navigation), and the build share one version, and only the last
+number of a package with a fix of its own is higher, so there is no table of versions
+that fit each other.
 
 ### A missing feature does not crash the app
 

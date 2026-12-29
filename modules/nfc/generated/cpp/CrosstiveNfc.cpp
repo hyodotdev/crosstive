@@ -89,13 +89,13 @@ jsi::Value WriteOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
 void CloseOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "messageIOS"), w, "messageIOS");
-  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "failed"), w, "failed");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "failedIOS"), w, "failedIOS");
 }
 
 jsi::Value CloseOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "messageIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "failed", crosstive::Opt<crosstive::Bool>::read(rt, r));
+  object.setProperty(rt, "failedIOS", crosstive::Opt<crosstive::Bool>::read(rt, r));
   return object;
 }
 

@@ -108,10 +108,12 @@ extension PickedDocument: Wire {
 public enum DocumentPickerError: Error, Equatable, Sendable {
     /// The app is not on screen, or a file browser is already open.
     case busy
-    /// A MIME type is malformed, or the file to save is missing.
+    /// A MIME type is malformed, or the file to save is not a `file://` URI.
     ///
     /// - `message`: What is wrong.
     case invalidInput(message: String)
+    /// The file to save is missing, or the app cannot read it.
+    case unreadable
     /// The device has no file browser, or the browser opens one only from
     /// the user's tap.
     case unavailable
@@ -129,8 +131,9 @@ extension DocumentPickerError: Wire {
             self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 2: self = .unavailable
-        case 3:
+        case 2: self = .unreadable
+        case 3: self = .unavailable
+        case 4:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -145,10 +148,12 @@ extension DocumentPickerError: Wire {
         case let .invalidInput(message):
             UInt32(1).write(to: &writer)
             message.write(to: &writer)
-        case .unavailable:
+        case .unreadable:
             UInt32(2).write(to: &writer)
-        case let .failed(message):
+        case .unavailable:
             UInt32(3).write(to: &writer)
+        case let .failed(message):
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }
     }

@@ -10,8 +10,8 @@ public struct CameraViewProps: Equatable, Sendable {
     public var side: CameraSide?
     /// The `id` of one camera of `cameras`, in place of `side`.
     public var cameraId: String?
-    /// Whether the app takes photos or videos. `Photo` unless set. Both have
-    /// photos; only `Video` records.
+    /// Whether the app takes photos or videos. `CameraMode::Photo` unless
+    /// set. Both have photos; only `Video` records.
     public var mode: CameraMode?
     /// The flash for photos. `Off` unless set. Browsers have none.
     public var flash: FlashMode?

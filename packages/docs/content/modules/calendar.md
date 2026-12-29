@@ -373,6 +373,7 @@ form of `showNew` is no error.
 | `read-only`         | The calendar takes no changes, the device has none that does, or the app did not add the one to remove                        | Choose one with `writable: true`, or call `addCalendar` |
 | `busy`              | The app is not on screen, or the form is already open                                                                         | Call from a tap, once                                   |
 | `invalid-input`     | A title, time, day, time zone, link, recurrence, or color is missing or wrong, or does not go with `at`. `message` says which | Correct the field                                       |
+| `unavailable`       | The device has no calendar app                                                                                                | Hide the button                                         |
 | `failed`            | The system reported a problem. `message` says which                                                                           | Show or report the message                              |
 
 ## Platform notes

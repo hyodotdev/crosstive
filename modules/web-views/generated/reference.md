@@ -40,7 +40,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `onLoaded?` | `(event: WebLoad) => void` | A page is loaded, with its pictures. |
 | `onFailed?` | `(event: WebFailure) => void` | A page did not load, or its process ended. The view is empty then, except for `"http"`, where it shows what the server sent. On the web only sent for a `url` that is not a web address. |
 | `onMessageReceived?` | `(event: WebMessage) => void` | The page called `crosstive.postMessage(value)`. |
-| `onLinkLeft?` | `(event: WebLink) => void` | The page wants to go somewhere the view does not: another app, a site that is not in `opens`, or a window of its own. The app decides what happens. |
+| `onLinkLeft?` | `(event: WebLink) => void` | The page wants to go somewhere the view does not: another app, a site that is not in `opens`, or a window of its own. The app decides what happens. Not sent on the web. |
 | `onDownloadStarted?` | `(event: WebDownload) => void` | The page offers a file. Save it with `@crosstive/transfer`. Not sent on the web, where the browser saves it. |
 | `onSized?` | `(event: WebSize) => void` | How high the page is, in points, once it is known and whenever it changes. Give the view this height to show the whole page without its own scrolling. On the web only for a page from `html`. |
 
@@ -279,8 +279,8 @@ Why a page is not there.
 
 | Value | Description |
 | --- | --- |
-| `network` | The device has no connection. |
-| `not-found` | No server has this name, or it does not answer. |
+| `network` | The server could not be reached: the device has no connection, no server has this name, or it does not answer. |
+| `not-found` | There is no such file. |
 | `timed-out` | The server took too long. |
 | `insecure` | The connection is not safe: its certificate is wrong, or the system does not allow `http://`. |
 | `http` | The server answered with an error, such as 404. |
@@ -304,7 +304,7 @@ Something a page may use.
 | Value | Description |
 | --- | --- |
 | `camera` | The camera. iOS needs `NSCameraUsageDescription`, Android `android.permission.CAMERA`. |
-| `microphone` | The microphone. iOS needs `NSMicrophoneUsageDescription`, Android `android.permission.RECORD_AUDIO`. |
+| `microphone` | The microphone. iOS needs `NSMicrophoneUsageDescription`, Android `android.permission.RECORD_AUDIO` and `android.permission.MODIFY_AUDIO_SETTINGS`. |
 | `location` | Where the device is. Android needs `android.permission.ACCESS_COARSE_LOCATION`. iOS asks the user itself, also without this, when the app has `NSLocationWhenInUseUsageDescription`. |
 
 #### `WebData`

@@ -252,9 +252,12 @@
         {
           "name": "modified_at",
           "type": {
-            "kind": "f64"
+            "kind": "option",
+            "of": {
+              "kind": "f64"
+            }
           },
-          "docs": "When it last changed, in milliseconds since 1970."
+          "docs": "When it last changed, in milliseconds since 1970. Nothing when the\nsystem does not know, as for a directory in a browser."
         }
       ]
     }

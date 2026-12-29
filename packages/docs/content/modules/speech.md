@@ -40,7 +40,7 @@ try {
   await Speech.speak("Turn left in 200 meters.", { language: "en-US" });
 } catch (error) {
   if (!(error instanceof SpeechError)) throw error;
-  // voice-not-found: no voice for en-US. unavailable: no speech engine.
+  // unsupported-language: no voice for en-US. unavailable: no speech engine.
   console.warn(error.code, error.message);
 }
 ```
@@ -203,11 +203,12 @@ export function ReadAloud({ text }: { text: string }) {
 `speak` rejects with a `SpeechError` before anything is queued. The other
 members never reject.
 
-| Code            | When                                                                                                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid-input` | `text` is empty or only spaces, longer than 4,000 characters on Android or 32,767 on the web, or `rate`, `pitch`, or `volume` is out of range; `message` says which |
-| `not-found`     | `voice` is not an `id` that `voices()` lists, or no voice reads `language`                                                                                          |
-| `unavailable`   | Android has no speech engine, or it did not start within 15 seconds; the browser has no `speechSynthesis`                                                           |
+| Code                   | When                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-input`        | `text` is empty or only spaces, longer than 4,000 characters on Android or 32,767 on the web, or `rate`, `pitch`, or `volume` is out of range; `message` says which |
+| `not-found`            | `voice` is not an `id` that `voices()` lists                                                                                                                        |
+| `unsupported-language` | No voice reads `language`                                                                                                                                           |
+| `unavailable`          | Android has no speech engine, or it did not start within 15 seconds; the browser has no `speechSynthesis`                                                           |
 
 A failure while reading is not an error of `speak`: the text ends with
 `onFailed`.

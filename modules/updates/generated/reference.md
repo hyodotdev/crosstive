@@ -149,7 +149,8 @@ Errors of the Updates module.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` | `message: string` | `crosstive.json` has no `updates`, or the channel's name is not one. |
+| `not-configured` |  | `crosstive.json` has no `updates` in this build. |
+| `invalid-input` | `message: string` | The channel's name has something other than letters, digits, `-`, and `_`, or more than 64 characters. |
 | `network` | `message: string` | The host did not answer, or not with the file. |
 | `untrusted` | `message: string` | An update is not signed with the app's key, or a file differs from what was signed. Nothing of it runs. |
 | `failed` | `message: string` | The device could not store the update. |

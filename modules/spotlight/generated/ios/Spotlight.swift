@@ -99,10 +99,14 @@ extension SearchedText: Wire {
 public enum SpotlightError: Error, Equatable, Sendable {
     /// This device has no search for apps.
     case unavailable
-    /// An item cannot be used.
+    /// An item has no `id` or no `title`.
     ///
     /// - `message`: What is wrong with it.
     case invalidInput(message: String)
+    /// The picture of an item could not be read.
+    ///
+    /// - `message`: Which one, and why.
+    case unreadable(message: String)
     /// The app has added as much as the system takes.
     case tooMany
     /// The system refused.
@@ -119,8 +123,12 @@ extension SpotlightError: Wire {
             self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 2: self = .tooMany
-        case 3:
+        case 2:
+            self = .unreadable(
+                message: try String(from: &reader)
+            )
+        case 3: self = .tooMany
+        case 4:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -135,10 +143,13 @@ extension SpotlightError: Wire {
         case let .invalidInput(message):
             UInt32(1).write(to: &writer)
             message.write(to: &writer)
-        case .tooMany:
+        case let .unreadable(message):
             UInt32(2).write(to: &writer)
-        case let .failed(message):
+            message.write(to: &writer)
+        case .tooMany:
             UInt32(3).write(to: &writer)
+        case let .failed(message):
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }
     }

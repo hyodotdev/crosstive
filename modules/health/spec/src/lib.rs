@@ -349,12 +349,13 @@ pub enum HealthError {
         /// What is missing.
         message: String,
     },
-    /// A value of the call is wrong, such as a range that ends before it starts.
+    /// A value of the call is wrong, such as a measurement that ends before
+    /// it starts.
     InvalidInput {
         /// Which one, and why.
         message: String,
     },
-    /// The app is not on screen, or asks already.
+    /// The app is not on screen.
     Busy,
     /// The system locks the data while the phone is locked.
     Locked,

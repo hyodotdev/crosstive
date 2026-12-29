@@ -128,7 +128,7 @@ pub struct VideoDetails {
     /// What it is part of, such as a show.
     pub album: Option<String>,
     /// The picture: a `file://` URI or an `https://` URL.
-    pub artwork: Option<String>,
+    pub artwork_uri: Option<String>,
     /// Shows buttons that go back and ahead by this many milliseconds.
     pub skip_ms: Option<f64>,
 }

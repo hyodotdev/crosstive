@@ -4,8 +4,7 @@ description: Every name that changed in Crosstive 0.3, module by module, and the
 ---
 
 In 0.3 one meaning has one word in every module: a permission is asked for with
-`requestPermission`, a wrong value fails with `invalid-input`, and every length of time is in
-milliseconds. TypeScript finds almost every place to change.
+`requestPermission`, a wrong value fails with `invalid-input`, and time is in milliseconds. TypeScript finds almost every place to change.
 
 ## What to do
 
@@ -27,25 +26,42 @@ npx tsc --noEmit
 | `FirebaseCrashlytics.setUserId("")`                     | Pass `null` to clear the user                                                                              |
 | Live activities that a server updates by push           | The content has [new names](/modules/live-activities#change-it-from-a-server) in the server's messages too |
 
+**4. Search your code for the old names of the options you pass**, also in TypeScript. It names
+a wrong field only where you write the object in the call. An option that comes from a variable, a
+spread, or a `map` passes unseen, and the module ignores it:
+
+```ts
+const faces = days.map((day) => ({ fromMs: day.start, rows: day.rows }));
+await Widgets.show("Today", faces); // No error, but the field is `from` now.
+```
+
 Where a name changed from seconds to milliseconds, change the number too: `seek(id, 10)` of
-[Audio](/modules/audio) is `seekTo(id, 10_000)`. In plain JavaScript, search for the old names in the tables.
+[Audio](/modules/audio) is `seekTo(id, 10_000)`. In plain JavaScript, search for every old name in the tables.
+
+**5. Build the web app again**, if you have one. Two builds that passed before can stop now:
+
+- `icon` is also the icon of the browser's tab, so a web build needs the
+  [same square PNG](/cli/build#icons) as iOS and Android do.
+- With `web.output` set to `server`, the build draws the start page once. What that page needs from
+  the environment, such as a variable or an API, has to be there while you build.
 
 ## The rules behind the names
 
-| Meaning                                             | Always                                                                                    |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| May the app use it?                                 | `permission()` tells, `requestPermission()` asks                                          |
-| Does the device have it?                            | `isAvailable()`; a call without it fails with `unavailable`                               |
-| The app is not on screen, or a call is already open | `busy`                                                                                    |
-| A value of the call is wrong                        | `invalid-input`; `message` says which one                                                 |
-| A file is missing or damaged                        | `unreadable`                                                                              |
-| No connection                                       | `network`                                                                                 |
-| Anything else the system reports                    | `failed`; `message` says what                                                             |
-| The user closed a sheet                             | An answer, not an error: `null`, `false`, or an empty list                                |
-| A moment                                            | Milliseconds since 1970, as `Date.now()`; the name ends in `At`, or is `at`, `from`, `to` |
-| A length of time                                    | Milliseconds; the name ends in `Ms`                                                       |
-| Not known                                           | `null`, never `0`                                                                         |
-| Works on one platform only                          | The name ends in `IOS`, `Android`, `Web`, or `TVOS`                                       |
+| Meaning                                             | Always                                                                                         |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| May the app use it?                                 | `permission()` tells, `requestPermission()` asks, where the system lets an app do each         |
+| Does the device have it?                            | `isAvailable()`; a call without it fails with `unavailable`                                    |
+| The app is not on screen, or a call is already open | `busy`                                                                                         |
+| A value of the call is wrong                        | `invalid-input`; `message` says which one                                                      |
+| A file is missing or damaged                        | `unreadable`                                                                                   |
+| The server cannot be reached                        | `network`; a picture shown with something stays `unreadable`                                   |
+| Anything else the system reports                    | `failed`; `message` says what                                                                  |
+| The user closed a sheet                             | An answer, not an error: `null`, `false`, or an empty list                                     |
+| A moment                                            | Milliseconds since 1970, as `Date.now()`; the name ends in `At`, or is `at`, `from`, `to`      |
+| A length of time                                    | Milliseconds; the name ends in `Ms`. One in minutes ends in `Minutes`, such as `snoozeMinutes` |
+| A picture                                           | `imageUri`; an SF Symbol of iOS is `symbolIOS`                                                 |
+| Not known                                           | `null`, never `0`                                                                              |
+| Works on one platform only                          | The name ends in `IOS`, `Android`, `Web`, or `TVOS`                                            |
 
 A failure that was `failed` before may have a code of its own now, such as `busy` or
 `invalid-input`. Code that handles `failed` as "anything else" keeps working.
@@ -56,14 +72,17 @@ A module that is not here kept all its names.
 
 ### [AgeRange](/modules/age-range)
 
-| Before           | Now                     | Where      |
-| ---------------- | ----------------------- | ---------- |
-| `"not-visible"`  | `"busy"`                | Error code |
-| `"invalid-ages"` | `"invalid-input"`       | Error code |
-| `"unsupported"`  | `"unavailable"`         | Error code |
-| `"try-later"`    | `"network"`             | Error code |
-| `changeApproval` | `changeApprovalAndroid` | `UserAge`  |
-| `installId`      | `installIdAndroid`      | `UserAge`  |
+| Before                | Now                      | Where      |
+| --------------------- | ------------------------ | ---------- |
+| `"not-visible"`       | `"busy"`                 | Error code |
+| `"invalid-ages"`      | `"invalid-input"`        | Error code |
+| `"unsupported"`       | `"unavailable"`          | Error code |
+| `"try-later"`         | `"network"`              | Error code |
+| `changeApproval`      | `changeApprovalAndroid`  | `UserAge`  |
+| `installId`           | `installIdAndroid`       | `UserAge`  |
+| `limitsCommunication` | `limitsCommunicationIOS` | `UserAge`  |
+
+- `limitsCommunicationIOS` is `null` on Android, no longer `false`.
 
 ### [Alarms](/modules/alarms)
 
@@ -85,11 +104,12 @@ A module that is not here kept all its names.
 
 ### [AppIntegrity](/modules/app-integrity)
 
-| Before          | Now             | Where      |
-| --------------- | --------------- | ---------- |
-| `available()`   | `isAvailable()` |            |
-| `"unsupported"` | `"unavailable"` | Error code |
-| `"try-later"`   | `"network"`     | Error code |
+| Before          | Now                                          | Where      |
+| --------------- | -------------------------------------------- | ---------- |
+| `available()`   | `isAvailable()`                              |            |
+| `"unsupported"` | `"unavailable"`                              | Error code |
+| `"try-later"`   | `"network"`                                  | Error code |
+| `"failed"`      | `"invalid-input"` for a wrong project number | Error code |
 
 ### [AppIntents](/modules/app-intents)
 
@@ -104,38 +124,43 @@ A module that is not here kept all its names.
 | `user`          | `id`      | `AppleCredential` |
 | `identityToken` | `idToken` | `AppleCredential` |
 
+- On Android, an `android` option that is missing or wrong fails with `invalid-input`, no longer `not-configured`.
+
 ### [Audio](/modules/audio)
 
-| Before                         | Now                     | Where                                                                                                |
-| ------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| `requestRecordingPermission()` | `requestPermission()`   |                                                                                                      |
-| `recordingPermission()`        | `permission()`          |                                                                                                      |
-| `MicrophoneAccess`             | `MicrophonePermission`  |                                                                                                      |
-| `onRecordingProgress`          | `onRecordingProgressed` |                                                                                                      |
-| `seek()`                       | `seekTo()`              |                                                                                                      |
-| `maxDuration`                  | `maxDurationMs`         | `RecordingOptions`; was in seconds                                                                   |
-| `duration`                     | `durationMs`            | `Recording`, `RecordingProgress`, `RecordingInterruption`, `Sound`, `PlaybackStatus`; was in seconds |
-| `skipSeconds`                  | `skipMs`                | `ControlOptions`; was in seconds                                                                     |
-| `position`                     | `positionMs`            | `PlaybackStatus`; was in seconds                                                                     |
-| `"not-loaded"`                 | `"not-found"`           | Error code                                                                                           |
-| `"no-such-track"`              | `"not-found"`           | Error code                                                                                           |
-| `"cannot-load"`                | `"unreadable"`          | Error code                                                                                           |
+| Before                         | Now                                                   | Where                                                                                                |
+| ------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `requestRecordingPermission()` | `requestPermission()`                                 |                                                                                                      |
+| `recordingPermission()`        | `permission()`                                        |                                                                                                      |
+| `MicrophoneAccess`             | `MicrophonePermission`                                |                                                                                                      |
+| `onRecordingProgress`          | `onRecordingProgressed`                               |                                                                                                      |
+| `seek()`                       | `seekTo()`                                            |                                                                                                      |
+| `maxDuration`                  | `maxDurationMs`                                       | `RecordingOptions`; was in seconds                                                                   |
+| `duration`                     | `durationMs`                                          | `Recording`, `RecordingProgress`, `RecordingInterruption`, `Sound`, `PlaybackStatus`; was in seconds |
+| `skipSeconds`                  | `skipMs`                                              | `ControlOptions`; was in seconds                                                                     |
+| `backgroundNotification`       | `backgroundNotificationAndroid`                       | `RecordingOptions`                                                                                   |
+| `position`                     | `positionMs`                                          | `PlaybackStatus`; was in seconds                                                                     |
+| `artwork`                      | `artworkUri`                                          | `Track`                                                                                              |
+| `"not-loaded"`                 | `"not-found"`                                         | Error code                                                                                           |
+| `"no-such-track"`              | `"not-found"`, or `"invalid-input"` for an empty list | Error code                                                                                           |
+| `"cannot-load"`                | `"unreadable"` or `"network"`                         | Error code                                                                                           |
 
 - `seekTo` takes milliseconds, `seek` took seconds.
 - `durationMs` is `null` while the length is not known, no longer `0`.
 
 ### [BackgroundLocation](/modules/background-location)
 
-| Before                     | Now                            | Where                             |
-| -------------------------- | ------------------------------ | --------------------------------- |
-| `BackgroundLocationAccess` | `BackgroundLocationPermission` |                                   |
-| `tracking()`               | `isTracking()`                 |                                   |
-| `notificationTitle`        | `notificationAndroid`          | `TrackingOptions`                 |
-| `time`                     | `at`                           | `TrackedPosition`, `AreaCrossing` |
-| `"not-visible"`            | `"busy"`                       | Error code                        |
-| `"invalid-area"`           | `"invalid-input"`              | Error code                        |
+| Before                     | Now                               | Where                             |
+| -------------------------- | --------------------------------- | --------------------------------- |
+| `BackgroundLocationAccess` | `BackgroundLocationPermission`    |                                   |
+| `tracking()`               | `isTracking()`                    |                                   |
+| `notificationTitle`        | `notificationAndroid`             | `TrackingOptions`                 |
+| `time`                     | `at`                              | `TrackedPosition`, `AreaCrossing` |
+| `"not-visible"`            | `"busy"`                          | Error code                        |
+| `"invalid-area"`           | `"invalid-input"` or `"too-many"` | Error code                        |
 
 - `notificationTitle` and `notificationText` are one object: `notificationAndroid: { title, text }`.
+- The error code `"failed"` is gone, since nothing used it.
 
 ### [BackgroundTasks](/modules/background-tasks)
 
@@ -206,9 +231,9 @@ A module that is not here kept all its names.
 
 ### [Composer](/modules/composer)
 
-| Before                 | Now               | Where      |
-| ---------------------- | ----------------- | ---------- |
-| `"invalid-attachment"` | `"invalid-input"` | Error code |
+| Before                 | Now                                 | Where      |
+| ---------------------- | ----------------------------------- | ---------- |
+| `"invalid-attachment"` | `"invalid-input"` or `"unreadable"` | Error code |
 
 ### [Contacts](/modules/contacts)
 
@@ -221,10 +246,10 @@ A module that is not here kept all its names.
 
 ### [Controls](/modules/controls)
 
-| Before        | Now              | Where         |
-| ------------- | ---------------- | ------------- |
-| `display`     | `displayIOS`     | `PickerProps` |
-| `destructive` | `destructiveIOS` | `MenuItem`    |
+| Before    | Now          | Where         |
+| --------- | ------------ | ------------- |
+| `display` | `displayIOS` | `PickerProps` |
+| `iconIOS` | `symbolIOS`  | `MenuItem`    |
 
 ### [Crypto](/modules/crypto)
 
@@ -248,17 +273,21 @@ A module that is not here kept all its names.
 
 ### [Device](/modules/device)
 
-| Before                      | Now              | Where      |
-| --------------------------- | ---------------- | ---------- |
-| `"biometrics-unavailable"`  | `"unavailable"`  | Error code |
-| `"biometrics-not-enrolled"` | `"not-enrolled"` | Error code |
-| `"authentication-failed"`   | `"failed"`       | Error code |
+| Before                      | Now                                                    | Where      |
+| --------------------------- | ------------------------------------------------------ | ---------- |
+| `"biometrics-unavailable"`  | `"unavailable"`                                        | Error code |
+| `"biometrics-not-enrolled"` | `"not-enrolled"`                                       | Error code |
+| `"authentication-failed"`   | `"failed"`, or `"invalid-input"` for an empty `reason` | Error code |
 
 ### [Diagnostics](/modules/diagnostics)
 
 | Before | Now  | Where              |
 | ------ | ---- | ------------------ |
 | `atMs` | `at` | `DiagnosticReport` |
+
+### [DocumentPicker](/modules/document-picker)
+
+- `save` fails with `unreadable` for a file that is missing, no longer `invalid-input`.
 
 ### [DocumentScanner](/modules/document-scanner)
 
@@ -271,6 +300,8 @@ A module that is not here kept all its names.
 | Before          | Now               | Where      |
 | --------------- | ----------------- | ---------- |
 | `"invalid-uri"` | `"invalid-input"` | Error code |
+
+- `modifiedAt` is `null` when the system does not tell it, no longer `0`.
 
 ### [FirebaseAnalytics](/modules/firebase-analytics)
 
@@ -292,6 +323,10 @@ A module that is not here kept all its names.
 | ----------- | ------------ | ----- |
 | `onMessage` | `onReceived` |       |
 
+- A topic with a wrong name fails with `invalid-input`, no longer `failed`.
+- A call without a network fails with `network`. It was `failed`, or `unavailable` in `register`.
+- An iOS app without the push capability fails with `not-configured`, no longer `unavailable`.
+
 ### [FirebaseRemoteConfig](/modules/firebase-remote-config)
 
 | Before        | Now              | Where                       |
@@ -301,13 +336,14 @@ A module that is not here kept all its names.
 
 ### [GoogleMobileAds](/modules/google-mobile-ads)
 
-| Before         | Now                    | Where                  |
-| -------------- | ---------------------- | ---------------------- |
-| `AdsError`     | `GoogleMobileAdsError` |                        |
-| `loaded()`     | `isLoaded()`           |                        |
-| `onImpression` | `onImpressionRecorded` | `BannerAd`, `NativeAd` |
+| Before         | Now                        | Where                  |
+| -------------- | -------------------------- | ---------------------- |
+| `AdsError`     | `GoogleMobileAdsError`     |                        |
+| `AdsErrorCode` | `GoogleMobileAdsErrorCode` |                        |
+| `loaded()`     | `isLoaded()`               |                        |
+| `onImpression` | `onImpressionRecorded`     | `BannerAd`, `NativeAd` |
 
-- `mediaAspectRatio` is `null` when Google does not say, no longer `0`.
+- `mediaAspectRatio` is `null` for an ad without a picture or video, no longer `0`.
 
 ### [GoogleSignIn](/modules/google-sign-in)
 
@@ -351,11 +387,14 @@ A module that is not here kept all its names.
 
 ### [InAppUpdates](/modules/in-app-updates)
 
-| Before          | Now            | Where            |
-| --------------- | -------------- | ---------------- |
-| `onProgress`    | `onProgressed` |                  |
-| `"canceled"`    | `"cancelled"`  | `UpdateProgress` |
-| `"not-visible"` | `"busy"`       | Error code       |
+| Before          | Now            | Where                 |
+| --------------- | -------------- | --------------------- |
+| `onProgress`    | `onProgressed` |                       |
+| `"canceled"`    | `"cancelled"`  | `UpdateProgressState` |
+| `"not-visible"` | `"busy"`       | Error code            |
+
+- `onProgressed` passes an object, `{ state, bytes, total }`, and also runs while the update downloads. It passed only the text that is now `state`.
+- `check` returns the state `downloading` for a flexible update that is on its way, no longer `interrupted`.
 
 ### [Intents](/modules/intents)
 
@@ -367,12 +406,18 @@ A module that is not here kept all its names.
 
 - A `className` without its `packageName`, and a list in `extras` that mixes kinds, fail with `invalid-input`, no longer `internal`.
 
+### [KeepAwake](/modules/keep-awake)
+
+- On the web, a page the user does not see fails with `busy`, no longer `unavailable`.
+
 ### [Kv](/modules/kv)
 
 | Before        | Now            | Where      |
 | ------------- | -------------- | ---------- |
 | `"io"`        | `"failed"`     | Error code |
 | `"corrupted"` | `"unreadable"` | Error code |
+
+- `freedBytes` of `compact` is a number, no longer a `bigint`.
 
 ### [LiveActivities](/modules/live-activities)
 
@@ -393,6 +438,7 @@ A module that is not here kept all its names.
 | `"invalid-content"`  | `"invalid-input"`             | Error code                   |
 
 - A server that sends updates by push uses the new names of the content too: `symbolIOS`, `startedAt`, and `endsAt`. Apps on both versions may be out at once, so send the old names beside them until nobody uses the old version.
+- An activity that runs while the user updates the app keeps its symbol and its timer.
 
 ### [LivePhotos](/modules/live-photos)
 
@@ -416,6 +462,8 @@ A module that is not here kept all its names.
 | `servicesEnabled()` | `isTurnedOn()`       |            |
 | `time`              | `at`                 | `Position` |
 
+- A device with location turned off fails with `unavailable`, no longer `failed`.
+
 ### [Maps](/modules/maps)
 
 | Before            | Now               | Where      |
@@ -423,6 +471,7 @@ A module that is not here kept all its names.
 | `"invalid-place"` | `"invalid-input"` | Error code |
 
 - `moveTo` and `showPoints` take their duration in milliseconds, no longer seconds.
+- A call while the app is not on screen fails with `busy` on Android, no longer `unavailable`.
 
 ### [MediaLibrary](/modules/media-library)
 
@@ -432,7 +481,7 @@ A module that is not here kept all its names.
 | `created`     | `createdAt`              | `Photo`, `LibraryVideo`; was in seconds |
 
 - `photos(0, 30)` is `photos({ limit: 30 })`, and `photos(30, 30)` is `photos({ offset: 30, limit: 30 })`; the same for `videos`.
-- `createdAt` is in milliseconds, `created` was in seconds.
+- `createdAt` is in milliseconds, `created` was in seconds. It is `null` when Android does not know the time.
 - `permission()` is new; it returns `not-asked` before the user answered.
 
 ### [NaverLogin](/modules/naver-login)
@@ -457,11 +506,12 @@ A module that is not here kept all its names.
 | --------------- | ---------------- | -------------------------------------------- |
 | `message`       | `messageIOS`     | `NfcOptions`, `WriteOptions`, `CloseOptions` |
 | `doneMessage`   | `doneMessageIOS` | `NfcOptions`, `WriteOptions`                 |
+| `failed`        | `failedIOS`      | `CloseOptions`                               |
 | `"unsupported"` | `"unavailable"`  | Error code                                   |
 | `"too-long"`    | `"too-large"`    | Error code                                   |
 
 - `read`, `write`, and `open` return `null` when the user closes the sheet or `close` ends the wait, and no longer fail with `cancelled`.
-- `capacity` is `null` when the browser does not tell it, no longer `0`.
+- `capacity` is `null` in a browser, which does not tell it, and for a tag that holds no records. It was `0`.
 
 ### [Notifications](/modules/notifications)
 
@@ -475,6 +525,7 @@ A module that is not here kept all its names.
 | `"push-unavailable"`     | `"unavailable"`          | Error code            |
 
 - `setForegroundPresentation` takes only what should be off; a part you leave out is on.
+- `pushTokenIOS` fails with `not-configured` without the push entitlement and with `timed-out` when Apple does not answer. Both were `push-unavailable`.
 
 ### [OnDeviceAi](/modules/on-device-ai)
 
@@ -508,6 +559,8 @@ A module that is not here kept all its names.
 | `PdfPicture`     | `PdfImage`        |            |
 | `"no-such-page"` | `"invalid-input"` | Error code |
 
+- A server that cannot be reached fails with `network`, no longer `not-found`.
+
 ### [Print](/modules/print)
 
 | Before           | Now               | Where      |
@@ -516,16 +569,20 @@ A module that is not here kept all its names.
 
 ### [QuickActions](/modules/quick-actions)
 
-| Before              | Now                             | Where      |
-| ------------------- | ------------------------------- | ---------- |
-| `"icon-unreadable"` | `"unreadable"`                  | Error code |
-| `"refused"`         | `"invalid-input"` or `"failed"` | Error code |
+| Before              | Now                             | Where         |
+| ------------------- | ------------------------------- | ------------- |
+| `iconIOS`           | `symbolIOS`                     | `QuickAction` |
+| `iconAndroid`       | `imageUriAndroid`               | `QuickAction` |
+| `"icon-unreadable"` | `"unreadable"`                  | Error code    |
+| `"refused"`         | `"invalid-input"` or `"failed"` | Error code    |
 
 ### [ScreenCapture](/modules/screen-capture)
 
 | Before        | Now             | Where |
 | ------------- | --------------- | ----- |
 | `recording()` | `isRecording()` |       |
+
+- `capture` fails with `busy` when the app shows no window, no longer `not-found`.
 
 ### [ScreenOrientation](/modules/screen-orientation)
 
@@ -543,9 +600,11 @@ A module that is not here kept all its names.
 
 ### [Sharing](/modules/sharing)
 
-| Before              | Now               | Where      |
-| ------------------- | ----------------- | ---------- |
-| `"invalid-content"` | `"invalid-input"` | Error code |
+| Before              | Now                                 | Where      |
+| ------------------- | ----------------------------------- | ---------- |
+| `"invalid-content"` | `"invalid-input"` or `"unreadable"` | Error code |
+
+- On the web, a call that does not follow a tap fails with `unavailable`, no longer `failed`.
 
 ### [Sockets](/modules/sockets)
 
@@ -557,10 +616,10 @@ A module that is not here kept all its names.
 
 ### [Speech](/modules/speech)
 
-| Before              | Now            | Where      |
-| ------------------- | -------------- | ---------- |
-| `speaking()`        | `isSpeaking()` |            |
-| `"voice-not-found"` | `"not-found"`  | Error code |
+| Before              | Now                                                                | Where      |
+| ------------------- | ------------------------------------------------------------------ | ---------- |
+| `speaking()`        | `isSpeaking()`                                                     |            |
+| `"voice-not-found"` | `"not-found"` for `voice`, `"unsupported-language"` for `language` | Error code |
 
 ### [SpeechRecognition](/modules/speech-recognition)
 
@@ -585,6 +644,8 @@ A module that is not here kept all its names.
 | `expiresAtMs` | `expiresAt`  | `SearchItem` |
 | `"full"`      | `"too-many"` | Error code   |
 
+- A picture that cannot be read fails with `unreadable`, no longer `invalid-input`.
+
 ### [Sqlite](/modules/sqlite)
 
 | Before                | Now                                 | Where      |
@@ -599,6 +660,8 @@ A module that is not here kept all its names.
 | ------------ | --------------- | ------------------ |
 | `appStoreId` | `appStoreIdIOS` | `StorePageOptions` |
 
+- On iOS, an App Store ID that is missing or not a number fails with `invalid-input`, no longer `unavailable`.
+
 ### [SystemUi](/modules/system-ui)
 
 | Before            | Now               | Where      |
@@ -611,6 +674,8 @@ A module that is not here kept all its names.
 | -------------------- | ------------------------ | ---------- |
 | `"image-unreadable"` | `"unreadable"`           | Error code |
 | `"unknown-language"` | `"unsupported-language"` | Error code |
+
+- On Android, a reader that cannot be downloaded without a network fails with `network`, no longer `unavailable`.
 
 ### [TrackingTransparency](/modules/tracking-transparency)
 
@@ -634,6 +699,8 @@ A module that is not here kept all its names.
 | `"unsupported"`           | `"unavailable"`          | `TranslatorAvailability` |
 | `"unsupported-languages"` | `"unsupported-language"` | Error code               |
 
+- On iOS before 26, a missing language while the app is not on screen fails with `busy`, no longer `not-downloaded`.
+
 ### [Updates](/modules/updates)
 
 | Before          | Now            | Where            |
@@ -646,6 +713,8 @@ A module that is not here kept all its names.
 | `receivedBytes` | `bytes`        | `UpdateProgress` |
 | `totalBytes`    | `total`        | `UpdateProgress` |
 
+- `setChannel` fails with `invalid-input` for a wrong name, no longer `not-configured`, which has no `message` any more.
+
 ### [Video](/modules/video)
 
 | Before        | Now               | Where                                            |
@@ -654,6 +723,7 @@ A module that is not here kept all its names.
 | `repeat`      | `repeats`         | `VideoProps`                                     |
 | `startAt`     | `startPositionMs` | `VideoProps`; was in seconds                     |
 | `skipSeconds` | `skipMs`          | `VideoDetails`; was in seconds                   |
+| `artwork`     | `artworkUri`      | `VideoDetails`                                   |
 | `duration`    | `durationMs`      | `VideoLoad`, `VideoProgress`; was in seconds     |
 | `position`    | `positionMs`      | `VideoProgress`, `VideoPosition`; was in seconds |
 | `buffered`    | `bufferedMs`      | `VideoProgress`; was in seconds                  |
@@ -684,9 +754,9 @@ A module that is not here kept all its names.
 
 ### [WalletPasses](/modules/wallet-passes)
 
-| Before           | Now               | Where      |
-| ---------------- | ----------------- | ---------- |
-| `"invalid-pass"` | `"invalid-input"` | Error code |
+| Before           | Now                                               | Where      |
+| ---------------- | ------------------------------------------------- | ---------- |
+| `"invalid-pass"` | `"invalid-input"`, `"unreadable"`, or `"network"` | Error code |
 
 ### [WebBrowser](/modules/web-browser)
 
@@ -712,6 +782,8 @@ A module that is not here kept all its names.
 | `"other"`          | `"failed"`          | `WebFailureReason` |
 | `"invalid-url"`    | `"invalid-input"`   | Error code         |
 | `"invalid-cookie"` | `"invalid-input"`   | Error code         |
+
+- `network` also covers a server that has no such name or does not answer, which was `not-found`.
 
 ### [Widgets](/modules/widgets)
 

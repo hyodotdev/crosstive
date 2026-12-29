@@ -23,6 +23,7 @@ const SpeechError = c.error('SpeechError', [
   ['unavailable', []],
   ['invalid-input', [['message', () => c.string]]],
   ['not-found', []],
+  ['unsupported-language', []],
 ]);
 
 const module: PlatformModule = {

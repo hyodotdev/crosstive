@@ -95,15 +95,17 @@ struct UpdatesErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "UpdatesError", "not-configured", std::move(fields));
       case 1:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "UpdatesError", "network", std::move(fields));
+        crosstive::throwError(rt, module, "UpdatesError", "invalid-input", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "UpdatesError", "untrusted", std::move(fields));
+        crosstive::throwError(rt, module, "UpdatesError", "network", std::move(fields));
       case 3:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "UpdatesError", "untrusted", std::move(fields));
+      case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "UpdatesError", "failed", std::move(fields));
       default:

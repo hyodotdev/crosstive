@@ -176,17 +176,17 @@ ask too often.
 
 ## Errors
 
-| Code                | When                                                               | Then                                      |
-| ------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
-| `permission-denied` | The user did not allow the location                                | Explain why, and link to the settings     |
-| `unavailable`       | Location is off, or the device found no position                   | Check `isTurnedOn` to tell which          |
-| `network`           | `address`, `find`, or on iOS `current` could not reach the network | Try again later                           |
-| `failed`            | Anything else; `message` holds what the system said                | Show it, and let the user type an address |
+| Code                | When                                                                       | Then                                      |
+| ------------------- | -------------------------------------------------------------------------- | ----------------------------------------- |
+| `permission-denied` | The user did not allow the location                                        | Explain why, and link to the settings     |
+| `unavailable`       | Location is off, the device found no position, or it has no address lookup | Check `isTurnedOn` to tell which          |
+| `network`           | `address`, `find`, or on iOS `current` could not reach the network         | Try again later                           |
+| `failed`            | Anything else; `message` holds what the system said                        | Show it, and let the user type an address |
 
 ## Platform notes
 
 - **Android without Google Play services** often has no address lookup, which
-  then fails with `failed`.
+  then fails with `unavailable`.
 - **Browsers** ask only together with a position, so there `requestPermission`
   finds one. They have no address lookup and no compass.
 - **Apple TV** finds its position once, with `current`; it does not move.

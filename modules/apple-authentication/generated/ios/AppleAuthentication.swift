@@ -247,7 +247,11 @@ public enum AppleAuthenticationError: Error, Equatable, Sendable {
     /// Android only: `options.android` is missing, or one of its values cannot
     /// work.
     ///
-    /// - `message`: Which value, and why.
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
+    /// Android only: `scheme` in `crosstive.json` lacks the one of `app_url`.
+    ///
+    /// - `message`: What to add.
     case notConfigured(message: String)
     /// The app is not on screen, or a sign-in is already open.
     case busy
@@ -263,12 +267,16 @@ extension AppleAuthenticationError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 1:
             self = .notConfigured(
                 message: try String(from: &reader)
             )
-        case 1: self = .busy
-        case 2: self = .unavailable
-        case 3:
+        case 2: self = .busy
+        case 3: self = .unavailable
+        case 4:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -278,15 +286,18 @@ extension AppleAuthenticationError: Wire {
 
     public func write(to writer: inout WireWriter) {
         switch self {
-        case let .notConfigured(message):
+        case let .invalidInput(message):
             UInt32(0).write(to: &writer)
             message.write(to: &writer)
-        case .busy:
+        case let .notConfigured(message):
             UInt32(1).write(to: &writer)
-        case .unavailable:
+            message.write(to: &writer)
+        case .busy:
             UInt32(2).write(to: &writer)
-        case let .failed(message):
+        case .unavailable:
             UInt32(3).write(to: &writer)
+        case let .failed(message):
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }
     }

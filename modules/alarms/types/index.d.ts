@@ -156,7 +156,7 @@ export interface AlarmsModule {
   /**
    * Asks the user. On Android it asks for notifications, and opens the
    * settings screen for alarms where the user turns them on; while the app
-   * is not on screen, it fails with `"failed"`.
+   * is not on screen, it fails with `"busy"`.
    *
    * Available on Android and iOS only. On other platforms it rejects with a
    * `CrosstiveError` with code `unavailable`.

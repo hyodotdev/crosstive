@@ -9,6 +9,7 @@ import * as web from '../../web';
 
 const KeepAwakeError = c.error('KeepAwakeError', [
   ['unavailable', []],
+  ['busy', []],
 ]);
 
 const module: PlatformModule = {

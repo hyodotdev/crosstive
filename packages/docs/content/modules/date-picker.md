@@ -170,9 +170,9 @@ least:
 
 | Platform | Shows                              | Size                                                           |
 | -------- | ---------------------------------- | -------------------------------------------------------------- |
-| iOS      | `display="wheels"` (any mode)      | 216 pt high, 320 pt wide                                       |
-| iOS      | `display="inline"`, `date`         | about 330 pt high; `date-time` about 370 pt                    |
-| iOS      | `display="compact"`                | one line, 40 pt; the label keeps its width at the leading edge |
+| iOS      | `displayIOS="wheels"` (any mode)   | 216 pt high, 320 pt wide                                       |
+| iOS      | `displayIOS="inline"`, `date`      | about 330 pt high; `date-time` about 370 pt                    |
+| iOS      | `displayIOS="compact"`             | one line, 40 pt; the label keeps its width at the leading edge |
 | Android  | the calendar (`date`, `date-time`) | about 350 × 460 dp in portrait                                 |
 | Android  | the clock (`time`)                 | about 330 × 420 dp in portrait                                 |
 | Web      | the browser's field                | one line, about 40 px                                          |
@@ -196,7 +196,8 @@ into range, and reported, on Enter or when the field loses focus.
 | `unavailable`   | On the web, `pick` was called outside the user's tap or key press, the only time a browser opens its picker. Always on Apple TV                                           |
 | `invalid-input` | `value`, `minimum`, or `maximum` is not in the form of `mode`, `minimum` is after `maximum`, or `minuteIntervalIOS` does not divide 60 or is above 30; `message` names it |
 
-A view with an invalid prop keeps what it showed and logs a warning.
+A view with an invalid prop keeps what it showed and logs a warning. On the web an
+invalid `value` shows an empty field, and an invalid bound does not count.
 
 ## What each option does where
 

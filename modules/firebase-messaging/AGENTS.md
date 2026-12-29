@@ -17,7 +17,7 @@ This file holds what is specific to FirebaseMessaging.
   listens before calling. iOS calls the delegate inside `register` when it has
   the ID cached, and only when the ID changed otherwise, so the module returns
   the last reported ID when no new one arrives. Without any report in 30
-  seconds `register` rejects with `unavailable`.
+  seconds `register` rejects with `network`.
 - **Registration starts at `register` and ends at `unregister`.** Firebase's
   auto-init registers by itself at a start. The module turns it off by default
   (`firebase_messaging_auto_init_enabled` in `android/AndroidManifest.xml`,

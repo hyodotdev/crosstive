@@ -348,7 +348,11 @@
         },
         {
           "name": "NotFound",
-          "docs": "The voice or the language is not on the device."
+          "docs": "The device has no voice with this `voice`."
+        },
+        {
+          "name": "UnsupportedLanguage",
+          "docs": "The device has no voice for this `language`."
         }
       ]
     }

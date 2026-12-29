@@ -28,8 +28,11 @@ data class Photo(
     val width: UInt,
     /** Height in pixels. */
     val height: UInt,
-    /** When it was taken or added, in milliseconds since 1970. */
-    val createdAt: Double,
+    /**
+     * When it was taken or added, in milliseconds since 1970. Nothing when
+     * the library does not know.
+     */
+    val createdAt: Double?,
 )
 
 /** A video in the library. */
@@ -40,8 +43,11 @@ data class LibraryVideo(
     val width: UInt,
     /** Height in pixels. */
     val height: UInt,
-    /** When it was taken or added, in milliseconds since 1970. */
-    val createdAt: Double,
+    /**
+     * When it was taken or added, in milliseconds since 1970. Nothing when
+     * the library does not know.
+     */
+    val createdAt: Double?,
     /** Length in milliseconds. */
     val durationMs: Double,
 )
@@ -64,7 +70,7 @@ sealed class MediaLibraryError : Exception() {
     class PermissionDenied : MediaLibraryError()
     /** No photo or video the app may read has this ID. */
     class NotFound : MediaLibraryError()
-    /** The file to save is not a photo or a video that can be read. */
+    /** The file to save, or the photo of a thumbnail, cannot be read. */
     class Unreadable : MediaLibraryError()
     /** The app is not on screen, where the system asks the user. */
     class Busy : MediaLibraryError()
@@ -161,21 +167,21 @@ internal fun WireWriter.photo(value: Photo) {
     string(value.id)
     u32(value.width)
     u32(value.height)
-    f64(value.createdAt)
+    option(value.createdAt) { f64(it) }
 }
 
 internal fun WireReader.photo(): Photo = Photo(
     id = string(),
     width = u32(),
     height = u32(),
-    createdAt = f64(),
+    createdAt = option { f64() },
 )
 
 internal fun WireWriter.libraryVideo(value: LibraryVideo) {
     string(value.id)
     u32(value.width)
     u32(value.height)
-    f64(value.createdAt)
+    option(value.createdAt) { f64(it) }
     f64(value.durationMs)
 }
 
@@ -183,7 +189,7 @@ internal fun WireReader.libraryVideo(): LibraryVideo = LibraryVideo(
     id = string(),
     width = u32(),
     height = u32(),
-    createdAt = f64(),
+    createdAt = option { f64() },
     durationMs = f64(),
 )
 

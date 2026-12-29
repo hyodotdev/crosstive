@@ -5,7 +5,7 @@ import {CrosstiveError, requireModule} from 'crosstive';
 /** Result of compacting the storage file. */
 export interface CompactReport {
   /** Bytes the storage file shrank by. */
-  freedBytes: bigint;
+  freedBytes: number;
   /** Number of keys that remain. */
   liveKeys: number;
 }

@@ -134,7 +134,8 @@ export function Checkout({ url }: { url: string }) {
 - **New windows**: a link with `target="_blank"` opens in the same view. With
   `opensWindows={false}` it goes to `onLinkLeft` with the reason `window`. On the
   web it always opens a new tab.
-- **On the web** `openLink` returns `true` once the browser was asked, because a
+- **On the web** the browser follows links in the page itself: `onLinkLeft` is not sent
+  and `opens` does nothing. `openLink` returns `true` once the browser was asked, because a
   browser does not tell whether something opened.
 
 ## Loading, going back, and errors

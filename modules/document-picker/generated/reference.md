@@ -75,6 +75,7 @@ Why a DocumentPicker operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a file browser is already open. |
-| `invalid-input` | `message: string` | A MIME type is malformed, or the file to save is missing. |
+| `invalid-input` | `message: string` | A MIME type is malformed, or the file to save is not a `file://` URI. |
+| `unreadable` |  | The file to save is missing, or the app cannot read it. |
 | `unavailable` |  | The device has no file browser, or the browser opens one only from the user's tap. |
 | `failed` | `message: string` | A chosen file could not be read or copied. |

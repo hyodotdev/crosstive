@@ -208,5 +208,5 @@ Why a BackgroundLocation operation failed.
 | `permission-denied` |  | The user did not allow what the call needs. |
 | `busy` |  | `start` was called while the app is not on screen. |
 | `unavailable` |  | Location is turned off, or the device has no source for it. |
-| `invalid-input` | `message: string` | An area is not valid, or there are more than the system takes: 20 on iOS, 100 on Android. |
-| `failed` | `message: string` | The system reported a failure. |
+| `too-many` |  | There are more areas than the system takes: 20 on iOS, 100 on Android. |
+| `invalid-input` | `message: string` | An area is not valid. |

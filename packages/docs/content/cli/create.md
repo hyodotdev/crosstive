@@ -14,7 +14,7 @@ files, the first screen in `app/`, where
 `android/`, and `web/` projects a [build](/cli/build) writes, and `AGENTS.md`
 with `CLAUDE.md`, which point an
 [AI coding assistant](/guides/ai-assistants) at the brief for this app. The app template is inside the command,
-so nothing is downloaded. The iOS project builds with
+so it also works offline; it asks npm only for the newest fix of the router. The iOS project builds with
 [SwiftPM](/cli/build#swiftpm-or-cocoapods), so CocoaPods is not needed.
 
 The directory name becomes the app name: `my-app` is `MyApp`. The bundle

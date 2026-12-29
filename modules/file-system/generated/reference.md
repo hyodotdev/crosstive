@@ -134,7 +134,7 @@ A file or a directory.
 | --- | --- | --- |
 | `isDirectory` | `boolean` | Whether it is a directory. |
 | `size` | `number` | Size in bytes; `0` for a directory. |
-| `modifiedAt` | `number` | When it last changed, in milliseconds since 1970. |
+| `modifiedAt` | `number \| null` | When it last changed, in milliseconds since 1970. Nothing when the system does not know, as for a directory in a browser. |
 
 ### Errors
 

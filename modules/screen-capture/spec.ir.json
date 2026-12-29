@@ -215,8 +215,12 @@
       "docs": "Why `capture` failed.",
       "variants": [
         {
+          "name": "Busy",
+          "docs": "The app is not on screen."
+        },
+        {
           "name": "NotFound",
-          "docs": "No view on the screen has this `nativeID`, or the app shows no\nwindow."
+          "docs": "No view on the screen has this `nativeID`."
         },
         {
           "name": "Failed",

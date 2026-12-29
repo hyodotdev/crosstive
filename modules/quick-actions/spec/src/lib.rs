@@ -26,10 +26,10 @@ pub struct QuickAction {
     /// A second line. Android shows it after the title where there is room.
     pub subtitle: Option<String>,
     /// The name of an SF Symbol, such as `"square.and.pencil"`.
-    pub icon_ios: Option<String>,
+    pub symbol_ios: Option<String>,
     /// The URI of a picture, such as
     /// `Image.resolveAssetSource(require("./new.png")).uri`.
-    pub icon_android: Option<String>,
+    pub image_uri_android: Option<String>,
     /// Values of your own that `chosen` gives back.
     pub data: Option<HashMap<String, String>>,
 }
@@ -51,7 +51,7 @@ pub enum QuickActionsError {
         /// How many it takes.
         limit: u32,
     },
-    /// `icon_android` is not a picture the app can read.
+    /// `image_uri_android` is not a picture the app can read.
     Unreadable,
     /// An `id` or a `title` is empty.
     InvalidInput {

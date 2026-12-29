@@ -241,7 +241,7 @@ not reported.
 | Code          | When                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------- |
 | `unreadable`  | `read` got no picture: the file is gone, is not a picture, or the app may not read it |
-| `unavailable` | On the web: the browser cannot scan, or not the formats asked for                     |
+| `unavailable` | On the web: the browser cannot scan, or not these formats, or there is no camera      |
 | `busy`        | `requestPermission` while the app is not on screen                                    |
 | `failed`      | The system or the browser reported a failure; `message` holds it                      |
 

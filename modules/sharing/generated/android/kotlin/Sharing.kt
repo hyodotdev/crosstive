@@ -70,14 +70,22 @@ sealed class SharingError : Exception() {
     /** The app is not on screen, or a share sheet is already open. */
     class Busy : SharingError()
     /**
-     * The content is empty, a file is missing, or `url` or `mime_type` is
-     * not in its form.
+     * The content is empty, or a URI, `url`, or `mime_type` is not in its
+     * form.
      */
     class InvalidInput(
         /** What is wrong with it. */
         override val message: String,
     ) : SharingError()
-    /** The browser cannot share this content. */
+    /** A file is missing, or the app cannot read it. */
+    class Unreadable(
+        /** Which one, and why. */
+        override val message: String,
+    ) : SharingError()
+    /**
+     * The browser cannot share this content, or shares only right after the
+     * user's tap.
+     */
     class Unavailable : SharingError()
     /** The system reported a failure. */
     class Failed(
@@ -168,11 +176,15 @@ internal fun WireWriter.sharingError(value: SharingError) {
             i32(1)
             string(value.message)
         }
-        is SharingError.Unavailable -> {
+        is SharingError.Unreadable -> {
             i32(2)
+            string(value.message)
+        }
+        is SharingError.Unavailable -> {
+            i32(3)
         }
         is SharingError.Failed -> {
-            i32(3)
+            i32(4)
             string(value.message)
         }
     }
@@ -183,8 +195,11 @@ internal fun WireReader.sharingError(): SharingError = when (i32()) {
     1 -> SharingError.InvalidInput(
         message = string(),
     )
-    2 -> SharingError.Unavailable()
-    3 -> SharingError.Failed(
+    2 -> SharingError.Unreadable(
+        message = string(),
+    )
+    3 -> SharingError.Unavailable()
+    4 -> SharingError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `SharingError` variant")

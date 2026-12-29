@@ -234,7 +234,7 @@ ship.
 - **`log`** adds a line to the log of the next report; Crashlytics keeps the
   newest 64 kB. Lines written before Firebase started on iOS are kept and
   added in order.
-- **`setUserId`** sets the ID reports carry; `""` removes it. Use an ID from
+- **`setUserId`** sets the ID reports carry; `null` removes it. Use an ID from
   your own system, not a name or an email address.
 - **`setAttributes`** sets keys that every later report carries, up to 64;
   Crashlytics ignores keys beyond that and cuts keys and values at 1024

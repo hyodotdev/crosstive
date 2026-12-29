@@ -236,7 +236,20 @@
         },
         {
           "name": "InvalidInput",
-          "docs": "An attachment is not a `file://` URI of a file the app can read.",
+          "docs": "An attachment is not a `file://` URI.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "Unreadable",
+          "docs": "An attachment is missing, or the app cannot read it.",
           "fields": [
             {
               "name": "message",

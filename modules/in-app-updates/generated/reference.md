@@ -53,8 +53,8 @@ Available on Android only. On other platforms it rejects with a
 InAppUpdates.onProgressed(listener: (event: UpdateProgress) => void): Subscription
 ```
 
-Emits when an update that started with the flexible flow is
-downloaded, canceled, or failed, not while it downloads.
+Emits while an update that started with the flexible flow downloads,
+and when it is downloaded, cancelled, or failed.
 
 Available on Android only. On other platforms the listener is
 never called.
@@ -72,6 +72,16 @@ A version of the app on Google Play that is newer than the installed one.
 | `immediateAllowed` | `boolean` | Whether Google Play allows the immediate flow. |
 | `flexibleAllowed` | `boolean` | Whether Google Play allows the flexible flow. |
 
+#### `UpdateProgress`
+
+How far a flexible update is.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `state` | `UpdateProgressState` | What it does. |
+| `bytes` | `number` | Bytes downloaded so far. |
+| `total` | `number \| null` | Bytes to download. Nothing while Google Play does not tell. |
+
 #### `UpdateState`
 
 How far an update is.
@@ -79,6 +89,7 @@ How far an update is.
 | Value | Description |
 | --- | --- |
 | `available` | It can start. |
+| `downloading` | It downloads, after the flexible flow. |
 | `interrupted` | An immediate update was interrupted. Start the immediate flow again. |
 | `downloaded` | It is ready to install. |
 
@@ -91,14 +102,15 @@ How an update runs.
 | `immediate` | Google Play covers the app until the update is installed. |
 | `flexible` | The update downloads while the app stays in use. |
 
-#### `UpdateProgress`
+#### `UpdateProgressState`
 
-What happened to a flexible update.
+What a flexible update does.
 
 | Value | Description |
 | --- | --- |
+| `downloading` | It downloads, or waits to. |
 | `downloaded` | It is ready to install. |
-| `cancelled` | The user canceled it. |
+| `cancelled` | The user cancelled it. |
 | `failed` | It could not be downloaded or installed. |
 
 ### Errors

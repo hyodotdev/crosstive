@@ -90,8 +90,10 @@ const subscription = Bluetooth.onStateChanged((state) => {
 // When the screen closes: subscription.remove();
 ```
 
-`requestPermission` returns `granted` or `denied`. Every other call fails with
-`permission-denied` or `off` when Bluetooth is not ready.
+`requestPermission` returns `granted` or `denied`. When Bluetooth is not ready,
+`startScan` and `connect` fail with `permission-denied` or `off`, or with
+`unavailable` on a device that has none. A call to a device that is not connected
+fails with `not-connected`.
 
 ## Find devices
 
@@ -239,8 +241,8 @@ export async function chooseSensor() {
 }
 ```
 
-`chooseWeb` returns `null` when the user closes the list. After `chooseWeb`, every call is the same
-as on a phone. Chrome and Edge have Bluetooth, on computers and on Android; Safari
+`chooseWeb` returns `null` when the user closes the list. After `chooseWeb`, every call but
+`signal` is the same as on a phone. Chrome and Edge have Bluetooth, on computers and on Android; Safari
 and Firefox do not, and `state` is `unavailable` there.
 
 ## Platform notes

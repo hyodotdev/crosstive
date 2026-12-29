@@ -135,8 +135,10 @@ pub struct PdfFailure {
 /// What kept a view from showing a file.
 #[crosstive::enumeration]
 pub enum PdfFailureReason {
-    /// There is no such file, or the app cannot read or load it.
+    /// There is no such file, or the app may not read it.
     NotFound,
+    /// The server of an `https://` file could not be reached.
+    Network,
     /// The file needs a password, or another one.
     WrongPassword,
     /// The file is not a PDF, or it is damaged.
@@ -148,8 +150,10 @@ pub enum PdfFailureReason {
 /// Why a Pdf operation failed.
 #[crosstive::error]
 pub enum PdfError {
-    /// There is no such file, or the app cannot read or load it.
+    /// There is no such file, or the app may not read it.
     NotFound,
+    /// The server of an `https://` file could not be reached.
+    Network,
     /// The file needs a password, or another one.
     WrongPassword,
     /// The file is not a PDF, or it is damaged.

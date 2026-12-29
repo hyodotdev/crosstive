@@ -100,7 +100,8 @@ extension Announcement: Wire {
 public enum LocalDiscoveryError: Error, Equatable, Sendable {
     /// This platform cannot look for services.
     case unavailable
-    /// The type is not one such as `_ipp._tcp`.
+    /// The type is not one such as `_ipp._tcp`, the name is empty, the port is
+    /// `0`, or a detail is too long or has `=` in its name.
     ///
     /// - `message`: Which value, and why.
     case invalidInput(message: String)

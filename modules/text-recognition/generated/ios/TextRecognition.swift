@@ -122,8 +122,10 @@ public enum TextRecognitionError: Error, Equatable, Sendable {
     case unreadable
     /// None of the languages is one of `languages`.
     case unsupportedLanguage
-    /// Android could not download the reader: the device is offline, or has
-    /// no Google Play services.
+    /// Android has to download the reader first, and could not: the device is
+    /// offline.
+    case network
+    /// The device has no Google Play services, which bring the reader.
     case unavailable
     /// Reading failed.
     ///
@@ -136,8 +138,9 @@ extension TextRecognitionError: Wire {
         switch try UInt32(from: &reader) {
         case 0: self = .unreadable
         case 1: self = .unsupportedLanguage
-        case 2: self = .unavailable
-        case 3:
+        case 2: self = .network
+        case 3: self = .unavailable
+        case 4:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -151,10 +154,12 @@ extension TextRecognitionError: Wire {
             UInt32(0).write(to: &writer)
         case .unsupportedLanguage:
             UInt32(1).write(to: &writer)
-        case .unavailable:
+        case .network:
             UInt32(2).write(to: &writer)
-        case let .failed(message):
+        case .unavailable:
             UInt32(3).write(to: &writer)
+        case let .failed(message):
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }
     }

@@ -225,7 +225,7 @@
         },
         {
           "name": "InvalidInput",
-          "docs": "The type is not one such as `_ipp._tcp`.",
+          "docs": "The type is not one such as `_ipp._tcp`, the name is empty, the port is\n`0`, or a detail is too long or has `=` in its name.",
           "fields": [
             {
               "name": "message",

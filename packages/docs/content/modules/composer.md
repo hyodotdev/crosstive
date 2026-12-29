@@ -107,12 +107,13 @@ export function SendInvoice({ html }: { html: string }) {
 
 `mail` and `text` reject with a `ComposerError`.
 
-| Code            | When                                                                                                       |
-| --------------- | ---------------------------------------------------------------------------------------------------------- |
-| `unavailable`   | No app can write it: no mail account on iOS, no mail app on Android, or a device that sends no texts       |
-| `busy`          | Another message is open, the app is in the background, or another screen is still closing                  |
-| `invalid-input` | An attachment is not a `file://` URI, is missing, is a folder, or cannot be read; `message` says which one |
-| `failed`        | The system reported a failure; `message` says what it reported                                             |
+| Code            | When                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| `unavailable`   | No app can write it: no mail account on iOS, no mail app on Android, or a device that sends no texts |
+| `busy`          | Another message is open, the app is in the background, or another screen is still closing            |
+| `invalid-input` | An attachment is not a `file://` URI, or iOS cannot send its kind of file; `message` says which one  |
+| `unreadable`    | An attachment is missing, is a folder, or cannot be read; `message` says which one                   |
+| `failed`        | The system reported a failure; `message` says what it reported                                       |
 
 ## Platform notes
 

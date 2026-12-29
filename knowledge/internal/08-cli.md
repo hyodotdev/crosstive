@@ -28,7 +28,8 @@ rules a new command or flag must follow.
   matches the machine.
 - `npx crosstive ...` works on a machine with no Rust toolchain.
 - The app template (`packages/template`) is compiled into the binary, so
-  `create` uses no network, and a build uses none until it starts a tool.
+  `create` and `add` use the network only to look up versions in npm, and a
+  build uses none until it starts a tool.
 
 ## Commands (First Scope)
 

@@ -32,9 +32,10 @@ toolchain.
 There is no `start` or `submit` command. Start Metro with `npm start`, and
 upload a store build with the store's own tools.
 
-Three commands use the network, through the tools they start: `build` and
-`run` when Xcode's, Gradle's, or React Native's tools download what they
-lack, and `build-rust`, which runs `rustup target add` and `cargo build`.
+`create` and `add` ask npm for versions, and go on without an answer. Others use the
+network through the tools they start: `build` and `run` when Xcode's, Gradle's, or
+React Native's tools download what they lack, and `build-rust`, which runs
+`rustup target add` and `cargo build`.
 
 ## Every command
 

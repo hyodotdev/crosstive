@@ -365,7 +365,7 @@ How to record.
 | `quality` | `RecordingQuality \| null` | How the sound is kept. `"standard"` unless set. A browser records in its own way. |
 | `maxDurationMs` | `number \| null` | Ends the recording after this many milliseconds, which `onRecordingInterrupted` tells. |
 | `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
-| `backgroundNotification` | `RecordingNotification \| null` | Records on when the app leaves the screen, with this notification on Android. Unset, Android ends the recording there, and before Android 10 records silence. iOS needs the `audio` background mode and shows its own sign. |
+| `backgroundNotificationAndroid` | `RecordingNotification \| null` | Records on when the app leaves the screen, with this notification on Android. Unset, Android ends the recording there, and before Android 10 records silence. iOS needs the `audio` background mode and shows its own sign. |
 
 #### `RecordingNotification`
 
@@ -382,7 +382,7 @@ How to listen.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `sampleRate` | `number \| null` | Samples a second of `onHeard`, from `8000` to `48000`; another number fails with `"failed"`. `16000` unless set, which is what speech models expect. |
+| `sampleRate` | `number \| null` | Samples a second of `onHeard`, from `8000` to `48000`; another number fails with `"invalid-input"`. `16000` unless set, which is what speech models expect. |
 | `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
 
 #### `HeardSound`
@@ -418,7 +418,7 @@ The state of a recording in progress.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `durationMs` | `number` | Seconds recorded so far. |
+| `durationMs` | `number` | Milliseconds recorded so far. |
 | `level` | `number` | Loudness of the last moment, from `0.0` (silence) to `1.0`. |
 
 #### `RecordingInterruption`
@@ -427,7 +427,7 @@ A recording that ended before it was stopped.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `durationMs` | `number` | Seconds recorded until then. |
+| `durationMs` | `number` | Milliseconds recorded until then. |
 | `message` | `string` | Why it ended, for logs. The text differs between platforms. |
 
 #### `Track`
@@ -441,7 +441,7 @@ of it.
 | `title` | `string \| null` | The title in the controls. The app's name unless set. |
 | `artist` | `string \| null` | Who made it. |
 | `album` | `string \| null` | What it is part of, such as an album or a podcast. |
-| `artwork` | `string \| null` | The picture in the controls: a `file://` URI or an `https://` URL. |
+| `artworkUri` | `string \| null` | The picture in the controls: a `file://` URI or an `https://` URL. |
 
 #### `Sound`
 
@@ -556,5 +556,6 @@ Why an Audio operation failed.
 | `not-recording` |  | No recording is in progress. |
 | `not-found` |  | No loaded sound has this id, or it has no track at this position. |
 | `unreadable` | `message: string` | The sound could not be opened. |
+| `network` | `message: string` | The server of an `https://` sound could not be reached. |
 | `invalid-input` | `message: string` | `loadTracks` got no track, or a sample rate is out of range. |
 | `failed` | `message: string` | The operating system reported a failure. |

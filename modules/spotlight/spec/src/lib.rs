@@ -74,9 +74,14 @@ pub struct SearchedText {
 pub enum SpotlightError {
     /// This device has no search for apps.
     Unavailable,
-    /// An item cannot be used.
+    /// An item has no `id` or no `title`.
     InvalidInput {
         /// What is wrong with it.
+        message: String,
+    },
+    /// The picture of an item could not be read.
+    Unreadable {
+        /// Which one, and why.
         message: String,
     },
     /// The app has added as much as the system takes.

@@ -47,8 +47,8 @@ export function UpdateButton() {
 
   useEffect(() => {
     if (Platform.OS !== "android") return;
-    const subscription = InAppUpdates.onProgressed((progress) =>
-      setIsReady(progress === "downloaded"),
+    const subscription = InAppUpdates.onProgressed(({ state }) =>
+      setIsReady(state === "downloaded"),
     );
     const start = async () => {
       const update = await InAppUpdates.check();
@@ -73,8 +73,8 @@ An update can finish downloading after the app was closed. `check` then
 returns it with the state `downloaded`, ready to install. The state
 `interrupted` means an immediate update did not finish: start it again.
 
-`onProgressed` reports `downloaded`, `cancelled`, or `failed`, and nothing while the
-update downloads.
+`onProgressed` runs while the update downloads, with the `bytes` so far and the `total`, and
+once more with the `state` it ends with: `downloaded`, `cancelled`, or `failed`.
 
 ## Platform notes
 

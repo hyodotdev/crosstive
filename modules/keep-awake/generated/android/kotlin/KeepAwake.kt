@@ -9,10 +9,12 @@ import io.github.hyodotdev.crosstive.WireWriter
 /** Why a KeepAwake operation failed. */
 sealed class KeepAwakeError : Exception() {
     /**
-     * The browser has no Screen Wake Lock API, or refused: the page is
-     * hidden, or the device saves power. Only on the web.
+     * The browser has no Screen Wake Lock API, or refused, such as when the
+     * device saves power. Only on the web.
      */
     class Unavailable : KeepAwakeError()
+    /** The page is hidden. Only on the web. */
+    class Busy : KeepAwakeError()
 }
 
 /**
@@ -56,10 +58,14 @@ internal fun WireWriter.keepAwakeError(value: KeepAwakeError) {
         is KeepAwakeError.Unavailable -> {
             i32(0)
         }
+        is KeepAwakeError.Busy -> {
+            i32(1)
+        }
     }
 }
 
 internal fun WireReader.keepAwakeError(): KeepAwakeError = when (i32()) {
     0 -> KeepAwakeError.Unavailable()
+    1 -> KeepAwakeError.Busy()
     else -> throw WireException("unknown `KeepAwakeError` variant")
 }

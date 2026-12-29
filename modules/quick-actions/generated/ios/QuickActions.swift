@@ -12,19 +12,19 @@ public struct QuickAction: Equatable, Sendable {
     /// A second line. Android shows it after the title where there is room.
     public var subtitle: String?
     /// The name of an SF Symbol, such as `"square.and.pencil"`.
-    public var iconIOS: String?
+    public var symbolIOS: String?
     /// The URI of a picture, such as
     /// `Image.resolveAssetSource(require("./new.png")).uri`.
-    public var iconAndroid: String?
+    public var imageUriAndroid: String?
     /// Values of your own that `chosen` gives back.
     public var data: [String: String]?
 
-    public init(id: String, title: String, subtitle: String?, iconIOS: String?, iconAndroid: String?, data: [String: String]?) {
+    public init(id: String, title: String, subtitle: String?, symbolIOS: String?, imageUriAndroid: String?, data: [String: String]?) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
-        self.iconIOS = iconIOS
-        self.iconAndroid = iconAndroid
+        self.symbolIOS = symbolIOS
+        self.imageUriAndroid = imageUriAndroid
         self.data = data
     }
 }
@@ -34,8 +34,8 @@ extension QuickAction: Wire {
         id = try String(from: &reader)
         title = try String(from: &reader)
         subtitle = try Optional<String>(from: &reader)
-        iconIOS = try Optional<String>(from: &reader)
-        iconAndroid = try Optional<String>(from: &reader)
+        symbolIOS = try Optional<String>(from: &reader)
+        imageUriAndroid = try Optional<String>(from: &reader)
         data = try Optional<Dictionary<String, String>>(from: &reader)
     }
 
@@ -43,8 +43,8 @@ extension QuickAction: Wire {
         id.write(to: &writer)
         title.write(to: &writer)
         subtitle.write(to: &writer)
-        iconIOS.write(to: &writer)
-        iconAndroid.write(to: &writer)
+        symbolIOS.write(to: &writer)
+        imageUriAndroid.write(to: &writer)
         data.write(to: &writer)
     }
 }
@@ -80,7 +80,7 @@ public enum QuickActionsError: Error, Equatable, Sendable {
     ///
     /// - `limit`: How many it takes.
     case tooMany(limit: UInt32)
-    /// `icon_android` is not a picture the app can read.
+    /// `image_uri_android` is not a picture the app can read.
     case unreadable
     /// An `id` or a `title` is empty.
     ///

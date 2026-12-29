@@ -104,17 +104,11 @@ sealed class BackgroundLocationError : Exception() {
     class Busy : BackgroundLocationError()
     /** Location is turned off, or the device has no source for it. */
     class Unavailable : BackgroundLocationError()
-    /**
-     * An area is not valid, or there are more than the system takes: 20 on
-     * iOS, 100 on Android.
-     */
+    /** There are more areas than the system takes: 20 on iOS, 100 on Android. */
+    class TooMany : BackgroundLocationError()
+    /** An area is not valid. */
     class InvalidInput(
         /** Which one, and why. */
-        override val message: String,
-    ) : BackgroundLocationError()
-    /** The system reported a failure. */
-    class Failed(
-        /** What it reported. */
         override val message: String,
     ) : BackgroundLocationError()
 }
@@ -282,11 +276,10 @@ internal fun WireWriter.backgroundLocationError(value: BackgroundLocationError) 
         is BackgroundLocationError.Unavailable -> {
             i32(2)
         }
-        is BackgroundLocationError.InvalidInput -> {
+        is BackgroundLocationError.TooMany -> {
             i32(3)
-            string(value.message)
         }
-        is BackgroundLocationError.Failed -> {
+        is BackgroundLocationError.InvalidInput -> {
             i32(4)
             string(value.message)
         }
@@ -297,10 +290,8 @@ internal fun WireReader.backgroundLocationError(): BackgroundLocationError = whe
     0 -> BackgroundLocationError.PermissionDenied()
     1 -> BackgroundLocationError.Busy()
     2 -> BackgroundLocationError.Unavailable()
-    3 -> BackgroundLocationError.InvalidInput(
-        message = string(),
-    )
-    4 -> BackgroundLocationError.Failed(
+    3 -> BackgroundLocationError.TooMany()
+    4 -> BackgroundLocationError.InvalidInput(
         message = string(),
     )
     else -> throw WireException("unknown `BackgroundLocationError` variant")

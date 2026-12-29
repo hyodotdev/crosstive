@@ -44,7 +44,8 @@ export interface ImageProps {
   priority?: ImagePriority | null;
   /**
    * Where the picture is kept. `"disk"` unless set. The web's browser
-   * decides itself, except for `null` with `headers`.
+   * decides itself, except for `"none"` with
+   * `headers`.
    */
   cachePolicy?: CachePolicy | null;
   /**
@@ -78,7 +79,8 @@ export interface PrefetchOptions {
   headers?: Record<string, string> | null;
   /**
    * Where the pictures are kept. `"disk"` unless set. The web's browser
-   * decides itself, except for `null` with `headers`.
+   * decides itself, except for `"none"` with
+   * `headers`.
    */
   cachePolicy?: CachePolicy | null;
 }

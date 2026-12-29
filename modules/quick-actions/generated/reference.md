@@ -43,8 +43,8 @@ An action on the app's icon.
 | `id` | `string` | Names the action in `onChosen`. |
 | `title` | `string` | What the user reads. |
 | `subtitle` | `string \| null` | A second line. Android shows it after the title where there is room. |
-| `iconIOS` | `string \| null` | The name of an SF Symbol, such as `"square.and.pencil"`. |
-| `iconAndroid` | `string \| null` | The URI of a picture, such as `Image.resolveAssetSource(require("./new.png")).uri`. |
+| `symbolIOS` | `string \| null` | The name of an SF Symbol, such as `"square.and.pencil"`. |
+| `imageUriAndroid` | `string \| null` | The URI of a picture, such as `Image.resolveAssetSource(require("./new.png")).uri`. |
 | `data` | `Record<string, string> \| null` | Values of your own that `onChosen` gives back. |
 
 #### `ChosenAction`
@@ -65,6 +65,6 @@ Why the actions could not be set.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `too-many` | `limit: number` | The system takes no more than `limit` actions. |
-| `unreadable` |  | `iconAndroid` is not a picture the app can read. |
+| `unreadable` |  | `imageUriAndroid` is not a picture the app can read. |
 | `invalid-input` | `message: string` | An `id` or a `title` is empty. |
 | `failed` | `message: string` | The system refused, such as when the app sets them too often in the background. |

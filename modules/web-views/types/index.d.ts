@@ -34,7 +34,7 @@ export interface WebViewProps {
   javaScript?: boolean | null;
   /**
    * The sites the user may go to in the view, besides the one of `url`:
-   * such as `https://example.com`, or `https://​*.example.com` for all below
+   * such as `https://example.com`, or `https://*.example.com` for all below
    * it. Links to others go to `onLinkLeft`. Every site unless set. Not on
    * the web.
    */
@@ -243,9 +243,12 @@ export interface WebCookie {
 
 /** Why a page is not there. */
 export type WebFailureReason =
-  /** The device has no connection. */
+  /**
+   * The server could not be reached: the device has no connection, no
+   * server has this name, or it does not answer.
+   */
   | 'network'
-  /** No server has this name, or it does not answer. */
+  /** There is no such file. */
   | 'not-found'
   /** The server took too long. */
   | 'timed-out'
@@ -282,7 +285,8 @@ export type WebPermission =
   | 'camera'
   /**
    * The microphone. iOS needs `NSMicrophoneUsageDescription`, Android
-   * `android.permission.RECORD_AUDIO`.
+   * `android.permission.RECORD_AUDIO` and
+   * `android.permission.MODIFY_AUDIO_SETTINGS`.
    */
   | 'microphone'
   /**
@@ -339,7 +343,7 @@ export interface WebViewEvents {
   /**
    * The page wants to go somewhere the view does not: another app, a site
    * that is not in `opens`, or a window of its own. The app decides what
-   * happens.
+   * happens. Not sent on the web.
    */
   onLinkLeft?: (event: WebLink) => void;
   /**

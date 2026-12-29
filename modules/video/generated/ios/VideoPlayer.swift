@@ -134,15 +134,15 @@ public struct VideoDetails: Equatable, Sendable {
     /// What it is part of, such as a show.
     public var album: String?
     /// The picture: a `file://` URI or an `https://` URL.
-    public var artwork: String?
+    public var artworkUri: String?
     /// Shows buttons that go back and ahead by this many milliseconds.
     public var skipMs: Double?
 
-    public init(title: String, artist: String?, album: String?, artwork: String?, skipMs: Double?) {
+    public init(title: String, artist: String?, album: String?, artworkUri: String?, skipMs: Double?) {
         self.title = title
         self.artist = artist
         self.album = album
-        self.artwork = artwork
+        self.artworkUri = artworkUri
         self.skipMs = skipMs
     }
 }
@@ -152,7 +152,7 @@ extension VideoDetails: Wire {
         title = try String(from: &reader)
         artist = try Optional<String>(from: &reader)
         album = try Optional<String>(from: &reader)
-        artwork = try Optional<String>(from: &reader)
+        artworkUri = try Optional<String>(from: &reader)
         skipMs = try Optional<Double>(from: &reader)
     }
 
@@ -160,7 +160,7 @@ extension VideoDetails: Wire {
         title.write(to: &writer)
         artist.write(to: &writer)
         album.write(to: &writer)
-        artwork.write(to: &writer)
+        artworkUri.write(to: &writer)
         skipMs.write(to: &writer)
     }
 }

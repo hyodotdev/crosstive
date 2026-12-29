@@ -18,11 +18,10 @@ export interface StorePageOptions {
 export type StoreReviewErrorCode =
   /** The app is not on screen. */
   | 'busy'
-  /**
-   * The device has no store that can do it: no Google Play, or
-   * `appStoreIdIOS` is missing or not a number on iOS.
-   */
+  /** The device has no store that can do it. */
   | 'unavailable'
+  /** On iOS, `appStoreIdIOS` is missing or not a number. */
+  | 'invalid-input'
   /** The store reported a failure. */
   | 'failed';
 

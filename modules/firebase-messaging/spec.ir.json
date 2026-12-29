@@ -162,7 +162,7 @@
       "variants": [
         {
           "name": "NotConfigured",
-          "docs": "`crosstive.json` lacks the Firebase keys of the app."
+          "docs": "`crosstive.json` lacks the Firebase keys of the app, or on iOS the push\nentitlement under `ios.entitlements`."
         },
         {
           "name": "Unavailable",
@@ -176,6 +176,23 @@
               "docs": "What the system reported."
             }
           ]
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "The topic has a character that Firebase does not take. It takes\nletters, digits, and `-_.~%`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "Network",
+          "docs": "The device is offline, or Firebase did not answer in 30 seconds. It\nstill makes the change of a topic once there is a network."
         },
         {
           "name": "Failed",

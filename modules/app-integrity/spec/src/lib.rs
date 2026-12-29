@@ -77,6 +77,11 @@ pub enum AppIntegrityError {
     /// Google Play is missing, turned off, or too old. Ask the user to update
     /// it.
     PlayUnavailable,
+    /// `cloud_project_number` is not a number.
+    InvalidInput {
+        /// Which one, and why.
+        message: String,
+    },
     /// The system reported a failure.
     Failed {
         /// What the system reported.

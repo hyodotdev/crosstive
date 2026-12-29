@@ -471,9 +471,10 @@ extension WebCookie: Wire {
 
 /// Why a page is not there.
 public enum WebFailureReason: Equatable, Sendable {
-    /// The device has no connection.
+    /// The server could not be reached: the device has no connection, no
+    /// server has this name, or it does not answer.
     case network
-    /// No server has this name, or it does not answer.
+    /// There is no such file.
     case notFound
     /// The server took too long.
     case timedOut
@@ -561,7 +562,8 @@ public enum WebPermission: Equatable, Sendable {
     /// `android.permission.CAMERA`.
     case camera
     /// The microphone. iOS needs `NSMicrophoneUsageDescription`, Android
-    /// `android.permission.RECORD_AUDIO`.
+    /// `android.permission.RECORD_AUDIO` and
+    /// `android.permission.MODIFY_AUDIO_SETTINGS`.
     case microphone
     /// Where the device is. Android needs
     /// `android.permission.ACCESS_COARSE_LOCATION`. iOS asks the user itself,
@@ -739,7 +741,7 @@ public struct WebViewEvents {
 
     /// The page wants to go somewhere the view does not: another app, a site
     /// that is not in `opens`, or a window of its own. The app decides what
-    /// happens.
+    /// happens. Not sent on the web.
     public func linkLeft(_ event: WebLink) {
         guard let viewId else { return }
         WebViewChannels.linkLeft.send(WebViewLinkLeftEvent(viewId: viewId, value: event))

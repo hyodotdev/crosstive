@@ -30,7 +30,7 @@ extension PickOptions: Wire {
 
 /// What the camera takes.
 public struct CaptureOptions: Equatable, Sendable {
-    /// A photo or a video. `Image` unless set.
+    /// A photo or a video. `AssetKind::Image` unless set.
     public var kind: AssetKind?
     /// The camera that opens first. `Back` unless set. Android apps may ignore
     /// it.

@@ -253,15 +253,12 @@ public enum BackgroundLocationError: Error, Equatable, Sendable {
     case busy
     /// Location is turned off, or the device has no source for it.
     case unavailable
-    /// An area is not valid, or there are more than the system takes: 20 on
-    /// iOS, 100 on Android.
+    /// There are more areas than the system takes: 20 on iOS, 100 on Android.
+    case tooMany
+    /// An area is not valid.
     ///
     /// - `message`: Which one, and why.
     case invalidInput(message: String)
-    /// The system reported a failure.
-    ///
-    /// - `message`: What it reported.
-    case failed(message: String)
 }
 
 extension BackgroundLocationError: Wire {
@@ -270,12 +267,9 @@ extension BackgroundLocationError: Wire {
         case 0: self = .permissionDenied
         case 1: self = .busy
         case 2: self = .unavailable
-        case 3:
-            self = .invalidInput(
-                message: try String(from: &reader)
-            )
+        case 3: self = .tooMany
         case 4:
-            self = .failed(
+            self = .invalidInput(
                 message: try String(from: &reader)
             )
         default: throw WireError("unknown `BackgroundLocationError` variant")
@@ -290,10 +284,9 @@ extension BackgroundLocationError: Wire {
             UInt32(1).write(to: &writer)
         case .unavailable:
             UInt32(2).write(to: &writer)
-        case let .invalidInput(message):
+        case .tooMany:
             UInt32(3).write(to: &writer)
-            message.write(to: &writer)
-        case let .failed(message):
+        case let .invalidInput(message):
             UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }

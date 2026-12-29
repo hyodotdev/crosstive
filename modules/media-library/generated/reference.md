@@ -137,7 +137,7 @@ A photo in the library.
 | `id` | `string` | Identifies the photo on this device. |
 | `width` | `number` | Width in pixels. |
 | `height` | `number` | Height in pixels. |
-| `createdAt` | `number` | When it was taken or added, in milliseconds since 1970. |
+| `createdAt` | `number \| null` | When it was taken or added, in milliseconds since 1970. Nothing when the library does not know. |
 
 #### `LibraryVideo`
 
@@ -148,7 +148,7 @@ A video in the library.
 | `id` | `string` | Identifies the video on this device. |
 | `width` | `number` | Width in pixels. |
 | `height` | `number` | Height in pixels. |
-| `createdAt` | `number` | When it was taken or added, in milliseconds since 1970. |
+| `createdAt` | `number \| null` | When it was taken or added, in milliseconds since 1970. Nothing when the library does not know. |
 | `durationMs` | `number` | Length in milliseconds. |
 
 #### `MediaLibraryPermission`
@@ -172,6 +172,6 @@ Why a MediaLibrary operation failed.
 | --- | --- | --- |
 | `permission-denied` |  | The user did not allow the photos and videos. |
 | `not-found` |  | No photo or video the app may read has this ID. |
-| `unreadable` |  | The file to save is not a photo or a video that can be read. |
+| `unreadable` |  | The file to save, or the photo of a thumbnail, cannot be read. |
 | `busy` |  | The app is not on screen, where the system asks the user. |
 | `failed` | `message: string` | The operating system reported a failure. |

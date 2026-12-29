@@ -242,7 +242,7 @@
               "name": "CameraMode"
             }
           },
-          "docs": "Whether the app takes photos or videos. `Photo` unless set. Both have\nphotos; only `Video` records."
+          "docs": "Whether the app takes photos or videos. `CameraMode::Photo` unless\nset. Both have photos; only `Video` records."
         },
         {
           "name": "flash",

@@ -48,7 +48,7 @@ sealed class ClipboardError : Exception() {
     class PermissionDenied : ClipboardError()
     /** The file is missing or is not a picture. */
     class Unreadable : ClipboardError()
-    /** `expires_after_ms` is below `0`. */
+    /** `expires_after_ms_ios` is below `0`. */
     class InvalidInput(
         /** Which one, and why. */
         override val message: String,

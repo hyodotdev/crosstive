@@ -60,9 +60,14 @@ enum class UpdateSource {
 
 /** Errors of the Updates module. */
 sealed class UpdatesError : Exception() {
-    /** `crosstive.json` has no `updates`, or the channel's name is not one. */
-    class NotConfigured(
-        /** Which of the two it is. */
+    /** `crosstive.json` has no `updates` in this build. */
+    class NotConfigured : UpdatesError()
+    /**
+     * The channel's name has something other than letters, digits, `-`, and
+     * `_`, or more than 64 characters.
+     */
+    class InvalidInput(
+        /** Which one, and why. */
         override val message: String,
     ) : UpdatesError()
     /** The host did not answer, or not with the file. */
@@ -206,34 +211,38 @@ internal fun WireWriter.updatesError(value: UpdatesError) {
     when (value) {
         is UpdatesError.NotConfigured -> {
             i32(0)
-            string(value.message)
         }
-        is UpdatesError.Network -> {
+        is UpdatesError.InvalidInput -> {
             i32(1)
             string(value.message)
         }
-        is UpdatesError.Untrusted -> {
+        is UpdatesError.Network -> {
             i32(2)
             string(value.message)
         }
-        is UpdatesError.Failed -> {
+        is UpdatesError.Untrusted -> {
             i32(3)
+            string(value.message)
+        }
+        is UpdatesError.Failed -> {
+            i32(4)
             string(value.message)
         }
     }
 }
 
 internal fun WireReader.updatesError(): UpdatesError = when (i32()) {
-    0 -> UpdatesError.NotConfigured(
+    0 -> UpdatesError.NotConfigured()
+    1 -> UpdatesError.InvalidInput(
         message = string(),
     )
-    1 -> UpdatesError.Network(
+    2 -> UpdatesError.Network(
         message = string(),
     )
-    2 -> UpdatesError.Untrusted(
+    3 -> UpdatesError.Untrusted(
         message = string(),
     )
-    3 -> UpdatesError.Failed(
+    4 -> UpdatesError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `UpdatesError` variant")

@@ -128,12 +128,13 @@ export function ReadPhoto({ photo }: { photo: Photo }) {
 
 `read` rejects with a `TextRecognitionError`.
 
-| Code                   | When                                                                                      |
-| ---------------------- | ----------------------------------------------------------------------------------------- |
-| `unreadable`           | There is no picture at the URI, or the app may not open it                                |
-| `unsupported-language` | None of the languages is one of `languages()`                                             |
-| `unavailable`          | Android: the reader is not on the device yet and could not be downloaded, such as offline |
-| `failed`               | Reading failed; `message` says what the system reported                                   |
+| Code                   | When                                                                      |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `unreadable`           | There is no picture at the URI, or the app may not open it                |
+| `unsupported-language` | None of the languages is one of `languages()`                             |
+| `unavailable`          | Android: the device has no Google Play services, which bring the reader   |
+| `network`              | Android: the reader is not on the device yet, and could not be downloaded |
+| `failed`               | Reading failed; `message` says what the system reported                   |
 
 ## Platform notes
 

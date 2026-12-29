@@ -101,11 +101,14 @@
           "docs": "Where the age comes from. Nothing when the system does not tell."
         },
         {
-          "name": "limits_communication",
+          "name": "limits_communication_ios",
           "type": {
-            "kind": "bool"
+            "kind": "option",
+            "of": {
+              "kind": "bool"
+            }
           },
-          "docs": "Whether a guardian limits who the user communicates with. Always\n`false` on Android."
+          "docs": "On iOS, whether a guardian limits who the user communicates with."
         },
         {
           "name": "change_approval_android",

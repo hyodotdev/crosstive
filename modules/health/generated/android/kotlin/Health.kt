@@ -267,12 +267,15 @@ sealed class HealthError : Exception() {
         /** What is missing. */
         override val message: String,
     ) : HealthError()
-    /** A value of the call is wrong, such as a range that ends before it starts. */
+    /**
+     * A value of the call is wrong, such as a measurement that ends before
+     * it starts.
+     */
     class InvalidInput(
         /** Which one, and why. */
         override val message: String,
     ) : HealthError()
-    /** The app is not on screen, or asks already. */
+    /** The app is not on screen. */
     class Busy : HealthError()
     /** The system locks the data while the phone is locked. */
     class Locked : HealthError()

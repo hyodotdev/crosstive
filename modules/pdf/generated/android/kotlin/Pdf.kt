@@ -81,8 +81,10 @@ data class PdfFailure(
 
 /** What kept a view from showing a file. */
 enum class PdfFailureReason {
-    /** There is no such file, or the app cannot read or load it. */
+    /** There is no such file, or the app may not read it. */
     NOT_FOUND,
+    /** The server of an `https://` file could not be reached. */
+    NETWORK,
     /** The file needs a password, or another one. */
     WRONG_PASSWORD,
     /** The file is not a PDF, or it is damaged. */
@@ -93,8 +95,10 @@ enum class PdfFailureReason {
 
 /** Why a Pdf operation failed. */
 sealed class PdfError : Exception() {
-    /** There is no such file, or the app cannot read or load it. */
+    /** There is no such file, or the app may not read it. */
     class NotFound : PdfError()
+    /** The server of an `https://` file could not be reached. */
+    class Network : PdfError()
     /** The file needs a password, or another one. */
     class WrongPassword : PdfError()
     /** The file is not a PDF, or it is damaged. */
@@ -363,21 +367,24 @@ internal fun WireWriter.pdfError(value: PdfError) {
         is PdfError.NotFound -> {
             i32(0)
         }
-        is PdfError.WrongPassword -> {
+        is PdfError.Network -> {
             i32(1)
         }
-        is PdfError.Unreadable -> {
+        is PdfError.WrongPassword -> {
             i32(2)
         }
-        is PdfError.InvalidInput -> {
+        is PdfError.Unreadable -> {
             i32(3)
+        }
+        is PdfError.InvalidInput -> {
+            i32(4)
             string(value.message)
         }
         is PdfError.Unavailable -> {
-            i32(4)
+            i32(5)
         }
         is PdfError.Failed -> {
-            i32(5)
+            i32(6)
             string(value.message)
         }
     }
@@ -385,13 +392,14 @@ internal fun WireWriter.pdfError(value: PdfError) {
 
 internal fun WireReader.pdfError(): PdfError = when (i32()) {
     0 -> PdfError.NotFound()
-    1 -> PdfError.WrongPassword()
-    2 -> PdfError.Unreadable()
-    3 -> PdfError.InvalidInput(
+    1 -> PdfError.Network()
+    2 -> PdfError.WrongPassword()
+    3 -> PdfError.Unreadable()
+    4 -> PdfError.InvalidInput(
         message = string(),
     )
-    4 -> PdfError.Unavailable()
-    5 -> PdfError.Failed(
+    5 -> PdfError.Unavailable()
+    6 -> PdfError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `PdfError` variant")

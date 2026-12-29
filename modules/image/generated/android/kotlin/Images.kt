@@ -49,7 +49,8 @@ data class ImageProps(
     val priority: ImagePriority?,
     /**
      * Where the picture is kept. `Disk` unless set. The web's browser
-     * decides itself, except for `None` with `headers`.
+     * decides itself, except for `CachePolicy::None` with
+     * `headers`.
      */
     val cachePolicy: CachePolicy?,
     /**
@@ -83,7 +84,8 @@ data class PrefetchOptions(
     val headers: Map<String, String>?,
     /**
      * Where the pictures are kept. `Disk` unless set. The web's browser
-     * decides itself, except for `None` with `headers`.
+     * decides itself, except for `CachePolicy::None` with
+     * `headers`.
      */
     val cachePolicy: CachePolicy?,
 )

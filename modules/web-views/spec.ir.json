@@ -224,7 +224,7 @@
         {
           "name": "link_left",
           "kind": "event",
-          "docs": "The page wants to go somewhere the view does not: another app, a site\nthat is not in `opens`, or a window of its own. The app decides what\nhappens.",
+          "docs": "The page wants to go somewhere the view does not: another app, a site\nthat is not in `opens`, or a window of its own. The app decides what\nhappens. Not sent on the web.",
           "params": [],
           "returns": {
             "kind": "record",
@@ -835,11 +835,11 @@
       "variants": [
         {
           "name": "Network",
-          "docs": "The device has no connection."
+          "docs": "The server could not be reached: the device has no connection, no\nserver has this name, or it does not answer."
         },
         {
           "name": "NotFound",
-          "docs": "No server has this name, or it does not answer."
+          "docs": "There is no such file."
         },
         {
           "name": "TimedOut",
@@ -891,7 +891,7 @@
         },
         {
           "name": "Microphone",
-          "docs": "The microphone. iOS needs `NSMicrophoneUsageDescription`, Android\n`android.permission.RECORD_AUDIO`."
+          "docs": "The microphone. iOS needs `NSMicrophoneUsageDescription`, Android\n`android.permission.RECORD_AUDIO` and\n`android.permission.MODIFY_AUDIO_SETTINGS`."
         },
         {
           "name": "Location",

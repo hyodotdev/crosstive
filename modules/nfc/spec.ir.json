@@ -261,14 +261,14 @@
           "docs": "The text in the sheet of iOS as it closes."
         },
         {
-          "name": "failed",
+          "name": "failed_ios",
           "type": {
             "kind": "option",
             "of": {
               "kind": "bool"
             }
           },
-          "docs": "Shows the text as a failure. `false` unless set."
+          "docs": "Shows the text as a failure in the sheet of iOS. `false` unless set."
         }
       ]
     },
@@ -523,7 +523,7 @@
         },
         {
           "name": "InvalidInput",
-          "docs": "There is no record to write, or one lacks a text, a url, and a kind.",
+          "docs": "There is no record to write, one lacks a text, a url, and a kind, or a\nurl or a kind is not valid.",
           "fields": [
             {
               "name": "message",

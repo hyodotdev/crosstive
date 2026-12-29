@@ -332,13 +332,12 @@ reuse a session the user already has in Safari.
 
 ## Errors
 
-| Code            | When                                                                                                 |
-| --------------- | ---------------------------------------------------------------------------------------------------- |
-| `busy`          | A page or a sign-in is already open, or the app is in the background                                 |
-| `invalid-input` | The page is not `http`/`https`, the redirect is `http`, or the redirect cannot work on this platform |
-| `unavailable`   | No browser can show the page, or the web blocked the tab or popup; also a member the platform lacks  |
-| `invalid-input` | A color is not `#RRGGBB`; `message` names it                                                         |
-| `failed`        | The system reported an error, or Android could not hand back the redirect or bring the app back      |
+| Code            | When                                                                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `busy`          | A page or a sign-in is already open, or the app is in the background                                                                                 |
+| `invalid-input` | The page is not `http`/`https`, the redirect is `http`, the redirect cannot work on this platform, or a color is not `#RRGGBB`; `message` says which |
+| `unavailable`   | No browser can show the page, or the web blocked the tab or popup; also a member the platform lacks                                                  |
+| `failed`        | The system reported an error, or Android could not hand back the redirect or bring the app back                                                      |
 
 `failed` carries the system's message in `message`.
 

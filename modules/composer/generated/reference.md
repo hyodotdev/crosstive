@@ -100,5 +100,6 @@ Why a Composer operation failed.
 | --- | --- | --- |
 | `unavailable` |  | No app on the device can write it. |
 | `busy` |  | The app is not on screen, or another one is open. |
-| `invalid-input` | `message: string` | An attachment is not a `file://` URI of a file the app can read. |
+| `invalid-input` | `message: string` | An attachment is not a `file://` URI. |
+| `unreadable` | `message: string` | An attachment is missing, or the app cannot read it. |
 | `failed` | `message: string` | The operating system reported a failure. |

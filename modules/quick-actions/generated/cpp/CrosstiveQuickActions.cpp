@@ -31,8 +31,8 @@ void QuickActionCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstiv
   crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
   crosstive::Str::write(rt, object.getProperty(rt, "title"), w, "title");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "subtitle"), w, "subtitle");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "iconIOS"), w, "iconIOS");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "iconAndroid"), w, "iconAndroid");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "symbolIOS"), w, "symbolIOS");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "imageUriAndroid"), w, "imageUriAndroid");
   crosstive::Opt<crosstive::Map<crosstive::Str>>::write(rt, object.getProperty(rt, "data"), w, "data");
 }
 
@@ -41,8 +41,8 @@ jsi::Value QuickActionCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "id", crosstive::Str::read(rt, r));
   object.setProperty(rt, "title", crosstive::Str::read(rt, r));
   object.setProperty(rt, "subtitle", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "iconIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "iconAndroid", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "symbolIOS", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "imageUriAndroid", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "data", crosstive::Opt<crosstive::Map<crosstive::Str>>::read(rt, r));
   return object;
 }

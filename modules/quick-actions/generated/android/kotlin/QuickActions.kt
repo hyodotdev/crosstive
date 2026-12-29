@@ -16,12 +16,12 @@ data class QuickAction(
     /** A second line. Android shows it after the title where there is room. */
     val subtitle: String?,
     /** The name of an SF Symbol, such as `"square.and.pencil"`. */
-    val iconIOS: String?,
+    val symbolIOS: String?,
     /**
      * The URI of a picture, such as
      * `Image.resolveAssetSource(require("./new.png")).uri`.
      */
-    val iconAndroid: String?,
+    val imageUriAndroid: String?,
     /** Values of your own that `chosen` gives back. */
     val data: Map<String, String>?,
 )
@@ -41,7 +41,7 @@ sealed class QuickActionsError : Exception() {
         /** How many it takes. */
         val limit: UInt,
     ) : QuickActionsError()
-    /** `icon_android` is not a picture the app can read. */
+    /** `image_uri_android` is not a picture the app can read. */
     class Unreadable : QuickActionsError()
     /** An `id` or a `title` is empty. */
     class InvalidInput(
@@ -95,8 +95,8 @@ internal fun WireWriter.quickAction(value: QuickAction) {
     string(value.id)
     string(value.title)
     option(value.subtitle) { string(it) }
-    option(value.iconIOS) { string(it) }
-    option(value.iconAndroid) { string(it) }
+    option(value.symbolIOS) { string(it) }
+    option(value.imageUriAndroid) { string(it) }
     option(value.data) { map(it) { string(it) } }
 }
 
@@ -104,8 +104,8 @@ internal fun WireReader.quickAction(): QuickAction = QuickAction(
     id = string(),
     title = string(),
     subtitle = option { string() },
-    iconIOS = option { string() },
-    iconAndroid = option { string() },
+    symbolIOS = option { string() },
+    imageUriAndroid = option { string() },
     data = option { map { string() } },
 )
 

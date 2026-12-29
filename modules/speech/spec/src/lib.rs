@@ -132,6 +132,8 @@ pub enum SpeechError {
         /// What is wrong.
         message: String,
     },
-    /// The voice or the language is not on the device.
+    /// The device has no voice with this `voice`.
     NotFound,
+    /// The device has no voice for this `language`.
+    UnsupportedLanguage,
 }

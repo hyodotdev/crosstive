@@ -71,8 +71,10 @@ pub enum TextRecognitionError {
     Unreadable,
     /// None of the languages is one of `languages`.
     UnsupportedLanguage,
-    /// Android could not download the reader: the device is offline, or has
-    /// no Google Play services.
+    /// Android has to download the reader first, and could not: the device is
+    /// offline.
+    Network,
+    /// The device has no Google Play services, which bring the reader.
     Unavailable,
     /// Reading failed.
     Failed {

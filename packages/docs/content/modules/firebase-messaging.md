@@ -234,7 +234,7 @@ ID from `register`.
   and `-_.~%`; they register the app first when needed. Send to a topic with
   `{ topic: "news", ... }` on the server. Without a network they fail after 30
   seconds, and Firebase makes the change once there is one. Only an iPhone that
-  never registered has to call again: there they fail with `unavailable`.
+  never registered has to call again.
 - **`onReceived`** receives a data message, also while the app is
   [closed or in the background](#in-the-background), and a notification
   message that arrives while the app is in front. `title`,
@@ -258,11 +258,13 @@ listener then has about ten seconds, enough for a request or two.
 
 ## Errors
 
-| Code             | When                                                                                                                             |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `not-configured` | The Firebase keys are missing from `crosstive.json`.                                                                             |
-| `unavailable`    | Android has no Google Play services; Apple's push service gave iOS no device token; or Firebase did not report the ID.           |
-| `failed`         | Firebase refused the request, such as without a network or for a topic name it does not accept. `message` says what it reported. |
+| Code             | When                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| `not-configured` | The Firebase keys are missing from `crosstive.json`, or on iOS the push entitlement.   |
+| `unavailable`    | Android has no Google Play services, or Apple's push service gave iOS no device token. |
+| `network`        | Firebase or Apple did not answer in 30 seconds, or Android is offline.                 |
+| `invalid-input`  | The topic has characters Firebase does not take; `message` names it.                   |
+| `failed`         | Firebase refused the request, or iOS could not send it. `message` says why.            |
 
 ## Platform notes
 
@@ -272,6 +274,6 @@ listener then has about ten seconds, enough for a request or two.
 - **Android shows a background notification message** in Firebase's own
   channel, "Miscellaneous", unless the message names a channel the app created
   with `Notifications.setChannelAndroid`.
-- **iOS `unavailable`**: an app without `aps-environment`, or a simulator that
-  cannot reach Apple's push service.
+- **iOS `unavailable`**: often a simulator that cannot reach Apple's push service.
+  An app without `aps-environment` gets `not-configured`.
 - **On Apple TV and the web** every member rejects with `unavailable`.

@@ -36,7 +36,7 @@ export interface RecordingOptions {
    * records silence. iOS needs the `audio` background mode and shows its
    * own sign.
    */
-  backgroundNotification?: RecordingNotification | null;
+  backgroundNotificationAndroid?: RecordingNotification | null;
 }
 
 /** The notification that Android shows while the app records in the background. */
@@ -51,7 +51,7 @@ export interface RecordingNotification {
 export interface ListeningOptions {
   /**
    * Samples a second of `onHeard`, from `8000` to `48000`; another number
-   * fails with `"failed"`. `16000` unless set, which is what speech models
+   * fails with `"invalid-input"`. `16000` unless set, which is what speech models
    * expect.
    */
   sampleRate?: number | null;
@@ -91,7 +91,7 @@ export interface Recording {
 
 /** The state of a recording in progress. */
 export interface RecordingProgress {
-  /** Seconds recorded so far. */
+  /** Milliseconds recorded so far. */
   durationMs: number;
   /** Loudness of the last moment, from `0.0` (silence) to `1.0`. */
   level: number;
@@ -99,7 +99,7 @@ export interface RecordingProgress {
 
 /** A recording that ended before it was stopped. */
 export interface RecordingInterruption {
-  /** Seconds recorded until then. */
+  /** Milliseconds recorded until then. */
   durationMs: number;
   /** Why it ended, for logs. The text differs between platforms. */
   message: string;
@@ -119,7 +119,7 @@ export interface Track {
   /** What it is part of, such as an album or a podcast. */
   album?: string | null;
   /** The picture in the controls: a `file://` URI or an `https://` URL. */
-  artwork?: string | null;
+  artworkUri?: string | null;
 }
 
 /** A sound ready to play. */
@@ -258,6 +258,8 @@ export type AudioErrorCode =
   | 'not-found'
   /** The sound could not be opened. */
   | 'unreadable'
+  /** The server of an `https://` sound could not be reached. */
+  | 'network'
   /** `loadTracks` got no track, or a sample rate is out of range. */
   | 'invalid-input'
   /** The operating system reported a failure. */

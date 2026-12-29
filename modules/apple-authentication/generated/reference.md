@@ -137,7 +137,8 @@ Why signing in failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` | `message: string` | Android only: `options.android` is missing, or one of its values cannot work. |
+| `invalid-input` | `message: string` | Android only: `options.android` is missing, or one of its values cannot work. |
+| `not-configured` | `message: string` | Android only: `scheme` in `crosstive.json` lacks the one of `appUrl`. |
 | `busy` |  | The app is not on screen, or a sign-in is already open. |
 | `unavailable` |  | Android only: the device has no browser that can show Apple's page. |
 | `failed` | `message: string` | Apple reported a failure. |

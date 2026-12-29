@@ -4,7 +4,7 @@
 
 import {c, type RustModule} from 'crosstive/src/web';
 
-const CompactReport: c.Codec = c.record([['freedBytes', () => c.u64], ['liveKeys', () => c.u32]]);
+const CompactReport: c.Codec = c.record([['freedBytes', () => c.f64], ['liveKeys', () => c.u32]]);
 
 const KvError = c.error('KvError', [
   ['failed', [['message', () => c.string]]],

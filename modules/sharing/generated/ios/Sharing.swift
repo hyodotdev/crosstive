@@ -123,12 +123,17 @@ extension ShareResult: Wire {
 public enum SharingError: Error, Equatable, Sendable {
     /// The app is not on screen, or a share sheet is already open.
     case busy
-    /// The content is empty, a file is missing, or `url` or `mime_type` is
-    /// not in its form.
+    /// The content is empty, or a URI, `url`, or `mime_type` is not in its
+    /// form.
     ///
     /// - `message`: What is wrong with it.
     case invalidInput(message: String)
-    /// The browser cannot share this content.
+    /// A file is missing, or the app cannot read it.
+    ///
+    /// - `message`: Which one, and why.
+    case unreadable(message: String)
+    /// The browser cannot share this content, or shares only right after the
+    /// user's tap.
     case unavailable
     /// The system reported a failure.
     ///
@@ -144,8 +149,12 @@ extension SharingError: Wire {
             self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 2: self = .unavailable
-        case 3:
+        case 2:
+            self = .unreadable(
+                message: try String(from: &reader)
+            )
+        case 3: self = .unavailable
+        case 4:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -160,10 +169,13 @@ extension SharingError: Wire {
         case let .invalidInput(message):
             UInt32(1).write(to: &writer)
             message.write(to: &writer)
-        case .unavailable:
+        case let .unreadable(message):
             UInt32(2).write(to: &writer)
-        case let .failed(message):
+            message.write(to: &writer)
+        case .unavailable:
             UInt32(3).write(to: &writer)
+        case let .failed(message):
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }
     }

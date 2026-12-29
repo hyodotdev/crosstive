@@ -151,6 +151,7 @@ active, as the Paste button above does. It never fires on the web.
 | `permission-denied` | The user refused the paste prompt or denied pasting in Settings (iOS), the app is not in front (Android 10 and later), or the browser refused |
 | `unreadable`        | `setImage` got a file that is missing or holds no picture                                                                                     |
 | `invalid-input`     | `expiresAfterMsIOS` is below `0`                                                                                                              |
+| `unavailable`       | This browser has no clipboard for pages                                                                                                       |
 | `failed`            | The system reported a failure; `message` says what it reported                                                                                |
 
 ## Platform notes

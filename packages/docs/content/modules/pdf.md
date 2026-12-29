@@ -128,9 +128,9 @@ export function Payslip({ uri }: { uri: string }) {
 }
 ```
 
-`reason` is also `not-found` for a file that is not there or did not load, `unreadable` for one that is
-no PDF or is damaged, and `unavailable` for a locked file on an
-[Android version](#platform-notes) that cannot open it.
+`reason` is also `not-found` for a file that is not there, `network` when the server
+cannot be reached, `unreadable` for one that is no PDF or is damaged, and `unavailable`
+for a locked file on an [Android version](#platform-notes) that cannot open it.
 
 ## Without a view
 
@@ -171,7 +171,8 @@ The three functions reject with a `PdfError`.
 
 | Code             | When                                                                         |
 | ---------------- | ---------------------------------------------------------------------------- |
-| `not-found`      | There is no such file, or the app cannot read or load it                     |
+| `not-found`      | There is no such file, or the app may not read it                            |
+| `network`        | The server cannot be reached                                                 |
 | `wrong-password` | The file needs a password, and it is missing or wrong                        |
 | `unreadable`     | It is not a PDF, or it is damaged                                            |
 | `invalid-input`  | The file has fewer pages                                                     |

@@ -231,7 +231,7 @@ last.
 ### Controls on the lock screen
 
 `showControls` puts the sound on the lock screen, in the notifications, and on a
-headset or in a car, with the `title`, `artist`, `album`, and `artwork` of the
+headset or in a car, with the `title`, `artist`, `album`, and `artworkUri` of the
 track. The buttons work without your code; `onPlaybackChanged` tells what the
 user did. It needs the setting [below](#in-the-background).
 
@@ -241,7 +241,7 @@ const episode = await Audio.loadTracks([
     uri: "https://example.com/episode.mp3",
     title: "Tides",
     artist: "Coastal Radio",
-    artwork: "https://example.com/cover.jpg",
+    artworkUri: "https://example.com/cover.jpg",
   },
 ]);
 Audio.showControls(episode.id, { skipMs: 15_000 });
@@ -280,13 +280,16 @@ Android 14 and later, also while the app is on the screen.
 
 - **To play**, call `showControls`. Android keeps an app playing only
   while the controls are shown.
-- **To record**, pass `backgroundNotification`. Android shows it while the
+- **To record**, pass `backgroundNotificationAndroid`. Android shows it while the
   recording runs, and iOS shows its own sign:
 
   ```ts
   if (Platform.isTV) return;
   await Audio.startRecording({
-    backgroundNotification: { title: "Recording", text: "Tap to come back" },
+    backgroundNotificationAndroid: {
+      title: "Recording",
+      text: "Tap to come back",
+    },
   });
   ```
 
@@ -324,7 +327,7 @@ play along, and none has the earpiece.
 
 ### A sound of the app
 
-Every `uri` and `artwork` also takes a file bundled with the app. `assetUri` is
+Every `uri` and `artworkUri` also takes a file bundled with the app. `assetUri` is
 the small function from [Image](/modules/image#a-picture-of-the-app), which also
 works for sounds:
 
@@ -348,7 +351,8 @@ const failed = Audio.onPlaybackFailed(({ sound, message }) => {
 The sound has stopped, and `play` and `seekTo` on it fail with `failed`. `load`
 it again to retry. The play button on the lock screen does not start it either.
 A sound that cannot be opened at all fails in `load`, with
-`unreadable`.
+`unreadable`, or `network` when its server cannot be reached. A browser tells
+`network` only when the device is offline.
 
 ## Reloads
 

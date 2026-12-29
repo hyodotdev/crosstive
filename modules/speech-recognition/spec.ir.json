@@ -313,7 +313,7 @@
         },
         {
           "name": "Unavailable",
-          "docs": "The device or the browser has no recognizer: see `is_available`."
+          "docs": "The device or the browser has no recognizer: see `is_available`. Or it\nhas no microphone, or the page is not served over HTTPS."
         },
         {
           "name": "UnsupportedLanguage",

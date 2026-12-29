@@ -52,8 +52,13 @@ sealed class ComposerError : Exception() {
     class Unavailable : ComposerError()
     /** The app is not on screen, or another one is open. */
     class Busy : ComposerError()
-    /** An attachment is not a `file://` URI of a file the app can read. */
+    /** An attachment is not a `file://` URI. */
     class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : ComposerError()
+    /** An attachment is missing, or the app cannot read it. */
+    class Unreadable(
         /** Which one, and why. */
         override val message: String,
     ) : ComposerError()
@@ -148,8 +153,12 @@ internal fun WireWriter.composerError(value: ComposerError) {
             i32(2)
             string(value.message)
         }
-        is ComposerError.Failed -> {
+        is ComposerError.Unreadable -> {
             i32(3)
+            string(value.message)
+        }
+        is ComposerError.Failed -> {
+            i32(4)
             string(value.message)
         }
     }
@@ -161,7 +170,10 @@ internal fun WireReader.composerError(): ComposerError = when (i32()) {
     2 -> ComposerError.InvalidInput(
         message = string(),
     )
-    3 -> ComposerError.Failed(
+    3 -> ComposerError.Unreadable(
+        message = string(),
+    )
+    4 -> ComposerError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `ComposerError` variant")

@@ -118,7 +118,8 @@ pub enum SpeechRecognitionError {
     PermissionDenied,
     /// It listens already, or the app is not on screen.
     Busy,
-    /// The device or the browser has no recognizer: see `is_available`.
+    /// The device or the browser has no recognizer: see `is_available`. Or it
+    /// has no microphone, or the page is not served over HTTPS.
     Unavailable,
     /// The recognizer does not know this language, or not on the device.
     UnsupportedLanguage,

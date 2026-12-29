@@ -261,7 +261,7 @@
         },
         {
           "name": "InvalidInput",
-          "docs": "`expires_after_ms` is below `0`.",
+          "docs": "`expires_after_ms_ios` is below `0`.",
           "fields": [
             {
               "name": "message",

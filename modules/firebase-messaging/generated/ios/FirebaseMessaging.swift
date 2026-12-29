@@ -66,13 +66,22 @@ extension RemoteMessage: Wire {
 
 /// Why a FirebaseMessaging operation failed.
 public enum FirebaseMessagingError: Error, Equatable, Sendable {
-    /// `crosstive.json` lacks the Firebase keys of the app.
+    /// `crosstive.json` lacks the Firebase keys of the app, or on iOS the push
+    /// entitlement under `ios.entitlements`.
     case notConfigured
     /// The device has no push service: Google Play services are missing, or
     /// an iOS simulator has no connection to Apple's.
     ///
     /// - `message`: What the system reported.
     case unavailable(message: String)
+    /// The topic has a character that Firebase does not take. It takes
+    /// letters, digits, and `-_.~%`.
+    ///
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
+    /// The device is offline, or Firebase did not answer in 30 seconds. It
+    /// still makes the change of a topic once there is a network.
+    case network
     /// Firebase reported a failure.
     ///
     /// - `message`: What it reported.
@@ -88,6 +97,11 @@ extension FirebaseMessagingError: Wire {
                 message: try String(from: &reader)
             )
         case 2:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 3: self = .network
+        case 4:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -102,8 +116,13 @@ extension FirebaseMessagingError: Wire {
         case let .unavailable(message):
             UInt32(1).write(to: &writer)
             message.write(to: &writer)
-        case let .failed(message):
+        case let .invalidInput(message):
             UInt32(2).write(to: &writer)
+            message.write(to: &writer)
+        case .network:
+            UInt32(3).write(to: &writer)
+        case let .failed(message):
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         }
     }

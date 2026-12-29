@@ -632,7 +632,7 @@
           "docs": "The `id` of a microphone. The system chooses unless set, and when it is\ngone."
         },
         {
-          "name": "background_notification",
+          "name": "background_notification_android",
           "type": {
             "kind": "option",
             "of": {
@@ -679,7 +679,7 @@
               "kind": "u32"
             }
           },
-          "docs": "Samples a second of `heard`, from `8000` to `48000`; another number\nfails with `Failed`. `16000` unless set, which is what speech models\nexpect."
+          "docs": "Samples a second of `heard`, from `8000` to `48000`; another number\nfails with `InvalidInput`. `16000` unless set, which is what speech models\nexpect."
         },
         {
           "name": "microphone",
@@ -762,7 +762,7 @@
           "type": {
             "kind": "f64"
           },
-          "docs": "Seconds recorded so far."
+          "docs": "Milliseconds recorded so far."
         },
         {
           "name": "level",
@@ -782,7 +782,7 @@
           "type": {
             "kind": "f64"
           },
-          "docs": "Seconds recorded until then."
+          "docs": "Milliseconds recorded until then."
         },
         {
           "name": "message",
@@ -835,7 +835,7 @@
           "docs": "What it is part of, such as an album or a podcast."
         },
         {
-          "name": "artwork",
+          "name": "artwork_uri",
           "type": {
             "kind": "option",
             "of": {
@@ -1136,6 +1136,19 @@
         {
           "name": "Unreadable",
           "docs": "The sound could not be opened.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What the operating system reported."
+            }
+          ]
+        },
+        {
+          "name": "Network",
+          "docs": "The server of an `https://` sound could not be reached.",
           "fields": [
             {
               "name": "message",

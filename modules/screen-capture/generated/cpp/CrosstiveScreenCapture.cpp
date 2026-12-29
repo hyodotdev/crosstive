@@ -99,8 +99,10 @@ struct ScreenCaptureErrorCodec {
     jsi::Object fields(rt);
     switch (r.take<uint32_t>()) {
       case 0:
-        crosstive::throwError(rt, module, "ScreenCaptureError", "not-found", std::move(fields));
+        crosstive::throwError(rt, module, "ScreenCaptureError", "busy", std::move(fields));
       case 1:
+        crosstive::throwError(rt, module, "ScreenCaptureError", "not-found", std::move(fields));
+      case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "ScreenCaptureError", "failed", std::move(fields));
       default:

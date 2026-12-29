@@ -222,7 +222,7 @@ What each platform sends:
 | iOS, Apple TV   | Every header, on every range request                      | Only `Cookie` and, from iOS 16, `User-Agent`; AVFoundation has no public way to add others to HLS. |
 | Android         | Every header, on every request                            | Every header, on the playlist and every segment                                                    |
 | Web with hls.js | The file is downloaded whole with the headers, then plays | Every header, on the playlist and every segment                                                    |
-| Web, Safari     | The same                                                  | None; Safari plays HLS itself and sends only its cookies                                           |
+| Web without it  | The same                                                  | None; the browser sends only its cookies                                                           |
 
 For HLS on iOS behind a token, put the token in the URI (a signed URL) or in a
 cookie. A file with headers on the web is downloaded before it plays, so keep
@@ -230,10 +230,10 @@ long files public or signed there.
 
 ### HLS on the web
 
-Safari plays HLS by itself. Chrome, Firefox, and Edge need
-[hls.js](https://github.com/video-dev/hls.js), which the app installs and puts
-on `globalThis`; the module uses it when it is there and the browser cannot
-play HLS:
+Safari and recent versions of Chrome and Edge play HLS by themselves. Firefox and
+older versions need [hls.js](https://github.com/video-dev/hls.js), and so do
+`headers`. The app installs it and puts it on `globalThis`, and the module uses it
+wherever it runs:
 
 ```bash
 npm install hls.js
@@ -257,8 +257,8 @@ Then load it first in `index.js`:
 import "./hls";
 ```
 
-Without hls.js, those browsers send `onFailed` for an HLS source, with a
-message that names hls.js.
+Without hls.js, a browser that has no HLS sends `onFailed`, with a message that
+names hls.js.
 
 ## Picture in Picture
 
@@ -346,7 +346,7 @@ there.
   nowPlaying={{
     title: episode.title,
     artist: episode.show,
-    artwork: episode.cover,
+    artworkUri: episode.cover,
     skipMs: 10_000,
   }}
   style={{ height: 220 }}
@@ -399,7 +399,7 @@ plays, that app gets its full sound back, and a sound from Audio that still play
 | ------------------------ | ------------- | ------------------------- | ---------------------------------------------------- |
 | MP4, MOV (H.264, HEVC)   | Yes           | Yes; HEVC on most devices | MP4 H.264 everywhere; HEVC in Safari and some others |
 | WebM (VP8, VP9, AV1)     | No            | Yes                       | Chrome, Firefox, Edge; recent Safari only            |
-| HLS (`.m3u8`)            | Yes           | Yes                       | Safari; other browsers with hls.js                   |
+| HLS (`.m3u8`)            | Yes           | Yes                       | Safari, recent Chrome and Edge; others with hls.js   |
 | DASH (`.mpd`)            | No            | Yes                       | Where the browser plays it                           |
 | MKV                      | No            | Yes                       | No                                                   |
 | DRM (FairPlay, Widevine) | No            | No                        | No                                                   |

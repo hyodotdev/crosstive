@@ -38,9 +38,10 @@ This file holds what is specific to FirebaseAnalytics.
   limits (support.google.com/analytics/answer/9267744), the SDK headers and
   reference for reserved names, the GA4 ecommerce guide for 200 items.
 - **Default parameters are kept across starts**, as both SDKs keep them.
-- **Session timeout:** seconds on both sides of the spec; Android's
-  `setSessionTimeoutDuration` takes milliseconds, rounded up so a positive
-  value never becomes 0.
+- **Session timeout:** milliseconds in the spec and on Android, where it is
+  rounded up so a positive value never becomes 0; iOS takes seconds.
+- **`sessionId` is Google's own number of the session**, in seconds since 1970,
+  as BigQuery and the Measurement Protocol have it. Never convert it.
 - **Ordering.** iOS runs the checks and the SDK call together on the main
   actor, so calls reach Analytics in the order JavaScript made them.
 - **Android dependency:** `firebase-analytics` 23.2.0, whose Kotlin metadata

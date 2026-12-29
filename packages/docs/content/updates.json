@@ -3,28 +3,44 @@
     "id": "one-vocabulary-2026-12-29",
     "date": "2026-12-29",
     "title": "One word for one meaning",
-    "summary": "What you learn in one module now holds in all of them: the same words for permissions, errors, and time. This changes names in 79 modules, so follow [Upgrade to 0.3](/guides/upgrading-0-3) when you update.",
+    "summary": "What you learn in one module now holds in all of them: the same words for permissions, errors, and time. This changes names in 81 modules, so follow [Upgrade to 0.3](/guides/upgrading-0-3) when you update.",
     "sections": [
+      {
+        "title": "Runtime and CLI",
+        "items": [
+          "`crosstive run` ends with an error when no app was started, such as without a device. A script went on before.",
+          "`crosstive run android` finds an emulator that is open while `adb` still starts.",
+          "`crosstive add` names your package manager also before the first install.",
+          "`crosstive build ios --mode Release` names `ios.teamId` when it fails without one.",
+          "On the web, the browser's tab shows the `icon` of `crosstive.json`.",
+          "A page drawn on a server may listen to an event outside a component, as [Notifications](/modules/notifications) asks for. It failed before. The build for a server now also stops at a start page that does not render."
+        ]
+      },
       {
         "title": "Modules",
         "items": [
-          "Permissions: `permission()` tells and `requestPermission()` asks in every module, also in [Audio](/modules/audio) and [TrackingTransparency](/modules/tracking-transparency).",
+          "Permissions: `permission()` tells and `requestPermission()` asks, now also in [Audio](/modules/audio) and [TrackingTransparency](/modules/tracking-transparency).",
           "Errors: one code for one reason, such as `busy`, `unavailable`, `invalid-input`, `not-found`, and `network`. `invalid-input` always has a `message` that names the value.",
-          "Time: milliseconds everywhere, as `Date.now()` and `setTimeout`. A length ends in `Ms`, a moment in `At`.",
+          "Time: milliseconds, as `Date.now()` and `setTimeout`. A length ends in `Ms`, a moment in `At`.",
           "What works on one platform only says so in its name, such as `messageIOS` or `channelIdAndroid`.",
           "A sheet the user closes returns `null`, also in [Nfc](/modules/nfc) and [Bluetooth](/modules/bluetooth). It is no longer an error.",
           "A value the system does not know is `null`, no longer `0`, such as the length of a live stream.",
           "[ImagePicker](/modules/image-picker): `pick()` alone picks one image, and `pick({ media, limit })` the rest.",
-          "[MediaLibrary](/modules/media-library): `permission()` tells the access without asking, and `photos()` alone returns the newest 50."
+          "[MediaLibrary](/modules/media-library): `permission()` tells the access without asking, and `photos()` alone returns the newest 50.",
+          "[DatePicker](/modules/date-picker): Android shows the `title` above the picker. It was hidden.",
+          "[Video](/modules/video#hls-on-the-web) on the web plays HLS with hls.js wherever the app brings it, also in a browser that plays HLS itself. Recent versions of Chrome left out the `headers`.",
+          "[Video](/modules/video) on Android: the `message` of `onFailed` tells the reason. It was always \"Source error\".",
+          "[InAppUpdates](/modules/in-app-updates): `onProgressed` tells how much of the update has arrived, so you can show a bar."
         ]
       },
       {
         "title": "Integration notes",
         "items": [
-          "[Upgrade to 0.3](/guides/upgrading-0-3) lists every old name with its new one. `npx tsc --noEmit` finds them in your code.",
+          "An app for the web needs the same square `icon` as iOS and Android, and a build for a server draws the start page once, so what that page needs has to be there.",
+          "[Upgrade to 0.3](/guides/upgrading-0-3) lists every old name with its new one. `npx tsc --noEmit` finds them where you call a member; search for the old names of options, which it can miss.",
           "Check by hand: `setSessionTimeout` of [FirebaseAnalytics](/modules/firebase-analytics), and `moveTo` and `showPoints` of [Maps](/modules/maps), keep their names and now take milliseconds.",
           "`setUserId(null)` of [FirebaseCrashlytics](/modules/firebase-crashlytics) clears the user, no longer an empty text.",
-          "A server that updates [live activities](/modules/live-activities) by push sends `symbolIOS`, `startedAt`, and `endsAt`.",
+          "A server that updates [live activities](/modules/live-activities) by push sends `symbolIOS`, `startedAt`, and `endsAt`, beside the old names while both versions of your app are in use.",
           "What an app stored with 0.2 stays: alarms, widgets, notifications, databases, and downloaded updates."
         ]
       }
@@ -54,6 +70,7 @@
       "@crosstive/date-picker",
       "@crosstive/device",
       "@crosstive/diagnostics",
+      "@crosstive/document-picker",
       "@crosstive/document-scanner",
       "@crosstive/file-system",
       "@crosstive/firebase-analytics",
@@ -68,6 +85,7 @@
       "@crosstive/image-picker",
       "@crosstive/in-app-updates",
       "@crosstive/intents",
+      "@crosstive/keep-awake",
       "@crosstive/kv",
       "@crosstive/live-activities",
       "@crosstive/live-photos",
@@ -85,6 +103,7 @@
       "@crosstive/pdf",
       "@crosstive/print",
       "@crosstive/quick-actions",
+      "@crosstive/router",
       "@crosstive/screen-capture",
       "@crosstive/screen-orientation",
       "@crosstive/sensors",

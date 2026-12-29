@@ -129,7 +129,7 @@ export function CountryField() {
 }
 ```
 
-`display="wheel"` draws iOS's wheel, which needs about 200 points of height. While
+`displayIOS="wheel"` draws iOS's wheel, which needs about 200 points of height. While
 nothing is selected, it begins with a row that shows the `placeholder`. Android and
 the web draw the menu.
 
@@ -159,12 +159,12 @@ export function MessageRow({
         label={`Actions for ${text}`}
         longPress
         items={[
-          { id: "copy", title: "Copy", iconIOS: "doc.on.doc" },
+          { id: "copy", title: "Copy", symbolIOS: "doc.on.doc" },
           {
             id: "delete",
             title: "Delete",
-            iconIOS: "trash",
-            destructiveIOS: true,
+            symbolIOS: "trash",
+            destructive: true,
           },
         ]}
         onChosen={({ id }) => (id === "copy" ? copy() : remove())}
@@ -177,9 +177,10 @@ export function MessageRow({
 - A tap opens it, or a long press with `longPress`. On the web that is a long
   touch or the right mouse button.
 - `checked` puts a check mark on an item, for a setting inside the menu.
-- `iconIOS` is the name of an
+- `symbolIOS` is the name of an
   [SF Symbol](https://developer.apple.com/sf-symbols/). Android's menus have no
-  icons, and Android shows a `destructiveIOS` item as the others.
+  icons, and Android shows a `destructive` item as the others; iOS and the web draw
+  it in red.
 - The area takes the touches of what lies under it. A row that also opens on a tap
   keeps its `onPress` when the area covers only its menu button.
 

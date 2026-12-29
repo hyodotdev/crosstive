@@ -130,4 +130,5 @@ Why an AppIntegrity operation failed.
 | `not-prepared` |  | `tokenAndroid` before `prepareAndroid`. |
 | `network` |  | Apple or Google cannot be reached now, or gets too many requests. Try again later, with the same key. |
 | `play-unavailable` |  | Google Play is missing, turned off, or too old. Ask the user to update it. |
+| `invalid-input` | `message: string` | `cloudProjectNumber` is not a number. |
 | `failed` | `message: string` | The system reported a failure. |

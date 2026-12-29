@@ -248,7 +248,7 @@ export function PictureCache() {
 
 ## Animated pictures
 
-GIF, APNG, and animated WebP play as soon as they load. `autoplay={false}`
+GIF, APNG, and animated WebP play as soon as they load. `autoplays={false}`
 shows the first frame, and the ref's `startAnimating` and `stopAnimating`
 play and pause.
 

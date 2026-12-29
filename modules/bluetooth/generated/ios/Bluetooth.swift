@@ -384,7 +384,7 @@ public enum BluetoothError: Error, Equatable, Sendable {
     case notConnected
     /// The device did not answer in time.
     case timedOut
-    /// The id of a service or a value is not a UUID.
+    /// The id of a service to look for is not a UUID.
     ///
     /// - `message`: Which one, and why.
     case invalidInput(message: String)

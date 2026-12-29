@@ -161,7 +161,7 @@ sealed class BluetoothError : Exception() {
     class NotConnected : BluetoothError()
     /** The device did not answer in time. */
     class TimedOut : BluetoothError()
-    /** The id of a service or a value is not a UUID. */
+    /** The id of a service to look for is not a UUID. */
     class InvalidInput(
         /** Which one, and why. */
         override val message: String,

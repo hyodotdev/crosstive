@@ -419,12 +419,12 @@ distinct event names, and 25 user properties.
   and the Measurement Protocol use it; `null` while `analyticsStorage` is
   denied.
 - **`sessionId()`** is the number of the current session, the start time in
-  milliseconds; `null` while there is none: before the first session, after the
+  seconds, as Google's reports have it; `null` while there is none: before the first session, after the
   session timeout, with collection off, or with `analyticsStorage`
   denied.
 - **`setSessionTimeout(timeoutMs)`** sets how long the app may stay in the
   background before the next use starts a new session; 30 minutes
-  (`1800`) unless set. Google does not document whether the SDKs keep it
+  (`1_800_000`) unless set. Google does not document whether the SDKs keep it
   across starts, so set it at every start.
 - **`reset()`** deletes all Analytics data on the device and starts a new app
   instance ID.

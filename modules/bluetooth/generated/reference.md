@@ -330,5 +330,5 @@ Why a Bluetooth operation failed.
 | `not-found` |  | No device with this `id` was found or chosen, or it has no such value, or does not allow this with it. |
 | `not-connected` |  | The device is not connected. |
 | `timed-out` |  | The device did not answer in time. |
-| `invalid-input` | `message: string` | The id of a service or a value is not a UUID. |
+| `invalid-input` | `message: string` | The id of a service to look for is not a UUID. |
 | `failed` | `message: string` | The system reported a failure. |

@@ -148,12 +148,12 @@ pub struct MenuItem {
     /// The text the user sees.
     pub title: String,
     /// The name of an SF Symbol beside the title, on iOS.
-    pub icon_ios: Option<String>,
+    pub symbol_ios: Option<String>,
     /// Whether the item has a check mark. `false` unless set.
     pub checked: Option<bool>,
-    /// Whether the item deletes something, which iOS shows in red. `false`
-    /// unless set.
-    pub destructive_ios: Option<bool>,
+    /// Whether the item deletes something, which iOS and browsers show in
+    /// red. `false` unless set.
+    pub destructive: Option<bool>,
     /// Whether the user can choose it. `true` unless set.
     pub enabled: Option<bool>,
 }

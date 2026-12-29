@@ -43,7 +43,7 @@ export type ClipboardErrorCode =
   | 'permission-denied'
   /** The file is missing or is not a picture. */
   | 'unreadable'
-  /** `expires_after_ms` is below `0`. */
+  /** `expiresAfterMsIOS` is below `0`. */
   | 'invalid-input'
   /** This browser has no clipboard for pages. */
   | 'unavailable'

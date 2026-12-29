@@ -9,8 +9,8 @@ export interface CameraViewProps {
   /** The `id` of one camera of `cameras`, in place of `side`. */
   cameraId?: string | null;
   /**
-   * Whether the app takes photos or videos. `Photo` unless set. Both have
-   * photos; only `"video"` records.
+   * Whether the app takes photos or videos. `"photo"` unless
+   * set. Both have photos; only `"video"` records.
    */
   mode?: CameraMode | null;
   /** The flash for photos. `"off"` unless set. Browsers have none. */

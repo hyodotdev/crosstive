@@ -237,7 +237,7 @@ pub enum BluetoothError {
     NotConnected,
     /// The device did not answer in time.
     TimedOut,
-    /// The id of a service or a value is not a UUID.
+    /// The id of a service to look for is not a UUID.
     InvalidInput {
         /// Which one, and why.
         message: String,

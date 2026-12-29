@@ -260,11 +260,12 @@ On the web there is nothing to do: a browser gets the newest version when the pa
 
 | Code             | When                                                                                                       |
 | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| `not-configured` | `crosstive.json` has no `updates` in this build, or the name given to `setChannel` is not one.             |
+| `not-configured` | `crosstive.json` has no `updates` in this build.                                                           |
+| `invalid-input`  | `setChannel` got a name that is not one; `message` says what a name may hold.                              |
 | `network`        | The device is offline, or the host did not answer with the file. `message` has the address and the status. |
 | `untrusted`      | The update is not signed with your key, or a file is not the one that was signed. Nothing of it runs.      |
 | `failed`         | The device could not store the update, such as with a full disk.                                           |
-| `unavailable`    | Every member on the web.                                                                                   |
+| `unavailable`    | `check`, `download`, `reload`, and `setChannel` on the web.                                                |
 
 ## Coming from Expo
 

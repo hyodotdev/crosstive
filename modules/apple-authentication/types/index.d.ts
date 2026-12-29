@@ -102,6 +102,8 @@ export type AppleAuthenticationErrorCode =
    * Android only: `options.android` is missing, or one of its values cannot
    * work.
    */
+  | 'invalid-input'
+  /** Android only: `scheme` in `crosstive.json` lacks the one of `appUrl`. */
   | 'not-configured'
   /** The app is not on screen, or a sign-in is already open. */
   | 'busy'

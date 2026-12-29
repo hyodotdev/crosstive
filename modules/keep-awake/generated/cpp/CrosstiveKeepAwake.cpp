@@ -22,6 +22,8 @@ struct KeepAwakeErrorCodec {
     switch (r.take<uint32_t>()) {
       case 0:
         crosstive::throwError(rt, module, "KeepAwakeError", "unavailable", std::move(fields));
+      case 1:
+        crosstive::throwError(rt, module, "KeepAwakeError", "busy", std::move(fields));
       default:
         crosstive::malformed();
     }

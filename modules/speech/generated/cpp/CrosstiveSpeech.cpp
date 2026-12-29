@@ -137,6 +137,8 @@ struct SpeechErrorCodec {
         crosstive::throwError(rt, module, "SpeechError", "invalid-input", std::move(fields));
       case 2:
         crosstive::throwError(rt, module, "SpeechError", "not-found", std::move(fields));
+      case 3:
+        crosstive::throwError(rt, module, "SpeechError", "unsupported-language", std::move(fields));
       default:
         crosstive::malformed();
     }

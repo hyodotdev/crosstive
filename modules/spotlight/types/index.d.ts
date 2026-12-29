@@ -42,8 +42,10 @@ export interface SearchedText {
 export type SpotlightErrorCode =
   /** This device has no search for apps. */
   | 'unavailable'
-  /** An item cannot be used. */
+  /** An item has no `id` or no `title`. */
   | 'invalid-input'
+  /** The picture of an item could not be read. */
+  | 'unreadable'
   /** The app has added as much as the system takes. */
   | 'too-many'
   /** The system refused. */

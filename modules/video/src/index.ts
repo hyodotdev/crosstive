@@ -91,7 +91,7 @@ export interface VideoDetails {
   /** What it is part of, such as a show. */
   album?: string | null;
   /** The picture: a `file://` URI or an `https://` URL. */
-  artwork?: string | null;
+  artworkUri?: string | null;
   /** Shows buttons that go back and ahead by this many milliseconds. */
   skipMs?: number | null;
 }

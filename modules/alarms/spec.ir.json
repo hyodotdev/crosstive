@@ -31,7 +31,7 @@
     {
       "name": "request_permission",
       "kind": "async",
-      "docs": "Asks the user. On Android it asks for notifications, and opens the\nsettings screen for alarms where the user turns them on; while the app\nis not on screen, it fails with `Failed`.",
+      "docs": "Asks the user. On Android it asks for notifications, and opens the\nsettings screen for alarms where the user turns them on; while the app\nis not on screen, it fails with `Busy`.",
       "params": [],
       "returns": {
         "kind": "enum",

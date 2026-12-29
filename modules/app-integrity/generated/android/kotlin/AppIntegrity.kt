@@ -27,6 +27,11 @@ sealed class AppIntegrityError : Exception() {
      * it.
      */
     class PlayUnavailable : AppIntegrityError()
+    /** `cloud_project_number` is not a number. */
+    class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : AppIntegrityError()
     /** The system reported a failure. */
     class Failed(
         /** What the system reported. */
@@ -105,8 +110,12 @@ internal fun WireWriter.appIntegrityError(value: AppIntegrityError) {
         is AppIntegrityError.PlayUnavailable -> {
             i32(4)
         }
-        is AppIntegrityError.Failed -> {
+        is AppIntegrityError.InvalidInput -> {
             i32(5)
+            string(value.message)
+        }
+        is AppIntegrityError.Failed -> {
+            i32(6)
             string(value.message)
         }
     }
@@ -118,7 +127,10 @@ internal fun WireReader.appIntegrityError(): AppIntegrityError = when (i32()) {
     2 -> AppIntegrityError.NotPrepared()
     3 -> AppIntegrityError.Network()
     4 -> AppIntegrityError.PlayUnavailable()
-    5 -> AppIntegrityError.Failed(
+    5 -> AppIntegrityError.InvalidInput(
+        message = string(),
+    )
+    6 -> AppIntegrityError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `AppIntegrityError` variant")

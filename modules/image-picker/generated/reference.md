@@ -85,7 +85,7 @@ What the camera takes.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `kind` | `AssetKind \| null` | A photo or a video. `Image` unless set. |
+| `kind` | `AssetKind \| null` | A photo or a video. `"image"` unless set. |
 | `side` | `CameraSide \| null` | The camera that opens first. `"back"` unless set. Android apps may ignore it. |
 | `maxDurationMs` | `number \| null` | The longest video, in milliseconds. The system's limit unless set. |
 

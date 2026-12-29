@@ -114,8 +114,8 @@ On iOS a push that arrives while the app is in front also reaches
   returns the device token as hex, for a server that sends to APNs itself. It
   needs the Push Notifications capability: turn it on for the App ID in the
   Apple Developer portal, and add the entitlement under `ios.entitlements` in
-  `crosstive.json`. Without it, `pushTokenIOS` fails with `unavailable`,
-  and so it does after 30 seconds without a network.
+  `crosstive.json`. Without it, `pushTokenIOS` fails with `not-configured`.
+  Without a network it fails with `timed-out` after 30 seconds.
 
 ```json
 {
@@ -154,6 +154,6 @@ Android 7 has no channels. A notification takes the sound and the banner from th
   notification's header.
 - **`onReceived` on Android** reports the notifications this module shows.
   Firebase hands a message that arrives in front to the app instead of
-  showing it; see `onMessage` of `@crosstive/firebase-messaging`.
+  showing it; see `onReceived` of `@crosstive/firebase-messaging`.
 - **Apple TV and the web** show no notifications, so every call rejects with
   `unavailable`.

@@ -71,7 +71,7 @@ void PhotoCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Wri
   crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
   crosstive::U32::write(rt, object.getProperty(rt, "width"), w, "width");
   crosstive::U32::write(rt, object.getProperty(rt, "height"), w, "height");
-  crosstive::F64::write(rt, object.getProperty(rt, "createdAt"), w, "createdAt");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "createdAt"), w, "createdAt");
 }
 
 jsi::Value PhotoCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -79,7 +79,7 @@ jsi::Value PhotoCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "id", crosstive::Str::read(rt, r));
   object.setProperty(rt, "width", crosstive::U32::read(rt, r));
   object.setProperty(rt, "height", crosstive::U32::read(rt, r));
-  object.setProperty(rt, "createdAt", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "createdAt", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 
@@ -88,7 +88,7 @@ void LibraryVideoCodec::write(jsi::Runtime &rt, const jsi::Value &value, crossti
   crosstive::Str::write(rt, object.getProperty(rt, "id"), w, "id");
   crosstive::U32::write(rt, object.getProperty(rt, "width"), w, "width");
   crosstive::U32::write(rt, object.getProperty(rt, "height"), w, "height");
-  crosstive::F64::write(rt, object.getProperty(rt, "createdAt"), w, "createdAt");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "createdAt"), w, "createdAt");
   crosstive::F64::write(rt, object.getProperty(rt, "durationMs"), w, "durationMs");
 }
 
@@ -97,7 +97,7 @@ jsi::Value LibraryVideoCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "id", crosstive::Str::read(rt, r));
   object.setProperty(rt, "width", crosstive::U32::read(rt, r));
   object.setProperty(rt, "height", crosstive::U32::read(rt, r));
-  object.setProperty(rt, "createdAt", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "createdAt", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "durationMs", crosstive::F64::read(rt, r));
   return object;
 }

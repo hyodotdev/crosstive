@@ -54,9 +54,11 @@ sealed class TextRecognitionError : Exception() {
     /** None of the languages is one of `languages`. */
     class UnsupportedLanguage : TextRecognitionError()
     /**
-     * Android could not download the reader: the device is offline, or has
-     * no Google Play services.
+     * Android has to download the reader first, and could not: the device is
+     * offline.
      */
+    class Network : TextRecognitionError()
+    /** The device has no Google Play services, which bring the reader. */
     class Unavailable : TextRecognitionError()
     /** Reading failed. */
     class Failed(
@@ -145,11 +147,14 @@ internal fun WireWriter.textRecognitionError(value: TextRecognitionError) {
         is TextRecognitionError.UnsupportedLanguage -> {
             i32(1)
         }
-        is TextRecognitionError.Unavailable -> {
+        is TextRecognitionError.Network -> {
             i32(2)
         }
-        is TextRecognitionError.Failed -> {
+        is TextRecognitionError.Unavailable -> {
             i32(3)
+        }
+        is TextRecognitionError.Failed -> {
+            i32(4)
             string(value.message)
         }
     }
@@ -158,8 +163,9 @@ internal fun WireWriter.textRecognitionError(value: TextRecognitionError) {
 internal fun WireReader.textRecognitionError(): TextRecognitionError = when (i32()) {
     0 -> TextRecognitionError.Unreadable()
     1 -> TextRecognitionError.UnsupportedLanguage()
-    2 -> TextRecognitionError.Unavailable()
-    3 -> TextRecognitionError.Failed(
+    2 -> TextRecognitionError.Network()
+    3 -> TextRecognitionError.Unavailable()
+    4 -> TextRecognitionError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `TextRecognitionError` variant")

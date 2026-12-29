@@ -33,9 +33,13 @@ pub struct StorePageOptions {
 pub enum StoreReviewError {
     /// The app is not on screen.
     Busy,
-    /// The device has no store that can do it: no Google Play, or
-    /// `app_store_id_ios` is missing or not a number on iOS.
+    /// The device has no store that can do it.
     Unavailable,
+    /// On iOS, `app_store_id_ios` is missing or not a number.
+    InvalidInput {
+        /// Which one, and why.
+        message: String,
+    },
     /// The store reported a failure.
     Failed {
         /// What it reported.

@@ -56,11 +56,13 @@ data class PickedDocument(
 sealed class DocumentPickerError : Exception() {
     /** The app is not on screen, or a file browser is already open. */
     class Busy : DocumentPickerError()
-    /** A MIME type is malformed, or the file to save is missing. */
+    /** A MIME type is malformed, or the file to save is not a `file://` URI. */
     class InvalidInput(
         /** What is wrong. */
         override val message: String,
     ) : DocumentPickerError()
+    /** The file to save is missing, or the app cannot read it. */
+    class Unreadable : DocumentPickerError()
     /**
      * The device has no file browser, or the browser opens one only from
      * the user's tap.
@@ -153,11 +155,14 @@ internal fun WireWriter.documentPickerError(value: DocumentPickerError) {
             i32(1)
             string(value.message)
         }
-        is DocumentPickerError.Unavailable -> {
+        is DocumentPickerError.Unreadable -> {
             i32(2)
         }
-        is DocumentPickerError.Failed -> {
+        is DocumentPickerError.Unavailable -> {
             i32(3)
+        }
+        is DocumentPickerError.Failed -> {
+            i32(4)
             string(value.message)
         }
     }
@@ -168,8 +173,9 @@ internal fun WireReader.documentPickerError(): DocumentPickerError = when (i32()
     1 -> DocumentPickerError.InvalidInput(
         message = string(),
     )
-    2 -> DocumentPickerError.Unavailable()
-    3 -> DocumentPickerError.Failed(
+    2 -> DocumentPickerError.Unreadable()
+    3 -> DocumentPickerError.Unavailable()
+    4 -> DocumentPickerError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `DocumentPickerError` variant")

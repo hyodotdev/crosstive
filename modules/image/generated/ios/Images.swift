@@ -33,7 +33,8 @@ public struct ImageProps: Equatable, Sendable {
     /// How soon this picture loads among others. `Normal` unless set.
     public var priority: ImagePriority?
     /// Where the picture is kept. `Disk` unless set. The web's browser
-    /// decides itself, except for `None` with `headers`.
+    /// decides itself, except for `CachePolicy::None` with
+    /// `headers`.
     public var cachePolicy: CachePolicy?
     /// Draws every opaque pixel in this color, as `#RRGGBB` or
     /// `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still
@@ -113,7 +114,8 @@ public struct PrefetchOptions: Equatable, Sendable {
     /// HTTP headers sent with each request.
     public var headers: [String: String]?
     /// Where the pictures are kept. `Disk` unless set. The web's browser
-    /// decides itself, except for `None` with `headers`.
+    /// decides itself, except for `CachePolicy::None` with
+    /// `headers`.
     public var cachePolicy: CachePolicy?
 
     public init(headers: [String: String]?, cachePolicy: CachePolicy?) {

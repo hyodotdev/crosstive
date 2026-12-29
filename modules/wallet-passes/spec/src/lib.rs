@@ -55,9 +55,19 @@ pub enum WalletPassesError {
     Unavailable,
     /// The app is not on screen, or a pass shows already.
     Busy,
-    /// A pass could not be read, or is not signed as the wallet needs it.
+    /// An address is not one, or a pass is not signed as the wallet needs it.
     InvalidInput {
         /// What is wrong with it.
+        message: String,
+    },
+    /// The file of a pass is missing, or the app cannot read it.
+    Unreadable {
+        /// Which one, and why.
+        message: String,
+    },
+    /// A pass on the web could not be loaded.
+    Network {
+        /// What the server or the system reported.
         message: String,
     },
     /// The operating system reported a failure.

@@ -15,14 +15,14 @@ static MODULE: abi::Slot<Implementation> = abi::Slot::new();
 fn write_file_info(w: &mut wire::Writer, value: &FileInfo) {
     w.bool(value.is_directory);
     w.f64(value.size);
-    w.f64(value.modified_at);
+    w.option(&value.modified_at, |w, item| { w.f64(*item); });
 }
 
 fn read_file_info(r: &mut wire::Reader<'_>) -> wire::Result<FileInfo> {
     Ok(FileInfo {
         is_directory: r.bool()?,
         size: r.f64()?,
-        modified_at: r.f64()?,
+        modified_at: r.option(|r| r.f64())?,
     })
 }
 

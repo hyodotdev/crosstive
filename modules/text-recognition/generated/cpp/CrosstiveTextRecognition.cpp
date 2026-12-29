@@ -101,8 +101,10 @@ struct TextRecognitionErrorCodec {
       case 1:
         crosstive::throwError(rt, module, "TextRecognitionError", "unsupported-language", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "TextRecognitionError", "unavailable", std::move(fields));
+        crosstive::throwError(rt, module, "TextRecognitionError", "network", std::move(fields));
       case 3:
+        crosstive::throwError(rt, module, "TextRecognitionError", "unavailable", std::move(fields));
+      case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "TextRecognitionError", "failed", std::move(fields));
       default:

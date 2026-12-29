@@ -101,14 +101,14 @@ data class MenuItem(
     /** The text the user sees. */
     val title: String,
     /** The name of an SF Symbol beside the title, on iOS. */
-    val iconIOS: String?,
+    val symbolIOS: String?,
     /** Whether the item has a check mark. `false` unless set. */
     val checked: Boolean?,
     /**
-     * Whether the item deletes something, which iOS shows in red. `false`
-     * unless set.
+     * Whether the item deletes something, which iOS and browsers show in
+     * red. `false` unless set.
      */
-    val destructiveIOS: Boolean?,
+    val destructive: Boolean?,
     /** Whether the user can choose it. `true` unless set. */
     val enabled: Boolean?,
 )
@@ -380,18 +380,18 @@ internal fun WireReader.menuAreaProps(): MenuAreaProps = MenuAreaProps(
 internal fun WireWriter.menuItem(value: MenuItem) {
     string(value.id)
     string(value.title)
-    option(value.iconIOS) { string(it) }
+    option(value.symbolIOS) { string(it) }
     option(value.checked) { bool(it) }
-    option(value.destructiveIOS) { bool(it) }
+    option(value.destructive) { bool(it) }
     option(value.enabled) { bool(it) }
 }
 
 internal fun WireReader.menuItem(): MenuItem = MenuItem(
     id = string(),
     title = string(),
-    iconIOS = option { string() },
+    symbolIOS = option { string() },
     checked = option { bool() },
-    destructiveIOS = option { bool() },
+    destructive = option { bool() },
     enabled = option { bool() },
 )
 

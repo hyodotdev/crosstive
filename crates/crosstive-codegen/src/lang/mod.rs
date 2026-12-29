@@ -93,8 +93,8 @@ pub(crate) fn uses_json(module: &Module) -> bool {
 /// Writes `docs` as a `/** ... */` block at `indent`.
 pub(crate) fn block_comment(out: &mut String, docs: Option<&str>, indent: &str) {
     let Some(docs) = docs else { return };
-    // A zero-width space keeps `*/` and `/*` from ending or nesting the comment, and reads the same.
-    let docs = docs.replace("*/", "*\u{200B}/").replace("/*", "/\u{200B}*");
+    // A zero-width space keeps `*/` from ending the comment, and reads the same.
+    let docs = docs.replace("*/", "*\u{200B}/");
     let lines: Vec<&str> = docs.lines().collect();
     if let [line] = lines.as_slice() {
         out.push_str(&format!("{indent}/** {line} */\n"));

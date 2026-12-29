@@ -32,7 +32,10 @@ data class RemoteMessage(
 
 /** Why a FirebaseMessaging operation failed. */
 sealed class FirebaseMessagingError : Exception() {
-    /** `crosstive.json` lacks the Firebase keys of the app. */
+    /**
+     * `crosstive.json` lacks the Firebase keys of the app, or on iOS the push
+     * entitlement under `ios.entitlements`.
+     */
     class NotConfigured : FirebaseMessagingError()
     /**
      * The device has no push service: Google Play services are missing, or
@@ -42,6 +45,19 @@ sealed class FirebaseMessagingError : Exception() {
         /** What the system reported. */
         override val message: String,
     ) : FirebaseMessagingError()
+    /**
+     * The topic has a character that Firebase does not take. It takes
+     * letters, digits, and `-_.~%`.
+     */
+    class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : FirebaseMessagingError()
+    /**
+     * The device is offline, or Firebase did not answer in 30 seconds. It
+     * still makes the change of a topic once there is a network.
+     */
+    class Network : FirebaseMessagingError()
     /** Firebase reported a failure. */
     class Failed(
         /** What it reported. */
@@ -151,8 +167,15 @@ internal fun WireWriter.firebaseMessagingError(value: FirebaseMessagingError) {
             i32(1)
             string(value.message)
         }
-        is FirebaseMessagingError.Failed -> {
+        is FirebaseMessagingError.InvalidInput -> {
             i32(2)
+            string(value.message)
+        }
+        is FirebaseMessagingError.Network -> {
+            i32(3)
+        }
+        is FirebaseMessagingError.Failed -> {
+            i32(4)
             string(value.message)
         }
     }
@@ -163,7 +186,11 @@ internal fun WireReader.firebaseMessagingError(): FirebaseMessagingError = when 
     1 -> FirebaseMessagingError.Unavailable(
         message = string(),
     )
-    2 -> FirebaseMessagingError.Failed(
+    2 -> FirebaseMessagingError.InvalidInput(
+        message = string(),
+    )
+    3 -> FirebaseMessagingError.Network()
+    4 -> FirebaseMessagingError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `FirebaseMessagingError` variant")

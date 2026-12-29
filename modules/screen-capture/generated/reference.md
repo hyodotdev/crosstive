@@ -150,5 +150,6 @@ Why `capture` failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-found` |  | No view on the screen has this `nativeID`, or the app shows no window. |
+| `busy` |  | The app is not on screen. |
+| `not-found` |  | No view on the screen has this `nativeID`. |
 | `failed` | `message: string` | The view could not be drawn, or the file not written. |

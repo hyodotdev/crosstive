@@ -19,10 +19,22 @@ data class Update(
     val flexibleAllowed: Boolean,
 )
 
+/** How far a flexible update is. */
+data class UpdateProgress(
+    /** What it does. */
+    val state: UpdateProgressState,
+    /** Bytes downloaded so far. */
+    val bytes: Double,
+    /** Bytes to download. Nothing while Google Play does not tell. */
+    val total: Double?,
+)
+
 /** How far an update is. */
 enum class UpdateState {
     /** It can start. */
     AVAILABLE,
+    /** It downloads, after the flexible flow. */
+    DOWNLOADING,
     /** An immediate update was interrupted. Start the immediate flow again. */
     INTERRUPTED,
     /** It is ready to install. */
@@ -37,11 +49,13 @@ enum class UpdateFlow {
     FLEXIBLE,
 }
 
-/** What happened to a flexible update. */
-enum class UpdateProgress {
+/** What a flexible update does. */
+enum class UpdateProgressState {
+    /** It downloads, or waits to. */
+    DOWNLOADING,
     /** It is ready to install. */
     DOWNLOADED,
-    /** The user canceled it. */
+    /** The user cancelled it. */
     CANCELLED,
     /** It could not be downloaded or installed. */
     FAILED,
@@ -89,8 +103,8 @@ interface InAppUpdatesSpec {
     suspend fun install()
 
     /**
-     * Emits when an update that started with the flexible flow is
-     * downloaded, canceled, or failed, not while it downloads.
+     * Emits while an update that started with the flexible flow downloads,
+     * and when it is downloaded, cancelled, or failed.
      *
      * Collected while at least one listener is subscribed, and cancelled when
      * the last one leaves.
@@ -119,6 +133,18 @@ internal fun WireReader.update(): Update = Update(
     flexibleAllowed = bool(),
 )
 
+internal fun WireWriter.updateProgress(value: UpdateProgress) {
+    updateProgressState(value.state)
+    f64(value.bytes)
+    option(value.total) { f64(it) }
+}
+
+internal fun WireReader.updateProgress(): UpdateProgress = UpdateProgress(
+    state = updateProgressState(),
+    bytes = f64(),
+    total = option { f64() },
+)
+
 internal fun WireWriter.updateState(value: UpdateState) = i32(value.ordinal)
 
 internal fun WireReader.updateState(): UpdateState =
@@ -129,10 +155,10 @@ internal fun WireWriter.updateFlow(value: UpdateFlow) = i32(value.ordinal)
 internal fun WireReader.updateFlow(): UpdateFlow =
     UpdateFlow.entries.getOrNull(i32()) ?: throw WireException("unknown `UpdateFlow` variant")
 
-internal fun WireWriter.updateProgress(value: UpdateProgress) = i32(value.ordinal)
+internal fun WireWriter.updateProgressState(value: UpdateProgressState) = i32(value.ordinal)
 
-internal fun WireReader.updateProgress(): UpdateProgress =
-    UpdateProgress.entries.getOrNull(i32()) ?: throw WireException("unknown `UpdateProgress` variant")
+internal fun WireReader.updateProgressState(): UpdateProgressState =
+    UpdateProgressState.entries.getOrNull(i32()) ?: throw WireException("unknown `UpdateProgressState` variant")
 
 internal fun WireWriter.inAppUpdatesError(value: InAppUpdatesError) {
     when (value) {

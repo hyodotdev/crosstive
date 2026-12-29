@@ -34,9 +34,12 @@ extension StorePageOptions: Wire {
 public enum StoreReviewError: Error, Equatable, Sendable {
     /// The app is not on screen.
     case busy
-    /// The device has no store that can do it: no Google Play, or
-    /// `app_store_id_ios` is missing or not a number on iOS.
+    /// The device has no store that can do it.
     case unavailable
+    /// On iOS, `app_store_id_ios` is missing or not a number.
+    ///
+    /// - `message`: Which one, and why.
+    case invalidInput(message: String)
     /// The store reported a failure.
     ///
     /// - `message`: What it reported.
@@ -49,6 +52,10 @@ extension StoreReviewError: Wire {
         case 0: self = .busy
         case 1: self = .unavailable
         case 2:
+            self = .invalidInput(
+                message: try String(from: &reader)
+            )
+        case 3:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -62,8 +69,11 @@ extension StoreReviewError: Wire {
             UInt32(0).write(to: &writer)
         case .unavailable:
             UInt32(1).write(to: &writer)
-        case let .failed(message):
+        case let .invalidInput(message):
             UInt32(2).write(to: &writer)
+            message.write(to: &writer)
+        case let .failed(message):
+            UInt32(3).write(to: &writer)
             message.write(to: &writer)
         }
     }

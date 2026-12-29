@@ -299,7 +299,7 @@
       "docs": "Why signing in failed.",
       "variants": [
         {
-          "name": "NotConfigured",
+          "name": "InvalidInput",
           "docs": "Android only: `options.android` is missing, or one of its values cannot\nwork.",
           "fields": [
             {
@@ -307,7 +307,20 @@
               "type": {
                 "kind": "string"
               },
-              "docs": "Which value, and why."
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
+          "name": "NotConfigured",
+          "docs": "Android only: `scheme` in `crosstive.json` lacks the one of `app_url`.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "What to add."
             }
           ]
         },

@@ -109,8 +109,13 @@ sealed class AppleAuthenticationError : Exception() {
      * Android only: `options.android` is missing, or one of its values cannot
      * work.
      */
+    class InvalidInput(
+        /** Which one, and why. */
+        override val message: String,
+    ) : AppleAuthenticationError()
+    /** Android only: `scheme` in `crosstive.json` lacks the one of `app_url`. */
     class NotConfigured(
-        /** Which value, and why. */
+        /** What to add. */
         override val message: String,
     ) : AppleAuthenticationError()
     /** The app is not on screen, or a sign-in is already open. */
@@ -219,30 +224,37 @@ internal fun WireReader.appleButtonColor(): AppleButtonColor =
 
 internal fun WireWriter.appleAuthenticationError(value: AppleAuthenticationError) {
     when (value) {
-        is AppleAuthenticationError.NotConfigured -> {
+        is AppleAuthenticationError.InvalidInput -> {
             i32(0)
             string(value.message)
         }
-        is AppleAuthenticationError.Busy -> {
+        is AppleAuthenticationError.NotConfigured -> {
             i32(1)
+            string(value.message)
         }
-        is AppleAuthenticationError.Unavailable -> {
+        is AppleAuthenticationError.Busy -> {
             i32(2)
         }
-        is AppleAuthenticationError.Failed -> {
+        is AppleAuthenticationError.Unavailable -> {
             i32(3)
+        }
+        is AppleAuthenticationError.Failed -> {
+            i32(4)
             string(value.message)
         }
     }
 }
 
 internal fun WireReader.appleAuthenticationError(): AppleAuthenticationError = when (i32()) {
-    0 -> AppleAuthenticationError.NotConfigured(
+    0 -> AppleAuthenticationError.InvalidInput(
         message = string(),
     )
-    1 -> AppleAuthenticationError.Busy()
-    2 -> AppleAuthenticationError.Unavailable()
-    3 -> AppleAuthenticationError.Failed(
+    1 -> AppleAuthenticationError.NotConfigured(
+        message = string(),
+    )
+    2 -> AppleAuthenticationError.Busy()
+    3 -> AppleAuthenticationError.Unavailable()
+    4 -> AppleAuthenticationError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `AppleAuthenticationError` variant")

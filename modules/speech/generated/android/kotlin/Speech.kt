@@ -98,8 +98,10 @@ sealed class SpeechError : Exception() {
         /** What is wrong. */
         override val message: String,
     ) : SpeechError()
-    /** The voice or the language is not on the device. */
+    /** The device has no voice with this `voice`. */
     class NotFound : SpeechError()
+    /** The device has no voice for this `language`. */
+    class UnsupportedLanguage : SpeechError()
 }
 
 /**
@@ -268,6 +270,9 @@ internal fun WireWriter.speechError(value: SpeechError) {
         is SpeechError.NotFound -> {
             i32(2)
         }
+        is SpeechError.UnsupportedLanguage -> {
+            i32(3)
+        }
     }
 }
 
@@ -277,5 +282,6 @@ internal fun WireReader.speechError(): SpeechError = when (i32()) {
         message = string(),
     )
     2 -> SpeechError.NotFound()
+    3 -> SpeechError.UnsupportedLanguage()
     else -> throw WireException("unknown `SpeechError` variant")
 }

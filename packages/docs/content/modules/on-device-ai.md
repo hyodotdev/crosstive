@@ -39,7 +39,8 @@ it, or hide the feature.
 
 ## Show the feature only where it works
 
-`availability` never fails. It answers one of five states:
+`availability` answers one of five states, and fails only on Apple TV, where every
+member rejects with `unavailable`:
 
 | State          | What to do                                                         |
 | -------------- | ------------------------------------------------------------------ |

@@ -211,12 +211,15 @@ pub enum NotificationsError {
     /// No channel has this `channel_id_android`. Create it with
     /// `set_channel_android` first.
     NotFound,
-    /// The device has no push service: an iOS simulator without one, or an
-    /// app without the push entitlement.
+    /// The device has no push service, such as an old iOS simulator.
     Unavailable {
         /// What iOS reported.
         message: String,
     },
+    /// The app has no push entitlement under `ios.entitlements`.
+    NotConfigured,
+    /// Apple did not answer in 30 seconds, such as without a network.
+    TimedOut,
     /// The system refused the notification.
     Failed {
         /// What it reported.

@@ -237,7 +237,8 @@ A failed call rejects with an `AppleAuthenticationError`.
 | `code`           | When                                                                                                                                         |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `busy`           | A sign-in is already open, or the app is not on screen                                                                                       |
-| `not-configured` | On Android, `android` is missing or one of its values cannot work; `message` names it                                                        |
+| `not-configured` | On Android, `crosstive.json` lacks the `scheme` of `appUrl`; `message` names it                                                              |
+| `invalid-input`  | On Android, `android` is missing or one of its values cannot work; `message` names it                                                        |
 | `unavailable`    | On Android, the device has no browser that can show Apple's page                                                                             |
 | `failed`         | Apple reported a failure, such as a device without an Apple account, or the server passed on an answer that does not fit; `message` names it |
 

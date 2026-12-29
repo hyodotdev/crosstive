@@ -97,7 +97,7 @@ public enum ClipboardError: Error, Equatable, Sendable {
     case permissionDenied
     /// The file is missing or is not a picture.
     case unreadable
-    /// `expires_after_ms` is below `0`.
+    /// `expires_after_ms_ios` is below `0`.
     ///
     /// - `message`: Which one, and why.
     case invalidInput(message: String)

@@ -76,8 +76,10 @@ export interface PdfFailure {
 
 /** What kept a view from showing a file. */
 export type PdfFailureReason =
-  /** There is no such file, or the app cannot read or load it. */
+  /** There is no such file, or the app may not read it. */
   | 'not-found'
+  /** The server of an `https://` file could not be reached. */
+  | 'network'
   /** The file needs a password, or another one. */
   | 'wrong-password'
   /** The file is not a PDF, or it is damaged. */
@@ -87,8 +89,10 @@ export type PdfFailureReason =
 
 /** Code of a {@link PdfError}. */
 export type PdfErrorCode =
-  /** There is no such file, or the app cannot read or load it. */
+  /** There is no such file, or the app may not read it. */
   | 'not-found'
+  /** The server of an `https://` file could not be reached. */
+  | 'network'
   /** The file needs a password, or another one. */
   | 'wrong-password'
   /** The file is not a PDF, or it is damaged. */

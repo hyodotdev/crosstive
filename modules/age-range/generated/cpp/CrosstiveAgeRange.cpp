@@ -44,7 +44,7 @@ void UserAgeCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::W
   crosstive::U32::write(rt, object.getProperty(rt, "atLeast"), w, "atLeast");
   crosstive::Opt<crosstive::U32>::write(rt, object.getProperty(rt, "under"), w, "under");
   crosstive::Opt<AgeSourceCodec>::write(rt, object.getProperty(rt, "source"), w, "source");
-  crosstive::Bool::write(rt, object.getProperty(rt, "limitsCommunication"), w, "limitsCommunication");
+  crosstive::Opt<crosstive::Bool>::write(rt, object.getProperty(rt, "limitsCommunicationIOS"), w, "limitsCommunicationIOS");
   crosstive::Opt<ChangeApprovalCodec>::write(rt, object.getProperty(rt, "changeApprovalAndroid"), w, "changeApprovalAndroid");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "installIdAndroid"), w, "installIdAndroid");
 }
@@ -54,7 +54,7 @@ jsi::Value UserAgeCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "atLeast", crosstive::U32::read(rt, r));
   object.setProperty(rt, "under", crosstive::Opt<crosstive::U32>::read(rt, r));
   object.setProperty(rt, "source", crosstive::Opt<AgeSourceCodec>::read(rt, r));
-  object.setProperty(rt, "limitsCommunication", crosstive::Bool::read(rt, r));
+  object.setProperty(rt, "limitsCommunicationIOS", crosstive::Opt<crosstive::Bool>::read(rt, r));
   object.setProperty(rt, "changeApprovalAndroid", crosstive::Opt<ChangeApprovalCodec>::read(rt, r));
   object.setProperty(rt, "installIdAndroid", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;

@@ -55,6 +55,6 @@ with the package. Install one version of it per app.
 
 ## Who does need Rust
 
-Only a contributor working on a thick module in the Crosstive repository, to
-run `crosstive build-rust`. Contributors to thin modules and app developers do
-not.
+Only a contributor to the Crosstive repository, where the CLI that generates the
+bindings is built from source. A thick module also needs the Rust targets of the
+phones, for `crosstive build-rust`. App developers need none of it.

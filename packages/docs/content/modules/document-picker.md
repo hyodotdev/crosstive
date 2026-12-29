@@ -145,7 +145,7 @@ export async function exportCsv(rows: string[][]): Promise<boolean> {
 
 `name` is the name the browser offers. When it has no extension that the system
 knows, the one for `mimeType` is added: `Orders 2026-12.csv`, and `Report 1.2.pdf`
-for a PDF named `Report 1.2`. Without `mimeType`, the file at `uri`
+for a PDF named `Report 1.2`, which Android adds only when it saves. Without `mimeType`, the file at `uri`
 tells the type. The user can still change the name. On Android, a write that
 fails deletes the half-written document and rejects with `failed`.
 
@@ -169,12 +169,13 @@ reads the file later or hands it to another module.
 `pick` and `save` reject with a `DocumentPickerError`. Closing the browser is
 not an error: `pick` returns `[]` and `save` returns `false`.
 
-| Code            | When                                                                                                                                                              |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid-input` | A type is not a MIME type or a supported wildcard, iOS does not know the MIME type, or the `uri` of `save` is not a `file://` URI of a file; `message` says which |
-| `busy`          | A browser is already open, or the app is in the background or has no screen to show it on                                                                         |
-| `unavailable`   | Android has no app that opens documents; on the web, the call did not follow a tap or a key press, or the page is in a frame that may not open the dialog         |
-| `failed`        | Copying or saving the file failed, such as when the device is full or a cloud file could not be downloaded; `message` has the system's reason                     |
+| Code            | When                                                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-input` | A type is not a MIME type or a supported wildcard, iOS does not know the MIME type, or the `uri` of `save` is not a `file://` URI; `message` says which   |
+| `unreadable`    | The file of `save` is missing, or is a folder                                                                                                             |
+| `busy`          | A browser is already open, or the app is in the background or has no screen to show it on                                                                 |
+| `unavailable`   | Android has no app that opens documents; on the web, the call did not follow a tap or a key press, or the page is in a frame that may not open the dialog |
+| `failed`        | Copying or saving the file failed, such as when the device is full or a cloud file could not be downloaded; `message` has the system's reason             |
 
 On the web, `save` rejects with the `CrosstiveError` code `unavailable`.
 

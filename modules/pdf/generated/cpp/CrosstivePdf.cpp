@@ -17,8 +17,8 @@ struct Abi {
 };
 
 struct PdfFailureReasonNames {
-  static constexpr const char *names[] = {"not-found", "wrong-password", "unreadable", "unavailable"};
-  static constexpr const char *expected = "'not-found', 'wrong-password', 'unreadable', or 'unavailable'";
+  static constexpr const char *names[] = {"not-found", "network", "wrong-password", "unreadable", "unavailable"};
+  static constexpr const char *expected = "'not-found', 'network', 'wrong-password', 'unreadable', or 'unavailable'";
 };
 using PdfFailureReasonCodec = crosstive::PlainEnum<PdfFailureReasonNames>;
 
@@ -237,15 +237,17 @@ struct PdfErrorCodec {
       case 0:
         crosstive::throwError(rt, module, "PdfError", "not-found", std::move(fields));
       case 1:
-        crosstive::throwError(rt, module, "PdfError", "wrong-password", std::move(fields));
+        crosstive::throwError(rt, module, "PdfError", "network", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "PdfError", "unreadable", std::move(fields));
+        crosstive::throwError(rt, module, "PdfError", "wrong-password", std::move(fields));
       case 3:
+        crosstive::throwError(rt, module, "PdfError", "unreadable", std::move(fields));
+      case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "PdfError", "invalid-input", std::move(fields));
-      case 4:
-        crosstive::throwError(rt, module, "PdfError", "unavailable", std::move(fields));
       case 5:
+        crosstive::throwError(rt, module, "PdfError", "unavailable", std::move(fields));
+      case 6:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "PdfError", "failed", std::move(fields));
       default:

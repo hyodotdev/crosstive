@@ -75,6 +75,7 @@ Why a Sharing operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a share sheet is already open. |
-| `invalid-input` | `message: string` | The content is empty, a file is missing, or `url` or `mimeType` is not in its form. |
-| `unavailable` |  | The browser cannot share this content. |
+| `invalid-input` | `message: string` | The content is empty, or a URI, `url`, or `mimeType` is not in its form. |
+| `unreadable` | `message: string` | A file is missing, or the app cannot read it. |
+| `unavailable` |  | The browser cannot share this content, or shares only right after the user's tap. |
 | `failed` | `message: string` | The system reported a failure. |

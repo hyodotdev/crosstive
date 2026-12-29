@@ -38,6 +38,9 @@ simulator or device, use [`run`](/cli/run).
    | `tvos`    | `xcodebuild` on the workspace in `tvos/`             | The Apple TV app                                      |
    | `web`     | React Native's `bundle`                              | `web/dist/`, which a web host serves                  |
 
+With `--mode Release`, `ios` builds for a device and signs the app, so set
+`ios.teamId` first. `--mode Debug` builds for the simulator.
+
 [What a build does](/getting-started/build) explains what step 1 owns.
 
 ## Pass arguments to the tool
@@ -278,8 +281,8 @@ build is signed with the debug key, which Google Play refuses.
 ### Icons
 
 `icon` alone is enough: a square PNG of at least 1024 pixels, which a build
-resizes for both platforms. The other settings use what each system can do
-with an icon of several layers:
+resizes for every platform; on the web it is the icon of the browser's tab. The
+other settings use what each system can do with an icon of several layers:
 
 ```json
 {
@@ -386,8 +389,8 @@ before anything is written, and so does an icon that breaks a rule
 A value in `android.values` may be empty text. The app then builds without
 the key, and a module that reads it reports that the key is not set.
 
-On the web, `displayName` becomes the page title and `fonts` are loaded; the
-other settings do not apply.
+On the web, `displayName` becomes the page title, `icon` the picture in the tab,
+and `fonts` are loaded; besides `web`, the other settings do not apply.
 
 Name a font file after the font's PostScript name, the name Font Book shows
 for it. iOS finds a font by that name and Android by its file name, so

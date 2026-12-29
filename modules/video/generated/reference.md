@@ -104,7 +104,7 @@ A video as the system's controls show it.
 | `title` | `string` | The title. |
 | `artist` | `string \| null` | Who made it. |
 | `album` | `string \| null` | What it is part of, such as a show. |
-| `artwork` | `string \| null` | The picture: a `file://` URI or an `https://` URL. |
+| `artworkUri` | `string \| null` | The picture: a `file://` URI or an `https://` URL. |
 | `skipMs` | `number \| null` | Shows buttons that go back and ahead by this many milliseconds. |
 
 #### `VideoLoad`

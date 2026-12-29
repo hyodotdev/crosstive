@@ -16,7 +16,7 @@ data class PickOptions(
 
 /** What the camera takes. */
 data class CaptureOptions(
-    /** A photo or a video. `Image` unless set. */
+    /** A photo or a video. `AssetKind::Image` unless set. */
     val kind: AssetKind?,
     /**
      * The camera that opens first. `Back` unless set. Android apps may ignore

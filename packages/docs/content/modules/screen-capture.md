@@ -203,13 +203,14 @@ export function Receipt({ total }: { total: string }) {
 
 ## Errors
 
-`prevent`, `allow`, `preventedTags`, and `recording` never reject on iOS and
+`prevent`, `allow`, `preventedTags`, and `isRecording` never reject on iOS and
 Android. `capture` rejects with:
 
-| Code        | When                                                                  |
-| ----------- | --------------------------------------------------------------------- |
-| `not-found` | No view on the screen has this `nativeID`, or the app shows no window |
-| `failed`    | The view has no size, does not fit in memory, or the disk is full     |
+| Code        | When                                                              |
+| ----------- | ----------------------------------------------------------------- |
+| `not-found` | No view on the screen has this `nativeID`                         |
+| `busy`      | The app is not on screen                                          |
+| `failed`    | The view has no size, does not fit in memory, or the disk is full |
 
 On the web and Apple TV every call rejects with `unavailable`, and
 the events never fire.

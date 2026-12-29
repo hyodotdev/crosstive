@@ -66,11 +66,13 @@ pub struct PickedDocument {
 pub enum DocumentPickerError {
     /// The app is not on screen, or a file browser is already open.
     Busy,
-    /// A MIME type is malformed, or the file to save is missing.
+    /// A MIME type is malformed, or the file to save is not a `file://` URI.
     InvalidInput {
         /// What is wrong.
         message: String,
     },
+    /// The file to save is missing, or the app cannot read it.
+    Unreadable,
     /// The device has no file browser, or the browser opens one only from
     /// the user's tap.
     Unavailable,

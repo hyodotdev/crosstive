@@ -50,7 +50,10 @@ data class Announcement(
 sealed class LocalDiscoveryError : Exception() {
     /** This platform cannot look for services. */
     class Unavailable : LocalDiscoveryError()
-    /** The type is not one such as `_ipp._tcp`. */
+    /**
+     * The type is not one such as `_ipp._tcp`, the name is empty, the port is
+     * `0`, or a detail is too long or has `=` in its name.
+     */
     class InvalidInput(
         /** Which value, and why. */
         override val message: String,

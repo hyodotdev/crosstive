@@ -134,7 +134,7 @@ pub struct AdSettings {
     /// Whether the sound of every ad is off. `false` unless set.
     pub muted: Option<bool>,
     /// Loudness of every ad from `0` to `1`. `1` unless set. `configure`
-    /// rejects another value with `Failed`.
+    /// rejects another value with `InvalidInput`.
     pub volume: Option<f64>,
 }
 

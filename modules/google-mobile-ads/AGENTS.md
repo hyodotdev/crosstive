@@ -35,7 +35,7 @@ This file holds what is specific to GoogleMobileAds.
   keeps the ad of the newest call that succeeded: a newer success replaces an
   older one whenever it finishes, an older success never replaces a newer
   one, and a failure leaves the slot as it was. So after any `load`
-  resolves, `loaded(unit)` is `true` until `show`, expiry, or a JavaScript
+  resolves, `isLoaded(unit)` is `true` until `show`, expiry, or a JavaScript
   reload. Every `load` gets a number from one counter that a reload never
   resets; a reload marks every number so far as dropped, so a load the old
   JavaScript started (with its `rewardUserId`) never fills a slot of the new

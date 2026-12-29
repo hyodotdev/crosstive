@@ -93,9 +93,12 @@ pub struct UpdateProgress {
 /// Errors of the Updates module.
 #[crosstive::error]
 pub enum UpdatesError {
-    /// `crosstive.json` has no `updates`, or the channel's name is not one.
-    NotConfigured {
-        /// Which of the two it is.
+    /// `crosstive.json` has no `updates` in this build.
+    NotConfigured,
+    /// The channel's name has something other than letters, digits, `-`, and
+    /// `_`, or more than 64 characters.
+    InvalidInput {
+        /// Which one, and why.
         message: String,
     },
     /// The host did not answer, or not with the file.

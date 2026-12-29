@@ -70,7 +70,7 @@
           "docs": "A second line. Android shows it after the title where there is room."
         },
         {
-          "name": "icon_ios",
+          "name": "symbol_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -80,7 +80,7 @@
           "docs": "The name of an SF Symbol, such as `\"square.and.pencil\"`."
         },
         {
-          "name": "icon_android",
+          "name": "image_uri_android",
           "type": {
             "kind": "option",
             "of": {
@@ -149,7 +149,7 @@
         },
         {
           "name": "Unreadable",
-          "docs": "`icon_android` is not a picture the app can read."
+          "docs": "`image_uri_android` is not a picture the app can read."
         },
         {
           "name": "InvalidInput",

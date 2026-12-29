@@ -959,7 +959,7 @@
         },
         {
           "name": "InvalidInput",
-          "docs": "A value of the call is wrong, such as a range that ends before it starts.",
+          "docs": "A value of the call is wrong, such as a measurement that ends before\nit starts.",
           "fields": [
             {
               "name": "message",
@@ -972,7 +972,7 @@
         },
         {
           "name": "Busy",
-          "docs": "The app is not on screen, or asks already."
+          "docs": "The app is not on screen."
         },
         {
           "name": "Locked",

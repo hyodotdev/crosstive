@@ -89,8 +89,10 @@ export type SpeechErrorCode =
    * of range.
    */
   | 'invalid-input'
-  /** The voice or the language is not on the device. */
-  | 'not-found';
+  /** The device has no voice with this `voice`. */
+  | 'not-found'
+  /** The device has no voice for this `language`. */
+  | 'unsupported-language';
 
 /** Why a Speech operation failed. */
 export declare class SpeechError extends CrosstiveError {}

@@ -67,6 +67,11 @@ struct FirebaseMessagingErrorCodec {
         crosstive::throwError(rt, module, "FirebaseMessagingError", "unavailable", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "FirebaseMessagingError", "invalid-input", std::move(fields));
+      case 3:
+        crosstive::throwError(rt, module, "FirebaseMessagingError", "network", std::move(fields));
+      case 4:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "FirebaseMessagingError", "failed", std::move(fields));
       default:
         crosstive::malformed();

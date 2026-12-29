@@ -38,14 +38,14 @@ void FileInfoCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::
   auto object = crosstive::asObject(rt, value, what);
   crosstive::Bool::write(rt, object.getProperty(rt, "isDirectory"), w, "isDirectory");
   crosstive::F64::write(rt, object.getProperty(rt, "size"), w, "size");
-  crosstive::F64::write(rt, object.getProperty(rt, "modifiedAt"), w, "modifiedAt");
+  crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "modifiedAt"), w, "modifiedAt");
 }
 
 jsi::Value FileInfoCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
   object.setProperty(rt, "isDirectory", crosstive::Bool::read(rt, r));
   object.setProperty(rt, "size", crosstive::F64::read(rt, r));
-  object.setProperty(rt, "modifiedAt", crosstive::F64::read(rt, r));
+  object.setProperty(rt, "modifiedAt", crosstive::Opt<crosstive::F64>::read(rt, r));
   return object;
 }
 

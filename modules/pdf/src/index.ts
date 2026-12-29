@@ -76,8 +76,10 @@ export interface PdfFailure {
 
 /** What kept a view from showing a file. */
 export type PdfFailureReason =
-  /** There is no such file, or the app cannot read or load it. */
+  /** There is no such file, or the app may not read it. */
   | 'not-found'
+  /** The server of an `https://` file could not be reached. */
+  | 'network'
   /** The file needs a password, or another one. */
   | 'wrong-password'
   /** The file is not a PDF, or it is damaged. */
@@ -87,8 +89,10 @@ export type PdfFailureReason =
 
 /** Code of a {@link PdfError}. */
 export type PdfErrorCode =
-  /** There is no such file, or the app cannot read or load it. */
+  /** There is no such file, or the app may not read it. */
   | 'not-found'
+  /** The server of an `https://` file could not be reached. */
+  | 'network'
   /** The file needs a password, or another one. */
   | 'wrong-password'
   /** The file is not a PDF, or it is damaged. */
@@ -196,7 +200,8 @@ export interface PdfModule {
  */
 export const Pdf: PdfModule = requireModule<PdfModule>('Pdf', {PdfError}, {
   PdfError: {
-    "not-found": "There is no such file, or the app cannot read or load it.",
+    "not-found": "There is no such file, or the app may not read it.",
+    "network": "The server of an `https://` file could not be reached.",
     "wrong-password": "The file needs a password, or another one.",
     "unreadable": "The file is not a PDF, or it is damaged.",
     "unavailable": "This Android version cannot do it.",

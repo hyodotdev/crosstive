@@ -93,7 +93,8 @@ system decides how often it changes. For the layout use `posture` and `fold`, wh
 ## Things to know
 
 - A closed phone with an outer screen says `closed` and has no `fold`: the window is on the outer screen.
-- On Android without a sensor in the hinge, `state` is `null` while the app is on the outer screen.
+- On Android without a sensor in the hinge, `state` is `null` while the app is on the outer screen, or in
+  split screen on one side of the fold.
 - An app in split screen may lie on one side of the fold. `fold` is `null` then, and `posture` still tells
   how far the phone is open.
 - On the web the page needs no permission. A flat foldable looks like any other screen there.

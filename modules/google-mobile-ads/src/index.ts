@@ -22,7 +22,7 @@ export interface AdSettings {
   muted?: boolean | null;
   /**
    * Loudness of every ad from `0` to `1`. `1` unless set. `configure`
-   * rejects another value with `"failed"`.
+   * rejects another value with `"invalid-input"`.
    */
   volume?: number | null;
 }

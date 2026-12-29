@@ -45,7 +45,10 @@ export interface Announcement {
 export type LocalDiscoveryErrorCode =
   /** This platform cannot look for services. */
   | 'unavailable'
-  /** The type is not one such as `_ipp._tcp`. */
+  /**
+   * The type is not one such as `_ipp._tcp`, the name is empty, the port is
+   * `0`, or a detail is too long or has `=` in its name.
+   */
   | 'invalid-input'
   /**
    * The app may not do this: the user said no to the local network, or on

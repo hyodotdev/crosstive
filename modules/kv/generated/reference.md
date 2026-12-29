@@ -73,7 +73,7 @@ Result of compacting the storage file.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `freedBytes` | `bigint` | Bytes the storage file shrank by. |
+| `freedBytes` | `number` | Bytes the storage file shrank by. |
 | `liveKeys` | `number` | Number of keys that remain. |
 
 ### Errors

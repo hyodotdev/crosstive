@@ -138,7 +138,7 @@ void RecordingOptionsCodec::write(jsi::Runtime &rt, const jsi::Value &value, cro
   crosstive::Opt<RecordingQualityCodec>::write(rt, object.getProperty(rt, "quality"), w, "quality");
   crosstive::Opt<crosstive::F64>::write(rt, object.getProperty(rt, "maxDurationMs"), w, "maxDurationMs");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "microphone"), w, "microphone");
-  crosstive::Opt<RecordingNotificationCodec>::write(rt, object.getProperty(rt, "backgroundNotification"), w, "backgroundNotification");
+  crosstive::Opt<RecordingNotificationCodec>::write(rt, object.getProperty(rt, "backgroundNotificationAndroid"), w, "backgroundNotificationAndroid");
 }
 
 jsi::Value RecordingOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -146,7 +146,7 @@ jsi::Value RecordingOptionsCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "quality", crosstive::Opt<RecordingQualityCodec>::read(rt, r));
   object.setProperty(rt, "maxDurationMs", crosstive::Opt<crosstive::F64>::read(rt, r));
   object.setProperty(rt, "microphone", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "backgroundNotification", crosstive::Opt<RecordingNotificationCodec>::read(rt, r));
+  object.setProperty(rt, "backgroundNotificationAndroid", crosstive::Opt<RecordingNotificationCodec>::read(rt, r));
   return object;
 }
 
@@ -247,7 +247,7 @@ void TrackCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Wri
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "title"), w, "title");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "artist"), w, "artist");
   crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "album"), w, "album");
-  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "artwork"), w, "artwork");
+  crosstive::Opt<crosstive::Str>::write(rt, object.getProperty(rt, "artworkUri"), w, "artworkUri");
 }
 
 jsi::Value TrackCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
@@ -256,7 +256,7 @@ jsi::Value TrackCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   object.setProperty(rt, "title", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "artist", crosstive::Opt<crosstive::Str>::read(rt, r));
   object.setProperty(rt, "album", crosstive::Opt<crosstive::Str>::read(rt, r));
-  object.setProperty(rt, "artwork", crosstive::Opt<crosstive::Str>::read(rt, r));
+  object.setProperty(rt, "artworkUri", crosstive::Opt<crosstive::Str>::read(rt, r));
   return object;
 }
 
@@ -367,8 +367,11 @@ struct AudioErrorCodec {
         crosstive::throwError(rt, module, "AudioError", "unreadable", std::move(fields));
       case 5:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "AudioError", "invalid-input", std::move(fields));
+        crosstive::throwError(rt, module, "AudioError", "network", std::move(fields));
       case 6:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "AudioError", "invalid-input", std::move(fields));
+      case 7:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "AudioError", "failed", std::move(fields));
       default:

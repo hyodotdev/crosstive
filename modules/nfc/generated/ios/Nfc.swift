@@ -65,24 +65,24 @@ extension WriteOptions: Wire {
 public struct CloseOptions: Equatable, Sendable {
     /// The text in the sheet of iOS as it closes.
     public var messageIOS: String?
-    /// Shows the text as a failure. `false` unless set.
-    public var failed: Bool?
+    /// Shows the text as a failure in the sheet of iOS. `false` unless set.
+    public var failedIOS: Bool?
 
-    public init(messageIOS: String?, failed: Bool?) {
+    public init(messageIOS: String?, failedIOS: Bool?) {
         self.messageIOS = messageIOS
-        self.failed = failed
+        self.failedIOS = failedIOS
     }
 }
 
 extension CloseOptions: Wire {
     public init(from reader: inout WireReader) throws {
         messageIOS = try Optional<String>(from: &reader)
-        failed = try Optional<Bool>(from: &reader)
+        failedIOS = try Optional<Bool>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         messageIOS.write(to: &writer)
-        failed.write(to: &writer)
+        failedIOS.write(to: &writer)
     }
 }
 
@@ -303,7 +303,8 @@ public enum NfcError: Error, Equatable, Sendable {
     case tooLarge
     /// The user held no tag to the phone in the time that iOS gives.
     case timedOut
-    /// There is no record to write, or one lacks a text, a url, and a kind.
+    /// There is no record to write, one lacks a text, a url, and a kind, or a
+    /// url or a kind is not valid.
     ///
     /// - `message`: Which one, and why.
     case invalidInput(message: String)

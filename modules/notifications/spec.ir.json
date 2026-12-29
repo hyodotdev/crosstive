@@ -634,7 +634,7 @@
         },
         {
           "name": "Unavailable",
-          "docs": "The device has no push service: an iOS simulator without one, or an\napp without the push entitlement.",
+          "docs": "The device has no push service, such as an old iOS simulator.",
           "fields": [
             {
               "name": "message",
@@ -644,6 +644,14 @@
               "docs": "What iOS reported."
             }
           ]
+        },
+        {
+          "name": "NotConfigured",
+          "docs": "The app has no push entitlement under `ios.entitlements`."
+        },
+        {
+          "name": "TimedOut",
+          "docs": "Apple did not answer in 30 seconds, such as without a network."
         },
         {
           "name": "Failed",

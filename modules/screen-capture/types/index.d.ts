@@ -49,10 +49,9 @@ export type CaptureFormat =
 
 /** Code of a {@link ScreenCaptureError}. */
 export type ScreenCaptureErrorCode =
-  /**
-   * No view on the screen has this `nativeID`, or the app shows no
-   * window.
-   */
+  /** The app is not on screen. */
+  | 'busy'
+  /** No view on the screen has this `nativeID`. */
   | 'not-found'
   /** The view could not be drawn, or the file not written. */
   | 'failed';

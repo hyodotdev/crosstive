@@ -141,8 +141,9 @@ details, and Swift or Kotlin of your own goes in
 ### You install features, not a way to write them
 
 `npx crosstive add location` installs a finished module. The official modules,
-[the router](/guides/navigation), and the build are released together at one
-version, so there is no table of versions that fit each other.
+[the router](/guides/navigation), and the build share one version, and only the last
+number of a package with a fix of its own is higher, so there is no table of versions
+that fit each other.
 
 ### A missing feature does not crash the app
 
@@ -324,8 +325,8 @@ npm install
 
 `create` writes a React Native app on the New Architecture: `App.tsx`, the
 first screen in `app/index.tsx`, `crosstive.json`, and the `ios/`, `android/`,
-and `web/` projects. It installs nothing
-and uses no network, so `npm install` is the next step. Pass
+and `web/` projects. It installs nothing,
+so `npm install` is the next step. Pass
 `--package-manager` to see the next steps for yarn, pnpm, or bun. A
 [monorepo](/cli/create#in-a-monorepo) needs no other setup.
 
@@ -547,9 +548,9 @@ npm install
 pod install --project-directory=ios
 ```
 
-`add` writes `crosstive` and `@crosstive/kv` into `package.json` at one
-version: `crosstive` carries the runtime every module shares and the
-`crosstive` command, and every module is released at its version. Rebuild
+`add` writes `crosstive` and `@crosstive/kv` into `package.json`: `crosstive`
+carries the runtime every module shares and the `crosstive` command, and
+`add` picks the newest module made for its version. Rebuild
 the iOS and Android apps.
 
 ## Add what the modules require
@@ -786,27 +787,31 @@ Write `crosstive.json` with the values of `app.json`, then delete `app.json`,
 `eas.json`, and `app.config.ts`. **Copy the bundle identifier and the package
 name exactly.** They are what makes the next release an update of your app.
 
-| `app.json`                                | `crosstive.json`                                                                                                           |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                    | `displayName`. `name` is the Xcode project's name: letters and digits                                                      |
-| `version`, `orientation`                  | The same                                                                                                                   |
-| `userInterfaceStyle`                      | [A line in `App.tsx`](/guides/navigation#dark-mode). Without it Expo's apps are light, and here the app follows the system |
-| `scheme`                                  | The same, in a list: `["myapp"]`                                                                                           |
-| `icon`, and every other path              | The same, without the `./` in front: `assets/icon.png`                                                                     |
-| `ios.bundleIdentifier`, `ios.buildNumber` | The same                                                                                                                   |
-| `ios.infoPlist`, `ios.entitlements`       | The same                                                                                                                   |
-| `ios.associatedDomains`                   | `com.apple.developer.associated-domains` in `ios.entitlements`                                                             |
-| `ios.googleServicesFile`                  | `ios.files`                                                                                                                |
-| `android.package`, `android.versionCode`  | The same                                                                                                                   |
-| `android.permissions`                     | The same, with full names such as `android.permission.CAMERA`                                                              |
-| `android.adaptiveIcon`                    | The same                                                                                                                   |
-| `ios.icon`                                | The same, when it is an Icon Composer file (`.icon`)                                                                       |
-| `android.googleServicesFile`              | `android.files`, and the [Gradle plugin](/getting-started/native-code#recipes)                                             |
-| `android.intentFilters`                   | [`native/android/AndroidManifest.xml`](/getting-started/native-code)                                                       |
-| The `expo-splash-screen` plugin           | `splash`                                                                                                                   |
-| The `expo-font` plugin, and `useFonts`    | `fonts`                                                                                                                    |
-| A permission text in a plugin's options   | Its key in `ios.infoPlist`, such as `NSCameraUsageDescription`                                                             |
-| Any other plugin                          | [Where its setup goes](/guides/libraries#when-the-library-asks-for-native-setup)                                           |
+| `app.json`                                | `crosstive.json`                                                                                                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                    | `displayName`. `name` is the Xcode project's name: letters and digits                                                                                                                       |
+| `version`, `orientation`                  | The same                                                                                                                                                                                    |
+| `userInterfaceStyle`                      | [A line in `App.tsx`](/guides/navigation#dark-mode). Without it Expo's apps are light, and here the app follows the system                                                                  |
+| `scheme`                                  | The same, in a list: `["myapp"]`                                                                                                                                                            |
+| `icon`, and every other path              | The same, without the `./` in front: `assets/icon.png`                                                                                                                                      |
+| `ios.bundleIdentifier`, `ios.buildNumber` | The same                                                                                                                                                                                    |
+| `ios.infoPlist`, `ios.entitlements`       | The same                                                                                                                                                                                    |
+| `ios.associatedDomains`                   | `com.apple.developer.associated-domains` in `ios.entitlements`                                                                                                                              |
+| `ios.googleServicesFile`                  | `ios.files`                                                                                                                                                                                 |
+| `android.package`, `android.versionCode`  | The same                                                                                                                                                                                    |
+| `android.permissions`                     | The same, with full names such as `android.permission.CAMERA`                                                                                                                               |
+| `android.adaptiveIcon`                    | The same                                                                                                                                                                                    |
+| `ios.icon`                                | The same, when it is an Icon Composer file (`.icon`)                                                                                                                                        |
+| `android.predictiveBackGestureEnabled`    | Leave it out: Android 16 shows the preview of going back. To turn it off, set `android:enableOnBackInvokedCallback` in [`native/android/AndroidManifest.xml`](/getting-started/native-code) |
+| `web.output`                              | The same. With `static` or `server`, read [what a server can draw](/guides/web#write-pages-a-server-can-draw)                                                                               |
+| `web.favicon`                             | Leave it out: the browser's tab shows `icon`                                                                                                                                                |
+| `slug`, `experiments`                     | Leave them out                                                                                                                                                                              |
+| `android.googleServicesFile`              | `android.files`, and the [Gradle plugin](/getting-started/native-code#recipes)                                                                                                              |
+| `android.intentFilters`                   | [`native/android/AndroidManifest.xml`](/getting-started/native-code)                                                                                                                        |
+| The `expo-splash-screen` plugin           | `splash`                                                                                                                                                                                    |
+| The `expo-font` plugin, and `useFonts`    | `fonts`                                                                                                                                                                                     |
+| A permission text in a plugin's options   | Its key in `ios.infoPlist`, such as `NSCameraUsageDescription`                                                                                                                              |
+| Any other plugin                          | [Where its setup goes](/guides/libraries#when-the-library-asks-for-native-setup)                                                                                                            |
 
 [The keys of `crosstive.json`](/cli/build#keys) describes each.
 
@@ -848,21 +853,21 @@ differ:
 
 ### Replace the rest
 
-| Expo                                                 | Here                                                                                                                                             |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SplashScreen.preventAutoHideAsync()`, `hideAsync()` | [`SystemUi.keepLaunchScreen()`](/modules/system-ui), `hideLaunchScreen()`                                                                        |
-| `<StatusBar style="auto" />`                         | React Native's `StatusBar`                                                                                                                       |
-| `expo-image` with `require("./logo.png")`            | React Native's `Image`, or [`assetUri`](/modules/image#a-picture-of-the-app)                                                                     |
-| `Constants.expoConfig.version`                       | [`Application.version()`](/modules/application)                                                                                                  |
-| `Constants.expoConfig.extra`                         | A file of your own that exports the values                                                                                                       |
-| `Linking.createURL("path")`                          | The URL itself: `myapp://path`                                                                                                                   |
-| `SymbolView` with an `android` name                  | [`SymbolView`](/modules/symbols#an-icon-for-every-platform) on iOS, with `colors={[color]}` for `tintColor`, and a picture of your own elsewhere |
-| `useFonts`                                           | Nothing to load: `fonts` are in the app when it starts                                                                                           |
-| `@expo/vector-icons`                                 | [`Icon`](/ui/icon) of `@crosstive/ui`, or a font of your own in `fonts`                                                                          |
-| `@expo/react-native-action-sheet`                    | [`ActionSheet`](/ui/action-sheet) of `@crosstive/ui`; [see how it changes](/ui/from-cpk-ui#6-replace-the-action-sheet)                           |
-| `process.env.EXPO_OS`                                | `Platform.OS`                                                                                                                                    |
-| `process.env.EXPO_PUBLIC_...`                        | [See below](#keep-expo-public-variables)                                                                                                         |
-| `global.css`, `*.module.css`                         | `StyleSheet`; what only the web needs goes in a `.web.tsx` file. Metro here takes no CSS files                                                   |
+| Expo                                                 | Here                                                                                                                                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SplashScreen.preventAutoHideAsync()`, `hideAsync()` | [`SystemUi.keepLaunchScreen()`](/modules/system-ui), `hideLaunchScreen()`                                                                                                       |
+| `<StatusBar style="auto" />`                         | React Native's `StatusBar`                                                                                                                                                      |
+| `expo-image` with `require("./logo.png")`            | React Native's `Image`, or [`assetUri`](/modules/image#a-picture-of-the-app). `Image` takes the file's height when the style has none: with `aspectRatio`, add `height: "auto"` |
+| `Constants.expoConfig.version`                       | [`Application.version()`](/modules/application). In a page a server draws: `import { version } from "./crosstive.json"`                                                         |
+| `Constants.expoConfig.extra`                         | A file of your own that exports the values                                                                                                                                      |
+| `Linking.createURL("path")`                          | The URL itself: `myapp://path`                                                                                                                                                  |
+| `SymbolView` with an `android` name                  | [`SymbolView`](/modules/symbols#an-icon-for-every-platform) on iOS, with `colors={[color]}` for `tintColor`, and a picture of your own elsewhere                                |
+| `useFonts`                                           | Nothing to load: `fonts` are in the app when it starts                                                                                                                          |
+| `@expo/vector-icons`                                 | [`Icon`](/ui/icon) of `@crosstive/ui`, or a font of your own in `fonts`                                                                                                         |
+| `@expo/react-native-action-sheet`                    | [`ActionSheet`](/ui/action-sheet) of `@crosstive/ui`; [see how it changes](/ui/from-cpk-ui#6-replace-the-action-sheet)                                                          |
+| `process.env.EXPO_OS`                                | `Platform.OS`                                                                                                                                                                   |
+| `process.env.EXPO_PUBLIC_...`                        | [See below](#keep-expo-public-variables)                                                                                                                                        |
+| `global.css`, `*.module.css`                         | `StyleSheet`; what only the web needs goes in a `.web.tsx` file. Metro here takes no CSS files                                                                                  |
 
 A module's page has a **Coming from** section where its calls differ much, such
 as [Camera](/modules/camera#coming-from-expo-camera),
@@ -2050,6 +2055,9 @@ the app draws the page in the browser.
 
 ## Run the server
 
+The build draws the start page once, so a mistake in the app stops the build and
+not a visitor. The variables and APIs that page uses have to be there then too.
+
 `web/server.mjs` exports an object with a `fetch` function that answers a
 `Request` with the page's `Response`. Bun, Deno, and Cloudflare Workers run such
 a module; set the host to serve `web/dist/` as static files in front of it. In
@@ -2092,14 +2100,17 @@ sends the browser to its `href` with status 302.
 
 While a server draws a page there is no device and no browser:
 
-- **A module call fails** with `unavailable`, and the build names the page and
-  the member. Call modules in an effect or an event handler, which run only in
-  the browser:
+- **A module has no answer.** A call that returns a value fails with
+  `unavailable`, and the build names the page and the member. Make it in an effect
+  or an event handler, which run only in the browser:
 
   ```tsx
   const [theme, setTheme] = useState("light");
   useEffect(() => setTheme(Kv.get("theme") ?? "light"), []);
   ```
+
+  A listener and a call that returns nothing do no harm outside a component: the
+  server skips them, and the browser runs the same code again.
 
 - **`window` and `document` do not exist.** Read them in an effect too.
 - **The first drawing must be the same** on the server and in the browser, so
@@ -2654,8 +2665,7 @@ Page: https://crosstive.hyo.dev/guides/upgrading-0-3
 Every name that changed in Crosstive 0.3, module by module, and the few values to check by hand.
 
 In 0.3 one meaning has one word in every module: a permission is asked for with
-`requestPermission`, a wrong value fails with `invalid-input`, and every length of time is in
-milliseconds. TypeScript finds almost every place to change.
+`requestPermission`, a wrong value fails with `invalid-input`, and time is in milliseconds. TypeScript finds almost every place to change.
 
 ## What to do
 
@@ -2677,25 +2687,42 @@ npx tsc --noEmit
 | `FirebaseCrashlytics.setUserId("")`                     | Pass `null` to clear the user                                                                              |
 | Live activities that a server updates by push           | The content has [new names](/modules/live-activities#change-it-from-a-server) in the server's messages too |
 
+**4. Search your code for the old names of the options you pass**, also in TypeScript. It names
+a wrong field only where you write the object in the call. An option that comes from a variable, a
+spread, or a `map` passes unseen, and the module ignores it:
+
+```ts
+const faces = days.map((day) => ({ fromMs: day.start, rows: day.rows }));
+await Widgets.show("Today", faces); // No error, but the field is `from` now.
+```
+
 Where a name changed from seconds to milliseconds, change the number too: `seek(id, 10)` of
-[Audio](/modules/audio) is `seekTo(id, 10_000)`. In plain JavaScript, search for the old names in the tables.
+[Audio](/modules/audio) is `seekTo(id, 10_000)`. In plain JavaScript, search for every old name in the tables.
+
+**5. Build the web app again**, if you have one. Two builds that passed before can stop now:
+
+- `icon` is also the icon of the browser's tab, so a web build needs the
+  [same square PNG](/cli/build#icons) as iOS and Android do.
+- With `web.output` set to `server`, the build draws the start page once. What that page needs from
+  the environment, such as a variable or an API, has to be there while you build.
 
 ## The rules behind the names
 
-| Meaning                                             | Always                                                                                    |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| May the app use it?                                 | `permission()` tells, `requestPermission()` asks                                          |
-| Does the device have it?                            | `isAvailable()`; a call without it fails with `unavailable`                               |
-| The app is not on screen, or a call is already open | `busy`                                                                                    |
-| A value of the call is wrong                        | `invalid-input`; `message` says which one                                                 |
-| A file is missing or damaged                        | `unreadable`                                                                              |
-| No connection                                       | `network`                                                                                 |
-| Anything else the system reports                    | `failed`; `message` says what                                                             |
-| The user closed a sheet                             | An answer, not an error: `null`, `false`, or an empty list                                |
-| A moment                                            | Milliseconds since 1970, as `Date.now()`; the name ends in `At`, or is `at`, `from`, `to` |
-| A length of time                                    | Milliseconds; the name ends in `Ms`                                                       |
-| Not known                                           | `null`, never `0`                                                                         |
-| Works on one platform only                          | The name ends in `IOS`, `Android`, `Web`, or `TVOS`                                       |
+| Meaning                                             | Always                                                                                         |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| May the app use it?                                 | `permission()` tells, `requestPermission()` asks, where the system lets an app do each         |
+| Does the device have it?                            | `isAvailable()`; a call without it fails with `unavailable`                                    |
+| The app is not on screen, or a call is already open | `busy`                                                                                         |
+| A value of the call is wrong                        | `invalid-input`; `message` says which one                                                      |
+| A file is missing or damaged                        | `unreadable`                                                                                   |
+| The server cannot be reached                        | `network`; a picture shown with something stays `unreadable`                                   |
+| Anything else the system reports                    | `failed`; `message` says what                                                                  |
+| The user closed a sheet                             | An answer, not an error: `null`, `false`, or an empty list                                     |
+| A moment                                            | Milliseconds since 1970, as `Date.now()`; the name ends in `At`, or is `at`, `from`, `to`      |
+| A length of time                                    | Milliseconds; the name ends in `Ms`. One in minutes ends in `Minutes`, such as `snoozeMinutes` |
+| A picture                                           | `imageUri`; an SF Symbol of iOS is `symbolIOS`                                                 |
+| Not known                                           | `null`, never `0`                                                                              |
+| Works on one platform only                          | The name ends in `IOS`, `Android`, `Web`, or `TVOS`                                            |
 
 A failure that was `failed` before may have a code of its own now, such as `busy` or
 `invalid-input`. Code that handles `failed` as "anything else" keeps working.
@@ -2706,14 +2733,17 @@ A module that is not here kept all its names.
 
 ### [AgeRange](/modules/age-range)
 
-| Before           | Now                     | Where      |
-| ---------------- | ----------------------- | ---------- |
-| `"not-visible"`  | `"busy"`                | Error code |
-| `"invalid-ages"` | `"invalid-input"`       | Error code |
-| `"unsupported"`  | `"unavailable"`         | Error code |
-| `"try-later"`    | `"network"`             | Error code |
-| `changeApproval` | `changeApprovalAndroid` | `UserAge`  |
-| `installId`      | `installIdAndroid`      | `UserAge`  |
+| Before                | Now                      | Where      |
+| --------------------- | ------------------------ | ---------- |
+| `"not-visible"`       | `"busy"`                 | Error code |
+| `"invalid-ages"`      | `"invalid-input"`        | Error code |
+| `"unsupported"`       | `"unavailable"`          | Error code |
+| `"try-later"`         | `"network"`              | Error code |
+| `changeApproval`      | `changeApprovalAndroid`  | `UserAge`  |
+| `installId`           | `installIdAndroid`       | `UserAge`  |
+| `limitsCommunication` | `limitsCommunicationIOS` | `UserAge`  |
+
+- `limitsCommunicationIOS` is `null` on Android, no longer `false`.
 
 ### [Alarms](/modules/alarms)
 
@@ -2735,11 +2765,12 @@ A module that is not here kept all its names.
 
 ### [AppIntegrity](/modules/app-integrity)
 
-| Before          | Now             | Where      |
-| --------------- | --------------- | ---------- |
-| `available()`   | `isAvailable()` |            |
-| `"unsupported"` | `"unavailable"` | Error code |
-| `"try-later"`   | `"network"`     | Error code |
+| Before          | Now                                          | Where      |
+| --------------- | -------------------------------------------- | ---------- |
+| `available()`   | `isAvailable()`                              |            |
+| `"unsupported"` | `"unavailable"`                              | Error code |
+| `"try-later"`   | `"network"`                                  | Error code |
+| `"failed"`      | `"invalid-input"` for a wrong project number | Error code |
 
 ### [AppIntents](/modules/app-intents)
 
@@ -2754,38 +2785,43 @@ A module that is not here kept all its names.
 | `user`          | `id`      | `AppleCredential` |
 | `identityToken` | `idToken` | `AppleCredential` |
 
+- On Android, an `android` option that is missing or wrong fails with `invalid-input`, no longer `not-configured`.
+
 ### [Audio](/modules/audio)
 
-| Before                         | Now                     | Where                                                                                                |
-| ------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| `requestRecordingPermission()` | `requestPermission()`   |                                                                                                      |
-| `recordingPermission()`        | `permission()`          |                                                                                                      |
-| `MicrophoneAccess`             | `MicrophonePermission`  |                                                                                                      |
-| `onRecordingProgress`          | `onRecordingProgressed` |                                                                                                      |
-| `seek()`                       | `seekTo()`              |                                                                                                      |
-| `maxDuration`                  | `maxDurationMs`         | `RecordingOptions`; was in seconds                                                                   |
-| `duration`                     | `durationMs`            | `Recording`, `RecordingProgress`, `RecordingInterruption`, `Sound`, `PlaybackStatus`; was in seconds |
-| `skipSeconds`                  | `skipMs`                | `ControlOptions`; was in seconds                                                                     |
-| `position`                     | `positionMs`            | `PlaybackStatus`; was in seconds                                                                     |
-| `"not-loaded"`                 | `"not-found"`           | Error code                                                                                           |
-| `"no-such-track"`              | `"not-found"`           | Error code                                                                                           |
-| `"cannot-load"`                | `"unreadable"`          | Error code                                                                                           |
+| Before                         | Now                                                   | Where                                                                                                |
+| ------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `requestRecordingPermission()` | `requestPermission()`                                 |                                                                                                      |
+| `recordingPermission()`        | `permission()`                                        |                                                                                                      |
+| `MicrophoneAccess`             | `MicrophonePermission`                                |                                                                                                      |
+| `onRecordingProgress`          | `onRecordingProgressed`                               |                                                                                                      |
+| `seek()`                       | `seekTo()`                                            |                                                                                                      |
+| `maxDuration`                  | `maxDurationMs`                                       | `RecordingOptions`; was in seconds                                                                   |
+| `duration`                     | `durationMs`                                          | `Recording`, `RecordingProgress`, `RecordingInterruption`, `Sound`, `PlaybackStatus`; was in seconds |
+| `skipSeconds`                  | `skipMs`                                              | `ControlOptions`; was in seconds                                                                     |
+| `backgroundNotification`       | `backgroundNotificationAndroid`                       | `RecordingOptions`                                                                                   |
+| `position`                     | `positionMs`                                          | `PlaybackStatus`; was in seconds                                                                     |
+| `artwork`                      | `artworkUri`                                          | `Track`                                                                                              |
+| `"not-loaded"`                 | `"not-found"`                                         | Error code                                                                                           |
+| `"no-such-track"`              | `"not-found"`, or `"invalid-input"` for an empty list | Error code                                                                                           |
+| `"cannot-load"`                | `"unreadable"` or `"network"`                         | Error code                                                                                           |
 
 - `seekTo` takes milliseconds, `seek` took seconds.
 - `durationMs` is `null` while the length is not known, no longer `0`.
 
 ### [BackgroundLocation](/modules/background-location)
 
-| Before                     | Now                            | Where                             |
-| -------------------------- | ------------------------------ | --------------------------------- |
-| `BackgroundLocationAccess` | `BackgroundLocationPermission` |                                   |
-| `tracking()`               | `isTracking()`                 |                                   |
-| `notificationTitle`        | `notificationAndroid`          | `TrackingOptions`                 |
-| `time`                     | `at`                           | `TrackedPosition`, `AreaCrossing` |
-| `"not-visible"`            | `"busy"`                       | Error code                        |
-| `"invalid-area"`           | `"invalid-input"`              | Error code                        |
+| Before                     | Now                               | Where                             |
+| -------------------------- | --------------------------------- | --------------------------------- |
+| `BackgroundLocationAccess` | `BackgroundLocationPermission`    |                                   |
+| `tracking()`               | `isTracking()`                    |                                   |
+| `notificationTitle`        | `notificationAndroid`             | `TrackingOptions`                 |
+| `time`                     | `at`                              | `TrackedPosition`, `AreaCrossing` |
+| `"not-visible"`            | `"busy"`                          | Error code                        |
+| `"invalid-area"`           | `"invalid-input"` or `"too-many"` | Error code                        |
 
 - `notificationTitle` and `notificationText` are one object: `notificationAndroid: { title, text }`.
+- The error code `"failed"` is gone, since nothing used it.
 
 ### [BackgroundTasks](/modules/background-tasks)
 
@@ -2856,9 +2892,9 @@ A module that is not here kept all its names.
 
 ### [Composer](/modules/composer)
 
-| Before                 | Now               | Where      |
-| ---------------------- | ----------------- | ---------- |
-| `"invalid-attachment"` | `"invalid-input"` | Error code |
+| Before                 | Now                                 | Where      |
+| ---------------------- | ----------------------------------- | ---------- |
+| `"invalid-attachment"` | `"invalid-input"` or `"unreadable"` | Error code |
 
 ### [Contacts](/modules/contacts)
 
@@ -2871,10 +2907,10 @@ A module that is not here kept all its names.
 
 ### [Controls](/modules/controls)
 
-| Before        | Now              | Where         |
-| ------------- | ---------------- | ------------- |
-| `display`     | `displayIOS`     | `PickerProps` |
-| `destructive` | `destructiveIOS` | `MenuItem`    |
+| Before    | Now          | Where         |
+| --------- | ------------ | ------------- |
+| `display` | `displayIOS` | `PickerProps` |
+| `iconIOS` | `symbolIOS`  | `MenuItem`    |
 
 ### [Crypto](/modules/crypto)
 
@@ -2898,17 +2934,21 @@ A module that is not here kept all its names.
 
 ### [Device](/modules/device)
 
-| Before                      | Now              | Where      |
-| --------------------------- | ---------------- | ---------- |
-| `"biometrics-unavailable"`  | `"unavailable"`  | Error code |
-| `"biometrics-not-enrolled"` | `"not-enrolled"` | Error code |
-| `"authentication-failed"`   | `"failed"`       | Error code |
+| Before                      | Now                                                    | Where      |
+| --------------------------- | ------------------------------------------------------ | ---------- |
+| `"biometrics-unavailable"`  | `"unavailable"`                                        | Error code |
+| `"biometrics-not-enrolled"` | `"not-enrolled"`                                       | Error code |
+| `"authentication-failed"`   | `"failed"`, or `"invalid-input"` for an empty `reason` | Error code |
 
 ### [Diagnostics](/modules/diagnostics)
 
 | Before | Now  | Where              |
 | ------ | ---- | ------------------ |
 | `atMs` | `at` | `DiagnosticReport` |
+
+### [DocumentPicker](/modules/document-picker)
+
+- `save` fails with `unreadable` for a file that is missing, no longer `invalid-input`.
 
 ### [DocumentScanner](/modules/document-scanner)
 
@@ -2921,6 +2961,8 @@ A module that is not here kept all its names.
 | Before          | Now               | Where      |
 | --------------- | ----------------- | ---------- |
 | `"invalid-uri"` | `"invalid-input"` | Error code |
+
+- `modifiedAt` is `null` when the system does not tell it, no longer `0`.
 
 ### [FirebaseAnalytics](/modules/firebase-analytics)
 
@@ -2942,6 +2984,10 @@ A module that is not here kept all its names.
 | ----------- | ------------ | ----- |
 | `onMessage` | `onReceived` |       |
 
+- A topic with a wrong name fails with `invalid-input`, no longer `failed`.
+- A call without a network fails with `network`. It was `failed`, or `unavailable` in `register`.
+- An iOS app without the push capability fails with `not-configured`, no longer `unavailable`.
+
 ### [FirebaseRemoteConfig](/modules/firebase-remote-config)
 
 | Before        | Now              | Where                       |
@@ -2951,13 +2997,14 @@ A module that is not here kept all its names.
 
 ### [GoogleMobileAds](/modules/google-mobile-ads)
 
-| Before         | Now                    | Where                  |
-| -------------- | ---------------------- | ---------------------- |
-| `AdsError`     | `GoogleMobileAdsError` |                        |
-| `loaded()`     | `isLoaded()`           |                        |
-| `onImpression` | `onImpressionRecorded` | `BannerAd`, `NativeAd` |
+| Before         | Now                        | Where                  |
+| -------------- | -------------------------- | ---------------------- |
+| `AdsError`     | `GoogleMobileAdsError`     |                        |
+| `AdsErrorCode` | `GoogleMobileAdsErrorCode` |                        |
+| `loaded()`     | `isLoaded()`               |                        |
+| `onImpression` | `onImpressionRecorded`     | `BannerAd`, `NativeAd` |
 
-- `mediaAspectRatio` is `null` when Google does not say, no longer `0`.
+- `mediaAspectRatio` is `null` for an ad without a picture or video, no longer `0`.
 
 ### [GoogleSignIn](/modules/google-sign-in)
 
@@ -3001,11 +3048,14 @@ A module that is not here kept all its names.
 
 ### [InAppUpdates](/modules/in-app-updates)
 
-| Before          | Now            | Where            |
-| --------------- | -------------- | ---------------- |
-| `onProgress`    | `onProgressed` |                  |
-| `"canceled"`    | `"cancelled"`  | `UpdateProgress` |
-| `"not-visible"` | `"busy"`       | Error code       |
+| Before          | Now            | Where                 |
+| --------------- | -------------- | --------------------- |
+| `onProgress`    | `onProgressed` |                       |
+| `"canceled"`    | `"cancelled"`  | `UpdateProgressState` |
+| `"not-visible"` | `"busy"`       | Error code            |
+
+- `onProgressed` passes an object, `{ state, bytes, total }`, and also runs while the update downloads. It passed only the text that is now `state`.
+- `check` returns the state `downloading` for a flexible update that is on its way, no longer `interrupted`.
 
 ### [Intents](/modules/intents)
 
@@ -3017,12 +3067,18 @@ A module that is not here kept all its names.
 
 - A `className` without its `packageName`, and a list in `extras` that mixes kinds, fail with `invalid-input`, no longer `internal`.
 
+### [KeepAwake](/modules/keep-awake)
+
+- On the web, a page the user does not see fails with `busy`, no longer `unavailable`.
+
 ### [Kv](/modules/kv)
 
 | Before        | Now            | Where      |
 | ------------- | -------------- | ---------- |
 | `"io"`        | `"failed"`     | Error code |
 | `"corrupted"` | `"unreadable"` | Error code |
+
+- `freedBytes` of `compact` is a number, no longer a `bigint`.
 
 ### [LiveActivities](/modules/live-activities)
 
@@ -3043,6 +3099,7 @@ A module that is not here kept all its names.
 | `"invalid-content"`  | `"invalid-input"`             | Error code                   |
 
 - A server that sends updates by push uses the new names of the content too: `symbolIOS`, `startedAt`, and `endsAt`. Apps on both versions may be out at once, so send the old names beside them until nobody uses the old version.
+- An activity that runs while the user updates the app keeps its symbol and its timer.
 
 ### [LivePhotos](/modules/live-photos)
 
@@ -3066,6 +3123,8 @@ A module that is not here kept all its names.
 | `servicesEnabled()` | `isTurnedOn()`       |            |
 | `time`              | `at`                 | `Position` |
 
+- A device with location turned off fails with `unavailable`, no longer `failed`.
+
 ### [Maps](/modules/maps)
 
 | Before            | Now               | Where      |
@@ -3073,6 +3132,7 @@ A module that is not here kept all its names.
 | `"invalid-place"` | `"invalid-input"` | Error code |
 
 - `moveTo` and `showPoints` take their duration in milliseconds, no longer seconds.
+- A call while the app is not on screen fails with `busy` on Android, no longer `unavailable`.
 
 ### [MediaLibrary](/modules/media-library)
 
@@ -3082,7 +3142,7 @@ A module that is not here kept all its names.
 | `created`     | `createdAt`              | `Photo`, `LibraryVideo`; was in seconds |
 
 - `photos(0, 30)` is `photos({ limit: 30 })`, and `photos(30, 30)` is `photos({ offset: 30, limit: 30 })`; the same for `videos`.
-- `createdAt` is in milliseconds, `created` was in seconds.
+- `createdAt` is in milliseconds, `created` was in seconds. It is `null` when Android does not know the time.
 - `permission()` is new; it returns `not-asked` before the user answered.
 
 ### [NaverLogin](/modules/naver-login)
@@ -3107,11 +3167,12 @@ A module that is not here kept all its names.
 | --------------- | ---------------- | -------------------------------------------- |
 | `message`       | `messageIOS`     | `NfcOptions`, `WriteOptions`, `CloseOptions` |
 | `doneMessage`   | `doneMessageIOS` | `NfcOptions`, `WriteOptions`                 |
+| `failed`        | `failedIOS`      | `CloseOptions`                               |
 | `"unsupported"` | `"unavailable"`  | Error code                                   |
 | `"too-long"`    | `"too-large"`    | Error code                                   |
 
 - `read`, `write`, and `open` return `null` when the user closes the sheet or `close` ends the wait, and no longer fail with `cancelled`.
-- `capacity` is `null` when the browser does not tell it, no longer `0`.
+- `capacity` is `null` in a browser, which does not tell it, and for a tag that holds no records. It was `0`.
 
 ### [Notifications](/modules/notifications)
 
@@ -3125,6 +3186,7 @@ A module that is not here kept all its names.
 | `"push-unavailable"`     | `"unavailable"`          | Error code            |
 
 - `setForegroundPresentation` takes only what should be off; a part you leave out is on.
+- `pushTokenIOS` fails with `not-configured` without the push entitlement and with `timed-out` when Apple does not answer. Both were `push-unavailable`.
 
 ### [OnDeviceAi](/modules/on-device-ai)
 
@@ -3158,6 +3220,8 @@ A module that is not here kept all its names.
 | `PdfPicture`     | `PdfImage`        |            |
 | `"no-such-page"` | `"invalid-input"` | Error code |
 
+- A server that cannot be reached fails with `network`, no longer `not-found`.
+
 ### [Print](/modules/print)
 
 | Before           | Now               | Where      |
@@ -3166,16 +3230,20 @@ A module that is not here kept all its names.
 
 ### [QuickActions](/modules/quick-actions)
 
-| Before              | Now                             | Where      |
-| ------------------- | ------------------------------- | ---------- |
-| `"icon-unreadable"` | `"unreadable"`                  | Error code |
-| `"refused"`         | `"invalid-input"` or `"failed"` | Error code |
+| Before              | Now                             | Where         |
+| ------------------- | ------------------------------- | ------------- |
+| `iconIOS`           | `symbolIOS`                     | `QuickAction` |
+| `iconAndroid`       | `imageUriAndroid`               | `QuickAction` |
+| `"icon-unreadable"` | `"unreadable"`                  | Error code    |
+| `"refused"`         | `"invalid-input"` or `"failed"` | Error code    |
 
 ### [ScreenCapture](/modules/screen-capture)
 
 | Before        | Now             | Where |
 | ------------- | --------------- | ----- |
 | `recording()` | `isRecording()` |       |
+
+- `capture` fails with `busy` when the app shows no window, no longer `not-found`.
 
 ### [ScreenOrientation](/modules/screen-orientation)
 
@@ -3193,9 +3261,11 @@ A module that is not here kept all its names.
 
 ### [Sharing](/modules/sharing)
 
-| Before              | Now               | Where      |
-| ------------------- | ----------------- | ---------- |
-| `"invalid-content"` | `"invalid-input"` | Error code |
+| Before              | Now                                 | Where      |
+| ------------------- | ----------------------------------- | ---------- |
+| `"invalid-content"` | `"invalid-input"` or `"unreadable"` | Error code |
+
+- On the web, a call that does not follow a tap fails with `unavailable`, no longer `failed`.
 
 ### [Sockets](/modules/sockets)
 
@@ -3207,10 +3277,10 @@ A module that is not here kept all its names.
 
 ### [Speech](/modules/speech)
 
-| Before              | Now            | Where      |
-| ------------------- | -------------- | ---------- |
-| `speaking()`        | `isSpeaking()` |            |
-| `"voice-not-found"` | `"not-found"`  | Error code |
+| Before              | Now                                                                | Where      |
+| ------------------- | ------------------------------------------------------------------ | ---------- |
+| `speaking()`        | `isSpeaking()`                                                     |            |
+| `"voice-not-found"` | `"not-found"` for `voice`, `"unsupported-language"` for `language` | Error code |
 
 ### [SpeechRecognition](/modules/speech-recognition)
 
@@ -3235,6 +3305,8 @@ A module that is not here kept all its names.
 | `expiresAtMs` | `expiresAt`  | `SearchItem` |
 | `"full"`      | `"too-many"` | Error code   |
 
+- A picture that cannot be read fails with `unreadable`, no longer `invalid-input`.
+
 ### [Sqlite](/modules/sqlite)
 
 | Before                | Now                                 | Where      |
@@ -3249,6 +3321,8 @@ A module that is not here kept all its names.
 | ------------ | --------------- | ------------------ |
 | `appStoreId` | `appStoreIdIOS` | `StorePageOptions` |
 
+- On iOS, an App Store ID that is missing or not a number fails with `invalid-input`, no longer `unavailable`.
+
 ### [SystemUi](/modules/system-ui)
 
 | Before            | Now               | Where      |
@@ -3261,6 +3335,8 @@ A module that is not here kept all its names.
 | -------------------- | ------------------------ | ---------- |
 | `"image-unreadable"` | `"unreadable"`           | Error code |
 | `"unknown-language"` | `"unsupported-language"` | Error code |
+
+- On Android, a reader that cannot be downloaded without a network fails with `network`, no longer `unavailable`.
 
 ### [TrackingTransparency](/modules/tracking-transparency)
 
@@ -3284,6 +3360,8 @@ A module that is not here kept all its names.
 | `"unsupported"`           | `"unavailable"`          | `TranslatorAvailability` |
 | `"unsupported-languages"` | `"unsupported-language"` | Error code               |
 
+- On iOS before 26, a missing language while the app is not on screen fails with `busy`, no longer `not-downloaded`.
+
 ### [Updates](/modules/updates)
 
 | Before          | Now            | Where            |
@@ -3296,6 +3374,8 @@ A module that is not here kept all its names.
 | `receivedBytes` | `bytes`        | `UpdateProgress` |
 | `totalBytes`    | `total`        | `UpdateProgress` |
 
+- `setChannel` fails with `invalid-input` for a wrong name, no longer `not-configured`, which has no `message` any more.
+
 ### [Video](/modules/video)
 
 | Before        | Now               | Where                                            |
@@ -3304,6 +3384,7 @@ A module that is not here kept all its names.
 | `repeat`      | `repeats`         | `VideoProps`                                     |
 | `startAt`     | `startPositionMs` | `VideoProps`; was in seconds                     |
 | `skipSeconds` | `skipMs`          | `VideoDetails`; was in seconds                   |
+| `artwork`     | `artworkUri`      | `VideoDetails`                                   |
 | `duration`    | `durationMs`      | `VideoLoad`, `VideoProgress`; was in seconds     |
 | `position`    | `positionMs`      | `VideoProgress`, `VideoPosition`; was in seconds |
 | `buffered`    | `bufferedMs`      | `VideoProgress`; was in seconds                  |
@@ -3334,9 +3415,9 @@ A module that is not here kept all its names.
 
 ### [WalletPasses](/modules/wallet-passes)
 
-| Before           | Now               | Where      |
-| ---------------- | ----------------- | ---------- |
-| `"invalid-pass"` | `"invalid-input"` | Error code |
+| Before           | Now                                               | Where      |
+| ---------------- | ------------------------------------------------- | ---------- |
+| `"invalid-pass"` | `"invalid-input"`, `"unreadable"`, or `"network"` | Error code |
 
 ### [WebBrowser](/modules/web-browser)
 
@@ -3362,6 +3443,8 @@ A module that is not here kept all its names.
 | `"other"`          | `"failed"`          | `WebFailureReason` |
 | `"invalid-url"`    | `"invalid-input"`   | Error code         |
 | `"invalid-cookie"` | `"invalid-input"`   | Error code         |
+
+- `network` also covers a server that has no such name or does not answer, which was `not-found`.
 
 ### [Widgets](/modules/widgets)
 
@@ -3751,9 +3834,9 @@ with the package. Install one version of it per app.
 
 ## Who does need Rust
 
-Only a contributor working on a thick module in the Crosstive repository, to
-run `crosstive build-rust`. Contributors to thin modules and app developers do
-not.
+Only a contributor to the Crosstive repository, where the CLI that generates the
+bindings is built from source. A thick module also needs the Rust targets of the
+phones, for `crosstive build-rust`. App developers need none of it.
 
 ---
 
@@ -4040,8 +4123,7 @@ export const launches = Number(Kv.get("launches") ?? 0) + 1;
 Kv.set("launches", String(launches));
 ```
 
-A reload during development runs it again. On the web, catch the error a
-[second tab](#platform-notes) throws, or that tab does not start. An app whose
+A reload during development runs it again. An app whose
 [pages are drawn in advance](/guides/web#write-pages-a-server-can-draw) reads in an effect instead, since a
 server has no store.
 
@@ -4177,7 +4259,7 @@ Result of compacting the storage file.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `freedBytes` | `bigint` | Bytes the storage file shrank by. |
+| `freedBytes` | `number` | Bytes the storage file shrank by. |
 | `liveKeys` | `number` | Number of keys that remain. |
 
 ### Errors
@@ -4280,7 +4362,7 @@ try {
 
 | `code`              | When                                              |
 | ------------------- | ------------------------------------------------- |
-| `not-found`         | Nothing is at the location                        |
+| `not-found`         | Nothing is there, or the directory above is not   |
 | `permission-denied` | The system does not let the app read or write it  |
 | `invalid-input`     | The location is not a `file://` URI or a path     |
 | `not-text`          | `readText` met bytes that are not UTF-8           |
@@ -4477,7 +4559,7 @@ A file or a directory.
 | --- | --- | --- |
 | `isDirectory` | `boolean` | Whether it is a directory. |
 | `size` | `number` | Size in bytes; `0` for a directory. |
-| `modifiedAt` | `number` | When it last changed, in milliseconds since 1970. |
+| `modifiedAt` | `number \| null` | When it last changed, in milliseconds since 1970. Nothing when the system does not know, as for a directory in a browser. |
 
 ### Errors
 
@@ -5458,7 +5540,7 @@ Why a Sqlite operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `invalid-input` | `message: string` | The database name is empty, starts with `.`, or holds something other than letters, digits, `-`, `_`, and `.`; the SQL is not one statement; its parameters do not fit its `?`; or the file to export to has no directory. |
+| `invalid-input` | `message: string` | The database name is empty, starts with `.`, or holds something other than letters, digits, `-`, `_`, and `.`; the SQL is not one statement; its parameters do not fit its `?`; a step or a transaction begins or ends one itself; or the file to export to has no directory. |
 | `constraint` | `message: string` | A row broke a constraint of its table, such as `UNIQUE`. |
 | `newer-database` |  | A newer version of the app made the database: it has run more steps than `migrate` was given. |
 | `exists` |  | A database with this name is there already. |
@@ -5679,14 +5761,15 @@ the old one.
 
 ## Errors
 
-| Code               | When                                                                | Then                                            |
-| ------------------ | ------------------------------------------------------------------- | ----------------------------------------------- |
-| `unavailable`      | The device has no App Attest, such as the simulator                 | Let the server decide what such a device may do |
-| `invalid-key`      | There is no such key, or Apple attested it before or refuses it     | Create and register another one                 |
-| `not-prepared`     | `tokenAndroid` before `prepareAndroid`                              | Prepare first                                   |
-| `network`          | Apple or Google cannot be reached, or gets too many requests        | Wait 5 seconds, then longer; keep the same key  |
-| `play-unavailable` | Google Play is missing, turned off, or too old                      | Ask the user to update Google Play              |
-| `failed`           | Another failure; `message` holds it, such as a wrong project number | Fix what it names                               |
+| Code               | When                                                            | Then                                            |
+| ------------------ | --------------------------------------------------------------- | ----------------------------------------------- |
+| `unavailable`      | The device has no App Attest, such as the simulator             | Let the server decide what such a device may do |
+| `invalid-key`      | There is no such key, or Apple attested it before or refuses it | Create and register another one                 |
+| `not-prepared`     | `tokenAndroid` before `prepareAndroid`                          | Prepare first                                   |
+| `network`          | Apple or Google cannot be reached, or gets too many requests    | Wait 5 seconds, then longer; keep the same key  |
+| `invalid-input`    | `prepareAndroid` got no project number                          | Pass the number from the Google Cloud console   |
+| `play-unavailable` | Google Play is missing, turned off, or too old                  | Ask the user to update Google Play              |
+| `failed`           | Another failure; `message` holds it                             | Fix what it names                               |
 
 ## Platform notes
 
@@ -5855,6 +5938,7 @@ Why an AppIntegrity operation failed.
 | `not-prepared` |  | `tokenAndroid` before `prepareAndroid`. |
 | `network` |  | Apple or Google cannot be reached now, or gets too many requests. Try again later, with the same key. |
 | `play-unavailable` |  | Google Play is missing, turned off, or too old. Ask the user to update it. |
+| `invalid-input` | `message: string` | `cloudProjectNumber` is not a number. |
 | `failed` | `message: string` | The system reported a failure. |
 
 ---
@@ -6031,7 +6115,7 @@ happens.
 
 - **All platforms** run the same Rust code and write the same file. ZIP files over 4 GB work.
 - **The web** has the files of [FileSystem](/modules/file-system), which are in memory. The page does
-  not answer while a large ZIP file is packed, and `progressed` arrives at the end.
+  not answer while a large ZIP file is packed, and `onProgressed` arrives at the end.
 
 ## Platforms
 
@@ -6997,6 +7081,7 @@ active, as the Paste button above does. It never fires on the web.
 | `permission-denied` | The user refused the paste prompt or denied pasting in Settings (iOS), the app is not in front (Android 10 and later), or the browser refused |
 | `unreadable`        | `setImage` got a file that is missing or holds no picture                                                                                     |
 | `invalid-input`     | `expiresAfterMsIOS` is below `0`                                                                                                              |
+| `unavailable`       | This browser has no clipboard for pages                                                                                                       |
 | `failed`            | The system reported a failure; `message` says what it reported                                                                                |
 
 ## Platform notes
@@ -7207,7 +7292,7 @@ Why a Clipboard operation failed.
 | --- | --- | --- |
 | `permission-denied` |  | The user did not let the app paste, or the app is not in front: Android and browsers give the clipboard only to the app the user looks at. |
 | `unreadable` |  | The file is missing or is not a picture. |
-| `invalid-input` | `message: string` | `expires_after_ms` is below `0`. |
+| `invalid-input` | `message: string` | `expiresAfterMsIOS` is below `0`. |
 | `unavailable` |  | This browser has no clipboard for pages. |
 | `failed` | `message: string` | The system reported a failure. |
 
@@ -7287,9 +7372,10 @@ export function RecipeStep({ text }: { text: string }) {
 
 ## Errors
 
-| `code`        | When                                                                                                                                                         |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `unavailable` | On the web only: the browser has no Screen Wake Lock API, or refused because the page is hidden, the device saves power, or a permissions policy forbids it. |
+| `code`        | When                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `unavailable` | On the web only: the browser has no Screen Wake Lock API, or refused because the device saves power or a permissions policy forbids it. |
+| `busy`        | On the web only: the user does not see the page                                                                                         |
 
 A refused `activate` leaves its tag inactive. iOS, Android, and Apple TV
 never reject.
@@ -7362,7 +7448,8 @@ Why a KeepAwake operation failed.
 
 | `code` | Description |
 | --- | --- |
-| `unavailable` | The browser has no Screen Wake Lock API, or refused: the page is hidden, or the device saves power. Only on the web. |
+| `unavailable` | The browser has no Screen Wake Lock API, or refused, such as when the device saves power. Only on the web. |
+| `busy` | The page is hidden. Only on the web. |
 
 ---
 
@@ -8508,13 +8595,14 @@ export function Receipt({ total }: { total: string }) {
 
 ## Errors
 
-`prevent`, `allow`, `preventedTags`, and `recording` never reject on iOS and
+`prevent`, `allow`, `preventedTags`, and `isRecording` never reject on iOS and
 Android. `capture` rejects with:
 
-| Code        | When                                                                  |
-| ----------- | --------------------------------------------------------------------- |
-| `not-found` | No view on the screen has this `nativeID`, or the app shows no window |
-| `failed`    | The view has no size, does not fit in memory, or the disk is full     |
+| Code        | When                                                              |
+| ----------- | ----------------------------------------------------------------- |
+| `not-found` | No view on the screen has this `nativeID`                         |
+| `busy`      | The app is not on screen                                          |
+| `failed`    | The view has no size, does not fit in memory, or the disk is full |
 
 On the web and Apple TV every call rejects with `unavailable`, and
 the events never fire.
@@ -8700,7 +8788,8 @@ Why `capture` failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-found` |  | No view on the screen has this `nativeID`, or the app shows no window. |
+| `busy` |  | The app is not on screen. |
+| `not-found` |  | No view on the screen has this `nativeID`. |
 | `failed` | `message: string` | The view could not be drawn, or the file not written. |
 
 ---
@@ -9703,6 +9792,7 @@ system screen is no error.
 | `not-found`         | `image`, `update`, or `remove` got an ID no contact has. `find` returns `null` instead | Load the list again                            |
 | `busy`              | The app is not on screen, or another screen of this module is open                     | Call from a tap, once                          |
 | `invalid-input`     | `birthday` is no day in its form, or `add` got no field. `message` says which          | Correct the field                              |
+| `unavailable`       | The device has no contacts app                                                         | Hide the button                                |
 | `failed`            | The system reported a problem. `message` says which                                    | Show or report the message                     |
 
 ## Platform notes
@@ -10413,6 +10503,7 @@ form of `showNew` is no error.
 | `read-only`         | The calendar takes no changes, the device has none that does, or the app did not add the one to remove                        | Choose one with `writable: true`, or call `addCalendar` |
 | `busy`              | The app is not on screen, or the form is already open                                                                         | Call from a tap, once                                   |
 | `invalid-input`     | A title, time, day, time zone, link, recurrence, or color is missing or wrong, or does not go with `at`. `message` says which | Correct the field                                       |
+| `unavailable`       | The device has no calendar app                                                                                                | Hide the button                                         |
 | `failed`            | The system reported a problem. `message` says which                                                                           | Show or report the message                              |
 
 ## Platform notes
@@ -10915,7 +11006,7 @@ unlock.
 | `invalid-input` | The name is empty, or `everyMinutes` is under `15`. `message` says which one. |
 | `not-found`     | `runNow` with a name that is not scheduled.                                   |
 | `failed`        | The system refused the task. `message` says what it reported.                 |
-| `unavailable`   | Every member on Apple TV and the web.                                         |
+| `unavailable`   | Every call but `finish` on Apple TV and the web.                              |
 
 ## Coming from Expo
 
@@ -11334,10 +11425,10 @@ export async function setQuickActions(): Promise<void> {
     {
       id: "new-note",
       title: "New note",
-      iconIOS: "square.and.pencil",
-      iconAndroid: Image.resolveAssetSource(require("./new-note.png"))?.uri,
+      symbolIOS: "square.and.pencil",
+      imageUriAndroid: Image.resolveAssetSource(require("./new-note.png"))?.uri,
     },
-    { id: "search", title: "Search", iconIOS: "magnifyingglass" },
+    { id: "search", title: "Search", symbolIOS: "magnifyingglass" },
   ]);
 }
 ```
@@ -11385,7 +11476,7 @@ export const showRecentChats = (chats: Chat[]) =>
       id: `chat-${chat.id}`,
       title: chat.name,
       subtitle: "Write a message",
-      iconIOS: "bubble.left",
+      symbolIOS: "bubble.left",
       data: { chat: chat.id },
     })),
   );
@@ -11397,10 +11488,10 @@ export const showRecentChats = (chats: Chat[]) =>
 
 - Home screens show about four actions, the first ones first. iOS lists its
   own, such as removing the app, below yours.
-- **iOS** draws `iconIOS`, the name of an
+- **iOS** draws `symbolIOS`, the name of an
   [SF Symbol](https://developer.apple.com/sf-symbols/).
 - **Android** shows actions from 7.1 on. On 7.0 `set` changes nothing.
-- **Android** draws `iconAndroid`, any picture of your app or a `file://` URI. A
+- **Android** draws `imageUriAndroid`, any picture of your app or a `file://` URI. A
   square of 192 × 192 pixels fits every screen. Users can also drag an action
   onto the home screen, where it stays until they remove it.
 
@@ -11409,7 +11500,7 @@ export const showRecentChats = (chats: Chat[]) =>
 | Code            | When                                                  | Then                                |
 | --------------- | ----------------------------------------------------- | ----------------------------------- |
 | `too-many`      | Android takes no more than `limit` actions, mostly 15 | Set fewer                           |
-| `unreadable`    | `iconAndroid` is not a picture the app can read       | Check the URI                       |
+| `unreadable`    | `imageUriAndroid` is not a picture the app can read   | Check the URI                       |
 | `invalid-input` | An `id` or a `title` is empty                         | Give each action both               |
 | `failed`        | Android refuses frequent changes in the background    | Set them while the app is on screen |
 
@@ -11464,8 +11555,8 @@ An action on the app's icon.
 | `id` | `string` | Names the action in `onChosen`. |
 | `title` | `string` | What the user reads. |
 | `subtitle` | `string \| null` | A second line. Android shows it after the title where there is room. |
-| `iconIOS` | `string \| null` | The name of an SF Symbol, such as `"square.and.pencil"`. |
-| `iconAndroid` | `string \| null` | The URI of a picture, such as `Image.resolveAssetSource(require("./new.png")).uri`. |
+| `symbolIOS` | `string \| null` | The name of an SF Symbol, such as `"square.and.pencil"`. |
+| `imageUriAndroid` | `string \| null` | The URI of a picture, such as `Image.resolveAssetSource(require("./new.png")).uri`. |
 | `data` | `Record<string, string> \| null` | Values of your own that `onChosen` gives back. |
 
 #### `ChosenAction`
@@ -11486,7 +11577,7 @@ Why the actions could not be set.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `too-many` | `limit: number` | The system takes no more than `limit` actions. |
-| `unreadable` |  | `iconAndroid` is not a picture the app can read. |
+| `unreadable` |  | `imageUriAndroid` is not a picture the app can read. |
 | `invalid-input` | `message: string` | An `id` or a `title` is empty. |
 | `failed` | `message: string` | The system refused, such as when the app sets them too often in the background. |
 
@@ -12304,8 +12395,8 @@ Why a health operation failed.
 | `unavailable` |  | The device keeps no health data, or Health Connect is missing. |
 | `permission-denied` |  | The user did not allow it. |
 | `not-configured` | `message: string` | The app is not set up for this kind of data. |
-| `invalid-input` | `message: string` | A value of the call is wrong, such as a range that ends before it starts. |
-| `busy` |  | The app is not on screen, or asks already. |
+| `invalid-input` | `message: string` | A value of the call is wrong, such as a measurement that ends before it starts. |
+| `busy` |  | The app is not on screen. |
 | `locked` |  | The system locks the data while the phone is locked. |
 | `failed` | `message: string` | The system reported a failure. |
 
@@ -12327,7 +12418,7 @@ import { Platform } from "react-native";
 
 /** Sends what went wrong in earlier runs to your own server. */
 export async function sendReports() {
-  if (Platform.OS !== "ios" && Platform.OS !== "android") return;
+  if (Platform.OS === "web" || Platform.isTV) return; // not there
   for (const report of await Diagnostics.reports()) {
     const { ok } = await fetch("https://example.com/reports", {
       method: "POST",
@@ -13682,7 +13773,8 @@ Why the search could not be changed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `unavailable` |  | This device has no search for apps. |
-| `invalid-input` | `message: string` | An item cannot be used. |
+| `invalid-input` | `message: string` | An item has no `id` or no `title`. |
+| `unreadable` | `message: string` | The picture of an item could not be read. |
 | `too-many` |  | The app has added as much as the system takes. |
 | `failed` | `message: string` | The system refused. |
 
@@ -14093,7 +14185,8 @@ system decides how often it changes. For the layout use `posture` and `fold`, wh
 ## Things to know
 
 - A closed phone with an outer screen says `closed` and has no `fold`: the window is on the outer screen.
-- On Android without a sensor in the hinge, `state` is `null` while the app is on the outer screen.
+- On Android without a sensor in the hinge, `state` is `null` while the app is on the outer screen, or in
+  split screen on one side of the fold.
 - An app in split screen may lie on one side of the fold. `fold` is `null` then, and `posture` still tells
   how far the phone is open.
 - On the web the page needs no permission. A flat foldable looks like any other screen there.
@@ -14427,7 +14520,7 @@ last.
 ### Controls on the lock screen
 
 `showControls` puts the sound on the lock screen, in the notifications, and on a
-headset or in a car, with the `title`, `artist`, `album`, and `artwork` of the
+headset or in a car, with the `title`, `artist`, `album`, and `artworkUri` of the
 track. The buttons work without your code; `onPlaybackChanged` tells what the
 user did. It needs the setting [below](#in-the-background).
 
@@ -14437,7 +14530,7 @@ const episode = await Audio.loadTracks([
     uri: "https://example.com/episode.mp3",
     title: "Tides",
     artist: "Coastal Radio",
-    artwork: "https://example.com/cover.jpg",
+    artworkUri: "https://example.com/cover.jpg",
   },
 ]);
 Audio.showControls(episode.id, { skipMs: 15_000 });
@@ -14476,13 +14569,16 @@ Android 14 and later, also while the app is on the screen.
 
 - **To play**, call `showControls`. Android keeps an app playing only
   while the controls are shown.
-- **To record**, pass `backgroundNotification`. Android shows it while the
+- **To record**, pass `backgroundNotificationAndroid`. Android shows it while the
   recording runs, and iOS shows its own sign:
 
   ```ts
   if (Platform.isTV) return;
   await Audio.startRecording({
-    backgroundNotification: { title: "Recording", text: "Tap to come back" },
+    backgroundNotificationAndroid: {
+      title: "Recording",
+      text: "Tap to come back",
+    },
   });
   ```
 
@@ -14520,7 +14616,7 @@ play along, and none has the earpiece.
 
 ### A sound of the app
 
-Every `uri` and `artwork` also takes a file bundled with the app. `assetUri` is
+Every `uri` and `artworkUri` also takes a file bundled with the app. `assetUri` is
 the small function from [Image](/modules/image#a-picture-of-the-app), which also
 works for sounds:
 
@@ -14544,7 +14640,8 @@ const failed = Audio.onPlaybackFailed(({ sound, message }) => {
 The sound has stopped, and `play` and `seekTo` on it fail with `failed`. `load`
 it again to retry. The play button on the lock screen does not start it either.
 A sound that cannot be opened at all fails in `load`, with
-`unreadable`.
+`unreadable`, or `network` when its server cannot be reached. A browser tells
+`network` only when the device is offline.
 
 ## Reloads
 
@@ -14958,7 +15055,7 @@ How to record.
 | `quality` | `RecordingQuality \| null` | How the sound is kept. `"standard"` unless set. A browser records in its own way. |
 | `maxDurationMs` | `number \| null` | Ends the recording after this many milliseconds, which `onRecordingInterrupted` tells. |
 | `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
-| `backgroundNotification` | `RecordingNotification \| null` | Records on when the app leaves the screen, with this notification on Android. Unset, Android ends the recording there, and before Android 10 records silence. iOS needs the `audio` background mode and shows its own sign. |
+| `backgroundNotificationAndroid` | `RecordingNotification \| null` | Records on when the app leaves the screen, with this notification on Android. Unset, Android ends the recording there, and before Android 10 records silence. iOS needs the `audio` background mode and shows its own sign. |
 
 #### `RecordingNotification`
 
@@ -14975,7 +15072,7 @@ How to listen.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `sampleRate` | `number \| null` | Samples a second of `onHeard`, from `8000` to `48000`; another number fails with `"failed"`. `16000` unless set, which is what speech models expect. |
+| `sampleRate` | `number \| null` | Samples a second of `onHeard`, from `8000` to `48000`; another number fails with `"invalid-input"`. `16000` unless set, which is what speech models expect. |
 | `microphone` | `string \| null` | The `id` of a microphone. The system chooses unless set, and when it is gone. |
 
 #### `HeardSound`
@@ -15011,7 +15108,7 @@ The state of a recording in progress.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `durationMs` | `number` | Seconds recorded so far. |
+| `durationMs` | `number` | Milliseconds recorded so far. |
 | `level` | `number` | Loudness of the last moment, from `0.0` (silence) to `1.0`. |
 
 #### `RecordingInterruption`
@@ -15020,7 +15117,7 @@ A recording that ended before it was stopped.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `durationMs` | `number` | Seconds recorded until then. |
+| `durationMs` | `number` | Milliseconds recorded until then. |
 | `message` | `string` | Why it ended, for logs. The text differs between platforms. |
 
 #### `Track`
@@ -15034,7 +15131,7 @@ of it.
 | `title` | `string \| null` | The title in the controls. The app's name unless set. |
 | `artist` | `string \| null` | Who made it. |
 | `album` | `string \| null` | What it is part of, such as an album or a podcast. |
-| `artwork` | `string \| null` | The picture in the controls: a `file://` URI or an `https://` URL. |
+| `artworkUri` | `string \| null` | The picture in the controls: a `file://` URI or an `https://` URL. |
 
 #### `Sound`
 
@@ -15149,6 +15246,7 @@ Why an Audio operation failed.
 | `not-recording` |  | No recording is in progress. |
 | `not-found` |  | No loaded sound has this id, or it has no track at this position. |
 | `unreadable` | `message: string` | The sound could not be opened. |
+| `network` | `message: string` | The server of an `https://` sound could not be reached. |
 | `invalid-input` | `message: string` | `loadTracks` got no track, or a sample rate is out of range. |
 | `failed` | `message: string` | The operating system reported a failure. |
 
@@ -15460,7 +15558,7 @@ What the camera takes.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `kind` | `AssetKind \| null` | A photo or a video. `Image` unless set. |
+| `kind` | `AssetKind \| null` | A photo or a video. `"image"` unless set. |
 | `side` | `CameraSide \| null` | The camera that opens first. `"back"` unless set. Android apps may ignore it. |
 | `maxDurationMs` | `number \| null` | The longest video, in milliseconds. The system's limit unless set. |
 
@@ -15806,7 +15904,8 @@ images, and `requestPermission` shows the system prompt. In an app you
 maintain by hand, `npx crosstive doctor` names the permission to add. Only an app
 that [lists videos](#list-videos) adds one more.
 
-`requestPermission` returns `granted`, `limited`, or `denied`. The answer is
+`requestPermission` returns `granted`, `limited`, or `denied`. `permission` returns the
+same without asking, and `not-asked` before the user answered. The answer is
 a text, so compare it: `if ("denied")` is true too.
 
 ## Reading photos
@@ -15827,11 +15926,12 @@ side and returns its `file://` URI. The same photo and size return the same file
 until the user edits the photo or the system deletes the file. For a full-screen
 view, pass the screen's longer side in pixels.
 
-`createdAt` is in milliseconds since 1970, as a JavaScript `Date` counts:
+`createdAt` is in milliseconds since 1970, as a JavaScript `Date` counts, or `null` when the
+system does not know it:
 
 ```ts
 const [newest] = await MediaLibrary.photos({ limit: 1 });
-const taken = new Date(newest.createdAt);
+const taken = newest?.createdAt != null ? new Date(newest.createdAt) : null;
 ```
 
 ## List videos
@@ -16026,13 +16126,13 @@ export function DeletePhotos({
 Every member rejects with a `MediaLibraryError`. A member the platform does not have
 rejects with a `CrosstiveError` whose code is `unavailable`.
 
-| Code                | When                                                                    |
-| ------------------- | ----------------------------------------------------------------------- |
-| `permission-denied` | The user did not allow reading the photos, or adding to them for `save` |
-| `busy`              | `requestPermission`, `remove`: the app is not on screen                 |
-| `not-found`         | `thumbnail`, `remove`: nothing the app may read has this ID             |
-| `unreadable`        | `save`: the file is missing, or is neither a photo nor a video          |
-| `failed`            | The system reported a failure; `message` says what it reported          |
+| Code                | When                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `permission-denied` | The user did not allow reading the photos, or adding to them for `save`                           |
+| `busy`              | `requestPermission`, `remove`, and before Android 10 `save`: the app is not on screen             |
+| `not-found`         | `thumbnail`, `remove`: nothing the app may read has this ID                                       |
+| `unreadable`        | `save`: the file is missing, or is neither a photo nor a video. `thumbnail`: the photo is damaged |
+| `failed`            | The system reported a failure; `message` says what it reported                                    |
 
 ## Platform notes
 
@@ -16196,7 +16296,7 @@ A photo in the library.
 | `id` | `string` | Identifies the photo on this device. |
 | `width` | `number` | Width in pixels. |
 | `height` | `number` | Height in pixels. |
-| `createdAt` | `number` | When it was taken or added, in milliseconds since 1970. |
+| `createdAt` | `number \| null` | When it was taken or added, in milliseconds since 1970. Nothing when the library does not know. |
 
 #### `LibraryVideo`
 
@@ -16207,7 +16307,7 @@ A video in the library.
 | `id` | `string` | Identifies the video on this device. |
 | `width` | `number` | Width in pixels. |
 | `height` | `number` | Height in pixels. |
-| `createdAt` | `number` | When it was taken or added, in milliseconds since 1970. |
+| `createdAt` | `number \| null` | When it was taken or added, in milliseconds since 1970. Nothing when the library does not know. |
 | `durationMs` | `number` | Length in milliseconds. |
 
 #### `MediaLibraryPermission`
@@ -16231,7 +16331,7 @@ Why a MediaLibrary operation failed.
 | --- | --- | --- |
 | `permission-denied` |  | The user did not allow the photos and videos. |
 | `not-found` |  | No photo or video the app may read has this ID. |
-| `unreadable` |  | The file to save is not a photo or a video that can be read. |
+| `unreadable` |  | The file to save, or the photo of a thumbnail, cannot be read. |
 | `busy` |  | The app is not on screen, where the system asks the user. |
 | `failed` | `message: string` | The operating system reported a failure. |
 
@@ -16697,7 +16797,7 @@ try {
   await Speech.speak("Turn left in 200 meters.", { language: "en-US" });
 } catch (error) {
   if (!(error instanceof SpeechError)) throw error;
-  // voice-not-found: no voice for en-US. unavailable: no speech engine.
+  // unsupported-language: no voice for en-US. unavailable: no speech engine.
   console.warn(error.code, error.message);
 }
 ```
@@ -16860,11 +16960,12 @@ export function ReadAloud({ text }: { text: string }) {
 `speak` rejects with a `SpeechError` before anything is queued. The other
 members never reject.
 
-| Code            | When                                                                                                                                                                |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid-input` | `text` is empty or only spaces, longer than 4,000 characters on Android or 32,767 on the web, or `rate`, `pitch`, or `volume` is out of range; `message` says which |
-| `not-found`     | `voice` is not an `id` that `voices()` lists, or no voice reads `language`                                                                                          |
-| `unavailable`   | Android has no speech engine, or it did not start within 15 seconds; the browser has no `speechSynthesis`                                                           |
+| Code                   | When                                                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-input`        | `text` is empty or only spaces, longer than 4,000 characters on Android or 32,767 on the web, or `rate`, `pitch`, or `volume` is out of range; `message` says which |
+| `not-found`            | `voice` is not an `id` that `voices()` lists                                                                                                                        |
+| `unsupported-language` | No voice reads `language`                                                                                                                                           |
+| `unavailable`          | Android has no speech engine, or it did not start within 15 seconds; the browser has no `speechSynthesis`                                                           |
 
 A failure while reading is not an error of `speak`: the text ends with
 `onFailed`.
@@ -17071,7 +17172,8 @@ Why a Speech operation failed.
 | --- | --- | --- |
 | `unavailable` |  | The device has no speech engine, or the browser none. |
 | `invalid-input` | `message: string` | The text is empty or too long for the engine, or an option is out of range. |
-| `not-found` |  | The voice or the language is not on the device. |
+| `not-found` |  | The device has no voice with this `voice`. |
+| `unsupported-language` |  | The device has no voice for this `language`. |
 
 ---
 
@@ -17281,9 +17383,9 @@ The camera runs only while the view is on screen, the app is in front, and
 `paused` is not set. Show one `CameraView` at a time: most devices run one
 camera only.
 
-`side`, `cameraId`, `mode`, `photoQuality`, and `videoQuality` start the camera
-anew, so the picture stops for a moment, and `onStarted` comes again. On Android
-`mirrored` does so too in the `"video"` mode. During a recording that waits until it
+`side`, `cameraId`, `mode`, and `videoQuality` start the camera anew, so the
+picture stops for a moment, and `onStarted` comes again. On Android `photoQuality`
+does so too, and `mirrored` in the `"video"` mode. During a recording that waits until it
 ends. The other props change at once.
 
 ### Events
@@ -17361,6 +17463,7 @@ zooms, so an app rarely needs `cameraId`.
 | `permission-denied` | `record` with sound, and the app may not use the microphone                    |
 | `busy`              | A photo or a recording is in progress, or a permission is asked for off screen |
 | `wrong-mode`        | `record` while the view's `mode` is not `"video"`                              |
+| `unavailable`       | A browser opened the page without HTTPS                                        |
 | `failed`            | The camera or the microphone reported a failure; `message` holds it            |
 
 ## Platform notes
@@ -17420,7 +17523,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | --- | --- | --- |
 | `side?` | `CameraSide \| null` | The side to look at. `"back"` unless set. |
 | `cameraId?` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
-| `mode?` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `"video"` records. |
+| `mode?` | `CameraMode \| null` | Whether the app takes photos or videos. `"photo"` unless set. Both have photos; only `"video"` records. |
 | `flash?` | `FlashMode \| null` | The flash for photos. `"off"` unless set. Browsers have none. |
 | `torch?` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom?` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
@@ -17586,7 +17689,7 @@ What a `CameraView` shows.
 | --- | --- | --- |
 | `side` | `CameraSide \| null` | The side to look at. `"back"` unless set. |
 | `cameraId` | `string \| null` | The `id` of one camera of `cameras`, in place of `side`. |
-| `mode` | `CameraMode \| null` | Whether the app takes photos or videos. `Photo` unless set. Both have photos; only `"video"` records. |
+| `mode` | `CameraMode \| null` | Whether the app takes photos or videos. `"photo"` unless set. Both have photos; only `"video"` records. |
 | `flash` | `FlashMode \| null` | The flash for photos. `"off"` unless set. Browsers have none. |
 | `torch` | `boolean \| null` | Whether the light stays on. Off unless set. Ignored without one. |
 | `zoom` | `number \| null` | How far the camera zooms in, within what its `CameraInfo` tells. `1` unless set. |
@@ -18099,7 +18202,7 @@ Why a SpeechRecognition operation failed.
 | --- | --- | --- |
 | `permission-denied` |  | The app may not use the microphone or speech recognition. |
 | `busy` |  | It listens already, or the app is not on screen. |
-| `unavailable` |  | The device or the browser has no recognizer: see `isAvailable`. |
+| `unavailable` |  | The device or the browser has no recognizer: see `isAvailable`. Or it has no microphone, or the page is not served over HTTPS. |
 | `unsupported-language` |  | The recognizer does not know this language, or not on the device. |
 | `network` |  | The recognizer needs a network here, and there is none. |
 | `unreadable` |  | The file is not there, or holds no sound the system can read. |
@@ -18708,17 +18811,17 @@ ask too often.
 
 ## Errors
 
-| Code                | When                                                               | Then                                      |
-| ------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
-| `permission-denied` | The user did not allow the location                                | Explain why, and link to the settings     |
-| `unavailable`       | Location is off, or the device found no position                   | Check `isTurnedOn` to tell which          |
-| `network`           | `address`, `find`, or on iOS `current` could not reach the network | Try again later                           |
-| `failed`            | Anything else; `message` holds what the system said                | Show it, and let the user type an address |
+| Code                | When                                                                       | Then                                      |
+| ------------------- | -------------------------------------------------------------------------- | ----------------------------------------- |
+| `permission-denied` | The user did not allow the location                                        | Explain why, and link to the settings     |
+| `unavailable`       | Location is off, the device found no position, or it has no address lookup | Check `isTurnedOn` to tell which          |
+| `network`           | `address`, `find`, or on iOS `current` could not reach the network         | Try again later                           |
+| `failed`            | Anything else; `message` holds what the system said                        | Show it, and let the user type an address |
 
 ## Platform notes
 
 - **Android without Google Play services** often has no address lookup, which
-  then fails with `failed`.
+  then fails with `unavailable`.
 - **Browsers** ask only together with a position, so there `requestPermission`
   finds one. They have no address lookup and no compass.
 - **Apple TV** finds its position once, with `current`; it does not move.
@@ -19181,13 +19284,13 @@ together.
 
 ## Errors
 
-| Code                | When                                                | Then                                  |
-| ------------------- | --------------------------------------------------- | ------------------------------------- |
-| `permission-denied` | The user did not allow what the call needs          | Explain why, and link to the settings |
-| `busy`              | `start` was called while the app is not on screen   | Start it from a button                |
-| `unavailable`       | Location is off                                     | Ask the user to turn it on            |
-| `invalid-input`     | An area is wrong, or there are too many             | Read `message`, which names it        |
-| `failed`            | Anything else; `message` holds what the system said | Show it                               |
+| Code                | When                                              | Then                                  |
+| ------------------- | ------------------------------------------------- | ------------------------------------- |
+| `permission-denied` | The user did not allow what the call needs        | Explain why, and link to the settings |
+| `busy`              | `start` was called while the app is not on screen | Start it from a button                |
+| `unavailable`       | Location is off                                   | Ask the user to turn it on            |
+| `invalid-input`     | An area is wrong                                  | Read `message`, which names it        |
+| `too-many`          | More areas than the system watches                | Keep the nearest ones                 |
 
 ## Platforms
 
@@ -19405,8 +19508,8 @@ Why a BackgroundLocation operation failed.
 | `permission-denied` |  | The user did not allow what the call needs. |
 | `busy` |  | `start` was called while the app is not on screen. |
 | `unavailable` |  | Location is turned off, or the device has no source for it. |
-| `invalid-input` | `message: string` | An area is not valid, or there are more than the system takes: 20 on iOS, 100 on Android. |
-| `failed` | `message: string` | The system reported a failure. |
+| `too-many` |  | There are more areas than the system takes: 20 on iOS, 100 on Android. |
+| `invalid-input` | `message: string` | An area is not valid. |
 
 ---
 
@@ -20196,7 +20299,8 @@ A failed call rejects with an `AppleAuthenticationError`.
 | `code`           | When                                                                                                                                         |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `busy`           | A sign-in is already open, or the app is not on screen                                                                                       |
-| `not-configured` | On Android, `android` is missing or one of its values cannot work; `message` names it                                                        |
+| `not-configured` | On Android, `crosstive.json` lacks the `scheme` of `appUrl`; `message` names it                                                              |
+| `invalid-input`  | On Android, `android` is missing or one of its values cannot work; `message` names it                                                        |
 | `unavailable`    | On Android, the device has no browser that can show Apple's page                                                                             |
 | `failed`         | Apple reported a failure, such as a device without an Apple account, or the server passed on an answer that does not fit; `message` names it |
 
@@ -20358,7 +20462,8 @@ Why signing in failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` | `message: string` | Android only: `options.android` is missing, or one of its values cannot work. |
+| `invalid-input` | `message: string` | Android only: `options.android` is missing, or one of its values cannot work. |
+| `not-configured` | `message: string` | Android only: `scheme` in `crosstive.json` lacks the one of `appUrl`. |
 | `busy` |  | The app is not on screen, or a sign-in is already open. |
 | `unavailable` |  | Android only: the device has no browser that can show Apple's page. |
 | `failed` | `message: string` | Apple reported a failure. |
@@ -21563,7 +21668,7 @@ The age range of a user.
 | `atLeast` | `number` | The user is this old or older; `0` below the lowest of the ages. |
 | `under` | `number \| null` | The user is younger than this. Nothing from the highest age on. |
 | `source` | `AgeSource \| null` | Where the age comes from. Nothing when the system does not tell. |
-| `limitsCommunication` | `boolean` | Whether a guardian limits who the user communicates with. Always `false` on Android. |
+| `limitsCommunicationIOS` | `boolean \| null` | On iOS, whether a guardian limits who the user communicates with. |
 | `changeApprovalAndroid` | `ChangeApproval \| null` | On Android, whether a guardian allows the last significant change of the app. Nothing where no such change needs it. |
 | `installIdAndroid` | `string \| null` | On Android, the ID by which Google Play tells your server that a guardian no longer allows the app. Nothing for other users. |
 
@@ -22473,7 +22578,9 @@ Why a WalletPasses operation failed.
 | --- | --- | --- |
 | `unavailable` |  | The device has no wallet that takes passes. |
 | `busy` |  | The app is not on screen, or a pass shows already. |
-| `invalid-input` | `message: string` | A pass could not be read, or is not signed as the wallet needs it. |
+| `invalid-input` | `message: string` | An address is not one, or a pass is not signed as the wallet needs it. |
+| `unreadable` | `message: string` | The file of a pass is missing, or the app cannot read it. |
+| `network` | `message: string` | A pass on the web could not be loaded. |
 | `failed` | `message: string` | The operating system reported a failure. |
 
 ---
@@ -22527,8 +22634,8 @@ export function UpdateButton() {
 
   useEffect(() => {
     if (Platform.OS !== "android") return;
-    const subscription = InAppUpdates.onProgressed((progress) =>
-      setIsReady(progress === "downloaded"),
+    const subscription = InAppUpdates.onProgressed(({ state }) =>
+      setIsReady(state === "downloaded"),
     );
     const start = async () => {
       const update = await InAppUpdates.check();
@@ -22553,8 +22660,8 @@ An update can finish downloading after the app was closed. `check` then
 returns it with the state `downloaded`, ready to install. The state
 `interrupted` means an immediate update did not finish: start it again.
 
-`onProgressed` reports `downloaded`, `cancelled`, or `failed`, and nothing while the
-update downloads.
+`onProgressed` runs while the update downloads, with the `bytes` so far and the `total`, and
+once more with the `state` it ends with: `downloaded`, `cancelled`, or `failed`.
 
 ## Platform notes
 
@@ -22624,8 +22731,8 @@ Available on Android only. On other platforms it rejects with a
 InAppUpdates.onProgressed(listener: (event: UpdateProgress) => void): Subscription
 ```
 
-Emits when an update that started with the flexible flow is
-downloaded, canceled, or failed, not while it downloads.
+Emits while an update that started with the flexible flow downloads,
+and when it is downloaded, cancelled, or failed.
 
 Available on Android only. On other platforms the listener is
 never called.
@@ -22643,6 +22750,16 @@ A version of the app on Google Play that is newer than the installed one.
 | `immediateAllowed` | `boolean` | Whether Google Play allows the immediate flow. |
 | `flexibleAllowed` | `boolean` | Whether Google Play allows the flexible flow. |
 
+#### `UpdateProgress`
+
+How far a flexible update is.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `state` | `UpdateProgressState` | What it does. |
+| `bytes` | `number` | Bytes downloaded so far. |
+| `total` | `number \| null` | Bytes to download. Nothing while Google Play does not tell. |
+
 #### `UpdateState`
 
 How far an update is.
@@ -22650,6 +22767,7 @@ How far an update is.
 | Value | Description |
 | --- | --- |
 | `available` | It can start. |
+| `downloading` | It downloads, after the flexible flow. |
 | `interrupted` | An immediate update was interrupted. Start the immediate flow again. |
 | `downloaded` | It is ready to install. |
 
@@ -22662,14 +22780,15 @@ How an update runs.
 | `immediate` | Google Play covers the app until the update is installed. |
 | `flexible` | The update downloads while the app stays in use. |
 
-#### `UpdateProgress`
+#### `UpdateProgressState`
 
-What happened to a flexible update.
+What a flexible update does.
 
 | Value | Description |
 | --- | --- |
+| `downloading` | It downloads, or waits to. |
 | `downloaded` | It is ready to install. |
-| `cancelled` | The user canceled it. |
+| `cancelled` | The user cancelled it. |
 | `failed` | It could not be downloaded or installed. |
 
 ### Errors
@@ -22947,11 +23066,12 @@ On the web there is nothing to do: a browser gets the newest version when the pa
 
 | Code             | When                                                                                                       |
 | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| `not-configured` | `crosstive.json` has no `updates` in this build, or the name given to `setChannel` is not one.             |
+| `not-configured` | `crosstive.json` has no `updates` in this build.                                                           |
+| `invalid-input`  | `setChannel` got a name that is not one; `message` says what a name may hold.                              |
 | `network`        | The device is offline, or the host did not answer with the file. `message` has the address and the status. |
 | `untrusted`      | The update is not signed with your key, or a file is not the one that was signed. Nothing of it runs.      |
 | `failed`         | The device could not store the update, such as with a full disk.                                           |
-| `unavailable`    | Every member on the web.                                                                                   |
+| `unavailable`    | `check`, `download`, `reload`, and `setChannel` on the web.                                                |
 
 ## Coming from Expo
 
@@ -23121,7 +23241,8 @@ Errors of the Updates module.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` | `message: string` | `crosstive.json` has no `updates`, or the channel's name is not one. |
+| `not-configured` |  | `crosstive.json` has no `updates` in this build. |
+| `invalid-input` | `message: string` | The channel's name has something other than letters, digits, `-`, and `_`, or more than 64 characters. |
 | `network` | `message: string` | The host did not answer, or not with the file. |
 | `untrusted` | `message: string` | An update is not signed with the app's key, or a file differs from what was signed. Nothing of it runs. |
 | `failed` | `message: string` | The device could not store the update. |
@@ -23378,7 +23499,7 @@ export function PictureCache() {
 
 ## Animated pictures
 
-GIF, APNG, and animated WebP play as soon as they load. `autoplay={false}`
+GIF, APNG, and animated WebP play as soon as they load. `autoplays={false}`
 shows the first frame, and the ref's `startAnimating` and `stopAnimating`
 play and pause.
 
@@ -23536,7 +23657,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `transitionMs?` | `number \| null` | Milliseconds the picture takes to fade in over the placeholder. `0` unless set. A picture from the memory cache does not fade. |
 | `recyclingKey?` | `string \| null` | A list item shown again for another picture starts empty when this differs from before, and keeps the old picture until the new one loads when it is the same. |
 | `priority?` | `ImagePriority \| null` | How soon this picture loads among others. `"normal"` unless set. |
-| `cachePolicy?` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `null` with `headers`. |
+| `cachePolicy?` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `"none"` with `headers`. |
 | `tintColor?` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still picture only on iOS. |
 | `blurRadius?` | `number \| null` | Blurs the picture by this radius, in points. A still picture only on iOS, and on Android before 12. |
 | `autoplays?` | `boolean \| null` | Whether an animated picture plays when it loads or this changes. `true` unless set. |
@@ -23636,7 +23757,7 @@ What an image shows.
 | `transitionMs` | `number \| null` | Milliseconds the picture takes to fade in over the placeholder. `0` unless set. A picture from the memory cache does not fade. |
 | `recyclingKey` | `string \| null` | A list item shown again for another picture starts empty when this differs from before, and keeps the old picture until the new one loads when it is the same. |
 | `priority` | `ImagePriority \| null` | How soon this picture loads among others. `"normal"` unless set. |
-| `cachePolicy` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `null` with `headers`. |
+| `cachePolicy` | `CachePolicy \| null` | Where the picture is kept. `"disk"` unless set. The web's browser decides itself, except for `"none"` with `headers`. |
 | `tintColor` | `string \| null` | Draws every opaque pixel in this color, as `#RRGGBB` or `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still picture only on iOS. |
 | `blurRadius` | `number \| null` | Blurs the picture by this radius, in points. A still picture only on iOS, and on Android before 12. |
 | `autoplays` | `boolean \| null` | Whether an animated picture plays when it loads or this changes. `true` unless set. |
@@ -23650,7 +23771,7 @@ How `prefetch` loads.
 | Field | Type | Description |
 | --- | --- | --- |
 | `headers` | `Record<string, string> \| null` | HTTP headers sent with each request. |
-| `cachePolicy` | `CachePolicy \| null` | Where the pictures are kept. `"disk"` unless set. The web's browser decides itself, except for `null` with `headers`. |
+| `cachePolicy` | `CachePolicy \| null` | Where the pictures are kept. `"disk"` unless set. The web's browser decides itself, except for `"none"` with `headers`. |
 
 #### `ImageRequest`
 
@@ -23975,7 +24096,7 @@ What each platform sends:
 | iOS, Apple TV   | Every header, on every range request                      | Only `Cookie` and, from iOS 16, `User-Agent`; AVFoundation has no public way to add others to HLS. |
 | Android         | Every header, on every request                            | Every header, on the playlist and every segment                                                    |
 | Web with hls.js | The file is downloaded whole with the headers, then plays | Every header, on the playlist and every segment                                                    |
-| Web, Safari     | The same                                                  | None; Safari plays HLS itself and sends only its cookies                                           |
+| Web without it  | The same                                                  | None; the browser sends only its cookies                                                           |
 
 For HLS on iOS behind a token, put the token in the URI (a signed URL) or in a
 cookie. A file with headers on the web is downloaded before it plays, so keep
@@ -23983,10 +24104,10 @@ long files public or signed there.
 
 ### HLS on the web
 
-Safari plays HLS by itself. Chrome, Firefox, and Edge need
-[hls.js](https://github.com/video-dev/hls.js), which the app installs and puts
-on `globalThis`; the module uses it when it is there and the browser cannot
-play HLS:
+Safari and recent versions of Chrome and Edge play HLS by themselves. Firefox and
+older versions need [hls.js](https://github.com/video-dev/hls.js), and so do
+`headers`. The app installs it and puts it on `globalThis`, and the module uses it
+wherever it runs:
 
 ```bash
 npm install hls.js
@@ -24010,8 +24131,8 @@ Then load it first in `index.js`:
 import "./hls";
 ```
 
-Without hls.js, those browsers send `onFailed` for an HLS source, with a
-message that names hls.js.
+Without hls.js, a browser that has no HLS sends `onFailed`, with a message that
+names hls.js.
 
 ## Picture in Picture
 
@@ -24099,7 +24220,7 @@ there.
   nowPlaying={{
     title: episode.title,
     artist: episode.show,
-    artwork: episode.cover,
+    artworkUri: episode.cover,
     skipMs: 10_000,
   }}
   style={{ height: 220 }}
@@ -24152,7 +24273,7 @@ plays, that app gets its full sound back, and a sound from Audio that still play
 | ------------------------ | ------------- | ------------------------- | ---------------------------------------------------- |
 | MP4, MOV (H.264, HEVC)   | Yes           | Yes; HEVC on most devices | MP4 H.264 everywhere; HEVC in Safari and some others |
 | WebM (VP8, VP9, AV1)     | No            | Yes                       | Chrome, Firefox, Edge; recent Safari only            |
-| HLS (`.m3u8`)            | Yes           | Yes                       | Safari; other browsers with hls.js                   |
+| HLS (`.m3u8`)            | Yes           | Yes                       | Safari, recent Chrome and Edge; others with hls.js   |
 | DASH (`.mpd`)            | No            | Yes                       | Where the browser plays it                           |
 | MKV                      | No            | Yes                       | No                                                   |
 | DRM (FairPlay, Widevine) | No            | No                        | No                                                   |
@@ -24306,7 +24427,7 @@ A video as the system's controls show it.
 | `title` | `string` | The title. |
 | `artist` | `string \| null` | Who made it. |
 | `album` | `string \| null` | What it is part of, such as a show. |
-| `artwork` | `string \| null` | The picture: a `file://` URI or an `https://` URL. |
+| `artworkUri` | `string \| null` | The picture: a `file://` URI or an `https://` URL. |
 | `skipMs` | `number \| null` | Shows buttons that go back and ahead by this many milliseconds. |
 
 #### `VideoLoad`
@@ -24586,9 +24707,9 @@ least:
 
 | Platform | Shows                              | Size                                                           |
 | -------- | ---------------------------------- | -------------------------------------------------------------- |
-| iOS      | `display="wheels"` (any mode)      | 216 pt high, 320 pt wide                                       |
-| iOS      | `display="inline"`, `date`         | about 330 pt high; `date-time` about 370 pt                    |
-| iOS      | `display="compact"`                | one line, 40 pt; the label keeps its width at the leading edge |
+| iOS      | `displayIOS="wheels"` (any mode)   | 216 pt high, 320 pt wide                                       |
+| iOS      | `displayIOS="inline"`, `date`      | about 330 pt high; `date-time` about 370 pt                    |
+| iOS      | `displayIOS="compact"`             | one line, 40 pt; the label keeps its width at the leading edge |
 | Android  | the calendar (`date`, `date-time`) | about 350 × 460 dp in portrait                                 |
 | Android  | the clock (`time`)                 | about 330 × 420 dp in portrait                                 |
 | Web      | the browser's field                | one line, about 40 px                                          |
@@ -24612,7 +24733,8 @@ into range, and reported, on Enter or when the field loses focus.
 | `unavailable`   | On the web, `pick` was called outside the user's tap or key press, the only time a browser opens its picker. Always on Apple TV                                           |
 | `invalid-input` | `value`, `minimum`, or `maximum` is not in the form of `mode`, `minimum` is after `maximum`, or `minuteIntervalIOS` does not divide 60 or is above 30; `message` names it |
 
-A view with an invalid prop keeps what it showed and logs a warning.
+A view with an invalid prop keeps what it showed and logs a warning. On the web an
+invalid `value` shows an empty field, and an invalid bound does not count.
 
 ## What each option does where
 
@@ -25042,7 +25164,7 @@ not reported.
 | Code          | When                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------- |
 | `unreadable`  | `read` got no picture: the file is gone, is not a picture, or the app may not read it |
-| `unavailable` | On the web: the browser cannot scan, or not the formats asked for                     |
+| `unavailable` | On the web: the browser cannot scan, or not these formats, or there is no camera      |
 | `busy`        | `requestPermission` while the app is not on screen                                    |
 | `failed`      | The system or the browser reported a failure; `message` holds it                      |
 
@@ -26041,7 +26163,7 @@ export function CountryField() {
 }
 ```
 
-`display="wheel"` draws iOS's wheel, which needs about 200 points of height. While
+`displayIOS="wheel"` draws iOS's wheel, which needs about 200 points of height. While
 nothing is selected, it begins with a row that shows the `placeholder`. Android and
 the web draw the menu.
 
@@ -26071,12 +26193,12 @@ export function MessageRow({
         label={`Actions for ${text}`}
         longPress
         items={[
-          { id: "copy", title: "Copy", iconIOS: "doc.on.doc" },
+          { id: "copy", title: "Copy", symbolIOS: "doc.on.doc" },
           {
             id: "delete",
             title: "Delete",
-            iconIOS: "trash",
-            destructiveIOS: true,
+            symbolIOS: "trash",
+            destructive: true,
           },
         ]}
         onChosen={({ id }) => (id === "copy" ? copy() : remove())}
@@ -26089,9 +26211,10 @@ export function MessageRow({
 - A tap opens it, or a long press with `longPress`. On the web that is a long
   touch or the right mouse button.
 - `checked` puts a check mark on an item, for a setting inside the menu.
-- `iconIOS` is the name of an
+- `symbolIOS` is the name of an
   [SF Symbol](https://developer.apple.com/sf-symbols/). Android's menus have no
-  icons, and Android shows a `destructiveIOS` item as the others.
+  icons, and Android shows a `destructive` item as the others; iOS and the web draw
+  it in red.
 - The area takes the touches of what lies under it. A row that also opens on a tap
   keeps its `onPress` when the area covers only its menu button.
 
@@ -26276,9 +26399,9 @@ One item of a menu.
 | --- | --- | --- |
 | `id` | `string` | Your name for the item. |
 | `title` | `string` | The text the user sees. |
-| `iconIOS` | `string \| null` | The name of an SF Symbol beside the title, on iOS. |
+| `symbolIOS` | `string \| null` | The name of an SF Symbol beside the title, on iOS. |
 | `checked` | `boolean \| null` | Whether the item has a check mark. `false` unless set. |
-| `destructiveIOS` | `boolean \| null` | Whether the item deletes something, which iOS shows in red. `false` unless set. |
+| `destructive` | `boolean \| null` | Whether the item deletes something, which iOS and browsers show in red. `false` unless set. |
 | `enabled` | `boolean \| null` | Whether the user can choose it. `true` unless set. |
 
 #### `PickerDisplay`
@@ -26428,7 +26551,8 @@ export function Checkout({ url }: { url: string }) {
 - **New windows**: a link with `target="_blank"` opens in the same view. With
   `opensWindows={false}` it goes to `onLinkLeft` with the reason `window`. On the
   web it always opens a new tab.
-- **On the web** `openLink` returns `true` once the browser was asked, because a
+- **On the web** the browser follows links in the page itself: `onLinkLeft` is not sent
+  and `opens` does nothing. `openLink` returns `true` once the browser was asked, because a
   browser does not tell whether something opened.
 
 ## Loading, going back, and errors
@@ -26698,7 +26822,7 @@ It also takes the props of React Native's `View`, and its size comes from
 | `onLoaded?` | `(event: WebLoad) => void` | A page is loaded, with its pictures. |
 | `onFailed?` | `(event: WebFailure) => void` | A page did not load, or its process ended. The view is empty then, except for `"http"`, where it shows what the server sent. On the web only sent for a `url` that is not a web address. |
 | `onMessageReceived?` | `(event: WebMessage) => void` | The page called `crosstive.postMessage(value)`. |
-| `onLinkLeft?` | `(event: WebLink) => void` | The page wants to go somewhere the view does not: another app, a site that is not in `opens`, or a window of its own. The app decides what happens. |
+| `onLinkLeft?` | `(event: WebLink) => void` | The page wants to go somewhere the view does not: another app, a site that is not in `opens`, or a window of its own. The app decides what happens. Not sent on the web. |
 | `onDownloadStarted?` | `(event: WebDownload) => void` | The page offers a file. Save it with `@crosstive/transfer`. Not sent on the web, where the browser saves it. |
 | `onSized?` | `(event: WebSize) => void` | How high the page is, in points, once it is known and whenever it changes. Give the view this height to show the whole page without its own scrolling. On the web only for a page from `html`. |
 
@@ -26937,8 +27061,8 @@ Why a page is not there.
 
 | Value | Description |
 | --- | --- |
-| `network` | The device has no connection. |
-| `not-found` | No server has this name, or it does not answer. |
+| `network` | The server could not be reached: the device has no connection, no server has this name, or it does not answer. |
+| `not-found` | There is no such file. |
 | `timed-out` | The server took too long. |
 | `insecure` | The connection is not safe: its certificate is wrong, or the system does not allow `http://`. |
 | `http` | The server answered with an error, such as 404. |
@@ -26962,7 +27086,7 @@ Something a page may use.
 | Value | Description |
 | --- | --- |
 | `camera` | The camera. iOS needs `NSCameraUsageDescription`, Android `android.permission.CAMERA`. |
-| `microphone` | The microphone. iOS needs `NSMicrophoneUsageDescription`, Android `android.permission.RECORD_AUDIO`. |
+| `microphone` | The microphone. iOS needs `NSMicrophoneUsageDescription`, Android `android.permission.RECORD_AUDIO` and `android.permission.MODIFY_AUDIO_SETTINGS`. |
 | `location` | Where the device is. Android needs `android.permission.ACCESS_COARSE_LOCATION`. iOS asks the user itself, also without this, when the app has `NSLocationWhenInUseUsageDescription`. |
 
 #### `WebData`
@@ -27135,7 +27259,7 @@ export async function exportCsv(rows: string[][]): Promise<boolean> {
 
 `name` is the name the browser offers. When it has no extension that the system
 knows, the one for `mimeType` is added: `Orders 2026-12.csv`, and `Report 1.2.pdf`
-for a PDF named `Report 1.2`. Without `mimeType`, the file at `uri`
+for a PDF named `Report 1.2`, which Android adds only when it saves. Without `mimeType`, the file at `uri`
 tells the type. The user can still change the name. On Android, a write that
 fails deletes the half-written document and rejects with `failed`.
 
@@ -27159,12 +27283,13 @@ reads the file later or hands it to another module.
 `pick` and `save` reject with a `DocumentPickerError`. Closing the browser is
 not an error: `pick` returns `[]` and `save` returns `false`.
 
-| Code            | When                                                                                                                                                              |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid-input` | A type is not a MIME type or a supported wildcard, iOS does not know the MIME type, or the `uri` of `save` is not a `file://` URI of a file; `message` says which |
-| `busy`          | A browser is already open, or the app is in the background or has no screen to show it on                                                                         |
-| `unavailable`   | Android has no app that opens documents; on the web, the call did not follow a tap or a key press, or the page is in a frame that may not open the dialog         |
-| `failed`        | Copying or saving the file failed, such as when the device is full or a cloud file could not be downloaded; `message` has the system's reason                     |
+| Code            | When                                                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-input` | A type is not a MIME type or a supported wildcard, iOS does not know the MIME type, or the `uri` of `save` is not a `file://` URI; `message` says which   |
+| `unreadable`    | The file of `save` is missing, or is a folder                                                                                                             |
+| `busy`          | A browser is already open, or the app is in the background or has no screen to show it on                                                                 |
+| `unavailable`   | Android has no app that opens documents; on the web, the call did not follow a tap or a key press, or the page is in a frame that may not open the dialog |
+| `failed`        | Copying or saving the file failed, such as when the device is full or a cloud file could not be downloaded; `message` has the system's reason             |
 
 On the web, `save` rejects with the `CrosstiveError` code `unavailable`.
 
@@ -27276,7 +27401,8 @@ Why a DocumentPicker operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a file browser is already open. |
-| `invalid-input` | `message: string` | A MIME type is malformed, or the file to save is missing. |
+| `invalid-input` | `message: string` | A MIME type is malformed, or the file to save is not a `file://` URI. |
+| `unreadable` |  | The file to save is missing, or the app cannot read it. |
 | `unavailable` |  | The device has no file browser, or the browser opens one only from the user's tap. |
 | `failed` | `message: string` | A chosen file could not be read or copied. |
 
@@ -27484,12 +27610,13 @@ iPhone, Android, and the web ignore `anchor`.
 `share` rejects with a `SharingError`; `canShare` never rejects on iOS,
 Android, or the web.
 
-| Code            | When                                                                                                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid-input` | Nothing to share, a file that is missing or is a folder, a file that is not a `file://` URI, a `url` that is not a URL, or a `mimeType` that is not a MIME type; `message` says which |
-| `busy`          | A share sheet is already open, the app is in the background, or another screen is still closing                                                                                       |
-| `unavailable`   | The browser has no Web Share API, or cannot share this content, such as files in a desktop browser                                                                                    |
-| `failed`        | The system reported a failure, such as a file that could not be copied on Android; `message` says what it reported                                                                    |
+| Code            | When                                                                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid-input` | Nothing to share, a file that is not a `file://` URI, a `url` that is not a URL, or a `mimeType` that is not a MIME type; `message` says which |
+| `unreadable`    | A file is missing, is a folder, or cannot be read; `message` says which                                                                        |
+| `busy`          | A share sheet is already open, the app is in the background, or another screen is still closing                                                |
+| `unavailable`   | The browser has no Web Share API, or cannot share this content, such as files in a desktop browser, or the call did not follow a tap           |
+| `failed`        | The system reported a failure, such as a file that could not be copied on Android; `message` says what it reported                             |
 
 ## Platform notes
 
@@ -27503,7 +27630,7 @@ Android, or the web.
   extensions: their common type, such as `image/*` for a JPEG and a PNG, or
   `*/*`.
 - **The web** needs a tap or a key press right before `share`: browsers open
-  the sheet at no other time, and reject with `failed` otherwise. Fetching
+  the sheet at no other time, and reject with `unavailable` otherwise. Fetching
   large `https:` files first can use up that moment. Chrome on Android and
   Safari share files; most desktop browsers share text and links only, which
   `canShare` tells.
@@ -27594,8 +27721,9 @@ Why a Sharing operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen, or a share sheet is already open. |
-| `invalid-input` | `message: string` | The content is empty, a file is missing, or `url` or `mimeType` is not in its form. |
-| `unavailable` |  | The browser cannot share this content. |
+| `invalid-input` | `message: string` | The content is empty, or a URI, `url`, or `mimeType` is not in its form. |
+| `unreadable` | `message: string` | A file is missing, or the app cannot read it. |
+| `unavailable` |  | The browser cannot share this content, or shares only right after the user's tap. |
 | `failed` | `message: string` | The system reported a failure. |
 
 ---
@@ -27934,13 +28062,12 @@ reuse a session the user already has in Safari.
 
 ## Errors
 
-| Code            | When                                                                                                 |
-| --------------- | ---------------------------------------------------------------------------------------------------- |
-| `busy`          | A page or a sign-in is already open, or the app is in the background                                 |
-| `invalid-input` | The page is not `http`/`https`, the redirect is `http`, or the redirect cannot work on this platform |
-| `unavailable`   | No browser can show the page, or the web blocked the tab or popup; also a member the platform lacks  |
-| `invalid-input` | A color is not `#RRGGBB`; `message` names it                                                         |
-| `failed`        | The system reported an error, or Android could not hand back the redirect or bring the app back      |
+| Code            | When                                                                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `busy`          | A page or a sign-in is already open, or the app is in the background                                                                                 |
+| `invalid-input` | The page is not `http`/`https`, the redirect is `http`, the redirect cannot work on this platform, or a color is not `#RRGGBB`; `message` says which |
+| `unavailable`   | No browser can show the page, or the web blocked the tab or popup; also a member the platform lacks                                                  |
+| `failed`        | The system reported an error, or Android could not hand back the redirect or bring the app back                                                      |
 
 `failed` carries the system's message in `message`.
 
@@ -28248,11 +28375,12 @@ protected by its organization gets no prompt.
 
 ## Errors
 
-| Code          | `request`                                                                                                   | `openStorePage`                                                                                                                                                                 |
-| ------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `busy`        | The app is in the background, so there is no screen to show the prompt over.                                | The same.                                                                                                                                                                       |
-| `unavailable` | Android: the device has no Google Play Store. Apple TV and the web: always.                                 | iOS: `appStoreIdIOS` is missing or not all digits, or the system opened nothing. Android: neither the Play Store nor a browser can open the page. Apple TV and the web: always. |
-| `failed`      | Android: Google Play failed. The message is Google's error code, such as INVALID_REQUEST or INTERNAL_ERROR. | Not used.                                                                                                                                                                       |
+| Code            | `request`                                                                                                   | `openStorePage`                                                                                                                |
+| --------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `busy`          | The app is in the background, so there is no screen to show the prompt over.                                | The same.                                                                                                                      |
+| `unavailable`   | Android: the device has no Google Play Store. Apple TV and the web: always.                                 | iOS: the system opened nothing. Android: neither the Play Store nor a browser can open the page. Apple TV and the web: always. |
+| `invalid-input` | Not used.                                                                                                   | iOS: `appStoreIdIOS` is missing or not all digits.                                                                             |
+| `failed`        | Android: Google Play failed. The message is Google's error code, such as INVALID_REQUEST or INTERNAL_ERROR. | Not used.                                                                                                                      |
 
 ## Platform notes
 
@@ -28332,7 +28460,8 @@ Why a StoreReview operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `busy` |  | The app is not on screen. |
-| `unavailable` |  | The device has no store that can do it: no Google Play, or `appStoreIdIOS` is missing or not a number on iOS. |
+| `unavailable` |  | The device has no store that can do it. |
+| `invalid-input` | `message: string` | On iOS, `appStoreIdIOS` is missing or not a number. |
 | `failed` | `message: string` | The store reported a failure. |
 
 ---
@@ -28446,12 +28575,13 @@ export function SendInvoice({ html }: { html: string }) {
 
 `mail` and `text` reject with a `ComposerError`.
 
-| Code            | When                                                                                                       |
-| --------------- | ---------------------------------------------------------------------------------------------------------- |
-| `unavailable`   | No app can write it: no mail account on iOS, no mail app on Android, or a device that sends no texts       |
-| `busy`          | Another message is open, the app is in the background, or another screen is still closing                  |
-| `invalid-input` | An attachment is not a `file://` URI, is missing, is a folder, or cannot be read; `message` says which one |
-| `failed`        | The system reported a failure; `message` says what it reported                                             |
+| Code            | When                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| `unavailable`   | No app can write it: no mail account on iOS, no mail app on Android, or a device that sends no texts |
+| `busy`          | Another message is open, the app is in the background, or another screen is still closing            |
+| `invalid-input` | An attachment is not a `file://` URI, or iOS cannot send its kind of file; `message` says which one  |
+| `unreadable`    | An attachment is missing, is a folder, or cannot be read; `message` says which one                   |
+| `failed`        | The system reported a failure; `message` says what it reported                                       |
 
 ## Platform notes
 
@@ -28576,7 +28706,8 @@ Why a Composer operation failed.
 | --- | --- | --- |
 | `unavailable` |  | No app on the device can write it. |
 | `busy` |  | The app is not on screen, or another one is open. |
-| `invalid-input` | `message: string` | An attachment is not a `file://` URI of a file the app can read. |
+| `invalid-input` | `message: string` | An attachment is not a `file://` URI. |
+| `unreadable` | `message: string` | An attachment is missing, or the app cannot read it. |
 | `failed` | `message: string` | The operating system reported a failure. |
 
 ---
@@ -29619,9 +29750,9 @@ export function Payslip({ uri }: { uri: string }) {
 }
 ```
 
-`reason` is also `not-found` for a file that is not there or did not load, `unreadable` for one that is
-no PDF or is damaged, and `unavailable` for a locked file on an
-[Android version](#platform-notes) that cannot open it.
+`reason` is also `not-found` for a file that is not there, `network` when the server
+cannot be reached, `unreadable` for one that is no PDF or is damaged, and `unavailable`
+for a locked file on an [Android version](#platform-notes) that cannot open it.
 
 ## Without a view
 
@@ -29662,7 +29793,8 @@ The three functions reject with a `PdfError`.
 
 | Code             | When                                                                         |
 | ---------------- | ---------------------------------------------------------------------------- |
-| `not-found`      | There is no such file, or the app cannot read or load it                     |
+| `not-found`      | There is no such file, or the app may not read it                            |
+| `network`        | The server cannot be reached                                                 |
 | `wrong-password` | The file needs a password, and it is missing or wrong                        |
 | `unreadable`     | It is not a PDF, or it is damaged                                            |
 | `invalid-input`  | The file has fewer pages                                                     |
@@ -29846,7 +29978,8 @@ What kept a view from showing a file.
 
 | Value | Description |
 | --- | --- |
-| `not-found` | There is no such file, or the app cannot read or load it. |
+| `not-found` | There is no such file, or the app may not read it. |
+| `network` | The server of an `https://` file could not be reached. |
 | `wrong-password` | The file needs a password, or another one. |
 | `unreadable` | The file is not a PDF, or it is damaged. |
 | `unavailable` | The file has a password, which this Android version cannot open. |
@@ -29859,7 +29992,8 @@ Why a Pdf operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-found` |  | There is no such file, or the app cannot read or load it. |
+| `not-found` |  | There is no such file, or the app may not read it. |
+| `network` |  | The server of an `https://` file could not be reached. |
 | `wrong-password` |  | The file needs a password, or another one. |
 | `unreadable` |  | The file is not a PDF, or it is damaged. |
 | `invalid-input` | `message: string` | The file has no page with this number. |
@@ -29984,8 +30118,8 @@ On iOS a push that arrives while the app is in front also reaches
   returns the device token as hex, for a server that sends to APNs itself. It
   needs the Push Notifications capability: turn it on for the App ID in the
   Apple Developer portal, and add the entitlement under `ios.entitlements` in
-  `crosstive.json`. Without it, `pushTokenIOS` fails with `unavailable`,
-  and so it does after 30 seconds without a network.
+  `crosstive.json`. Without it, `pushTokenIOS` fails with `not-configured`.
+  Without a network it fails with `timed-out` after 30 seconds.
 
 ```json
 {
@@ -30024,7 +30158,7 @@ Android 7 has no channels. A notification takes the sound and the banner from th
   notification's header.
 - **`onReceived` on Android** reports the notifications this module shows.
   Firebase hands a message that arrives in front to the app instead of
-  showing it; see `onMessage` of `@crosstive/firebase-messaging`.
+  showing it; see `onReceived` of `@crosstive/firebase-messaging`.
 - **Apple TV and the web** show no notifications, so every call rejects with
   `unavailable`.
 
@@ -30350,7 +30484,9 @@ Why a Notifications operation failed.
 | `permission-denied` |  | The user has not allowed notifications. |
 | `unreadable` |  | The picture at `imageUri` could not be read. |
 | `not-found` |  | No channel has this `channelIdAndroid`. Create it with `setChannelAndroid` first. |
-| `unavailable` | `message: string` | The device has no push service: an iOS simulator without one, or an app without the push entitlement. |
+| `unavailable` | `message: string` | The device has no push service, such as an old iOS simulator. |
+| `not-configured` |  | The app has no push entitlement under `ios.entitlements`. |
+| `timed-out` |  | Apple did not answer in 30 seconds, such as without a network. |
 | `failed` | `message: string` | The system refused the notification. |
 
 ---
@@ -30591,7 +30727,7 @@ ID from `register`.
   and `-_.~%`; they register the app first when needed. Send to a topic with
   `{ topic: "news", ... }` on the server. Without a network they fail after 30
   seconds, and Firebase makes the change once there is one. Only an iPhone that
-  never registered has to call again: there they fail with `unavailable`.
+  never registered has to call again.
 - **`onReceived`** receives a data message, also while the app is
   [closed or in the background](#in-the-background), and a notification
   message that arrives while the app is in front. `title`,
@@ -30615,11 +30751,13 @@ listener then has about ten seconds, enough for a request or two.
 
 ## Errors
 
-| Code             | When                                                                                                                             |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `not-configured` | The Firebase keys are missing from `crosstive.json`.                                                                             |
-| `unavailable`    | Android has no Google Play services; Apple's push service gave iOS no device token; or Firebase did not report the ID.           |
-| `failed`         | Firebase refused the request, such as without a network or for a topic name it does not accept. `message` says what it reported. |
+| Code             | When                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| `not-configured` | The Firebase keys are missing from `crosstive.json`, or on iOS the push entitlement.   |
+| `unavailable`    | Android has no Google Play services, or Apple's push service gave iOS no device token. |
+| `network`        | Firebase or Apple did not answer in 30 seconds, or Android is offline.                 |
+| `invalid-input`  | The topic has characters Firebase does not take; `message` names it.                   |
+| `failed`         | Firebase refused the request, or iOS could not send it. `message` says why.            |
 
 ## Platform notes
 
@@ -30629,8 +30767,8 @@ listener then has about ten seconds, enough for a request or two.
 - **Android shows a background notification message** in Firebase's own
   channel, "Miscellaneous", unless the message names a channel the app created
   with `Notifications.setChannelAndroid`.
-- **iOS `unavailable`**: an app without `aps-environment`, or a simulator that
-  cannot reach Apple's push service.
+- **iOS `unavailable`**: often a simulator that cannot reach Apple's push service.
+  An app without `aps-environment` gets `not-configured`.
 - **On Apple TV and the web** every member rejects with `unavailable`.
 
 ## Platforms
@@ -30763,8 +30901,10 @@ Why a FirebaseMessaging operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` |  | `crosstive.json` lacks the Firebase keys of the app. |
+| `not-configured` |  | `crosstive.json` lacks the Firebase keys of the app, or on iOS the push entitlement under `ios.entitlements`. |
 | `unavailable` | `message: string` | The device has no push service: Google Play services are missing, or an iOS simulator has no connection to Apple's. |
+| `invalid-input` | `message: string` | The topic has a character that Firebase does not take. It takes letters, digits, and `-_.~%`. |
+| `network` |  | The device is offline, or Firebase did not answer in 30 seconds. It still makes the change of a topic once there is a network. |
 | `failed` | `message: string` | Firebase reported a failure. |
 
 ---
@@ -31005,7 +31145,7 @@ ship.
 - **`log`** adds a line to the log of the next report; Crashlytics keeps the
   newest 64 kB. Lines written before Firebase started on iOS are kept and
   added in order.
-- **`setUserId`** sets the ID reports carry; `""` removes it. Use an ID from
+- **`setUserId`** sets the ID reports carry; `null` removes it. Use an ID from
   your own system, not a name or an email address.
 - **`setAttributes`** sets keys that every later report carries, up to 64;
   Crashlytics ignores keys beyond that and cuts keys and values at 1024
@@ -31638,12 +31778,12 @@ distinct event names, and 25 user properties.
   and the Measurement Protocol use it; `null` while `analyticsStorage` is
   denied.
 - **`sessionId()`** is the number of the current session, the start time in
-  milliseconds; `null` while there is none: before the first session, after the
+  seconds, as Google's reports have it; `null` while there is none: before the first session, after the
   session timeout, with collection off, or with `analyticsStorage`
   denied.
 - **`setSessionTimeout(timeoutMs)`** sets how long the app may stay in the
   background before the next use starts a new session; 30 minutes
-  (`1800`) unless set. Google does not document whether the SDKs keep it
+  (`1_800_000`) unless set. Google does not document whether the SDKs keep it
   across starts, so set it at every start.
 - **`reset()`** deletes all Analytics data on the device and starts a new app
   instance ID.
@@ -32805,8 +32945,8 @@ them from:
 your users. Conditions on user properties and A/B tests also need
 [FirebaseAnalytics](/modules/firebase-analytics).
 
-**3. Build the app again.** Without the keys, every getter gives `null` and the other
-members reject with `not-configured`.
+**3. Build the app again.** Without the keys, every getter gives `null`, `all` gives
+`{}`, and the other members reject with `not-configured`.
 
 ## When new values count
 
@@ -33236,7 +33376,7 @@ Alarms.requestPermission(): Promise<AlarmPermission>
 
 Asks the user. On Android it asks for notifications, and opens the
 settings screen for alarms where the user turns them on; while the app
-is not on screen, it fails with `"failed"`.
+is not on screen, it fails with `"busy"`.
 
 Throws [`AlarmsError`](#alarmserror).
 
@@ -34323,7 +34463,7 @@ What applies to every ad request.
 | `childDirected` | `boolean \| null` | Whether the app is directed at children, under COPPA. `false` tells Google nothing, as when it is not set. |
 | `underAgeOfConsent` | `boolean \| null` | Whether the user is under the age of consent, under the GDPR. Google has one setting for this and `childDirected`, which either turns on. |
 | `muted` | `boolean \| null` | Whether the sound of every ad is off. `false` unless set. |
-| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. `configure` rejects another value with `"failed"`. |
+| `volume` | `number \| null` | Loudness of every ad from `0` to `1`. `1` unless set. `configure` rejects another value with `"invalid-input"`. |
 
 #### `ConsentOptions`
 
@@ -34584,7 +34724,8 @@ it, or hide the feature.
 
 ## Show the feature only where it works
 
-`availability` never fails. It answers one of five states:
+`availability` answers one of five states, and fails only on Apple TV, where every
+member rejects with `unavailable`:
 
 | State          | What to do                                                         |
 | -------------- | ------------------------------------------------------------------ |
@@ -35253,12 +35394,13 @@ export function ReadPhoto({ photo }: { photo: Photo }) {
 
 `read` rejects with a `TextRecognitionError`.
 
-| Code                   | When                                                                                      |
-| ---------------------- | ----------------------------------------------------------------------------------------- |
-| `unreadable`           | There is no picture at the URI, or the app may not open it                                |
-| `unsupported-language` | None of the languages is one of `languages()`                                             |
-| `unavailable`          | Android: the reader is not on the device yet and could not be downloaded, such as offline |
-| `failed`               | Reading failed; `message` says what the system reported                                   |
+| Code                   | When                                                                      |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `unreadable`           | There is no picture at the URI, or the app may not open it                |
+| `unsupported-language` | None of the languages is one of `languages()`                             |
+| `unavailable`          | Android: the device has no Google Play services, which bring the reader   |
+| `network`              | Android: the reader is not on the device yet, and could not be downloaded |
+| `failed`               | Reading failed; `message` says what the system reported                   |
 
 ## Platform notes
 
@@ -35358,7 +35500,8 @@ Why a picture could not be read.
 | --- | --- | --- |
 | `unreadable` |  | There is no picture at the URI, or it cannot be opened. |
 | `unsupported-language` |  | None of the languages is one of `languages`. |
-| `unavailable` |  | Android could not download the reader: the device is offline, or has no Google Play services. |
+| `network` |  | Android has to download the reader first, and could not: the device is offline. |
+| `unavailable` |  | The device has no Google Play services, which bring the reader. |
 | `failed` | `message: string` | Reading failed. |
 
 ---
@@ -35769,8 +35912,10 @@ const subscription = Bluetooth.onStateChanged((state) => {
 // When the screen closes: subscription.remove();
 ```
 
-`requestPermission` returns `granted` or `denied`. Every other call fails with
-`permission-denied` or `off` when Bluetooth is not ready.
+`requestPermission` returns `granted` or `denied`. When Bluetooth is not ready,
+`startScan` and `connect` fail with `permission-denied` or `off`, or with
+`unavailable` on a device that has none. A call to a device that is not connected
+fails with `not-connected`.
 
 ## Find devices
 
@@ -35918,8 +36063,8 @@ export async function chooseSensor() {
 }
 ```
 
-`chooseWeb` returns `null` when the user closes the list. After `chooseWeb`, every call is the same
-as on a phone. Chrome and Edge have Bluetooth, on computers and on Android; Safari
+`chooseWeb` returns `null` when the user closes the list. After `chooseWeb`, every call but
+`signal` is the same as on a phone. Chrome and Edge have Bluetooth, on computers and on Android; Safari
 and Firefox do not, and `state` is `unavailable` there.
 
 ## Platform notes
@@ -36281,7 +36426,7 @@ Why a Bluetooth operation failed.
 | `not-found` |  | No device with this `id` was found or chosen, or it has no such value, or does not allow this with it. |
 | `not-connected` |  | The device is not connected. |
 | `timed-out` |  | The device did not answer in time. |
-| `invalid-input` | `message: string` | The id of a service or a value is not a UUID. |
+| `invalid-input` | `message: string` | The id of a service to look for is not a UUID. |
 | `failed` | `message: string` | The system reported a failure. |
 
 ---
@@ -36632,7 +36777,7 @@ How to end.
 | Field | Type | Description |
 | --- | --- | --- |
 | `messageIOS` | `string \| null` | The text in the sheet of iOS as it closes. |
-| `failed` | `boolean \| null` | Shows the text as a failure. `false` unless set. |
+| `failedIOS` | `boolean \| null` | Shows the text as a failure in the sheet of iOS. `false` unless set. |
 
 #### `NfcTag`
 
@@ -36709,7 +36854,7 @@ Why an NFC operation failed.
 | `read-only` |  | The tag cannot be written. |
 | `too-large` |  | The records do not fit on the tag. |
 | `timed-out` |  | The user held no tag to the phone in the time that iOS gives. |
-| `invalid-input` | `message: string` | There is no record to write, or one lacks a text, a url, and a kind. |
+| `invalid-input` | `message: string` | There is no record to write, one lacks a text, a url, and a kind, or a url or a kind is not valid. |
 | `failed` | `message: string` | The system reported a failure. |
 
 ---
@@ -37248,7 +37393,7 @@ export async function host(name: string) {
 }
 ```
 
-`announce` fails with `failed` for an empty name, port 0, and details that are too
+`announce` fails with `invalid-input` for an empty name, port 0, and details that are too
 long: a detail and its name have at most 254 bytes, and all of them together 1300. The
 name of a detail is plain ASCII without `=`.
 
@@ -37410,7 +37555,7 @@ Why a LocalDiscovery operation failed.
 | `code` | Fields | Description |
 | --- | --- | --- |
 | `unavailable` |  | This platform cannot look for services. |
-| `invalid-input` | `message: string` | The type is not one such as `_ipp._tcp`. |
+| `invalid-input` | `message: string` | The type is not one such as `_ipp._tcp`, the name is empty, the port is `0`, or a detail is too long or has `=` in its name. |
 | `permission-denied` |  | The app may not do this: the user said no to the local network, or on iOS the type is missing from `NSBonjourServices`. |
 | `not-found` |  | The service does not answer. |
 | `failed` | `message: string` | The operating system reported a failure. |
@@ -37438,6 +37583,7 @@ build the app again:
 
 ```bash
 npx crosstive add ui
+npm install
 npm run ios
 npm run android
 ```
@@ -42412,9 +42558,10 @@ toolchain.
 There is no `start` or `submit` command. Start Metro with `npm start`, and
 upload a store build with the store's own tools.
 
-Three commands use the network, through the tools they start: `build` and
-`run` when Xcode's, Gradle's, or React Native's tools download what they
-lack, and `build-rust`, which runs `rustup target add` and `cargo build`.
+`create` and `add` ask npm for versions, and go on without an answer. Others use the
+network through the tools they start: `build` and `run` when Xcode's, Gradle's, or
+React Native's tools download what they lack, and `build-rust`, which runs
+`rustup target add` and `cargo build`.
 
 ## Every command
 
@@ -42509,7 +42656,7 @@ files, the first screen in `app/`, where
 `android/`, and `web/` projects a [build](/cli/build) writes, and `AGENTS.md`
 with `CLAUDE.md`, which point an
 [AI coding assistant](/guides/ai-assistants) at the brief for this app. The app template is inside the command,
-so nothing is downloaded. The iOS project builds with
+so it also works offline; it asks npm only for the newest fix of the router. The iOS project builds with
 [SwiftPM](/cli/build#swiftpm-or-cocoapods), so CocoaPods is not needed.
 
 The directory name becomes the app name: `my-app` is `MyApp`. The bundle
@@ -42630,6 +42777,9 @@ simulator or device, use [`run`](/cli/run).
    | `ios`     | React Native's `build-ios`, which runs Xcode's build | The app, in the configuration of `--mode Release`     |
    | `tvos`    | `xcodebuild` on the workspace in `tvos/`             | The Apple TV app                                      |
    | `web`     | React Native's `bundle`                              | `web/dist/`, which a web host serves                  |
+
+With `--mode Release`, `ios` builds for a device and signs the app, so set
+`ios.teamId` first. `--mode Debug` builds for the simulator.
 
 [What a build does](/getting-started/build) explains what step 1 owns.
 
@@ -42871,8 +43021,8 @@ build is signed with the debug key, which Google Play refuses.
 ### Icons
 
 `icon` alone is enough: a square PNG of at least 1024 pixels, which a build
-resizes for both platforms. The other settings use what each system can do
-with an icon of several layers:
+resizes for every platform; on the web it is the icon of the browser's tab. The
+other settings use what each system can do with an icon of several layers:
 
 ```json
 {
@@ -42979,8 +43129,8 @@ before anything is written, and so does an icon that breaks a rule
 A value in `android.values` may be empty text. The app then builds without
 the key, and a module that reads it reports that the key is not set.
 
-On the web, `displayName` becomes the page title and `fonts` are loaded; the
-other settings do not apply.
+On the web, `displayName` becomes the page title, `icon` the picture in the tab,
+and `fonts` are loaded; besides `web`, the other settings do not apply.
 
 Name a font file after the font's PostScript name, the name Font Book shows
 for it. iOS finds a font by that name and Android by its file name, so
@@ -45220,25 +45370,39 @@ latest code: a card can appear here shortly before its packages do.
 
 ## One word for one meaning (2026-12-29)
 
-What you learn in one module now holds in all of them: the same words for permissions, errors, and time. This changes names in 79 modules, so follow [Upgrade to 0.3](/guides/upgrading-0-3) when you update.
+What you learn in one module now holds in all of them: the same words for permissions, errors, and time. This changes names in 81 modules, so follow [Upgrade to 0.3](/guides/upgrading-0-3) when you update.
+
+### Runtime and CLI
+
+- `crosstive run` ends with an error when no app was started, such as without a device. A script went on before.
+- `crosstive run android` finds an emulator that is open while `adb` still starts.
+- `crosstive add` names your package manager also before the first install.
+- `crosstive build ios --mode Release` names `ios.teamId` when it fails without one.
+- On the web, the browser's tab shows the `icon` of `crosstive.json`.
+- A page drawn on a server may listen to an event outside a component, as [Notifications](/modules/notifications) asks for. It failed before. The build for a server now also stops at a start page that does not render.
 
 ### Modules
 
-- Permissions: `permission()` tells and `requestPermission()` asks in every module, also in [Audio](/modules/audio) and [TrackingTransparency](/modules/tracking-transparency).
+- Permissions: `permission()` tells and `requestPermission()` asks, now also in [Audio](/modules/audio) and [TrackingTransparency](/modules/tracking-transparency).
 - Errors: one code for one reason, such as `busy`, `unavailable`, `invalid-input`, `not-found`, and `network`. `invalid-input` always has a `message` that names the value.
-- Time: milliseconds everywhere, as `Date.now()` and `setTimeout`. A length ends in `Ms`, a moment in `At`.
+- Time: milliseconds, as `Date.now()` and `setTimeout`. A length ends in `Ms`, a moment in `At`.
 - What works on one platform only says so in its name, such as `messageIOS` or `channelIdAndroid`.
 - A sheet the user closes returns `null`, also in [Nfc](/modules/nfc) and [Bluetooth](/modules/bluetooth). It is no longer an error.
 - A value the system does not know is `null`, no longer `0`, such as the length of a live stream.
 - [ImagePicker](/modules/image-picker): `pick()` alone picks one image, and `pick({ media, limit })` the rest.
 - [MediaLibrary](/modules/media-library): `permission()` tells the access without asking, and `photos()` alone returns the newest 50.
+- [DatePicker](/modules/date-picker): Android shows the `title` above the picker. It was hidden.
+- [Video](/modules/video#hls-on-the-web) on the web plays HLS with hls.js wherever the app brings it, also in a browser that plays HLS itself. Recent versions of Chrome left out the `headers`.
+- [Video](/modules/video) on Android: the `message` of `onFailed` tells the reason. It was always "Source error".
+- [InAppUpdates](/modules/in-app-updates): `onProgressed` tells how much of the update has arrived, so you can show a bar.
 
 ### Integration notes
 
-- [Upgrade to 0.3](/guides/upgrading-0-3) lists every old name with its new one. `npx tsc --noEmit` finds them in your code.
+- An app for the web needs the same square `icon` as iOS and Android, and a build for a server draws the start page once, so what that page needs has to be there.
+- [Upgrade to 0.3](/guides/upgrading-0-3) lists every old name with its new one. `npx tsc --noEmit` finds them where you call a member; search for the old names of options, which it can miss.
 - Check by hand: `setSessionTimeout` of [FirebaseAnalytics](/modules/firebase-analytics), and `moveTo` and `showPoints` of [Maps](/modules/maps), keep their names and now take milliseconds.
 - `setUserId(null)` of [FirebaseCrashlytics](/modules/firebase-crashlytics) clears the user, no longer an empty text.
-- A server that updates [live activities](/modules/live-activities) by push sends `symbolIOS`, `startedAt`, and `endsAt`.
+- A server that updates [live activities](/modules/live-activities) by push sends `symbolIOS`, `startedAt`, and `endsAt`, beside the old names while both versions of your app are in use.
 - What an app stored with 0.2 stays: alarms, widgets, notifications, databases, and downloaded updates.
 
 ### [Package Releases 0.3.0](https://github.com/hyodotdev/crosstive/releases/tag/v0.3.0)
@@ -45266,6 +45430,7 @@ What you learn in one module now holds in all of them: the same words for permis
 - `@crosstive/date-picker`
 - `@crosstive/device`
 - `@crosstive/diagnostics`
+- `@crosstive/document-picker`
 - `@crosstive/document-scanner`
 - `@crosstive/file-system`
 - `@crosstive/firebase-analytics`
@@ -45280,6 +45445,7 @@ What you learn in one module now holds in all of them: the same words for permis
 - `@crosstive/image-picker`
 - `@crosstive/in-app-updates`
 - `@crosstive/intents`
+- `@crosstive/keep-awake`
 - `@crosstive/kv`
 - `@crosstive/live-activities`
 - `@crosstive/live-photos`
@@ -45297,6 +45463,7 @@ What you learn in one module now holds in all of them: the same words for permis
 - `@crosstive/pdf`
 - `@crosstive/print`
 - `@crosstive/quick-actions`
+- `@crosstive/router`
 - `@crosstive/screen-capture`
 - `@crosstive/screen-orientation`
 - `@crosstive/sensors`

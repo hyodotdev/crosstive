@@ -83,7 +83,8 @@ pub struct Announcement {
 pub enum LocalDiscoveryError {
     /// This platform cannot look for services.
     Unavailable,
-    /// The type is not one such as `_ipp._tcp`.
+    /// The type is not one such as `_ipp._tcp`, the name is empty, the port is
+    /// `0`, or a detail is too long or has `=` in its name.
     InvalidInput {
         /// Which value, and why.
         message: String,

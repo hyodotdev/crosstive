@@ -157,7 +157,8 @@ What kept a view from showing a file.
 
 | Value | Description |
 | --- | --- |
-| `not-found` | There is no such file, or the app cannot read or load it. |
+| `not-found` | There is no such file, or the app may not read it. |
+| `network` | The server of an `https://` file could not be reached. |
 | `wrong-password` | The file needs a password, or another one. |
 | `unreadable` | The file is not a PDF, or it is damaged. |
 | `unavailable` | The file has a password, which this Android version cannot open. |
@@ -170,7 +171,8 @@ Why a Pdf operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-found` |  | There is no such file, or the app cannot read or load it. |
+| `not-found` |  | There is no such file, or the app may not read it. |
+| `network` |  | The server of an `https://` file could not be reached. |
 | `wrong-password` |  | The file needs a password, or another one. |
 | `unreadable` |  | The file is not a PDF, or it is damaged. |
 | `invalid-input` | `message: string` | The file has no page with this number. |

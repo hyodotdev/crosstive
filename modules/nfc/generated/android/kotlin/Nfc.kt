@@ -37,8 +37,8 @@ data class WriteOptions(
 data class CloseOptions(
     /** The text in the sheet of iOS as it closes. */
     val messageIOS: String?,
-    /** Shows the text as a failure. `false` unless set. */
-    val failed: Boolean?,
+    /** Shows the text as a failure in the sheet of iOS. `false` unless set. */
+    val failedIOS: Boolean?,
 )
 
 /** A tag. */
@@ -136,7 +136,10 @@ sealed class NfcError : Exception() {
     class TooLarge : NfcError()
     /** The user held no tag to the phone in the time that iOS gives. */
     class TimedOut : NfcError()
-    /** There is no record to write, or one lacks a text, a url, and a kind. */
+    /**
+     * There is no record to write, one lacks a text, a url, and a kind, or a
+     * url or a kind is not valid.
+     */
     class InvalidInput(
         /** Which one, and why. */
         override val message: String,
@@ -234,12 +237,12 @@ internal fun WireReader.writeOptions(): WriteOptions = WriteOptions(
 
 internal fun WireWriter.closeOptions(value: CloseOptions) {
     option(value.messageIOS) { string(it) }
-    option(value.failed) { bool(it) }
+    option(value.failedIOS) { bool(it) }
 }
 
 internal fun WireReader.closeOptions(): CloseOptions = CloseOptions(
     messageIOS = option { string() },
-    failed = option { bool() },
+    failedIOS = option { bool() },
 )
 
 internal fun WireWriter.nfcTag(value: NfcTag) {

@@ -96,14 +96,14 @@ export interface MenuItem {
   /** The text the user sees. */
   title: string;
   /** The name of an SF Symbol beside the title, on iOS. */
-  iconIOS?: string | null;
+  symbolIOS?: string | null;
   /** Whether the item has a check mark. `false` unless set. */
   checked?: boolean | null;
   /**
-   * Whether the item deletes something, which iOS shows in red. `false`
-   * unless set.
+   * Whether the item deletes something, which iOS and browsers show in
+   * red. `false` unless set.
    */
-  destructiveIOS?: boolean | null;
+  destructive?: boolean | null;
   /** Whether the user can choose it. `true` unless set. */
   enabled?: boolean | null;
 }

@@ -87,7 +87,7 @@ pub enum ClipboardError {
     PermissionDenied,
     /// The file is missing or is not a picture.
     Unreadable,
-    /// `expires_after_ms` is below `0`.
+    /// `expires_after_ms_ios` is below `0`.
     InvalidInput {
         /// Which one, and why.
         message: String,

@@ -74,8 +74,9 @@ pub struct CapturedImage {
 /// Why `capture` failed.
 #[crosstive::error]
 pub enum ScreenCaptureError {
-    /// No view on the screen has this `nativeID`, or the app shows no
-    /// window.
+    /// The app is not on screen.
+    Busy,
+    /// No view on the screen has this `nativeID`.
     NotFound,
     /// The view could not be drawn, or the file not written.
     Failed {

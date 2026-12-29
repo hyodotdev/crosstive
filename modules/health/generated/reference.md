@@ -398,7 +398,7 @@ Why a health operation failed.
 | `unavailable` |  | The device keeps no health data, or Health Connect is missing. |
 | `permission-denied` |  | The user did not allow it. |
 | `not-configured` | `message: string` | The app is not set up for this kind of data. |
-| `invalid-input` | `message: string` | A value of the call is wrong, such as a range that ends before it starts. |
-| `busy` |  | The app is not on screen, or asks already. |
+| `invalid-input` | `message: string` | A value of the call is wrong, such as a measurement that ends before it starts. |
+| `busy` |  | The app is not on screen. |
 | `locked` |  | The system locks the data while the phone is locked. |
 | `failed` | `message: string` | The system reported a failure. |

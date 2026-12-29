@@ -33,8 +33,8 @@ export interface WriteOptions {
 export interface CloseOptions {
   /** The text in the sheet of iOS as it closes. */
   messageIOS?: string | null;
-  /** Shows the text as a failure. `false` unless set. */
-  failed?: boolean | null;
+  /** Shows the text as a failure in the sheet of iOS. `false` unless set. */
+  failedIOS?: boolean | null;
 }
 
 /** A tag. */
@@ -130,7 +130,10 @@ export type NfcErrorCode =
   | 'too-large'
   /** The user held no tag to the phone in the time that iOS gives. */
   | 'timed-out'
-  /** There is no record to write, or one lacks a text, a url, and a kind. */
+  /**
+   * There is no record to write, one lacks a text, a url, and a kind, or a
+   * url or a kind is not valid.
+   */
   | 'invalid-input'
   /** The system reported a failure. */
   | 'failed';

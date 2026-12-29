@@ -32,6 +32,9 @@ struct AppIntegrityErrorCodec {
         crosstive::throwError(rt, module, "AppIntegrityError", "play-unavailable", std::move(fields));
       case 5:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "AppIntegrityError", "invalid-input", std::move(fields));
+      case 6:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "AppIntegrityError", "failed", std::move(fields));
       default:
         crosstive::malformed();

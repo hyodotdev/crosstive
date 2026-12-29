@@ -113,7 +113,7 @@
         {
           "name": "freed_bytes",
           "type": {
-            "kind": "u64"
+            "kind": "f64"
           },
           "docs": "Bytes the storage file shrank by."
         },

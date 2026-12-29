@@ -144,7 +144,7 @@ Why a Sqlite operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `invalid-input` | `message: string` | The database name is empty, starts with `.`, or holds something other than letters, digits, `-`, `_`, and `.`; the SQL is not one statement; its parameters do not fit its `?`; or the file to export to has no directory. |
+| `invalid-input` | `message: string` | The database name is empty, starts with `.`, or holds something other than letters, digits, `-`, `_`, and `.`; the SQL is not one statement; its parameters do not fit its `?`; a step or a transaction begins or ends one itself; or the file to export to has no directory. |
 | `constraint` | `message: string` | A row broke a constraint of its table, such as `UNIQUE`. |
 | `newer-database` |  | A newer version of the app made the database: it has run more steps than `migrate` was given. |
 | `exists` |  | A database with this name is there already. |

@@ -54,8 +54,13 @@ export type UpdateSource =
 
 /** Code of a {@link UpdatesError}. */
 export type UpdatesErrorCode =
-  /** `crosstive.json` has no `updates`, or the channel's name is not one. */
+  /** `crosstive.json` has no `updates` in this build. */
   | 'not-configured'
+  /**
+   * The channel's name has something other than letters, digits, `-`, and
+   * `_`, or more than 64 characters.
+   */
+  | 'invalid-input'
   /** The host did not answer, or not with the file. */
   | 'network'
   /**
@@ -154,4 +159,8 @@ export interface UpdatesModule {
  * serves them, and this module gets them, checks them, and runs them. An
  * update that fails to start is taken back. Implemented in Swift and Kotlin.
  */
-export const Updates: UpdatesModule = requireModule<UpdatesModule>('Updates', {UpdatesError});
+export const Updates: UpdatesModule = requireModule<UpdatesModule>('Updates', {UpdatesError}, {
+  UpdatesError: {
+    "not-configured": "`crosstive.json` has no `updates` in this build.",
+  },
+});

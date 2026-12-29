@@ -389,8 +389,12 @@
           "docs": "Location is turned off, or the device has no source for it."
         },
         {
+          "name": "TooMany",
+          "docs": "There are more areas than the system takes: 20 on iOS, 100 on Android."
+        },
+        {
           "name": "InvalidInput",
-          "docs": "An area is not valid, or there are more than the system takes: 20 on\niOS, 100 on Android.",
+          "docs": "An area is not valid.",
           "fields": [
             {
               "name": "message",
@@ -398,19 +402,6 @@
                 "kind": "string"
               },
               "docs": "Which one, and why."
-            }
-          ]
-        },
-        {
-          "name": "Failed",
-          "docs": "The system reported a failure.",
-          "fields": [
-            {
-              "name": "message",
-              "type": {
-                "kind": "string"
-              },
-              "docs": "What it reported."
             }
           ]
         }

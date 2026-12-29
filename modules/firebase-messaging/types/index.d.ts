@@ -27,13 +27,26 @@ export interface RemoteMessage {
 
 /** Code of a {@link FirebaseMessagingError}. */
 export type FirebaseMessagingErrorCode =
-  /** `crosstive.json` lacks the Firebase keys of the app. */
+  /**
+   * `crosstive.json` lacks the Firebase keys of the app, or on iOS the push
+   * entitlement under `ios.entitlements`.
+   */
   | 'not-configured'
   /**
    * The device has no push service: Google Play services are missing, or
    * an iOS simulator has no connection to Apple's.
    */
   | 'unavailable'
+  /**
+   * The topic has a character that Firebase does not take. It takes
+   * letters, digits, and `-_.~%`.
+   */
+  | 'invalid-input'
+  /**
+   * The device is offline, or Firebase did not answer in 30 seconds. It
+   * still makes the change of a topic once there is a network.
+   */
+  | 'network'
   /** Firebase reported a failure. */
   | 'failed';
 

@@ -22,8 +22,8 @@ npm install
 
 `create` writes a React Native app on the New Architecture: `App.tsx`, the
 first screen in `app/index.tsx`, `crosstive.json`, and the `ios/`, `android/`,
-and `web/` projects. It installs nothing
-and uses no network, so `npm install` is the next step. Pass
+and `web/` projects. It installs nothing,
+so `npm install` is the next step. Pass
 `--package-manager` to see the next steps for yarn, pnpm, or bun. A
 [monorepo](/cli/create#in-a-monorepo) needs no other setup.
 

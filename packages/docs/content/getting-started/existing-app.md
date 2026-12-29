@@ -23,9 +23,9 @@ npm install
 pod install --project-directory=ios
 ```
 
-`add` writes `crosstive` and `@crosstive/kv` into `package.json` at one
-version: `crosstive` carries the runtime every module shares and the
-`crosstive` command, and every module is released at its version. Rebuild
+`add` writes `crosstive` and `@crosstive/kv` into `package.json`: `crosstive`
+carries the runtime every module shares and the `crosstive` command, and
+`add` picks the newest module made for its version. Rebuild
 the iOS and Android apps.
 
 ## Add what the modules require

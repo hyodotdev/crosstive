@@ -147,11 +147,10 @@ struct BackgroundLocationErrorCodec {
       case 2:
         crosstive::throwError(rt, module, "BackgroundLocationError", "unavailable", std::move(fields));
       case 3:
-        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "BackgroundLocationError", "invalid-input", std::move(fields));
+        crosstive::throwError(rt, module, "BackgroundLocationError", "too-many", std::move(fields));
       case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
-        crosstive::throwError(rt, module, "BackgroundLocationError", "failed", std::move(fields));
+        crosstive::throwError(rt, module, "BackgroundLocationError", "invalid-input", std::move(fields));
       default:
         crosstive::malformed();
     }

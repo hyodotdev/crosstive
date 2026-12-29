@@ -122,6 +122,8 @@ Why a FirebaseMessaging operation failed.
 
 | `code` | Fields | Description |
 | --- | --- | --- |
-| `not-configured` |  | `crosstive.json` lacks the Firebase keys of the app. |
+| `not-configured` |  | `crosstive.json` lacks the Firebase keys of the app, or on iOS the push entitlement under `ios.entitlements`. |
 | `unavailable` | `message: string` | The device has no push service: Google Play services are missing, or an iOS simulator has no connection to Apple's. |
+| `invalid-input` | `message: string` | The topic has a character that Firebase does not take. It takes letters, digits, and `-_.~%`. |
+| `network` |  | The device is offline, or Firebase did not answer in 30 seconds. It still makes the change of a topic once there is a network. |
 | `failed` | `message: string` | Firebase reported a failure. |

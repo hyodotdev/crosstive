@@ -143,11 +143,12 @@ protected by its organization gets no prompt.
 
 ## Errors
 
-| Code          | `request`                                                                                                   | `openStorePage`                                                                                                                                                                 |
-| ------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `busy`        | The app is in the background, so there is no screen to show the prompt over.                                | The same.                                                                                                                                                                       |
-| `unavailable` | Android: the device has no Google Play Store. Apple TV and the web: always.                                 | iOS: `appStoreIdIOS` is missing or not all digits, or the system opened nothing. Android: neither the Play Store nor a browser can open the page. Apple TV and the web: always. |
-| `failed`      | Android: Google Play failed. The message is Google's error code, such as INVALID_REQUEST or INTERNAL_ERROR. | Not used.                                                                                                                                                                       |
+| Code            | `request`                                                                                                   | `openStorePage`                                                                                                                |
+| --------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `busy`          | The app is in the background, so there is no screen to show the prompt over.                                | The same.                                                                                                                      |
+| `unavailable`   | Android: the device has no Google Play Store. Apple TV and the web: always.                                 | iOS: the system opened nothing. Android: neither the Play Store nor a browser can open the page. Apple TV and the web: always. |
+| `invalid-input` | Not used.                                                                                                   | iOS: `appStoreIdIOS` is missing or not all digits.                                                                             |
+| `failed`        | Android: Google Play failed. The message is Google's error code, such as INVALID_REQUEST or INTERNAL_ERROR. | Not used.                                                                                                                      |
 
 ## Platform notes
 

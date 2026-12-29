@@ -208,8 +208,10 @@ extension PdfFailure: Wire {
 
 /// What kept a view from showing a file.
 public enum PdfFailureReason: Equatable, Sendable {
-    /// There is no such file, or the app cannot read or load it.
+    /// There is no such file, or the app may not read it.
     case notFound
+    /// The server of an `https://` file could not be reached.
+    case network
     /// The file needs a password, or another one.
     case wrongPassword
     /// The file is not a PDF, or it is damaged.
@@ -222,9 +224,10 @@ extension PdfFailureReason: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .notFound
-        case 1: self = .wrongPassword
-        case 2: self = .unreadable
-        case 3: self = .unavailable
+        case 1: self = .network
+        case 2: self = .wrongPassword
+        case 3: self = .unreadable
+        case 4: self = .unavailable
         default: throw WireError("unknown `PdfFailureReason` variant")
         }
     }
@@ -233,20 +236,24 @@ extension PdfFailureReason: Wire {
         switch self {
         case .notFound:
             UInt32(0).write(to: &writer)
-        case .wrongPassword:
+        case .network:
             UInt32(1).write(to: &writer)
-        case .unreadable:
+        case .wrongPassword:
             UInt32(2).write(to: &writer)
-        case .unavailable:
+        case .unreadable:
             UInt32(3).write(to: &writer)
+        case .unavailable:
+            UInt32(4).write(to: &writer)
         }
     }
 }
 
 /// Why a Pdf operation failed.
 public enum PdfError: Error, Equatable, Sendable {
-    /// There is no such file, or the app cannot read or load it.
+    /// There is no such file, or the app may not read it.
     case notFound
+    /// The server of an `https://` file could not be reached.
+    case network
     /// The file needs a password, or another one.
     case wrongPassword
     /// The file is not a PDF, or it is damaged.
@@ -267,14 +274,15 @@ extension PdfError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .notFound
-        case 1: self = .wrongPassword
-        case 2: self = .unreadable
-        case 3:
+        case 1: self = .network
+        case 2: self = .wrongPassword
+        case 3: self = .unreadable
+        case 4:
             self = .invalidInput(
                 message: try String(from: &reader)
             )
-        case 4: self = .unavailable
-        case 5:
+        case 5: self = .unavailable
+        case 6:
             self = .failed(
                 message: try String(from: &reader)
             )
@@ -286,17 +294,19 @@ extension PdfError: Wire {
         switch self {
         case .notFound:
             UInt32(0).write(to: &writer)
-        case .wrongPassword:
+        case .network:
             UInt32(1).write(to: &writer)
-        case .unreadable:
+        case .wrongPassword:
             UInt32(2).write(to: &writer)
-        case let .invalidInput(message):
+        case .unreadable:
             UInt32(3).write(to: &writer)
+        case let .invalidInput(message):
+            UInt32(4).write(to: &writer)
             message.write(to: &writer)
         case .unavailable:
-            UInt32(4).write(to: &writer)
-        case let .failed(message):
             UInt32(5).write(to: &writer)
+        case let .failed(message):
+            UInt32(6).write(to: &writer)
             message.write(to: &writer)
         }
     }

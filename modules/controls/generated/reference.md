@@ -163,9 +163,9 @@ One item of a menu.
 | --- | --- | --- |
 | `id` | `string` | Your name for the item. |
 | `title` | `string` | The text the user sees. |
-| `iconIOS` | `string \| null` | The name of an SF Symbol beside the title, on iOS. |
+| `symbolIOS` | `string \| null` | The name of an SF Symbol beside the title, on iOS. |
 | `checked` | `boolean \| null` | Whether the item has a check mark. `false` unless set. |
-| `destructiveIOS` | `boolean \| null` | Whether the item deletes something, which iOS shows in red. `false` unless set. |
+| `destructive` | `boolean \| null` | Whether the item deletes something, which iOS and browsers show in red. `false` unless set. |
 | `enabled` | `boolean \| null` | Whether the user can choose it. `true` unless set. |
 
 #### `PickerDisplay`

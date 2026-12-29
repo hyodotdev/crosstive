@@ -86,8 +86,11 @@ struct SpotlightErrorCodec {
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "SpotlightError", "invalid-input", std::move(fields));
       case 2:
-        crosstive::throwError(rt, module, "SpotlightError", "too-many", std::move(fields));
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "SpotlightError", "unreadable", std::move(fields));
       case 3:
+        crosstive::throwError(rt, module, "SpotlightError", "too-many", std::move(fields));
+      case 4:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "SpotlightError", "failed", std::move(fields));
       default:

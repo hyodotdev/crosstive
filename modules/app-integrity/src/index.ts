@@ -23,6 +23,8 @@ export type AppIntegrityErrorCode =
    * it.
    */
   | 'play-unavailable'
+  /** `cloudProjectNumber` is not a number. */
+  | 'invalid-input'
   /** The system reported a failure. */
   | 'failed';
 

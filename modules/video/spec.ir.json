@@ -368,7 +368,7 @@
           "docs": "What it is part of, such as a show."
         },
         {
-          "name": "artwork",
+          "name": "artwork_uri",
           "type": {
             "kind": "option",
             "of": {

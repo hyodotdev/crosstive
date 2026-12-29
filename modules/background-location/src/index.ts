@@ -97,13 +97,10 @@ export type BackgroundLocationErrorCode =
   | 'busy'
   /** Location is turned off, or the device has no source for it. */
   | 'unavailable'
-  /**
-   * An area is not valid, or there are more than the system takes: 20 on
-   * iOS, 100 on Android.
-   */
-  | 'invalid-input'
-  /** The system reported a failure. */
-  | 'failed';
+  /** There are more areas than the system takes: 20 on iOS, 100 on Android. */
+  | 'too-many'
+  /** An area is not valid. */
+  | 'invalid-input';
 
 /** Why a BackgroundLocation operation failed. */
 export class BackgroundLocationError extends CrosstiveError {}
@@ -217,5 +214,6 @@ export const BackgroundLocation: BackgroundLocationModule = requireModule<Backgr
     "permission-denied": "The user did not allow what the call needs.",
     "busy": "`start` was called while the app is not on screen.",
     "unavailable": "Location is turned off, or the device has no source for it.",
+    "too-many": "There are more areas than the system takes: 20 on iOS, 100 on Android.",
   },
 });

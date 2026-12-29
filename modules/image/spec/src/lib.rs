@@ -89,7 +89,8 @@ pub struct ImageProps {
     /// How soon this picture loads among others. `Normal` unless set.
     pub priority: Option<ImagePriority>,
     /// Where the picture is kept. `Disk` unless set. The web's browser
-    /// decides itself, except for `None` with `headers`.
+    /// decides itself, except for `CachePolicy::None` with
+    /// `headers`.
     pub cache_policy: Option<CachePolicy>,
     /// Draws every opaque pixel in this color, as `#RRGGBB` or
     /// `#RRGGBBAA`, for a one-color icon. Any other text is ignored. A still
@@ -174,7 +175,8 @@ pub struct PrefetchOptions {
     /// HTTP headers sent with each request.
     pub headers: Option<HashMap<String, String>>,
     /// Where the pictures are kept. `Disk` unless set. The web's browser
-    /// decides itself, except for `None` with `headers`.
+    /// decides itself, except for `CachePolicy::None` with
+    /// `headers`.
     pub cache_policy: Option<CachePolicy>,
 }
 

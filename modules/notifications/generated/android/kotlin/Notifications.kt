@@ -139,14 +139,15 @@ sealed class NotificationsError : Exception() {
      * `set_channel_android` first.
      */
     class NotFound : NotificationsError()
-    /**
-     * The device has no push service: an iOS simulator without one, or an
-     * app without the push entitlement.
-     */
+    /** The device has no push service, such as an old iOS simulator. */
     class Unavailable(
         /** What iOS reported. */
         override val message: String,
     ) : NotificationsError()
+    /** The app has no push entitlement under `ios.entitlements`. */
+    class NotConfigured : NotificationsError()
+    /** Apple did not answer in 30 seconds, such as without a network. */
+    class TimedOut : NotificationsError()
     /** The system refused the notification. */
     class Failed(
         /** What it reported. */
@@ -379,8 +380,14 @@ internal fun WireWriter.notificationsError(value: NotificationsError) {
             i32(3)
             string(value.message)
         }
-        is NotificationsError.Failed -> {
+        is NotificationsError.NotConfigured -> {
             i32(4)
+        }
+        is NotificationsError.TimedOut -> {
+            i32(5)
+        }
+        is NotificationsError.Failed -> {
+            i32(6)
             string(value.message)
         }
     }
@@ -393,7 +400,9 @@ internal fun WireReader.notificationsError(): NotificationsError = when (i32()) 
     3 -> NotificationsError.Unavailable(
         message = string(),
     )
-    4 -> NotificationsError.Failed(
+    4 -> NotificationsError.NotConfigured()
+    5 -> NotificationsError.TimedOut()
+    6 -> NotificationsError.Failed(
         message = string(),
     )
     else -> throw WireException("unknown `NotificationsError` variant")

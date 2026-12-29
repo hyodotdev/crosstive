@@ -204,9 +204,9 @@ The camera runs only while the view is on screen, the app is in front, and
 `paused` is not set. Show one `CameraView` at a time: most devices run one
 camera only.
 
-`side`, `cameraId`, `mode`, `photoQuality`, and `videoQuality` start the camera
-anew, so the picture stops for a moment, and `onStarted` comes again. On Android
-`mirrored` does so too in the `"video"` mode. During a recording that waits until it
+`side`, `cameraId`, `mode`, and `videoQuality` start the camera anew, so the
+picture stops for a moment, and `onStarted` comes again. On Android `photoQuality`
+does so too, and `mirrored` in the `"video"` mode. During a recording that waits until it
 ends. The other props change at once.
 
 ### Events
@@ -284,6 +284,7 @@ zooms, so an app rarely needs `cameraId`.
 | `permission-denied` | `record` with sound, and the app may not use the microphone                    |
 | `busy`              | A photo or a recording is in progress, or a permission is asked for off screen |
 | `wrong-mode`        | `record` while the view's `mode` is not `"video"`                              |
+| `unavailable`       | A browser opened the page without HTTPS                                        |
 | `failed`            | The camera or the microphone reported a failure; `message` holds it            |
 
 ## Platform notes

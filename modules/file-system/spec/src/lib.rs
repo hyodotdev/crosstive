@@ -54,8 +54,9 @@ pub struct FileInfo {
     pub is_directory: bool,
     /// Size in bytes; `0` for a directory.
     pub size: f64,
-    /// When it last changed, in milliseconds since 1970.
-    pub modified_at: f64,
+    /// When it last changed, in milliseconds since 1970. Nothing when the
+    /// system does not know, as for a directory in a browser.
+    pub modified_at: Option<f64>,
 }
 
 /// Why a FileSystem operation failed.

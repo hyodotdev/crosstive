@@ -377,7 +377,11 @@
       "variants": [
         {
           "name": "NotFound",
-          "docs": "There is no such file, or the app cannot read or load it."
+          "docs": "There is no such file, or the app may not read it."
+        },
+        {
+          "name": "Network",
+          "docs": "The server of an `https://` file could not be reached."
         },
         {
           "name": "WrongPassword",
@@ -401,7 +405,11 @@
       "variants": [
         {
           "name": "NotFound",
-          "docs": "There is no such file, or the app cannot read or load it."
+          "docs": "There is no such file, or the app may not read it."
+        },
+        {
+          "name": "Network",
+          "docs": "The server of an `https://` file could not be reached."
         },
         {
           "name": "WrongPassword",

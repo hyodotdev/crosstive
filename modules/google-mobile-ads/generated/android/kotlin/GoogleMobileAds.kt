@@ -28,7 +28,7 @@ data class AdSettings(
     val muted: Boolean?,
     /**
      * Loudness of every ad from `0` to `1`. `1` unless set. `configure`
-     * rejects another value with `Failed`.
+     * rejects another value with `InvalidInput`.
      */
     val volume: Double?,
 )

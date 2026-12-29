@@ -91,8 +91,9 @@ pub struct Photo {
     pub width: u32,
     /// Height in pixels.
     pub height: u32,
-    /// When it was taken or added, in milliseconds since 1970.
-    pub created_at: f64,
+    /// When it was taken or added, in milliseconds since 1970. Nothing when
+    /// the library does not know.
+    pub created_at: Option<f64>,
 }
 
 /// A video in the library.
@@ -104,8 +105,9 @@ pub struct LibraryVideo {
     pub width: u32,
     /// Height in pixels.
     pub height: u32,
-    /// When it was taken or added, in milliseconds since 1970.
-    pub created_at: f64,
+    /// When it was taken or added, in milliseconds since 1970. Nothing when
+    /// the library does not know.
+    pub created_at: Option<f64>,
     /// Length in milliseconds.
     pub duration_ms: f64,
 }
@@ -117,7 +119,7 @@ pub enum MediaLibraryError {
     PermissionDenied,
     /// No photo or video the app may read has this ID.
     NotFound,
-    /// The file to save is not a photo or a video that can be read.
+    /// The file to save, or the photo of a thumbnail, cannot be read.
     Unreadable,
     /// The app is not on screen, where the system asks the user.
     Busy,

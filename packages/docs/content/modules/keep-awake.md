@@ -72,9 +72,10 @@ export function RecipeStep({ text }: { text: string }) {
 
 ## Errors
 
-| `code`        | When                                                                                                                                                         |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `unavailable` | On the web only: the browser has no Screen Wake Lock API, or refused because the page is hidden, the device saves power, or a permissions policy forbids it. |
+| `code`        | When                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `unavailable` | On the web only: the browser has no Screen Wake Lock API, or refused because the device saves power or a permissions policy forbids it. |
+| `busy`        | On the web only: the user does not see the page                                                                                         |
 
 A refused `activate` leaves its tag inactive. iOS, Android, and Apple TV
 never reject.

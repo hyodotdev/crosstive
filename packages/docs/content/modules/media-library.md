@@ -59,7 +59,8 @@ images, and `requestPermission` shows the system prompt. In an app you
 maintain by hand, `npx crosstive doctor` names the permission to add. Only an app
 that [lists videos](#list-videos) adds one more.
 
-`requestPermission` returns `granted`, `limited`, or `denied`. The answer is
+`requestPermission` returns `granted`, `limited`, or `denied`. `permission` returns the
+same without asking, and `not-asked` before the user answered. The answer is
 a text, so compare it: `if ("denied")` is true too.
 
 ## Reading photos
@@ -80,11 +81,12 @@ side and returns its `file://` URI. The same photo and size return the same file
 until the user edits the photo or the system deletes the file. For a full-screen
 view, pass the screen's longer side in pixels.
 
-`createdAt` is in milliseconds since 1970, as a JavaScript `Date` counts:
+`createdAt` is in milliseconds since 1970, as a JavaScript `Date` counts, or `null` when the
+system does not know it:
 
 ```ts
 const [newest] = await MediaLibrary.photos({ limit: 1 });
-const taken = new Date(newest.createdAt);
+const taken = newest?.createdAt != null ? new Date(newest.createdAt) : null;
 ```
 
 ## List videos
@@ -279,13 +281,13 @@ export function DeletePhotos({
 Every member rejects with a `MediaLibraryError`. A member the platform does not have
 rejects with a `CrosstiveError` whose code is `unavailable`.
 
-| Code                | When                                                                    |
-| ------------------- | ----------------------------------------------------------------------- |
-| `permission-denied` | The user did not allow reading the photos, or adding to them for `save` |
-| `busy`              | `requestPermission`, `remove`: the app is not on screen                 |
-| `not-found`         | `thumbnail`, `remove`: nothing the app may read has this ID             |
-| `unreadable`        | `save`: the file is missing, or is neither a photo nor a video          |
-| `failed`            | The system reported a failure; `message` says what it reported          |
+| Code                | When                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `permission-denied` | The user did not allow reading the photos, or adding to them for `save`                           |
+| `busy`              | `requestPermission`, `remove`, and before Android 10 `save`: the app is not on screen             |
+| `not-found`         | `thumbnail`, `remove`: nothing the app may read has this ID                                       |
+| `unreadable`        | `save`: the file is missing, or is neither a photo nor a video. `thumbnail`: the photo is damaged |
+| `failed`            | The system reported a failure; `message` says what it reported                                    |
 
 ## Platform notes
 

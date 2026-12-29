@@ -5,11 +5,11 @@ use crosstive_codegen::{Declaration, SourceFile, generate, parse_spec};
 const SPEC: &str = "/// Demo.\n#[crosstive::module(kind = \"platform\", platforms(android, ios))]\n\
     pub trait Demo {\n\
     /// Call `request_permission` first, and `add_ios(max_age)` on iOS. `account_email` is no name.\n\
-    /// `None` keeps it, and `changed` tells the rest with `NotAsked`.\n\
+    /// `None` keeps it, and `changed` tells the rest with `NotAsked` or `Access::Image`.\n\
     async fn request_permission(&self, max_age: Option<f64>) -> Access;\n\
     /// Adds.\n#[crosstive::platforms(ios)]\nasync fn add_ios(&self);\n\
     /// Changes.\n#[crosstive::event]\nfn changed(&self) -> Access;\n}\n\
-    /// Access.\n#[crosstive::enumeration]\npub enum Access {\n/// Yes.\nGranted,\n/// No.\nNotAsked,\n}\n";
+    /// Access.\n#[crosstive::enumeration]\npub enum Access {\n/// Yes.\nGranted,\n/// No.\nNotAsked,\n/// Some.\nImage,\n}\n";
 
 #[test]
 fn docs_spell_names_as_javascript_does() {
@@ -25,7 +25,7 @@ fn docs_spell_names_as_javascript_does() {
         let text = &output.unwrap_or_else(|| panic!("no {path}")).content;
         for part in [
             "Call `requestPermission` first, and `addIOS(maxAge)` on iOS. `account_email` is no name.",
-            "`null` keeps it, and `onChanged` tells the rest with `\"not-asked\"`.",
+            "`null` keeps it, and `onChanged` tells the rest with `\"not-asked\"` or `\"image\"`.",
         ] {
             assert!(text.contains(part), "{path} lacks {part}:\n{text}");
         }

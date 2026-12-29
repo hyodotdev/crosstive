@@ -390,7 +390,7 @@
           "docs": "The text the user sees."
         },
         {
-          "name": "icon_ios",
+          "name": "symbol_ios",
           "type": {
             "kind": "option",
             "of": {
@@ -410,14 +410,14 @@
           "docs": "Whether the item has a check mark. `false` unless set."
         },
         {
-          "name": "destructive_ios",
+          "name": "destructive",
           "type": {
             "kind": "option",
             "of": {
               "kind": "bool"
             }
           },
-          "docs": "Whether the item deletes something, which iOS shows in red. `false`\nunless set."
+          "docs": "Whether the item deletes something, which iOS and browsers show in\nred. `false` unless set."
         },
         {
           "name": "enabled",

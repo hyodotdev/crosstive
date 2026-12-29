@@ -27,7 +27,7 @@ native projects you maintain by hand runs `pod install` and
 `npx crosstive doctor`, which names what to add.
 
 It plays files such as MP4 and HLS streams everywhere (with the app's hls.js
-in browsers other than Safari), and DASH on Android;
+in browsers without HLS of their own), and DASH on Android;
 `kind` says which a URL holds when its ending does not.
 
 Behavior, setup for Picture in Picture and background sound, formats, and

@@ -18,6 +18,7 @@ build the app again:
 
 ```bash
 npx crosstive add ui
+npm install
 npm run ios
 npm run android
 ```

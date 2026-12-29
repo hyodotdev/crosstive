@@ -253,9 +253,12 @@ export type HealthErrorCode =
   | 'permission-denied'
   /** The app is not set up for this kind of data. */
   | 'not-configured'
-  /** A value of the call is wrong, such as a range that ends before it starts. */
+  /**
+   * A value of the call is wrong, such as a measurement that ends before
+   * it starts.
+   */
   | 'invalid-input'
-  /** The app is not on screen, or asks already. */
+  /** The app is not on screen. */
   | 'busy'
   /** The system locks the data while the phone is locked. */
   | 'locked'

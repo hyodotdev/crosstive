@@ -44,6 +44,9 @@ struct StoreReviewErrorCodec {
         crosstive::throwError(rt, module, "StoreReviewError", "unavailable", std::move(fields));
       case 2:
         fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
+        crosstive::throwError(rt, module, "StoreReviewError", "invalid-input", std::move(fields));
+      case 3:
+        fields.setProperty(rt, "message", crosstive::Str::read(rt, r));
         crosstive::throwError(rt, module, "StoreReviewError", "failed", std::move(fields));
       default:
         crosstive::malformed();

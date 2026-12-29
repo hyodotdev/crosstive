@@ -5,15 +5,18 @@ import Foundation
 
 /// Why a KeepAwake operation failed.
 public enum KeepAwakeError: Error, Equatable, Sendable {
-    /// The browser has no Screen Wake Lock API, or refused: the page is
-    /// hidden, or the device saves power. Only on the web.
+    /// The browser has no Screen Wake Lock API, or refused, such as when the
+    /// device saves power. Only on the web.
     case unavailable
+    /// The page is hidden. Only on the web.
+    case busy
 }
 
 extension KeepAwakeError: Wire {
     public init(from reader: inout WireReader) throws {
         switch try UInt32(from: &reader) {
         case 0: self = .unavailable
+        case 1: self = .busy
         default: throw WireError("unknown `KeepAwakeError` variant")
         }
     }
@@ -22,6 +25,8 @@ extension KeepAwakeError: Wire {
         switch self {
         case .unavailable:
             UInt32(0).write(to: &writer)
+        case .busy:
+            UInt32(1).write(to: &writer)
         }
     }
 }

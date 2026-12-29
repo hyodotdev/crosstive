@@ -72,6 +72,9 @@ the app draws the page in the browser.
 
 ## Run the server
 
+The build draws the start page once, so a mistake in the app stops the build and
+not a visitor. The variables and APIs that page uses have to be there then too.
+
 `web/server.mjs` exports an object with a `fetch` function that answers a
 `Request` with the page's `Response`. Bun, Deno, and Cloudflare Workers run such
 a module; set the host to serve `web/dist/` as static files in front of it. In
@@ -114,14 +117,17 @@ sends the browser to its `href` with status 302.
 
 While a server draws a page there is no device and no browser:
 
-- **A module call fails** with `unavailable`, and the build names the page and
-  the member. Call modules in an effect or an event handler, which run only in
-  the browser:
+- **A module has no answer.** A call that returns a value fails with
+  `unavailable`, and the build names the page and the member. Make it in an effect
+  or an event handler, which run only in the browser:
 
   ```tsx
   const [theme, setTheme] = useState("light");
   useEffect(() => setTheme(Kv.get("theme") ?? "light"), []);
   ```
+
+  A listener and a call that returns nothing do no harm outside a component: the
+  server skips them, and the browser runs the same code again.
 
 - **`window` and `document` do not exist.** Read them in an effect too.
 - **The first drawing must be the same** on the server and in the browser, so

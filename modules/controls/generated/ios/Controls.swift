@@ -244,21 +244,21 @@ public struct MenuItem: Equatable, Sendable {
     /// The text the user sees.
     public var title: String
     /// The name of an SF Symbol beside the title, on iOS.
-    public var iconIOS: String?
+    public var symbolIOS: String?
     /// Whether the item has a check mark. `false` unless set.
     public var checked: Bool?
-    /// Whether the item deletes something, which iOS shows in red. `false`
-    /// unless set.
-    public var destructiveIOS: Bool?
+    /// Whether the item deletes something, which iOS and browsers show in
+    /// red. `false` unless set.
+    public var destructive: Bool?
     /// Whether the user can choose it. `true` unless set.
     public var enabled: Bool?
 
-    public init(id: String, title: String, iconIOS: String?, checked: Bool?, destructiveIOS: Bool?, enabled: Bool?) {
+    public init(id: String, title: String, symbolIOS: String?, checked: Bool?, destructive: Bool?, enabled: Bool?) {
         self.id = id
         self.title = title
-        self.iconIOS = iconIOS
+        self.symbolIOS = symbolIOS
         self.checked = checked
-        self.destructiveIOS = destructiveIOS
+        self.destructive = destructive
         self.enabled = enabled
     }
 }
@@ -267,18 +267,18 @@ extension MenuItem: Wire {
     public init(from reader: inout WireReader) throws {
         id = try String(from: &reader)
         title = try String(from: &reader)
-        iconIOS = try Optional<String>(from: &reader)
+        symbolIOS = try Optional<String>(from: &reader)
         checked = try Optional<Bool>(from: &reader)
-        destructiveIOS = try Optional<Bool>(from: &reader)
+        destructive = try Optional<Bool>(from: &reader)
         enabled = try Optional<Bool>(from: &reader)
     }
 
     public func write(to writer: inout WireWriter) {
         id.write(to: &writer)
         title.write(to: &writer)
-        iconIOS.write(to: &writer)
+        symbolIOS.write(to: &writer)
         checked.write(to: &writer)
-        destructiveIOS.write(to: &writer)
+        destructive.write(to: &writer)
         enabled.write(to: &writer)
     }
 }

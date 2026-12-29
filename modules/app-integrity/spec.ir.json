@@ -206,6 +206,19 @@
           "docs": "Google Play is missing, turned off, or too old. Ask the user to update\nit."
         },
         {
+          "name": "InvalidInput",
+          "docs": "`cloud_project_number` is not a number.",
+          "fields": [
+            {
+              "name": "message",
+              "type": {
+                "kind": "string"
+              },
+              "docs": "Which one, and why."
+            }
+          ]
+        },
+        {
           "name": "Failed",
           "docs": "The system reported a failure.",
           "fields": [

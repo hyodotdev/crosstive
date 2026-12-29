@@ -686,7 +686,7 @@
         },
         {
           "name": "InvalidInput",
-          "docs": "The id of a service or a value is not a UUID.",
+          "docs": "The id of a service to look for is not a UUID.",
           "fields": [
             {
               "name": "message",

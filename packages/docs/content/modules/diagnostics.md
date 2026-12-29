@@ -14,7 +14,7 @@ import { Platform } from "react-native";
 
 /** Sends what went wrong in earlier runs to your own server. */
 export async function sendReports() {
-  if (Platform.OS !== "ios" && Platform.OS !== "android") return;
+  if (Platform.OS === "web" || Platform.isTV) return; // not there
   for (const report of await Diagnostics.reports()) {
     const { ok } = await fetch("https://example.com/reports", {
       method: "POST",

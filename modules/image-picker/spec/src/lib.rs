@@ -43,7 +43,7 @@ pub struct PickOptions {
 /// What the camera takes.
 #[crosstive::record]
 pub struct CaptureOptions {
-    /// A photo or a video. `Image` unless set.
+    /// A photo or a video. `AssetKind::Image` unless set.
     pub kind: Option<AssetKind>,
     /// The camera that opens first. `Back` unless set. Android apps may ignore
     /// it.

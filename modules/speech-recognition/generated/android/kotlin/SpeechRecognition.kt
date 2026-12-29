@@ -72,7 +72,10 @@ sealed class SpeechRecognitionError : Exception() {
     class PermissionDenied : SpeechRecognitionError()
     /** It listens already, or the app is not on screen. */
     class Busy : SpeechRecognitionError()
-    /** The device or the browser has no recognizer: see `is_available`. */
+    /**
+     * The device or the browser has no recognizer: see `is_available`. Or it
+     * has no microphone, or the page is not served over HTTPS.
+     */
     class Unavailable : SpeechRecognitionError()
     /** The recognizer does not know this language, or not on the device. */
     class UnsupportedLanguage : SpeechRecognitionError()

@@ -62,6 +62,12 @@ pub fn bridge_class(module: &Module) -> String {
     format!("{}.{}Bridge", package(module), module.name)
 }
 
+/// Kotlin's comments nest, so the `/*` of `image/*` would open one: a zero-width space parts it.
+fn doc_comment(out: &mut String, docs: Option<&str>, indent: &str) {
+    let docs = docs.map(|docs| docs.replace("/*", "/\u{200B}*"));
+    block_comment(out, docs.as_deref(), indent);
+}
+
 /// The views Android draws.
 fn drawn(module: &Module) -> impl Iterator<Item = &View> {
     module.views.iter().filter(|view| view.runs_on(PLATFORM))
@@ -178,7 +184,7 @@ const ENTER: &str =
 impl Kotlin {
     fn properties(&self, out: &mut String, fields: &[Field], indent: &str, is_error: bool) {
         for field in fields {
-            block_comment(out, field.docs.as_deref(), indent);
+            doc_comment(out, field.docs.as_deref(), indent);
             // An error's `message` is the exception message.
             let modifier = if is_error && field.name == "message" {
                 "override "
@@ -205,7 +211,7 @@ impl Kotlin {
 
     fn sealed(&self, out: &mut String, item: &Enum, is_error: bool) {
         let name = &item.name;
-        block_comment(out, item.docs.as_deref(), "");
+        doc_comment(out, item.docs.as_deref(), "");
         let (keyword, parent) = if is_error {
             ("sealed class", format!("{name}()"))
         } else {
@@ -217,7 +223,7 @@ impl Kotlin {
             writeln!(out, "{keyword} {name} {{").unwrap();
         }
         for variant in &item.variants {
-            block_comment(out, variant.docs.as_deref(), "    ");
+            doc_comment(out, variant.docs.as_deref(), "    ");
             let variant_name = &variant.name;
             if variant.fields.is_empty() {
                 // An exception carries its own stack trace, so it is not shared.
@@ -419,7 +425,7 @@ impl Kotlin {
              and React sizes the view.",
             view.docs.as_deref().unwrap_or_default()
         );
-        block_comment(out, Some(docs.trim()), "");
+        doc_comment(out, Some(docs.trim()), "");
         writeln!(
             out,
             "interface {name}Spec {{\n    \
@@ -432,7 +438,7 @@ impl Kotlin {
         .unwrap();
         for command in view.commands() {
             out.push('\n');
-            block_comment(out, command.docs.as_deref(), "    ");
+            doc_comment(out, command.docs.as_deref(), "    ");
             writeln!(out, "    {}", self.signature(command)).unwrap();
         }
         writeln!(
@@ -446,7 +452,7 @@ impl Kotlin {
         .unwrap();
         for event in view.events() {
             out.push('\n');
-            block_comment(out, event.docs.as_deref(), "    ");
+            doc_comment(out, event.docs.as_deref(), "    ");
             let method = self.field_name(&event.name);
             let (param, value) = match &event.returns {
                 Type::Unit => (String::new(), ""),
@@ -500,7 +506,7 @@ impl Kotlin {
              or when the app starts for a module that sets `startsAtLaunch`.",
             module.docs.as_deref().unwrap_or_default()
         );
-        block_comment(out, Some(docs.trim()), "");
+        doc_comment(out, Some(docs.trim()), "");
         writeln!(out, "interface {name}Spec {{").unwrap();
         for member in module.members_on(PLATFORM) {
             let mut docs = member.docs.clone().unwrap_or_default();
@@ -510,7 +516,7 @@ impl Kotlin {
                      the last one leaves.",
                 );
             }
-            block_comment(out, Some(&docs), "    ");
+            doc_comment(out, Some(&docs), "    ");
             if let Some(error) = &member.error {
                 writeln!(out, "    @Throws({error}::class)").unwrap();
             }
@@ -1027,7 +1033,7 @@ impl Language for Kotlin {
     }
 
     fn generate_record(&self, out: &mut String, record: &Record) {
-        block_comment(out, record.docs.as_deref(), "");
+        doc_comment(out, record.docs.as_deref(), "");
         writeln!(out, "data class {}(", record.name).unwrap();
         self.properties(out, &record.fields, "    ", false);
         out.push_str(")\n");
@@ -1038,10 +1044,10 @@ impl Language for Kotlin {
             self.sealed(out, item, false);
             return;
         }
-        block_comment(out, item.docs.as_deref(), "");
+        doc_comment(out, item.docs.as_deref(), "");
         writeln!(out, "enum class {} {{", item.name).unwrap();
         for variant in &item.variants {
-            block_comment(out, variant.docs.as_deref(), "    ");
+            doc_comment(out, variant.docs.as_deref(), "    ");
             writeln!(out, "    {},", screaming(&variant.name)).unwrap();
         }
         out.push_str("}\n");

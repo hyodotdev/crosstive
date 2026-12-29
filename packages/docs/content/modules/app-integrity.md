@@ -209,14 +209,15 @@ the old one.
 
 ## Errors
 
-| Code               | When                                                                | Then                                            |
-| ------------------ | ------------------------------------------------------------------- | ----------------------------------------------- |
-| `unavailable`      | The device has no App Attest, such as the simulator                 | Let the server decide what such a device may do |
-| `invalid-key`      | There is no such key, or Apple attested it before or refuses it     | Create and register another one                 |
-| `not-prepared`     | `tokenAndroid` before `prepareAndroid`                              | Prepare first                                   |
-| `network`          | Apple or Google cannot be reached, or gets too many requests        | Wait 5 seconds, then longer; keep the same key  |
-| `play-unavailable` | Google Play is missing, turned off, or too old                      | Ask the user to update Google Play              |
-| `failed`           | Another failure; `message` holds it, such as a wrong project number | Fix what it names                               |
+| Code               | When                                                            | Then                                            |
+| ------------------ | --------------------------------------------------------------- | ----------------------------------------------- |
+| `unavailable`      | The device has no App Attest, such as the simulator             | Let the server decide what such a device may do |
+| `invalid-key`      | There is no such key, or Apple attested it before or refuses it | Create and register another one                 |
+| `not-prepared`     | `tokenAndroid` before `prepareAndroid`                          | Prepare first                                   |
+| `network`          | Apple or Google cannot be reached, or gets too many requests    | Wait 5 seconds, then longer; keep the same key  |
+| `invalid-input`    | `prepareAndroid` got no project number                          | Pass the number from the Google Cloud console   |
+| `play-unavailable` | Google Play is missing, turned off, or too old                  | Ask the user to update Google Play              |
+| `failed`           | Another failure; `message` holds it                             | Fix what it names                               |
 
 ## Platform notes
 

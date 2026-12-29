@@ -36,13 +36,13 @@ struct CompactReportCodec {
 
 void CompactReportCodec::write(jsi::Runtime &rt, const jsi::Value &value, crosstive::Writer &w, const char *what) {
   auto object = crosstive::asObject(rt, value, what);
-  crosstive::U64::write(rt, object.getProperty(rt, "freedBytes"), w, "freedBytes");
+  crosstive::F64::write(rt, object.getProperty(rt, "freedBytes"), w, "freedBytes");
   crosstive::U32::write(rt, object.getProperty(rt, "liveKeys"), w, "liveKeys");
 }
 
 jsi::Value CompactReportCodec::read(jsi::Runtime &rt, crosstive::Reader &r) {
   jsi::Object object(rt);
-  object.setProperty(rt, "freedBytes", crosstive::U64::read(rt, r));
+  object.setProperty(rt, "freedBytes", crosstive::F64::read(rt, r));
   object.setProperty(rt, "liveKeys", crosstive::U32::read(rt, r));
   return object;
 }

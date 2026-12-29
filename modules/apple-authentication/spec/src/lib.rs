@@ -132,8 +132,13 @@ pub struct AppleCredential {
 pub enum AppleAuthenticationError {
     /// Android only: `options.android` is missing, or one of its values cannot
     /// work.
+    InvalidInput {
+        /// Which one, and why.
+        message: String,
+    },
+    /// Android only: `scheme` in `crosstive.json` lacks the one of `app_url`.
     NotConfigured {
-        /// Which value, and why.
+        /// What to add.
         message: String,
     },
     /// The app is not on screen, or a sign-in is already open.

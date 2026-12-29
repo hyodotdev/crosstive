@@ -12,7 +12,7 @@ export interface PickOptions {
 
 /** What the camera takes. */
 export interface CaptureOptions {
-  /** A photo or a video. `Image` unless set. */
+  /** A photo or a video. `"image"` unless set. */
   kind?: AssetKind | null;
   /**
    * The camera that opens first. `"back"` unless set. Android apps may ignore

@@ -252,14 +252,18 @@
       "variants": [
         {
           "name": "NotConfigured",
-          "docs": "`crosstive.json` has no `updates`, or the channel's name is not one.",
+          "docs": "`crosstive.json` has no `updates` in this build."
+        },
+        {
+          "name": "InvalidInput",
+          "docs": "The channel's name has something other than letters, digits, `-`, and\n`_`, or more than 64 characters.",
           "fields": [
             {
               "name": "message",
               "type": {
                 "kind": "string"
               },
-              "docs": "Which of the two it is."
+              "docs": "Which one, and why."
             }
           ]
         },
