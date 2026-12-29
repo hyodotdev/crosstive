@@ -51,7 +51,7 @@ function read(): Orientation {
   return matchMedia('(orientation: portrait)').matches ? 'portrait' : 'landscape-left';
 }
 
-function failure(code: 'busy' | 'unsupported' | 'failed', message?: string): Error {
+function failure(code: 'busy' | 'unavailable' | 'failed', message?: string): Error {
   return moduleError(
     'ScreenOrientation',
     'ScreenOrientationError',
@@ -63,11 +63,11 @@ function failure(code: 'busy' | 'unsupported' | 'failed', message?: string): Err
 /** What `lock` asks the browser for, or why it refuses before asking. */
 function target(
   lock: OrientationLock,
-): {orientation: ScreenOrientation; type: OrientationLockType} | 'busy' | 'unsupported' {
+): {orientation: ScreenOrientation; type: OrientationLockType} | 'busy' | 'unavailable' {
   const orientation = api();
   const type = LOCK_TYPES[lock];
   if (!orientation || typeof orientation.lock !== 'function' || type === null) {
-    return 'unsupported';
+    return 'unavailable';
   }
   return document.visibilityState === 'hidden' ? 'busy' : {orientation, type};
 }
@@ -88,7 +88,7 @@ export function lock(lock: OrientationLock): Promise<void> {
       throw failure(asked);
     }
     if (!inFullScreen()) {
-      throw failure('unsupported');
+      throw failure('unavailable');
     }
     try {
       await asked.orientation.lock(asked.type);
@@ -96,7 +96,7 @@ export function lock(lock: OrientationLock): Promise<void> {
       const name = error instanceof DOMException ? error.name : '';
       // A desktop browser has no lock, and a phone's locks only in full screen.
       if (name === 'NotSupportedError' || name === 'SecurityError') {
-        throw failure('unsupported');
+        throw failure('unavailable');
       }
       if (name === 'InvalidStateError') {
         throw failure('busy');

@@ -2,7 +2,7 @@
   "module": "BackgroundLocation",
   "cases": [
     {
-      "name": "permission, tracking, and areas answer without asking",
+      "name": "permission, isTracking, and areas answer without asking",
       "platforms": ["android", "ios"],
       "steps": [
         {
@@ -15,7 +15,7 @@
           "call": "stop"
         },
         {
-          "call": "tracking",
+          "call": "isTracking",
           "returns": false
         },
         {
@@ -37,7 +37,7 @@
           "call": "start",
           "args": [
             {
-              "notificationTitle": "Conformance"
+              "notificationAndroid": "Conformance"
             }
           ],
           "throws": {
@@ -71,14 +71,14 @@
           "call": "start",
           "args": [
             {
-              "notificationTitle": "Conformance",
+              "notificationAndroid": "Conformance",
               "accuracy": "high",
               "distance": 0
             }
           ]
         },
         {
-          "call": "tracking",
+          "call": "isTracking",
           "returns": true
         },
         {
@@ -120,7 +120,7 @@
                     null
                   ]
                 },
-                "time": {
+                "at": {
                   "$type": "number"
                 }
               }
@@ -131,7 +131,7 @@
           "call": "stop"
         },
         {
-          "call": "tracking",
+          "call": "isTracking",
           "returns": false
         }
       ]
@@ -145,13 +145,13 @@
           "call": "start",
           "args": [
             {
-              "notificationTitle": "Conformance",
+              "notificationAndroid": "Conformance",
               "distance": 1e300
             }
           ]
         },
         {
-          "call": "tracking",
+          "call": "isTracking",
           "returns": true
         },
         {
@@ -247,7 +247,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-area"
+            "code": "invalid-input"
           }
         },
         {
@@ -263,7 +263,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-area"
+            "code": "invalid-input"
           }
         },
         {
@@ -279,7 +279,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-area"
+            "code": "invalid-input"
           }
         },
         {
@@ -327,7 +327,7 @@
           "emits": {
             "id": "conformance",
             "entered": true,
-            "time": {
+            "at": {
               "$type": "number"
             }
           }
@@ -356,7 +356,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-area"
+            "code": "invalid-input"
           }
         },
         {
@@ -372,7 +372,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-area"
+            "code": "invalid-input"
           }
         },
         {
@@ -394,7 +394,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-area"
+            "code": "invalid-input"
           }
         }
       ]
@@ -413,7 +413,7 @@
           "call": "start",
           "args": [
             {
-              "notificationTitle": "Conformance"
+              "notificationAndroid": "Conformance"
             }
           ],
           "throws": {

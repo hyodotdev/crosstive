@@ -102,7 +102,7 @@ public final class Video: UIView, VideoSpec {
         }
         player.isMuted = props.muted ?? false
         player.volume = Float(min(max(props.volume ?? 1, 0), 1))
-        player.actionAtItemEnd = props.repeat == true ? .none : .pause
+        player.actionAtItemEnd = props.repeats == true ? .none : .pause
         player.preventsDisplaySleepDuringVideoPlayback = props.keepsAwake ?? true
         // A speed the user chose in the controls stays until `rate` or the source changes.
         if fresh || old?.rate != props.rate {
@@ -301,7 +301,8 @@ public final class Video: UIView, VideoSpec {
         guard ready, player.timeControlStatus == .playing else { return }
         events.progressed(
             VideoProgress(
-                position: position, buffered: buffered, duration: Self.seconds(item?.duration)))
+                positionMs: Self.milliseconds(position), bufferedMs: Self.milliseconds(buffered),
+                durationMs: durationMs(item?.duration)))
     }
 
     private var position: Double {
@@ -455,7 +456,9 @@ public final class Video: UIView, VideoSpec {
 
     // MARK: Commands
 
-    public func seek(seconds: Double) {
+    public func seekTo(positionMs: Double) { seek(to: positionMs / 1000) }
+
+    func seek(to seconds: Double) {
         guard let item, ready else {
             pendingSeek = seconds
             return
@@ -471,7 +474,7 @@ public final class Video: UIView, VideoSpec {
             guard finished else { return }
             onMain { [self] in
                 guard let self, let item = self.item, ObjectIdentifier(item) == id else { return }
-                self.events.seeked(VideoPosition(position: self.position))
+                self.events.seeked(VideoPosition(positionMs: Self.milliseconds(self.position)))
                 self.nowPlaying?.update()
                 if self.playsAfterSeek {
                     self.playsAfterSeek = false
@@ -669,7 +672,7 @@ public final class Video: UIView, VideoSpec {
         switch item.status {
         case .readyToPlay where !ready:
             readDetails(of: item)
-            let start = pendingSeek ?? props?.startAt ?? 0
+            let start = pendingSeek ?? (props?.startPositionMs ?? 0) / 1000
             let seeked = pendingSeek != nil
             pendingSeek = nil
             guard seeked || start > 0 else { return becameReady() }
@@ -684,7 +687,8 @@ public final class Video: UIView, VideoSpec {
                     }
                     // A seek made meanwhile reports instead, once it lands.
                     if seeked && self.pendingSeek == nil {
-                        self.events.seeked(VideoPosition(position: self.position))
+                        self.events.seeked(
+                            VideoPosition(positionMs: Self.milliseconds(self.position)))
                     }
                     self.becameReady()
                 }
@@ -698,10 +702,10 @@ public final class Video: UIView, VideoSpec {
 
     private func becameReady() {
         ready = true
-        // A `seek` made while the `startAt` seek was on its way.
+        // A `seekTo` made while the `startPositionMs` seek was on its way.
         if let seconds = pendingSeek {
             pendingSeek = nil
-            seek(seconds: seconds)
+            seek(to: seconds)
         }
         applyPlayback()
         refreshState()
@@ -739,12 +743,11 @@ public final class Video: UIView, VideoSpec {
         let size = asset.size ?? item.presentationSize
         guard size != .zero || asset.size == .zero || (ready && hasOnlySound(item)) else { return }
         loadSent = true
-        let live = asset.duration.isIndefinite
         events.loaded(
             VideoLoad(
-                duration: live ? 0 : Self.seconds(asset.duration),
+                durationMs: durationMs(asset.duration),
                 width: UInt32(size.width.rounded()), height: UInt32(size.height.rounded()),
-                live: live))
+                live: asset.duration.isIndefinite))
     }
 
     private func hasOnlySound(_ item: AVPlayerItem) -> Bool {
@@ -753,7 +756,7 @@ public final class Video: UIView, VideoSpec {
     }
 
     private func reachedEnd() {
-        guard props?.repeat != true else {
+        guard props?.repeats != true else {
             player.seek(to: .zero) { [weak self] _ in
                 // The system's controls count on from the end otherwise.
                 onMain { [self] in self?.nowPlaying?.update() }
@@ -763,7 +766,7 @@ public final class Video: UIView, VideoSpec {
         atEnd = true
         endPosition = position
         refreshState()
-        events.ended(VideoPosition(position: position))
+        events.ended(VideoPosition(positionMs: Self.milliseconds(position)))
     }
 
     /// Reports the first failure; the player may report one problem twice.
@@ -862,6 +865,14 @@ public final class Video: UIView, VideoSpec {
     }
 
     // MARK: Helpers
+
+    private static func milliseconds(_ seconds: Double) -> Double { (seconds * 1000).rounded() }
+
+    /// `nil` for a live stream, which has no length.
+    private func durationMs(_ time: CMTime?) -> Double? {
+        let seconds = Self.seconds(time)
+        return seconds > 0 ? Self.milliseconds(seconds) : nil
+    }
 
     private static func seconds(_ time: CMTime?) -> Double {
         guard let time, time.isNumeric else { return 0 }

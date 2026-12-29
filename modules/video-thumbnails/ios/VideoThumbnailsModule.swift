@@ -19,7 +19,7 @@ final class VideoThumbnailsModule: VideoThumbnailsSpec {
             let side = CGFloat(max(maxSize, 1))
             generator.maximumSize = CGSize(width: side, height: side)
         }
-        let milliseconds = options.timeMs ?? 0
+        let milliseconds = options.positionMs ?? 0
         let time = CMTime(
             seconds: milliseconds.isFinite ? max(milliseconds, 0) / 1000 : 0,
             preferredTimescale: 600)

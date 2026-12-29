@@ -87,9 +87,9 @@ internal class Recorder(
             if (since == null) continue
             // The loudest sample since the last call, out of 16-bit full scale.
             val level = runCatching { recorder.maxAmplitude }.getOrDefault(0) / 32_767f
-            progress.send(RecordingProgress(duration, level.coerceIn(0f, 1f)))
-            options?.maxDuration?.let {
-                if (duration >= it) return interrupt("The recording reached its longest duration.")
+            progress.send(RecordingProgress(durationMs, level.coerceIn(0f, 1f)))
+            options?.maxDurationMs?.let {
+                if (durationMs >= it) return interrupt("The recording reached its longest duration.")
             }
         }
     }
@@ -102,8 +102,8 @@ internal class Recorder(
         silenced = recorder.watchSilence { interrupt("A call or another app took the microphone.") }
     }
 
-    private val duration: Double
-        @Synchronized get() = (before + (since?.let { SystemClock.elapsedRealtime() - it } ?: 0)) / 1000.0
+    private val durationMs: Double
+        @Synchronized get() = (before + (since?.let { SystemClock.elapsedRealtime() - it } ?: 0)).toDouble()
 
     @Synchronized
     fun pause() {
@@ -122,7 +122,7 @@ internal class Recorder(
 
     /** Ends the recording and keeps its file for [stop]. */
     private fun interrupt(message: String) {
-        if (end()) interrupted(RecordingInterruption(result?.duration ?: 0.0, message))
+        if (end()) interrupted(RecordingInterruption(result?.durationMs ?: 0.0, message))
     }
 
     /** Stops the microphone the first time. */
@@ -131,14 +131,14 @@ internal class Recorder(
         if (isEnded) return false
         isEnded = true
         ticker.cancel()
-        val duration = duration
+        val durationMs = durationMs
         since = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             silenced?.let(recorder::unregisterAudioRecordingCallback)
         }
         try {
             recorder.stop()
-            result = Recording(Uri.fromFile(file).toString(), duration)
+            result = Recording(Uri.fromFile(file).toString(), durationMs)
         } catch (error: RuntimeException) {
             // Stopping before any sound was encoded leaves no file.
             file.delete()

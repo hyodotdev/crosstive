@@ -476,7 +476,7 @@ export async function runFixtures(): Promise<Result[]> {
     );
   }
   // Only Android emits it; a listener is welcome everywhere.
-  const silent = InAppUpdates.onProgress(() => {});
+  const silent = InAppUpdates.onProgressed(() => {});
   silent.remove();
   host.equal("event some platforms lack", typeof silent.remove, "function");
   // Lets a late event or completion arrive before the run is reported.

@@ -99,7 +99,7 @@ final class CaptureSession: NSObject, @unchecked Sendable {
                 setup = settings.setup
             } catch {
                 stop()
-                return fail(.other, error.localizedDescription)
+                return fail(.failed, error.localizedDescription)
             }
         }
         if !session.isRunning {
@@ -290,9 +290,9 @@ final class CaptureSession: NSObject, @unchecked Sendable {
                     return continuation.resume(returning: .failure(.failed(message: message)))
                 }
                 prepare(movies, turned)
-                let seconds = options?.maxSeconds.flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
+                let longest = options?.maxDurationMs.flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
                 movies.maxRecordedDuration =
-                    seconds.map { CMTime(seconds: $0, preferredTimescale: 600) } ?? .invalid
+                    longest.map { CMTime(seconds: $0 / 1000, preferredTimescale: 600) } ?? .invalid
                 // Values past `Int64` mean no limit, which is 0.
                 let bytes = options?.maxBytes.flatMap { Int64(exactly: $0.rounded(.down)) }
                 movies.maxRecordedFileSize = max(bytes ?? 0, 0)
@@ -359,11 +359,11 @@ final class CaptureSession: NSObject, @unchecked Sendable {
         let value = notification.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int
         switch value.flatMap(AVCaptureSession.InterruptionReason.init) {
         case .videoDeviceInUseByAnotherClient:
-            fail(.inUse, "Another app or view uses the camera.")
+            fail(.busy, "Another app or view uses the camera.")
         case .videoDeviceNotAvailableWithMultipleForegroundApps:
-            fail(.inUse, "The camera does not run while several apps share the screen.")
+            fail(.busy, "The camera does not run while several apps share the screen.")
         case .videoDeviceNotAvailableDueToSystemPressure:
-            fail(.other, "The device is too hot for the camera.")
+            fail(.failed, "The device is too hot for the camera.")
         default:
             // The view stops the camera in the background itself, and a call that takes the
             // microphone leaves the picture.
@@ -384,7 +384,7 @@ final class CaptureSession: NSObject, @unchecked Sendable {
             if error?.code == .mediaServicesWereReset {
                 run()
             } else {
-                fail(.other, error?.localizedDescription ?? "The camera stopped.")
+                fail(.failed, error?.localizedDescription ?? "The camera stopped.")
             }
         }
     }
@@ -420,9 +420,10 @@ extension CaptureSession: AVCaptureFileOutputRecordingDelegate {
             let recording = recording
             self.recording = nil
             if complete {
-                let seconds = seconds.isFinite ? seconds : 0
+                let durationMs = seconds.isFinite ? (seconds * 1000).rounded() : 0
                 recording?.resume(
-                    returning: .success(Recording(uri: url.absoluteString, seconds: seconds)))
+                    returning: .success(
+                        Recording(uri: url.absoluteString, durationMs: durationMs)))
             } else {
                 try? FileManager.default.removeItem(at: url)
                 recording?.resume(returning: .failure(.failed(message: message)))

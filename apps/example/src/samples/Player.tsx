@@ -27,14 +27,14 @@ import {
 const CLIP = mediaUri(require("../../assets/day.mp4"));
 const RATES = [0.5, 1, 1.5, 2];
 const FRAMES = 6;
-const STEP = 3;
+const STEP = 3000;
 
 /** Apple TV has neither a video picker nor Picture in Picture. */
 const isTv = platform === "tvos";
 
 interface Frame {
   uri: string;
-  /** Seconds from the start. */
+  /** Milliseconds from the start. */
   time: number;
 }
 
@@ -48,7 +48,7 @@ function useFrames(source: string, duration: number) {
       for (let index = 0; index < FRAMES && current; index += 1) {
         const time = (duration * index) / FRAMES;
         const { uri } = await VideoThumbnails.generate(source, {
-          timeMs: time * 1000,
+          positionMs: time,
           maxSize: 240,
         });
         if (current) {
@@ -86,13 +86,13 @@ export function Player() {
   const [message, setMessage] = useState<string | null>(null);
   const frames = useFrames(source, duration);
 
-  const seek = (seconds: number) =>
-    video.current?.seek(Math.min(duration, Math.max(0, seconds)));
+  const seek = (to: number) =>
+    video.current?.seekTo(Math.min(duration, Math.max(0, to)));
 
   const pick = async () => {
     try {
       // Empty when the user closes the picker.
-      const [picked] = await ImagePicker.pick("videos", 1);
+      const [picked] = await ImagePicker.pick({ media: "videos" });
       if (picked) {
         setMessage(null);
         setPosition(0);
@@ -118,12 +118,10 @@ export function Player() {
           controls={controls}
           pictureInPicture
           playsInBackground={goesOn}
-          nowPlaying={
-            goesOn ? { title: "Your video", skipSeconds: STEP } : null
-          }
-          onLoaded={(load) => setDuration(load.duration)}
-          onProgressed={(progress) => setPosition(progress.position)}
-          onSeeked={(sought) => setPosition(sought.position)}
+          nowPlaying={goesOn ? { title: "Your video", skipMs: STEP } : null}
+          onLoaded={(load) => setDuration(load.durationMs ?? 0)}
+          onProgressed={(progress) => setPosition(progress.positionMs)}
+          onSeeked={(sought) => setPosition(sought.positionMs)}
           onStateChanged={(change) => {
             setState(change.state);
             // The system's controls and headphones pause it too.
@@ -132,7 +130,7 @@ export function Player() {
             }
           }}
           onEnded={(end) => {
-            setPosition(end.position);
+            setPosition(end.positionMs);
             setPaused(true);
           }}
           onPictureInPictureChanged={({ active }) =>
@@ -165,7 +163,7 @@ export function Player() {
           )}
           <IconButton
             icon="rewind"
-            label={`Back ${STEP} seconds`}
+            label={`Back ${STEP / 1000} seconds`}
             color={colors.accent}
             onPress={() => seek(position - STEP)}
           />
@@ -178,7 +176,7 @@ export function Player() {
           />
           <IconButton
             icon="forward"
-            label={`Forward ${STEP} seconds`}
+            label={`Forward ${STEP / 1000} seconds`}
             color={colors.accent}
             onPress={() => seek(position + STEP)}
           />

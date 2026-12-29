@@ -14,7 +14,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-contact",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -29,7 +29,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-contact",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -44,7 +44,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-contact",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -59,7 +59,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-contact",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -74,7 +74,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-contact",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -88,7 +88,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-contact",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -104,7 +104,7 @@
           "call": "add",
           "args": [{}],
           "throws": {
-            "code": "invalid-contact",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -125,7 +125,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-contact",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -260,7 +260,7 @@
               }
             ],
             "birthday": "1992-02-29",
-            "hasPicture": false
+            "hasImage": false
           }
         },
         {
@@ -317,7 +317,7 @@
                 }
               ],
               "birthday": "1992-02-29",
-              "hasPicture": false
+              "hasImage": false
             }
           ]
         },
@@ -342,7 +342,7 @@
           "returns": []
         },
         {
-          "call": "picture",
+          "call": "image",
           "args": [
             {
               "$saved": "id"
@@ -414,7 +414,7 @@
               }
             ],
             "birthday": "1992-02-29",
-            "hasPicture": false
+            "hasImage": false
           }
         },
         {
@@ -473,7 +473,7 @@
               }
             ],
             "birthday": "--04-01",
-            "hasPicture": false
+            "hasImage": false
           }
         },
         {
@@ -516,7 +516,7 @@
             "emails": [],
             "addresses": [],
             "birthday": null,
-            "hasPicture": false
+            "hasImage": false
           }
         },
         {
@@ -595,7 +595,7 @@
             "emails": [],
             "addresses": [],
             "birthday": null,
-            "hasPicture": false
+            "hasImage": false
           }
         },
         {
@@ -686,7 +686,7 @@
             "emails": [],
             "addresses": [],
             "birthday": null,
-            "hasPicture": false
+            "hasImage": false
           }
         },
         {
@@ -710,7 +710,7 @@
           "returns": null
         },
         {
-          "call": "picture",
+          "call": "image",
           "args": ["crosstive-missing"],
           "throws": {
             "code": "not-found"
@@ -881,7 +881,7 @@
             "emails": [],
             "addresses": [],
             "birthday": null,
-            "hasPicture": {
+            "hasImage": {
               "$type": "boolean"
             }
           }

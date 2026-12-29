@@ -29,8 +29,8 @@ final class RequestRecognizer: Recognizer, @unchecked Sendable {
     ) throws(SpeechRecognitionError) {
         guard let recognizer = SFSpeechRecognizer(locale: locale),
             !onDevice || recognizer.supportsOnDeviceRecognition
-        else { throw .localeUnsupported }
-        guard recognizer.isAvailable else { throw .offline }
+        else { throw .unsupportedLanguage }
+        guard recognizer.isAvailable else { throw .network }
         // Without a network where the device can do it, and so without the limits of the server.
         request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
         request.contextualStrings = phrases
@@ -83,7 +83,8 @@ private final class Utterances: @unchecked Sendable {
             next.words.append(
                 TimedText(
                     text: whole.substring(with: NSRange(location: read, length: end - read)),
-                    start: segment.timestamp, end: segment.timestamp + segment.duration))
+                    startMs: segment.timestamp * 1000,
+                    endMs: (segment.timestamp + segment.duration) * 1000))
             read = end
         }
         if paused, startsOver(next.text) { settled = joined() }
@@ -243,8 +244,8 @@ private enum Listener {
             all.words += text.runs.compactMap { run in
                 run.audioTimeRange.map {
                     TimedText(
-                        text: String(text[run.range].characters), start: $0.start.seconds,
-                        end: $0.end.seconds)
+                        text: String(text[run.range].characters), startMs: $0.start.seconds * 1000,
+                        endMs: $0.end.seconds * 1000)
                 }
             }
             if isFinal { settled = all }

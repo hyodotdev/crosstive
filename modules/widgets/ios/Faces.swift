@@ -18,12 +18,12 @@ extension [WidgetFace] {
 extension WidgetItem {
     fileprivate func check() throws(WidgetsError) {
         let kinds = [
-            text != nil, symbol != nil || imageUri != nil, untilMs != nil, sinceMs != nil,
+            text != nil, symbolIOS != nil || imageUri != nil, until != nil, since != nil,
             progress != nil,
         ]
         try require(
             kinds.filter { $0 }.count == 1,
-            "An item needs one of `text`, `symbol`, `imageUri`, `untilMs`, `sinceMs`, and `progress`."
+            "An item needs one of `text`, `symbolIOS`, `imageUri`, `until`, `since`, and `progress`."
         )
         try require(progress.map { (0...1).contains($0) } ?? true, "`progress` goes from 0 to 1.")
         try require(size.map { (1...400).contains($0) } ?? true, "`size` goes from 1 to 400.")
@@ -35,12 +35,12 @@ extension WidgetItem {
 
     fileprivate func stored() async throws(WidgetsError) -> StoredWidget.Item {
         var picture: String?
-        if symbol == nil, let imageUri {
+        if symbolIOS == nil, let imageUri {
             picture = try await WidgetPictures.store(imageUri, height: (size ?? 40) * 3)
         }
         return StoredWidget.Item(
-            text: text, symbol: symbol, picture: picture, until: untilMs.map(Date.init(ms:)),
-            since: sinceMs.map(Date.init(ms:)), progress: progress, ring: ring, size: size,
+            text: text, symbol: symbolIOS, picture: picture, until: until.map(Date.init(ms:)),
+            since: since.map(Date.init(ms:)), progress: progress, ring: ring, size: size,
             weight: weight?.name, color: color, colorDark: colorDark, lines: lines.map(Int.init),
             url: url)
     }
@@ -54,7 +54,7 @@ extension WidgetFace {
             picture = try await WidgetPictures.store(backgroundUri, largestSide: 1092)
         }
         var stored = StoredWidget.Face(
-            sizes: sizes?.map(\.name), from: fromMs.map(Date.init(ms:)), rows: [],
+            sizes: sizes?.map(\.name), from: from.map(Date.init(ms:)), rows: [],
             background: background, backgroundDark: backgroundDark, picture: picture, url: url)
         for row in rows {
             var items: [StoredWidget.Item] = []
@@ -105,7 +105,7 @@ extension Date {
 }
 
 private func require(_ holds: Bool, _ message: String) throws(WidgetsError) {
-    if !holds { throw .invalidContent(message: message) }
+    if !holds { throw .invalidInput(message: message) }
 }
 
 private func isColor(_ text: String?) -> Bool {

@@ -30,7 +30,7 @@ internal class Listener(
     private var silenced: AudioManager.AudioRecordingCallback? = null
 
     init {
-        if (rate !in 8_000..48_000) throw AudioError.Failed("sampleRate must be from 8000 to 48000.")
+        if (rate !in 8_000..48_000) throw AudioError.InvalidInput("`sampleRate` must be from 8000 to 48000.")
         record = open()
         options?.microphone?.let(microphones::find)?.let {
             microphones.connect(it)

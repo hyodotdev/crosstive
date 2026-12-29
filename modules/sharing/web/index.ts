@@ -38,13 +38,13 @@ async function shareData(content: ShareContent): Promise<ShareData> {
   const url = content.url || undefined;
   const mimeType = content.mimeType?.toLowerCase() || undefined;
   if (mimeType !== undefined && !MIME_TYPE.test(mimeType)) {
-    throw error('invalid-content', {message: `\`mimeType\` is not a MIME type: ${mimeType}`});
+    throw error('invalid-input', {message: `\`mimeType\` is not a MIME type: ${mimeType}`});
   }
   if (url !== undefined) {
     try {
       new URL(url);
     } catch {
-      throw error('invalid-content', {
+      throw error('invalid-input', {
         message: `\`url\` is not a URL: ${url}`,
       });
     }
@@ -63,14 +63,14 @@ async function shareData(content: ShareContent): Promise<ShareData> {
         return new File([blob], name(uri, type), {type});
       } catch (thrown) {
         const reason = thrown instanceof Error ? thrown.message : String(thrown);
-        throw error('invalid-content', {
+        throw error('invalid-input', {
           message: `${uri} could not be read: ${reason}`,
         });
       }
     }),
   );
   if (text === undefined && url === undefined && files.length === 0) {
-    throw error('invalid-content', {
+    throw error('invalid-input', {
       message: 'Set `text`, `url`, or `files`.',
     });
   }
@@ -118,7 +118,7 @@ export async function share(content: ShareContent): Promise<ShareResult> {
       }
     }
     if (thrown instanceof TypeError) {
-      throw error('invalid-content', {message: thrown.message});
+      throw error('invalid-input', {message: thrown.message});
     }
     throw error('failed', {
       message: thrown instanceof Error ? thrown.message : String(thrown),

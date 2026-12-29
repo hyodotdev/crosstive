@@ -11,7 +11,7 @@ public final class Image: UIView, ImageSpec {
     private var props = ImageProps(
         source: nil, headers: nil, placeholder: nil, blurhash: nil, contentFit: nil,
         contentPosition: nil, transitionMs: nil, recyclingKey: nil, priority: nil,
-        cachePolicy: nil, tintColor: nil, blurRadius: nil, autoplay: nil, downscale: nil,
+        cachePolicy: nil, tintColor: nil, blurRadius: nil, autoplays: nil, downscale: nil,
         description: nil)
 
     /// The request that runs or ran last; another starts only when what it asks for changes.
@@ -89,9 +89,9 @@ public final class Image: UIView, ImageSpec {
         isAccessibilityElement = props.description != nil
         accessibilityElementsHidden = props.description == nil
         accessibilityLabel = props.description
-        pictureView.autoPlayAnimatedImage = props.autoplay ?? true
-        if previous.autoplay != props.autoplay {
-            if props.autoplay == false { stopAnimating() } else { startAnimating() }
+        pictureView.autoPlayAnimatedImage = props.autoplays ?? true
+        if previous.autoplays != props.autoplays {
+            if props.autoplays == false { stopAnimating() } else { startAnimating() }
         }
         let tint = Pictures.color(props.tintColor)
         pictureView.tintColor = tint
@@ -195,8 +195,8 @@ public final class Image: UIView, ImageSpec {
                         guard view.generation == current else { return }
                         view.events.progressed(
                             ImageProgress(
-                                source: source, loaded: Double(received),
-                                total: Double(max(expected, 0))))
+                                source: source, bytes: Double(received),
+                                total: expected > 0 ? Double(expected) : nil))
                     }
                 }
             },

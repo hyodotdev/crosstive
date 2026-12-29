@@ -198,7 +198,7 @@
           "call": "authenticate",
           "args": ["Conformance check"],
           "throws": {
-            "code": "biometrics-not-enrolled"
+            "code": "not-enrolled"
           }
         }
       ]

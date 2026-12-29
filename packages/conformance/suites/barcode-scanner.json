@@ -2,11 +2,11 @@
   "module": "BarcodeScanner",
   "cases": [
     {
-      "name": "available says whether the device scans",
+      "name": "isAvailable says whether the device scans",
       "platforms": ["ios", "android", "web"],
       "steps": [
         {
-          "call": "available",
+          "call": "isAvailable",
           "returns": {
             "$type": "boolean"
           }
@@ -52,7 +52,7 @@
           "call": "read",
           "args": ["file:///crosstive/missing.png"],
           "throws": {
-            "code": "image-unreadable"
+            "code": "unreadable"
           }
         }
       ]

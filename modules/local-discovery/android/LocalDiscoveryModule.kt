@@ -61,8 +61,8 @@ class LocalDiscoveryModule : LocalDiscoverySpec {
         val name = options.name
             ?: Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
             ?: Build.MODEL
-        if (name.isEmpty()) throw LocalDiscoveryError.Failed("The name is empty.")
-        if (options.port == 0.toUShort()) throw LocalDiscoveryError.Failed("The port is 0.")
+        if (name.isEmpty()) throw LocalDiscoveryError.InvalidInput("The name is empty.")
+        if (options.port == 0.toUShort()) throw LocalDiscoveryError.InvalidInput("The port is 0.")
         val registration = Registration(manager, listOf(name, options.serviceType, options.port))
         val service = try {
             val info = NsdServiceInfo().apply {
@@ -106,7 +106,11 @@ class LocalDiscoveryModule : LocalDiscoverySpec {
     }
 
     private fun requireType(type: String) {
-        if (!TYPE.matches(type)) throw LocalDiscoveryError.InvalidType()
+        if (!TYPE.matches(type)) {
+            throw LocalDiscoveryError.InvalidInput(
+                "`$type` is no service type, such as `_http._tcp`."
+            )
+        }
     }
 
     private companion object {

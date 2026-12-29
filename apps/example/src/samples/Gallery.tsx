@@ -18,7 +18,7 @@ import {
   MediaLibrary,
   MediaLibraryError,
   type Photo,
-  type PhotoAccess,
+  type MediaLibraryPermission,
 } from "@crosstive/media-library";
 
 import { Button, Empty, Label, Segmented, useColors } from "../ui";
@@ -72,7 +72,10 @@ function useLibrary(kind: Kind) {
     }
     setLoading(true);
     try {
-      const page: Item[] = await MediaLibrary[kind](items.length, PAGE);
+      const page: Item[] = await MediaLibrary[kind]({
+        offset: items.length,
+        limit: PAGE,
+      });
       setItems([...items, ...page]);
       setDone(page.length < PAGE);
       setProblem(null);
@@ -118,7 +121,7 @@ function Viewer({
         <Label color="#FFFFFF" style={styles.caption}>
           {seconds(item)}
           {item.width} × {item.height} ·{" "}
-          {new Date(item.created * 1000).toLocaleString()}
+          {new Date(item.createdAt).toLocaleString()}
         </Label>
         {!Platform.isTV && (
           <Button quiet icon="trash" title="Delete" onPress={onDelete} />
@@ -218,7 +221,7 @@ function Grid({ kind, limited }: { kind: Kind; limited: boolean }) {
 /** The photo library: its photos and its videos. */
 export function Gallery() {
   const colors = useColors();
-  const [access, setAccess] = useState<PhotoAccess | null>(null);
+  const [access, setAccess] = useState<MediaLibraryPermission | null>(null);
   const [kind, setKind] = useState<Kind>("photos");
   useEffect(() => {
     MediaLibrary.requestPermission().then(setAccess);

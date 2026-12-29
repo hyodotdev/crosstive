@@ -39,7 +39,7 @@ final class FirebaseMessagingModule: FirebaseMessagingSpec {
         return stream
     }
 
-    func message() -> AsyncStream<RemoteMessage> {
+    func received() -> AsyncStream<RemoteMessage> {
         push.messages.stream()
     }
 }

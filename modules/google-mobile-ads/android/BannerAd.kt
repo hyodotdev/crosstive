@@ -102,7 +102,7 @@ class BannerAd(context: Context) :
 
     private fun callbacks(unitId: String) = object : BannerAdEventCallback {
         override fun onAdImpression() {
-            Ads.main.post { events.impression(AdUnit(unitId)) }
+            Ads.main.post { events.impressionRecorded(AdUnit(unitId)) }
         }
 
         override fun onAdClicked() {

@@ -42,10 +42,10 @@ class AgeRangeModule : AgeRangeSpec {
         val sorted = ages.distinct().sorted()
         // Google Play has its own ages; the same mistake fails on both platforms.
         if (sorted.size !in 1..3 || sorted.zipWithNext().any { (age, next) -> next - age < 2u }) {
-            throw AgeRangeError.InvalidAges()
+            throw AgeRangeError.InvalidInput("Give 1 to 3 ages, each 2 or more apart.")
         }
         val access = withContext(Dispatchers.Main) {
-            val activity = Crosstive.currentActivity ?: throw AgeRangeError.NotVisible()
+            val activity = Crosstive.currentActivity ?: throw AgeRangeError.Busy()
             manager.requestAgeSignalsAccess(AgeSignalsAccessRequest.builder().setActivity(activity).build())
         }.result()
         return when (access.ageSignalsStatus()) {
@@ -72,13 +72,13 @@ class AgeRangeModule : AgeRangeSpec {
                 else -> null
             },
             limitsCommunication = false,
-            changeApproval = when (significantChangeStatus()) {
+            changeApprovalAndroid = when (significantChangeStatus()) {
                 SignificantChangeStatus.APPROVED -> ChangeApproval.APPROVED
                 SignificantChangeStatus.PENDING -> ChangeApproval.PENDING
                 SignificantChangeStatus.DECLINED -> ChangeApproval.DECLINED
                 else -> null
             },
-            installId = installId()
+            installIdAndroid = installId()
         )
     }
 
@@ -96,10 +96,10 @@ class AgeRangeModule : AgeRangeSpec {
         AgeSignalsErrorCode.PLAY_SERVICES_VERSION_OUTDATED,
         AgeSignalsErrorCode.APP_NOT_OWNED -> AgeRangeError.PlayUnavailable()
 
-        AgeSignalsErrorCode.DEVICE_NOT_SUPPORTED -> AgeRangeError.Unsupported()
+        AgeSignalsErrorCode.DEVICE_NOT_SUPPORTED -> AgeRangeError.Unavailable()
 
         AgeSignalsErrorCode.NETWORK_ERROR,
-        AgeSignalsErrorCode.CLIENT_TRANSIENT_ERROR -> AgeRangeError.TryLater()
+        AgeSignalsErrorCode.CLIENT_TRANSIENT_ERROR -> AgeRangeError.Network()
 
         else -> AgeRangeError.Failed(message ?: toString())
     }

@@ -61,7 +61,7 @@ class PrintModule : PrintSpec {
 
     override suspend fun pdf(html: String, options: PdfOptions): PdfFile {
         val paper = Paper(options.width ?: 595.0, options.height ?: 842.0, options.margin ?: 36.0)
-        if (!paper.isValid) throw PrintError.InvalidSize()
+        if (!paper.isValid) throw PrintError.InvalidInput("The margins leave no room on the page.")
         // A directory of its own, so a name can repeat.
         val directory = File(context.cacheDir, "crosstive-print/${UUID.randomUUID()}")
         val file = directory.resolve("${fileName(name(options.name))}.pdf")

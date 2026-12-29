@@ -35,7 +35,7 @@ class WalletPassesModule : WalletPassesSpec {
 
     override suspend fun addAndroid(jwt: String): Boolean {
         val call = CallOrder.current()
-        if (jwt.count { it == '.' } != 2) throw WalletPassesError.InvalidPass("It is no signed token.")
+        if (jwt.count { it == '.' } != 2) throw WalletPassesError.InvalidInput("It is no signed token.")
         if (!canAdd()) throw WalletPassesError.Unavailable()
         if (reloads.cameAfter(call) || !open.tryLock()) throw WalletPassesError.Busy()
         try {

@@ -34,7 +34,7 @@ class AlarmsModule : AlarmsSpec {
     override suspend fun requestPermission(): AlarmPermission {
         if (permission() == AlarmPermission.GRANTED) return AlarmPermission.GRANTED
         // The user was not asked then, so it must not count as an answer.
-        if (!Crosstive.canAskPermissions) throw AlarmsError.Failed("The app is not on screen.")
+        if (!Crosstive.canAskPermissions) throw AlarmsError.Busy()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !canNotify()) {
             Crosstive.requestPermissions(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -43,7 +43,7 @@ class AlarmsModule : AlarmsSpec {
                 Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                 Uri.fromParts("package", context.packageName, null)
             )
-            val activity = Crosstive.currentActivity ?: throw AlarmsError.Failed("The app is not on screen.")
+            val activity = Crosstive.currentActivity ?: throw AlarmsError.Busy()
             activity.startActivity(screen)
             // Until the settings cover the app, and the user comes back from them.
             repeat(COVER_CHECKS) { if (Crosstive.currentActivity != null) delay(CHECK_MS) }
@@ -68,18 +68,18 @@ class AlarmsModule : AlarmsSpec {
         AlarmBook.put(kept.copy(nextMs = kept.nextRing(System.currentTimeMillis())), call)
     }
 
-    override suspend fun setAlarmAt(alarm: Alarm, dateMs: Double) {
-        if (!(dateMs > System.currentTimeMillis())) throw AlarmsError.InvalidInput("The date is over.")
+    override suspend fun setAlarmAt(alarm: Alarm, at: Double) {
+        if (!(at > System.currentTimeMillis())) throw AlarmsError.InvalidInput("The date is over.")
         val call = CallOrder.current()
-        AlarmBook.put(stored(alarm).copy(nextMs = dateMs.toLong()), call)
+        AlarmBook.put(stored(alarm).copy(nextMs = at.toLong()), call)
     }
 
-    override suspend fun startTimer(alarm: Alarm, seconds: Double) {
-        if (!(seconds >= 1 && seconds.isFinite())) {
+    override suspend fun setTimer(alarm: Alarm, durationMs: Double) {
+        if (!(durationMs >= 1000 && durationMs.isFinite())) {
             throw AlarmsError.InvalidInput("A timer runs for 1 second or more.")
         }
         val call = CallOrder.current()
-        AlarmBook.run(stored(alarm), (seconds * 1000).toLong(), call)
+        AlarmBook.run(stored(alarm), durationMs.toLong(), call)
     }
 
     override suspend fun pauseTimer(id: String) = found(AlarmBook.pause(id))
@@ -98,7 +98,7 @@ class AlarmsModule : AlarmsSpec {
     override fun changed(): Flow<AlarmChange> = AlarmBook.changes.flow
 
     private fun found(isFound: Boolean) {
-        if (!isFound) throw AlarmsError.NoSuchAlarm()
+        if (!isFound) throw AlarmsError.NotFound()
     }
 
     private fun canNotify() = NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -110,7 +110,7 @@ class AlarmsModule : AlarmsSpec {
         alarm.color?.let {
             if (!COLOR.matches(it)) throw AlarmsError.InvalidInput("`$it` is no color such as #0A7A4B.")
         }
-        if (!AlarmBook.isExact() || !canNotify()) throw AlarmsError.NotAllowed()
+        if (!AlarmBook.isExact() || !canNotify()) throw AlarmsError.PermissionDenied()
         val sound = AlarmSound.file(alarm.soundUri)
         // One that rings under this name is over.
         AlarmBook.find(alarm.id)?.let { RingService.silence(it.id) }

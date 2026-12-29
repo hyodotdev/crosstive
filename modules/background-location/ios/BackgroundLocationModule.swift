@@ -41,16 +41,16 @@ final class BackgroundLocationModule: BackgroundLocationSpec {
         }
     }
 
-    func requestPermission() async -> BackgroundLocationAccess { await Permission().request() }
+    func requestPermission() async -> BackgroundLocationPermission { await Permission().request() }
 
-    func permission() async -> BackgroundLocationAccess {
+    func permission() async -> BackgroundLocationPermission {
         .init(CLLocationManager().authorizationStatus)
     }
 
     func start(options: TrackingOptions) async throws(BackgroundLocationError) {
         let call = CallOrder.current
         try await check(needsAlways: false)
-        guard await UIApplication.shared.applicationState != .background else { throw .notVisible }
+        guard await UIApplication.shared.applicationState != .background else { throw .busy }
         let plan = Plan(accuracy: options.accuracy ?? .balanced, distance: options.distance ?? 10)
         await MainActor.run {
             if !stops.came(after: call) { follower.start(plan) }
@@ -63,7 +63,7 @@ final class BackgroundLocationModule: BackgroundLocationSpec {
     }
 
     // The plan stays when the user takes the permission back, for when they give it again.
-    func tracking() async -> Bool {
+    func isTracking() async -> Bool {
         guard await follower.plan != nil else { return false }
         return switch await permission() {
         case .always, .whileInUse: true
@@ -92,19 +92,19 @@ final class BackgroundLocationModule: BackgroundLocationSpec {
     private static func validate(_ areas: [Area]) throws(BackgroundLocationError) {
         let limit = 20
         guard areas.count <= limit else {
-            throw .invalidArea(message: "iOS watches \(limit) areas, not \(areas.count).")
+            throw .invalidInput(message: "iOS watches \(limit) areas, not \(areas.count).")
         }
         guard Set(areas.map(\.id)).count == areas.count else {
-            throw .invalidArea(message: "Two areas have the same id.")
+            throw .invalidInput(message: "Two areas have the same id.")
         }
         // The limit of Google Play services, so that an id works on both platforms.
         if let long = areas.first(where: { $0.id.isEmpty || $0.id.count > 100 }) {
-            throw .invalidArea(message: "An id has 1 to 100 characters, not \(long.id.count).")
+            throw .invalidInput(message: "An id has 1 to 100 characters, not \(long.id.count).")
         }
         for area in areas {
             let center = CLLocationCoordinate2D(latitude: area.latitude, longitude: area.longitude)
             guard CLLocationCoordinate2DIsValid(center), area.radius > 0, area.radius.isFinite
-            else { throw .invalidArea(message: "The area \(area.id) is not on the map.") }
+            else { throw .invalidInput(message: "The area \(area.id) is not on the map.") }
         }
     }
 
@@ -137,7 +137,7 @@ private final class Changes {
     }
 }
 
-extension BackgroundLocationAccess {
+extension BackgroundLocationPermission {
     init(_ status: CLAuthorizationStatus) {
         self =
             switch status {
@@ -160,7 +160,7 @@ private final class Permission: NSObject, CLLocationManagerDelegate {
         manager.delegate = self
     }
 
-    func request() async -> BackgroundLocationAccess {
+    func request() async -> BackgroundLocationPermission {
         if manager.authorizationStatus == .notDetermined {
             await withCheckedContinuation { continuation in
                 answer = continuation

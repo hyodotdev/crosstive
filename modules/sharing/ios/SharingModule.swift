@@ -31,11 +31,11 @@ private struct Shared: Sendable {
         if let mimeType,
             mimeType.range(of: Self.mimeTypePattern, options: .regularExpression) == nil
         {
-            throw .invalidContent(message: "`mimeType` is not a MIME type: \(mimeType)")
+            throw .invalidInput(message: "`mimeType` is not a MIME type: \(mimeType)")
         }
         if let link = content.url, !link.isEmpty {
             guard let url = URL(string: link), url.scheme != nil else {
-                throw .invalidContent(message: "`url` is not a URL: \(link)")
+                throw .invalidInput(message: "`url` is not a URL: \(link)")
             }
             self.url = url
         } else {
@@ -44,17 +44,17 @@ private struct Shared: Sendable {
         var files: [URL] = []
         for uri in content.files ?? [] {
             guard let file = URL(string: uri), file.isFileURL else {
-                throw .invalidContent(message: "\(uri) is not a file:// URI.")
+                throw .invalidInput(message: "\(uri) is not a file:// URI.")
             }
             let values = try? file.resourceValues(forKeys: [.isRegularFileKey])
             guard values?.isRegularFile == true else {
-                throw .invalidContent(message: "\(uri) is not a file.")
+                throw .invalidInput(message: "\(uri) is not a file.")
             }
             files.append(file)
         }
         self.files = files
         guard text != nil || url != nil || !files.isEmpty else {
-            throw .invalidContent(message: "Set `text`, `url`, or `files`.")
+            throw .invalidInput(message: "Set `text`, `url`, or `files`.")
         }
     }
 

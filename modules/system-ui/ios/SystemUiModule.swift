@@ -31,7 +31,7 @@ final class SystemUiModule: SystemUiSpec {
         let digits = color.dropFirst()
         guard color.hasPrefix("#"), digits.count == 6, digits.allSatisfy(\.isHexDigit),
             let rgb = UInt32(digits, radix: 16)
-        else { throw .invalidColor }
+        else { throw .invalidInput(message: "`\(color)` is not `#RRGGBB`.") }
         Task { @MainActor in
             Self.background = UIColor(
                 red: CGFloat(rgb >> 16 & 0xFF) / 255,

@@ -19,10 +19,10 @@ import kotlinx.coroutines.flow.first
 class BackgroundTasksModule : BackgroundTasksSpec {
     private val work get() = WorkManager.getInstance(Crosstive.applicationContext)
 
-    override suspend fun permission(): BackgroundPermission {
+    override suspend fun permission(): BackgroundTasksPermission {
         val restricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
             Crosstive.applicationContext.getSystemService(ActivityManager::class.java).isBackgroundRestricted
-        return if (restricted) BackgroundPermission.DENIED else BackgroundPermission.GRANTED
+        return if (restricted) BackgroundTasksPermission.DENIED else BackgroundTasksPermission.GRANTED
     }
 
     override suspend fun schedule(name: String, options: TaskOptions?) {
@@ -62,7 +62,7 @@ class BackgroundTasksModule : BackgroundTasksSpec {
         .sorted()
 
     override suspend fun runNow(name: String) {
-        if (name !in scheduled()) throw BackgroundTasksError.NotScheduled()
+        if (name !in scheduled()) throw BackgroundTasksError.NotFound()
         val request = OneTimeWorkRequestBuilder<RunWorker>()
             .setInputData(workDataOf(RunWorker.NAME to name))
             .addTag(tagOf(name))

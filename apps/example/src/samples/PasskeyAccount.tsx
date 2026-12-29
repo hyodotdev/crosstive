@@ -62,7 +62,7 @@ export function PasskeyAccount() {
         </Label>
         {passkey === null ? (
           <Label kind="muted">
-            {Passkeys.supported()
+            {Passkeys.isAvailable()
               ? "Create a passkey first. The device keeps it, and asks for your face, finger, or screen lock."
               : "This device has no passkeys."}
           </Label>

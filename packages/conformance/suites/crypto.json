@@ -386,7 +386,7 @@
           "call": "encrypt",
           "args": ["secret", "data"],
           "throws": {
-            "code": "invalid-key"
+            "code": "invalid-input"
           }
         },
         {
@@ -400,7 +400,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-key"
+            "code": "invalid-input"
           }
         }
       ]
@@ -444,7 +444,7 @@
           "call": "randomBytes",
           "args": [1048577],
           "throws": {
-            "code": "length-too-large",
+            "code": "too-large",
             "max": 1048576
           }
         }

@@ -43,13 +43,13 @@ final class Ads {
         return id
     }
 
-    private func requireAppID() throws(AdsError) {
+    private func requireAppID() throws(GoogleMobileAdsError) {
         if Self.appID == nil { throw .notConfigured }
     }
 
     // MARK: Start and settings
 
-    func start() async throws(AdsError) {
+    func start() async throws(GoogleMobileAdsError) {
         try requireAppID()
         if let starting {
             await starting.value
@@ -79,11 +79,11 @@ final class Ads {
     }
 
     /// Replaces the settings of every request with `settings`.
-    func configure(_ settings: AdSettings) throws(AdsError) {
+    func configure(_ settings: AdSettings) throws(GoogleMobileAdsError) {
         try requireAppID()
         let volume = settings.volume ?? 1
         guard (0...1).contains(volume) else {
-            throw .failed(message: "volume must be from 0 to 1, not \(volume).")
+            throw .invalidInput(message: "`volume` must be from 0 to 1, not \(volume).")
         }
         let ads = MobileAds.shared
         let configuration = ads.requestConfiguration
@@ -107,7 +107,8 @@ final class Ads {
 
     // MARK: Consent
 
-    func updateConsent(_ options: ConsentOptions) async throws(AdsError) -> ConsentState {
+    func updateConsent(_ options: ConsentOptions) async throws(GoogleMobileAdsError) -> ConsentState
+    {
         try requireAppID()
         let parameters = RequestParameters()
         parameters.isTaggedForUnderAgeOfConsent = options.underAgeOfConsent ?? false
@@ -137,7 +138,7 @@ final class Ads {
         }
     }
 
-    func showConsentForm() async throws(AdsError) -> ConsentState {
+    func showConsentForm() async throws(GoogleMobileAdsError) -> ConsentState {
         try requireAppID()
         try await presentForm { presenter, done in
             ConsentForm.loadAndPresentIfRequired(from: presenter) { done($0) }
@@ -145,7 +146,7 @@ final class Ads {
         return consent()
     }
 
-    func showPrivacyOptions() async throws(AdsError) -> ConsentState {
+    func showPrivacyOptions() async throws(GoogleMobileAdsError) -> ConsentState {
         try requireAppID()
         try await presentForm { presenter, done in
             ConsentForm.presentPrivacyOptionsForm(from: presenter) { done($0) }
@@ -156,7 +157,7 @@ final class Ads {
     /// Shows a form of Google's over the app and waits until it closes.
     private func presentForm(
         _ present: (UIViewController, @escaping @Sendable ((any Error)?) -> Void) -> Void
-    ) async throws(AdsError) {
+    ) async throws(GoogleMobileAdsError) {
         let presenter = try await beginPresenting()
         defer { presenting = false }
         let failure = await withCheckedContinuation { continuation in
@@ -193,7 +194,8 @@ final class Ads {
 
     // MARK: Full-screen ads
 
-    func load(_ format: FullScreenFormat, unitId: String, request: AdRequest) async throws(AdsError)
+    func load(_ format: FullScreenFormat, unitId: String, request: AdRequest)
+        async throws(GoogleMobileAdsError)
     {
         loadCount += 1
         let order = loadCount
@@ -210,19 +212,21 @@ final class Ads {
         slots[unitId] = FullScreenSlot(unitId: unitId, order: order, ad: ad, request: request)
     }
 
-    func loaded(_ unitId: String) -> Bool {
+    func isLoaded(_ unitId: String) -> Bool {
         guard let slot = slots[unitId] else { return false }
         if slot.expired { slots[unitId] = nil }
         return !slot.expired
     }
 
-    func show(_ unitId: String) async throws(AdsError) -> AdReward? {
-        guard loaded(unitId) else { throw .notLoaded }
+    func show(_ unitId: String) async throws(GoogleMobileAdsError) -> AdReward? {
+        guard isLoaded(unitId) else { throw .notLoaded }
         let presenter = try await beginPresenting()
         defer { presenting = false }
         // Read again, since a `load` may have replaced the ad while the screen got ready. An ad shows
         // once, so `load` can hold the next while this one shows.
-        guard loaded(unitId), let slot = slots.removeValue(forKey: unitId) else { throw .notLoaded }
+        guard isLoaded(unitId), let slot = slots.removeValue(forKey: unitId) else {
+            throw .notLoaded
+        }
         return try await slot.present(from: presenter)
     }
 
@@ -232,7 +236,7 @@ final class Ads {
         droppedLoads = loadCount
     }
 
-    func openAdInspector() async throws(AdsError) {
+    func openAdInspector() async throws(GoogleMobileAdsError) {
         try await start()
         let presenter = try await beginPresenting()
         defer { presenting = false }
@@ -246,7 +250,7 @@ final class Ads {
 
     /// Where a full-screen ad or form goes; `busy` while one shows, the app is not in front, or
     /// after a reload. The caller sets `presenting` back to `false`.
-    private func beginPresenting() async throws(AdsError) -> UIViewController {
+    private func beginPresenting() async throws(GoogleMobileAdsError) -> UIViewController {
         let call = CallOrder.current
         guard let presenter = await AppScreen.ready(), !presenting, !reloads.came(after: call)
         else {
@@ -283,7 +287,7 @@ final class Ads {
         return made
     }
 
-    static func loadFailure(_ error: any Error) -> AdsError {
+    static func loadFailure(_ error: any Error) -> GoogleMobileAdsError {
         let error = error as NSError
         return .loadFailed(
             errorCode: Int32(clamping: error.code), message: error.localizedDescription)

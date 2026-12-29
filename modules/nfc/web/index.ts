@@ -41,10 +41,10 @@ export async function state(): Promise<NfcState> {
 
 let current: AbortController | null = null;
 
-/** Does the work of one call, which `close` can end. */
-async function use<T>(work: (reader: Reader, signal: AbortSignal) => Promise<T>): Promise<T> {
+/** Does the work of one call. `null` when `close` ended it. */
+async function use<T>(work: (reader: Reader, signal: AbortSignal) => Promise<T>): Promise<T | null> {
   if (NDEFReader === undefined) {
-    throw error('unsupported');
+    throw error('unavailable');
   }
   if (current !== null) {
     throw error('busy');
@@ -54,6 +54,9 @@ async function use<T>(work: (reader: Reader, signal: AbortSignal) => Promise<T>)
   try {
     return await work(new NDEFReader(), controller.signal);
   } catch (thrown) {
+    if (controller.signal.aborted) {
+      return null;
+    }
     throw failure(thrown);
   } finally {
     controller.abort();
@@ -69,12 +72,10 @@ function failure(thrown: unknown): unknown {
     return thrown instanceof TypeError ? error('failed', {message: thrown.message}) : thrown;
   }
   switch (thrown.name) {
-    case 'AbortError':
-      return error('cancelled');
     case 'NotAllowedError':
       return error('permission-denied');
     case 'NotSupportedError':
-      return error('unsupported');
+      return error('unavailable');
     case 'NotReadableError':
       return error('off');
     case 'NetworkError':
@@ -84,7 +85,7 @@ function failure(thrown: unknown): unknown {
   }
 }
 
-export const read = (_options?: NfcOptions | null): Promise<NfcTag> => use(waitForTag);
+export const read = (_options?: NfcOptions | null): Promise<NfcTag | null> => use(waitForTag);
 
 function waitForTag(reader: Reader, signal: AbortSignal): Promise<NfcTag> {
   return new Promise((resolve, reject) => {
@@ -103,7 +104,7 @@ function tagOf({serialNumber, message}: Reading): NfcTag {
     // The browser tells neither.
     technologies: [],
     writable: true,
-    capacity: 0,
+    capacity: null,
     records: message.records.map(recordOf),
   };
 }
@@ -140,20 +141,20 @@ function linkOf(found: Found): string | null {
 export async function write(
   records: readonly NewRecord[],
   options?: WriteOptions | null,
-): Promise<NfcTag> {
+): Promise<NfcTag | null> {
   if (records.length === 0) {
-    throw error('failed', {message: 'There is no record to write.'});
+    throw error('invalid-input', {message: 'There is no record to write.'});
   }
   const message = {records: records.map(contentOf)};
   return use(async (reader, signal) => {
     await reader.write(message, {signal});
     if (options?.locks) {
       if (reader.makeReadOnly === undefined) {
-        throw error('unsupported');
+        throw error('unavailable');
       }
       await reader.makeReadOnly({signal});
     }
-    return {id: null, technologies: [], records: [], writable: true, capacity: 0};
+    return {id: null, technologies: [], records: [], writable: true, capacity: null};
   });
 }
 
@@ -165,7 +166,7 @@ function contentOf({text, language, url, kind, data}: NewRecord): Content {
     return {recordType: 'url', data: url};
   }
   if (kind == null) {
-    throw error('failed', {message: 'A record needs a text, a url, or a kind.'});
+    throw error('invalid-input', {message: 'A record needs a text, a url, or a kind.'});
   }
   const content = data ?? new ArrayBuffer(0);
   return kind.includes('/')

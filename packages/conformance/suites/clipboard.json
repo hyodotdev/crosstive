@@ -41,7 +41,7 @@
             "secret",
             {
               "sensitive": true,
-              "expiresAfterMs": 60000
+              "expiresAfterMsIOS": 60000
             }
           ]
         },
@@ -110,7 +110,7 @@
           "call": "setImage",
           "args": ["file:///crosstive-missing/picture.png", {}],
           "throws": {
-            "code": "image-unreadable"
+            "code": "unreadable"
           }
         }
       ]

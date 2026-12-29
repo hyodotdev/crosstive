@@ -61,5 +61,5 @@ internal fun Location.toPosition() = Position(
     altitude = if (hasAltitude()) altitude else null,
     speed = if (hasSpeed()) speed.toDouble() else null,
     course = if (hasBearing()) bearing.toDouble() else null,
-    time = time.toDouble()
+    at = time.toDouble()
 )

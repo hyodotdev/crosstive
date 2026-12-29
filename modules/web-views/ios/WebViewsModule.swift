@@ -7,7 +7,9 @@ final class WebViewsModule: WebViewsSpec {
     init() {}
 
     func openLink(url: String) async throws(WebViewsError) -> Bool {
-        guard let link = URL(string: url), link.scheme != nil else { throw .invalidUrl }
+        guard let link = URL(string: url), link.scheme != nil else {
+            throw .invalidInput(message: "`\(url)` has no scheme.")
+        }
         return await Self.open(link)
     }
 
@@ -26,7 +28,9 @@ final class WebViewsModule: WebViewsSpec {
 
     func setCookie(url: String, cookie: NewCookie) async throws(WebViewsError) {
         let page = try Self.page(url)
-        guard let made = cookie.made(for: page) else { throw .invalidCookie }
+        guard let made = cookie.made(for: page) else {
+            throw .invalidInput(message: "`\(url)` cannot have this cookie.")
+        }
         await Self.keep(made)
     }
 
@@ -35,7 +39,9 @@ final class WebViewsModule: WebViewsSpec {
     }
 
     private static func page(_ url: String) throws(WebViewsError) -> URL {
-        guard let page = URL(string: url), Site(page) != nil else { throw .invalidUrl }
+        guard let page = URL(string: url), Site(page) != nil else {
+            throw .invalidInput(message: "`\(url)` is no `https://` or `http://` address.")
+        }
         return page
     }
 

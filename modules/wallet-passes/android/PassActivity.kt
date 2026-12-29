@@ -33,7 +33,7 @@ class PassActivity : Activity() {
                     ?: "Google Wallet reported $resultCode."
                 answer?.completeExceptionally(
                     if (resultCode == PayClient.SavePassesResult.SAVE_ERROR) {
-                        WalletPassesError.InvalidPass(message)
+                        WalletPassesError.InvalidInput(message)
                     } else {
                         WalletPassesError.Failed(message)
                     }

@@ -11,12 +11,12 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
     init() {}
 
     func availability() async -> AiAvailability {
-        guard #available(iOS 26.0, *) else { return .unsupported }
+        guard #available(iOS 26.0, *) else { return .unavailable }
         switch SystemLanguageModel.default.availability {
         case .available: return .available
         case .unavailable(.modelNotReady): return .downloading
         case .unavailable(.appleIntelligenceNotEnabled): return .turnedOff
-        case .unavailable: return .unsupported
+        case .unavailable: return .unavailable
         }
     }
 
@@ -27,7 +27,7 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
     }
 
     /// iOS downloads the model by itself and tells nobody how far it is.
-    func downloadProgress() -> AsyncStream<AiDownloadProgress> { AsyncStream { $0.finish() } }
+    func downloadProgressed() -> AsyncStream<AiDownloadProgress> { AsyncStream { $0.finish() } }
 
     func generate(prompt: String, options: GenerateOptions) async throws(OnDeviceAiError) -> String
     {
@@ -54,7 +54,7 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
         }
     }
 
-    func text() -> AsyncStream<AiText> { texts.stream() }
+    func textChanged() -> AsyncStream<AiText> { texts.stream() }
 
     func generateJson(prompt: String, schema: Json, options: GenerateOptions)
         async throws(OnDeviceAiError) -> Json
@@ -129,7 +129,7 @@ final class OnDeviceAiModule: OnDeviceAiSpec {
         switch await availability() {
         case .available: return
         case .downloading, .downloadable: throw .notReady
-        case .turnedOff, .unsupported: throw .unavailable
+        case .turnedOff, .unavailable: throw .unavailable
         }
     }
 
@@ -496,7 +496,7 @@ private enum Failure {
         #endif
         let message = error.localizedDescription
         switch error as? LanguageModelSession.GenerationError {
-        case .exceededContextWindowSize: return .tooLong
+        case .exceededContextWindowSize: return .tooLarge
         case .assetsUnavailable: return .notReady
         case .guardrailViolation, .refusal: return .refused(message: message)
         case .unsupportedGuide:
@@ -521,7 +521,7 @@ private enum Failure {
             if error is GeneratedContent.ParsingError { return .badAnswer }
             let message = error.localizedDescription
             switch error as? LanguageModelError {
-            case .contextSizeExceeded: return .tooLong
+            case .contextSizeExceeded: return .tooLarge
             case .rateLimited: return .rateLimited
             case .guardrailViolation, .refusal: return .refused(message: message)
             case .unsupportedGenerationGuide:

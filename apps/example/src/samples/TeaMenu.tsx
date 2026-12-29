@@ -31,7 +31,7 @@ export function TeaMenu() {
           scrolls={false}
           transparent
           onSized={(size) => setHeight(size.height)}
-          onMessage={({ data }) => change([...order, data as Tea])}
+          onMessageReceived={({ data }) => change([...order, data as Tea])}
         />
       </Card>
       <Card>

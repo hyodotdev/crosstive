@@ -21,6 +21,7 @@ import android.provider.MediaStore
 import android.util.Size
 import androidx.annotation.RequiresApi
 import io.github.hyodotdev.crosstive.Crosstive
+import io.github.hyodotdev.crosstive.PermissionAccess
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -51,19 +52,26 @@ class MediaLibraryModule : MediaLibrarySpec {
         Manifest.permission.READ_MEDIA_VIDEO.takeIf { it in declared.orEmpty() }
     }
 
-    private val access: PhotoAccess
+    private val access: MediaLibraryPermission
         get() = when {
-            isGranted(photoPermission) -> PhotoAccess.GRANTED
-            isGranted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) -> PhotoAccess.LIMITED
-            else -> PhotoAccess.DENIED
+            isGranted(photoPermission) -> MediaLibraryPermission.GRANTED
+
+            isGranted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) -> MediaLibraryPermission.LIMITED
+
+            Crosstive.permissionAccess(photoPermission) == PermissionAccess.NOT_ASKED ->
+                MediaLibraryPermission.NOT_ASKED
+
+            else -> MediaLibraryPermission.DENIED
         }
 
     private fun isGranted(permission: String): Boolean =
         context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-    override suspend fun requestPermission(): PhotoAccess {
+    override suspend fun permission(): MediaLibraryPermission = access
+
+    override suspend fun requestPermission(): MediaLibraryPermission {
         when (access) {
-            PhotoAccess.DENIED -> {
+            MediaLibraryPermission.DENIED, MediaLibraryPermission.NOT_ASKED -> {
                 // Android 14 adds "Select photos".
                 val selected = Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
                     .takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE }
@@ -72,25 +80,25 @@ class MediaLibraryModule : MediaLibrarySpec {
             }
 
             // An app that lists videos since an update: Android gives them to one that has the photos.
-            PhotoAccess.GRANTED -> videoPermission?.let { Crosstive.requestPermissions(it) }
+            MediaLibraryPermission.GRANTED -> videoPermission?.let { Crosstive.requestPermissions(it) }
 
-            PhotoAccess.LIMITED -> Unit
+            MediaLibraryPermission.LIMITED -> Unit
         }
         return access
     }
 
-    override suspend fun photos(offset: UInt, limit: UInt): List<Photo> = withContext(Dispatchers.IO) {
+    override suspend fun photos(options: PageOptions): List<Photo> = withContext(Dispatchers.IO) {
         requireAccess()
-        entries(images, offset, limit, MediaStore.Images.Media.ORIENTATION)
-            .map { Photo(id = it.id, width = it.width, height = it.height, created = it.created) }
+        entries(images, options, MediaStore.Images.Media.ORIENTATION)
+            .map { Photo(id = it.id, width = it.width, height = it.height, createdAt = it.createdAt) }
     }
 
-    override suspend fun videos(offset: UInt, limit: UInt): List<LibraryVideo> = withContext(Dispatchers.IO) {
+    override suspend fun videos(options: PageOptions): List<LibraryVideo> = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val permission = videoPermission ?: throw MediaLibraryError.Failed(
                 "Add `android.permission.READ_MEDIA_VIDEO` to `android.permissions` in crosstive.json."
             )
-            if (access == PhotoAccess.GRANTED && !isGranted(permission)) {
+            if (access == MediaLibraryPermission.GRANTED && !isGranted(permission)) {
                 throw MediaLibraryError.PermissionDenied()
             }
         }
@@ -100,12 +108,12 @@ class MediaLibraryModule : MediaLibrarySpec {
             // Before Android 10 the library does not know how a video is turned.
             MediaStore.Video.Media.ORIENTATION.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q }
         )
-        entries(videos, offset, limit, *columns.toTypedArray()).map {
+        entries(videos, options, *columns.toTypedArray()).map {
             LibraryVideo(
                 id = it.id,
                 width = it.width,
                 height = it.height,
-                created = it.created,
+                createdAt = it.createdAt,
                 durationMs = it.durationMs
             )
         }
@@ -116,12 +124,12 @@ class MediaLibraryModule : MediaLibrarySpec {
         val id: String,
         val width: UInt,
         val height: UInt,
-        val created: Double,
+        val createdAt: Double,
         val durationMs: Double
     )
 
     /** A page of [collection], newest first. [extra] names the columns not every collection has. */
-    private fun entries(collection: Uri, offset: UInt, limit: UInt, vararg extra: String): List<Entry> {
+    private fun entries(collection: Uri, options: PageOptions, vararg extra: String): List<Entry> {
         val columns = listOf(
             MediaStore.MediaColumns._ID,
             MediaStore.MediaColumns.WIDTH,
@@ -130,18 +138,20 @@ class MediaLibraryModule : MediaLibrarySpec {
             MediaStore.MediaColumns.DATE_ADDED,
             *extra
         )
-        // `created` below, in SQL.
+        // `createdAt` below, in SQL.
         val order = "ifnull(nullif(${MediaStore.MediaColumns.DATE_TAKEN}, 0) / 1000, " +
             "${MediaStore.MediaColumns.DATE_ADDED}) DESC, ${MediaStore.MediaColumns._ID} DESC"
         val cursor = context.contentResolver.query(collection, columns.toTypedArray(), null, null, order)
             ?: throw MediaLibraryError.Failed("The photo library did not answer.")
+        val offset = (options.offset ?: 0u).toLong()
+        val limit = (options.limit ?: 50u).toLong()
         cursor.use { rows ->
             // `0` for a column that is not in [columns].
             fun number(column: String): Long =
                 columns.indexOf(column).let { index -> if (index < 0) 0 else rows.getLong(index) }
 
-            val end = minOf(offset.toLong() + limit.toLong(), rows.count.toLong()).toInt()
-            return (offset.toLong() until end).map { position ->
+            val end = minOf(offset + limit, rows.count.toLong())
+            return (offset until end).map { position ->
                 rows.moveToPosition(position.toInt())
                 // Taken is in milliseconds and often missing; added is in seconds.
                 val taken = number(MediaStore.MediaColumns.DATE_TAKEN)
@@ -154,7 +164,7 @@ class MediaLibraryModule : MediaLibrarySpec {
                     id = number(MediaStore.MediaColumns._ID).toString(),
                     width = if (turned) height else width,
                     height = if (turned) width else height,
-                    created = if (taken > 0) taken / 1000.0 else added.toDouble(),
+                    createdAt = (if (taken > 0) taken else added * 1000).toDouble(),
                     durationMs = number(MediaStore.MediaColumns.DURATION).toDouble()
                 )
             }
@@ -367,7 +377,7 @@ class MediaLibraryModule : MediaLibrarySpec {
      */
     private suspend fun ask(question: IntentSender) = withContext(Dispatchers.Main) {
         val activity = Crosstive.currentActivity
-            ?: throw MediaLibraryError.Failed("The app is not on screen.")
+            ?: throw MediaLibraryError.Busy()
         val answered = CompletableDeferred<Unit>()
         val resumed = object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(resumed: Activity) {
@@ -436,7 +446,7 @@ class MediaLibraryModule : MediaLibrarySpec {
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= size) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         val bitmap = resolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, options) }
-            ?: throw MediaLibraryError.Failed("The photo could not be decoded.")
+            ?: throw MediaLibraryError.Unreadable()
         return fit(bitmap, size, degrees(uri))
     }
 
@@ -474,7 +484,7 @@ class MediaLibraryModule : MediaLibrarySpec {
     }
 
     private fun requireAccess() {
-        if (access == PhotoAccess.DENIED) throw MediaLibraryError.PermissionDenied()
+        if (access == MediaLibraryPermission.DENIED) throw MediaLibraryError.PermissionDenied()
     }
 
     private companion object {

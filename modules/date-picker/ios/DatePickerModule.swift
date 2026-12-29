@@ -12,7 +12,7 @@ final class DatePickerModule: DatePickerSpec {
         let setup = try PickerSetup(
             mode: options.mode, value: options.value, minimum: options.minimum,
             maximum: options.maximum, locale: options.locale, hour24: options.hour24,
-            minuteInterval: options.minuteInterval)
+            minuteIntervalIOS: options.minuteIntervalIOS)
         let date = try await PickSheet.show(
             setup, options, unless: reloads, after: CallOrder.current)
         guard let date else { return nil }
@@ -71,11 +71,7 @@ private final class PickSheet: UIViewController {
         self.options = options
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .popover
-        switch options.appearance {
-        case .light: overrideUserInterfaceStyle = .light
-        case .dark: overrideUserInterfaceStyle = .dark
-        case nil: break
-        }
+        overrideUserInterfaceStyle = .init(dark: options.dark)
     }
 
     @available(*, unavailable)

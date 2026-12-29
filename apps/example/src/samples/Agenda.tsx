@@ -67,7 +67,7 @@ export function Agenda() {
         startsAt,
         endsAt: startsAt + 2 * HOUR,
         location: "Home",
-        reminders: [30],
+        reminderMinutes: [30],
       });
       if (events !== null) {
         await readWeek();

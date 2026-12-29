@@ -2,9 +2,9 @@
   "module": "AppIntegrity",
   "cases": [
     {
-      "name": "available answers",
+      "name": "isAvailable answers",
       "platforms": ["ios", "android"],
-      "steps": [{ "call": "available", "returns": { "$type": "boolean" } }]
+      "steps": [{ "call": "isAvailable", "returns": { "$type": "boolean" } }]
     },
     {
       "name": "tokenAndroid needs prepareAndroid",
@@ -71,9 +71,9 @@
       ]
     },
     {
-      "name": "available is unavailable elsewhere",
+      "name": "isAvailable is unavailable elsewhere",
       "platforms": ["web", "tvos"],
-      "steps": [{ "call": "available", "returns": null }]
+      "steps": [{ "call": "isAvailable", "returns": null }]
     }
   ]
 }

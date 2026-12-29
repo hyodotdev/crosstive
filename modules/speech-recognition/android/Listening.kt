@@ -25,7 +25,7 @@ internal class Listening(
             SpeechRecognizer.isOnDeviceRecognitionAvailable(context) ->
             SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
 
-        else -> throw SpeechRecognitionError.LocaleUnsupported()
+        else -> throw SpeechRecognitionError.UnsupportedLanguage()
     }
     private val done = CompletableDeferred<String>()
 
@@ -109,7 +109,7 @@ internal fun ListenOptions?.toIntent(): Intent =
     Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).also { intent ->
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-        this?.locale?.let { intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
+        this?.language?.let { intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Capitals and punctuation, as on iOS.
             intent.putExtra(
@@ -127,10 +127,10 @@ private fun Int.toModuleError(): SpeechRecognitionError = when (this) {
 
     SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> SpeechRecognitionError.Busy()
 
-    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> SpeechRecognitionError.Offline()
+    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> SpeechRecognitionError.Network()
 
     SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
-        SpeechRecognitionError.LocaleUnsupported()
+        SpeechRecognitionError.UnsupportedLanguage()
 
     else -> SpeechRecognitionError.Failed("Android's recognizer reported error $this.")
 }

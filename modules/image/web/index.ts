@@ -91,7 +91,7 @@ export const Image: WebView<ImageProps, ImageEvents, ImageHandle> = (props) => {
   const description = props.description ?? null;
 
   const [entries, setEntries] = useState<readonly Entry[]>([]);
-  const [stopped, setStopped] = useState(props.autoplay === false);
+  const [stopped, setStopped] = useState(props.autoplays === false);
   const [placeholderSize, setPlaceholderSize] = useState<{
     width: number;
     height: number;
@@ -112,7 +112,7 @@ export const Image: WebView<ImageProps, ImageEvents, ImageHandle> = (props) => {
     }),
     [],
   );
-  useEffect(() => setStopped(props.autoplay === false), [props.autoplay]);
+  useEffect(() => setStopped(props.autoplays === false), [props.autoplays]);
 
   // A new request starts only when what decides the bytes changes.
   const headersKey =
@@ -161,9 +161,9 @@ export const Image: WebView<ImageProps, ImageEvents, ImageHandle> = (props) => {
     if (!fetched) return stop;
 
     const abort = new AbortController();
-    fetchBytes(source, headers, policy, abort.signal, (loaded, total) => {
+    fetchBytes(source, headers, policy, abort.signal, (bytes, total) => {
       if (current.current === id)
-        handlers.current.onProgressed?.({ source, loaded, total });
+        handlers.current.onProgressed?.({ source, bytes, total });
     }).then(
       (blob) => {
         if (current.current !== id) return;
@@ -479,7 +479,7 @@ async function fetchBytes(
   headers: Readonly<Record<string, string>>,
   policy: CachePolicy,
   signal: AbortSignal,
-  progressed: (loaded: number, total: number) => void,
+  progressed: (bytes: number, total: number | null) => void,
 ): Promise<Blob> {
   const response = await fetch(source, {
     headers,
@@ -487,7 +487,7 @@ async function fetchBytes(
     cache: policy === "none" ? "no-store" : "default",
   });
   if (!response.ok) throw new Error(`The server answered ${response.status}`);
-  const total = Number(response.headers.get("content-length") ?? 0) || 0;
+  const total = Number(response.headers.get("content-length")) || null;
   const reader = response.body?.getReader();
   if (reader === undefined) return response.blob();
   const chunks: Uint8Array<ArrayBuffer>[] = [];

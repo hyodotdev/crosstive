@@ -141,7 +141,7 @@ export const MeshGradientView: WebView<
   MeshGradientViewProps,
   MeshGradientViewEvents,
   MeshGradientViewHandle
-> = ({columns, colors, points, transition}) => {
+> = ({columns, colors, points, transitionMs}) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const shown = useRef<Mesh | null>(null);
   // The lists are new in every render of the app, mostly with the same content.
@@ -157,7 +157,7 @@ export const MeshGradientView: WebView<
       shown.current = mesh;
       draw(element, mesh);
     };
-    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : (transition ?? 0);
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : (transitionMs ?? 0);
     const isSameGrid =
       from !== null && to !== null && from.columns === to.columns && from.points.length === to.points.length;
     if (duration === 0 || !isSameGrid) {
@@ -173,7 +173,7 @@ export const MeshGradientView: WebView<
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [content, transition]);
+  }, [content, transitionMs]);
   return createElement('canvas', {
     ref: canvas,
     width: SIDE,

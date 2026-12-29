@@ -46,8 +46,8 @@ export function SmallerVideo() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    const progressed = VideoCompressor.onProgress(({ fraction }) =>
-      setProgress((current) => (current === null ? null : fraction)),
+    const progressed = VideoCompressor.onProgressed((event) =>
+      setProgress((current) => (current === null ? null : event.progress)),
     );
     return () => {
       progressed.remove();
@@ -75,7 +75,7 @@ export function SmallerVideo() {
   const pick = () =>
     attempt(async () => {
       // Empty when the user closes the picker.
-      const [picked] = await ImagePicker.pick("videos", 1);
+      const [picked] = await ImagePicker.pick({ media: "videos" });
       if (picked) {
         setCopy(null);
         setVideo(await VideoCompressor.metadata(picked.uri));
@@ -109,7 +109,7 @@ export function SmallerVideo() {
         </Empty>
       ) : (
         <Card>
-          <Row label="Length" value={clock(video.durationMs / 1000)} />
+          <Row label="Length" value={clock(video.durationMs)} />
           <Row label="Video" value={describe(video)} />
           {copy && (
             <>

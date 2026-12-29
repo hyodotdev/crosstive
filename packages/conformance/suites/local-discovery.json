@@ -9,14 +9,14 @@
           "call": "startSearch",
           "args": ["printers"],
           "throws": {
-            "code": "invalid-type"
+            "code": "invalid-input"
           }
         },
         {
           "call": "startSearch",
           "args": ["_ipp._udp2"],
           "throws": {
-            "code": "invalid-type"
+            "code": "invalid-input"
           }
         },
         {
@@ -28,7 +28,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-type"
+            "code": "invalid-input"
           }
         }
       ]

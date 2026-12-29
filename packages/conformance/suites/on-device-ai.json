@@ -13,7 +13,7 @@
               "downloadable",
               "downloading",
               "turned-off",
-              "unsupported"
+              "unavailable"
             ]
           }
         }
@@ -615,7 +615,7 @@
       "needs": ["on-device-answers", "on-device-answer"],
       "steps": [
         {
-          "event": "text",
+          "event": "textChanged",
           "within": 20000,
           "emits": {
             "text": {
@@ -655,7 +655,7 @@
       "needs": ["on-device-model-download"],
       "steps": [
         {
-          "event": "downloadProgress",
+          "event": "downloadProgressed",
           "within": 60000,
           "emits": {
             "bytes": {
@@ -666,7 +666,7 @@
                 null
               ]
             },
-            "fraction": {
+            "progress": {
               "$oneOf": [
                 {
                   "$type": "number"

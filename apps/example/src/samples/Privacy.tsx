@@ -6,8 +6,9 @@ import { Button, Card, Label, Row, Screen } from "../ui";
 
 /** Asks for the tracking permission and shows the answer. */
 export function Privacy() {
-  const [status, setStatus] = useState(() => TrackingTransparency.status());
-  const ask = async () => setStatus(await TrackingTransparency.request());
+  const [status, setStatus] = useState(() => TrackingTransparency.permission());
+  const ask = async () =>
+    setStatus(await TrackingTransparency.requestPermission());
   return (
     <Screen>
       <Card>

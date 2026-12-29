@@ -201,7 +201,11 @@
         {
           "call": "query",
           "args": ["conformance", "SELECT x FROM t", []],
-          "returns": [{ "x": "hi 한글" }]
+          "returns": [
+            {
+              "x": "hi 한글"
+            }
+          ]
         },
         {
           "call": "remove",
@@ -263,7 +267,7 @@
           "call": "run",
           "args": ["conformance", "SELECT ?", []],
           "throws": {
-            "code": "invalid-parameter",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -273,14 +277,14 @@
           "call": "run",
           "args": ["conformance", "SELECT 1", [1]],
           "throws": {
-            "code": "invalid-parameter"
+            "code": "invalid-input"
           }
         },
         {
           "call": "query",
           "args": ["conformance", "SELECT ?", [[1]]],
           "throws": {
-            "code": "invalid-parameter"
+            "code": "invalid-input"
           }
         },
         {
@@ -295,7 +299,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-parameter"
+            "code": "invalid-input"
           }
         },
         {
@@ -310,7 +314,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-parameter"
+            "code": "invalid-input"
           }
         },
         {
@@ -324,7 +328,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-parameter"
+            "code": "invalid-input"
           }
         },
         {
@@ -432,21 +436,21 @@
           "call": "run",
           "args": ["conformance", "", []],
           "throws": {
-            "code": "failed"
+            "code": "invalid-input"
           }
         },
         {
           "call": "run",
           "args": ["conformance", "-- nothing", []],
           "throws": {
-            "code": "failed"
+            "code": "invalid-input"
           }
         },
         {
           "call": "run",
           "args": ["conformance", "SELECT 1; SELECT 2", []],
           "throws": {
-            "code": "failed"
+            "code": "invalid-input"
           }
         },
         {
@@ -563,7 +567,7 @@
             ]
           ],
           "throws": {
-            "code": "failed"
+            "code": "invalid-input"
           }
         },
         {
@@ -695,7 +699,10 @@
             ]
           ],
           "throws": {
-            "code": "failed"
+            "code": "invalid-input",
+            "message": {
+              "$contains": "Step 3: "
+            }
           }
         },
         {
@@ -1166,7 +1173,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-file"
+            "code": "unreadable"
           }
         },
         {
@@ -1254,7 +1261,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-file",
+            "code": "unreadable",
             "message": {
               "$type": "string"
             }
@@ -1264,7 +1271,7 @@
           "call": "importFile",
           "args": ["conformance-copy", "file:///crosstive-missing/a.db"],
           "throws": {
-            "code": "invalid-file",
+            "code": "unreadable",
             "message": {
               "$type": "string"
             }
@@ -1274,7 +1281,7 @@
           "call": "importFile",
           "args": ["conformance-copy", "nothing"],
           "throws": {
-            "code": "invalid-file",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -1306,7 +1313,7 @@
           "call": "exportFile",
           "args": ["conformance", "file:///crosstive-missing/a.db"],
           "throws": {
-            "code": "invalid-file",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -1316,7 +1323,7 @@
           "call": "exportFile",
           "args": ["conformance", "nothing"],
           "throws": {
-            "code": "invalid-file",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -1367,77 +1374,77 @@
           "call": "run",
           "args": ["", "SELECT 1", []],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
           "call": "run",
           "args": [".hidden", "SELECT 1", []],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
           "call": "run",
           "args": ["../up", "SELECT 1", []],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
           "call": "run",
           "args": ["a/b", "SELECT 1", []],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
           "call": "run",
           "args": ["é", "SELECT 1", []],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
           "call": "run",
           "args": ["a b", "SELECT 1", []],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
           "call": "query",
           "args": ["", "SELECT 1", []],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
           "call": "transaction",
           "args": ["", []],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
           "call": "migrate",
           "args": ["", []],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
           "call": "close",
           "args": [""],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
           "call": "remove",
           "args": [""],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
@@ -1449,7 +1456,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         },
         {
@@ -1461,7 +1468,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-name"
+            "code": "invalid-input"
           }
         }
       ]

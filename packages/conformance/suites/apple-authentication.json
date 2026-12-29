@@ -9,10 +9,10 @@
         {
           "call": "signIn",
           "returns": {
-            "user": {
+            "id": {
               "$type": "string"
             },
-            "identityToken": {
+            "idToken": {
               "$type": "string"
             },
             "authorizationCode": {

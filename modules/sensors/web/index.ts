@@ -2,7 +2,7 @@
 
 import {moduleError} from 'crosstive/src/web';
 
-import type {Attitude, Reading, Sensor, SensorAccess} from '../src';
+import type {Attitude, Reading, Sensor, SensorPermission} from '../src';
 import {acceleration, attitude, rotation} from './convert';
 
 /** What Safari has: a page asks before it gets the events. TypeScript's DOM types lack it. */
@@ -23,7 +23,7 @@ const EVENTS: Partial<Record<Sensor, 'DeviceMotionEvent' | 'DeviceOrientationEve
 const intervals = new Map<Sensor, number>();
 
 /** The user's answer in Safari, which has one for every sensor and does not tell it. */
-let answer: SensorAccess = 'not-asked';
+let answer: SensorPermission = 'not-asked';
 
 const fail = (code: 'unavailable' | 'invalid-input' | 'failed', fields?: {message: string}): Error =>
   moduleError('Sensors', 'SensorsError', code, fields);
@@ -38,11 +38,11 @@ function eventOf(sensor: Sensor): AsksPermission | undefined {
   return name !== undefined && window.isSecureContext ? (window[name] as AsksPermission | undefined) : undefined;
 }
 
-export async function available(sensor: Sensor): Promise<boolean> {
+export async function isAvailable(sensor: Sensor): Promise<boolean> {
   return eventOf(sensor) !== undefined;
 }
 
-export async function requestPermission(sensor: Sensor): Promise<SensorAccess> {
+export async function requestPermission(sensor: Sensor): Promise<SensorPermission> {
   const event = eventOf(sensor);
   if (event?.requestPermission !== undefined) {
     try {
@@ -55,7 +55,7 @@ export async function requestPermission(sensor: Sensor): Promise<SensorAccess> {
   return permission(sensor);
 }
 
-export async function permission(sensor: Sensor): Promise<SensorAccess> {
+export async function permission(sensor: Sensor): Promise<SensorPermission> {
   const event = eventOf(sensor);
   if (event === undefined) {
     throw fail('unavailable');
@@ -75,7 +75,7 @@ export async function permission(sensor: Sensor): Promise<SensorAccess> {
 
 export function setInterval(sensor: Sensor, milliseconds: number): void {
   if (milliseconds < 10) {
-    throw fail('invalid-input');
+    throw fail('invalid-input', {message: 'An interval is 10 milliseconds or more.'});
   }
   intervals.set(sensor, milliseconds);
 }

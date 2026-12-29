@@ -1,14 +1,14 @@
 // The Audio module on the web: MediaRecorder records, a worklet listens, and audio elements play.
 
-export {load, loadTracks, addTracks, removeTrack, skipTo, play, pause, seek, adjust, status, unload} from './playback';
+export {load, loadTracks, addTracks, removeTrack, skipTo, play, pause, seekTo, adjust, status, unload} from './playback';
 export {setMode, showControls, hideControls, onPlaybackChanged, onPlaybackFailed} from './playback';
 export {
   microphones,
   onRecordingInterrupted,
-  onRecordingProgress,
+  onRecordingProgressed,
   pauseRecording,
-  recordingPermission,
-  requestRecordingPermission,
+  permission,
+  requestPermission,
   resumeRecording,
   startRecording,
   stopRecording,

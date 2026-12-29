@@ -72,7 +72,7 @@ internal class EventScreen {
             activity.startActivity(intent)
             back.await()
         } catch (_: ActivityNotFoundException) {
-            throw CalendarError.Failed("The device has no calendar app.")
+            throw CalendarError.Unavailable()
         } catch (error: SecurityException) {
             throw CalendarError.Failed(error.toString())
         } finally {

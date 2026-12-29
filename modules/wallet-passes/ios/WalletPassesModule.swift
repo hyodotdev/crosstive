@@ -9,7 +9,7 @@ final class WalletPassesModule: WalletPassesSpec, Sendable {
 
     func addIOS(passUris: [String]) async throws(WalletPassesError) -> Bool {
         guard await canAdd() else { throw .unavailable }
-        guard !passUris.isEmpty else { throw .invalidPass(message: "There is no pass to add.") }
+        guard !passUris.isEmpty else { throw .invalidInput(message: "There is no pass to add.") }
         var files: [Data] = []
         for uri in passUris { files.append(try await Self.read(uri)) }
         return try await show(files)
@@ -22,7 +22,7 @@ final class WalletPassesModule: WalletPassesSpec, Sendable {
             do {
                 passes.append(try PKPass(data: file))
             } catch {
-                throw .invalidPass(message: error.localizedDescription)
+                throw .invalidInput(message: error.localizedDescription)
             }
         }
         try await PassScreen.show(passes)
@@ -52,18 +52,18 @@ final class WalletPassesModule: WalletPassesSpec, Sendable {
 
     private static func read(_ uri: String) async throws(WalletPassesError) -> Data {
         guard let url = URL(string: uri) else {
-            throw .invalidPass(message: "`\(uri)` is no address.")
+            throw .invalidInput(message: "`\(uri)` is no address.")
         }
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
             if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 {
-                throw WalletPassesError.invalidPass(message: "The server answered with \(status).")
+                throw WalletPassesError.invalidInput(message: "The server answered with \(status).")
             }
             return data
         } catch let error as WalletPassesError {
             throw error
         } catch {
-            throw .invalidPass(message: error.localizedDescription)
+            throw .invalidInput(message: error.localizedDescription)
         }
     }
 }

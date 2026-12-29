@@ -9,13 +9,13 @@ enum AlarmSound {
     /// The name of the copy, or `nil` without a sound.
     static func file(_ uri: String?) async throws(AlarmsError) -> String? {
         guard let uri else { return nil }
-        guard let url = URL(string: uri) else { throw .soundUnreadable }
+        guard let url = URL(string: uri) else { throw .unreadable }
         do {
             // Also `http`, where a development build has its files.
             let (sound, response) = try await URLSession.shared.data(from: url)
             guard (response as? HTTPURLResponse).map({ $0.statusCode == 200 }) ?? true,
                 !sound.isEmpty
-            else { throw AlarmsError.soundUnreadable }
+            else { throw AlarmsError.unreadable }
             let folder = try folder()
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             // The content names the copy, so a sound that changed is another file.
@@ -29,7 +29,7 @@ enum AlarmSound {
             }
             return name
         } catch {
-            throw .soundUnreadable
+            throw .unreadable
         }
     }
 

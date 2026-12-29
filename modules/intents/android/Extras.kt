@@ -36,8 +36,10 @@ internal fun Map<String, Json>.toBundle(): Bundle = Bundle().also { bundle ->
                 val texts = value.items.filterIsInstance<Json.String>().map { it.value }
                 val numbers = value.items.filterIsInstance<Json.Number>().map { it.toNumber() }
                 val size = value.items.size
-                require(texts.size == size || numbers.size == size) {
-                    "The list `$name` holds something else than only texts or only numbers."
+                if (texts.size != size && numbers.size != size) {
+                    throw IntentsError.InvalidInput(
+                        "The list `$name` holds something else than only texts or only numbers."
+                    )
                 }
                 when {
                     texts.size == size -> bundle.putStringArray(name, texts.toTypedArray())

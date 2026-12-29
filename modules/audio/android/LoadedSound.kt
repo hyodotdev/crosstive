@@ -111,9 +111,8 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
         player.pause()
     }
 
-    fun seek(seconds: Double) {
-        val position = if (seconds.isFinite()) seconds.coerceAtLeast(0.0) else 0.0
-        player.seekTo((position * 1000).toLong())
+    fun seekTo(positionMs: Double) {
+        player.seekTo(if (positionMs.isFinite()) positionMs.toLong().coerceAtLeast(0) else 0)
         // The player stops for good at its end, and would play on by itself after a seek.
         if (last?.finished == true) player.pause()
         // While the sound is paused, only the position changes.
@@ -121,7 +120,7 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
     }
 
     fun skip(track: UInt) {
-        if (track.toInt() !in 0 until player.mediaItemCount) throw AudioError.NoSuchTrack()
+        if (track.toInt() !in 0 until player.mediaItemCount) throw AudioError.NotFound()
         begin(track.toInt())
         report()
     }
@@ -141,7 +140,7 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
     /** Goes to the start of the track first, as every player does. */
     fun skipToPrevious() {
         if (player.currentPosition > player.maxSeekToPreviousPosition || !player.hasPreviousMediaItem()) {
-            seek(0.0)
+            seekTo(0.0)
         } else {
             skip(player.previousMediaItemIndex.toUInt())
         }
@@ -149,13 +148,13 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
 
     fun add(context: Context, tracks: List<Track>, position: UInt?) {
         val at = position?.toInt() ?: player.mediaItemCount
-        if (at !in 0..player.mediaItemCount) throw AudioError.NoSuchTrack()
+        if (at !in 0..player.mediaItemCount) throw AudioError.NotFound()
         player.addMediaItems(at, tracks.map { it.item(context) })
         report()
     }
 
     fun remove(track: UInt) {
-        if (track.toInt() !in 0 until player.mediaItemCount) throw AudioError.NoSuchTrack()
+        if (track.toInt() !in 0 until player.mediaItemCount) throw AudioError.NotFound()
         if (player.mediaItemCount == 1) return
         val removed = track.toInt()
         if (removed == player.currentMediaItemIndex) {
@@ -189,17 +188,14 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
         val state = player.playbackState
         val finished = state == Player.STATE_ENDED
         // A live stream has no length.
-        val duration = if (player.isCurrentMediaItemLive || player.duration == C.TIME_UNSET) {
-            0.0
-        } else {
-            player.duration / 1000.0
-        }
+        val durationMs = player.duration.toDouble()
+            .takeUnless { player.isCurrentMediaItemLive || player.duration == C.TIME_UNSET }
         val playing = player.playWhenReady && !finished && failure == null
         return PlaybackStatus(
             sound = id,
             track = player.currentMediaItemIndex.toUInt(),
-            position = if (finished) duration else player.currentPosition / 1000.0,
-            duration = duration,
+            positionMs = durationMs.takeIf { finished } ?: player.currentPosition.toDouble(),
+            durationMs = durationMs,
             playing = playing,
             waiting = playing && state == Player.STATE_BUFFERING,
             finished = finished
@@ -219,7 +215,7 @@ internal class LoadedSound(context: Context, val id: UInt, tracks: List<Track>, 
     private fun report(isTick: Boolean = false) {
         if (!ready.isCompleted) return
         val status = status()
-        val isNew = status.copy(position = 0.0) != last?.copy(position = 0.0)
+        val isNew = status.copy(positionMs = 0.0) != last?.copy(positionMs = 0.0)
         last = status
         if (isNew || isTick) events.changed(this, status, isTick && !isNew)
     }

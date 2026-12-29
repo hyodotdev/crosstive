@@ -14,7 +14,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-value"
+            "code": "invalid-input"
           }
         }
       ]
@@ -32,7 +32,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-value"
+            "code": "invalid-input"
           }
         }
       ]
@@ -50,7 +50,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-value"
+            "code": "invalid-input"
           }
         },
         {
@@ -62,7 +62,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-value"
+            "code": "invalid-input"
           }
         },
         {
@@ -74,7 +74,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-value"
+            "code": "invalid-input"
           }
         }
       ]
@@ -93,7 +93,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-value"
+            "code": "invalid-input"
           }
         }
       ]
@@ -107,11 +107,11 @@
           "args": [
             {
               "mode": "time",
-              "minuteInterval": 7
+              "minuteIntervalIOS": 7
             }
           ],
           "throws": {
-            "code": "invalid-value"
+            "code": "invalid-input"
           }
         }
       ]
@@ -178,7 +178,7 @@
             }
           ],
           "throws": {
-            "code": "not-allowed"
+            "code": "unavailable"
           }
         }
       ]

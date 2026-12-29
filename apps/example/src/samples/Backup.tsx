@@ -45,7 +45,7 @@ export function Backup() {
   const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
-    const subscription = Zip.onProgress(({ bytes, total }) =>
+    const subscription = Zip.onProgressed(({ bytes, total }) =>
       setDone(bytes / total),
     );
     return () => subscription.remove();

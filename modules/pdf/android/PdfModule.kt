@@ -21,7 +21,7 @@ class PdfModule : PdfSpec {
     override suspend fun text(uri: String, page: UInt, password: String?): String =
         read(uri, password) { it.text(it.index(page)) ?: throw PdfError.Unavailable() }
 
-    override suspend fun render(uri: String, page: UInt, options: PdfRenderOptions?): PdfPicture =
+    override suspend fun render(uri: String, page: UInt, options: PdfRenderOptions?): PdfImage =
         read(uri, options?.password) { file ->
             val index = file.index(page)
             val size = file.size(index)
@@ -41,10 +41,15 @@ class PdfModule : PdfSpec {
     private suspend fun <T> read(uri: String, password: String?, read: (PdfFile) -> T): T =
         withContext(Dispatchers.IO) { PdfFile.open(uri, password).use(read) }
 
-    private fun PdfFile.index(page: UInt): Int =
-        if (page < pageCount.toUInt()) page.toInt() else throw PdfError.NoSuchPage()
+    private fun PdfFile.index(page: UInt): Int = if (page <
+        pageCount.toUInt()
+    ) {
+        page.toInt()
+    } else {
+        throw PdfError.InvalidInput("There is no page $page.")
+    }
 
-    private fun save(bitmap: Bitmap): PdfPicture {
+    private fun save(bitmap: Bitmap): PdfImage {
         val directory = File(Crosstive.applicationContext.cacheDir, "crosstive-pdf")
         val file = File(directory, "${UUID.randomUUID()}.png")
         try {
@@ -56,7 +61,7 @@ class PdfModule : PdfSpec {
             file.delete()
             throw PdfError.Failed(error.toString())
         }
-        return PdfPicture(Uri.fromFile(file).toString(), bitmap.width.toUInt(), bitmap.height.toUInt())
+        return PdfImage(Uri.fromFile(file).toString(), bitmap.width.toUInt(), bitmap.height.toUInt())
     }
 }
 

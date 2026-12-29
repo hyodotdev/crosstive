@@ -12,13 +12,13 @@ final class ContactsModule: ContactsSpec {
         try await ContactScreens.pick()
     }
 
-    func requestPermission() async throws(ContactsError) -> ContactAccess {
+    func requestPermission() async throws(ContactsError) -> ContactsPermission {
         // A refusal arrives as an error too; the status tells what the user answered.
         _ = try? await CNContactStore().requestAccess(for: .contacts)
         return await permission()
     }
 
-    func permission() async -> ContactAccess {
+    func permission() async -> ContactsPermission {
         let access = ContactStore.access
         changes.startIfAllowed()
         return access
@@ -45,7 +45,7 @@ final class ContactsModule: ContactsSpec {
         }
     }
 
-    func picture(id: String) async throws(ContactsError) -> String? {
+    func image(id: String) async throws(ContactsError) -> String? {
         try requireAccess()
         return try await ContactStore.run { store throws(ContactsError) in
             let keys = [
@@ -114,7 +114,7 @@ final class ContactsModule: ContactsSpec {
 enum ContactStore {
     nonisolated(unsafe) static let shared = CNContactStore()
 
-    static var access: ContactAccess {
+    static var access: ContactsPermission {
         let status = CNContactStore.authorizationStatus(for: .contacts)
         if #available(iOS 18, *), status == .limited { return .limited }
         switch status {

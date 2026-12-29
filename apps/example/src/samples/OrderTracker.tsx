@@ -19,7 +19,7 @@ const content = (stop: number): LiveActivityContent => ({
   title: STOPS[stop].title,
   text: STOPS[stop].text,
   shortText: `${STOPS[stop].minutes} min`,
-  symbol: stop === 0 ? "frying.pan.fill" : "bicycle",
+  symbolIOS: stop === 0 ? "frying.pan.fill" : "bicycle",
   progress: (stop + 1) / STOPS.length,
   steps: STOPS.length,
   color: "#E8590C",
@@ -67,10 +67,10 @@ export function OrderTracker() {
           content: {
             title: "Delivered",
             text: "Enjoy your meal",
-            symbol: "checkmark.circle.fill",
+            symbolIOS: "checkmark.circle.fill",
             color: "#2B8A3E",
           },
-          keepSeconds: 60,
+          keepMs: 60_000,
         });
         setStop(undefined);
       }
@@ -84,10 +84,10 @@ export function OrderTracker() {
         {
           title: "Green tea",
           text: "Take the leaves out in time",
-          symbol: "cup.and.saucer.fill",
+          symbolIOS: "cup.and.saucer.fill",
           color: "#2B8A3E",
-          startedAtMs: now,
-          endsAtMs: now + 3 * 60_000,
+          startedAt: now,
+          endsAt: now + 3 * 60_000,
         },
         { id: "tea" },
       );

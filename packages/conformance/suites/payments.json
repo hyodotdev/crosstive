@@ -185,7 +185,7 @@
                 "test": true
               },
               "needsEmail": true,
-              "needsPhone": true
+              "needsPhoneNumber": true
             }
           ],
           "returns": {
@@ -199,7 +199,7 @@
               "network": {
                 "$type": "string"
               },
-              "phone": {
+              "phoneNumber": {
                 "$type": "string"
               },
               "billingAddress": null

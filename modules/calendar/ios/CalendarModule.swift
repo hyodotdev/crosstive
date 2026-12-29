@@ -10,7 +10,7 @@ final class CalendarModule: CalendarSpec {
 
     func showNew(event: EventDetails) async throws(CalendarError) -> Bool? {
         let plan = try EventPlan(event, device: .current)
-        let link = try EventFields.link(event.url)
+        let link = try EventFields.link(event.urlIOS)
         if #unavailable(iOS 17) {
             // Before iOS 17 the form runs inside the app and needs its access.
             guard try await requestPermission() == .granted else { throw .permissionDenied }
@@ -18,7 +18,7 @@ final class CalendarModule: CalendarSpec {
         return try await EventScreen.create(event, plan, link)
     }
 
-    func requestPermission() async throws(CalendarError) -> CalendarAccess {
+    func requestPermission() async throws(CalendarError) -> CalendarPermission {
         // A refusal is no error here; the status tells what the user answered.
         if #available(iOS 17, *) {
             _ = try? await EKEventStore().requestFullAccessToEvents()
@@ -28,7 +28,7 @@ final class CalendarModule: CalendarSpec {
         return DeviceEvents.access
     }
 
-    func permission() async -> CalendarAccess { DeviceEvents.access }
+    func permission() async -> CalendarPermission { DeviceEvents.access }
 
     func calendars() async throws(CalendarError) -> [DeviceCalendar] {
         try await events.calendars()
@@ -47,16 +47,16 @@ final class CalendarModule: CalendarSpec {
     }
 
     func add(event: EventDetails) async throws(CalendarError) -> String {
-        guard event.title != nil else { throw .invalidEvent(message: "`title` is missing.") }
+        guard event.title != nil else { throw .invalidInput(message: "`title` is missing.") }
         let plan = try EventPlan(event, device: .current)
-        return try await events.add(event, plan, EventFields.link(event.url))
+        return try await events.add(event, plan, EventFields.link(event.urlIOS))
     }
 
     func update(
         id: String, event: EventDetails, options: OccurrenceOptions
     ) async throws(CalendarError) -> String {
         try EventPlan.check(event, options)
-        return try await events.update(id, event, EventFields.link(event.url), options)
+        return try await events.update(id, event, EventFields.link(event.urlIOS), options)
     }
 
     func remove(id: String, options: OccurrenceOptions) async throws(CalendarError) {
@@ -67,7 +67,7 @@ final class CalendarModule: CalendarSpec {
 
 /// The events on the device. An actor, since what a store returns belongs to one thread at a time.
 private actor DeviceEvents {
-    private var made: (store: EKEventStore, access: CalendarAccess)?
+    private var made: (store: EKEventStore, access: CalendarPermission)?
 
     /// A store shows what the user allowed when it was made, so another access needs a new one.
     private var store: EKEventStore {
@@ -78,7 +78,7 @@ private actor DeviceEvents {
         return store
     }
 
-    static var access: CalendarAccess {
+    static var access: CalendarPermission {
         let status = EKEventStore.authorizationStatus(for: .event)
         if #available(iOS 17, *) {
             switch status {
@@ -327,7 +327,7 @@ private actor DeviceEvents {
             .readOnly
         case .datesInverted, .durationGreaterThanRecurrence, .alarmGreaterThanRecurrence,
             .startDateTooFarInFuture:
-            .invalidEvent(message: message)
+            .invalidInput(message: message)
         default: .failed(message: message)
         }
     }

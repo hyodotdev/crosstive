@@ -87,7 +87,9 @@ class IntentsModule : IntentsSpec {
     }
 
     private fun Intent.toAndroid(): AndroidIntent {
-        require(className == null || packageName != null) { "`className` needs `packageName`." }
+        if (className != null && packageName == null) {
+            throw IntentsError.InvalidInput("`className` needs `packageName`.")
+        }
         val given = data?.let(Uri::parse)
         val uri = if (given?.scheme == "file") IntentsFileProvider.share(context, given.path) else given
         val type = mimeType ?: given?.takeIf { it.scheme == "file" }?.path?.let(::typeOf)
@@ -152,10 +154,10 @@ class IntentsModule : IntentsSpec {
     private fun launching(action: () -> Unit) = try {
         action()
     } catch (error: ActivityNotFoundException) {
-        throw IntentsError.NoApp()
+        throw IntentsError.Unavailable()
     } catch (error: IntentSender.SendIntentException) {
-        throw IntentsError.NoApp()
+        throw IntentsError.Unavailable()
     } catch (error: SecurityException) {
-        throw IntentsError.NotAllowed(error.message ?: error.toString())
+        throw IntentsError.PermissionDenied(error.message ?: error.toString())
     }
 }

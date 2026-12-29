@@ -1,6 +1,6 @@
 import type {
   Microphone,
-  MicrophoneAccess,
+  MicrophonePermission,
   Recording,
   RecordingInterruption,
   RecordingOptions,
@@ -13,7 +13,7 @@ const BITS = {voice: 32_000, standard: 96_000, high: 256_000};
 const progress = listeners<RecordingProgress>();
 const interruptions = listeners<RecordingInterruption>();
 
-export const onRecordingProgress = progress.add;
+export const onRecordingProgressed = progress.add;
 export const onRecordingInterrupted = interruptions.add;
 
 /** Recordings know their length; the browser reports none for them. */
@@ -37,7 +37,7 @@ interface Recorder {
 let current: Recorder | null = null;
 let starting: Promise<void> | null = null;
 
-export async function requestRecordingPermission(): Promise<MicrophoneAccess> {
+export async function requestPermission(): Promise<MicrophonePermission> {
   try {
     closeMicrophone(await openMicrophone());
     return 'granted';
@@ -49,7 +49,7 @@ export async function requestRecordingPermission(): Promise<MicrophoneAccess> {
   }
 }
 
-export async function recordingPermission(): Promise<MicrophoneAccess> {
+export async function permission(): Promise<MicrophonePermission> {
   try {
     const {state} = await navigator.permissions.query({name: 'microphone'});
     return state === 'prompt' ? 'not-asked' : state;
@@ -107,9 +107,9 @@ function record(stream: MediaStream, options?: RecordingOptions | null): Recorde
       return;
     }
     analyser.getFloatTimeDomainData(samples);
-    const duration = durationOf(recording);
-    progress.emit({duration, level: levelOf(samples)});
-    if (options?.maxDuration != null && duration >= options.maxDuration) {
+    const durationMs = durationOf(recording);
+    progress.emit({durationMs, level: levelOf(samples)});
+    if (options?.maxDurationMs != null && durationMs >= options.maxDurationMs) {
       void interrupt(recording, 'The recording reached its longest duration.');
     }
   }, 100);
@@ -128,8 +128,9 @@ function record(stream: MediaStream, options?: RecordingOptions | null): Recorde
   return recording;
 }
 
+/** In milliseconds. */
 function durationOf({before, since}: Recorder): number {
-  return (before + (since === null ? 0 : performance.now() - since)) / 1000;
+  return before + (since === null ? 0 : performance.now() - since);
 }
 
 /** A call made while the recording starts waits for it, as on a phone. Its failure is not theirs. */
@@ -147,7 +148,7 @@ export async function pauseRecording(): Promise<void> {
   const recording = running();
   if (recording.recorder.state === 'recording') {
     recording.recorder.pause();
-    recording.before = durationOf(recording) * 1000;
+    recording.before = durationOf(recording);
     recording.since = null;
   }
 }
@@ -164,8 +165,8 @@ export async function resumeRecording(): Promise<void> {
 /** Ends the recording and keeps its file for `stopRecording`. */
 async function interrupt(recording: Recorder, message: string): Promise<void> {
   if (recording.result === undefined) {
-    const {duration} = await finish(recording);
-    interruptions.emit({duration, message});
+    const {durationMs} = await finish(recording);
+    interruptions.emit({durationMs, message});
   }
 }
 
@@ -176,7 +177,7 @@ function finish(recording: Recorder): Promise<Recording> {
 
 async function close(recording: Recorder): Promise<Recording> {
   clearInterval(recording.ticker);
-  const duration = durationOf(recording);
+  const durationMs = durationOf(recording);
   // A microphone that was unplugged has stopped the recorder already.
   if (recording.recorder.state !== 'inactive') {
     recording.recorder.stop();
@@ -186,8 +187,8 @@ async function close(recording: Recorder): Promise<Recording> {
   await recording.context.close();
   const blob = new Blob(recording.chunks, {type: recording.recorder.mimeType});
   const uri = URL.createObjectURL(blob);
-  recordedDurations.set(uri, duration);
-  return {uri, duration};
+  recordedDurations.set(uri, durationMs);
+  return {uri, durationMs};
 }
 
 export async function stopRecording(): Promise<Recording> {

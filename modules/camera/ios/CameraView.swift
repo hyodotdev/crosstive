@@ -71,7 +71,7 @@ public final class CameraView: UIView, CameraViewSpec {
 
     public func update(_ props: CameraViewProps) {
         self.props = props
-        preview.videoGravity = props.fit == .contain ? .resizeAspect : .resizeAspectFill
+        preview.videoGravity = props.contentFit == .contain ? .resizeAspect : .resizeAspectFill
         apply()
     }
 

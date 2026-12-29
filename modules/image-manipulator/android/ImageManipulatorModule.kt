@@ -45,7 +45,7 @@ class ImageManipulatorModule : ImageManipulatorSpec {
     }
 
     private fun apply(step: EditStep, image: Bitmap, number: Int): Bitmap {
-        fun invalid(reason: String) = ImageManipulatorError.InvalidStep("Step $number: $reason")
+        fun invalid(reason: String) = ImageManipulatorError.InvalidInput("Step $number: $reason")
         val width = image.width
         val height = image.height
         return when (step) {

@@ -48,17 +48,20 @@ class QuickActionsModule : QuickActionsSpec {
         val limit = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context)
         if (actions.size > limit) throw QuickActionsError.TooMany(limit.toUInt())
         val shortcuts = actions.mapIndexed { rank, action -> shortcut(action, rank) }
-        if (!ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)) throw QuickActionsError.Refused()
+        if (!ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)) {
+            throw QuickActionsError.Failed("Android refused the quick actions.")
+        }
     }
 
     override fun chosen(): Flow<ChosenAction> = chosenActions.flow
 
     private fun shortcut(action: QuickAction, rank: Int): ShortcutInfoCompat {
-        if (action.id.isEmpty() || action.title.isEmpty()) throw QuickActionsError.Refused()
+        if (action.id.isEmpty()) throw QuickActionsError.InvalidInput("An `id` is empty.")
+        if (action.title.isEmpty()) throw QuickActionsError.InvalidInput("A `title` is empty.")
         val data = PersistableBundle()
         action.data?.forEach { (key, value) -> data.putString(key, value) }
         val intent = Crosstive.launchIntent()
-            ?: throw QuickActionsError.Refused()
+            ?: throw QuickActionsError.Failed("The app has no screen to open.")
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(ID, action.id).putExtra(DATA, data)
         val shortcut = ShortcutInfoCompat.Builder(context, action.id)
             .setShortLabel(action.title)
@@ -88,7 +91,7 @@ class QuickActionsModule : QuickActionsSpec {
         } catch (error: SecurityException) {
             null
         }
-        return IconCompat.createWithBitmap(picture ?: throw QuickActionsError.IconUnreadable())
+        return IconCompat.createWithBitmap(picture ?: throw QuickActionsError.Unreadable())
     }
 
     private companion object {

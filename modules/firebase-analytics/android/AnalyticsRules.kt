@@ -71,9 +71,9 @@ internal object AnalyticsRules {
         return bundle
     }
 
-    fun sessionTimeout(seconds: Double) {
-        if (!seconds.isFinite() || seconds <= 0) {
-            invalid("The session timeout must be a positive number of seconds, not $seconds.")
+    fun sessionTimeout(timeoutMs: Double) {
+        if (!timeoutMs.isFinite() || timeoutMs <= 0) {
+            invalid("The session timeout must be a positive number of milliseconds, not $timeoutMs.")
         }
     }
 

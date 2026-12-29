@@ -7,7 +7,7 @@ import {moduleError, type WebView} from 'crosstive/src/web';
 import type {
   PdfFailureReason,
   PdfInfo,
-  PdfPicture,
+  PdfImage,
   PdfRenderOptions,
   PdfViewEvents,
   PdfViewHandle,
@@ -33,7 +33,7 @@ export async function text(uri: string, page: number, password?: string | null):
   });
 }
 
-export async function render(uri: string, page: number, options?: PdfRenderOptions | null): Promise<PdfPicture> {
+export async function render(uri: string, page: number, options?: PdfRenderOptions | null): Promise<PdfImage> {
   return read(uri, options?.password, async (document) => {
     const shown = await pageOf(document, page);
     const {width, height} = shown.getViewport({scale: 1});
@@ -74,7 +74,7 @@ async function read<T>(
 
 async function pageOf(document: PdfDocument, page: number): Promise<PdfPage> {
   if (page >= document.numPages) {
-    throw error('no-such-page');
+    throw error('invalid-input', {message: `There is no page ${page}.`});
   }
   return document.getPage(page + 1);
 }

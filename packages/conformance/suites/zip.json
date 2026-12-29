@@ -32,7 +32,7 @@
               "isDirectory": true,
               "size": 0,
               "compressedSize": 0,
-              "isEncrypted": false
+              "encrypted": false
             },
             {
               "name": "conformance-zip/letter.txt",
@@ -41,7 +41,7 @@
               "compressedSize": {
                 "$type": "number"
               },
-              "isEncrypted": false
+              "encrypted": false
             }
           ]
         },
@@ -105,7 +105,7 @@
             },
             {
               "password": "wrong",
-              "maxSize": null
+              "maxBytes": null
             }
           ],
           "throws": {
@@ -143,7 +143,7 @@
       ]
     },
     {
-      "name": "unpack stops at maxSize",
+      "name": "unpack stops at maxBytes",
       "needs": ["zip-files"],
       "steps": [
         {
@@ -171,7 +171,7 @@
             },
             {
               "password": null,
-              "maxSize": 6
+              "maxBytes": 6
             }
           ],
           "throws": {
@@ -189,7 +189,7 @@
             },
             {
               "password": null,
-              "maxSize": 7
+              "maxBytes": 7
             }
           ]
         }
@@ -200,7 +200,7 @@
       "needs": ["zip-progress"],
       "steps": [
         {
-          "event": "progress",
+          "event": "progressed",
           "within": 5000,
           "emits": {
             "uri": {
@@ -224,7 +224,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-zip"
+            "code": "unreadable"
           }
         },
         {
@@ -242,7 +242,7 @@
           "call": "list",
           "args": ["https://example.com/a.zip"],
           "throws": {
-            "code": "invalid-uri"
+            "code": "invalid-input"
           }
         }
       ]

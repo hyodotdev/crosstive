@@ -134,7 +134,7 @@ internal class CallSession(val call: Call, @Volatile private var state: CallStat
         when (result) {
             is CallControlResult.Success -> Unit
             is CallControlResult.Error -> throw CallsError.Failed("Android refused with ${result.errorCode}.")
-            null -> throw CallsError.NoSuchCall()
+            null -> throw CallsError.NotFound()
         }
     }
 

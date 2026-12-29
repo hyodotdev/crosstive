@@ -71,7 +71,7 @@
           "args": ["crosstive-conformance"]
         },
         {
-          "event": "message",
+          "event": "received",
           "within": 120000,
           "emits": {
             "messageId": { "$oneOf": [{ "$type": "string" }, null] },

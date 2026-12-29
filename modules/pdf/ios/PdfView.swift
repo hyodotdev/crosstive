@@ -141,7 +141,7 @@ extension PdfError {
         case .notFound: .notFound
         case .wrongPassword: .wrongPassword
         case .unavailable: .unavailable
-        case .unreadable, .noSuchPage, .failed: .unreadable
+        case .unreadable, .invalidInput, .failed: .unreadable
         }
     }
 }

@@ -70,11 +70,15 @@ export function Viewfinder() {
       const sound = await Camera.requestMicrophonePermission();
       setRecording(true);
       try {
-        const { uri, seconds } = await Camera.record({
+        const { uri, durationMs } = await Camera.record({
           muted: sound !== "granted",
-          maxSeconds: 15,
+          maxDurationMs: 15_000,
         });
-        return { uri, kind: "video", about: `${seconds.toFixed(1)} seconds` };
+        return {
+          uri,
+          kind: "video",
+          about: `${(durationMs / 1000).toFixed(1)} seconds`,
+        };
       } finally {
         setRecording(false);
       }

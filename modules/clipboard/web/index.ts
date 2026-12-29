@@ -16,14 +16,14 @@ function clipboard(): Clipboard {
   }
   // Browsers leave it out of pages served over plain HTTP.
   throw window.isSecureContext
-    ? error('failed', {message: 'This browser has no Clipboard API.'})
-    : error('not-allowed');
+    ? error('unavailable')
+    : error('permission-denied');
 }
 
 /** What the browser threw, as a module error. */
 function failure(thrown: unknown): Error {
   if (thrown instanceof DOMException && (thrown.name === 'NotAllowedError' || thrown.name === 'SecurityError')) {
-    return error('not-allowed');
+    return error('permission-denied');
   }
   return error('failed', {
     message: thrown instanceof Error ? thrown.message : String(thrown),
@@ -135,7 +135,7 @@ export async function setImage(uri: string): Promise<void> {
       () => true,
       () => false,
     );
-    throw readable ? failure(thrown) : error('image-unreadable');
+    throw readable ? failure(thrown) : error('unreadable');
   }
 }
 
@@ -147,7 +147,7 @@ export async function contents(): Promise<ClipboardContents> {
     .then((status) => status.state)
     .catch(() => 'unsupported');
   if (permission !== 'granted') {
-    throw error('not-allowed');
+    throw error('permission-denied');
   }
   return using(async (target) => {
     const types = (await target.read()).flatMap((item) => item.types);

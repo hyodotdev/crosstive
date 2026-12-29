@@ -35,11 +35,11 @@ final class GoogleSignInModule: GoogleSignInSpec {
         }
     }
 
-    // Every sign-in asks for the chooser, so only the token for `revoke` is left to forget.
+    // Every sign-in asks for the chooser, so only the token for `unlink` is left to forget.
     func signOut() async throws(GoogleSignInError) { KeptToken.save(nil) }
 
-    func revoke() async throws(GoogleSignInError) {
-        guard let token = KeptToken.read() else { throw .signedOut }
+    func unlink() async throws(GoogleSignInError) {
+        guard let token = KeptToken.read() else { throw .notSignedIn }
         do {
             try await CodeExchange.revoke(token)
         } catch let error as GoogleSignInError {
@@ -108,7 +108,7 @@ private struct CodeExchange {
         return code
     }
 
-    /// Who signed in, and the token that `revoke` gives back to Google.
+    /// Who signed in, and the token that `unlink` gives back to Google.
     func user(for code: String) async throws -> (GoogleUser, refreshToken: String?) {
         var fields = [
             ("client_id", client),
@@ -143,7 +143,7 @@ private struct CodeExchange {
             name: claims.name,
             givenName: claims.givenName,
             familyName: claims.familyName,
-            photoUrl: claims.picture
+            profileImageUrl: claims.picture
         )
         return (user, reply?.refreshToken)
     }
@@ -213,7 +213,7 @@ private enum KeptToken {
         return (found as? Data).map { String(decoding: $0, as: UTF8.self) }
     }
 
-    /// Without the keychain only `revoke` is lost, so a failure does not stop a sign-in.
+    /// Without the keychain only `unlink` is lost, so a failure does not stop a sign-in.
     static func save(_ token: String?) {
         SecItemDelete(item as CFDictionary)
         guard let token else { return }

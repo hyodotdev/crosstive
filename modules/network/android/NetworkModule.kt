@@ -46,7 +46,7 @@ class NetworkModule : NetworkSpec {
         return chosen?.hostAddress?.substringBefore('%')
     }
 
-    override suspend fun airplaneModeAndroid(): Boolean =
+    override suspend fun isAirplaneModeAndroid(): Boolean =
         Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0
 
     override suspend fun cellular(): CellularNetwork? {
@@ -56,9 +56,9 @@ class NetworkModule : NetworkSpec {
         val operator = phone.networkOperator.orEmpty().ifEmpty { return null }
         return CellularNetwork(
             generation = generation(phone),
-            carrier = phone.networkOperatorName.orEmpty().ifEmpty { null },
-            country = phone.networkCountryIso.orEmpty().uppercase(Locale.ROOT).ifEmpty { null },
-            operatorCode = operator
+            carrierAndroid = phone.networkOperatorName.orEmpty().ifEmpty { null },
+            countryAndroid = phone.networkCountryIso.orEmpty().uppercase(Locale.ROOT).ifEmpty { null },
+            operatorCodeAndroid = operator
         )
     }
 

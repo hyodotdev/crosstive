@@ -88,15 +88,15 @@ final class MapView: UIView, MapViewSpec, MKMapViewDelegate, UIGestureRecognizer
 
     // MARK: - Moving
 
-    func moveTo(camera: MapCamera, seconds: Double?) {
-        move(seconds) { [self] in
+    func moveTo(camera: MapCamera, durationMs: Double?) {
+        move(durationMs) { [self] in
             if let camera = self.camera(camera) { map.camera = camera }
         }
     }
 
-    func showPoints(points: [MapPoint], padding: Double?, seconds: Double?) {
+    func showPoints(points: [MapPoint], padding: Double?, durationMs: Double?) {
         guard var area = MKMapRect(around: points.coordinates.map(MKMapPoint.init)) else { return }
-        move(seconds) { [self] in
+        move(durationMs) { [self] in
             // One point, or a few on one spot, show as much as zoom 16.
             let least = bounds.width * MKMapSize.world.width / 256 / pow(2, 16)
             let missing = (max(0, least - area.width), max(0, least - area.height))
@@ -108,9 +108,11 @@ final class MapView: UIView, MapViewSpec, MKMapViewDelegate, UIGestureRecognizer
         }
     }
 
-    private func move(_ seconds: Double?, _ change: @escaping () -> Void) {
-        guard isLoaded else { return waiting.append { [weak self] in self?.move(seconds, change) } }
-        let seconds = seconds ?? 0.5
+    private func move(_ durationMs: Double?, _ change: @escaping () -> Void) {
+        guard isLoaded else {
+            return waiting.append { [weak self] in self?.move(durationMs, change) }
+        }
+        let seconds = (durationMs ?? 500) / 1000
         guard seconds > 0 else { return change() }
         UIView.animate(withDuration: seconds, animations: change)
     }
@@ -251,7 +253,8 @@ final class MapView: UIView, MapViewSpec, MKMapViewDelegate, UIGestureRecognizer
             events.markerPressed(MapItem(id: marker.marker.id))
         } else if let group = annotation as? MKClusterAnnotation {
             showPoints(
-                points: group.memberAnnotations.map(\.coordinate.point), padding: 64, seconds: nil)
+                points: group.memberAnnotations.map(\.coordinate.point), padding: 64,
+                durationMs: nil)
         }
     }
 

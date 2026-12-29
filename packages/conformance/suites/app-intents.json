@@ -231,7 +231,7 @@
           "call": "setChoices",
           "args": ["drinks", []],
           "throws": {
-            "code": "unsupported"
+            "code": "unavailable"
           }
         }
       ]

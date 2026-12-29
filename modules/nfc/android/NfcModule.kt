@@ -37,22 +37,23 @@ class NfcModule : NfcSpec {
         try {
             Crosstive.applicationContext.startActivity(intent)
         } catch (error: ActivityNotFoundException) {
-            throw NfcError.Unsupported()
+            throw NfcError.Unavailable()
         }
     }
 
-    override suspend fun read(options: NfcOptions?): NfcTag = use { it.open() }
+    override suspend fun read(options: NfcOptions?): NfcTag? = use { it.open() }
 
-    override suspend fun write(records: List<NewRecord>, options: WriteOptions?): NfcTag {
+    override suspend fun write(records: List<NewRecord>, options: WriteOptions?): NfcTag? {
         val message = messageOf(records)
         return use { reader ->
-            reader.open().also { reader.write(message, options?.locks == true) }
+            reader.open()?.also { reader.write(message, options?.locks == true) }
         }
     }
 
-    override suspend fun open(options: NfcOptions?): NfcTag {
+    override suspend fun open(options: NfcOptions?): NfcTag? {
         val reader = begin()
         try {
+            // Without a tag, `close` ended the wait and let go of the reader.
             return reader.open()
         } catch (error: Throwable) {
             end(reader)
@@ -74,7 +75,7 @@ class NfcModule : NfcSpec {
     }
 
     /** Does [work] with one tag, and lets go of it after. */
-    private suspend fun use(work: suspend (Reader) -> NfcTag): NfcTag {
+    private suspend fun use(work: suspend (Reader) -> NfcTag?): NfcTag? {
         val reader = begin()
         try {
             return work(reader)
@@ -84,10 +85,10 @@ class NfcModule : NfcSpec {
     }
 
     private fun begin(): Reader = synchronized(this) {
-        val adapter = adapter ?: throw NfcError.Unsupported()
+        val adapter = adapter ?: throw NfcError.Unavailable()
         if (!adapter.isEnabled) throw NfcError.Off()
         if (reader != null) throw NfcError.Busy()
-        val activity = Crosstive.currentActivity ?: throw NfcError.Failed("The app is not on the screen.")
+        val activity = Crosstive.currentActivity ?: throw NfcError.Busy()
         Reader(adapter, activity).also {
             reader = it
             it.begin()
@@ -111,7 +112,8 @@ class NfcModule : NfcSpec {
  */
 private class Reader(private val adapter: NfcAdapter, private val activity: Activity) :
     NfcAdapter.ReaderCallback {
-    private val found = CompletableDeferred<TagContent>()
+    /** The tag that came, or `null` when `close` ended the wait. */
+    private val found = CompletableDeferred<TagContent?>()
 
     @Volatile
     private var content: TagContent? = null
@@ -156,7 +158,7 @@ private class Reader(private val adapter: NfcAdapter, private val activity: Acti
 
     private fun turnOn() {
         if (activity.isDestroyed) {
-            found.completeExceptionally(NfcError.Failed("The app is not on the screen."))
+            found.completeExceptionally(NfcError.Busy())
             return
         }
         val every = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
@@ -178,7 +180,7 @@ private class Reader(private val adapter: NfcAdapter, private val activity: Acti
             )
         } catch (_: UnsupportedOperationException) {
             // The device has NFC only to pay.
-            found.completeExceptionally(NfcError.Unsupported())
+            found.completeExceptionally(NfcError.Unavailable())
         }
     }
 
@@ -195,16 +197,17 @@ private class Reader(private val adapter: NfcAdapter, private val activity: Acti
         if (content == null) content = TagContent(tag).also(found::complete)
     }
 
-    suspend fun open(): NfcTag = found.await().let { tag -> withContext(Dispatchers.IO) { tag.describe() } }
+    suspend fun open(): NfcTag? = found.await()?.let { tag -> withContext(Dispatchers.IO) { tag.describe() } }
 
     suspend fun write(message: android.nfc.NdefMessage, locks: Boolean) =
-        found.await().let { tag -> withContext(Dispatchers.IO) { tag.write(message, locks) } }
+        found.await()?.let { tag -> withContext(Dispatchers.IO) { tag.write(message, locks) } }
 
     suspend fun send(command: ByteArray): ByteArray =
-        found.await().let { tag -> withContext(Dispatchers.IO) { tag.send(command) } }
+        found.await()?.let { tag -> withContext(Dispatchers.IO) { tag.send(command) } }
+            ?: throw NfcError.NotOpen()
 
     fun close() {
-        found.completeExceptionally(NfcError.Cancelled())
+        found.complete(null)
         content?.close()
     }
 

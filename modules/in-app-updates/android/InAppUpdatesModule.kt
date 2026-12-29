@@ -58,7 +58,7 @@ class InAppUpdatesModule : InAppUpdatesSpec {
 
     private suspend fun ask(info: AppUpdateInfo, flow: UpdateFlow): Task<Int> =
         withContext(Dispatchers.Main) {
-            val activity = Crosstive.currentActivity ?: throw InAppUpdatesError.NotVisible()
+            val activity = Crosstive.currentActivity ?: throw InAppUpdatesError.Busy()
             val type = when (flow) {
                 UpdateFlow.IMMEDIATE -> AppUpdateType.IMMEDIATE
                 UpdateFlow.FLEXIBLE -> AppUpdateType.FLEXIBLE
@@ -70,11 +70,11 @@ class InAppUpdatesModule : InAppUpdatesSpec {
         manager.completeUpdate().result()
     }
 
-    override fun progress(): Flow<UpdateProgress> = callbackFlow {
+    override fun progressed(): Flow<UpdateProgress> = callbackFlow {
         val listener = InstallStateUpdatedListener { state ->
             when (state.installStatus()) {
                 InstallStatus.DOWNLOADED -> trySend(UpdateProgress.DOWNLOADED)
-                InstallStatus.CANCELED -> trySend(UpdateProgress.CANCELED)
+                InstallStatus.CANCELED -> trySend(UpdateProgress.CANCELLED)
                 InstallStatus.FAILED -> trySend(UpdateProgress.FAILED)
                 else -> Unit
             }

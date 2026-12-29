@@ -25,15 +25,15 @@ internal fun reason(error: IOException): SocketsError {
     return when {
         error.isLate || number == OsConstants.ETIMEDOUT -> SocketsError.TimedOut()
 
-        error is UnknownHostException || error is NoRouteToHostException -> SocketsError.Unreachable(message)
+        error is UnknownHostException || error is NoRouteToHostException -> SocketsError.Network(message)
 
         number == OsConstants.ECONNREFUSED -> SocketsError.Refused()
 
-        number == OsConstants.EHOSTUNREACH || number == OsConstants.ENETUNREACH -> SocketsError.Unreachable(
+        number == OsConstants.EHOSTUNREACH || number == OsConstants.ENETUNREACH -> SocketsError.Network(
             message
         )
 
-        number == OsConstants.EACCES || number == OsConstants.EPERM -> SocketsError.NotAllowed(message)
+        number == OsConstants.EACCES || number == OsConstants.EPERM -> SocketsError.PermissionDenied(message)
 
         number in BROKEN || error is SSLException -> SocketsError.Closed()
 

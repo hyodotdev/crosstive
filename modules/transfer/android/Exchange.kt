@@ -83,7 +83,7 @@ internal class Exchange(val kept: Kept?, private val report: (bytes: Long, total
     }
 
     private fun failure(error: IOException): TransferError = when (error) {
-        is UnreadableException -> TransferError.FileUnreadable()
+        is UnreadableException -> TransferError.Unreadable()
 
         // Also what a socket throws when nothing came in time.
         is InterruptedIOException -> TransferError.TimedOut()

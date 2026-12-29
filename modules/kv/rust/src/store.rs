@@ -15,7 +15,7 @@
 //! A record that runs past the end of the file is an append the process did
 //! not finish; it is cut off on open, and so are zeros up to the end of the
 //! file, which a power loss can leave. Any other record with a wrong checksum
-//! makes the store `Corrupted`.
+//! makes the store `Unreadable`.
 //!
 //! Writes are not synced one by one: they survive the app being killed, and a
 //! power loss can drop the most recent ones. `compact` syncs.
@@ -56,7 +56,7 @@ impl Store {
             Err(error) => return Err(io_error(error)),
         };
         if !data.starts_with(HEADER) {
-            return Err(KvError::Corrupted);
+            return Err(KvError::Unreadable);
         }
 
         let mut entries = HashMap::new();
@@ -241,12 +241,12 @@ impl<'a> Record<'a> {
             return if is_unwritten {
                 Ok(None)
             } else {
-                Err(KvError::Corrupted)
+                Err(KvError::Unreadable)
             };
         }
 
         let (key, value) = record[RECORD_HEADER..].split_at(key_len);
-        let text = |bytes| std::str::from_utf8(bytes).map_err(|_| KvError::Corrupted);
+        let text = |bytes| std::str::from_utf8(bytes).map_err(|_| KvError::Unreadable);
         Ok(Some(Self {
             key: text(key)?,
             value: if value_len == REMOVED {
@@ -266,7 +266,7 @@ fn record_len(key: &str, value: &str) -> u64 {
 
 /// Builds a record. `None` as the value builds a removal.
 fn encode(key: &str, value: Option<&str>) -> Result<Vec<u8>, KvError> {
-    let too_large = || KvError::Io {
+    let too_large = || KvError::Failed {
         message: "a key or value is larger than 4 GiB".into(),
     };
     let key_len = u32::try_from(key.len()).map_err(|_| too_large())?;
@@ -291,7 +291,7 @@ fn encode(key: &str, value: Option<&str>) -> Result<Vec<u8>, KvError> {
 }
 
 fn io_error(error: io::Error) -> KvError {
-    KvError::Io {
+    KvError::Failed {
         message: error.to_string(),
     }
 }

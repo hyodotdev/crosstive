@@ -84,27 +84,31 @@ final class LoadedSound: @unchecked Sendable {
     }
 
     /// The first track, ready to play.
-    static func open(_ uri: String) async throws(AudioError) -> (AVURLAsset, Double) {
+    static func open(_ uri: String) async throws(AudioError) -> (AVURLAsset, Double?) {
         guard let url = URL(string: uri), url.scheme != nil else {
-            throw .cannotLoad(message: "\(uri) is not a URL.")
+            throw .unreadable(message: "\(uri) is not a URL.")
         }
         let asset = AVURLAsset(url: url)
         do {
             guard try await asset.load(.isPlayable) else {
-                throw AudioError.cannotLoad(message: "\(uri) is not a sound this device plays.")
+                throw AudioError.unreadable(message: "\(uri) is not a sound this device plays.")
             }
             let duration = try await asset.load(.duration)
-            return (asset, length(duration))
+            return (asset, milliseconds(length(duration)))
         } catch let error as AudioError {
             throw error
         } catch {
-            throw .cannotLoad(message: error.localizedDescription)
+            throw .unreadable(message: error.localizedDescription)
         }
     }
 
     /// A live stream has no length.
-    private static func length(_ time: CMTime) -> Double {
-        time.seconds.isFinite ? time.seconds : 0
+    private static func length(_ time: CMTime) -> Double? {
+        time.seconds.isFinite ? time.seconds : nil
+    }
+
+    private static func milliseconds(_ seconds: Double?) -> Double? {
+        seconds.map { ($0 * 1000).rounded() }
     }
 
     var track: Track { lock.withLock { tracks[index] } }
@@ -196,7 +200,7 @@ final class LoadedSound: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard Int(track) < tracks.count, let url = URL(string: tracks[Int(track)].uri) else {
-            throw .noSuchTrack
+            throw .notFound
         }
         if let following { player.remove(following.item) }
         following = nil
@@ -217,7 +221,7 @@ final class LoadedSound: @unchecked Sendable {
     /// Goes to the start of the track first, as every player does.
     func skipToPrevious() {
         lock.withLock {
-            if status().position > 3 || !hasPrevious { return seek(to: 0) }
+            if status().positionMs > 3000 || !hasPrevious { return seek(to: 0) }
             try? skip(to: UInt32(index > 0 ? index - 1 : tracks.count - 1))
         }
     }
@@ -226,7 +230,7 @@ final class LoadedSound: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let position = position.map(Int.init) ?? tracks.count
-        guard position <= tracks.count else { throw .noSuchTrack }
+        guard position <= tracks.count else { throw .notFound }
         tracks.insert(contentsOf: new, at: position)
         if position <= index { index += new.count }
         // At its end the player would go to the new track at once.
@@ -238,7 +242,7 @@ final class LoadedSound: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let track = Int(track)
-        guard track < tracks.count else { throw .noSuchTrack }
+        guard track < tracks.count else { throw .notFound }
         guard tracks.count > 1 else { return }
         tracks.remove(at: track)
         if track == index { return try skip(to: UInt32(min(track, tracks.count - 1))) }
@@ -360,24 +364,22 @@ final class LoadedSound: @unchecked Sendable {
     }
 
     /// The item knows its length later than the file does.
-    private var duration: Double {
-        let known = Self.length(item.duration)
-        guard known == 0, case .loaded(let time) = asset.status(of: .duration) else {
-            return known
-        }
+    private var duration: Double? {
+        if let known = Self.length(item.duration) { return known }
+        guard case .loaded(let time) = asset.status(of: .duration) else { return nil }
         return Self.length(time)
     }
 
     func status() -> PlaybackStatus {
         lock.withLock {
             let duration = duration
-            let position = finished ? duration : target ?? item.currentTime().seconds
+            let position = (finished ? duration : target) ?? item.currentTime().seconds
             let playing = isPlaying && !finished && failure == nil
             return PlaybackStatus(
                 sound: id,
                 track: UInt32(index),
-                position: position.isFinite ? position : 0,
-                duration: duration,
+                positionMs: position.isFinite ? (position * 1000).rounded() : 0,
+                durationMs: Self.milliseconds(duration),
                 playing: playing,
                 waiting: playing && player.timeControlStatus == .waitingToPlayAtSpecifiedRate,
                 finished: finished
@@ -393,7 +395,7 @@ final class LoadedSound: @unchecked Sendable {
                 last.map {
                     $0.track != status.track || $0.playing != status.playing
                         || $0.waiting != status.waiting || $0.finished != status.finished
-                        || $0.duration != status.duration
+                        || $0.durationMs != status.durationMs
                 } ?? true
             last = status
             guard isNew || isTick || isSeek else { return }

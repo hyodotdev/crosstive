@@ -38,7 +38,7 @@ class DocumentScannerModule : DocumentScannerSpec {
     /** Held while the scanner is open. */
     private val open = Mutex()
 
-    override suspend fun available(): Boolean {
+    override suspend fun isAvailable(): Boolean {
         val services = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
         val memory = ActivityManager.MemoryInfo()
         context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
@@ -46,7 +46,7 @@ class DocumentScannerModule : DocumentScannerSpec {
     }
 
     override suspend fun scan(options: ScanOptions?): ScannedDocument? {
-        if (!available()) throw DocumentScannerError.Unavailable()
+        if (!isAvailable()) throw DocumentScannerError.Unavailable()
         if (!open.tryLock()) throw DocumentScannerError.Busy()
         try {
             val result = withContext(Dispatchers.Main) {

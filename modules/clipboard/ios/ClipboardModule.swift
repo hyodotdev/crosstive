@@ -11,11 +11,11 @@ final class ClipboardModule: ClipboardSpec {
         try await Pasteboard.run { board throws(ClipboardError) in
             if board.hasStrings {
                 // A refused paste prompt reads nothing although a string is there.
-                guard let strings = board.strings, !strings.isEmpty else { throw .notAllowed }
+                guard let strings = board.strings, !strings.isEmpty else { throw .permissionDenied }
                 return strings.first { !$0.isEmpty }
             }
             if board.hasURLs {
-                guard let url = board.urls?.first else { throw .notAllowed }
+                guard let url = board.urls?.first else { throw .permissionDenied }
                 return url.absoluteString
             }
             return nil
@@ -34,7 +34,7 @@ final class ClipboardModule: ClipboardSpec {
             for (index, types) in (board.types(forItemSet: nil) ?? []).enumerated() {
                 guard let type = Self.richTypes.first(where: types.contains) else { continue }
                 let data = board.data(forPasteboardType: type, inItemSet: IndexSet(integer: index))
-                guard let data = data?.first else { throw .notAllowed }
+                guard let data = data?.first else { throw .permissionDenied }
                 let html = try Self.html(from: data, type: type)
                 return html.isEmpty ? nil : html
             }
@@ -59,7 +59,7 @@ final class ClipboardModule: ClipboardSpec {
             if let (index, type) = Self.firstImageData(in: board) {
                 // ImageIO decodes at the reduced size, so a huge picture never fills memory.
                 let data = board.data(forPasteboardType: type, inItemSet: IndexSet(integer: index))
-                guard let data = data?.first else { throw .notAllowed }
+                guard let data = data?.first else { throw .permissionDenied }
                 guard let source = CGImageSourceCreateWithData(data as CFData, nil),
                     let decoded = try? Self.png(from: source)
                 else {
@@ -67,7 +67,7 @@ final class ClipboardModule: ClipboardSpec {
                 }
                 picture = decoded
             } else {
-                guard let image = board.images?.first else { throw .notAllowed }
+                guard let image = board.images?.first else { throw .permissionDenied }
                 picture = Self.png(from: image)
             }
             let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -94,7 +94,7 @@ final class ClipboardModule: ClipboardSpec {
                 let identifier = CGImageSourceGetType(source) as String?,
                 let type = UTType(identifier), type.conforms(to: .image),
                 CGImageSourceGetCount(source) > 0
-            else { throw .imageUnreadable }
+            else { throw .unreadable }
             var item: [String: Any] = [identifier: data]
             // Most apps paste PNG and JPEG; other formats also go as PNG.
             if type != .png, type != .jpeg {
@@ -147,9 +147,10 @@ final class ClipboardModule: ClipboardSpec {
         if options.sensitive == true {
             settings[.localOnly] = true
         }
-        if let milliseconds = options.expiresAfterMs {
+        if let milliseconds = options.expiresAfterMsIOS {
             guard milliseconds.isFinite, milliseconds >= 0 else {
-                throw .failed(message: "`expiresAfterMs` is \(milliseconds); pass 0 or more.")
+                throw .invalidInput(
+                    message: "`expiresAfterMsIOS` is \(milliseconds); pass 0 or more.")
             }
             settings[.expirationDate] = Date(timeIntervalSinceNow: milliseconds / 1000)
         }
@@ -226,9 +227,9 @@ final class ClipboardModule: ClipboardSpec {
             let image = CGImageSourceCreateThumbnailAtIndex(source, 0, upright as CFDictionary),
             let destination = CGImageDestinationCreateWithData(
                 png, UTType.png.identifier as CFString, 1, nil)
-        else { throw .imageUnreadable }
+        else { throw .unreadable }
         CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { throw .imageUnreadable }
+        guard CGImageDestinationFinalize(destination) else { throw .unreadable }
         return Picture(
             data: png as Data, width: UInt32(image.width), height: UInt32(image.height))
     }

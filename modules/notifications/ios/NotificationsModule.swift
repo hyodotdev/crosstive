@@ -8,7 +8,7 @@ import UserNotifications
 final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
     private let center = UNUserNotificationCenter.current()
     private let lock = NSLock()
-    private var presentation = ForegroundPresentation(banner: true, sound: true, badge: true)
+    private var presentation = ForegroundPresentation(banner: nil, sound: nil, badge: nil)
     private let latest = LatestCall()
     private let arrivals = Broadcast<Notification>()
     /// Open streams of `opened`. Taps wait in `waitingTaps` while there is none.
@@ -34,7 +34,7 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
 
     func requestPermission(options: PermissionOptions) async -> NotificationPermission {
         let current = await permission()
-        let provisional = options.provisional ?? false
+        let provisional = options.provisionalIOS ?? false
         // A provisional answer is not the user's, so a full request still asks.
         guard current == .notAsked || (current == .provisional && !provisional) else {
             return current
@@ -56,10 +56,10 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
         try await add(content)
     }
 
-    func schedule(content: NotificationContent, atMs: Double) async throws(NotificationsError)
+    func schedule(content: NotificationContent, at: Double) async throws(NotificationsError)
         -> String
     {
-        try await add(content, atMs: atMs)
+        try await add(content, at: at)
     }
 
     func scheduled() async -> [String] {
@@ -103,7 +103,7 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
         case .success(let token):
             return token.map { String(format: "%02x", $0) }.joined()
         case .failure(let error):
-            throw .pushUnavailable(message: error.localizedDescription)
+            throw .unavailable(message: error.localizedDescription)
         }
     }
 
@@ -130,9 +130,9 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
         arrivals.send(Self.notification(arrived.request))
         let shown = lock.withLock { presentation }
         var options: UNNotificationPresentationOptions = []
-        if shown.banner { options.formUnion([.banner, .list]) }
-        if shown.sound { options.insert(.sound) }
-        if shown.badge { options.insert(.badge) }
+        if shown.banner ?? true { options.formUnion([.banner, .list]) }
+        if shown.sound ?? true { options.insert(.sound) }
+        if shown.badge ?? true { options.insert(.badge) }
         return options
     }
 
@@ -151,11 +151,11 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
         }
     }
 
-    private func add(_ content: NotificationContent, atMs: Double = 0)
+    private func add(_ content: NotificationContent, at: Double = 0)
         async throws(NotificationsError) -> String
     {
         switch await center.notificationSettings().authorizationStatus {
-        case .notDetermined, .denied: throw .notPermitted
+        case .notDetermined, .denied: throw .permissionDenied
         default: break
         }
         let shown = UNMutableNotificationContent()
@@ -172,7 +172,7 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
         let id = content.id ?? UUID().uuidString
         let call = CallOrder.current
         // The picture took its time, so the seconds count from here.
-        let seconds = atMs / 1000 - Date().timeIntervalSince1970
+        let seconds = at / 1000 - Date().timeIntervalSince1970
         let trigger =
             seconds > 0
             ? UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false) : nil
@@ -227,7 +227,7 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
     private static func attachment(_ uri: String) async throws(NotificationsError)
         -> UNNotificationAttachment
     {
-        guard let url = URL(string: uri) else { throw .imageUnreadable }
+        guard let url = URL(string: uri) else { throw .unreadable }
         // iOS moves an attachment's file into its own store, so it gets a copy.
         let copy = FileManager.default.temporaryDirectory
             .appendingPathComponent("notification-\(UUID().uuidString)")
@@ -241,7 +241,7 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
                 let (downloaded, response) = try await URLSession.shared.download(from: url)
                 guard let status = (response as? HTTPURLResponse)?.statusCode,
                     (200..<300).contains(status)
-                else { throw NotificationsError.imageUnreadable }
+                else { throw NotificationsError.unreadable }
                 // iOS tells the picture's type by the file's extension, and a URL may end in another one.
                 let isPicture =
                     UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true
@@ -252,11 +252,11 @@ final class NotificationsModule: NotificationsSpec, @unchecked Sendable {
                         ? url.pathExtension : type?.preferredFilenameExtension ?? url.pathExtension)
                 try FileManager.default.moveItem(at: downloaded, to: file)
             default:
-                throw NotificationsError.imageUnreadable
+                throw NotificationsError.unreadable
             }
             return try UNNotificationAttachment(identifier: "image", url: file, options: nil)
         } catch {
-            throw .imageUnreadable
+            throw .unreadable
         }
     }
 

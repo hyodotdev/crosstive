@@ -120,7 +120,7 @@ class Image(context: Context) :
         }
         if (previous.tintColor != props.tintColor) tint()
         if (previous.blurRadius != props.blurRadius) blur()
-        if (previous.autoplay != props.autoplay) play(props.autoplay != false)
+        if (previous.autoplays != props.autoplays) play(props.autoplays != false)
         if (previous.placeholder != props.placeholder || previous.blurhash != props.blurhash) {
             loadPlaceholder()
         }
@@ -289,7 +289,7 @@ class Image(context: Context) :
         pictureView.setImageDrawable(drawable)
         tint()
         blur()
-        play(props.autoplay != false)
+        play(props.autoplays != false)
         arrange()
         // The picture shown before goes back to Glide once the new one is on screen.
         previous?.let(::release)
@@ -651,7 +651,7 @@ class Image(context: Context) :
                 cachePolicy = null,
                 tintColor = null,
                 blurRadius = null,
-                autoplay = null,
+                autoplays = null,
                 downscale = null,
                 description = null
             )

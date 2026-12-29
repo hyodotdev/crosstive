@@ -64,7 +64,7 @@ private struct Mark: View {
             Image(uiImage: image).resizable().scaledToFill()
                 .frame(width: size, height: size)
                 .clipShape(RoundedRectangle(cornerRadius: size / 5))
-        } else if let symbol = content.symbol {
+        } else if let symbol = content.symbolIOS {
             Image(systemName: symbol)
                 .font(.system(size: size * 0.6, weight: .semibold))
                 .foregroundStyle(content.tint)
@@ -171,8 +171,8 @@ private struct Buttons: View {
 }
 
 extension Content {
-    fileprivate var start: Date? { startedAtMs.map { Date(timeIntervalSince1970: $0 / 1000) } }
-    fileprivate var end: Date? { endsAtMs.map { Date(timeIntervalSince1970: $0 / 1000) } }
+    fileprivate var start: Date? { startedAt.map { Date(timeIntervalSince1970: $0 / 1000) } }
+    fileprivate var end: Date? { endsAt.map { Date(timeIntervalSince1970: $0 / 1000) } }
     fileprivate var link: URL? { url.flatMap(URL.init(string:)) }
 
     fileprivate var picture: UIImage? {

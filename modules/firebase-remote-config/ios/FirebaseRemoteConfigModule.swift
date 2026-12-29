@@ -111,7 +111,7 @@ final class FirebaseRemoteConfigModule: FirebaseRemoteConfigSpec {
             error.code == RemoteConfigError.throttled.rawValue
         {
             let end = error.userInfo[RemoteConfigThrottledEndTimeInSecondsKey] as? Double
-            return .throttled(retryAtMs: end.map { $0 * 1000 })
+            return .rateLimited(retryAt: end.map { $0 * 1000 })
         }
         // Firebase puts the system's error below its own.
         var cause: NSError? = error

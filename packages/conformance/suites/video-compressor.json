@@ -177,10 +177,10 @@
       "needs": ["video", "video-compression"],
       "steps": [
         {
-          "event": "progress",
+          "event": "progressed",
           "within": 15000,
           "emits": {
-            "fraction": {
+            "progress": {
               "$type": "number"
             }
           }

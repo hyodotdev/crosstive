@@ -109,7 +109,7 @@ class WebView(context: Context) :
 
     /** Whether [failed] never reached Android's page about it, which can then keep the page before. */
     private var isRefused = false
-    private var isLoading = false
+    private var loading = false
 
     /** Whether the page the view last asked for has begun to arrive. */
     private var hasStarted = false
@@ -223,7 +223,7 @@ class WebView(context: Context) :
             Page(activity ?: context)
         } catch (error: AndroidRuntimeException) {
             events.failed(
-                WebFailure(props.url.orEmpty(), WebFailureReason.OTHER, null, error.message.orEmpty())
+                WebFailure(props.url.orEmpty(), WebFailureReason.FAILED, null, error.message.orEmpty())
             )
             return null
         }
@@ -233,7 +233,7 @@ class WebView(context: Context) :
             if (profile == null) {
                 web.destroy()
                 val message = "keepsData: false needs a newer Android System WebView"
-                events.failed(WebFailure(props.url.orEmpty(), WebFailureReason.OTHER, null, message))
+                events.failed(WebFailure(props.url.orEmpty(), WebFailureReason.FAILED, null, message))
                 return null
             }
         }
@@ -249,7 +249,7 @@ class WebView(context: Context) :
         web.webChromeClient = Chrome()
         web.setDownloadListener { url, agent, disposition, type, bytes ->
             val name = URLUtil.guessFileName(url, disposition, type)
-            events.download(
+            events.downloadStarted(
                 WebDownload(url, name, type?.ifEmpty { null }, bytes.toDouble().takeIf { it > 0 }, agent)
             )
             cancel(url)
@@ -327,7 +327,7 @@ class WebView(context: Context) :
                 open(url, web)
             } else {
                 web.stopLoading()
-                fail(url, WebFailureReason.OTHER, "Not a web or file address", isRefused = true)
+                fail(url, WebFailureReason.FAILED, "Not a web or file address", isRefused = true)
             }
         }
     }
@@ -341,7 +341,7 @@ class WebView(context: Context) :
 
     private fun begin(url: String) {
         going = url
-        isLoading = true
+        loading = true
         hasStarted = false
         cancelled = null
         // What failed before stays hidden until the next page is there.
@@ -359,13 +359,13 @@ class WebView(context: Context) :
         val web = web
         val canGoBack = web?.canGoBack() == true || hidesPage
         back.isEnabled = props?.goesBack == true && canGoBack
-        if (!isLoading) puller?.isRefreshing = false
+        if (!loading) puller?.isRefreshing = false
         val failed = failed
         val page = WebPage(
             url = failed ?: address(web?.url),
             title = if (failed == null && web != null) title(web) else "",
-            isLoading = isLoading,
-            progress = if (isLoading && web != null) web.progress / 100.0 else 1.0,
+            loading = loading,
+            progress = if (loading && web != null) web.progress / 100.0 else 1.0,
             canGoBack = canGoBack,
             canGoForward = web?.canGoForward() == true
         )
@@ -399,7 +399,7 @@ class WebView(context: Context) :
 
     /** Nothing loads any more. */
     private fun settle() {
-        isLoading = false
+        loading = false
         tell()
     }
 
@@ -412,7 +412,7 @@ class WebView(context: Context) :
     private fun fail(url: String, reason: WebFailureReason, message: String, isRefused: Boolean = false) {
         failed = url
         this.isRefused = isRefused
-        isLoading = false
+        loading = false
         web?.visibility = View.INVISIBLE
         events.failed(WebFailure(url, reason, null, message))
         tell()
@@ -439,7 +439,7 @@ class WebView(context: Context) :
 
             // A frame without a site could be anyone's.
             "message" -> if (mayTalk(site) && (isMain || site != null)) {
-                events.message(WebMessage(Json.from(parts.opt(1)), site?.toString() ?: "null"))
+                events.messageReceived(WebMessage(Json.from(parts.opt(1)), site?.toString() ?: "null"))
             }
         }
     }
@@ -549,7 +549,7 @@ class WebView(context: Context) :
         }
 
         override fun onPageStarted(view: SystemWebView, url: String, icon: Bitmap?) {
-            isLoading = true
+            loading = true
             hasStarted = true
             isWhole = false
             cancelled = null
@@ -566,11 +566,11 @@ class WebView(context: Context) :
 
         override fun onPageFinished(view: SystemWebView, url: String) {
             // It also comes for a page that failed, and twice for some pages.
-            if (!isLoading || failed != null || url == cancelled) return
+            if (!loading || failed != null || url == cancelled) return
             // The page before stopped for the one the app asked for, which has yet to start. Only a
             // new place in the same page never does.
             if (!hasStarted && url != view.url) return
-            isLoading = false
+            loading = false
             isReady = true
             isWhole = true
             tell()
@@ -593,15 +593,15 @@ class WebView(context: Context) :
         }
 
         private fun reason(code: Int, message: String) = when {
-            "ERR_INTERNET_DISCONNECTED" in message -> WebFailureReason.OFFLINE
+            "ERR_INTERNET_DISCONNECTED" in message -> WebFailureReason.NETWORK
 
             "ERR_CLEARTEXT_NOT_PERMITTED" in message -> WebFailureReason.INSECURE
 
             else -> when (code) {
                 ERROR_HOST_LOOKUP, ERROR_CONNECT, ERROR_FILE_NOT_FOUND -> WebFailureReason.NOT_FOUND
-                ERROR_TIMEOUT -> WebFailureReason.TIMEOUT
+                ERROR_TIMEOUT -> WebFailureReason.TIMED_OUT
                 ERROR_FAILED_SSL_HANDSHAKE -> WebFailureReason.INSECURE
-                else -> WebFailureReason.OTHER
+                else -> WebFailureReason.FAILED
             }
         }
 

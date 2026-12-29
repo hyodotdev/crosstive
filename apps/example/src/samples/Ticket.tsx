@@ -33,7 +33,7 @@ function useCapture() {
   const [recording, setRecording] = useState(false);
   const [screenshots, setScreenshots] = useState(0);
   useEffect(() => {
-    ScreenCapture.recording().then(setRecording);
+    ScreenCapture.isRecording().then(setRecording);
     const recorded = ScreenCapture.onRecordingChanged((change) =>
       setRecording(change.recording),
     );

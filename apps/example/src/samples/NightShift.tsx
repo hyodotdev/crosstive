@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import {
   BackgroundTasks,
-  type BackgroundPermission,
+  type BackgroundTasksPermission,
 } from "@crosstive/background-tasks";
 
 import { clearShifts, onShift, shifts, TASK } from "../nightShift";
@@ -11,9 +11,8 @@ import { Button, Card, Label, Row, Screen, Toggle } from "../ui";
 /** Work that goes on while the app is closed, and a list of when it did. */
 export function NightShift() {
   const [scheduled, setScheduled] = useState(false);
-  const [permission, setPermission] = useState<BackgroundPermission | null>(
-    null,
-  );
+  const [permission, setPermission] =
+    useState<BackgroundTasksPermission | null>(null);
   const [list, setList] = useState(shifts);
 
   const refresh = useCallback(async () => {

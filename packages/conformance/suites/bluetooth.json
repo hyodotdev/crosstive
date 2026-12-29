@@ -19,7 +19,7 @@
         {
           "call": "requestPermission",
           "throws": {
-            "code": "unsupported"
+            "code": "unavailable"
           }
         }
       ]
@@ -40,7 +40,7 @@
           "call": "connect",
           "args": ["nowhere"],
           "throws": {
-            "code": "no-such-device"
+            "code": "not-found"
           }
         },
         {
@@ -186,9 +186,7 @@
         {
           "call": "chooseWeb",
           "args": [{}],
-          "throws": {
-            "code": "cancelled"
-          }
+          "returns": null
         }
       ]
     },
@@ -218,7 +216,7 @@
               "$saved": "sensor"
             },
             {
-              "timeout": 10
+              "timeoutMs": 10000
             }
           ]
         },
@@ -240,7 +238,7 @@
           "emits": {
             "service": "180d",
             "value": "2a37",
-            "bytes": {
+            "data": {
               "$type": "bytes"
             }
           }

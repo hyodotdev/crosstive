@@ -22,7 +22,7 @@ final class Controls: @unchecked Sendable {
         hide()
         lock.withLock {
             self.sound = sound
-            targets = Self.targets(for: sound, skipSeconds: options?.skipSeconds, play: play)
+            targets = Self.targets(for: sound, skipMs: options?.skipMs, play: play)
         }
         update(sound, sound.status())
     }
@@ -45,7 +45,7 @@ final class Controls: @unchecked Sendable {
     }
 
     private static func targets(
-        for sound: LoadedSound, skipSeconds: Double?,
+        for sound: LoadedSound, skipMs: Double?,
         play: @escaping @Sendable (LoadedSound) -> Void
     ) -> [(MPRemoteCommand, Any)] {
         let commands = MPRemoteCommandCenter.shared()
@@ -70,14 +70,14 @@ final class Controls: @unchecked Sendable {
                 sound.seek(to: event.positionTime)
             },
         ]
-        if let skipSeconds, skipSeconds > 0 {
+        if let seconds = skipMs.map({ $0 / 1000 }), seconds > 0 {
             for (command, sign) in [
                 (commands.skipBackwardCommand, -1.0), (commands.skipForwardCommand, 1.0),
             ] {
-                command.preferredIntervals = [NSNumber(value: skipSeconds)]
+                command.preferredIntervals = [NSNumber(value: seconds)]
                 targets.append(
                     on(command) { _ in
-                        sound.seek(to: sound.status().position + sign * skipSeconds)
+                        sound.seek(to: sound.status().positionMs / 1000 + sign * seconds)
                     })
             }
         } else {
@@ -93,11 +93,11 @@ final class Controls: @unchecked Sendable {
         let track = sound.track
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: track.title ?? Self.appName,
-            MPMediaItemPropertyPlaybackDuration: status.duration,
+            MPMediaItemPropertyPlaybackDuration: (status.durationMs ?? 0) / 1000,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
-            MPNowPlayingInfoPropertyIsLiveStream: status.duration == 0 && status.playing
+            MPNowPlayingInfoPropertyIsLiveStream: status.durationMs == nil && status.playing
                 && !status.waiting,
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: status.position,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: status.positionMs / 1000,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: sound.speed,
             MPNowPlayingInfoPropertyPlaybackRate:
                 status.playing && !status.waiting ? sound.speed : 0,

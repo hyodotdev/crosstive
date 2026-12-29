@@ -19,19 +19,19 @@ final class CameraModule: CameraSpec {
         }
     }
 
-    func requestPermission() async throws(CameraError) -> CameraAccess {
+    func requestPermission() async throws(CameraError) -> CameraPermission {
         try await Self.ask(.video)
     }
 
-    func permission() async -> CameraAccess {
+    func permission() async -> CameraPermission {
         Self.access(.video)
     }
 
-    func requestMicrophonePermission() async throws(CameraError) -> CameraAccess {
+    func requestMicrophonePermission() async throws(CameraError) -> CameraPermission {
         try await Self.ask(.audio)
     }
 
-    func microphonePermission() async -> CameraAccess {
+    func microphonePermission() async -> CameraPermission {
         Self.access(.audio)
     }
 
@@ -66,7 +66,7 @@ final class CameraModule: CameraSpec {
         Task { @MainActor in CameraView.current?.focus(CGPoint(x: x, y: y)) }
     }
 
-    private static func access(_ type: AVMediaType) -> CameraAccess {
+    private static func access(_ type: AVMediaType) -> CameraPermission {
         switch AVCaptureDevice.authorizationStatus(for: type) {
         case .authorized: .granted
         case .notDetermined: .notAsked
@@ -76,7 +76,7 @@ final class CameraModule: CameraSpec {
     }
 
     @MainActor
-    private static func ask(_ type: AVMediaType) async throws(CameraError) -> CameraAccess {
+    private static func ask(_ type: AVMediaType) async throws(CameraError) -> CameraPermission {
         let access = access(type)
         guard access == .notAsked else { return access }
         if let question = questions[type] { return await question.value ? .granted : .denied }

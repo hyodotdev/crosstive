@@ -72,10 +72,10 @@ final class WifiModule: WifiSpec, @unchecked Sendable {
 
     /// Returns whether the app had added the network before.
     private func apply(_ network: WifiCredentials, once: Bool) async throws(WifiError) -> Bool {
-        guard canSave() else { throw .unsupported }
+        guard canSave() else { throw .unavailable }
         let configuration = try Self.configuration(network)
         configuration.joinOnce = once
-        configuration.hidden = network.isHidden == true
+        configuration.hidden = network.hidden == true
         let manager = NEHotspotConfigurationManager.shared
         let wasThere = await manager.configuredSSIDs().contains(network.name)
         do {

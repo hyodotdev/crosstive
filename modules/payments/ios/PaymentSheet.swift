@@ -95,7 +95,7 @@ extension Payment {
             card: method.displayName ?? "",
             network: method.network?.rawValue ?? "",
             email: payment.shippingContact?.emailAddress,
-            phone: payment.shippingContact?.phoneNumber?.stringValue,
+            phoneNumber: payment.shippingContact?.phoneNumber?.stringValue,
             billingAddress: payment.billingContact.flatMap(PostalAddress.init),
             shippingAddress: payment.shippingContact.flatMap(PostalAddress.init))
     }

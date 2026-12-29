@@ -13,8 +13,8 @@ use crosstive_kv::spec::{Kv, KvError};
 
 fn error(error: KvError) -> Value {
     match error {
-        KvError::Io { message } => json!({"code": "io", "message": message}),
-        KvError::Corrupted => json!({"code": "corrupted"}),
+        KvError::Failed { message } => json!({"code": "failed", "message": message}),
+        KvError::Unreadable => json!({"code": "unreadable"}),
     }
 }
 

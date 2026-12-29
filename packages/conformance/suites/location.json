@@ -2,10 +2,10 @@
   "module": "Location",
   "cases": [
     {
-      "name": "servicesEnabled, permission, and precise answer without asking",
+      "name": "isTurnedOn, permission, and isPrecise answer without asking",
       "steps": [
         {
-          "call": "servicesEnabled",
+          "call": "isTurnedOn",
           "returns": {
             "$type": "boolean"
           }
@@ -17,7 +17,7 @@
           }
         },
         {
-          "call": "precise",
+          "call": "isPrecise",
           "returns": {
             "$type": "boolean"
           }
@@ -34,7 +34,7 @@
           "returns": "denied"
         },
         {
-          "call": "precise",
+          "call": "isPrecise",
           "returns": false
         },
         {
@@ -105,7 +105,7 @@
                 null
               ]
             },
-            "time": {
+            "at": {
               "$type": "number"
             }
           }
@@ -146,7 +146,7 @@
                 null
               ]
             },
-            "time": {
+            "at": {
               "$type": "number"
             }
           }
@@ -202,7 +202,7 @@
                 null
               ]
             },
-            "time": {
+            "at": {
               "$type": "number"
             }
           }
@@ -248,7 +248,7 @@
                 null
               ]
             },
-            "time": {
+            "at": {
               "$type": "number"
             }
           }
@@ -294,7 +294,7 @@
                 null
               ]
             },
-            "time": {
+            "at": {
               "$type": "number"
             }
           }
@@ -355,7 +355,7 @@
                 null
               ]
             },
-            "time": {
+            "at": {
               "$type": "number"
             }
           }

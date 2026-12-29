@@ -38,7 +38,9 @@ fn directory_uri(path: &Path) -> String {
 }
 
 fn path(uri: &str) -> Result<PathBuf, FileSystemError> {
-    files::path(uri).ok_or(FileSystemError::InvalidUri)
+    files::path(uri).ok_or_else(|| FileSystemError::InvalidInput {
+        message: format!("`{uri}` is not a `file://` URI."),
+    })
 }
 
 /// Whether both paths name one existing file, also through a symbolic or a hard link.

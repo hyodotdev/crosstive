@@ -30,7 +30,7 @@ internal class Picture(private val bitmap: Bitmap, private val rotation: Int, va
     companion object {
         /** Reads the file or content [uri]. Throws when there is no picture. */
         fun open(context: Context, uri: Uri): Picture {
-            if (uri.scheme != "file" && uri.scheme != "content") throw TextRecognitionError.ImageUnreadable()
+            if (uri.scheme != "file" && uri.scheme != "content") throw TextRecognitionError.Unreadable()
             try {
                 return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     decode(context, uri)
@@ -38,10 +38,10 @@ internal class Picture(private val bitmap: Bitmap, private val rotation: Int, va
                     decodeOld(context, uri)
                 }
             } catch (_: IOException) {
-                throw TextRecognitionError.ImageUnreadable()
+                throw TextRecognitionError.Unreadable()
             } catch (_: RuntimeException) {
                 // No access, or whatever else the other app's provider throws.
-                throw TextRecognitionError.ImageUnreadable()
+                throw TextRecognitionError.Unreadable()
             }
         }
 

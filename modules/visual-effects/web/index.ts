@@ -13,11 +13,11 @@ import type {
   GlassViewProps,
 } from '../src';
 
-export function glassAvailable(): boolean {
+export function isGlassAvailable(): boolean {
   return false;
 }
 
-export function blurAvailable(): boolean {
+export function isBlurAvailable(): boolean {
   return (
     typeof CSS !== 'undefined' &&
     (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))
@@ -49,7 +49,7 @@ function backdrop(radius: number, layers: readonly string[]) {
 export const BlurView: WebView<BlurViewProps, BlurViewEvents, BlurViewHandle> = ({intensity, tint}) => {
   const strength = Math.min(Math.max(intensity ?? 0.5, 0), 1);
   // Without a blur only the color keeps text readable.
-  const alpha = blurAvailable() ? strength * 0.6 : Math.min(strength * 1.8, 0.92);
+  const alpha = isBlurAvailable() ? strength * 0.6 : Math.min(strength * 1.8, 0.92);
   return backdrop(strength * 50, [shade(tint, alpha)]);
 };
 
@@ -59,7 +59,7 @@ export const GlassView: WebView<GlassViewProps, GlassViewEvents, GlassViewHandle
   tint,
 }) => {
   const clear = variant === 'clear';
-  const alpha = blurAvailable() ? (clear ? 0.15 : 0.45) : clear ? 0.6 : 0.9;
+  const alpha = isBlurAvailable() ? (clear ? 0.15 : 0.45) : clear ? 0.6 : 0.9;
   // The first layer is on top.
   const layers = [shade(tint, alpha)];
   if (color != null && /^#([\da-f]{6}|[\da-f]{8})$/i.test(color)) {

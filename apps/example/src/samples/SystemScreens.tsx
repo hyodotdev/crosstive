@@ -17,7 +17,7 @@ export function SystemScreens() {
     } catch (error) {
       if (!(error instanceof IntentsError)) throw error;
       setMessage(
-        error.code === "no-app"
+        error.code === "unavailable"
           ? "No app on this device opens that."
           : error.message,
       );

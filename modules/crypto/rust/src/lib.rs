@@ -54,7 +54,7 @@ impl Crypto for Implementation {
         let sealed = match key.len() {
             16 => seal::<Aes128Gcm>(&key, &nonce, &data),
             32 => seal::<Aes256Gcm>(&key, &nonce, &data),
-            _ => return Err(CryptoError::InvalidKey),
+            length => return Err(wrong_key(length)),
         };
         Ok([nonce.as_slice(), &sealed].concat())
     }
@@ -63,7 +63,7 @@ impl Crypto for Implementation {
         let open = match key.len() {
             16 => open::<Aes128Gcm>,
             32 => open::<Aes256Gcm>,
-            _ => return Err(CryptoError::InvalidKey),
+            length => return Err(wrong_key(length)),
         };
         encrypted
             .split_first_chunk()
@@ -92,7 +92,7 @@ impl Crypto for Implementation {
 
     fn random_bytes(&self, length: u32) -> Result<Vec<u8>, CryptoError> {
         if length > MAX_RANDOM_BYTES {
-            return Err(CryptoError::LengthTooLarge {
+            return Err(CryptoError::TooLarge {
                 max: MAX_RANDOM_BYTES,
             });
         }
@@ -102,8 +102,14 @@ impl Crypto for Implementation {
     }
 }
 
+fn wrong_key(length: usize) -> CryptoError {
+    CryptoError::InvalidInput {
+        message: format!("The key has {length} bytes, not 16 or 32."),
+    }
+}
+
 fn fill(bytes: &mut [u8]) -> Result<(), CryptoError> {
-    getrandom::fill(bytes).map_err(|error| CryptoError::RandomUnavailable {
+    getrandom::fill(bytes).map_err(|error| CryptoError::Failed {
         message: error.to_string(),
     })
 }

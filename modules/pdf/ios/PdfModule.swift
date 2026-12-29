@@ -19,7 +19,7 @@ final class PdfModule: PdfSpec {
     }
 
     func render(uri: String, page: UInt32, options: PdfRenderOptions?) async throws(PdfError)
-        -> PdfPicture
+        -> PdfImage
     {
         let document = try await PdfFile.open(uri, password: options?.password)
         let page = try Self.page(page, of: document)
@@ -48,7 +48,7 @@ final class PdfModule: PdfSpec {
                 at: directory, withIntermediateDirectories: true)
             let file = directory.appendingPathComponent("\(UUID().uuidString).png")
             try png.write(to: file)
-            return PdfPicture(
+            return PdfImage(
                 uri: file.absoluteString, width: UInt32(size.width), height: UInt32(size.height))
         } catch {
             throw .failed(message: error.localizedDescription)
@@ -58,7 +58,7 @@ final class PdfModule: PdfSpec {
     private static func page(_ index: UInt32, of document: PDFDocument) throws(PdfError) -> PDFPage
     {
         guard index < document.pageCount, let page = document.page(at: Int(index)) else {
-            throw .noSuchPage
+            throw .invalidInput(message: "There is no page \(index).")
         }
         return page
     }

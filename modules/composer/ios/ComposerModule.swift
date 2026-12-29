@@ -40,19 +40,19 @@ private struct Attachment: Sendable {
 
     init(_ uri: String, reading: Bool) throws(ComposerError) {
         guard let url = URL(string: uri), url.isFileURL else {
-            throw .invalidAttachment(message: "\(uri) is not a file:// URI.")
+            throw .invalidInput(message: "\(uri) is not a file:// URI.")
         }
         guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else {
-            throw .invalidAttachment(message: "\(uri) is not a file.")
+            throw .invalidInput(message: "\(uri) is not a file.")
         }
         guard FileManager.default.isReadableFile(atPath: url.path) else {
-            throw .invalidAttachment(message: "\(uri) cannot be read.")
+            throw .invalidInput(message: "\(uri) cannot be read.")
         }
         self.url = url
         do {
             data = reading ? try Data(contentsOf: url, options: .mappedIfSafe) : Data()
         } catch {
-            throw .invalidAttachment(message: "\(uri): \(error.localizedDescription)")
+            throw .invalidInput(message: "\(uri): \(error.localizedDescription)")
         }
     }
 
@@ -117,7 +117,7 @@ private final class Screen: NSObject, @preconcurrency MFMailComposeViewControlle
             for attachment in attachments
             where !controller.addAttachmentURL(attachment.url, withAlternateFilename: nil) {
                 let name = attachment.url.lastPathComponent
-                return .failure(.invalidAttachment(message: "Messages does not take \(name)."))
+                return .failure(.invalidInput(message: "Messages does not take \(name)."))
             }
             return .success(controller)
         }

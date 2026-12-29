@@ -46,12 +46,12 @@ class LoadedSound {
   }
 
   /** Loads the first track. */
-  async open(): Promise<number> {
+  async open(): Promise<number | null> {
     const {audio} = this;
     await new Promise<void>((resolve, reject) => {
       audio.onloadedmetadata = () => resolve();
       audio.onerror = () =>
-        reject(error('cannot-load', {message: audio.error?.message || `${this.track.uri} cannot be played.`}));
+        reject(error('unreadable', {message: audio.error?.message || `${this.track.uri} cannot be played.`}));
       audio.src = this.track.uri;
     });
     audio.onloadedmetadata = () => this.report();
@@ -73,13 +73,14 @@ class LoadedSound {
     audio.onplaying = () => this.wait(false);
     audio.onended = () => this.end();
     audio.onseeked = () => this.report();
-    return this.duration;
+    return this.durationMs;
   }
 
-  private get duration(): number {
+  /** `null` for a live stream, and until the track is loaded. */
+  private get durationMs(): number | null {
     const {duration} = this.audio;
     // A live stream has no length.
-    return Number.isFinite(duration) ? duration : (recordedDurations.get(this.track.uri) ?? 0);
+    return Number.isFinite(duration) ? duration * 1000 : (recordedDurations.get(this.track.uri) ?? null);
   }
 
   private get reason(): string {
@@ -116,8 +117,8 @@ class LoadedSound {
     return {
       sound: this.id,
       track: this.index,
-      position: finished ? this.duration : audio.currentTime,
-      duration: this.duration,
+      positionMs: (finished ? this.durationMs : null) ?? audio.currentTime * 1000,
+      durationMs: this.durationMs,
       playing,
       waiting: playing && this.isWaiting,
       finished,
@@ -166,7 +167,7 @@ class LoadedSound {
   /** Goes to the start of the track first, as every player does. */
   skipToPrevious(): void {
     if (this.audio.currentTime > 3 || (this.index === 0 && this.repeats !== 'all')) {
-      this.seek(0);
+      this.seekTo(0);
     } else {
       this.skipTo(this.index > 0 ? this.index - 1 : this.tracks.length - 1);
     }
@@ -174,13 +175,13 @@ class LoadedSound {
 
   private requireTrack(track: number): void {
     if (this.tracks[track] === undefined) {
-      throw error('no-such-track');
+      throw error('not-found');
     }
   }
 
   add(tracks: readonly Track[], position = this.tracks.length): void {
     if (position > this.tracks.length) {
-      throw error('no-such-track');
+      throw error('not-found');
     }
     this.tracks.splice(position, 0, ...tracks);
     if (position <= this.index) {
@@ -231,8 +232,8 @@ class LoadedSound {
     this.audio.pause();
   }
 
-  seek(seconds: number): void {
-    this.audio.currentTime = Number.isFinite(seconds) ? Math.max(seconds, 0) : 0;
+  seekTo(positionMs: number): void {
+    this.audio.currentTime = Number.isFinite(positionMs) ? Math.max(positionMs / 1000, 0) : 0;
     controls.update(this);
   }
 
@@ -266,16 +267,16 @@ const controls = {
   /** The track that the browser shows. */
   track: null as Track | null,
 
-  show(sound: LoadedSound, skipSeconds: number | null): void {
+  show(sound: LoadedSound, skipMs: number | null): void {
     this.hide();
     this.sound = sound;
-    const jump = (seconds: number) => () => sound.seek(sound.audio.currentTime + seconds);
+    const jump = (ms: number) => () => sound.seekTo(sound.audio.currentTime * 1000 + ms);
     this.handle({
       play: () => sound.play(),
       pause: () => sound.pause(),
-      seekto: ({seekTime}) => sound.seek(seekTime ?? 0),
-      ...(skipSeconds !== null
-        ? {seekbackward: jump(-skipSeconds), seekforward: jump(skipSeconds)}
+      seekto: ({seekTime}) => sound.seekTo((seekTime ?? 0) * 1000),
+      ...(skipMs !== null
+        ? {seekbackward: jump(-skipMs), seekforward: jump(skipMs)}
         : {nexttrack: () => sound.skipToNext(), previoustrack: () => sound.skipToPrevious()}),
     });
     this.update(sound);
@@ -324,11 +325,15 @@ const controls = {
         artwork: track.artwork ? [{src: track.artwork}] : [],
       });
     }
-    const {duration, position, playing} = sound.status();
+    const {durationMs, positionMs, playing} = sound.status();
     navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
     navigator.mediaSession.setPositionState?.(
-      duration > 0
-        ? {duration, position: Math.min(position, duration), playbackRate: sound.speed}
+      durationMs
+        ? {
+            duration: durationMs / 1000,
+            position: Math.min(positionMs, durationMs) / 1000,
+            playbackRate: sound.speed,
+          }
         : undefined,
     );
   },
@@ -337,7 +342,7 @@ const controls = {
 function find(sound: number): LoadedSound {
   const loaded = sounds.get(sound);
   if (loaded === undefined) {
-    throw error('not-loaded');
+    throw error('not-found');
   }
   return loaded;
 }
@@ -352,12 +357,12 @@ export const load = (uri: string): Promise<Sound> => loadTracks([{uri}]);
 
 export async function loadTracks(tracks: readonly Track[]): Promise<Sound> {
   if (tracks.length === 0) {
-    throw error('no-such-track');
+    throw error('invalid-input', {message: '`tracks` is empty.'});
   }
   const sound = new LoadedSound(nextSound++, [...tracks]);
-  const duration = await sound.open();
+  const durationMs = await sound.open();
   sounds.set(sound.id, sound);
-  return {id: sound.id, duration};
+  return {id: sound.id, durationMs};
 }
 
 export function addTracks(sound: number, tracks: readonly Track[], position?: number | null): void {
@@ -380,8 +385,8 @@ export function pause(sound: number): void {
   find(sound).pause();
 }
 
-export function seek(sound: number, seconds: number): void {
-  findPlayable(sound).seek(seconds);
+export function seekTo(sound: number, positionMs: number): void {
+  findPlayable(sound).seekTo(positionMs);
 }
 
 export function adjust(sound: number, options: PlaybackOptions): void {
@@ -412,7 +417,7 @@ export function setMode({mix, obeysSilentSwitch}: AudioMode): void {
 export function showControls(sound: number, options?: ControlOptions | null): void {
   const loaded = find(sound);
   if ('mediaSession' in navigator) {
-    controls.show(loaded, options?.skipSeconds || null);
+    controls.show(loaded, options?.skipMs || null);
   }
 }
 

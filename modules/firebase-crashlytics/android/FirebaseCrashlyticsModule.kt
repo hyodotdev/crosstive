@@ -40,8 +40,8 @@ class FirebaseCrashlyticsModule : FirebaseCrashlyticsSpec {
         if (configured()) FirebaseCrashlytics.getInstance().log(message)
     }
 
-    override suspend fun setUserId(id: String) {
-        crashlytics().setUserId(id)
+    override suspend fun setUserId(id: String?) {
+        crashlytics().setUserId(id.orEmpty())
     }
 
     override suspend fun setAttributes(attributes: Map<String, String>) {
@@ -54,9 +54,9 @@ class FirebaseCrashlyticsModule : FirebaseCrashlyticsSpec {
         crashlytics().setCrashlyticsCollectionEnabled(enabled)
     }
 
-    override suspend fun collectionEnabled(): Boolean = crashlytics().isCrashlyticsCollectionEnabled
+    override suspend fun isCollectionEnabled(): Boolean = crashlytics().isCrashlyticsCollectionEnabled
 
-    override suspend fun crashedLastRun(): Boolean = crashlytics().didCrashOnPreviousExecution()
+    override suspend fun didCrashLastRun(): Boolean = crashlytics().didCrashOnPreviousExecution()
 
     override suspend fun hasUnsentReports(): Boolean {
         val crashlytics = crashlytics()
@@ -72,7 +72,7 @@ class FirebaseCrashlyticsModule : FirebaseCrashlyticsSpec {
         reportsHandled = true
     }
 
-    override suspend fun deleteUnsentReports() {
+    override suspend fun removeUnsentReports() {
         crashlytics().deleteUnsentReports()
         reportsHandled = true
     }

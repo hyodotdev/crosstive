@@ -46,8 +46,9 @@ enum EventFields {
             lastDay: days?.last.text,
             location: filled(event.location),
             notes: filled(event.notes),
-            url: event.url?.absoluteString,
-            reminders: Set((event.alarms ?? []).compactMap { minutes($0, before: start) }).sorted(),
+            urlIOS: event.url?.absoluteString,
+            reminderMinutes: Set((event.alarms ?? []).compactMap { minutes($0, before: start) })
+                .sorted(),
             timeZone: event.isAllDay ? nil : event.timeZone?.identifier,
             recurring: isRecurring(event),
             repeats: repeats(of: series),
@@ -75,7 +76,7 @@ enum EventFields {
         if plan.changesTimes { write(plan, to: event) }
         if let location = details.location { event.location = filled(location) }
         if let notes = details.notes { event.notes = filled(notes) }
-        if details.url != nil { event.url = link }
+        if details.urlIOS != nil { event.url = link }
         if let reminders = plan.reminders {
             let start = event.startDate ?? .distantPast
             // What `events` does not show, such as an alarm at a place, stays.
@@ -105,7 +106,7 @@ enum EventFields {
     static func link(_ text: String?) throws(CalendarError) -> URL? {
         guard let text = filled(text) else { return nil }
         guard let url = URL(string: text) else {
-            throw .invalidEvent(message: "`url` is not a link: \(text)")
+            throw .invalidInput(message: "`urlIOS` is not a link: \(text)")
         }
         return url
     }

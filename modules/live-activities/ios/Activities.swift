@@ -57,21 +57,21 @@ final class Activities: @unchecked Sendable {
             let activity = try Live.request(
                 attributes: CrosstiveActivity(id: id),
                 content: ActivityContent(state: state, staleDate: nil),
-                pushType: options.push == true ? .token : nil)
+                pushType: options.pushIOS == true ? .token : nil)
             watch(activity)
         } catch let error as ActivityAuthorizationError {
             switch error {
-            case .denied: throw .notPermitted
-            case .visibility: throw .notInFront
-            case .attributesTooLarge, .globalMaximumExceeded, .targetMaximumExceeded:
-                throw .tooMuch
-            case .unsupported: throw .unsupported
+            case .denied: throw .permissionDenied
+            case .visibility: throw .busy
+            case .attributesTooLarge: throw .tooLarge
+            case .globalMaximumExceeded, .targetMaximumExceeded: throw .tooMany
+            case .unsupported: throw .unavailable
             default: throw .failed(message: error.localizedDescription)
             }
         } catch {
             // Without the entitlement iOS says only "ActivityInput error 0".
             let hint =
-                options.push == true ? " `push` needs the `aps-environment` entitlement." : ""
+                options.pushIOS == true ? " `pushIOS` needs the `aps-environment` entitlement." : ""
             throw .failed(message: error.localizedDescription + hint)
         }
         return id
@@ -80,7 +80,7 @@ final class Activities: @unchecked Sendable {
     func update(_ id: String, _ content: LiveActivityContent, alert: Bool)
         async throws(LiveActivitiesError)
     {
-        guard let activity = find(id) else { throw .notRunning }
+        guard let activity = find(id) else { throw .notFound }
         let call = nextCall()
         let state = try await state(of: content, id: id)
         guard isNewest(call, of: id) else { return }
@@ -108,7 +108,7 @@ final class Activities: @unchecked Sendable {
         let policy: ActivityUIDismissalPolicy =
             last == nil
             ? .immediate
-            : options.keepSeconds.map { .after(Date(timeIntervalSinceNow: $0)) } ?? .default
+            : options.keepMs.map { .after(Date(timeIntervalSinceNow: $0 / 1000)) } ?? .default
         await activity.end(last, dismissalPolicy: policy)
         Pictures.deleteUnused()
     }
@@ -170,12 +170,12 @@ final class Activities: @unchecked Sendable {
         if let uri = content.imageUri { image = try await Pictures.store(uri) }
         let state = CrosstiveActivity.ContentState(
             title: content.title, text: content.text, shortText: content.shortText,
-            symbol: content.symbol, image: image, progress: content.progress,
-            steps: content.steps.map(Int.init), startedAtMs: content.startedAtMs,
-            endsAtMs: content.endsAtMs, color: content.color, url: content.url,
+            symbolIOS: content.symbolIOS, image: image, progress: content.progress,
+            steps: content.steps.map(Int.init), startedAt: content.startedAt,
+            endsAt: content.endsAt, color: content.color, url: content.url,
             buttons: content.buttons?.map { .init(title: $0.title, url: $0.url) })
         let size = (try? JSONEncoder().encode(state).count) ?? 0
-        guard size + id.utf8.count <= Self.largestSize else { throw .tooMuch }
+        guard size + id.utf8.count <= Self.largestSize else { throw .tooLarge }
         return state
     }
 }
@@ -188,7 +188,7 @@ extension LiveActivityContent {
     /// The same rules as `check` in the Kotlin implementation.
     fileprivate func check() throws(LiveActivitiesError) {
         func require(_ holds: Bool, _ message: String) throws(LiveActivitiesError) {
-            if !holds { throw .invalidContent(message: message) }
+            if !holds { throw .invalidInput(message: message) }
         }
         try require(!title.isEmpty, "`title` is empty.")
         try require(progress.map { (0...1).contains($0) } ?? true, "`progress` goes from 0 to 1.")

@@ -84,7 +84,7 @@ export function Tuner() {
       await Audio.stopListening();
       return setListening(false);
     }
-    if ((await Audio.requestRecordingPermission()) === "denied")
+    if ((await Audio.requestPermission()) === "denied")
       return setMessage("Allow the microphone in Settings to tune.");
     try {
       await Audio.startListening({ sampleRate: 16000 });

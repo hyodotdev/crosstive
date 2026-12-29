@@ -16,8 +16,8 @@ final class BluetoothModule: BluetoothSpec {
 
     func state() async -> BluetoothState { await central.state() }
 
-    func requestPermission() async throws(BluetoothError) -> BluetoothAccess {
-        guard await central.start() != .unsupported else { throw .unsupported }
+    func requestPermission() async throws(BluetoothError) -> BluetoothPermission {
+        guard await central.start() != .unsupported else { throw .unavailable }
         return CBManager.authorization == .allowedAlways ? .granted : .denied
     }
 
@@ -29,15 +29,15 @@ final class BluetoothModule: BluetoothSpec {
 
     func connect(device: String, options: ConnectOptions?) async throws(BluetoothError) -> [Service]
     {
-        try await central.connect(device, timeout: options?.timeout ?? 15)
+        try await central.connect(device, timeoutMs: options?.timeoutMs ?? 15000)
     }
 
     func disconnect(device: String) async { await central.disconnect(device) }
 
     func read(value: ValueId) async throws(BluetoothError) -> Data { try await central.read(value) }
 
-    func write(value: ValueId, bytes: Data) async throws(BluetoothError) {
-        try await central.write(value, bytes)
+    func write(value: ValueId, data: Data) async throws(BluetoothError) {
+        try await central.write(value, data)
     }
 
     func watch(value: ValueId) async throws(BluetoothError) {

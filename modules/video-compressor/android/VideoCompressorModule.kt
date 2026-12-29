@@ -94,7 +94,7 @@ class VideoCompressorModule : VideoCompressorSpec {
         synchronized(this) { running }?.cancel()
     }
 
-    override fun progress(): Flow<CompressProgress> = progress.flow
+    override fun progressed(): Flow<CompressProgress> = progress.flow
 
     // Only the JavaScript that is gone waited for the file.
     override fun javaScriptStopped() = cancel()

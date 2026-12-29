@@ -51,7 +51,7 @@ final class TranslatorModule: TranslatorSpec {
     func availability(from: String, to: String) async throws(TranslatorError)
         -> TranslatorAvailability
     {
-        guard #available(iOS 18.0, *) else { return .unsupported }
+        guard #available(iOS 18.0, *) else { return .unavailable }
         return await SystemTranslator.availability(from, to)
     }
 

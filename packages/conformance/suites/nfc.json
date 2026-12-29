@@ -28,7 +28,7 @@
         {
           "call": "read",
           "throws": {
-            "code": "unsupported"
+            "code": "unavailable"
           }
         },
         {
@@ -41,7 +41,7 @@
             ]
           ],
           "throws": {
-            "code": "unsupported"
+            "code": "unavailable"
           }
         }
       ]
@@ -54,7 +54,7 @@
           "call": "write",
           "args": [[]],
           "throws": {
-            "code": "failed"
+            "code": "invalid-input"
           }
         }
       ]

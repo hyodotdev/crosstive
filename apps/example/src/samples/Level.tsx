@@ -45,7 +45,7 @@ function StepCounter() {
 
   const start = async () => {
     try {
-      if (!(await Sensors.available("step-counter"))) {
+      if (!(await Sensors.isAvailable("step-counter"))) {
         setMessage("This device does not count steps.");
       } else if (
         (await Sensors.requestPermission("step-counter")) === "granted"
@@ -107,14 +107,14 @@ function Nearness() {
     if (!on) {
       return;
     }
-    const subscription = Sensors.onProximityChanged(({ isNear }) =>
-      setNear(isNear),
+    const subscription = Sensors.onProximityChanged(({ near }) =>
+      setNear(near),
     );
     return () => subscription.remove();
   }, [on]);
 
   const toggle = async () => {
-    if (await Sensors.available("proximity")) {
+    if (await Sensors.isAvailable("proximity")) {
       setOn(!on);
       setNear(null);
     } else {
@@ -142,7 +142,7 @@ export function Level() {
   const attitude = useAttitude(state === "on");
 
   const start = async () => {
-    if (!(await Sensors.available("attitude"))) {
+    if (!(await Sensors.isAvailable("attitude"))) {
       setState("missing");
       return;
     }

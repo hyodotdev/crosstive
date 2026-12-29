@@ -138,14 +138,14 @@ private class FaceDrawing(private val context: Context, private val now: Long) {
     /** What a widget shows before the app says anything. */
     fun title(title: String): RemoteViews {
         val item = WidgetItem(
-            text = title, symbol = null, imageUri = null, untilMs = null, sinceMs = null,
+            text = title, symbolIOS = null, imageUri = null, until = null, since = null,
             progress = null, ring = null, size = null, weight = WidgetWeight.MEDIUM, color = null,
             colorDark = null, lines = 2u, url = null
         )
         return face(
             WidgetFace(
                 sizes = null,
-                fromMs = null,
+                from = null,
                 background = null,
                 backgroundDark = null,
                 backgroundUri = null,
@@ -197,8 +197,8 @@ private class FaceDrawing(private val context: Context, private val now: Long) {
     /** `null` for a symbol, which only iOS has. */
     private fun item(item: WidgetItem): RemoteViews? {
         val text = item.text
-        val until = item.untilMs
-        val since = item.sinceMs
+        val until = item.until
+        val since = item.since
         val progress = item.progress
         return when {
             text != null -> text(item, text)

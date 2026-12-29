@@ -45,7 +45,7 @@ class TransferModule : TransferSpec {
 
     override suspend fun download(id: String, url: String, to: String, options: DownloadOptions): Downloaded {
         val request = request(url, options.headers).build()
-        val path = to.path() ?: throw TransferError.FileUnwritable("$to is not a file:// URI.")
+        val path = to.path() ?: throw TransferError.Unwritable("$to is not a file:// URI.")
         val kept = if (options.resume == true) Kept(kept, "${request.url}", path) else null
         if (kept != null && request.header("Range") != null) {
             throw TransferError.InvalidInput("`resume` sets the `Range` header itself.")

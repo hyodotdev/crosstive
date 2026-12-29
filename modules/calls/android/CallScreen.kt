@@ -77,7 +77,7 @@ internal object CallScreen {
             // Apps with calls of their own need no permission for these.
             NotificationManagerCompat.from(context).notify(session.key, 0, notification)
         } catch (_: SecurityException) {
-            session.refuse(CallsError.NotAllowed())
+            session.refuse(CallsError.NotConfigured())
         }
     }
 

@@ -8,17 +8,17 @@
         {
           "call": "request",
           "args": [[]],
-          "throws": { "code": "invalid-ages" }
+          "throws": { "code": "invalid-input" }
         },
         {
           "call": "request",
           "args": [[13, 14]],
-          "throws": { "code": "invalid-ages" }
+          "throws": { "code": "invalid-input" }
         },
         {
           "call": "request",
           "args": [[10, 13, 16, 18]],
-          "throws": { "code": "invalid-ages" }
+          "throws": { "code": "invalid-input" }
         }
       ]
     },

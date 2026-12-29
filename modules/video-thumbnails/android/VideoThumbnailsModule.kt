@@ -17,7 +17,7 @@ class VideoThumbnailsModule : VideoThumbnailsSpec {
     override suspend fun generate(uri: String, options: ThumbnailOptions): Thumbnail =
         withContext(Dispatchers.IO) {
             val maxSize = options.maxSize?.coerceIn(1u, Int.MAX_VALUE.toUInt())?.toInt()
-            val frame = read(uri, options.timeMs ?: 0.0, maxSize)
+            val frame = read(uri, options.positionMs ?: 0.0, maxSize)
             val directory = File(Crosstive.applicationContext.cacheDir, "crosstive-video-thumbnails")
             val file = File(directory, "${UUID.randomUUID()}.jpg")
             try {
@@ -34,8 +34,8 @@ class VideoThumbnailsModule : VideoThumbnailsSpec {
             Thumbnail(Uri.fromFile(file).toString(), frame.width.toUInt(), frame.height.toUInt())
         }
 
-    /** The key frame nearest to [timeMs], upright and at most [maxSize] pixels on its longest side. */
-    private fun read(uri: String, timeMs: Double, maxSize: Int?): Bitmap {
+    /** The key frame nearest to [positionMs], upright and at most [maxSize] pixels on its longest side. */
+    private fun read(uri: String, positionMs: Double, maxSize: Int?): Bitmap {
         val source = Uri.parse(uri)
         val retriever = MediaMetadataRetriever()
         try {
@@ -46,7 +46,7 @@ class VideoThumbnailsModule : VideoThumbnailsSpec {
                 "https" -> retriever.setDataSource(uri, emptyMap())
                 else -> throw VideoThumbnailsError.Unreadable()
             }
-            val timeUs = if (timeMs.isFinite()) (timeMs.coerceAtLeast(0.0) * 1000).toLong() else 0L
+            val timeUs = if (positionMs.isFinite()) (positionMs.coerceAtLeast(0.0) * 1000).toLong() else 0L
             val option = MediaMetadataRetriever.OPTION_CLOSEST_SYNC
             // Decodes at the smaller size where the system can, so a 4K frame never fills the memory.
             val frame = if (maxSize != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {

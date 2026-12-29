@@ -39,7 +39,7 @@ final class WidgetsModule: WidgetsSpec {
     }
 
     func placed() async throws(WidgetsError) -> [PlacedWidget] {
-        guard #available(iOS 16, *) else { throw .unsupported }
+        guard #available(iOS 16, *) else { throw .unavailable }
         let result = await withCheckedContinuation { answer in
             WidgetCenter.shared.getCurrentConfigurations { result in
                 answer.resume(
@@ -59,8 +59,8 @@ final class WidgetsModule: WidgetsSpec {
     }
 
     private func file(of widget: String) throws(WidgetsError) -> URL {
-        guard #available(iOS 16, *) else { throw .unsupported }
-        guard names.contains(widget) else { throw .unknownWidget }
+        guard #available(iOS 16, *) else { throw .unavailable }
+        guard names.contains(widget) else { throw .notFound }
         guard let file = StoredWidget.file(of: widget), let pictures = StoredWidget.pictures()
         else { throw .failed(message: "The app is not signed for its app group.") }
         try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)

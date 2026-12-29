@@ -2,11 +2,11 @@
   "module": "DocumentScanner",
   "cases": [
     {
-      "name": "available tells whether the device can scan",
+      "name": "isAvailable tells whether the device can scan",
       "platforms": ["ios", "android"],
       "steps": [
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": [],
           "returns": {
             "$type": "boolean"
@@ -20,7 +20,7 @@
       "needs": ["simulator"],
       "steps": [
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": [],
           "returns": false
         },
@@ -99,7 +99,7 @@
       "platforms": ["tvos", "web"],
       "steps": [
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": [],
           "throws": {
             "code": "unavailable"

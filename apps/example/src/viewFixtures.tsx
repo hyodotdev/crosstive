@@ -156,26 +156,29 @@ async function runVideo(draw: Draw, clip: string | null): Promise<Result[]> {
   draw(video(true));
   await sleep(0);
   // Comes before the clip can play, and waits for it.
-  (handle as VideoHandle | null)?.seek(0);
+  (handle as VideoHandle | null)?.seekTo(0);
   const load = await loaded.next(10_000);
   checks.equal(
     "a clip loads",
-    load && { ...load, duration: Math.round(load.duration) },
-    { duration: 20, width: 1280, height: 720, live: false },
+    load && {
+      ...load,
+      durationMs: Math.round((load.durationMs ?? 0) / 1000) * 1000,
+    },
+    { durationMs: 20_000, width: 1280, height: 720, live: false },
   );
-  const start = (await seeked.next(10_000))?.position;
+  const start = (await seeked.next(10_000))?.positionMs;
   checks.equal("a seek to the start waits for the clip", start, 0);
   draw(video(false));
   checks.equal("plays", await state("playing"), "playing");
   draw(video(true));
   checks.equal("pauses", await state("paused"), "paused");
-  for (const seconds of [12, 8, 5]) {
-    (handle as VideoHandle | null)?.seek(seconds);
+  for (const positionMs of [12_000, 8_000, 5_000]) {
+    (handle as VideoHandle | null)?.seekTo(positionMs);
   }
-  const position = (await seeked.next(10_000))?.position;
+  const position = (await seeked.next(10_000))?.positionMs;
   checks.equal(
     "seeks to the last of several places",
-    position === undefined ? null : Math.round(position),
+    position === undefined ? null : Math.round(position / 1000),
     5,
   );
   await sleep(500);
@@ -299,7 +302,7 @@ async function runBarcodeScannerView(draw: Draw): Promise<Result[]> {
   // The checks ask for no camera, so a device may refuse it, also one that has none.
   const expected = [
     "permission-denied",
-    (await BarcodeScanner.available()) ? "started" : "unavailable",
+    (await BarcodeScanner.isAvailable()) ? "started" : "unavailable",
   ];
   checks.equal(
     "starts, or says why not",

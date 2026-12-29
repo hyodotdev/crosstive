@@ -34,8 +34,8 @@ final class AppleAuthenticationModule: AppleAuthenticationSpec {
         }
         func text(_ data: Data?) -> String? { data.flatMap { String(data: $0, encoding: .utf8) } }
         return AppleCredential(
-            user: credential.user,
-            identityToken: text(credential.identityToken),
+            id: credential.user,
+            idToken: text(credential.identityToken),
             authorizationCode: text(credential.authorizationCode),
             email: credential.email,
             givenName: credential.fullName?.givenName,
@@ -44,11 +44,11 @@ final class AppleAuthenticationModule: AppleAuthenticationSpec {
     }
 
     func credentialState(
-        user: String
+        id: String
     ) async throws(AppleAuthenticationError) -> AppleCredentialState {
         // Apple also passes an error with `notFound`, which the `async` form would throw.
         let (state, failure) = await withCheckedContinuation { continuation in
-            ASAuthorizationAppleIDProvider().getCredentialState(forUserID: user) {
+            ASAuthorizationAppleIDProvider().getCredentialState(forUserID: id) {
                 continuation.resume(returning: ($0, $1?.localizedDescription))
             }
         }

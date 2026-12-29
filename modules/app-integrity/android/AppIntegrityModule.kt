@@ -32,7 +32,7 @@ class AppIntegrityModule : AppIntegritySpec {
     private val preparing = Mutex()
     private var prepared: Prepared? = null
 
-    override fun available(): Boolean = try {
+    override fun isAvailable(): Boolean = try {
         Crosstive.applicationContext.packageManager.getApplicationInfo("com.android.vending", 0).enabled
     } catch (error: PackageManager.NameNotFoundException) {
         false
@@ -111,7 +111,7 @@ private fun StandardIntegrityException.toModuleError(): AppIntegrityError = when
     StandardIntegrityErrorCode.TOO_MANY_REQUESTS,
     StandardIntegrityErrorCode.GOOGLE_SERVER_UNAVAILABLE,
     StandardIntegrityErrorCode.CLIENT_TRANSIENT_ERROR,
-    StandardIntegrityErrorCode.INTERNAL_ERROR -> AppIntegrityError.TryLater()
+    StandardIntegrityErrorCode.INTERNAL_ERROR -> AppIntegrityError.Network()
 
     else -> AppIntegrityError.Failed(message ?: "Google Play reported error $errorCode.")
 }

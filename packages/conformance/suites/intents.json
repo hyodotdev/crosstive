@@ -8,7 +8,7 @@
         {
           "call": "start",
           "args": [{ "action": "dev.hyo.crosstive.NOTHING" }],
-          "throws": { "code": "no-app" }
+          "throws": { "code": "unavailable" }
         }
       ]
     },
@@ -19,7 +19,7 @@
         {
           "call": "start",
           "args": [{ "data": "file:///crosstive/missing.txt" }],
-          "throws": { "code": "file-unreadable" }
+          "throws": { "code": "unreadable" }
         }
       ]
     },
@@ -30,12 +30,12 @@
         {
           "call": "start",
           "args": [{ "className": "dev.hyo.crosstive.Nothing" }],
-          "throws": { "code": "internal" }
+          "throws": { "code": "invalid-input" }
         },
         {
           "call": "start",
           "args": [{ "extras": { "mixed": ["a", 1] } }],
-          "throws": { "code": "internal" }
+          "throws": { "code": "invalid-input" }
         }
       ]
     },
@@ -46,7 +46,7 @@
         {
           "call": "openApp",
           "args": ["dev.hyo.crosstive.nothing"],
-          "throws": { "code": "no-app" }
+          "throws": { "code": "unavailable" }
         }
       ]
     },

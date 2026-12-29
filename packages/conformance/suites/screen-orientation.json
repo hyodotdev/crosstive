@@ -126,7 +126,7 @@
           "call": "lock",
           "args": ["portrait-down"],
           "throws": {
-            "code": "unsupported"
+            "code": "unavailable"
           }
         },
         {
@@ -153,14 +153,14 @@
           "call": "lock",
           "args": ["portrait"],
           "throws": {
-            "code": "unsupported"
+            "code": "unavailable"
           }
         },
         {
           "call": "lock",
           "args": ["all-but-down"],
           "throws": {
-            "code": "unsupported"
+            "code": "unavailable"
           }
         },
         {

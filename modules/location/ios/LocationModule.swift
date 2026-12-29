@@ -10,11 +10,11 @@ final class LocationModule: LocationSpec {
     init() {}
 
     // iOS offers the exact position with every question.
-    func requestPermission(options: LocationPermissionOptions?) async -> LocationAccess {
+    func requestPermission(options: LocationPermissionOptions?) async -> LocationPermission {
         await LocationRequest().isPermitted() ? .granted : .denied
     }
 
-    func permission() async -> LocationAccess {
+    func permission() async -> LocationPermission {
         switch CLLocationManager().authorizationStatus {
         case .authorizedAlways, .authorizedWhenInUse: .granted
         case .notDetermined: .notAsked
@@ -22,12 +22,12 @@ final class LocationModule: LocationSpec {
         }
     }
 
-    func precise() async -> Bool {
+    func isPrecise() async -> Bool {
         let manager = CLLocationManager()
         return await permission() == .granted && manager.accuracyAuthorization == .fullAccuracy
     }
 
-    func servicesEnabled() async -> Bool {
+    func isTurnedOn() async -> Bool {
         // Apple documents that this blocks, so it must not run on the main thread.
         await Task.detached { CLLocationManager.locationServicesEnabled() }.value
     }
@@ -61,7 +61,7 @@ final class LocationModule: LocationSpec {
     #endif
 
     private func check() async throws(LocationError) {
-        guard await servicesEnabled() else { throw .unavailable }
+        guard await isTurnedOn() else { throw .unavailable }
         guard await permission() == .granted else { throw .permissionDenied }
     }
 

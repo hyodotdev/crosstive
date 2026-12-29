@@ -55,7 +55,7 @@ export function Camera() {
     attempt(async () => {
       const video = await ImagePicker.capture({
         kind: "video",
-        maxSeconds: 10,
+        maxDurationMs: 10_000,
       });
       setTaken(video ?? taken);
       return null;

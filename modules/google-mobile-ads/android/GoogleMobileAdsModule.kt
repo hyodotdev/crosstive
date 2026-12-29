@@ -24,7 +24,7 @@ class GoogleMobileAdsModule : GoogleMobileAdsSpec {
     override suspend fun load(format: FullScreenFormat, unitId: String, options: AdRequest) =
         Ads.load(format, unitId, options)
 
-    override suspend fun loaded(unitId: String) = Ads.loaded(unitId)
+    override suspend fun isLoaded(unitId: String) = Ads.isLoaded(unitId)
 
     override suspend fun show(unitId: String) = Ads.show(unitId)
 

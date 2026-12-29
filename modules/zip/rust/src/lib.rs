@@ -17,10 +17,10 @@ use spec::{PackOptions, UnpackOptions, Zip, ZipEntry, ZipError, ZipProgress};
 
 crosstive::glue!();
 
-/// How much is copied before the next `progress`.
+/// How much is copied before the next `progressed`.
 const CHUNK: usize = 256 * 1024;
 
-/// Whoever listens to `progress`, or nobody.
+/// Whoever listens to `progressed`, or nobody.
 type Listener = Arc<Mutex<Option<Emitter<ZipProgress>>>>;
 
 pub struct Implementation {
@@ -71,7 +71,9 @@ impl Progress<'_> {
 }
 
 fn path(uri: &str) -> Result<PathBuf, ZipError> {
-    files::path(uri).ok_or(ZipError::InvalidUri)
+    files::path(uri).ok_or_else(|| ZipError::InvalidInput {
+        message: format!("`{uri}` is not a `file://` URI."),
+    })
 }
 
 fn failure(error: Error) -> ZipError {
@@ -80,7 +82,7 @@ fn failure(error: Error) -> ZipError {
         ErrorKind::PermissionDenied => ZipError::PermissionDenied,
         // What the decompressor reports for damaged bytes.
         ErrorKind::InvalidData | ErrorKind::InvalidInput | ErrorKind::UnexpectedEof => {
-            ZipError::InvalidZip
+            ZipError::Unreadable
         }
         _ => ZipError::Failed {
             message: error.to_string(),
@@ -95,7 +97,7 @@ fn problem(error: Problem) -> ZipError {
         Problem::InvalidPassword | Problem::UnsupportedArchive(Problem::PASSWORD_REQUIRED) => {
             ZipError::WrongPassword
         }
-        _ => ZipError::InvalidZip,
+        _ => ZipError::Unreadable,
     }
 }
 
@@ -224,9 +226,9 @@ fn entry<'a, R: Read + Seek>(
     index: usize,
     password: Option<&str>,
 ) -> Result<ZipFile<'a, R>, ZipError> {
-    let is_encrypted = archive.by_index_raw(index).map_err(problem)?.encrypted();
+    let encrypted = archive.by_index_raw(index).map_err(problem)?.encrypted();
     match password {
-        Some(password) if is_encrypted => archive
+        Some(password) if encrypted => archive
             .by_index_decrypt(index, password.as_bytes())
             .map_err(problem),
         _ => archive.by_index(index).map_err(problem),
@@ -331,7 +333,7 @@ impl Zip for Implementation {
         let password = options
             .as_ref()
             .and_then(|options| options.password.as_deref());
-        let limit = options.as_ref().and_then(|options| options.max_size);
+        let limit = options.as_ref().and_then(|options| options.max_bytes);
         let mut total = 0;
         for index in 0..archive.len() {
             total += archive.by_index_raw(index).map_err(problem)?.size();
@@ -345,7 +347,7 @@ impl Zip for Implementation {
         for index in 0..archive.len() {
             let mut entry = entry(&mut archive, index, password)?;
             // A name such as `../settings` would write outside the directory.
-            let name = entry.enclosed_name().ok_or(ZipError::InvalidZip)?;
+            let name = entry.enclosed_name().ok_or(ZipError::Unreadable)?;
             // What it links to can be anywhere too.
             if entry.is_symlink() {
                 continue;
@@ -386,7 +388,7 @@ impl Zip for Implementation {
                     is_directory: entry.is_dir(),
                     size: entry.size() as f64,
                     compressed_size: entry.compressed_size() as f64,
-                    is_encrypted: entry.encrypted(),
+                    encrypted: entry.encrypted(),
                 })
             })
             .collect()
@@ -409,12 +411,12 @@ impl Zip for Implementation {
             .read_to_end(&mut bytes)
             .map_err(failure)?;
         if bytes.len() as u64 > size {
-            return Err(ZipError::InvalidZip);
+            return Err(ZipError::Unreadable);
         }
         Ok(bytes)
     }
 
-    fn progress(&self, emitter: Emitter<ZipProgress>) -> Subscription {
+    fn progressed(&self, emitter: Emitter<ZipProgress>) -> Subscription {
         listen(&self.listener, Some(emitter));
         let listener = Arc::clone(&self.listener);
         Subscription::new(move || listen(&listener, None))

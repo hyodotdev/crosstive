@@ -68,10 +68,10 @@ class BluetoothModule : BluetoothSpec {
         return states.flow
     }
 
-    override suspend fun requestPermission(): BluetoothAccess {
-        if (hardware == null) throw BluetoothError.Unsupported()
+    override suspend fun requestPermission(): BluetoothPermission {
+        if (hardware == null) throw BluetoothError.Unavailable()
         Crosstive.requestPermissions(*PERMISSIONS)
-        return if (isAllowed()) BluetoothAccess.GRANTED else BluetoothAccess.DENIED
+        return if (isAllowed()) BluetoothPermission.GRANTED else BluetoothPermission.DENIED
     }
 
     private fun isAllowed() = PERMISSIONS.all {
@@ -80,7 +80,7 @@ class BluetoothModule : BluetoothSpec {
 
     /** Bluetooth that is ready to use. */
     private fun adapter(): BluetoothAdapter {
-        val adapter = hardware ?: throw BluetoothError.Unsupported()
+        val adapter = hardware ?: throw BluetoothError.Unavailable()
         if (!isAllowed()) throw BluetoothError.PermissionDenied()
         if (!adapter.isEnabled) throw BluetoothError.Off()
         switch
@@ -98,14 +98,14 @@ class BluetoothModule : BluetoothSpec {
 
     override suspend fun connect(device: String, options: ConnectOptions?): List<Service> {
         val adapter = adapter()
-        if (!BluetoothAdapter.checkBluetoothAddress(device)) throw BluetoothError.NoSuchDevice()
+        if (!BluetoothAdapter.checkBluetoothAddress(device)) throw BluetoothError.NotFound()
         val connection = connections.getOrPut(device) {
             Connection(device, changes) { connection, message ->
                 connections.remove(device, connection)
                 if (message != null) disconnections.send(Disconnection(device, message))
             }
         }
-        return connection.open(context, adapter, options?.timeout ?: 15.0)
+        return connection.open(context, adapter, options?.timeoutMs ?: 15_000.0)
     }
 
     override suspend fun disconnect(device: String) {

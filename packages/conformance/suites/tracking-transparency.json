@@ -6,7 +6,7 @@
       "platforms": ["ios", "tvos"],
       "steps": [
         {
-          "call": "status",
+          "call": "permission",
           "returns": {
             "$oneOf": ["not-asked", "granted", "denied"]
           }
@@ -19,13 +19,13 @@
       "needs": ["tracking-answer"],
       "steps": [
         {
-          "call": "request",
+          "call": "requestPermission",
           "returns": {
             "$oneOf": ["granted", "denied"]
           }
         },
         {
-          "call": "status",
+          "call": "permission",
           "returns": {
             "$oneOf": ["granted", "denied"]
           }
@@ -37,11 +37,11 @@
       "platforms": ["android", "web"],
       "steps": [
         {
-          "call": "status",
+          "call": "permission",
           "returns": null
         },
         {
-          "call": "request",
+          "call": "requestPermission",
           "throws": {
             "code": "unavailable"
           }

@@ -228,7 +228,7 @@ final class HealthModule: HealthSpec {
     private func query<Value>(
         _ make: (@escaping @Sendable (Value?, (any Error)?) -> Void) -> HKQuery
     ) async throws(HealthError) -> Value? {
-        guard HKHealthStore.isHealthDataAvailable() else { throw .unsupported }
+        guard HKHealthStore.isHealthDataAvailable() else { throw .unavailable }
         let result: Result<Unchecked<Value?>, HealthError> = await withCheckedContinuation {
             continuation in
             store.execute(
@@ -246,7 +246,7 @@ final class HealthModule: HealthSpec {
     private func asking<Value: Sendable>(_ work: () async throws -> Value)
         async throws(HealthError) -> Value
     {
-        guard HKHealthStore.isHealthDataAvailable() else { throw .unsupported }
+        guard HKHealthStore.isHealthDataAvailable() else { throw .unavailable }
         do { return try await work() } catch { throw HealthError(error) }
     }
 
@@ -254,11 +254,11 @@ final class HealthModule: HealthSpec {
     private func end(
         _ end: Double, after start: Double, of type: HKSampleType
     ) throws(HealthError) -> Date {
-        guard end >= start else { throw .failed(message: "The end is before the start.") }
+        guard end >= start else { throw .invalidInput(message: "The end is before the start.") }
         guard
             !type.isMaximumDurationRestricted
                 || (end - start) / 1000 <= type.maximumAllowedDuration
-        else { throw .failed(message: "One measurement cannot take that long.") }
+        else { throw .invalidInput(message: "One measurement cannot take that long.") }
         return Date(milliseconds: end)
     }
 }
@@ -270,7 +270,7 @@ extension HealthError {
     fileprivate init(_ error: any Error) {
         self =
             switch (error as? HKError)?.code {
-            case .errorHealthDataUnavailable, .errorHealthDataRestricted: .unsupported
+            case .errorHealthDataUnavailable, .errorHealthDataRestricted: .unavailable
             // Also what the system says without the app's capability.
             case .errorAuthorizationDenied where error.localizedDescription.contains("entitlement"):
                 .notConfigured(message: error.localizedDescription)

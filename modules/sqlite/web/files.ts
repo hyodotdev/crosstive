@@ -24,7 +24,6 @@ export async function readDatabase(uri: string): Promise<Uint8Array> {
   if (uri.startsWith('blob:')) {
     return new Uint8Array(await (await fetch(uri)).arrayBuffer());
   }
-  requireFileUri(uri);
   if ((await fileSystem().info(uri))?.isDirectory !== false) {
     throw new Error(`There is no file ${uri}.`);
   }

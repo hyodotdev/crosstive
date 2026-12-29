@@ -12,8 +12,7 @@ import { Button, Card, Field, Label, Row, Screen, useColors } from "../ui";
 
 const REASONS: Record<WebBrowserErrorCode, string> = {
   busy: "A page is already open.",
-  "invalid-url": "That is not the address of a web page.",
-  "invalid-option": "The browser does not take these colors.",
+  "invalid-input": "That is not the address of a web page.",
   unavailable: "No browser here can show the page, or it blocked the window.",
   failed: "The browser did not open the page.",
 };

@@ -24,7 +24,7 @@
               "$saved": "video"
             },
             {
-              "timeMs": 0,
+              "positionMs": 0,
               "maxSize": 64,
               "quality": 0.8
             }
@@ -54,7 +54,7 @@
               "$saved": "video"
             },
             {
-              "timeMs": 3600000,
+              "positionMs": 3600000,
               "maxSize": 64
             }
           ],

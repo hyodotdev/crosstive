@@ -52,7 +52,7 @@ class DatePickerView(context: Context) :
 
     override fun update(props: DatePickerViewProps) {
         // Android draws no display style and no accent color of its own.
-        val key = props.copy(value = "", enabled = null, display = null, accentColor = null)
+        val key = props.copy(value = "", enabled = null, displayIOS = null, accentColor = null)
         if (key != shown) {
             val setup = try {
                 PickerSetup.read(
@@ -61,7 +61,7 @@ class DatePickerView(context: Context) :
                     props.minimum,
                     props.maximum,
                     props.locale,
-                    props.minuteInterval
+                    props.minuteIntervalIOS
                 )
             } catch (error: DatePickerError) {
                 Log.w("Crosstive", "DatePickerView: ${error.message}")
@@ -134,7 +134,7 @@ class DatePickerView(context: Context) :
         removeAllViews()
         calendar = null
         clock = null
-        val styled = PickerSetup.styled(context, props.appearance, setup.locale)
+        val styled = PickerSetup.styled(context, props.dark, setup.locale)
         val start = setup.value
         value = start
         val widget: View = if (setup.mode == DateMode.TIME) {

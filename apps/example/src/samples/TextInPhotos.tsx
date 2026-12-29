@@ -28,7 +28,7 @@ export function TextInPhotos() {
   const choose = async () => {
     let call = newest.current;
     try {
-      const [picked] = await ImagePicker.pick("images", 1);
+      const [picked] = await ImagePicker.pick();
       if (picked === undefined) {
         return;
       }

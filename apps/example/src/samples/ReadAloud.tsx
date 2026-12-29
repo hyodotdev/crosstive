@@ -127,7 +127,7 @@ export function ReadAloud() {
         throw error;
       }
       setMessage(
-        error.code === "voice-not-found"
+        error.code === "not-found"
           ? `This device has no ${accent} voice.`
           : `Nothing to hear: ${error.message}`,
       );

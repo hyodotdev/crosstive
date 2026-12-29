@@ -92,7 +92,7 @@
         {
           "call": "availability",
           "args": ["en", "tlh"],
-          "returns": "unsupported"
+          "returns": "unavailable"
         }
       ]
     },
@@ -104,7 +104,7 @@
         {
           "call": "availability",
           "args": ["en", "tlh"],
-          "returns": "unsupported"
+          "returns": "unavailable"
         }
       ]
     },
@@ -117,7 +117,7 @@
           "call": "prepare",
           "args": ["en", "tlh"],
           "throws": {
-            "code": "unsupported-languages"
+            "code": "unsupported-language"
           }
         },
         {
@@ -130,7 +130,7 @@
             }
           ],
           "throws": {
-            "code": "unsupported-languages"
+            "code": "unsupported-language"
           }
         }
       ]
@@ -226,7 +226,7 @@
           "call": "removeAndroid",
           "args": ["tlh"],
           "throws": {
-            "code": "unsupported-languages"
+            "code": "unsupported-language"
           }
         }
       ]

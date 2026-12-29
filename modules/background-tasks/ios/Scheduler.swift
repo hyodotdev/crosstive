@@ -131,7 +131,7 @@ final class Scheduler {
     }
 
     func runNow(_ name: String) throws(BackgroundTasksError) {
-        guard plans[name] != nil else { throw .notScheduled }
+        guard plans[name] != nil else { throw .notFound }
         start(name, nil)
     }
 

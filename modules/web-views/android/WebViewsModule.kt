@@ -29,14 +29,14 @@ class WebViewsModule : WebViewsSpec {
 
     override suspend fun openLink(url: String): Boolean {
         val link = Uri.parse(url).normalizeScheme()
-        if (link.scheme == null) throw WebViewsError.InvalidUrl()
+        if (link.scheme == null) throw WebViewsError.InvalidInput("`$url` has no scheme.")
         if (link.scheme in NOT_LINKS) return false
         return withContext(Dispatchers.Main) {
             if (link.scheme != "intent") return@withContext show(Intent(Intent.ACTION_VIEW, link))
             val intent = try {
                 Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
             } catch (_: URISyntaxException) {
-                throw WebViewsError.InvalidUrl()
+                throw WebViewsError.InvalidInput("`$url` is no intent.")
             }
             if (intent.data?.normalizeScheme()?.scheme in NOT_LINKS) return@withContext false
             val fallback = intent.getStringExtra("browser_fallback_url")?.takeIf { Site.of(it) != null }
@@ -89,13 +89,14 @@ class WebViewsModule : WebViewsSpec {
     override suspend fun setCookie(url: String, cookie: NewCookie) {
         val page = page(url)
         val line =
-            line(cookie, Uri.parse(page).host.orEmpty().lowercase()) ?: throw WebViewsError.InvalidCookie()
+            line(cookie, Uri.parse(page).host.orEmpty().lowercase())
+                ?: throw WebViewsError.InvalidInput("`$url` cannot have this cookie.")
         withContext(Dispatchers.Main) {
             val manager = manager()
             val isKept = suspendCancellableCoroutine { continuation ->
                 manager.setCookie(page, line) { continuation.resume(it) }
             }
-            if (!isKept) throw WebViewsError.InvalidCookie()
+            if (!isKept) throw WebViewsError.InvalidInput("Android did not take the cookie.")
             manager.flush()
         }
     }
@@ -118,8 +119,8 @@ class WebViewsModule : WebViewsSpec {
         if (WebData.CACHE in all) SystemWebView(context).apply { clearCache(true) }.destroy()
     }
 
-    private fun page(url: String): String =
-        url.takeIf { Site.of(it) != null } ?: throw WebViewsError.InvalidUrl()
+    private fun page(url: String): String = url.takeIf { Site.of(it) != null }
+        ?: throw WebViewsError.InvalidInput("`$url` is no `https://` or `http://` address.")
 
     private fun manager(): CookieManager = try {
         CookieManager.getInstance()

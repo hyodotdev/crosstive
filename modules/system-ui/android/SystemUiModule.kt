@@ -57,7 +57,7 @@ class SystemUiModule : SystemUiSpec {
     }
 
     override fun setBackgroundColor(color: String) {
-        if (!COLOR.matches(color)) throw SystemUiError.InvalidColor()
+        if (!COLOR.matches(color)) throw SystemUiError.InvalidInput("`$color` is not `#RRGGBB`.")
         val background = android.graphics.Color.parseColor(color)
         onActivity(Wish.BACKGROUND) { window.decorView.setBackgroundColor(background) }
     }

@@ -6,14 +6,14 @@ import VisionKit
 final class DocumentScannerModule: DocumentScannerSpec {
     init() {}
 
-    func available() async -> Bool {
+    func isAvailable() async -> Bool {
         // The simulator has the scanner but no camera.
         await VNDocumentCameraViewController.isSupported
             && AVCaptureDevice.default(for: .video) != nil
     }
 
     func scan(options: ScanOptions?) async throws(DocumentScannerError) -> ScannedDocument? {
-        guard await available() else { throw .unavailable }
+        guard await isAvailable() else { throw .unavailable }
         // Without the camera the scanner opens and stays black.
         guard await AVCaptureDevice.requestAccess(for: .video) else { throw .permissionDenied }
         guard let scan = try await Scanner.show() else { return nil }

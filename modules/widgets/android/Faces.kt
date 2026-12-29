@@ -9,15 +9,15 @@ private val COLOR = Regex("#[0-9A-Fa-f]{6}")
  * latest that names none. Of two for the same time the later in the list counts.
  */
 internal fun List<WidgetFace>.faceFor(size: WidgetSize, now: Long): WidgetFace? {
-    val come = filter { (it.fromMs ?: 0.0) <= now }
+    val come = filter { (it.from ?: 0.0) <= now }
     val own = come.filter { it.sizes?.contains(size) == true }
-    return own.ifEmpty { come.filter { it.sizes == null } }.asReversed().maxByOrNull { it.fromMs ?: 0.0 }
+    return own.ifEmpty { come.filter { it.sizes == null } }.asReversed().maxByOrNull { it.from ?: 0.0 }
 }
 
 /** The next time that something other than a running time changes. */
 internal fun List<WidgetFace>.nextChange(now: Long): Long? {
-    val ends = flatMap { it.rows }.flatMap { it.items }.mapNotNull { it.untilMs }
-    return (mapNotNull { it.fromMs } + ends).map { it.toLong() }.filter { it > now }.minOrNull()
+    val ends = flatMap { it.rows }.flatMap { it.items }.mapNotNull { it.until }
+    return (mapNotNull { it.from } + ends).map { it.toLong() }.filter { it > now }.minOrNull()
 }
 
 /** The same rules as `check` in the Swift implementation. */
@@ -33,10 +33,10 @@ internal fun List<WidgetFace>.check() {
 }
 
 private fun WidgetItem.check() {
-    val kinds = listOf(text, symbol ?: imageUri, untilMs, sinceMs, progress).count { it != null }
+    val kinds = listOf(text, symbolIOS ?: imageUri, until, since, progress).count { it != null }
     require(
         kinds == 1,
-        "An item needs one of `text`, `symbol`, `imageUri`, `untilMs`, `sinceMs`, and `progress`."
+        "An item needs one of `text`, `symbolIOS`, `imageUri`, `until`, `since`, and `progress`."
     )
     require(progress?.let { it in 0.0..1.0 } != false, "`progress` goes from 0 to 1.")
     require(size?.let { it in 1.0..400.0 } != false, "`size` goes from 1 to 400.")
@@ -47,7 +47,7 @@ private fun WidgetItem.check() {
 }
 
 private fun require(holds: Boolean, message: String) {
-    if (!holds) throw WidgetsError.InvalidContent(message)
+    if (!holds) throw WidgetsError.InvalidInput(message)
 }
 
 private fun isColor(text: String?) = text?.matches(COLOR) != false

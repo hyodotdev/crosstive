@@ -74,7 +74,7 @@ actor Searches {
                     case .ready, .cancelled: return .success(())
                     case .failed(let error): return .failure(LocalDiscoveryError(error))
                     // The question is on the screen, or the user said no.
-                    case .waiting(let error) where LocalDiscoveryError(error) == .notAllowed:
+                    case .waiting(let error) where LocalDiscoveryError(error) == .permissionDenied:
                         continue
                     case .waiting(let error): return .failure(LocalDiscoveryError(error))
                     default: continue
@@ -84,7 +84,7 @@ actor Searches {
             }
             group.addTask {
                 await refused()
-                return .failure(.notAllowed)
+                return .failure(.permissionDenied)
             }
             defer { group.cancelAll() }
             while let result = await group.next() {
@@ -125,7 +125,7 @@ extension LocalDiscoveryError {
     init(_ code: DNSServiceErrorType) {
         switch Int(code) {
         // The first is the user's no, and the second a type that the app did not list.
-        case kDNSServiceErr_PolicyDenied, kDNSServiceErr_NoAuth: self = .notAllowed
+        case kDNSServiceErr_PolicyDenied, kDNSServiceErr_NoAuth: self = .permissionDenied
         case kDNSServiceErr_NoSuchName, kDNSServiceErr_NoSuchRecord: self = .notFound
         default: self = .failed(message: "The system's DNS service failed with \(code).")
         }

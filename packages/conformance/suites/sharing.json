@@ -9,7 +9,7 @@
           "call": "share",
           "args": [{}],
           "throws": {
-            "code": "invalid-content",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -25,7 +25,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-content",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -45,7 +45,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-content",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -59,7 +59,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-content",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -80,7 +80,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-content",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }

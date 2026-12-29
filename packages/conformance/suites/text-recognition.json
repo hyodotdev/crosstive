@@ -116,21 +116,21 @@
           "call": "read",
           "args": ["file:///crosstive-missing/picture.png", {}],
           "throws": {
-            "code": "image-unreadable"
+            "code": "unreadable"
           }
         },
         {
           "call": "read",
           "args": ["https://example.com/a.png", {}],
           "throws": {
-            "code": "image-unreadable"
+            "code": "unreadable"
           }
         },
         {
           "call": "read",
           "args": ["", {}],
           "throws": {
-            "code": "image-unreadable"
+            "code": "unreadable"
           }
         }
       ]
@@ -148,7 +148,7 @@
             }
           ],
           "throws": {
-            "code": "unknown-language"
+            "code": "unsupported-language"
           }
         }
       ]

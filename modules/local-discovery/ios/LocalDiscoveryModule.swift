@@ -55,7 +55,8 @@ struct ServiceType {
     init(_ text: String) throws(LocalDiscoveryError) {
         let pattern = "^_[A-Za-z0-9]([A-Za-z0-9-]{0,13}[A-Za-z0-9])?\\._(tcp|udp)$"
         guard text.range(of: pattern, options: .regularExpression) != nil else {
-            throw .invalidType
+            throw .invalidInput(
+                message: "`\(text)` is no service type, such as `_http._tcp`.")
         }
         self.text = text
     }

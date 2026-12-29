@@ -162,7 +162,7 @@ class SharingModule : SharingSpec {
         val title = content.title?.ifEmpty { null }
         val mimeType = content.mimeType?.ifEmpty { null }?.lowercase()?.also {
             if (!MIME_TYPE.matches(it)) {
-                throw SharingError.InvalidContent(
+                throw SharingError.InvalidInput(
                     "`mimeType` is not a MIME type: $it"
                 )
             }
@@ -177,13 +177,13 @@ class SharingModule : SharingSpec {
 
         init {
             val empty = text == null && files.isEmpty()
-            if (empty) throw SharingError.InvalidContent("Set `text`, `url`, or `files`.")
+            if (empty) throw SharingError.InvalidInput("Set `text`, `url`, or `files`.")
         }
 
         private fun checkLink(link: String) {
             val uri = Uri.parse(link)
             if (!uri.isAbsolute || uri.schemeSpecificPart.isNullOrEmpty()) {
-                throw SharingError.InvalidContent("`url` is not a URL: $link")
+                throw SharingError.InvalidInput("`url` is not a URL: $link")
             }
         }
 
@@ -191,10 +191,10 @@ class SharingModule : SharingSpec {
             val uri = Uri.parse(value)
             val path = uri.path
             if (uri.scheme != "file" || path.isNullOrEmpty()) {
-                throw SharingError.InvalidContent("$value is not a file:// URI.")
+                throw SharingError.InvalidInput("$value is not a file:// URI.")
             }
             return File(path).takeIf { it.isFile }
-                ?: throw SharingError.InvalidContent("$value is not a file.")
+                ?: throw SharingError.InvalidInput("$value is not a file.")
         }
     }
 

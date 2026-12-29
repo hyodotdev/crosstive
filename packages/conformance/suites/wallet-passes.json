@@ -22,14 +22,14 @@
           "call": "addIOS",
           "args": [["file:///no/such.pkpass"]],
           "throws": {
-            "code": "invalid-pass"
+            "code": "invalid-input"
           }
         },
         {
           "call": "addIOS",
           "args": [[]],
           "throws": {
-            "code": "invalid-pass"
+            "code": "invalid-input"
           }
         }
       ]
@@ -58,7 +58,7 @@
           "call": "addAndroid",
           "args": ["ticket"],
           "throws": {
-            "code": "invalid-pass"
+            "code": "invalid-input"
           }
         }
       ]

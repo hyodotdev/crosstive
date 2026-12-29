@@ -96,7 +96,7 @@ export function Frosted() {
         )}
         <Row
           label="Liquid Glass"
-          value={VisualEffects.glassAvailable() ? "Yes" : "Drawn as a blur"}
+          value={VisualEffects.isGlassAvailable() ? "Yes" : "Drawn as a blur"}
         />
       </Card>
     </Screen>

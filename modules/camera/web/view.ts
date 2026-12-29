@@ -56,9 +56,9 @@ function reasonOf(error: unknown): CameraFailureReason {
     case 'OverconstrainedError':
       return 'unavailable';
     case 'NotReadableError':
-      return 'in-use';
+      return 'busy';
     default:
-      return 'other';
+      return 'failed';
   }
 }
 
@@ -173,7 +173,7 @@ export const CameraView: WebView<CameraViewProps, CameraViewEvents, CameraViewHa
         const [source] = opened.getVideoTracks();
         track.current = source;
         // The user took the permission back, or unplugged the camera.
-        source.addEventListener('ended', () => fail('other', 'The camera stopped.'));
+        source.addEventListener('ended', () => fail('failed', 'The camera stopped.'));
         const front = (source.getSettings().facingMode ?? (side === 'front' ? 'user' : '')) === 'user';
         element.style.transform = front ? 'scaleX(-1)' : '';
         element.srcObject = opened;
@@ -225,7 +225,7 @@ export const CameraView: WebView<CameraViewProps, CameraViewEvents, CameraViewHa
     style: {
       width: '100%',
       height: '100%',
-      objectFit: props.fit ?? 'cover',
+      objectFit: props.contentFit ?? 'cover',
       display: 'block',
       backgroundColor: 'black',
     },

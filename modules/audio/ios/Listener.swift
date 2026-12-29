@@ -23,7 +23,7 @@
                 let format = AVAudioFormat(
                     commonFormat: .pcmFormatInt16, sampleRate: rate, channels: 1,
                     interleaved: true)
-            else { throw .failed(message: "sampleRate must be from 8000 to 48000.") }
+            else { throw .invalidInput(message: "`sampleRate` must be from 8000 to 48000.") }
             self.format = format
             try session.openMicrophone(options?.microphone, for: self)
             do {

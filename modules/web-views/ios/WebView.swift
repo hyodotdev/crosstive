@@ -35,7 +35,7 @@ final class WebView: UIView, WebViewSpec {
     }
     /// What the app knows, which begins with an empty view.
     private var last = WebPage(
-        url: "", title: "", isLoading: false, progress: 1, canGoBack: false, canGoForward: false)
+        url: "", title: "", loading: false, progress: 1, canGoBack: false, canGoForward: false)
 
     /// Whether the page the app asked for is there, so scripts and messages reach it.
     private var isReady = false
@@ -245,7 +245,7 @@ final class WebView: UIView, WebViewSpec {
         guard let address = props.url, !address.isEmpty else { return }
         guard let url = URL(string: address), url.isWeb || url.isFileURL else {
             web.stopLoading()
-            fail(nil, .other, "Not a web or file address", address: address)
+            fail(nil, .failed, "Not a web or file address", address: address)
             return
         }
         var request = URLRequest(url: url)
@@ -289,7 +289,7 @@ final class WebView: UIView, WebViewSpec {
         let page = WebPage(
             url: failed?.address ?? address,
             title: failed == nil ? web.title ?? "" : "",
-            isLoading: web.isLoading,
+            loading: web.isLoading,
             progress: web.isLoading ? web.estimatedProgress : 1,
             canGoBack: web.canGoBack || isAfterOwnPage || failed?.hidesPage == true,
             canGoForward: web.canGoForward)
@@ -336,7 +336,7 @@ final class WebView: UIView, WebViewSpec {
             let site = Site(message.frameInfo.securityOrigin)
             // A frame without a site could be anyone's.
             guard mayTalk(to: site), isMain || site != nil else { return }
-            events.message(WebMessage(data: data, origin: site?.description ?? "null"))
+            events.messageReceived(WebMessage(data: data, origin: site?.description ?? "null"))
         }
     }
 
@@ -396,7 +396,7 @@ extension WebView: WKNavigationDelegate {
             return .cancel
         }
         if action.shouldPerformDownload {
-            offer(url, name: nil, type: nil, bytes: nil)
+            offer(url, name: nil, type: nil, size: nil)
             return .cancel
         }
         if action.targetFrame?.isMainFrame == true, isOwnBase(url) || isInPage(url) {
@@ -432,7 +432,7 @@ extension WebView: WKNavigationDelegate {
             let bytes = response.response.expectedContentLength
             offer(
                 url, name: response.response.suggestedFilename, type: response.response.mimeType,
-                bytes: bytes < 0 ? nil : Double(bytes))
+                size: bytes < 0 ? nil : Double(bytes))
             decisionHandler(.cancel)
             return
         }
@@ -446,13 +446,13 @@ extension WebView: WKNavigationDelegate {
         decisionHandler(.allow)
     }
 
-    private func offer(_ url: URL, name: String?, type: String?, bytes: Double?) {
+    private func offer(_ url: URL, name: String?, type: String?, size: Double?) {
         let path = url.lastPathComponent
         let name = name ?? (path.isEmpty || path == "/" ? "download" : path)
         web?.evaluateJavaScript("navigator.userAgent") { [weak self] agent, _ in
-            self?.events.download(
+            self?.events.downloadStarted(
                 WebDownload(
-                    url: url.absoluteString, fileName: name, mimeType: type, bytes: bytes,
+                    url: url.absoluteString, fileName: name, mimeType: type, size: size,
                     userAgent: agent as? String))
         }
     }
@@ -532,15 +532,15 @@ extension WebFailureReason {
     fileprivate init(_ code: URLError.Code) {
         self =
             switch code {
-            case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff: .offline
+            case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff: .network
             case .cannotFindHost, .dnsLookupFailed, .cannotConnectToHost, .fileDoesNotExist:
                 .notFound
-            case .timedOut: .timeout
+            case .timedOut: .timedOut
             case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
                 .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot,
                 .appTransportSecurityRequiresSecureConnection:
                 .insecure
-            default: .other
+            default: .failed
             }
     }
 }

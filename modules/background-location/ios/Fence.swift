@@ -39,7 +39,7 @@ enum StoredAreas {
 extension Broadcast<AreaCrossing> {
     @MainActor fileprivate func report(_ id: String, entered: Bool, at date: Date) {
         AppEvents.shared.startJavaScript()
-        send(AreaCrossing(id: id, entered: entered, time: date.timeIntervalSince1970 * 1000))
+        send(AreaCrossing(id: id, entered: entered, at: date.timeIntervalSince1970 * 1000))
     }
 }
 

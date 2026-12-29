@@ -3,7 +3,7 @@
 
 import {moduleError} from 'crosstive/src/web';
 
-import type {Aspect, Asset, PickedMedia} from '../src';
+import type {Aspect, Asset, PickedMedia, PickOptions} from '../src';
 import {crop} from './crop';
 import {videoOf} from './motionPhoto';
 
@@ -87,7 +87,9 @@ function video(blob: Blob): Promise<Asset> {
   });
 }
 
-export function pick(media: PickedMedia, limit: number): Promise<Asset[]> {
+export function pick(options: PickOptions): Promise<Asset[]> {
+  const media = options.media ?? 'images';
+  const limit = options.limit ?? 1;
   return exclusively(async () => {
     const files = await choose(ACCEPT[media], limit !== 1);
     const chosen = limit === 0 ? files : files.slice(0, limit);

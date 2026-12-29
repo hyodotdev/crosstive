@@ -20,8 +20,8 @@ final class ScreenCaptureModule: ScreenCaptureSpec {
         await shield.tags
     }
 
-    func recording() async -> Bool {
-        await shield.recording()
+    func isRecording() async -> Bool {
+        await shield.isRecording()
     }
 
     func capture(options: CaptureOptions) async throws(ScreenCaptureError) -> CapturedImage {
@@ -151,7 +151,7 @@ private final class Shield {
         update()
     }
 
-    func recording() -> Bool {
+    func isRecording() -> Bool {
         update()
         return wasRecording
     }

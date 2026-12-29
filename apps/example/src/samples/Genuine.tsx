@@ -44,7 +44,7 @@ export function Genuine() {
     } catch (error) {
       if (!(error instanceof AppIntegrityError)) throw error;
       setMessage(
-        error.code === "unsupported"
+        error.code === "unavailable"
           ? "A simulator cannot prove anything. Try it on a device."
           : error.message,
       );

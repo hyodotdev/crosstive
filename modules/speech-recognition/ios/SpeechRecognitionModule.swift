@@ -15,14 +15,14 @@ final class SpeechRecognitionModule: SpeechRecognitionSpec {
     /// The calls of `stop`, for a `listen` that still begins.
     nonisolated private let stops = Stops()
 
-    nonisolated func available() async -> Bool {
+    nonisolated func isAvailable() async -> Bool {
         if #available(iOS 26, *), await !DictationTranscriber.supportedLocales.isEmpty {
             return true
         }
         return SFSpeechRecognizer()?.isAvailable ?? false
     }
 
-    nonisolated func locales() async -> [String] {
+    nonisolated func languages() async -> [String] {
         var locales = SFSpeechRecognizer.supportedLocales()
         if #available(iOS 26, *) {
             locales = Set(await DictationTranscriber.supportedLocales)
@@ -33,7 +33,9 @@ final class SpeechRecognitionModule: SpeechRecognitionSpec {
         return Set(locales.map { $0.identifier.replacingOccurrences(of: "_", with: "-") }).sorted()
     }
 
-    nonisolated func requestPermission() async throws(SpeechRecognitionError) -> SpeechAccess {
+    nonisolated func requestPermission() async throws(SpeechRecognitionError)
+        -> SpeechRecognitionPermission
+    {
         guard await permission() == .notAsked else { return await permission() }
         // iOS shows no question then, and never answers.
         guard await AppScreen.ready() != nil else { throw .busy }
@@ -42,7 +44,7 @@ final class SpeechRecognitionModule: SpeechRecognitionSpec {
         return await permission()
     }
 
-    nonisolated func permission() async -> SpeechAccess {
+    nonisolated func permission() async -> SpeechRecognitionPermission {
         let microphone = AVCaptureDevice.authorizationStatus(for: .audio)
         guard microphone == .authorized else {
             return microphone == .notDetermined ? .notAsked : .denied
@@ -81,7 +83,7 @@ final class SpeechRecognitionModule: SpeechRecognitionSpec {
             self.starting = starting
             let made = try await starting.recognizer {
                 try await Self.recognizer(
-                    locale: options?.locale, phrases: options?.phrases,
+                    locale: options?.language, phrases: options?.phrases,
                     onDevice: options?.onDevice == true)
             }
             guard let recognizer = made else { return "" }
@@ -113,11 +115,11 @@ final class SpeechRecognitionModule: SpeechRecognitionSpec {
         async throws(SpeechRecognitionError)
         -> Transcript
     {
-        guard let url = URL(string: uri) else { throw .fileUnreadable }
+        guard let url = URL(string: uri) else { throw .unreadable }
         let recording = try await Recording(url)
         do {
             let recognizer = try await Self.recognizer(
-                locale: options?.locale, phrases: options?.phrases, onDevice: false,
+                locale: options?.language, phrases: options?.phrases, onDevice: false,
                 recording: recording)
             defer { recognizer.cancel() }
             var last = Hearing(text: "")
@@ -267,7 +269,7 @@ extension SpeechRecognitionError {
         } else if error is CancellationError {
             self = .failed(message: "Listening was cancelled.")
         } else if let code = (error as? URLError)?.code, Self.noConnection.contains(code) {
-            self = .offline
+            self = .network
         } else {
             self = .failed(message: error.localizedDescription)
         }

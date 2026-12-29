@@ -67,7 +67,8 @@ extension HealthKind {
             case .bodyFat:
                 Quantity(type: HKQuantityType(.bodyFatPercentage), unit: .percent(), scale: 100)
             case .water: Quantity(type: HKQuantityType(.dietaryWater), unit: .liter())
-            case .sleep: throw .failed(message: "Sleep has its own calls: `sleep` and `addSleep`.")
+            case .sleep:
+                throw .invalidInput(message: "Sleep has its own calls: `sleep` and `addSleep`.")
             case .workouts:
                 throw .failed(
                     message: "Workouts have their own calls: `workouts` and `addWorkout`.")

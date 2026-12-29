@@ -24,14 +24,14 @@ class WifiModule : WifiSpec {
     override fun canSave(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
     override suspend fun save(network: WifiCredentials): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) throw WifiError.Unsupported()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) throw WifiError.Unavailable()
         network.check()
         if (network.isPrefix == true) throw WifiError.InvalidInput("`save` needs the whole name.")
         return whileAsking { saveNetwork(network) }
     }
 
     override suspend fun join(network: WifiCredentials) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) throw WifiError.Unsupported()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) throw WifiError.Unavailable()
         network.check()
         // Android shows its question only above the app.
         if (Crosstive.currentActivity == null) throw WifiError.Busy()

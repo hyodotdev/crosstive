@@ -76,7 +76,7 @@ internal object AttestedKeys {
         val offline = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             (cause as? KeyStoreException)?.isTransientFailure == true
         return if (offline) {
-            AppIntegrityError.TryLater()
+            AppIntegrityError.Network()
         } else {
             AppIntegrityError.Failed(
                 (cause ?: this).toString()

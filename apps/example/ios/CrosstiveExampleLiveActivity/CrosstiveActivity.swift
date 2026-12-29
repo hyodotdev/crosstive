@@ -15,13 +15,13 @@ struct CrosstiveActivity: ActivityAttributes {
         var title: String
         var text: String?
         var shortText: String?
-        var symbol: String?
+        var symbolIOS: String?
         /// Name of a file in `directory()`.
         var image: String?
         var progress: Double?
         var steps: Int?
-        var startedAtMs: Double?
-        var endsAtMs: Double?
+        var startedAt: Double?
+        var endsAt: Double?
         var color: String?
         var url: String?
         var buttons: [Button]?

@@ -20,7 +20,7 @@ const SOURCES = {
 };
 
 const day = (update: Update) =>
-  new Date(update.createdMs).toLocaleString(undefined, {
+  new Date(update.createdAt).toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -36,9 +36,7 @@ export function LiveUpdate() {
 
   useEffect(() => {
     const listeners = [
-      Updates.onProgress(({ receivedBytes, totalBytes }) =>
-        setProgress(receivedBytes / totalBytes),
-      ),
+      Updates.onProgressed(({ bytes, total }) => setProgress(bytes / total)),
       // One that the app got by itself, too.
       Updates.onDownloaded(setFound),
     ];
@@ -76,12 +74,12 @@ export function LiveUpdate() {
         <Card>
           <Label kind="title">{found.message ?? "A new version"}</Label>
           <Label kind="muted">
-            {day(found)} · {bytes(found.sizeBytes)}
+            {day(found)} · {bytes(found.size)}
           </Label>
           {progress !== undefined && (
             <Progress value={progress} color={colors.teal} />
           )}
-          {found.isDownloaded ? (
+          {found.downloaded ? (
             <Button
               icon="refresh"
               title="Restart to update"

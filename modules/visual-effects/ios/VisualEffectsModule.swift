@@ -4,9 +4,9 @@ import UIKit
 final class VisualEffectsModule: VisualEffectsSpec {
     init() {}
 
-    func glassAvailable() -> Bool {
+    func isGlassAvailable() -> Bool {
         if #available(iOS 26.0, tvOS 26.0, *) { true } else { false }
     }
 
-    func blurAvailable() -> Bool { true }
+    func isBlurAvailable() -> Bool { true }
 }

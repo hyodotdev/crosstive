@@ -90,7 +90,7 @@ class FirebaseRemoteConfigModule : FirebaseRemoteConfigSpec {
 
     private fun reason(error: Exception): FirebaseRemoteConfigError {
         if (error is FirebaseRemoteConfigFetchThrottledException) {
-            return FirebaseRemoteConfigError.Throttled(error.throttleEndTimeMillis.toDouble())
+            return FirebaseRemoteConfigError.RateLimited(error.throttleEndTimeMillis.toDouble())
         }
         // Firebase puts the system's error below its own.
         val network = generateSequence<Throwable>(error) { it.cause }.firstOrNull { it is IOException }

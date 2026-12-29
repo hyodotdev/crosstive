@@ -28,14 +28,14 @@ final class Download: Work, @unchecked Sendable {
         let directory = destination.deletingLastPathComponent().path
         var isDirectory: ObjCBool = false
         guard files.fileExists(atPath: directory, isDirectory: &isDirectory), isDirectory.boolValue
-        else { throw .fileUnwritable(message: "There is no directory \(directory).") }
+        else { throw .unwritable(message: "There is no directory \(directory).") }
         guard files.isWritableFile(atPath: directory) else {
-            throw .fileUnwritable(message: "The app cannot write to \(directory).")
+            throw .unwritable(message: "The app cannot write to \(directory).")
         }
         if files.fileExists(atPath: destination.path, isDirectory: &isDirectory),
             isDirectory.boolValue
         {
-            throw .fileUnwritable(message: "\(destination.path) is a directory.")
+            throw .unwritable(message: "\(destination.path) is a directory.")
         }
         startsAgain = false
         version = nil
@@ -74,7 +74,7 @@ final class Download: Work, @unchecked Sendable {
             output = try FileHandle(forWritingTo: part)
             try output?.seekToEnd()
         } catch {
-            throw .fileUnwritable(message: error.localizedDescription)
+            throw .unwritable(message: error.localizedDescription)
         }
     }
 
@@ -96,7 +96,7 @@ final class Download: Work, @unchecked Sendable {
         do {
             try output?.write(contentsOf: data)
         } catch {
-            throw .fileUnwritable(message: error.localizedDescription)
+            throw .unwritable(message: error.localizedDescription)
         }
         size += Int64(data.count)
         // `finish` tells the end, once the file is in its place.
@@ -109,11 +109,11 @@ final class Download: Work, @unchecked Sendable {
         do {
             try output?.close()
         } catch {
-            throw .fileUnwritable(message: error.localizedDescription)
+            throw .unwritable(message: error.localizedDescription)
         }
         output = nil
         guard rename(part.path, destination.path) == 0 else {
-            throw .fileUnwritable(message: String(cString: strerror(errno)))
+            throw .unwritable(message: String(cString: strerror(errno)))
         }
         kept?.remove()
         return size
@@ -146,7 +146,7 @@ final class Upload: Work, @unchecked Sendable {
     ) throws(TransferError) -> URLSessionTask {
         let isFile = try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile
         guard isFile == true, FileManager.default.isReadableFile(atPath: file.path) else {
-            throw .fileUnreadable
+            throw .unreadable
         }
         guard let form else { return session.uploadTask(with: request, fromFile: file) }
         // URLSession sends a whole file with its length, so the form becomes one.
@@ -213,7 +213,7 @@ struct Form {
 
     /// Writes the form with `file` in it to `part`.
     func write(_ file: URL, to part: URL, isCancelled: () -> Bool) throws(TransferError) {
-        guard let input = try? FileHandle(forReadingFrom: file) else { throw .fileUnreadable }
+        guard let input = try? FileHandle(forReadingFrom: file) else { throw .unreadable }
         defer { try? input.close() }
         do {
             try start.write(to: part)
@@ -227,7 +227,7 @@ struct Form {
                     do {
                         data = try input.read(upToCount: 1 << 18)
                     } catch {
-                        throw TransferError.fileUnreadable
+                        throw TransferError.unreadable
                     }
                     try output.write(contentsOf: data ?? Data())
                     isAtEnd = data?.isEmpty ?? true
@@ -237,7 +237,7 @@ struct Form {
         } catch let error as TransferError {
             throw error
         } catch {
-            throw .fileUnwritable(message: error.localizedDescription)
+            throw .unwritable(message: error.localizedDescription)
         }
     }
 

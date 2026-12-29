@@ -41,20 +41,23 @@ export function TagWriter() {
       await step();
     } catch (error) {
       if (!(error instanceof NfcError)) throw error;
-      if (error.code !== "cancelled") setMessage(error.message);
+      setMessage(error.message);
     } finally {
       setWaiting(false);
     }
   };
 
-  const read = () => attempt(async () => setTag(await Nfc.read()));
+  const read = () =>
+    attempt(async () => setTag((await Nfc.read()) ?? undefined));
 
   const write = () =>
     attempt(async () => {
-      await Nfc.write([{ url: link }], {
-        doneMessage: "The link is on the tag",
+      const before = await Nfc.write([{ url: link }], {
+        doneMessageIOS: "The link is on the tag",
       });
-      setMessage("The link is on the tag. Hold it to any phone.");
+      if (before) {
+        setMessage("The link is on the tag. Hold it to any phone.");
+      }
     });
 
   if (state === "unavailable")

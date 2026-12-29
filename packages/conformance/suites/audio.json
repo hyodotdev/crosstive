@@ -8,14 +8,14 @@
           "call": "play",
           "args": [999999],
           "throws": {
-            "code": "not-loaded"
+            "code": "not-found"
           }
         },
         {
           "call": "status",
           "args": [999999],
           "throws": {
-            "code": "not-loaded"
+            "code": "not-found"
           }
         },
         {
@@ -41,7 +41,7 @@
       "platforms": ["tvos"],
       "steps": [
         {
-          "call": "requestRecordingPermission",
+          "call": "requestPermission",
           "throws": {
             "code": "unavailable"
           }
@@ -53,7 +53,7 @@
           }
         },
         {
-          "call": "recordingPermission",
+          "call": "permission",
           "throws": {
             "code": "unavailable"
           }
@@ -85,7 +85,7 @@
           "call": "loadTracks",
           "args": [[]],
           "throws": {
-            "code": "no-such-track"
+            "code": "invalid-input"
           }
         }
       ]
@@ -97,7 +97,7 @@
           "call": "load",
           "args": ["file:///crosstive-missing/sound.m4a"],
           "throws": {
-            "code": "cannot-load",
+            "code": "unreadable",
             "message": {
               "$type": "string"
             }
@@ -110,17 +110,17 @@
       "needs": ["microphone"],
       "steps": [
         {
-          "call": "requestRecordingPermission",
+          "call": "requestPermission",
           "returns": "granted"
         },
         {
           "call": "startRecording"
         },
         {
-          "event": "recordingProgress",
+          "event": "recordingProgressed",
           "within": 2000,
           "emits": {
-            "duration": {
+            "durationMs": {
               "$type": "number"
             },
             "level": {
@@ -144,7 +144,7 @@
             "uri": {
               "$type": "string"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             }
           }
@@ -161,7 +161,7 @@
             "id": {
               "$type": "number"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             }
           }
@@ -181,10 +181,10 @@
             "sound": {
               "$type": "number"
             },
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             },
             "playing": true,
@@ -216,10 +216,10 @@
             "sound": {
               "$type": "number"
             },
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             },
             "playing": false,
@@ -233,7 +233,7 @@
           }
         },
         {
-          "call": "seek",
+          "call": "seekTo",
           "args": [
             {
               "$saved": "sound.id"
@@ -257,7 +257,7 @@
             }
           ],
           "throws": {
-            "code": "not-loaded"
+            "code": "not-found"
           }
         }
       ],
@@ -269,7 +269,7 @@
       "needs": ["microphone", "recording-interruption"],
       "steps": [
         {
-          "call": "requestRecordingPermission",
+          "call": "requestPermission",
           "returns": "granted"
         },
         {
@@ -279,7 +279,7 @@
           "event": "recordingInterrupted",
           "within": 20000,
           "emits": {
-            "duration": {
+            "durationMs": {
               "$type": "number"
             },
             "message": {
@@ -300,7 +300,7 @@
             "uri": {
               "$type": "string"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             }
           }
@@ -376,10 +376,10 @@
             "sound": {
               "$type": "number"
             },
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             },
             "playing": false,
@@ -442,7 +442,7 @@
             "id": {
               "$type": "number"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             }
           }
@@ -459,10 +459,10 @@
               "$type": "number"
             },
             "track": 0,
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             },
             "playing": false,
@@ -495,11 +495,16 @@
               "$type": "number"
             },
             "track": 1,
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
-              "$type": "number"
+            "durationMs": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "number"
+                }
+              ]
             },
             "playing": true,
             "waiting": {
@@ -533,11 +538,16 @@
               "$type": "number"
             },
             "track": 1,
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
-              "$type": "number"
+            "durationMs": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "number"
+                }
+              ]
             },
             "playing": false,
             "waiting": {
@@ -600,11 +610,16 @@
               "$type": "number"
             },
             "track": 1,
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
-              "$type": "number"
+            "durationMs": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "number"
+                }
+              ]
             },
             "playing": false,
             "waiting": {
@@ -644,11 +659,16 @@
               "$type": "number"
             },
             "track": 2,
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
-              "$type": "number"
+            "durationMs": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "number"
+                }
+              ]
             },
             "playing": {
               "$type": "boolean"
@@ -682,11 +702,16 @@
               "$type": "number"
             },
             "track": 1,
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
-              "$type": "number"
+            "durationMs": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "number"
+                }
+              ]
             },
             "playing": {
               "$type": "boolean"
@@ -737,11 +762,16 @@
               "$type": "number"
             },
             "track": 2,
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
-              "$type": "number"
+            "durationMs": {
+              "$oneOf": [
+                null,
+                {
+                  "$type": "number"
+                }
+              ]
             },
             "playing": {
               "$type": "boolean"
@@ -763,7 +793,7 @@
             3
           ],
           "throws": {
-            "code": "no-such-track"
+            "code": "not-found"
           }
         },
         {
@@ -775,7 +805,7 @@
             3
           ],
           "throws": {
-            "code": "no-such-track"
+            "code": "not-found"
           }
         },
         {
@@ -795,14 +825,14 @@
             0
           ],
           "throws": {
-            "code": "not-loaded"
+            "code": "not-found"
           }
         },
         {
           "call": "loadTracks",
           "args": [[]],
           "throws": {
-            "code": "no-such-track"
+            "code": "invalid-input"
           }
         }
       ]
@@ -856,10 +886,10 @@
             "track": {
               "$type": "number"
             },
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             },
             "playing": false,
@@ -903,10 +933,10 @@
               "$type": "number"
             },
             "track": 0,
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             },
             "playing": true,
@@ -964,10 +994,10 @@
             "track": {
               "$type": "number"
             },
-            "position": {
+            "positionMs": {
               "$type": "number"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             },
             "playing": true,
@@ -990,7 +1020,7 @@
               "$saved": "sound.id"
             },
             {
-              "skipSeconds": 15
+              "skipMs": 15000
             }
           ]
         },
@@ -1009,7 +1039,7 @@
           "call": "showControls",
           "args": [999999],
           "throws": {
-            "code": "not-loaded"
+            "code": "not-found"
           }
         },
         {
@@ -1028,7 +1058,7 @@
       "needs": ["microphone"],
       "steps": [
         {
-          "call": "recordingPermission",
+          "call": "permission",
           "returns": "granted"
         },
         {
@@ -1076,7 +1106,7 @@
             "uri": {
               "$type": "string"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             }
           }
@@ -1121,7 +1151,7 @@
           "call": "startRecording",
           "args": [
             {
-              "maxDuration": 1,
+              "maxDurationMs": 1000,
               "quality": "high"
             }
           ]
@@ -1130,7 +1160,7 @@
           "event": "recordingInterrupted",
           "within": 4000,
           "emits": {
-            "duration": {
+            "durationMs": {
               "$type": "number"
             },
             "message": {
@@ -1144,7 +1174,7 @@
             "uri": {
               "$type": "string"
             },
-            "duration": {
+            "durationMs": {
               "$type": "number"
             }
           }
@@ -1197,7 +1227,7 @@
             }
           ],
           "throws": {
-            "code": "failed",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }

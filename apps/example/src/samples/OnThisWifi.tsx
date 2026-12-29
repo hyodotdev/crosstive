@@ -47,7 +47,8 @@ function useServices(type: Kind) {
     });
     LocalDiscovery.startSearch(type).catch((error: unknown) => {
       setProblem(
-        error instanceof LocalDiscoveryError && error.code === "not-allowed"
+        error instanceof LocalDiscoveryError &&
+          error.code === "permission-denied"
           ? "Allow the local network in Settings to look around."
           : String(error),
       );

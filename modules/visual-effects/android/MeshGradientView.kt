@@ -33,13 +33,13 @@ class MeshGradientView(context: Context) :
         animator?.cancel()
         animator = null
         val from = mesh
-        val duration = props.transition ?: 0u
-        if (duration == 0u || from == null || to == null || !from.hasShapeOf(to)) {
+        val duration = props.transitionMs?.toLong() ?: 0
+        if (duration <= 0 || from == null || to == null || !from.hasShapeOf(to)) {
             show(to)
             return
         }
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            this.duration = duration.toLong()
+            this.duration = duration
             addUpdateListener { show(from.mixedWith(to, it.animatedFraction)) }
             start()
         }

@@ -14,7 +14,7 @@ enum WidgetPictures {
     ) async throws(WidgetsError) -> String {
         guard let url = URL(string: uri), let directory = StoredWidget.pictures(),
             let source = CGImageSourceCreateWithData(try await read(url) as CFData, nil)
-        else { throw .imageUnreadable }
+        else { throw .unreadable }
         // A wide picture is wider than its height, up to the width of a widget.
         let side = height.map { min($0 * max(1, ratio(source)), largestSide) } ?? largestSide
         let options: [CFString: Any] = [
@@ -27,9 +27,9 @@ enum WidgetPictures {
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
             let output = CGImageDestinationCreateWithURL(
                 file as CFURL, UTType.png.identifier as CFString, 1, nil)
-        else { throw .imageUnreadable }
+        else { throw .unreadable }
         CGImageDestinationAddImage(output, image, nil)
-        guard CGImageDestinationFinalize(output) else { throw .imageUnreadable }
+        guard CGImageDestinationFinalize(output) else { throw .unreadable }
         // The Lock Screen draws while the device is locked.
         try? FileManager.default.setAttributes(
             [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
@@ -51,13 +51,13 @@ enum WidgetPictures {
     private static func read(_ url: URL) async throws(WidgetsError) -> Data {
         do {
             guard url.scheme?.lowercased() == "https" else {
-                guard url.isFileURL else { throw WidgetsError.imageUnreadable }
+                guard url.isFileURL else { throw WidgetsError.unreadable }
                 return try Data(contentsOf: url)
             }
             let request = URLRequest(url: url, timeoutInterval: timeout)
             return try await URLSession.shared.data(for: request).0
         } catch {
-            throw .imageUnreadable
+            throw .unreadable
         }
     }
 

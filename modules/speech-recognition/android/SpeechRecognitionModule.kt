@@ -29,11 +29,11 @@ class SpeechRecognitionModule : SpeechRecognitionSpec {
     /** The calls of [stop], for a [listen] that still begins. */
     private val stops = Stops()
 
-    override suspend fun available(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+    override suspend fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
-    override suspend fun locales(): List<String> = withContext(Dispatchers.Main) {
+    override suspend fun languages(): List<String> = withContext(Dispatchers.Main) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            !available()
+            !isAvailable()
         ) {
             return@withContext emptyList()
         }
@@ -57,19 +57,19 @@ class SpeechRecognitionModule : SpeechRecognitionSpec {
         }
     }
 
-    override suspend fun requestPermission(): SpeechAccess {
-        if (permission() != SpeechAccess.GRANTED) {
+    override suspend fun requestPermission(): SpeechRecognitionPermission {
+        if (permission() != SpeechRecognitionPermission.GRANTED) {
             if (!Crosstive.canAskPermissions) throw SpeechRecognitionError.Busy()
             Crosstive.requestPermissions(Manifest.permission.RECORD_AUDIO)
         }
         return permission()
     }
 
-    override suspend fun permission(): SpeechAccess =
+    override suspend fun permission(): SpeechRecognitionPermission =
         when (Crosstive.permissionAccess(Manifest.permission.RECORD_AUDIO)) {
-            PermissionAccess.GRANTED -> SpeechAccess.GRANTED
-            PermissionAccess.DENIED -> SpeechAccess.DENIED
-            PermissionAccess.NOT_ASKED -> SpeechAccess.NOT_ASKED
+            PermissionAccess.GRANTED -> SpeechRecognitionPermission.GRANTED
+            PermissionAccess.DENIED -> SpeechRecognitionPermission.DENIED
+            PermissionAccess.NOT_ASKED -> SpeechRecognitionPermission.NOT_ASKED
         }
 
     override suspend fun listen(options: ListenOptions?): String {
@@ -85,10 +85,8 @@ class SpeechRecognitionModule : SpeechRecognitionSpec {
         ) {
             throw SpeechRecognitionError.PermissionDenied()
         }
-        if (!available()) {
-            throw SpeechRecognitionError.Failed(
-                "This device has no app that recognizes speech."
-            )
+        if (!isAvailable()) {
+            throw SpeechRecognitionError.Unavailable()
         }
         if (stops.cameAfter(call)) return ""
         val listening = Listening(context, options, call, text::send)

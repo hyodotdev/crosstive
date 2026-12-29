@@ -19,7 +19,7 @@ class TextRecognitionModule : TextRecognitionSpec {
     override suspend fun read(uri: String, options: ReadOptions?): RecognizedText {
         val asked = options?.languages?.takeIf { it.isNotEmpty() }
         val known = (asked ?: deviceLanguages()).mapNotNull(Script::of)
-        if (known.isEmpty() && asked != null) throw TextRecognitionError.UnknownLanguage()
+        if (known.isEmpty() && asked != null) throw TextRecognitionError.UnsupportedLanguage()
         // Every script's reader also reads Latin letters.
         val script = known.firstOrNull { it != Script.LATIN } ?: Script.LATIN
         val picture = withContext(Dispatchers.IO) { Picture.open(context, Uri.parse(uri)) }

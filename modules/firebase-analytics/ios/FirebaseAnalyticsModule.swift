@@ -48,10 +48,10 @@ final class FirebaseAnalyticsModule: FirebaseAnalyticsSpec {
         }
     }
 
-    func setSessionTimeout(seconds: Double) async throws(FirebaseAnalyticsError) {
+    func setSessionTimeout(timeoutMs: Double) async throws(FirebaseAnalyticsError) {
         try await measurement.run { () throws(FirebaseAnalyticsError) in
-            try AnalyticsRules.sessionTimeout(seconds)
-            Analytics.setSessionTimeoutInterval(seconds)
+            try AnalyticsRules.sessionTimeout(timeoutMs)
+            Analytics.setSessionTimeoutInterval(timeoutMs / 1000)
         }
     }
 

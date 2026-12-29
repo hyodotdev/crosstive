@@ -21,7 +21,7 @@ import java.text.Normalizer
  */
 internal class ContactReader(private val resolver: ContentResolver) {
     /** A contact without its fields. */
-    private class Head(val id: Long, val name: String, val hasPicture: Boolean)
+    private class Head(val id: Long, val name: String, val hasImage: Boolean)
 
     /** What the rows of one contact hold so far. */
     private class Fields {
@@ -88,7 +88,7 @@ internal class ContactReader(private val resolver: ContentResolver) {
         // Without a column of its own, the number stays unknown and the durable key stands for it.
         val id = text(Data.CONTACT_ID) ?: key.orEmpty()
         val name = text(Data.DISPLAY_NAME_PRIMARY).orEmpty()
-        val hasPicture = text(Data.PHOTO_URI) != null
+        val hasImage = text(Data.PHOTO_URI) != null
         do {
             if (text(Data.LOOKUP_KEY) != key) continue
             val value = text(Data.DATA1)?.ifBlank { null } ?: continue
@@ -107,7 +107,7 @@ internal class ContactReader(private val resolver: ContentResolver) {
                 }
             }
         } while (row.moveToNext())
-        contact(id, name, hasPicture, fields)
+        contact(id, name, hasImage, fields)
     }
 
     private fun head(row: Cursor): Head {
@@ -129,10 +129,10 @@ internal class ContactReader(private val resolver: ContentResolver) {
         rows(Data.CONTENT_URI, DATA, "${Data.MIMETYPE} IN ($KINDS)$some", Data._ID) { row ->
             while (row.moveToNext()) fields[row.getLong(0)]?.let { read(row, it) }
         }
-        return heads.map { contact(it.id.toString(), it.name, it.hasPicture, fields.getValue(it.id)) }
+        return heads.map { contact(it.id.toString(), it.name, it.hasImage, fields.getValue(it.id)) }
     }
 
-    private fun contact(id: String, name: String, hasPicture: Boolean, fields: Fields) = Contact(
+    private fun contact(id: String, name: String, hasImage: Boolean, fields: Fields) = Contact(
         id = id,
         name = name,
         givenName = fields.givenName,
@@ -143,7 +143,7 @@ internal class ContactReader(private val resolver: ContentResolver) {
         emails = fields.emails.toList(),
         addresses = fields.addresses.toList(),
         birthday = fields.birthday,
-        hasPicture = hasPicture
+        hasImage = hasImage
     )
 
     /** Adds one row. Of a contact joined from several accounts, the first row with a text counts. */

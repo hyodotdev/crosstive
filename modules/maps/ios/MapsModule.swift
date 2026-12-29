@@ -7,7 +7,9 @@ final class MapsModule: MapsSpec {
 
     func openDirections(to: MapDestination) async throws(MapsError) {
         let point = CLLocationCoordinate2D(latitude: to.latitude, longitude: to.longitude)
-        guard CLLocationCoordinate2DIsValid(point) else { throw .invalidPlace }
+        guard CLLocationCoordinate2DIsValid(point) else {
+            throw .invalidInput(message: "There is no place at \(to.latitude), \(to.longitude).")
+        }
         let place: MKMapItem
         if #available(iOS 26, *) {
             place = MKMapItem(

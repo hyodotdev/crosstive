@@ -39,7 +39,7 @@ class UpdatesModule : UpdatesSpec {
         }
         return RunningUpdate(
             source,
-            update?.let { described(it, isDownloaded = true) },
+            update?.let { described(it, downloaded = true) },
             settings?.let { store.channel ?: it.channel },
             settings?.runtime,
             store.failedId
@@ -51,7 +51,7 @@ class UpdatesModule : UpdatesSpec {
 
     override suspend fun download(): Update? {
         val (manifest, isNew) = configured().downloadNewest() ?: return null
-        val update = described(manifest, isDownloaded = true)
+        val update = described(manifest, downloaded = true)
         progressed.delivered()
         if (isNew) ready.send(update)
         return update
@@ -73,7 +73,7 @@ class UpdatesModule : UpdatesSpec {
         store.follow(channel.takeIf { it != settings?.channel })
     }
 
-    override fun progress(): Flow<UpdateProgress> = progressed.flow
+    override fun progressed(): Flow<UpdateProgress> = progressed.flow
 
     override fun downloaded(): Flow<Update> = ready.flow
 
@@ -91,13 +91,13 @@ class UpdatesModule : UpdatesSpec {
     private fun configured() = updater
         ?: throw UpdatesError.NotConfigured("Add `updates` to crosstive.json and build the app again.")
 
-    private fun described(update: Manifest, isDownloaded: Boolean) = Update(
+    private fun described(update: Manifest, downloaded: Boolean) = Update(
         update.id,
         update.created,
         update.message,
         update.files.sumOf { it.size }.toDouble(),
         update.bundle == null,
-        isDownloaded
+        downloaded
     )
 
     private companion object {

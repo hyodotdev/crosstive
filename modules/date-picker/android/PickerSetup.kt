@@ -65,7 +65,7 @@ internal class PickerSetup private constructor(
             minimum: String?,
             maximum: String?,
             locale: String?,
-            minuteInterval: UInt?
+            minuteIntervalIOS: UInt?
         ): PickerSetup {
             val shownMode = mode ?: DateMode.DATE
             val form = when (shownMode) {
@@ -75,15 +75,15 @@ internal class PickerSetup private constructor(
             }
 
             fun read(text: String, name: String) = DateText.parse(text, shownMode)
-                ?: throw DatePickerError.InvalidValue("`$name` \"$text\" is not $form.")
+                ?: throw DatePickerError.InvalidInput("`$name` \"$text\" is not $form.")
             val low = minimum?.let { read(it, "minimum") }
             val high = maximum?.let { read(it, "maximum") }
             if (low != null && high != null && low > high) {
-                throw DatePickerError.InvalidValue("`minimum` $minimum is after `maximum` $maximum.")
+                throw DatePickerError.InvalidInput("`minimum` $minimum is after `maximum` $maximum.")
             }
-            val interval = minuteInterval ?: 1u
+            val interval = minuteIntervalIOS ?: 1u
             if (interval !in 1u..30u || 60u % interval != 0u) {
-                throw DatePickerError.InvalidValue(
+                throw DatePickerError.InvalidInput(
                     "`minuteInterval` $interval does not divide 60 or is more than 30."
                 )
             }
@@ -97,13 +97,13 @@ internal class PickerSetup private constructor(
             )
         }
 
-        /** [base] with the colors of [appearance], or else of the app, and the language of [locale]. */
-        fun styled(base: Context, appearance: PickerAppearance?, locale: Locale?): Context {
-            val isDark = appearance?.let { it == PickerAppearance.DARK } ?: Crosstive.isDark(base)
+        /** [base] with the colors of [dark], or else of the app, and the language of [locale]. */
+        fun styled(base: Context, dark: Boolean?, locale: Locale?): Context {
+            val isDark = dark ?: Crosstive.isDark(base)
             val night = if (isDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
             val shown = Configuration(base.resources.configuration)
             val isShown = shown.uiMode and Configuration.UI_MODE_NIGHT_MASK == night
-            if (appearance == null && locale == null && isShown) return base
+            if (dark == null && locale == null && isShown) return base
             shown.uiMode = shown.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or night
             locale?.let { shown.setLocale(it) }
             // A theme copied from the app's: ContextThemeWrapper would lay the device's default over it.
@@ -111,9 +111,9 @@ internal class PickerSetup private constructor(
                 setTo(base.theme)
                 // The copy keeps the colors of the mode it was made in until it is read again.
                 ResourcesCompat.ThemeCompat.rebase(this)
-                when (appearance) {
-                    PickerAppearance.LIGHT -> applyStyle(android.R.style.ThemeOverlay_Material_Light, true)
-                    PickerAppearance.DARK -> applyStyle(android.R.style.ThemeOverlay_Material_Dark, true)
+                when (dark) {
+                    false -> applyStyle(android.R.style.ThemeOverlay_Material_Light, true)
+                    true -> applyStyle(android.R.style.ThemeOverlay_Material_Dark, true)
                     null -> Unit
                 }
             }

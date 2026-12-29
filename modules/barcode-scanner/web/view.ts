@@ -36,9 +36,9 @@ function reasonOf(error: unknown): CameraFailureReason {
     case 'OverconstrainedError':
       return 'unavailable';
     case 'NotReadableError':
-      return 'in-use';
+      return 'busy';
     default:
-      return 'other';
+      return 'failed';
   }
 }
 
@@ -63,7 +63,7 @@ export const BarcodeScannerView: WebView<
   BarcodeScannerViewEvents,
   BarcodeScannerViewHandle
 > = (props) => {
-  const camera = props.camera ?? 'back';
+  const camera = props.side ?? 'back';
   const paused = props.paused ?? false;
   const torch = props.torch ?? false;
   const zoom = Number.isFinite(props.zoom) ? (props.zoom ?? 1) : 1;
@@ -157,7 +157,7 @@ export const BarcodeScannerView: WebView<
         const [source] = opened.getVideoTracks();
         track.current = source;
         // The user took the permission back, or unplugged the camera.
-        source.addEventListener('ended', () => fail('other', 'The camera stopped.'));
+        source.addEventListener('ended', () => fail('failed', 'The camera stopped.'));
         const mirrored = (source.getSettings().facingMode ?? (camera === 'front' ? 'user' : '')) === 'user';
         element.style.transform = mirrored ? 'scaleX(-1)' : '';
         element.srcObject = opened;

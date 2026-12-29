@@ -60,7 +60,7 @@ internal object CallCenter {
                 ) { session.run(this) }
                 session.didEnd(isOwn = false)
             } catch (error: SecurityException) {
-                session.refuse(CallsError.NotAllowed())
+                session.refuse(CallsError.NotConfigured())
             } catch (error: CallException) {
                 session.refuse(CallsError.Failed(error.message ?: error.toString()))
             } catch (error: UnsupportedOperationException) {

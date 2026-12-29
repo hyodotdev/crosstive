@@ -31,7 +31,7 @@
                 case .diskWrites: .diskWrites
                 }
             return DiagnosticReport(
-                id: id, kind: kind, atMs: at.timeIntervalSince1970 * 1000, appVersion: version,
+                id: id, kind: kind, at: at.timeIntervalSince1970 * 1000, appVersion: version,
                 message: message, durationMs: durationMs, stack: stack)
         }
     }

@@ -87,7 +87,7 @@ class ScreenCaptureModule : ScreenCaptureSpec {
 
     override suspend fun preventedTags(): List<String> = withContext(Dispatchers.Main) { tags.toList() }
 
-    override suspend fun recording(): Boolean {
+    override suspend fun isRecording(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
         return withContext(Dispatchers.Main) {
             val windows = application.getSystemService(WindowManager::class.java)

@@ -66,10 +66,10 @@ export function AppCheckup() {
           <Row label="Memory left" value={bytes(memory.availableBytes)} />
         )}
       </Card>
-      {reports.map(({ id, kind, atMs, message, stack }) => (
+      {reports.map(({ id, kind, at, message, stack }) => (
         <Card key={id}>
           <Label kind="title">{KINDS[kind]}</Label>
-          <Label kind="muted">{new Date(atMs).toLocaleString()}</Label>
+          <Label kind="muted">{new Date(at).toLocaleString()}</Label>
           {message && <Label>{message}</Label>}
           {stack && <Label kind="muted">{stack.slice(0, 400)}</Label>}
         </Card>

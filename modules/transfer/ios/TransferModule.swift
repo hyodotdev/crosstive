@@ -17,7 +17,7 @@ final class TransferModule: TransferSpec {
     ) async throws(TransferError) -> Downloaded {
         let request = try Self.request(url, method: "GET", headers: options.headers)
         guard let file = URL(string: to), file.isFileURL else {
-            throw .fileUnwritable(message: "\(to) is not a file:// URI.")
+            throw .unwritable(message: "\(to) is not a file:// URI.")
         }
         var kept: Kept?
         if options.resume == true, let url = request.url {
@@ -53,7 +53,7 @@ final class TransferModule: TransferSpec {
         if let type = options.mimeType, !Self.isHeaderValue(type) {
             throw .invalidInput(message: "`mimeType` holds a character a header cannot.")
         }
-        guard let file = URL(string: uri), file.isFileURL else { throw .fileUnreadable }
+        guard let file = URL(string: uri), file.isFileURL else { throw .unreadable }
         let type = options.mimeType ?? Self.mimeType(of: file)
         var form: Form?
         if let field = options.field {

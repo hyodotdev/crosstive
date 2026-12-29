@@ -34,7 +34,7 @@ internal class TagContent(private val tag: Tag) {
             technologies = tag.techList.mapNotNull(TECHNOLOGIES::get),
             records = message?.records.orEmpty().map { it.toRecord() },
             writable = ndef?.isWritable ?: (NdefFormatable.get(tag) != null),
-            capacity = (ndef?.maxSize ?: 0).toUInt()
+            capacity = ndef?.maxSize?.toUInt()
         )
     }
 
@@ -50,7 +50,7 @@ internal class TagContent(private val tag: Tag) {
             return@asking
         }
         if (!ndef.isWritable) throw NfcError.ReadOnly()
-        if (message.byteArrayLength > ndef.maxSize) throw NfcError.TooLong()
+        if (message.byteArrayLength > ndef.maxSize) throw NfcError.TooLarge()
         ndef.use {
             it.connect()
             it.writeNdefMessage(message)
@@ -83,7 +83,7 @@ internal class TagContent(private val tag: Tag) {
         ?: NfcV.get(tag)
         ?: NfcB.get(tag)
         ?: NfcA.get(tag)
-        ?: throw NfcError.Unsupported()
+        ?: throw NfcError.Unavailable()
 
     fun close() {
         try {
@@ -118,7 +118,7 @@ internal class TagContent(private val tag: Tag) {
 }
 
 internal fun messageOf(records: List<NewRecord>): NdefMessage {
-    if (records.isEmpty()) throw NfcError.Failed("There is no record to write.")
+    if (records.isEmpty()) throw NfcError.InvalidInput("There is no record to write.")
     return NdefMessage(records.map { it.toNdef() }.toTypedArray())
 }
 
@@ -126,7 +126,7 @@ private fun NewRecord.toNdef(): NdefRecord {
     try {
         text?.let { return NdefRecord.createTextRecord(language ?: "en", it) }
         url?.let { return NdefRecord.createUri(it) }
-        val kind = kind ?: throw NfcError.Failed("A record needs a text, a url, or a kind.")
+        val kind = kind ?: throw NfcError.InvalidInput("A record needs a text, a url, or a kind.")
         val data = data ?: ByteArray(0)
         return if ('/' in kind) {
             NdefRecord.createMime(kind, data)

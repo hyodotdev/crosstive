@@ -57,7 +57,7 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
     }
 
     #if os(iOS)
-        func requestRecordingPermission() async throws(AudioError) -> MicrophoneAccess {
+        func requestPermission() async throws(AudioError) -> MicrophonePermission {
             guard #available(iOS 17.0, *) else {
                 return await withCheckedContinuation { continuation in
                     AVAudioSession.sharedInstance().requestRecordPermission {
@@ -68,7 +68,7 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
             return await AVAudioApplication.requestRecordPermission() ? .granted : .denied
         }
 
-        func recordingPermission() async throws(AudioError) -> MicrophoneAccess {
+        func permission() async throws(AudioError) -> MicrophonePermission {
             guard #available(iOS 17.0, *) else {
                 return switch AVAudioSession.sharedInstance().recordPermission {
                 case .granted: .granted
@@ -88,7 +88,7 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
         }
 
         func startRecording(options: RecordingOptions?) async throws(AudioError) {
-            guard try await recordingPermission() == .granted else { throw .permissionDenied }
+            guard try await permission() == .granted else { throw .permissionDenied }
             do throws(AudioError) {
                 try record(options)
             } catch {
@@ -136,7 +136,7 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
             return recording
         }
 
-        func recordingProgress() -> AsyncStream<RecordingProgress> {
+        func recordingProgressed() -> AsyncStream<RecordingProgress> {
             progress.stream()
         }
 
@@ -145,7 +145,7 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
         }
 
         func startListening(options: ListeningOptions?) async throws(AudioError) {
-            guard try await recordingPermission() == .granted else { throw .permissionDenied }
+            guard try await permission() == .granted else { throw .permissionDenied }
             do throws(AudioError) {
                 try listen(options)
             } catch {
@@ -199,9 +199,11 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
     }
 
     func loadTracks(tracks: [Track]) async throws(AudioError) -> Sound {
-        guard let first = tracks.first else { throw .noSuchTrack }
+        guard let first = tracks.first else {
+            throw .invalidInput(message: "`tracks` is empty.")
+        }
         let reload = lock.withLock { reloads }
-        let (asset, duration) = try await LoadedSound.open(first.uri)
+        let (asset, durationMs) = try await LoadedSound.open(first.uri)
         let id = lock.withLock {
             defer { nextSound += 1 }
             return nextSound
@@ -219,9 +221,9 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
         }
         guard isKept else {
             sound.close()
-            throw .cannotLoad(message: "The app reloaded.")
+            throw .unreadable(message: "The app reloaded.")
         }
-        return Sound(id: id, duration: duration)
+        return Sound(id: id, durationMs: durationMs)
     }
 
     private func changed(_ id: UInt32, _ status: PlaybackStatus, _ isTick: Bool) {
@@ -265,9 +267,9 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
         try find(sound).pause()
     }
 
-    func seek(sound: UInt32, seconds: Double) throws(AudioError) {
+    func seekTo(sound: UInt32, positionMs: Double) throws(AudioError) {
         let sound = try findPlayable(sound)
-        sound.seek(to: seconds)
+        sound.seek(to: positionMs / 1000)
         controls.update(sound, sound.status())
     }
 
@@ -325,7 +327,7 @@ final class AudioModule: AudioSpec, @unchecked Sendable {
     }
 
     private func find(_ sound: UInt32) throws(AudioError) -> LoadedSound {
-        guard let sound = lock.withLock({ sounds[sound] }) else { throw .notLoaded }
+        guard let sound = lock.withLock({ sounds[sound] }) else { throw .notFound }
         return sound
     }
 

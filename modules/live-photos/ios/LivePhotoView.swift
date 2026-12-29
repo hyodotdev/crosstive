@@ -37,7 +37,7 @@ final class LivePhotoView: UIView, LivePhotoViewSpec {
     func update(_ props: LivePhotoViewProps) {
         let old = self.props
         self.props = props
-        view.contentMode = props.fit == .cover ? .scaleAspectFill : .scaleAspectFit
+        view.contentMode = props.contentFit == .cover ? .scaleAspectFill : .scaleAspectFit
         still.contentMode = view.contentMode
         view.isMuted = props.muted == true
         view.playbackGestureRecognizer.isEnabled = props.playsOnPress != false

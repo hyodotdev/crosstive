@@ -69,8 +69,7 @@ export function PhotoResizer() {
     }
   };
   // Nothing when the user closes the picker.
-  const pick = () =>
-    choose(async () => (await ImagePicker.pick("images", 1))[0]);
+  const pick = () => choose(async () => (await ImagePicker.pick())[0]);
   const pickSquare = () =>
     choose(() => ImagePicker.pickCropped({ width: 1, height: 1 }));
 

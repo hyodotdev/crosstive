@@ -8,13 +8,12 @@ import type {
   DatePickerViewEvents,
   DatePickerViewHandle,
   DatePickerViewProps,
-  PickerAppearance,
   PickOptions,
 } from '../src';
 
 const invalid = (message: string): Error =>
-  moduleError('DatePicker', 'DatePickerError', 'invalid-value', {message});
-const notAllowed = (): Error => moduleError('DatePicker', 'DatePickerError', 'not-allowed');
+  moduleError('DatePicker', 'DatePickerError', 'invalid-input', {message});
+const notAllowed = (): Error => moduleError('DatePicker', 'DatePickerError', 'unavailable');
 
 const TYPES: Record<DateMode, string> = {date: 'date', time: 'time', 'date-time': 'datetime-local'};
 
@@ -85,7 +84,7 @@ function read(options: PickOptions): Setup {
   if (minimum !== null && maximum !== null && minimum > maximum) {
     throw invalid(`\`minimum\` ${minimum} is after \`maximum\` ${maximum}.`);
   }
-  const interval = options.minuteInterval ?? 1;
+  const interval = options.minuteIntervalIOS ?? 1;
   if (interval < 1 || interval > 30 || 60 % interval !== 0) {
     throw invalid(`\`minuteInterval\` ${interval} does not divide 60 or is more than 30.`);
   }
@@ -105,6 +104,9 @@ function limit(input: HTMLInputElement, setup: Setup): void {
 
 let open = false;
 
+/** The CSS `color-scheme` of the choice; none follows the page. */
+const schemeOf = (dark: boolean | null) => (dark === null ? undefined : dark ? 'dark' : 'light');
+
 /**
  * Opens the browser's picker on a hidden field in the middle of the page. A browser reports
  * no event when its picker closes without a choice, so a cancel is seen when the field loses
@@ -112,7 +114,7 @@ let open = false;
  */
 function choose(
   setup: Setup,
-  appearance: PickerAppearance | null,
+  dark: boolean | null,
   label: string | null,
 ): Promise<string | null> {
   // A browser opens its picker only right after the user taps or presses a key.
@@ -127,7 +129,7 @@ function choose(
   // A 16 px font keeps Safari from zooming in when the field takes focus.
   input.style.cssText =
     'position:fixed;left:50%;top:50%;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px;';
-  input.style.colorScheme = appearance ?? '';
+  input.style.colorScheme = schemeOf(dark) ?? '';
   document.body.append(input);
 
   return new Promise((resolve, reject) => {
@@ -177,7 +179,7 @@ export async function pick(options: PickOptions): Promise<string | null> {
   }
   open = true;
   try {
-    const chosen = await choose(setup, options.appearance ?? null, options.title ?? null);
+    const chosen = await choose(setup, options.dark ?? null, options.title ?? null);
     return chosen !== null && isValue(chosen, setup.mode) ? clamp(chosen, setup) : null;
   } finally {
     open = false;
@@ -196,7 +198,7 @@ export const DatePickerView: WebView<
     minimum = null,
     maximum = null,
     accentColor = null,
-    appearance = null,
+    dark = null,
   } = props;
   const {enabled = null, onChanged} = props;
   const kind = mode ?? 'date';
@@ -253,7 +255,7 @@ export const DatePickerView: WebView<
       // React Native for Web sets no font a field could inherit.
       font: '16px system-ui, sans-serif',
       accentColor: accentColor ?? undefined,
-      colorScheme: appearance ?? undefined,
+      colorScheme: schemeOf(dark),
     },
   });
 };

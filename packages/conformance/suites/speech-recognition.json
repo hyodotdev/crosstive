@@ -2,15 +2,15 @@
   "module": "SpeechRecognition",
   "cases": [
     {
-      "name": "available, permission, and locales answer without asking",
+      "name": "isAvailable, permission, and languages answer without asking",
       "platforms": ["ios", "android", "web"],
       "steps": [
-        { "call": "available", "returns": { "$type": "boolean" } },
+        { "call": "isAvailable", "returns": { "$type": "boolean" } },
         {
           "call": "permission",
           "returns": { "$oneOf": ["granted", "denied", "not-asked"] }
         },
-        { "call": "locales" }
+        { "call": "languages" }
       ]
     },
     {
@@ -46,8 +46,8 @@
       "steps": [
         {
           "call": "listen",
-          "args": [{ "locale": "tlh-KX", "onDevice": true }],
-          "throws": { "code": "locale-unsupported" }
+          "args": [{ "language": "tlh-KX", "onDevice": true }],
+          "throws": { "code": "unsupported-language" }
         }
       ]
     },
@@ -66,12 +66,12 @@
         {
           "call": "transcribeIOS",
           "args": ["file:///crosstive/missing.m4a"],
-          "throws": { "code": "file-unreadable" }
+          "throws": { "code": "unreadable" }
         },
         {
           "call": "transcribeIOS",
           "args": ["https://example.com/sound.m4a"],
-          "throws": { "code": "file-unreadable" }
+          "throws": { "code": "unreadable" }
         }
       ]
     },
@@ -90,8 +90,8 @@
       "name": "every call is unavailable on Apple TV",
       "platforms": ["tvos"],
       "steps": [
-        { "call": "available", "throws": { "code": "unavailable" } },
-        { "call": "locales", "throws": { "code": "unavailable" } },
+        { "call": "isAvailable", "throws": { "code": "unavailable" } },
+        { "call": "languages", "throws": { "code": "unavailable" } },
         { "call": "permission", "throws": { "code": "unavailable" } },
         { "call": "requestPermission", "throws": { "code": "unavailable" } },
         { "call": "listen", "throws": { "code": "unavailable" } },

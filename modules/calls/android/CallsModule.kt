@@ -61,19 +61,20 @@ class CallsModule : CallsSpec {
     @RequiresApi(Build.VERSION_CODES.O)
     private fun find(id: String): CallSession {
         requireCalls()
-        return CallCenter.find(key(id)) ?: throw CallsError.NoSuchCall()
+        return CallCenter.find(key(id)) ?: throw CallsError.NotFound()
     }
 
     private fun requireInput(call: Call) {
         key(call.id)
-        if (call.name.isEmpty() || call.handle.isEmpty()) throw CallsError.InvalidInput()
+        if (call.name.isEmpty()) throw CallsError.InvalidInput("`name` is empty.")
+        if (call.handle.isEmpty()) throw CallsError.InvalidInput("`handle` is empty.")
     }
 
     /** What a call is kept by, the same for an `id` in upper and in lower case. */
     private fun key(id: String): String = try {
         UUID.fromString(id).toString()
     } catch (_: IllegalArgumentException) {
-        throw CallsError.InvalidInput()
+        throw CallsError.InvalidInput("`id` is no UUID.")
     }
 
     private fun requireCalls() {

@@ -56,7 +56,7 @@ internal class EventPlan(event: EventDetails, private val device: TimeZone, priv
     val changesTimes: Boolean
 
     /** Minutes before the start, each once, the nearest first, or `null` to keep them. */
-    val reminders: List<UInt>? = event.reminders?.distinct()?.sorted()
+    val reminders: List<UInt>? = event.reminderMinutes?.distinct()?.sorted()
 
     init {
         check(event)
@@ -71,7 +71,7 @@ internal class EventPlan(event: EventDetails, private val device: TimeZone, priv
             val first = day(event.firstDay, "firstDay", old?.let { Day.ofUtc(it.start) })
             val last = day(event.lastDay, "lastDay", old?.let { Day.ofUtc(maxOf(it.start, it.end - 1)) })
             if (first.number > last.number) {
-                throw CalendarError.InvalidEvent("`lastDay` is before `firstDay`.")
+                throw CalendarError.InvalidInput("`lastDay` is before `firstDay`.")
             }
             start = first.number * DAY_MS
             end = (last.number + 1) * DAY_MS
@@ -81,7 +81,7 @@ internal class EventPlan(event: EventDetails, private val device: TimeZone, priv
         } else {
             begins = moment(event.startsAt, "startsAt", old?.start)
             val ends = moment(event.endsAt, "endsAt", old?.end)
-            if (begins > ends) throw CalendarError.InvalidEvent("`endsAt` is before `startsAt`.")
+            if (begins > ends) throw CalendarError.InvalidInput("`endsAt` is before `startsAt`.")
             // Whole seconds, as EventKit and the length of a repeating event have them.
             start = Math.floorDiv(begins, 1000L) * 1000
             end = Math.floorDiv(ends, 1000L) * 1000
@@ -98,7 +98,7 @@ internal class EventPlan(event: EventDetails, private val device: TimeZone, priv
             else -> null
         }
         if (until != null && until < begins) {
-            throw CalendarError.InvalidEvent("`repeats.until` is before the start.")
+            throw CalendarError.InvalidInput("`repeats.until` is before the start.")
         }
         rule = when {
             given != null -> if (given.count == 1u) null else rule(given)
@@ -153,17 +153,17 @@ internal class EventPlan(event: EventDetails, private val device: TimeZone, priv
         /** The time [options] names, or `null` for every time. */
         fun at(options: OccurrenceOptions): Long? {
             if (options.at == null && options.following == true) {
-                throw CalendarError.InvalidEvent("`following` needs `at`.")
+                throw CalendarError.InvalidInput("`following` needs `at`.")
             }
             return options.at?.let { moment(it, "at") }
         }
 
         /** Checks a new calendar and returns its color, if it has one. */
         fun color(calendar: NewCalendar): Int? {
-            if (calendar.title.isBlank()) throw CalendarError.InvalidCalendar("`title` is empty.")
+            if (calendar.title.isBlank()) throw CalendarError.InvalidInput("`title` is empty.")
             val color = calendar.color ?: return null
             if (!COLOR.matches(color)) {
-                throw CalendarError.InvalidCalendar("`color` is not a color as #3478F6: $color")
+                throw CalendarError.InvalidInput("`color` is not a color as #3478F6: $color")
             }
             return color.drop(1).toInt(16)
         }
@@ -175,22 +175,22 @@ internal class EventPlan(event: EventDetails, private val device: TimeZone, priv
             check(event)
             if (at(options) == null) return
             if (event.calendarId != null) {
-                throw CalendarError.InvalidEvent("`calendarId` moves every time: leave out `at`.")
+                throw CalendarError.InvalidInput("`calendarId` moves every time: leave out `at`.")
             }
             if (event.repeats != null && options.following != true) {
-                throw CalendarError.InvalidEvent("`repeats` needs `following`, or no `at`.")
+                throw CalendarError.InvalidInput("`repeats` needs `following`, or no `at`.")
             }
         }
 
         private fun check(event: EventDetails) {
             val zone = event.timeZone
             if (zone != null && !isZone(zone)) {
-                throw CalendarError.InvalidEvent("`timeZone` is not a time zone: $zone")
+                throw CalendarError.InvalidInput("`timeZone` is not a time zone: $zone")
             }
             if ((event.firstDay != null || event.lastDay != null) &&
                 (event.startsAt != null || event.endsAt != null)
             ) {
-                throw CalendarError.InvalidEvent(
+                throw CalendarError.InvalidInput(
                     "An event has `startsAt` and `endsAt`, or `firstDay` and `lastDay`."
                 )
             }
@@ -204,14 +204,14 @@ internal class EventPlan(event: EventDetails, private val device: TimeZone, priv
         private fun check(repeats: RecurrenceDetails) {
             val counts = 1u..Int.MAX_VALUE.toUInt()
             if ((repeats.interval ?: 1u) !in counts) {
-                throw CalendarError.InvalidEvent("`repeats.interval` is not a count from 1.")
+                throw CalendarError.InvalidInput("`repeats.interval` is not a count from 1.")
             }
             if ((repeats.count ?: 1u) !in counts) {
-                throw CalendarError.InvalidEvent("`repeats.count` is not a count from 1.")
+                throw CalendarError.InvalidInput("`repeats.count` is not a count from 1.")
             }
             if (repeats.until == null) return
             if (repeats.count != null) {
-                throw CalendarError.InvalidEvent("`repeats` has `count` or `until`, not both.")
+                throw CalendarError.InvalidInput("`repeats` has `count` or `until`, not both.")
             }
             moment(repeats.until, "repeats.until")
         }
@@ -336,10 +336,10 @@ internal class EventPlan(event: EventDetails, private val device: TimeZone, priv
         fun range(query: EventQuery): LongRange {
             val from = moment(query.from, "from")
             val to = moment(query.to, "to")
-            if (from > to) throw CalendarError.InvalidEvent("`to` is before `from`.")
+            if (from > to) throw CalendarError.InvalidInput("`to` is before `from`.")
             // Four years with their leap day.
             if (to - from > 1461 * DAY_MS) {
-                throw CalendarError.InvalidEvent("`from` and `to` are more than four years apart.")
+                throw CalendarError.InvalidInput("`from` and `to` are more than four years apart.")
             }
             return from..to
         }
@@ -349,18 +349,18 @@ internal class EventPlan(event: EventDetails, private val device: TimeZone, priv
             start <= range.last && (end > range.first || start >= range.first)
 
         private fun moment(value: Double?, field: String, kept: Long? = null): Long {
-            if (value == null) return kept ?: throw CalendarError.InvalidEvent("`$field` is missing.")
+            if (value == null) return kept ?: throw CalendarError.InvalidInput("`$field` is missing.")
             // The years 1 to 9999.
             if (!(value >= -62_135_596_800_000.0 && value <= 253_402_300_799_999.0)) {
-                throw CalendarError.InvalidEvent("`$field` is not a moment in milliseconds.")
+                throw CalendarError.InvalidInput("`$field` is not a moment in milliseconds.")
             }
             return Math.floor(value).toLong()
         }
 
         private fun day(text: String?, field: String, kept: Day? = null): Day {
-            if (text == null) return kept ?: throw CalendarError.InvalidEvent("`$field` is missing.")
+            if (text == null) return kept ?: throw CalendarError.InvalidInput("`$field` is missing.")
             return Day.parse(text)
-                ?: throw CalendarError.InvalidEvent("`$field` is not a day as 2026-12-22: $text")
+                ?: throw CalendarError.InvalidInput("`$field` is not a day as 2026-12-22: $text")
         }
     }
 }

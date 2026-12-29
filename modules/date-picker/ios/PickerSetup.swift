@@ -15,7 +15,7 @@ struct PickerSetup {
 
     init(
         mode: DateMode?, value: String?, minimum: String?, maximum: String?, locale: String?,
-        hour24: Bool?, minuteInterval: UInt32?
+        hour24: Bool?, minuteIntervalIOS: UInt32?
     ) throws(DatePickerError) {
         let mode = mode ?? .date
         let calendar = DateText.calendar(mode)
@@ -27,7 +27,7 @@ struct PickerSetup {
             }
         func read(_ text: String, _ name: String, _ part: DayPart) throws(DatePickerError) -> Date {
             guard let date = Self.date(text, mode, calendar, part) else {
-                throw .invalidValue(message: "`\(name)` \"\(text)\" is not \(form).")
+                throw .invalidInput(message: "`\(name)` \"\(text)\" is not \(form).")
             }
             return date
         }
@@ -37,12 +37,12 @@ struct PickerSetup {
         if let maximum { highest = try read(maximum, "maximum", .last) }
         // Texts of one form sort as their values do.
         if let minimum, let maximum, minimum > maximum {
-            throw .invalidValue(message: "`minimum` \(minimum) is after `maximum` \(maximum).")
+            throw .invalidInput(message: "`minimum` \(minimum) is after `maximum` \(maximum).")
         }
-        let interval = Int(minuteInterval ?? 1)
+        let interval = Int(minuteIntervalIOS ?? 1)
         guard (1...30).contains(interval), 60 % interval == 0 else {
-            throw .invalidValue(
-                message: "`minuteInterval` \(interval) does not divide 60 or is more than 30.")
+            throw .invalidInput(
+                message: "`minuteIntervalIOS` \(interval) does not divide 60 or is more than 30.")
         }
         let now = DateText.text(Date(), mode, in: DateText.calendar(.date))
         let shown = try read(value ?? now, "value", .noon)
@@ -119,4 +119,9 @@ struct PickerSetup {
             return Locale(identifier: Locale.identifier(fromComponents: components))
         }
     }
+}
+
+extension UIUserInterfaceStyle {
+    /// The device's own unless `dark` is set.
+    init(dark: Bool?) { self = dark.map { $0 ? .dark : .light } ?? .unspecified }
 }

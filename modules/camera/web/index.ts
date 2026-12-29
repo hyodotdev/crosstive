@@ -3,7 +3,7 @@
 import {moduleError} from 'crosstive/src/web';
 
 import type {
-  CameraAccess,
+  CameraPermission,
   CameraDevice,
   CameraErrorCode,
   Photo,
@@ -18,7 +18,7 @@ export {CameraView} from './view';
 type Kind = 'camera' | 'microphone';
 
 /** The questions on the screen. A call made meanwhile waits for its answer. */
-const questions: Partial<Record<Kind, Promise<CameraAccess>>> = {};
+const questions: Partial<Record<Kind, Promise<CameraPermission>>> = {};
 
 let recorder: MediaRecorder | null = null;
 /** How often the app called `stopRecording`, so that a `record` that still waits sees it. */
@@ -42,12 +42,12 @@ export async function cameras(): Promise<CameraDevice[]> {
   );
 }
 
-export const requestPermission = (): Promise<CameraAccess> => request('camera');
-export const permission = (): Promise<CameraAccess> => accessTo('camera');
-export const requestMicrophonePermission = (): Promise<CameraAccess> => request('microphone');
-export const microphonePermission = (): Promise<CameraAccess> => accessTo('microphone');
+export const requestPermission = (): Promise<CameraPermission> => request('camera');
+export const permission = (): Promise<CameraPermission> => accessTo('camera');
+export const requestMicrophonePermission = (): Promise<CameraPermission> => request('microphone');
+export const microphonePermission = (): Promise<CameraPermission> => accessTo('microphone');
 
-async function accessTo(name: Kind): Promise<CameraAccess> {
+async function accessTo(name: Kind): Promise<CameraPermission> {
   try {
     const {state} = await navigator.permissions.query({name});
     return state === 'prompt' ? 'not-asked' : state;
@@ -57,7 +57,7 @@ async function accessTo(name: Kind): Promise<CameraAccess> {
   }
 }
 
-async function request(kind: Kind): Promise<CameraAccess> {
+async function request(kind: Kind): Promise<CameraPermission> {
   if (questions[kind] === undefined && document.visibilityState !== 'visible') {
     throw fail('busy');
   }
@@ -65,9 +65,9 @@ async function request(kind: Kind): Promise<CameraAccess> {
   return questions[kind];
 }
 
-async function ask(kind: Kind): Promise<CameraAccess> {
+async function ask(kind: Kind): Promise<CameraPermission> {
   if (navigator.mediaDevices === undefined) {
-    throw fail('failed', {message: 'The browser lets only a page served over HTTPS use the camera.'});
+    throw fail('unavailable');
   }
   try {
     // The browser asks only when a page opens the device.
@@ -150,13 +150,13 @@ export async function record(options: RecordOptions | null): Promise<Recording> 
       // Without the time a recording was held.
       let recorded = 0;
       let since: number | null = performance.now();
-      const seconds = () => (recorded + (since === null ? 0 : performance.now() - since)) / 1000;
+      const durationMs = () => recorded + (since === null ? 0 : performance.now() - since);
       const end = () => {
         if (active.state !== 'inactive') active.stop();
       };
       camera!.onStop = end;
       active.onpause = () => {
-        recorded = seconds() * 1000;
+        recorded = durationMs();
         since = null;
       };
       active.onresume = () => (since = performance.now());
@@ -165,12 +165,12 @@ export async function record(options: RecordOptions | null): Promise<Recording> 
         bytes += data.size;
         // As on phones, a limit of 0 is none.
         const isOver = (value: number, limit?: number | null) => limit != null && limit > 0 && value >= limit;
-        if (isOver(seconds(), limits?.maxSeconds) || isOver(bytes, limits?.maxBytes)) end();
+        if (isOver(durationMs(), limits?.maxDurationMs) || isOver(bytes, limits?.maxBytes)) end();
       };
       active.onerror = (event) => reject(fail('failed', {message: String(event)}));
       active.onstop = () => {
         const uri = URL.createObjectURL(new Blob(parts, {type: active.mimeType}));
-        resolve({uri, seconds: seconds()});
+        resolve({uri, durationMs: durationMs()});
       };
       // Four looks a second at the limits.
       active.start(250);

@@ -58,7 +58,7 @@ async function write(picture: Picture, format: ImageFormat, quality: number): Pr
   }
   // Safari writes a PNG when it does not know the format.
   if (file.type !== type) {
-    throw error('unsupported-format');
+    throw error('unavailable');
   }
   return {uri: URL.createObjectURL(file), width, height};
 }
@@ -72,7 +72,7 @@ export async function resize(uri: string, maxWidth: number, quality: number): Pr
 
 function apply(step: EditStep, picture: Picture, number: number): Picture {
   const invalid = (reason: string) =>
-    error('invalid-step', {message: `Step ${number}: ${reason}`});
+    error('invalid-input', {message: `Step ${number}: ${reason}`});
   const {width, height} = picture;
   switch (step.type) {
     case 'crop': {

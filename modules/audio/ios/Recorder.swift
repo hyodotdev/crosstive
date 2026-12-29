@@ -22,7 +22,7 @@
         ) throws(AudioError) {
             self.session = session
             self.interrupted = interrupted
-            maxDuration = options?.maxDuration
+            maxDuration = options?.maxDurationMs.map { $0 / 1000 }
             let quality = options?.quality ?? .standard
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent("recording-\(UUID().uuidString).m4a")
@@ -64,7 +64,8 @@
                     // Average power is in decibels, 0 at full scale.
                     let level = pow(10, self.recorder.averagePower(forChannel: 0) / 20)
                     progress.send(
-                        RecordingProgress(duration: duration, level: min(max(level, 0), 1)))
+                        RecordingProgress(
+                            durationMs: (duration * 1000).rounded(), level: min(max(level, 0), 1)))
                     if let max = self.maxDuration, duration >= max {
                         return self.interrupt("The recording reached its longest duration.")
                     }
@@ -97,7 +98,8 @@
         /// Ends the recording and keeps its file for `stop`.
         func interrupt(_ message: String) {
             guard end() else { return }
-            interrupted(RecordingInterruption(duration: duration, message: message))
+            interrupted(
+                RecordingInterruption(durationMs: (duration * 1000).rounded(), message: message))
         }
 
         /// Stops the microphone the first time.
@@ -117,7 +119,8 @@
         func stop() async -> Recording {
             _ = end()
             await ticker?.value
-            return Recording(uri: recorder.url.absoluteString, duration: duration)
+            return Recording(
+                uri: recorder.url.absoluteString, durationMs: (duration * 1000).rounded())
         }
 
         func discard() {

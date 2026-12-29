@@ -71,7 +71,7 @@ final class Central: NSObject {
         guard let manager else { throw .off }
         switch manager.state {
         case .poweredOn: return manager
-        case .unsupported: throw .unsupported
+        case .unsupported: throw .unavailable
         case .unauthorized: throw .permissionDenied
         default: throw .off
         }
@@ -82,7 +82,7 @@ final class Central: NSObject {
     func startScan(_ services: [String]?) async throws(BluetoothError) {
         let ids = services?.map(CBUUID.init(checked:))
         guard ids?.contains(nil) != true else {
-            throw .failed(message: "A service is not a UUID.")
+            throw .invalidInput(message: "A service is not a UUID.")
         }
         let call = CallOrder.current
         let manager = try await ready()
@@ -105,13 +105,13 @@ final class Central: NSObject {
 
     // MARK: Connecting
 
-    func connect(_ device: String, timeout: Double) async throws(BluetoothError) -> [Service] {
+    func connect(_ device: String, timeoutMs: Double) async throws(BluetoothError) -> [Service] {
         let call = CallOrder.current
         let manager = try await ready()
         guard let id = UUID(uuidString: device),
             let peripheral = devices[id]
                 ?? manager.retrievePeripherals(withIdentifiers: [id]).first
-        else { throw .noSuchDevice }
+        else { throw .notFound }
         guard !reloads.came(after: call), disconnects[id]?.came(after: call) != true else {
             throw .notConnected
         }
@@ -127,9 +127,9 @@ final class Central: NSObject {
             }
             manager.connect(peripheral)
             // NaN is not above 0, so it ends the wait at once.
-            let seconds = timeout > 0 ? min(timeout, 1e9) : 0
+            let milliseconds = timeoutMs > 0 ? min(timeoutMs, 1e12) : 0
             connection.timer = Task { [weak self] in
-                try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
+                try? await Task.sleep(nanoseconds: UInt64(milliseconds * 1e6))
                 if !Task.isCancelled { self?.end(id, .timedOut) }
             }
         }.get()
@@ -166,8 +166,8 @@ final class Central: NSObject {
         try await connection(value.device).read(value)
     }
 
-    func write(_ value: ValueId, _ bytes: Data) async throws(BluetoothError) {
-        try await connection(value.device).write(value, bytes)
+    func write(_ value: ValueId, _ data: Data) async throws(BluetoothError) {
+        try await connection(value.device).write(value, data)
     }
 
     func watch(_ value: ValueId, _ isOn: Bool) async throws(BluetoothError) {
@@ -327,7 +327,7 @@ private final class Connection: NSObject {
             let characteristic = peripheral.services?.first(where: { $0.uuid == service })?
                 .characteristics?.first(where: { $0.uuid == id }),
             !characteristic.properties.isDisjoint(with: properties)
-        else { throw .noSuchValue }
+        else { throw .notFound }
         return characteristic
     }
 
@@ -339,12 +339,12 @@ private final class Connection: NSObject {
         }.get()
     }
 
-    func write(_ value: ValueId, _ bytes: Data) async throws(BluetoothError) {
+    func write(_ value: ValueId, _ data: Data) async throws(BluetoothError) {
         let characteristic = try characteristic(value, [.write, .writeWithoutResponse])
         if characteristic.properties.contains(.write) {
             return try await withCheckedContinuation {
                 writes[characteristic, default: []].append($0)
-                peripheral.writeValue(bytes, for: characteristic, type: .withResponse)
+                peripheral.writeValue(data, for: characteristic, type: .withResponse)
             }.get()
         }
         // The system drops what comes while its queue is full.
@@ -352,7 +352,7 @@ private final class Connection: NSObject {
             await withCheckedContinuation { room.append($0) }
         }
         guard isReady else { throw .notConnected }
-        peripheral.writeValue(bytes, for: characteristic, type: .withoutResponse)
+        peripheral.writeValue(data, for: characteristic, type: .withoutResponse)
     }
 
     func watch(_ value: ValueId, _ isOn: Bool) async throws(BluetoothError) {
@@ -405,7 +405,7 @@ extension Connection: @preconcurrency CBPeripheralDelegate {
             changes.send(
                 ValueChange(
                     device: peripheral.identifier.uuidString, service: service.uuid.text,
-                    value: characteristic.uuid.text, bytes: characteristic.value ?? Data()))
+                    value: characteristic.uuid.text, data: characteristic.value ?? Data()))
         }
     }
 

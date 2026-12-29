@@ -19,7 +19,7 @@ internal class Source(val name: String, val mimeType: String, val size: Long, va
         fun of(uri: String): Source {
             if (uri.startsWith("content://")) return shared(Uri.parse(uri))
             val file = uri.path()?.let(::File)
-            if (file?.isFile != true || !file.canRead()) throw TransferError.FileUnreadable()
+            if (file?.isFile != true || !file.canRead()) throw TransferError.Unreadable()
             return Source(file.name, mimeType(file.extension), file.length(), file::inputStream)
         }
 
@@ -38,7 +38,7 @@ internal class Source(val name: String, val mimeType: String, val size: Long, va
                 }
             } catch (error: Exception) {
                 // A provider throws what it likes, such as SecurityException.
-                throw TransferError.FileUnreadable().apply { initCause(error) }
+                throw TransferError.Unreadable().apply { initCause(error) }
             }
         }
 

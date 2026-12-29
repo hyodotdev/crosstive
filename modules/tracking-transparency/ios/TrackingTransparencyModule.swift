@@ -5,17 +5,18 @@ import CrosstiveRuntime
 final class TrackingTransparencyModule: TrackingTransparencySpec {
     init() {}
 
-    func status() -> TrackingStatus {
-        Self.status(from: ATTrackingManager.trackingAuthorizationStatus)
+    func permission() -> TrackingPermission {
+        Self.permission(from: ATTrackingManager.trackingAuthorizationStatus)
     }
 
-    func request() async -> TrackingStatus {
+    func requestPermission() async -> TrackingPermission {
         // iOS asks only while the app is active, which it is not right after another question.
-        if status() == .notAsked { _ = await AppScreen.ready() }
-        return Self.status(from: await ATTrackingManager.requestTrackingAuthorization())
+        if permission() == .notAsked { _ = await AppScreen.ready() }
+        return Self.permission(from: await ATTrackingManager.requestTrackingAuthorization())
     }
 
-    private static func status(from status: ATTrackingManager.AuthorizationStatus) -> TrackingStatus
+    private static func permission(from status: ATTrackingManager.AuthorizationStatus)
+        -> TrackingPermission
     {
         switch status {
         case .notDetermined: .notAsked

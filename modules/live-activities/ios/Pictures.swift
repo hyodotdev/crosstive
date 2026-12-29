@@ -14,7 +14,7 @@ enum Pictures {
     static func store(_ uri: String) async throws(LiveActivitiesError) -> String {
         guard let url = URL(string: uri), let directory = CrosstiveActivity.directory(),
             let source = CGImageSourceCreateWithData(try await read(url) as CFData, nil)
-        else { throw .imageUnreadable }
+        else { throw .unreadable }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -26,9 +26,9 @@ enum Pictures {
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
             let output = CGImageDestinationCreateWithURL(
                 file as CFURL, UTType.png.identifier as CFString, 1, nil)
-        else { throw .imageUnreadable }
+        else { throw .unreadable }
         CGImageDestinationAddImage(output, image, nil)
-        guard CGImageDestinationFinalize(output) else { throw .imageUnreadable }
+        guard CGImageDestinationFinalize(output) else { throw .unreadable }
         // The Lock Screen draws while the device is locked.
         try? FileManager.default.setAttributes(
             [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
@@ -40,13 +40,13 @@ enum Pictures {
     private static func read(_ url: URL) async throws(LiveActivitiesError) -> Data {
         do {
             guard url.scheme?.lowercased() == "https" else {
-                guard url.isFileURL else { throw LiveActivitiesError.imageUnreadable }
+                guard url.isFileURL else { throw LiveActivitiesError.unreadable }
                 return try Data(contentsOf: url)
             }
             let request = URLRequest(url: url, timeoutInterval: timeout)
             return try await URLSession.shared.data(for: request).0
         } catch {
-            throw .imageUnreadable
+            throw .unreadable
         }
     }
 

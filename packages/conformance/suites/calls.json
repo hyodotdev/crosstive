@@ -50,28 +50,28 @@
           "call": "answer",
           "args": ["0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81"],
           "throws": {
-            "code": "no-such-call"
+            "code": "not-found"
           }
         },
         {
           "call": "setConnected",
           "args": ["0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81"],
           "throws": {
-            "code": "no-such-call"
+            "code": "not-found"
           }
         },
         {
           "call": "setMuted",
           "args": ["0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81", true],
           "throws": {
-            "code": "no-such-call"
+            "code": "not-found"
           }
         },
         {
           "call": "setOnHold",
           "args": ["0b7de1f4-6a53-4f0e-8c22-9d4e5a6b7c81", true],
           "throws": {
-            "code": "no-such-call"
+            "code": "not-found"
           }
         },
         {

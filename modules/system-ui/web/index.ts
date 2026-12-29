@@ -4,7 +4,7 @@ import {moduleError} from 'crosstive/src/web';
 
 export function setBackgroundColor(color: string): void {
   if (!/^#[0-9a-f]{6}$/i.test(color)) {
-    throw moduleError('SystemUi', 'SystemUiError', 'invalid-color', {});
+    throw moduleError('SystemUi', 'SystemUiError', 'invalid-input', {message: `\`${color}\` is not \`#RRGGBB\`.`});
   }
   document.documentElement.style.backgroundColor = color;
 }

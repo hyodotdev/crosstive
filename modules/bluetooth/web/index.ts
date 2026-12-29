@@ -3,7 +3,7 @@
 import {moduleError} from 'crosstive/src/web';
 
 import type {
-  BluetoothAccess,
+  BluetoothPermission,
   BluetoothState,
   ChooseOptions,
   ChosenDevice,
@@ -23,7 +23,7 @@ const bluetooth = (): WebBluetooth | undefined => (navigator as {bluetooth?: Web
 function required(): WebBluetooth {
   const api = bluetooth();
   if (api === undefined) {
-    throw error('unsupported');
+    throw error('unavailable');
   }
   return api;
 }
@@ -78,7 +78,7 @@ export function onStateChanged(listener: (state: BluetoothState) => void): {remo
   return states.add(listener);
 }
 
-export async function requestPermission(): Promise<BluetoothAccess> {
+export async function requestPermission(): Promise<BluetoothPermission> {
   required();
   return 'granted';
 }
@@ -99,7 +99,7 @@ export async function chooseWeb({
   services,
   namePrefix,
   optionalServices,
-}: ChooseOptions): Promise<ChosenDevice> {
+}: ChooseOptions): Promise<ChosenDevice | null> {
   const api = required();
   const prefix = namePrefix ? {namePrefix} : {};
   const filters = services?.length
@@ -124,7 +124,7 @@ export async function chooseWeb({
   } catch (thrown) {
     // The browser gives the same name to a closed list and to one that found nothing.
     if (thrown instanceof DOMException && thrown.name === 'NotFoundError') {
-      throw error('cancelled');
+      return null;
     }
     throw failure(thrown);
   }
@@ -146,14 +146,14 @@ export async function connect(id: string, options?: ConnectOptions | null): Prom
   required();
   const device = devices.get(id);
   if (device === undefined) {
-    throw error('no-such-device');
+    throw error('not-found');
   }
   const attempt = {id, isOver: false};
   attempts.add(attempt);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
     // Browsers take a longer time for none.
-    const time = Math.min((options?.timeout ?? 15) * 1000, 2 ** 31 - 1);
+    const time = Math.min(options?.timeoutMs ?? 15_000, 2 ** 31 - 1);
     timer = setTimeout(() => reject(error('timed-out')), time);
   });
   try {
@@ -214,7 +214,7 @@ async function open(device: Device, attempt: Attempt): Promise<Service[]> {
             device: device.id,
             service: short(service.uuid),
             value: short(characteristic.uuid),
-            bytes: bytesOf(characteristic.value),
+            data: bytesOf(characteristic.value),
           });
         }
       };
@@ -261,7 +261,7 @@ function find({device, service, value}: ValueId, can: (it: Characteristic) => bo
   }
   const characteristic = values.get(`${long(service)} ${long(value)}`);
   if (characteristic === undefined || !can(characteristic)) {
-    throw error('no-such-value');
+    throw error('not-found');
   }
   return characteristic;
 }

@@ -29,9 +29,9 @@ final class AgeRangeModule: AgeRangeSpec {
         let gates = Set(ages).sorted().map(Int.init)
         guard (1...3).contains(gates.count),
             zip(gates, gates.dropFirst()).allSatisfy({ $1 - $0 >= 2 })
-        else { throw .invalidAges }
-        guard #available(iOS 26, *) else { throw .unsupported }
-        guard let host = await AppScreen.ready() else { throw .notVisible }
+        else { throw .invalidInput(message: "Give 1 to 3 ages, each 2 or more apart.") }
+        guard #available(iOS 26, *) else { throw .unavailable }
+        guard let host = await AppScreen.ready() else { throw .busy }
         do {
             let response = try await AgeRangeService.shared.requestAgeRange(
                 ageGates: gates[0], gates.dropFirst().first, gates.dropFirst(2).first, in: host)
@@ -51,9 +51,9 @@ final class AgeRangeModule: AgeRangeSpec {
     }
 
     func showUpdateNoticeIOS(description: String) async throws(AgeRangeError) {
-        guard #available(iOS 26.4, *) else { throw .unsupported }
+        guard #available(iOS 26.4, *) else { throw .unavailable }
         guard let scene = await AppScreen.ready()?.view.window?.windowScene else {
-            throw .notVisible
+            throw .busy
         }
         do {
             try await AgeRangeService.shared.showSignificantUpdateAcknowledgment(
@@ -72,8 +72,8 @@ extension UserAge {
             under: range.upperBound == nil ? nil : gates.first { $0 > atLeast }.map(UInt32.init),
             source: range.ageRangeDeclaration.map(AgeSource.init),
             limitsCommunication: range.activeParentalControls.contains(.communicationLimits),
-            changeApproval: nil,
-            installId: nil)
+            changeApprovalAndroid: nil,
+            installIdAndroid: nil)
     }
 }
 
@@ -97,7 +97,7 @@ extension AgeRangeError {
         }
         #if compiler(>=6.4)
             if case .network = error {
-                self = .tryLater
+                self = .network
                 return
             }
         #endif

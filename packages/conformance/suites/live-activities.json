@@ -43,7 +43,7 @@
               "title": "On the way",
               "text": "Mina picked up your order",
               "shortText": "8 min",
-              "symbol": "bicycle",
+              "symbolIOS": "bicycle",
               "progress": 0.5,
               "steps": 4,
               "color": "#0A7A4B",
@@ -75,7 +75,7 @@
               "title": "Arriving soon",
               "text": "Mina picked up your order",
               "shortText": null,
-              "symbol": "bicycle",
+              "symbolIOS": "bicycle",
               "progress": 0.9,
               "steps": 4,
               "color": "#0A7A4B",
@@ -130,8 +130,8 @@
           "args": [
             {
               "title": "Timer",
-              "startedAtMs": 1735689600000,
-              "endsAtMs": 4102444800000
+              "startedAt": 1735689600000,
+              "endsAt": 4102444800000
             }
           ],
           "saves": "timer"
@@ -154,7 +154,7 @@
               "content": {
                 "title": "Done"
               },
-              "keepSeconds": 1
+              "keepMs": 1
             }
           ]
         },
@@ -178,7 +178,7 @@
             }
           ],
           "throws": {
-            "code": "not-running"
+            "code": "not-found"
           }
         }
       ]
@@ -196,7 +196,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-content"
+            "code": "invalid-input"
           }
         },
         {
@@ -208,7 +208,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-content"
+            "code": "invalid-input"
           }
         },
         {
@@ -220,7 +220,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-content"
+            "code": "invalid-input"
           }
         },
         {
@@ -232,7 +232,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-content"
+            "code": "invalid-input"
           }
         },
         {
@@ -244,7 +244,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-content"
+            "code": "invalid-input"
           }
         },
         {
@@ -269,7 +269,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-content"
+            "code": "invalid-input"
           }
         },
         {
@@ -281,7 +281,7 @@
             }
           ],
           "throws": {
-            "code": "image-unreadable"
+            "code": "unreadable"
           }
         }
       ]
@@ -299,7 +299,7 @@
             }
           ],
           "throws": {
-            "code": "not-permitted"
+            "code": "permission-denied"
           }
         }
       ]
@@ -346,12 +346,12 @@
             },
             {
               "id": "pushed",
-              "push": true
+              "pushIOS": true
             }
           ]
         },
         {
-          "event": "pushTokenIOS",
+          "event": "pushTokenChangedIOS",
           "within": 30000,
           "emits": {
             "id": {

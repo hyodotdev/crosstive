@@ -49,7 +49,7 @@ export function Sky() {
         columns={3}
         colors={SKIES[hour].split(" ")}
         points={points(turn)}
-        transition={3000}
+        transitionMs={3000}
       />
       <Label kind="display" color="#FFFFFF" style={styles.title}>
         {hour}

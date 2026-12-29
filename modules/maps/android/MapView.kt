@@ -214,27 +214,28 @@ class MapView(context: Context) :
 
     // region Moving
 
-    override fun moveTo(camera: MapCamera, seconds: Double?) = whenLoaded { map ->
-        if (camera.isValid) move(map, camera.position(), seconds)
+    override fun moveTo(camera: MapCamera, durationMs: Double?) = whenLoaded { map ->
+        if (camera.isValid) move(map, camera.position(), durationMs)
     }
 
-    override fun showPoints(points: List<MapPoint>, padding: Double?, seconds: Double?) = whenLoaded { map ->
-        val bounds = points.bounds() ?: return@whenLoaded
-        val inset = min((padding ?: 48.0) * density, min(width, height) / 3.0).toInt()
-        val fitted = map.getCameraForLatLngBounds(bounds, IntArray(4) { inset }) ?: return@whenLoaded
-        // One point, or a few on one spot, show as much as zoom 16.
-        val closest = min(fitted.zoom, 15.0)
-        move(map, CameraPosition.Builder(fitted).zoom(closest).build(), seconds)
-    }
+    override fun showPoints(points: List<MapPoint>, padding: Double?, durationMs: Double?) =
+        whenLoaded { map ->
+            val bounds = points.bounds() ?: return@whenLoaded
+            val inset = min((padding ?: 48.0) * density, min(width, height) / 3.0).toInt()
+            val fitted = map.getCameraForLatLngBounds(bounds, IntArray(4) { inset }) ?: return@whenLoaded
+            // One point, or a few on one spot, show as much as zoom 16.
+            val closest = min(fitted.zoom, 15.0)
+            move(map, CameraPosition.Builder(fitted).zoom(closest).build(), durationMs)
+        }
 
     private fun whenLoaded(run: (MapLibreMap) -> Unit) {
         val map = map
         if (map == null || overlays == null) waiting.add(run) else run(map)
     }
 
-    private fun move(map: MapLibreMap, to: CameraPosition, seconds: Double?) {
+    private fun move(map: MapLibreMap, to: CameraPosition, durationMs: Double?) {
         val update = CameraUpdateFactory.newCameraPosition(to)
-        val time = ((seconds ?: 0.5) * 1000).toInt()
+        val time = (durationMs ?: 500.0).toInt()
         if (time > 0) map.animateCamera(update, time) else map.moveCamera(update)
     }
 

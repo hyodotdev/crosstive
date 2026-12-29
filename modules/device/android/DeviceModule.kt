@@ -49,9 +49,9 @@ class DeviceModule : DeviceSpec {
         .drop(1)
 
     override suspend fun authenticate(reason: String): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) throw DeviceError.BiometricsUnavailable()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) throw DeviceError.Unavailable()
         // The system refuses a prompt with no text.
-        if (reason.isEmpty()) throw DeviceError.AuthenticationFailed("`reason` is empty.")
+        if (reason.isEmpty()) throw DeviceError.InvalidInput("`reason` is empty.")
         return suspendCancellableCoroutine { continuation ->
             // The system can report a cancellation after the cancel button.
             fun settle(outcome: Result<Boolean>) {
@@ -85,12 +85,12 @@ class DeviceModule : DeviceSpec {
 
                                 BiometricPrompt.BIOMETRIC_ERROR_HW_NOT_PRESENT,
                                 BiometricPrompt.BIOMETRIC_ERROR_HW_UNAVAILABLE ->
-                                    Result.failure(DeviceError.BiometricsUnavailable())
+                                    Result.failure(DeviceError.Unavailable())
 
                                 BiometricPrompt.BIOMETRIC_ERROR_NO_BIOMETRICS ->
-                                    Result.failure(DeviceError.BiometricsNotEnrolled())
+                                    Result.failure(DeviceError.NotEnrolled())
 
-                                else -> Result.failure(DeviceError.AuthenticationFailed(message.toString()))
+                                else -> Result.failure(DeviceError.Failed(message.toString()))
                             }
                         )
                     }

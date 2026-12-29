@@ -225,7 +225,7 @@ final class Exchange: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private static func failure(_ error: Error) -> TransferError {
         switch (error as? URLError)?.code {
         case .timedOut: .timedOut
-        case .fileDoesNotExist, .cannotOpenFile, .noPermissionsToReadFile: .fileUnreadable
+        case .fileDoesNotExist, .cannotOpenFile, .noPermissionsToReadFile: .unreadable
         default: .network(message: error.localizedDescription)
         }
     }

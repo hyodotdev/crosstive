@@ -8,7 +8,7 @@ final class AppIntegrityModule: AppIntegritySpec {
 
     private let service = DCAppAttestService.shared
 
-    func available() -> Bool { service.isSupported }
+    func isAvailable() -> Bool { service.isSupported }
 
     func createKeyIOS() async throws(AppIntegrityError) -> String {
         do { return try await service.generateKey() } catch { throw .init(error) }
@@ -36,10 +36,10 @@ extension Data {
 extension AppIntegrityError {
     fileprivate init(_ error: any Error) {
         switch (error as? DCError)?.code {
-        case .featureUnsupported: self = .unsupported
+        case .featureUnsupported: self = .unavailable
         // An ID that is no key's is an invalid input.
         case .invalidKey, .invalidInput: self = .invalidKey
-        case .serverUnavailable: self = .tryLater
+        case .serverUnavailable: self = .network
         default: self = .failed(message: error.localizedDescription)
         }
     }

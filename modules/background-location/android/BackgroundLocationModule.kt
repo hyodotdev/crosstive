@@ -21,7 +21,7 @@ class BackgroundLocationModule : BackgroundLocationSpec {
         Crosstive.scope.launch { Areas.resume(context, onlyIfLost = true) }
     }
 
-    override suspend fun requestPermission(): BackgroundLocationAccess {
+    override suspend fun requestPermission(): BackgroundLocationPermission {
         if (!context.isAllowed(FINE)) Crosstive.requestPermissions(COARSE, FINE)
         // Android asks for this one only after the user allowed the others.
         if (hasAlways && context.isAllowed(COARSE) && !context.isAllowed(ALWAYS)) {
@@ -30,23 +30,24 @@ class BackgroundLocationModule : BackgroundLocationSpec {
         return permission()
     }
 
-    override suspend fun permission(): BackgroundLocationAccess = when (Crosstive.permissionAccess(COARSE)) {
-        PermissionAccess.GRANTED ->
-            if (!hasAlways || context.isAllowed(ALWAYS)) {
-                BackgroundLocationAccess.ALWAYS
-            } else {
-                BackgroundLocationAccess.WHILE_IN_USE
-            }
+    override suspend fun permission(): BackgroundLocationPermission =
+        when (Crosstive.permissionAccess(COARSE)) {
+            PermissionAccess.GRANTED ->
+                if (!hasAlways || context.isAllowed(ALWAYS)) {
+                    BackgroundLocationPermission.ALWAYS
+                } else {
+                    BackgroundLocationPermission.WHILE_IN_USE
+                }
 
-        PermissionAccess.DENIED -> BackgroundLocationAccess.DENIED
+            PermissionAccess.DENIED -> BackgroundLocationPermission.DENIED
 
-        PermissionAccess.NOT_ASKED -> BackgroundLocationAccess.NOT_ASKED
-    }
+            PermissionAccess.NOT_ASKED -> BackgroundLocationPermission.NOT_ASKED
+        }
 
     override suspend fun start(options: TrackingOptions) {
         if (!context.isAllowed(COARSE)) throw BackgroundLocationError.PermissionDenied()
         // Android starts no service with the location from the background.
-        if (Crosstive.currentActivity == null) throw BackgroundLocationError.NotVisible()
+        if (Crosstive.currentActivity == null) throw BackgroundLocationError.Busy()
         val plan = Plan.of(options)
         provider(context, plan.isExact) ?: throw BackgroundLocationError.Unavailable()
         plan.store(context)
@@ -59,7 +60,7 @@ class BackgroundLocationModule : BackgroundLocationSpec {
     }
 
     // A plan outlives a restart of the device and a forced stop, and the service does not.
-    override suspend fun tracking(): Boolean =
+    override suspend fun isTracking(): Boolean =
         Plan.stored(context) != null && TrackingService.isAlive(context)
 
     override fun moved(): Flow<List<TrackedPosition>> {
@@ -69,7 +70,7 @@ class BackgroundLocationModule : BackgroundLocationSpec {
 
     override suspend fun setAreas(areas: List<Area>) {
         if (areas.isNotEmpty()) {
-            if (permission() != BackgroundLocationAccess.ALWAYS || !context.isAllowed(FINE)) {
+            if (permission() != BackgroundLocationPermission.ALWAYS || !context.isAllowed(FINE)) {
                 throw BackgroundLocationError.PermissionDenied()
             }
             val manager = context.getSystemService(LocationManager::class.java)
@@ -80,7 +81,7 @@ class BackgroundLocationModule : BackgroundLocationSpec {
     }
 
     private fun validate(areas: List<Area>) {
-        fun invalid(message: String): Nothing = throw BackgroundLocationError.InvalidArea(message)
+        fun invalid(message: String): Nothing = throw BackgroundLocationError.InvalidInput(message)
         if (areas.size > LIMIT) invalid("Android watches $LIMIT areas, not ${areas.size}.")
         if (areas.distinctBy { it.id }.size < areas.size) invalid("Two areas have the same id.")
         areas.firstOrNull { it.id.isEmpty() || it.id.length > MAX_ID }?.let {

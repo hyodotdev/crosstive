@@ -23,9 +23,10 @@ const NAMES: Record<NetworkKind, string> = {
 const GENERATIONS = { second: "2G", third: "3G", fourth: "4G", fifth: "5G" };
 
 /** "SKTelecom 5G", as far as the system tells. */
-const mobileName = ({ carrier, generation }: CellularNetwork) =>
-  [carrier, generation && GENERATIONS[generation]].filter(Boolean).join(" ") ||
-  "Connected";
+const mobileName = ({ carrierAndroid, generation }: CellularNetwork) =>
+  [carrierAndroid, generation && GENERATIONS[generation]]
+    .filter(Boolean)
+    .join(" ") || "Connected";
 
 /** A system that does not know answers `null`. */
 const answer = (value: boolean | null) =>

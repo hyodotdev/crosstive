@@ -255,10 +255,10 @@ internal val HealthKind.quantity: Quantity<*>
 
         HealthKind.WATER -> WATER
 
-        HealthKind.SLEEP -> throw HealthError.Failed("Sleep has its own calls: `sleep` and `addSleep`.")
+        HealthKind.SLEEP -> throw HealthError.InvalidInput("Sleep has its own calls: `sleep` and `addSleep`.")
 
         HealthKind.WORKOUTS ->
-            throw HealthError.Failed("Workouts have their own calls: `workouts` and `addWorkout`.")
+            throw HealthError.InvalidInput("Workouts have their own calls: `workouts` and `addWorkout`.")
     }
 
 internal val HealthKind.type: KClass<out Record>

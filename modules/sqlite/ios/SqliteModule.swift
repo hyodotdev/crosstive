@@ -81,7 +81,7 @@ final class SqliteModule: SqliteSpec {
 
     private static func file(_ uri: String) throws(SqliteError) -> URL {
         guard let file = URL(string: uri), file.isFileURL else {
-            throw .invalidFile(message: "\(uri) is not a file:// URI.")
+            throw .invalidInput(message: "\(uri) is not a file:// URI.")
         }
         return file
     }
@@ -98,7 +98,9 @@ final class SqliteModule: SqliteSpec {
             default: false
             }
         }
-        guard isAllowed, let first = name.first, first != "." else { throw .invalidName }
+        guard isAllowed, let first = name.first, first != "." else {
+            throw .invalidInput(message: "`\(name)` cannot name a database.")
+        }
         return lock.withLock {
             if let database = opened[name] { return database }
             let database = Database(directory.appendingPathComponent(name + Database.suffix))
@@ -181,7 +183,7 @@ private final class Database: @unchecked Sendable {
                 _ = try connection.query("PRAGMA journal_mode = DELETE", [])
             } catch {
                 guard case .failed(let message) = error else { throw error }
-                throw .invalidFile(message: message)
+                throw .unreadable(message: message)
             }
             // Closing moved the log of the database into it. SQLite would read it into the new one.
             self.connection = nil
@@ -198,10 +200,10 @@ private final class Database: @unchecked Sendable {
         let files = FileManager.default
         var isDirectory: ObjCBool = false
         guard files.fileExists(atPath: source, isDirectory: &isDirectory), !isDirectory.boolValue
-        else { throw .invalidFile(message: "There is no file \(source).") }
+        else { throw .unreadable(message: "There is no file \(source).") }
         // SQLite would take an empty file for a new database.
         guard (try? files.attributesOfItem(atPath: source))?[.size] as? Int != 0 else {
-            throw .invalidFile(message: "The file is empty.")
+            throw .unreadable(message: "The file is empty.")
         }
         do {
             try files.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -212,7 +214,7 @@ private final class Database: @unchecked Sendable {
                 try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: copy + ending)
             }
         } catch {
-            throw .invalidFile(message: error.localizedDescription)
+            throw .unreadable(message: error.localizedDescription)
         }
     }
 
@@ -223,11 +225,11 @@ private final class Database: @unchecked Sendable {
             var isDirectory: ObjCBool = false
             guard files.fileExists(atPath: directory.path, isDirectory: &isDirectory),
                 isDirectory.boolValue
-            else { throw .invalidFile(message: "There is no directory \(directory.path).") }
+            else { throw .invalidInput(message: "There is no directory \(directory.path).") }
             guard
                 !files.fileExists(atPath: target.path, isDirectory: &isDirectory)
                     || !isDirectory.boolValue
-            else { throw .invalidFile(message: "\(target.path) is a directory.") }
+            else { throw .invalidInput(message: "\(target.path) is a directory.") }
             // Next to the target, so a rename replaces it once it is complete.
             let part = directory.appendingPathComponent(".\(UUID().uuidString)").path
             defer { try? files.removeItem(atPath: part) }

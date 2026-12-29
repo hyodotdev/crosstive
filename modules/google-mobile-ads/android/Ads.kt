@@ -72,7 +72,7 @@ internal object Ads {
         info.metaData?.getString(APP_ID_KEY)?.takeIf { it.startsWith("ca-app-pub-") && '~' in it }
     }
 
-    private fun requireAppId(): String = appId ?: throw AdsError.NotConfigured()
+    private fun requireAppId(): String = appId ?: throw GoogleMobileAdsError.NotConfigured()
 
     // Start and settings
 
@@ -104,7 +104,7 @@ internal object Ads {
                 }
             }
         }.await()
-        if (failure != null) throw AdsError.Failed(failure)
+        if (failure != null) throw GoogleMobileAdsError.Failed(failure)
     }
 
     /** Calls `adsStarted` on [observer] once `start` finishes, unless it has. */
@@ -116,7 +116,11 @@ internal object Ads {
     suspend fun configure(settings: AdSettings) = withContext(Dispatchers.Main) {
         requireAppId()
         val volume = settings.volume ?: 1.0
-        if (volume !in 0.0..1.0) throw AdsError.Failed("volume must be from 0 to 1, not $volume.")
+        if (volume !in
+            0.0..1.0
+        ) {
+            throw GoogleMobileAdsError.InvalidInput("`volume` must be from 0 to 1, not $volume.")
+        }
         this@Ads.settings = settings
         // Google's SDK takes settings only once it started; `start` applies them then.
         if (isStarted) applySettings(settings)
@@ -152,7 +156,7 @@ internal object Ads {
 
     suspend fun updateConsent(options: ConsentOptions): ConsentState = withContext(Dispatchers.Main) {
         val id = requireAppId()
-        val activity = Crosstive.currentActivity ?: throw AdsError.Busy()
+        val activity = Crosstive.currentActivity ?: throw GoogleMobileAdsError.Busy()
         val parameters = ConsentRequestParameters.Builder()
             .setAdMobAppId(id)
             .setTagForUnderAgeOfConsent(options.underAgeOfConsent ?: false)
@@ -180,7 +184,7 @@ internal object Ads {
                 { error: FormError -> continuation.resume(error.message) }
             )
         }
-        if (failure != null) throw AdsError.Failed(failure)
+        if (failure != null) throw GoogleMobileAdsError.Failed(failure)
         consentState()
     }
 
@@ -207,7 +211,7 @@ internal object Ads {
             val failure = suspendCancellableCoroutine { continuation ->
                 present(activity) { error -> continuation.resume(error?.message) }
             }
-            if (failure != null) throw AdsError.Failed(failure)
+            if (failure != null) throw GoogleMobileAdsError.Failed(failure)
         } finally {
             presenting = false
         }
@@ -262,7 +266,7 @@ internal object Ads {
         }
     }
 
-    suspend fun loaded(unitId: String): Boolean = withContext(Dispatchers.Main) {
+    suspend fun isLoaded(unitId: String): Boolean = withContext(Dispatchers.Main) {
         val slot = slots[unitId] ?: return@withContext false
         if (slot.expired) slots.remove(unitId)?.destroy()
         !slot.expired
@@ -272,7 +276,7 @@ internal object Ads {
         val slot = slots[unitId]
         if (slot == null || slot.expired) {
             slots.remove(unitId)?.destroy()
-            throw AdsError.NotLoaded()
+            throw GoogleMobileAdsError.NotLoaded()
         }
         val activity = beginPresenting()
         // An ad shows once, so `load` can hold the next while this one shows.
@@ -300,7 +304,7 @@ internal object Ads {
                 val failure = suspendCancellableCoroutine { continuation ->
                     MobileAds.openAdInspector { error -> main.post { continuation.resume(error?.message) } }
                 }
-                if (failure != null) throw AdsError.Failed(failure)
+                if (failure != null) throw GoogleMobileAdsError.Failed(failure)
             } finally {
                 presenting = false
             }
@@ -310,7 +314,7 @@ internal object Ads {
     /** The activity a full-screen ad or form goes over; `busy` while one shows or none is in front. */
     private fun beginPresenting(): Activity {
         val activity = Crosstive.currentActivity
-        if (presenting || activity == null || activity.isFinishing) throw AdsError.Busy()
+        if (presenting || activity == null || activity.isFinishing) throw GoogleMobileAdsError.Busy()
         presenting = true
         return activity
     }
@@ -338,7 +342,7 @@ internal object Ads {
     fun extras(request: AdRequest?): Bundle? =
         if (request?.nonPersonalized == true) Bundle().apply { putString("npa", "1") } else null
 
-    fun loadFailure(error: LoadAdError) = AdsError.LoadFailed(error.code.value, error.message)
+    fun loadFailure(error: LoadAdError) = GoogleMobileAdsError.LoadFailed(error.code.value, error.message)
 
     fun failure(unitId: String, error: LoadAdError) = AdFailure(unitId, error.code.value, error.message)
 

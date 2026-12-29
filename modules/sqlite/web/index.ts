@@ -72,7 +72,9 @@ async function call<Name extends keyof Members>(
 
 function named(database: string): string {
   if (!/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(database)) {
-    throw moduleError('Sqlite', 'SqliteError', 'invalid-name');
+    throw moduleError('Sqlite', 'SqliteError', 'invalid-input', {
+      message: `\`${database}\` cannot name a database.`,
+    });
   }
   return database;
 }
@@ -100,17 +102,18 @@ export const databases = async (): Promise<string[]> => call('databases');
 
 const reasonOf = (thrown: unknown) => (thrown instanceof Error ? thrown.message : String(thrown));
 
-const invalidFile = (thrown: unknown) => error({code: 'invalid-file', message: reasonOf(thrown)});
-
 export async function importFile(
   database: string,
   from: string,
   options: ImportOptions,
 ): Promise<void> {
   const name = named(database);
+  if (!/^(file:\/\/|blob:)/.test(from)) {
+    throw error({code: 'invalid-input', message: `${from} is not a file:// URI.`});
+  }
   const imported = importing.then(async () => {
     const bytes = await readDatabase(from).catch((thrown) => {
-      throw invalidFile(thrown);
+      throw error({code: 'unreadable', message: reasonOf(thrown)});
     });
     await post('importBytes', name, bytes, options.replace === true);
   });
@@ -122,7 +125,7 @@ export async function exportFile(database: string, to: string): Promise<void> {
   // First, so it holds what the calls before it wrote and nothing later.
   const bytes = await call('exportBytes', named(database));
   await requireWritable(to).catch((thrown) => {
-    throw invalidFile(thrown);
+    throw error({code: 'invalid-input', message: reasonOf(thrown)});
   });
   await writeFile(to, bytes).catch((thrown) => {
     throw error({code: 'failed', message: reasonOf(thrown)});

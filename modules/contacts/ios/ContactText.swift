@@ -26,7 +26,7 @@ enum ContactText {
             birthday: details?.birthday.map(filled)
         )
         if let text = checked.birthday, !text.isEmpty, birthday(text) == nil {
-            throw .invalidContact(
+            throw .invalidInput(
                 message: "`birthday` is not a day as 1990-04-01 or --04-01: \(text)")
         }
         let texts = [
@@ -38,7 +38,7 @@ enum ContactText {
             && (checked.phones ?? []).isEmpty && (checked.emails ?? []).isEmpty
             && (checked.addresses ?? []).isEmpty
         if adding, isEmpty {
-            throw .invalidContact(message: "The contact has no field.")
+            throw .invalidInput(message: "The contact has no field.")
         }
         return checked
     }

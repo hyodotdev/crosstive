@@ -9,21 +9,21 @@
           "call": "open",
           "args": ["ftp://example.com/file"],
           "throws": {
-            "code": "invalid-url"
+            "code": "invalid-input"
           }
         },
         {
           "call": "open",
           "args": ["javascript:alert(1)", {}],
           "throws": {
-            "code": "invalid-url"
+            "code": "invalid-input"
           }
         },
         {
           "call": "open",
           "args": ["not a url", {}],
           "throws": {
-            "code": "invalid-url"
+            "code": "invalid-input"
           }
         }
       ]
@@ -41,7 +41,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-option",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -57,7 +57,7 @@
           "call": "authenticate",
           "args": ["myapp://login", "https://example.com/auth"],
           "throws": {
-            "code": "invalid-url"
+            "code": "invalid-input"
           }
         }
       ]
@@ -70,7 +70,7 @@
           "call": "authenticate",
           "args": ["https://example.com/login", "http://example.com/auth", {}],
           "throws": {
-            "code": "invalid-url"
+            "code": "invalid-input"
           }
         }
       ]
@@ -87,7 +87,7 @@
             {}
           ],
           "throws": {
-            "code": "invalid-url"
+            "code": "invalid-input"
           }
         }
       ]
@@ -126,7 +126,7 @@
           "call": "warmUpAndroid",
           "args": ["mailto:a@example.com"],
           "throws": {
-            "code": "invalid-url"
+            "code": "invalid-input"
           }
         }
       ]

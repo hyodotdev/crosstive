@@ -207,10 +207,10 @@ fn a_damaged_record_is_reported_and_clear_recovers() {
     fs::write(log(&directory), data).unwrap();
 
     let kv = open(&directory);
-    assert_eq!(kv.get("a".into()), Err(KvError::Corrupted));
-    assert_eq!(kv.set("a".into(), "2".into()), Err(KvError::Corrupted));
-    assert_eq!(kv.keys(), Err(KvError::Corrupted));
-    assert_eq!(ready(kv.compact()), Err(KvError::Corrupted));
+    assert_eq!(kv.get("a".into()), Err(KvError::Unreadable));
+    assert_eq!(kv.set("a".into(), "2".into()), Err(KvError::Unreadable));
+    assert_eq!(kv.keys(), Err(KvError::Unreadable));
+    assert_eq!(ready(kv.compact()), Err(KvError::Unreadable));
 
     kv.clear().unwrap();
     assert_eq!(kv.get("a".into()), Ok(None));
@@ -224,7 +224,7 @@ fn a_file_that_is_not_kv_data_is_reported() {
     let directory = data_dir("foreign");
     fs::create_dir_all(directory.join("kv")).unwrap();
     fs::write(log(&directory), b"not kv data").unwrap();
-    assert_eq!(open(&directory).keys(), Err(KvError::Corrupted));
+    assert_eq!(open(&directory).keys(), Err(KvError::Unreadable));
 }
 
 #[test]
@@ -235,6 +235,6 @@ fn a_directory_that_cannot_be_created_is_an_io_error() {
     fs::write(directory.join("kv"), b"").unwrap();
     assert!(matches!(
         open(&directory).set("a".into(), "1".into()),
-        Err(KvError::Io { .. })
+        Err(KvError::Failed { .. })
     ));
 }

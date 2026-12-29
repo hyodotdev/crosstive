@@ -6,7 +6,7 @@ import CrosstiveRuntime
 final class PasskeysModule: PasskeysSpec {
     nonisolated init() {}
 
-    nonisolated func supported() -> Bool { true }
+    nonisolated func isAvailable() -> Bool { true }
 
     func create(options: Json) async throws(PasskeysError) -> Json? {
         let user = options["user"]
@@ -102,14 +102,14 @@ final class PasskeysModule: PasskeysSpec {
 
     private func text(_ value: Json?, named name: String) throws(PasskeysError) -> String {
         guard let text = value?.stringValue, !text.isEmpty else {
-            throw .invalidOptions(message: "The options have no \(name).")
+            throw .invalidInput(message: "The options have no \(name).")
         }
         return text
     }
 
     private func bytes(_ value: Json?, named name: String) throws(PasskeysError) -> Data {
         guard let data = Data(base64URL: try text(value, named: name)) else {
-            throw .invalidOptions(message: "\(name) is not in base64url.")
+            throw .invalidInput(message: "\(name) is not in base64url.")
         }
         return data
     }

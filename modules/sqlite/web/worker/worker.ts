@@ -110,7 +110,7 @@ class Storage {
       await this.database(name);
     } catch (error) {
       await this.remove(name);
-      throw new SqliteFailure('invalid-file', reasonOf(error));
+      throw new SqliteFailure('unreadable', reasonOf(error));
     }
   }
 
@@ -126,7 +126,7 @@ class Storage {
         await pool.importDb(copy, bytes);
         source = new Connection(sqlite, new pool.OpfsSAHPoolDb(copy));
       } catch (error) {
-        throw new SqliteFailure('invalid-file', reasonOf(error));
+        throw new SqliteFailure('unreadable', reasonOf(error));
       }
       // Rolls back what `BEGIN` left open.
       this.close(name);
@@ -420,12 +420,12 @@ class Connection {
     let result: {value: T} | null = null;
     this.each(sql, (statement, isLast) => {
       if (!isLast()) {
-        throw new SqliteFailure('failed', 'The SQL holds more than one statement.');
+        throw new SqliteFailure('invalid-input', 'The SQL holds more than one statement.');
       }
       const expected = capi.sqlite3_bind_parameter_count(statement);
       if (expected !== parameters.length) {
         throw new SqliteFailure(
-          'invalid-parameter',
+          'invalid-input',
           `${parameters.length} given, and the SQL takes ${expected}.`,
         );
       }
@@ -433,7 +433,7 @@ class Connection {
       result = {value: work(statement)};
     });
     if (result === null) {
-      throw new SqliteFailure('failed', 'The SQL holds no statement.');
+      throw new SqliteFailure('invalid-input', 'The SQL holds no statement.');
     }
     return (result as {value: T}).value;
   }
@@ -504,9 +504,9 @@ class Connection {
     } else if (typeof value === 'string') {
       this.bindBytes(statement, index, encoder.encode(value), 'text');
     } else if (Array.isArray(value)) {
-      throw new SqliteFailure('invalid-parameter', `Parameter ${index} is a list.`);
+      throw new SqliteFailure('invalid-input', `Parameter ${index} is a list.`);
     } else if (typeof value.base64 !== 'string') {
-      throw new SqliteFailure('invalid-parameter', `Parameter ${index} is an object without \`base64\`.`);
+      throw new SqliteFailure('invalid-input', `Parameter ${index} is an object without \`base64\`.`);
     } else {
       this.bindBytes(statement, index, bytesOf(value.base64, index), 'blob');
     }
@@ -567,7 +567,7 @@ class Connection {
       case CONSTRAINT:
         throw new SqliteFailure('constraint', this.sqlite.capi.sqlite3_errmsg(this.database));
       case AUTH:
-        throw new SqliteFailure('failed', 'A transaction holds no BEGIN, COMMIT, END, or ROLLBACK.');
+        throw new SqliteFailure('invalid-input', 'A transaction holds no BEGIN, COMMIT, END, or ROLLBACK.');
       default:
         throw new SqliteFailure('failed', this.sqlite.capi.sqlite3_errmsg(this.database));
     }
@@ -579,7 +579,7 @@ function bytesOf(base64: string, index: number): Uint8Array {
   if (base64.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(base64)) {
     return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
   }
-  throw new SqliteFailure('invalid-parameter', `Parameter ${index} is not valid base64.`);
+  throw new SqliteFailure('invalid-input', `Parameter ${index} is not valid base64.`);
 }
 
 function base64Of(bytes: Uint8Array): string {

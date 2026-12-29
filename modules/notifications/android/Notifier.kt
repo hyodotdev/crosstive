@@ -80,8 +80,8 @@ internal object Notifier {
 
     /** Throws when the notification cannot show: no permission, or no such channel. */
     fun check(context: Context, content: NotificationContent): String {
-        if (!allowed(context)) throw NotificationsError.NotPermitted()
-        val id = content.channelId ?: DEFAULT_CHANNEL
+        if (!allowed(context)) throw NotificationsError.PermissionDenied()
+        val id = content.channelIdAndroid ?: DEFAULT_CHANNEL
         val manager = NotificationManagerCompat.from(context)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
             manager.getNotificationChannelCompat(id) != null
@@ -89,7 +89,7 @@ internal object Notifier {
             return id
         }
         if (id != DEFAULT_CHANNEL) {
-            throw NotificationsError.Failed("No channel `$id`. Create it with setChannelAndroid first.")
+            throw NotificationsError.NotFound()
         }
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(id, NotificationManagerCompat.IMPORTANCE_DEFAULT)
@@ -122,12 +122,12 @@ internal object Notifier {
     ) {
         val inFront = Crosstive.currentActivity != null
         val shown = presentation
-        if (!inFront || shown.badge) content.badge?.let { setBadge(context, it.toInt()) }
+        if (!inFront || shown.badge != false) content.badge?.let { setBadge(context, it.toInt()) }
         if (inFront) {
             arrivals.send(
                 Notification(id, content.title, content.subtitle, content.body, content.data.orEmpty(), false)
             )
-            if (!shown.banner) return
+            if (shown.banner == false) return
         }
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(Crosstive.notificationIcon)
@@ -137,7 +137,7 @@ internal object Notifier {
             .setGroup(content.group)
             .setAutoCancel(true)
             .setContentIntent(tap(context, id, content))
-            .setSilent(content.sound == false || (inFront && !shown.sound))
+            .setSilent(content.sound == false || (inFront && shown.sound == false))
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             val normal = NotificationManagerCompat.IMPORTANCE_DEFAULT
             val importance = preferences(context).getInt(IMPORTANCE + channel, normal)
@@ -146,14 +146,14 @@ internal object Notifier {
             if (importance >= normal) builder.setDefaults(NotificationCompat.DEFAULT_SOUND)
         }
         val badge = badge(context)
-        if (badge > 0 && (!inFront || shown.badge)) builder.setNumber(badge)
+        if (badge > 0 && (!inFront || shown.badge != false)) builder.setNumber(badge)
         if (picture != null) {
             builder.setLargeIcon(picture).setStyle(NotificationCompat.BigPictureStyle().bigPicture(picture))
         }
         try {
             NotificationManagerCompat.from(context).notify(id, 0, builder.build())
         } catch (error: SecurityException) {
-            throw NotificationsError.NotPermitted()
+            throw NotificationsError.PermissionDenied()
         }
     }
 
@@ -173,7 +173,7 @@ internal object Notifier {
             val content = content(JSONObject(record))
             val post = try {
                 prepare(context, id, content, ALARM_PICTURE_TIMEOUT_MS)
-            } catch (error: NotificationsError.ImageUnreadable) {
+            } catch (error: NotificationsError.Unreadable) {
                 prepare(context, id, content.copy(imageUri = null))
             }
             // The app may have cancelled or replaced it meanwhile.
@@ -196,13 +196,13 @@ internal object Notifier {
         }
     }
 
-    fun schedule(context: Context, id: String, content: NotificationContent, atMs: Long) {
+    fun schedule(context: Context, id: String, content: NotificationContent, at: Long) {
         synchronized(this) {
             val before = preferences(context).getString(SCHEDULED, null)
             val all = scheduled(context)
-            all.put(id, record(content, atMs))
+            all.put(id, record(content, at))
             preferences(context).edit().putString(SCHEDULED, all.toString()).apply()
-            if (!arm(context, id, atMs)) {
+            if (!arm(context, id, at)) {
                 preferences(context).edit().putString(SCHEDULED, before).apply()
                 throw NotificationsError.Failed("Android takes no more alarms of this app.")
             }
@@ -226,9 +226,9 @@ internal object Notifier {
         val due = synchronized(this) {
             val all = scheduled(context)
             all.keys().asSequence().toList().filter { id ->
-                val atMs = all.getJSONObject(id).getLong("atMs")
-                if (atMs > now) arm(context, id, atMs)
-                atMs <= now
+                val at = all.getJSONObject(id).getLong("atMs")
+                if (at > now) arm(context, id, at)
+                at <= now
             }
         }
         // Together, so the receiver's time covers every notification that is due.
@@ -250,8 +250,8 @@ internal object Notifier {
     }
 
     /** Returns whether Android had room: it takes 500 alarms of an app. */
-    private fun arm(context: Context, id: String, atMs: Long): Boolean = try {
-        alarms(context).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, alarm(context, id))
+    private fun arm(context: Context, id: String, at: Long): Boolean = try {
+        alarms(context).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm(context, id))
         true
     } catch (error: IllegalStateException) {
         Log.w("Crosstive", "A scheduled notification got no alarm", error)
@@ -271,8 +271,8 @@ internal object Notifier {
 
     fun scheduledId(intent: Intent): String? = intent.data?.takeIf { it.scheme == SCHEME }?.schemeSpecificPart
 
-    private fun record(content: NotificationContent, atMs: Long): JSONObject = JSONObject()
-        .put("atMs", atMs)
+    private fun record(content: NotificationContent, at: Long): JSONObject = JSONObject()
+        .put("atMs", at)
         .put("title", content.title)
         .put("subtitle", content.subtitle)
         .put("body", content.body)
@@ -281,7 +281,7 @@ internal object Notifier {
         .put("sound", content.sound)
         .put("badge", content.badge?.toLong())
         .put("group", content.group)
-        .put("channelId", content.channelId)
+        .put("channelId", content.channelIdAndroid)
 
     private fun content(record: JSONObject): NotificationContent {
         fun text(name: String) = if (record.has(name)) record.getString(name) else null
@@ -296,7 +296,7 @@ internal object Notifier {
             sound = if (record.has("sound")) record.getBoolean("sound") else null,
             badge = if (record.has("badge")) record.getLong("badge").toUInt() else null,
             group = text("group"),
-            channelId = text("channelId")
+            channelIdAndroid = text("channelId")
         )
     }
 
@@ -328,7 +328,7 @@ internal object Notifier {
             "file" -> withContext(Dispatchers.IO) { readable { File(parsed.path.orEmpty()).readBytes() } }
             "https" -> download(uri, timeoutMs)
             else -> null
-        } ?: throw NotificationsError.ImageUnreadable()
+        } ?: throw NotificationsError.Unreadable()
         return withContext(Dispatchers.Default) { decode(bytes) }
     }
 
@@ -363,7 +363,7 @@ internal object Notifier {
         while (bounds.outWidth / (sample * 2) >= PICTURE_WIDTH) sample *= 2
         val scaled = BitmapFactory.Options().apply { inSampleSize = sample }
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, scaled)?.upright(bytes)
-            ?: throw NotificationsError.ImageUnreadable()
+            ?: throw NotificationsError.Unreadable()
     }
 
     /** Turns a picture the way the camera was held, which Android leaves to the app. */

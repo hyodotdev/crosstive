@@ -19,7 +19,7 @@ final class AppIntentsModule: AppIntentsSpec {
     }
 
     func setChoices(list: String, choices: [IntentChoice]) async throws(AppIntentsError) {
-        guard isAvailable() else { throw .unsupported }
+        guard isAvailable() else { throw .unavailable }
         guard AppIntentBridge.shared.lists.contains(list) else { throw .notFound }
         var ids = Set<String>()
         for choice in choices {
@@ -43,7 +43,7 @@ final class AppIntentsModule: AppIntentsSpec {
     }
 
     func donate(intent: String, values: [String: Json]?) async throws(AppIntentsError) {
-        guard isAvailable() else { throw .unsupported }
+        guard isAvailable() else { throw .unavailable }
         let isKnown: Bool
         do {
             isKnown = try await AppIntentBridge.shared.donate(
@@ -57,7 +57,7 @@ final class AppIntentsModule: AppIntentsSpec {
     }
 
     func forgetDonations(intent: String?) async throws(AppIntentsError) {
-        guard isAvailable() else { throw .unsupported }
+        guard isAvailable() else { throw .unavailable }
         let isKnown: Bool
         do {
             isKnown = try await AppIntentBridge.shared.forget(intent)

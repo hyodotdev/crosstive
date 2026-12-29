@@ -33,6 +33,9 @@ interface Playback {
   seeking: boolean;
 }
 
+/** In milliseconds, or `null` for a live stream. */
+const lengthOf = ({duration}: HTMLMediaElement) => (Number.isFinite(duration) ? duration * 1000 : null);
+
 /** What a URL holds, told from the ending of its path. */
 function kindOf(source: string): VideoKind {
   const path = source.split(/[?#]/)[0].toLowerCase();
@@ -98,7 +101,7 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
     if (element === null) return;
     mounted.current = true;
     const on = () => latest.current;
-    const position = () => element.currentTime;
+    const positionMs = () => element.currentTime * 1000;
     const listeners: [EventTarget, string, () => void][] = [
       [
         element,
@@ -110,18 +113,17 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
           current.pendingSeek = null;
           if (seek !== null) {
             current.seeking = true;
-            element.currentTime = seek;
-          } else if ((on().startAt ?? 0) > 0) {
-            element.currentTime = on().startAt ?? 0;
+            element.currentTime = seek / 1000;
+          } else if ((on().startPositionMs ?? 0) > 0) {
+            element.currentTime = (on().startPositionMs ?? 0) / 1000;
           }
           if (!current.loadSent) {
             current.loadSent = true;
-            const live = element.duration === Infinity;
             on().onLoaded?.({
-              duration: live || Number.isNaN(element.duration) ? 0 : element.duration,
+              durationMs: lengthOf(element),
               width: element.videoWidth,
               height: element.videoHeight,
-              live,
+              live: element.duration === Infinity,
             });
           }
         },
@@ -135,7 +137,7 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
         'ended',
         () => {
           report('ended');
-          on().onEnded?.({position: position()});
+          on().onEnded?.({positionMs: positionMs()});
         },
       ],
       [
@@ -146,7 +148,7 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
           // Only the last of several quick seeks reports: a new one gives up the one before.
           if (!current.seeking || element.seeking) return;
           current.seeking = false;
-          on().onSeeked?.({position: position()});
+          on().onSeeked?.({positionMs: positionMs()});
         },
       ],
       [element, 'emptied', () => report('idle')],
@@ -291,15 +293,15 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
     const timer = setInterval(() => {
       const element = video.current;
       if (element === null || state.current !== 'playing') return;
-      const {buffered, currentTime, duration} = element;
+      const {buffered, currentTime} = element;
       let end = currentTime;
       for (let index = 0; index < buffered.length; index += 1) {
         if (buffered.start(index) <= currentTime && currentTime <= buffered.end(index)) end = buffered.end(index);
       }
       emit().onProgressed?.({
-        position: currentTime,
-        buffered: end,
-        duration: Number.isFinite(duration) ? duration : 0,
+        positionMs: currentTime * 1000,
+        bufferedMs: end * 1000,
+        durationMs: lengthOf(element),
       });
     }, interval);
     return () => clearInterval(timer);
@@ -352,7 +354,7 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
     const {mediaSession} = navigator;
     // `playing` also follows a wait for the network, which is no start.
     let starting = state.current !== 'playing';
-    const skip = details.skipSeconds ?? 0;
+    const skip = (details.skipMs ?? 0) / 1000;
     const move = (seconds: number) => {
       element.currentTime = Math.max(0, element.currentTime + seconds);
     };
@@ -413,17 +415,17 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
   useImperativeHandle(
     ref,
     () => ({
-      seek(seconds) {
+      seekTo(positionMs) {
         const element = video.current;
         if (element === null) return;
         const current = playback.current;
         if (!current.ready) {
-          current.pendingSeek = seconds;
+          current.pendingSeek = positionMs;
           return;
         }
         const resume = element.ended;
         current.seeking = true;
-        element.currentTime = Math.max(0, seconds);
+        element.currentTime = Math.max(0, positionMs / 1000);
         if (resume && latest.current.paused !== true) play();
       },
       enterFullscreen() {
@@ -452,7 +454,7 @@ export const Video: WebView<VideoProps, VideoEvents, VideoHandle> = (props) => {
     playsInline: true,
     preload: 'auto',
     controls: props.controls ?? false,
-    loop: props.repeat ?? false,
+    loop: props.repeats ?? false,
     poster: poster ?? undefined,
     style: {
       display: 'block',

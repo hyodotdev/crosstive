@@ -40,7 +40,7 @@ type Task = keyof typeof TASKS;
 const MISSING: Partial<Record<AiAvailability, string>> = {
   downloading: "The model is being downloaded. Come back in a few minutes.",
   "turned-off": "Turn on Apple Intelligence in Settings to use this.",
-  unsupported: "This device or browser has no language model.",
+  unavailable: "This device or browser has no language model.",
 };
 
 /** Edits and answers a message with the model inside the device. */
@@ -57,8 +57,10 @@ export function Writer() {
   useEffect(() => {
     OnDeviceAi.availability().then(setAvailability);
     const subscriptions = [
-      OnDeviceAi.onText(({ text }) => setAnswer(text)),
-      OnDeviceAi.onDownloadProgress(({ fraction }) => setDownloaded(fraction)),
+      OnDeviceAi.onTextChanged(({ text }) => setAnswer(text)),
+      OnDeviceAi.onDownloadProgressed(({ progress }) =>
+        setDownloaded(progress),
+      ),
     ];
     return () => {
       subscriptions.forEach((subscription) => subscription.remove());

@@ -14,8 +14,12 @@ internal fun isPlace(latitude: Double, longitude: Double) =
 /** The Kotlin implementation of the Maps module. */
 class MapsModule : MapsSpec {
     override suspend fun openDirections(to: MapDestination) = withContext(Dispatchers.Main) {
-        if (!isPlace(to.latitude, to.longitude)) throw MapsError.InvalidPlace()
-        val activity = Crosstive.currentActivity ?: throw MapsError.Unavailable()
+        if (!isPlace(to.latitude, to.longitude)) {
+            throw MapsError.InvalidInput(
+                "There is no place at ${to.latitude}, ${to.longitude}."
+            )
+        }
+        val activity = Crosstive.currentActivity ?: throw MapsError.Busy()
         // Google Maps opens this address itself, and a browser shows it without the app.
         val address = Uri.parse("https://www.google.com/maps/dir/").buildUpon()
             .appendQueryParameter("api", "1")

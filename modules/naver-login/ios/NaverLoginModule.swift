@@ -92,7 +92,7 @@ private final class Naver {
                 nickname: text("nickname"),
                 email: text("email"),
                 profileImageUrl: text("profile_image"),
-                mobile: text("mobile"),
+                phoneNumber: text("mobile"),
                 gender: text("gender"),
                 age: text("age"),
                 birthyear: text("birthyear"),
@@ -211,7 +211,8 @@ private final class Naver {
                 NaverToken(
                     accessToken: login.accessToken.tokenString,
                     idToken: login.idToken?.rawValue,
-                    expiresAt: (login.accessToken.expiresAt.timeIntervalSince1970 * 1000).rounded()
+                    accessTokenExpiresAt: (login.accessToken.expiresAt.timeIntervalSince1970 * 1000)
+                        .rounded()
                 ))
         case .failure(.clientError(.canceledByUser)):
             return .success(nil)

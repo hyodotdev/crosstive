@@ -88,14 +88,14 @@ class NotificationsModule : NotificationsSpec {
         return id
     }
 
-    override suspend fun schedule(content: NotificationContent, atMs: Double): String {
-        if (atMs <= System.currentTimeMillis()) return show(content)
+    override suspend fun schedule(content: NotificationContent, at: Double): String {
+        if (at <= System.currentTimeMillis()) return show(content)
         val id = content.id ?: UUID.randomUUID().toString()
         val call = CallOrder.current()
         Notifier.check(context, content)
         // Fails now on a picture that cannot be read; the alarm reads it again.
         content.imageUri?.let { Notifier.picture(it) }
-        latest.ifNewest(id, call) { Notifier.schedule(context, id, content, atMs.toLong()) }
+        latest.ifNewest(id, call) { Notifier.schedule(context, id, content, at.toLong()) }
         return id
     }
 
@@ -143,7 +143,7 @@ class NotificationsModule : NotificationsSpec {
         )
     }
 
-    override suspend fun deleteChannelAndroid(id: String) = manager.deleteNotificationChannel(id)
+    override suspend fun removeChannelAndroid(id: String) = manager.deleteNotificationChannel(id)
 
     override fun received(): Flow<Notification> = Notifier.arrivals.flow
 

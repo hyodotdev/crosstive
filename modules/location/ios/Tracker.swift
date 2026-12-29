@@ -117,6 +117,6 @@ extension Position {
             altitude: location.verticalAccuracy > 0 ? location.altitude : nil,
             speed: location.speed < 0 ? nil : location.speed,
             course: location.course < 0 ? nil : location.course,
-            time: location.timestamp.timeIntervalSince1970 * 1000)
+            at: location.timestamp.timeIntervalSince1970 * 1000)
     }
 }

@@ -45,10 +45,10 @@ class FirebaseAnalyticsModule : FirebaseAnalyticsSpec {
         analytics.setDefaultEventParameters(AnalyticsRules.defaults(params))
     }
 
-    override suspend fun setSessionTimeout(seconds: Double) {
+    override suspend fun setSessionTimeout(timeoutMs: Double) {
         val analytics = analytics()
-        AnalyticsRules.sessionTimeout(seconds)
-        analytics.setSessionTimeoutDuration(ceil(seconds * MILLIS_PER_SECOND).toLong())
+        AnalyticsRules.sessionTimeout(timeoutMs)
+        analytics.setSessionTimeoutDuration(ceil(timeoutMs).toLong())
     }
 
     override suspend fun setCollectionEnabled(enabled: Boolean) {
@@ -105,9 +105,5 @@ class FirebaseAnalyticsModule : FirebaseAnalyticsSpec {
                 else -> continuation.resume(task.result)
             }
         }
-    }
-
-    private companion object {
-        const val MILLIS_PER_SECOND = 1000.0
     }
 }

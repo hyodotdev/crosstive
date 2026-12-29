@@ -14,7 +14,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": "`title` is missing."
           }
         },
@@ -26,7 +26,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -41,7 +41,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -57,7 +57,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -73,7 +73,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -89,7 +89,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -105,7 +105,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -120,7 +120,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -138,7 +138,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -155,7 +155,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -172,7 +172,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -187,7 +187,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -203,7 +203,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -229,7 +229,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -249,7 +249,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -270,7 +270,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -290,7 +290,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -311,7 +311,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -326,7 +326,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -350,7 +350,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -368,7 +368,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -389,7 +389,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -407,7 +407,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -422,7 +422,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -442,7 +442,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-calendar",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -457,7 +457,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-calendar",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -472,7 +472,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-calendar",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -514,8 +514,8 @@
               "timeZone": "Asia/Seoul",
               "location": "Room 4",
               "notes": "Made by a check.",
-              "url": "https://example.com/check",
-              "reminders": [60, 10, 10]
+              "urlIOS": "https://example.com/check",
+              "reminderMinutes": [60, 10, 10]
             }
           ],
           "saves": "id",
@@ -551,10 +551,10 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": "Made by a check.",
-              "url": {
+              "urlIOS": {
                 "$oneOf": ["https://example.com/check", null]
               },
-              "reminders": [10, 60],
+              "reminderMinutes": [10, 60],
               "timeZone": "Asia/Seoul",
               "recurring": false,
               "repeats": null,
@@ -591,10 +591,10 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": "Made by a check.",
-              "url": {
+              "urlIOS": {
                 "$oneOf": ["https://example.com/check", null]
               },
-              "reminders": [10, 60],
+              "reminderMinutes": [10, 60],
               "timeZone": "Asia/Seoul",
               "recurring": false,
               "repeats": null,
@@ -640,8 +640,8 @@
               "endsAt": 1930450620000,
               "location": "",
               "notes": "",
-              "url": "",
-              "reminders": []
+              "urlIOS": "",
+              "reminderMinutes": []
             }
           ]
         },
@@ -673,8 +673,8 @@
               "lastDay": null,
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": "Asia/Seoul",
               "recurring": false,
               "repeats": null,
@@ -774,8 +774,8 @@
               "lastDay": "2031-03-01",
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": null,
               "recurring": false,
               "repeats": null,
@@ -830,8 +830,8 @@
               "lastDay": "2031-02-28",
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": null,
               "recurring": false,
               "repeats": null,
@@ -912,8 +912,8 @@
               "lastDay": "2031-02-11",
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": null,
               "recurring": true,
               "repeats": {
@@ -945,8 +945,8 @@
               "lastDay": "2031-02-14",
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": null,
               "recurring": true,
               "repeats": {
@@ -978,8 +978,8 @@
               "lastDay": "2031-02-17",
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": null,
               "recurring": true,
               "repeats": {
@@ -1076,8 +1076,8 @@
               "lastDay": null,
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": "America/New_York",
               "recurring": true,
               "repeats": {
@@ -1103,8 +1103,8 @@
               "lastDay": null,
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": "America/New_York",
               "recurring": true,
               "repeats": {
@@ -1184,8 +1184,8 @@
               "lastDay": null,
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": {
                 "$type": "string"
               },
@@ -1213,8 +1213,8 @@
               "lastDay": null,
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": {
                 "$type": "string"
               },
@@ -1242,8 +1242,8 @@
               "lastDay": null,
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": {
                 "$type": "string"
               },
@@ -1303,8 +1303,8 @@
               "lastDay": null,
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": {
                 "$type": "string"
               },
@@ -1343,7 +1343,7 @@
               "endsAt": 1930576980000,
               "timeZone": "America/New_York",
               "location": "Room 4",
-              "reminders": [10],
+              "reminderMinutes": [10],
               "repeats": {
                 "every": "week",
                 "count": 3
@@ -1394,8 +1394,8 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": null,
-              "url": null,
-              "reminders": [10],
+              "urlIOS": null,
+              "reminderMinutes": [10],
               "timeZone": "America/New_York",
               "recurring": true,
               "repeats": {
@@ -1421,8 +1421,8 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": null,
-              "url": null,
-              "reminders": [10],
+              "urlIOS": null,
+              "reminderMinutes": [10],
               "timeZone": "America/New_York",
               "recurring": true,
               "repeats": {
@@ -1448,8 +1448,8 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": null,
-              "url": null,
-              "reminders": [10],
+              "urlIOS": null,
+              "reminderMinutes": [10],
               "timeZone": "America/New_York",
               "recurring": true,
               "repeats": {
@@ -1503,8 +1503,8 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": null,
-              "url": null,
-              "reminders": [10],
+              "urlIOS": null,
+              "reminderMinutes": [10],
               "timeZone": "America/New_York",
               "recurring": true,
               "repeats": {
@@ -1530,8 +1530,8 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": null,
-              "url": null,
-              "reminders": [10],
+              "urlIOS": null,
+              "reminderMinutes": [10],
               "timeZone": "America/New_York",
               "recurring": true,
               "repeats": {
@@ -1557,8 +1557,8 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": null,
-              "url": null,
-              "reminders": [10],
+              "urlIOS": null,
+              "reminderMinutes": [10],
               "timeZone": "America/New_York",
               "recurring": true,
               "repeats": {
@@ -1616,8 +1616,8 @@
               "timeZone": "Asia/Seoul",
               "location": "Room 4",
               "notes": "Made by a check.",
-              "url": "https://example.com/check",
-              "reminders": [10, 60]
+              "urlIOS": "https://example.com/check",
+              "reminderMinutes": [10, 60]
             }
           ],
           "saves": "id",
@@ -1664,10 +1664,10 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": "Made by a check.",
-              "url": {
+              "urlIOS": {
                 "$oneOf": ["https://example.com/check", null]
               },
-              "reminders": [10, 60],
+              "reminderMinutes": [10, 60],
               "timeZone": "Asia/Seoul",
               "recurring": false,
               "repeats": null,
@@ -1715,10 +1715,10 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": "Made by a check.",
-              "url": {
+              "urlIOS": {
                 "$oneOf": ["https://example.com/check", null]
               },
-              "reminders": [10, 60],
+              "reminderMinutes": [10, 60],
               "timeZone": "Asia/Seoul",
               "recurring": false,
               "repeats": null,
@@ -1738,7 +1738,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -1752,7 +1752,7 @@
             },
             {
               "notes": "",
-              "reminders": [5]
+              "reminderMinutes": [5]
             }
           ]
         },
@@ -1784,10 +1784,10 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": null,
-              "url": {
+              "urlIOS": {
                 "$oneOf": ["https://example.com/check", null]
               },
-              "reminders": [5],
+              "reminderMinutes": [5],
               "timeZone": "Asia/Seoul",
               "recurring": false,
               "repeats": null,
@@ -1833,10 +1833,10 @@
               "lastDay": null,
               "location": "Room 4",
               "notes": null,
-              "url": {
+              "urlIOS": {
                 "$oneOf": ["https://example.com/check", null]
               },
-              "reminders": [5],
+              "reminderMinutes": [5],
               "timeZone": "Asia/Seoul",
               "recurring": false,
               "repeats": null,
@@ -1921,8 +1921,8 @@
               "lastDay": "2031-03-01",
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": null,
               "recurring": false,
               "repeats": null,
@@ -1944,7 +1944,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-event",
+            "code": "invalid-input",
             "message": {
               "$type": "string"
             }
@@ -1991,8 +1991,8 @@
               "lastDay": null,
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": [],
+              "urlIOS": null,
+              "reminderMinutes": [],
               "timeZone": "Asia/Seoul",
               "recurring": false,
               "repeats": null,
@@ -4100,8 +4100,8 @@
               "lastDay": null,
               "location": null,
               "notes": null,
-              "url": null,
-              "reminders": {
+              "urlIOS": null,
+              "reminderMinutes": {
                 "$oneOf": [
                   [],
                   [

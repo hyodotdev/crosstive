@@ -27,7 +27,7 @@ type Camera = "asking" | "asked" | "missing";
 
 /** Asks for the camera, where there is one. */
 async function askForCamera(): Promise<Camera> {
-  if (!(await BarcodeScanner.available())) {
+  if (!(await BarcodeScanner.isAvailable())) {
     return "missing";
   }
   // The view says what is wrong.
@@ -82,7 +82,7 @@ export function Scanner() {
   const readPicture = async () => {
     setMessage(null);
     try {
-      const [picture] = await ImagePicker.pick("images", 1);
+      const [picture] = await ImagePicker.pick();
       if (picture === undefined) {
         return;
       }

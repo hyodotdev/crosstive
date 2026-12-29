@@ -244,7 +244,7 @@ export const MenuArea: WebView<MenuAreaProps, MenuAreaEvents, MenuAreaHandle> = 
   );
 };
 
-function menuItem({id, title, checked, destructive, enabled}: MenuItem, choose: () => void) {
+function menuItem({id, title, checked, destructiveIOS, enabled}: MenuItem, choose: () => void) {
   const checks = checked !== null && checked !== undefined;
   return createElement(
     'button',
@@ -272,7 +272,7 @@ function menuItem({id, title, checked, destructive, enabled}: MenuItem, choose: 
         background: 'none',
         font: 'inherit',
         textAlign: 'start',
-        color: destructive ? 'light-dark(#d70015, #ff6961)' : 'inherit',
+        color: destructiveIOS ? 'light-dark(#d70015, #ff6961)' : 'inherit',
         opacity: enabled === false ? 0.4 : 1,
       },
     },

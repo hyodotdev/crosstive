@@ -2,7 +2,7 @@
 
 import {moduleError} from 'crosstive/src/web';
 
-import type {ListenOptions, SpeechAccess} from '../src';
+import type {ListenOptions, SpeechRecognitionPermission} from '../src';
 
 const error = (code: string, fields: Record<string, unknown> = {}) =>
   moduleError('SpeechRecognition', 'SpeechRecognitionError', code, fields);
@@ -52,16 +52,16 @@ async function withMicrophone<T>(work: () => Promise<T>): Promise<T> {
 const heardListeners = new Set<(text: string) => void>();
 let current: Recognizer | null = null;
 
-export async function available(): Promise<boolean> {
+export async function isAvailable(): Promise<boolean> {
   return recognizerClass() !== undefined;
 }
 
 /** Browsers do not tell. */
-export async function locales(): Promise<string[]> {
+export async function languages(): Promise<string[]> {
   return [];
 }
 
-export async function permission(): Promise<SpeechAccess> {
+export async function permission(): Promise<SpeechRecognitionPermission> {
   try {
     const {state} = await navigator.permissions.query({name: 'microphone'});
     return state === 'prompt' ? 'not-asked' : state;
@@ -70,9 +70,9 @@ export async function permission(): Promise<SpeechAccess> {
   }
 }
 
-export async function requestPermission(): Promise<SpeechAccess> {
+export async function requestPermission(): Promise<SpeechRecognitionPermission> {
   if (navigator.mediaDevices === undefined) {
-    throw error('failed', {message: 'The page needs https:// or localhost.'});
+    throw error('unavailable');
   }
   try {
     const stream = await withMicrophone(() => navigator.mediaDevices.getUserMedia({audio: true}));
@@ -87,16 +87,16 @@ export async function requestPermission(): Promise<SpeechAccess> {
 export async function listen(options: ListenOptions | null): Promise<string> {
   const Recognizer = recognizerClass();
   if (Recognizer === undefined) {
-    throw error('failed', {message: 'This browser does not recognize speech.'});
+    throw error('unavailable');
   }
   if (current !== null) throw error('busy');
   const recognizer = new Recognizer();
   if (options?.onDevice) {
     // A browser without this may send the sound to a server.
-    if (recognizer.processLocally === undefined) throw error('locale-unsupported');
+    if (recognizer.processLocally === undefined) throw error('unsupported-language');
     recognizer.processLocally = true;
   }
-  recognizer.lang = options?.locale ?? navigator.language;
+  recognizer.lang = options?.language ?? navigator.language;
   recognizer.continuous = options?.continuous ?? false;
   recognizer.interimResults = true;
   current = recognizer;
@@ -138,9 +138,9 @@ function failure(reason: string, message: string): Error {
     case 'service-not-allowed':
       return error('permission-denied');
     case 'language-not-supported':
-      return error('locale-unsupported');
+      return error('unsupported-language');
     case 'network':
-      return error('offline');
+      return error('network');
     default:
       return error('failed', {message: message || reason});
   }

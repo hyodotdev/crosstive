@@ -64,7 +64,7 @@ final class AlarmBook: Sendable {
     func set(_ alarm: Alarm, _ time: RingTime) async throws(AlarmsError) {
         guard !alarm.id.isEmpty else { throw .invalidInput(message: "The id is empty.") }
         guard !alarm.title.isEmpty else { throw .invalidInput(message: "The title is empty.") }
-        guard permission == .granted else { throw .notAllowed }
+        guard permission == .granted else { throw .permissionDenied }
         let call = CallOrder.current
         let tint = try Self.color(alarm.color)
         let sound = try await AlarmSound.file(alarm.soundUri)
@@ -146,7 +146,7 @@ final class AlarmBook: Sendable {
             guard let entry = entries[alarm.id.uuidString] else { return nil }
             return SetAlarm(
                 id: entry.id, title: entry.title, state: Self.state(alarm.state),
-                ringsAtMs: Self.next(alarm, entry.ringsAt).map { $0.timeIntervalSince1970 * 1000 })
+                ringsAt: Self.next(alarm, entry.ringsAt).map { $0.timeIntervalSince1970 * 1000 })
         }
     }
 
@@ -156,7 +156,7 @@ final class AlarmBook: Sendable {
         let uuid = Self.uuid(id)
         guard let alarm = try alarms().first(where: { $0.id == uuid }),
             states.contains(alarm.state)
-        else { throw .noSuchAlarm }
+        else { throw .notFound }
         do {
             try act(uuid)
         } catch {

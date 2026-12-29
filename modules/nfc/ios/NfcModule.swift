@@ -11,29 +11,29 @@ final class NfcModule: NfcSpec, @unchecked Sendable {
 
     func state() async -> NfcState { NFCTagReaderSession.readingAvailable ? .on : .unavailable }
 
-    func read(options: NfcOptions?) async throws(NfcError) -> NfcTag {
-        let reader = try begin(options?.message)
-        return try await finish(reader, options?.doneMessage) { () async throws(NfcError) in
+    func read(options: NfcOptions?) async throws(NfcError) -> NfcTag? {
+        let reader = try begin(options?.messageIOS)
+        return try await finish(reader, options?.doneMessageIOS) { () async throws(NfcError) in
             try await reader.tag()
         }
     }
 
-    func write(records: [NewRecord], options: WriteOptions?) async throws(NfcError) -> NfcTag {
-        guard !records.isEmpty else { throw .failed(message: "There is no record to write.") }
+    func write(records: [NewRecord], options: WriteOptions?) async throws(NfcError) -> NfcTag? {
+        guard !records.isEmpty else { throw .invalidInput(message: "There is no record to write.") }
         let message = NFCNDEFMessage(records: try records.map(payload))
-        let reader = try begin(options?.message)
-        return try await finish(reader, options?.doneMessage) { () async throws(NfcError) in
-            let tag = try await reader.tag()
+        let reader = try begin(options?.messageIOS)
+        return try await finish(reader, options?.doneMessageIOS) { () async throws(NfcError) in
+            guard let tag = try await reader.tag() else { return nil }
             try await reader.write(message, on: tag, locks: options?.locks == true)
             return tag
         }
     }
 
-    func open(options: NfcOptions?) async throws(NfcError) -> NfcTag {
-        let reader = try begin(options?.message)
+    func open(options: NfcOptions?) async throws(NfcError) -> NfcTag? {
+        let reader = try begin(options?.messageIOS)
         do {
             let tag = try await reader.tag()
-            if let message = options?.doneMessage { reader.show(message) }
+            if tag != nil, let message = options?.doneMessageIOS { reader.show(message) }
             return tag
         } catch {
             end(reader, error.message, failed: true)
@@ -48,7 +48,7 @@ final class NfcModule: NfcSpec, @unchecked Sendable {
 
     func close(options: CloseOptions?) async {
         guard let reader = lock.withLock({ reader }) else { return }
-        end(reader, options?.message, failed: options?.failed == true)
+        end(reader, options?.messageIOS, failed: options?.failed == true)
     }
 
     func javaScriptStopped() {
@@ -56,7 +56,7 @@ final class NfcModule: NfcSpec, @unchecked Sendable {
     }
 
     private func begin(_ message: String?) throws(NfcError) -> Reader {
-        guard NFCTagReaderSession.readingAvailable else { throw .unsupported }
+        guard NFCTagReaderSession.readingAvailable else { throw .unavailable }
         lock.lock()
         defer { lock.unlock() }
         guard reader == nil else { throw .busy }
@@ -78,8 +78,8 @@ final class NfcModule: NfcSpec, @unchecked Sendable {
 
     /// Does the work of one call and closes the sheet after it.
     private func finish(
-        _ reader: Reader, _ message: String?, _ work: () async throws(NfcError) -> NfcTag
-    ) async throws(NfcError) -> NfcTag {
+        _ reader: Reader, _ message: String?, _ work: () async throws(NfcError) -> NfcTag?
+    ) async throws(NfcError) -> NfcTag? {
         do {
             let tag = try await work()
             end(reader, message, failed: false)
@@ -96,7 +96,7 @@ extension NfcError {
     fileprivate var message: String {
         switch self {
         case .readOnly: "This tag cannot be changed."
-        case .tooLong: "This tag is too small."
+        case .tooLarge: "This tag is too small."
         case .tagLost: "The tag was taken away too early."
         default: "The tag could not be read."
         }
@@ -116,5 +116,5 @@ private func payload(_ record: NewRecord) throws(NfcError) -> NFCNDEFPayload {
             format: kind.contains("/") ? .media : .nfcExternal, type: Data(kind.utf8),
             identifier: Data(), payload: record.data ?? Data())
     }
-    throw .failed(message: "A record needs a text, a url, or a kind.")
+    throw .invalidInput(message: "A record needs a text, a url, or a kind.")
 }

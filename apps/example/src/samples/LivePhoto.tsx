@@ -25,7 +25,7 @@ export function LivePhoto() {
 
   const choose = async () => {
     try {
-      const [chosen] = await ImagePicker.pick("live-photos", 1);
+      const [chosen] = await ImagePicker.pick({ media: "live-photos" });
       if (!chosen) return;
       if (!chosen.videoUri) return setMessage("That photo does not move.");
       setShown({
@@ -46,7 +46,7 @@ export function LivePhoto() {
         style={[styles.photo, { aspectRatio: shown.shape }]}
         photoUri={shown.photo}
         videoUri={shown.video}
-        fit="cover"
+        contentFit="cover"
         muted={muted}
         onLoaded={() => setMessage("Press the photo and hold it.")}
         onStarted={() => setMessage("It plays.")}

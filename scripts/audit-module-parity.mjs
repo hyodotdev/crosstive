@@ -52,6 +52,71 @@ const PLATFORMS = Object.freeze([
 
 const RUST_STUB = /\b(?:todo|unimplemented)!\(/u;
 
+/** Words with another word for the same meaning; see 01-naming-conventions.md. */
+const SYNONYMS = Object.freeze([
+  [/^Unsupported$/u, "Unavailable"],
+  [/^(?:NotVisible|NotInFront|InBackground)$/u, "Busy"],
+  [/^(?:NotAllowed|NotPermitted)$/u, "PermissionDenied"],
+  [/^Invalid(?!Input$|Key$)/u, "InvalidInput"],
+  [/^NoSuch/u, "NotFound"],
+  [/.Unreadable$/u, "Unreadable"],
+  [/^(?:Offline|Unreachable)$/u, "Network"],
+  [/^SignedOut$/u, "NotSignedIn"],
+  [/^Canceled$/u, "Cancelled"],
+  [/^Timeout$/u, "TimedOut"],
+  [/^Full$/u, "TooMany"],
+  [/^(?:TooLong|TooMuch)$/u, "TooLarge"],
+  [/^Io$/u, "Failed"],
+]);
+
+const TIME = /_at_ms$|(?:^|_)(?:seconds|milliseconds|duration|timeout)$/u;
+
+/** Names in a spec that have another word in the other modules, as messages. */
+export function strayWords({
+  name,
+  members = [],
+  views = [],
+  records = [],
+  enums = [],
+  errors = [],
+}) {
+  const problems = [];
+  for (const type of [...enums, ...errors]) {
+    for (const variant of type.variants) {
+      const word = variant.name ?? variant;
+      const known = SYNONYMS.find(([pattern]) => pattern.test(word));
+      if (known) problems.push(`\`${type.name}.${word}\` is \`${known[1]}\``);
+    }
+  }
+  for (const { name: error } of errors) {
+    if (error !== `${name}Error`)
+      problems.push(`error \`${error}\` is \`${name}Error\``);
+  }
+  for (const { name: one, variants } of enums) {
+    const words = variants.map((variant) => variant.name ?? variant);
+    if (words.includes("Granted") && !one.endsWith("Permission"))
+      problems.push(`enum \`${one}\` ends in \`Permission\``);
+  }
+  const all = [...members, ...views.flatMap((view) => view.members)];
+  for (const member of all) {
+    if (/^(?!is_)(?:.*_)?(?:available|supported)$/u.test(member.name))
+      problems.push(`member \`${member.name}\` starts with \`is_\``);
+  }
+  const values = [
+    ...records.flatMap((record) =>
+      record.fields.map((field) => `${record.name}.${field.name}`),
+    ),
+    ...all.flatMap((member) =>
+      (member.params ?? []).map((param) => `${member.name}.${param.name}`),
+    ),
+  ];
+  for (const value of values.filter((value) => TIME.test(value.split(".")[1])))
+    problems.push(
+      `\`${value}\` is a moment that ends in \`_at\` or a length in \`_ms\``,
+    );
+  return problems;
+}
+
 /** Text of every file under `directory` with one of `extensions`, joined. */
 function readSources(directory, extensions) {
   if (!fs.existsSync(directory)) return "";
@@ -224,6 +289,8 @@ export function auditModule(root, directory) {
     );
     return { problems, status: null };
   }
+
+  strayWords(ir).forEach(report);
 
   const name = path.basename(directory);
   const docsPath = `packages/docs/content/modules/${name}.md`;

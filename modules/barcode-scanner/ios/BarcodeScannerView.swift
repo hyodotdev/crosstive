@@ -101,7 +101,7 @@ public final class BarcodeScannerView: UIView, BarcodeScannerViewSpec {
         camera?.apply(
             CameraSettings(
                 runs: runs,
-                side: props.camera ?? .back,
+                side: props.side ?? .back,
                 formats: formats.isEmpty ? BarcodeFormat.allCases : formats,
                 torch: props.torch ?? false,
                 zoom: props.zoom.flatMap { $0.isFinite ? $0 : nil } ?? 1))

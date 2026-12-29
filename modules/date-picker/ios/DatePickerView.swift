@@ -36,30 +36,26 @@ final class DatePickerView: UIView, DatePickerViewSpec {
     func update(_ props: DatePickerViewProps) {
         picker.isEnabled = props.enabled ?? true
         picker.tintColor = props.accentColor.flatMap(UIColor.init(hex:))
-        switch props.appearance {
-        case .light: overrideUserInterfaceStyle = .light
-        case .dark: overrideUserInterfaceStyle = .dark
-        case nil: overrideUserInterfaceStyle = .unspecified
-        }
+        overrideUserInterfaceStyle = .init(dark: props.dark)
 
         var key = props
         key.value = ""
         key.enabled = nil
         key.accentColor = nil
-        key.appearance = nil
+        key.dark = nil
         if key != shown || setup == nil {
             do {
                 setup = try PickerSetup(
                     mode: props.mode, value: props.value, minimum: props.minimum,
                     maximum: props.maximum, locale: props.locale, hour24: props.hour24,
-                    minuteInterval: props.minuteInterval)
+                    minuteIntervalIOS: props.minuteIntervalIOS)
             } catch {
                 Self.log.error("DatePickerView: \(String(describing: error), privacy: .public)")
                 return
             }
             shown = key
             picker.preferredDatePickerStyle =
-                switch props.display ?? .wheels {
+                switch props.displayIOS ?? .wheels {
                 case .wheels: .wheels
                 case .inline: .inline
                 case .compact: .compact

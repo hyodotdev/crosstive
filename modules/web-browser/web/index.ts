@@ -92,10 +92,13 @@ export async function start(): Promise<void> {
   }
 }
 
+const notWeb = (url: string) =>
+  error('invalid-input', {message: `\`${url}\` is no \`https://\` or \`http://\` URL.`});
+
 export async function open(url: string, _options: BrowserOptions): Promise<void> {
   const page = webUrl(url);
   if (page === null) {
-    throw error('invalid-url');
+    throw notWeb(url);
   }
   // With `noopener` the browser returns no window, blocked or not.
   const tab = window.open(page.href, '_blank');
@@ -108,9 +111,12 @@ export async function open(url: string, _options: BrowserOptions): Promise<void>
 export async function authenticate(url: string, redirectUrl: string, _options: AuthOptions): Promise<string | null> {
   const page = webUrl(url);
   const redirect = webUrl(redirectUrl);
+  if (page === null) {
+    throw notWeb(url);
+  }
   // Only a page of this app can hand the redirect back.
-  if (page === null || redirect === null || redirect.origin !== location.origin) {
-    throw error('invalid-url');
+  if (redirect === null || redirect.origin !== location.origin) {
+    throw error('invalid-input', {message: `\`${redirectUrl}\` is no page of this app.`});
   }
   if (signingIn) {
     throw error('busy');

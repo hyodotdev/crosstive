@@ -77,7 +77,7 @@ final class DeviceModule: DeviceSpec {
         func authenticate(reason: String) async throws(DeviceError) -> Bool {
             // The system raises an exception for a prompt with no text.
             guard !reason.isEmpty else {
-                throw .authenticationFailed(message: "`reason` is empty.")
+                throw .invalidInput(message: "`reason` is empty.")
             }
             let context = LAContext()
             var unavailable: NSError?
@@ -106,9 +106,9 @@ final class DeviceModule: DeviceSpec {
 
         private static func error(from error: Error?) -> DeviceError {
             switch (error as? LAError)?.code {
-            case .biometryNotAvailable, .passcodeNotSet: .biometricsUnavailable
-            case .biometryNotEnrolled: .biometricsNotEnrolled
-            default: .authenticationFailed(message: error?.localizedDescription ?? "unknown error")
+            case .biometryNotAvailable, .passcodeNotSet: .unavailable
+            case .biometryNotEnrolled: .notEnrolled
+            default: .failed(message: error?.localizedDescription ?? "unknown error")
             }
         }
     #else

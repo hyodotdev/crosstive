@@ -19,14 +19,14 @@ internal object ContactText {
         )
         val birthday = checked.birthday
         if (!birthday.isNullOrEmpty() && !isBirthday(birthday)) {
-            throw ContactsError.InvalidContact(
+            throw ContactsError.InvalidInput(
                 "`birthday` is not a day as 1990-04-01 or --04-01: $birthday"
             )
         }
         val texts = with(checked) { listOf(givenName, familyName, company, jobTitle, birthday) }
         val lists = with(checked) { listOf(phones, emails, addresses) }
         if (adding && texts.all { it.isNullOrEmpty() } && lists.all { it.isNullOrEmpty() }) {
-            throw ContactsError.InvalidContact("The contact has no field.")
+            throw ContactsError.InvalidInput("The contact has no field.")
         }
         return checked
     }

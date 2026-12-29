@@ -58,7 +58,7 @@ fn random_bytes_differ_between_calls() {
 fn random_bytes_rejects_a_length_above_the_limit() {
     assert_eq!(
         crypto().random_bytes(MAX_RANDOM_BYTES + 1),
-        Err(CryptoError::LengthTooLarge {
+        Err(CryptoError::TooLarge {
             max: MAX_RANDOM_BYTES
         })
     );

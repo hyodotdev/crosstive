@@ -84,12 +84,12 @@ class HealthModule : HealthSpec {
             HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED ->
                 Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$STORE"))
 
-            else -> throw HealthError.Unsupported()
+            else -> throw HealthError.Unavailable()
         }
         try {
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (error: ActivityNotFoundException) {
-            throw HealthError.Unsupported()
+            throw HealthError.Unavailable()
         }
     }
 
@@ -124,7 +124,7 @@ class HealthModule : HealthSpec {
 
     private suspend fun ask(permissions: Set<String>) = withContext(Dispatchers.Main) {
         val activity = Crosstive.currentActivity as? ComponentActivity
-            ?: throw HealthError.Failed("The app is not on the screen.")
+            ?: throw HealthError.Busy()
         suspendCancellableCoroutine { answer ->
             lateinit var launcher: ActivityResultLauncher<Set<String>>
             lateinit var destroyed: LifecycleEventObserver
@@ -270,8 +270,8 @@ class HealthModule : HealthSpec {
     private fun partOf(id: String) = "crosstive.workout.$id"
 
     private fun requireOrder(start: Instant, end: Instant, isPeriod: Boolean) {
-        if (end < start) throw HealthError.Failed("The end is before the start.")
-        if (isPeriod && end == start) throw HealthError.Failed("Android needs an end after the start.")
+        if (end < start) throw HealthError.InvalidInput("The end is before the start.")
+        if (isPeriod && end == start) throw HealthError.InvalidInput("Android needs an end after the start.")
     }
 
     // Sleep.
@@ -432,7 +432,7 @@ class HealthModule : HealthSpec {
     }
 
     private suspend fun <T> asking(work: suspend (HealthConnectClient) -> T): T {
-        if (status != HealthConnectClient.SDK_AVAILABLE) throw HealthError.Unsupported()
+        if (status != HealthConnectClient.SDK_AVAILABLE) throw HealthError.Unavailable()
         try {
             return work(HealthConnectClient.getOrCreate(context))
         } catch (error: CancellationException) {

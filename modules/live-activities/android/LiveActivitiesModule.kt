@@ -37,7 +37,7 @@ class LiveActivitiesModule : LiveActivitiesSpec {
     }
 
     override suspend fun end(id: String, options: EndOptions) {
-        LiveUpdates.end(id, options.content, options.keepSeconds)
+        LiveUpdates.end(id, options.content, options.keepMs)
     }
 
     override suspend fun running(): List<String> = LiveUpdates.running()

@@ -41,6 +41,6 @@ enum ProximityReader {
 
     private static var now: Proximity {
         Proximity(
-            isNear: UIDevice.current.proximityState, at: Date().timeIntervalSince1970 * 1000)
+            near: UIDevice.current.proximityState, at: Date().timeIntervalSince1970 * 1000)
     }
 }

@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 internal suspend fun saveNetwork(network: WifiCredentials): Boolean {
     val suggestion = WifiNetworkSuggestion.Builder()
         .setSsid(network.name)
-        .setIsHiddenSsid(network.isHidden == true)
+        .setIsHiddenSsid(network.hidden == true)
         .apply {
             val password = network.password ?: return@apply
             when (network.securityAndroid) {

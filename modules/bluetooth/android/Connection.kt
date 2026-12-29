@@ -55,14 +55,14 @@ internal class Connection(
         val answer = CompletableDeferred<ByteArray>()
     }
 
-    suspend fun open(context: Context, adapter: BluetoothAdapter, timeout: Double): List<Service> {
+    suspend fun open(context: Context, adapter: BluetoothAdapter, timeoutMs: Double): List<Service> {
         synchronized(this) {
             if (gatt == null) {
                 begin = { connect(context, adapter.getRemoteDevice(device)) }
                 gatt = begin()
             }
         }
-        withTimeoutOrNull((timeout * 1000).toLong()) { opened.await() } ?: run {
+        withTimeoutOrNull(timeoutMs.toLong()) { opened.await() } ?: run {
             close(BluetoothError.TimedOut())
             throw BluetoothError.TimedOut()
         }
@@ -146,7 +146,7 @@ internal class Connection(
         val service = uuidOf(value.service)?.let { gatt?.getService(it) }
         return uuidOf(value.value)?.let { service?.getCharacteristic(it) }
             ?.takeIf { it.properties and properties != 0 }
-            ?: throw BluetoothError.NoSuchValue()
+            ?: throw BluetoothError.NotFound()
     }
 
     /** Sends a request with [start], which returns whether Android took it, and waits for the answer. */
@@ -237,7 +237,7 @@ internal class Connection(
         val characteristic =
             characteristic(value, notify or BluetoothGattCharacteristic.PROPERTY_INDICATE)
         // The device sends changes when this descriptor says so, and Android passes them on.
-        val switch = characteristic.getDescriptor(SWITCH) ?: throw BluetoothError.NoSuchValue()
+        val switch = characteristic.getDescriptor(SWITCH) ?: throw BluetoothError.NotFound()
         val content = when {
             !isOn -> BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
             characteristic.properties and notify != 0 -> BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE

@@ -14,7 +14,7 @@ const NOT_LINKS = ['javascript:', 'data:', 'blob:', 'about:', 'file:'];
 
 export async function openLink(url: string): Promise<boolean> {
   if (!URL.canParse(url)) {
-    throw moduleError('WebViews', 'WebViewsError', 'invalid-url');
+    throw moduleError('WebViews', 'WebViewsError', 'invalid-input', {message: `\`${url}\` is no address.`});
   }
   if (NOT_LINKS.includes(new URL(url).protocol)) {
     return false;
@@ -66,13 +66,13 @@ export const WebView: View<WebViewProps, WebViewEvents, WebViewHandle> = ({ref, 
 
   useEffect(() => {
     const hear = ({data}: MessageEvent<FromPage>) => {
-      const {onMessage, onSized} = latest.current;
+      const {onMessageReceived, onSized} = latest.current;
       if (data.kind === 'loaded') {
         flush();
       } else if (data.kind === 'height') {
         onSized?.({height: data.value});
       } else if (mayTalk(latest.current, null)) {
-        onMessage?.({data: data.value as Json, origin: 'null'});
+        onMessageReceived?.({data: data.value as Json, origin: 'null'});
       }
     };
     const listen = ({source: sender, origin, data}: MessageEvent<unknown>) => {
@@ -81,7 +81,7 @@ export const WebView: View<WebViewProps, WebViewEvents, WebViewHandle> = ({ref, 
       }
       if (latest.current.html == null) {
         if (mayTalk(latest.current, siteOf(origin))) {
-          latest.current.onMessage?.({data: json(data) as Json, origin});
+          latest.current.onMessageReceived?.({data: json(data) as Json, origin});
         }
         return;
       }
@@ -102,7 +102,7 @@ export const WebView: View<WebViewProps, WebViewEvents, WebViewHandle> = ({ref, 
 
   useEffect(() => {
     if (isEmpty && url) {
-      latest.current.onFailed?.({url, reason: 'other', status: null, message: 'Not a web address'});
+      latest.current.onFailed?.({url, reason: 'failed', status: null, message: 'Not a web address'});
     }
   }, [isEmpty, url]);
 

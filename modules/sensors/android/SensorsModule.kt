@@ -52,7 +52,7 @@ class SensorsModule : SensorsSpec {
     /** Where readings arrive, away from the main thread. It sleeps while nothing listens. */
     private val handler by lazy { Handler(HandlerThread("crosstive.sensors").apply { start() }.looper) }
 
-    override suspend fun available(sensor: Sensor): Boolean = when (sensor) {
+    override suspend fun isAvailable(sensor: Sensor): Boolean = when (sensor) {
         // Android may hide the counter itself from an app without the permission.
         Sensor.STEP_COUNTER ->
             find(sensor) != null ||
@@ -61,9 +61,9 @@ class SensorsModule : SensorsSpec {
         else -> find(sensor) != null
     }
 
-    override suspend fun requestPermission(sensor: Sensor): SensorAccess {
-        if (!available(sensor)) throw SensorsError.Unavailable()
-        if (sensor != Sensor.STEP_COUNTER) return SensorAccess.GRANTED
+    override suspend fun requestPermission(sensor: Sensor): SensorPermission {
+        if (!isAvailable(sensor)) throw SensorsError.Unavailable()
+        if (sensor != Sensor.STEP_COUNTER) return SensorPermission.GRANTED
         if (!mayCountSteps()) {
             if (!Crosstive.canAskPermissions) throw SensorsError.Busy()
             Crosstive.requestPermissions(STEPS)
@@ -73,16 +73,16 @@ class SensorsModule : SensorsSpec {
         return permission(sensor)
     }
 
-    override suspend fun permission(sensor: Sensor): SensorAccess {
-        if (!available(sensor)) throw SensorsError.Unavailable()
-        if (sensor != Sensor.STEP_COUNTER || mayCountSteps()) return SensorAccess.GRANTED
+    override suspend fun permission(sensor: Sensor): SensorPermission {
+        if (!isAvailable(sensor)) throw SensorsError.Unavailable()
+        if (sensor != Sensor.STEP_COUNTER || mayCountSteps()) return SensorPermission.GRANTED
         val access = Crosstive.permissionAccess(STEPS)
-        return if (access == PermissionAccess.DENIED) SensorAccess.DENIED else SensorAccess.NOT_ASKED
+        return if (access == PermissionAccess.DENIED) SensorPermission.DENIED else SensorPermission.NOT_ASKED
     }
 
-    override fun setInterval(sensor: Sensor, milliseconds: UInt) {
-        if (milliseconds < 10u) throw SensorsError.InvalidInput()
-        intervals.update { it + (sensor to milliseconds.toLong()) }
+    override fun setInterval(sensor: Sensor, intervalMs: UInt) {
+        if (intervalMs < 10u) throw SensorsError.InvalidInput("An interval is 10 milliseconds or more.")
+        intervals.update { it + (sensor to intervalMs.toLong()) }
     }
 
     override fun accelerationChanged(): Flow<Reading> = readings(Sensor.ACCELEROMETER, ::pull)
@@ -111,7 +111,7 @@ class SensorsModule : SensorsSpec {
         return events(source, SensorManager.SENSOR_DELAY_NORMAL)
             .map { it < reach }
             .distinctUntilChanged()
-            .map { Proximity(isNear = it, at = System.currentTimeMillis().toDouble()) }
+            .map { Proximity(near = it, at = System.currentTimeMillis().toDouble()) }
     }
 
     override fun pressureChanged(): Flow<Pressure> = flow {

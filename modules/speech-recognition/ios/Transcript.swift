@@ -3,17 +3,17 @@ import Foundation
 extension Transcript {
     /// Two lines of a subtitle.
     private static let longestLine = 84
-    private static let pause = 0.8
+    private static let pauseMs = 800.0
 
     init(_ hearing: Hearing) {
         var lines: [TimedText] = []
         var isOpen = false
         for word in hearing.words {
-            if isOpen, let line = lines.last, word.start - line.end < Self.pause,
+            if isOpen, let line = lines.last, word.startMs - line.endMs < Self.pauseMs,
                 line.text.count + word.text.count <= Self.longestLine
             {
                 lines[lines.count - 1].text += word.text
-                lines[lines.count - 1].end = word.end
+                lines[lines.count - 1].endMs = word.endMs
             } else {
                 lines.append(word)
             }
@@ -28,7 +28,7 @@ extension Transcript {
 extension TimedText {
     /// `nil` for a space alone.
     fileprivate var trimmed: TimedText? {
-        text.trimmed.isEmpty ? nil : TimedText(text: text.trimmed, start: start, end: end)
+        text.trimmed.isEmpty ? nil : TimedText(text: text.trimmed, startMs: startMs, endMs: endMs)
     }
 }
 

@@ -23,13 +23,13 @@ import {
 } from "../ui";
 
 const REASONS: Record<WebFailureReason, string> = {
-  offline: "You are offline.",
+  network: "You are offline.",
   "not-found": "No site has this address.",
-  timeout: "The site took too long to answer.",
+  "timed-out": "The site took too long to answer.",
   insecure: "The connection to this site is not safe.",
   http: "The site has no such page.",
   stopped: "The page used too much memory.",
-  other: "The page did not open.",
+  failed: "The page did not open.",
 };
 
 /** A small browser around one web view. */
@@ -90,12 +90,12 @@ export function PocketBrowser() {
         <Label kind="title" numberOfLines={1} style={styles.title}>
           {page?.title}
         </Label>
-        {page?.isLoading
+        {page?.loading
           ? button("stop", "Stop", () => view.current?.stop())
           : button("refresh", "Reload", () => view.current?.reload())}
       </View>
       <Progress
-        value={page?.isLoading ? page.progress : 0}
+        value={page?.loading ? page.progress : 0}
         color={colors.accent}
       />
       <View style={styles.fill}>
@@ -111,7 +111,7 @@ export function PocketBrowser() {
             if (next.url) setTyped(next.url);
             // Going back can show the page before without loading it.
             setFailure((failed) =>
-              next.isLoading || next.url !== failed?.url ? null : failed,
+              next.loading || next.url !== failed?.url ? null : failed,
             );
           }}
           onFailed={(failed) => failed.reason !== "http" && setFailure(failed)}

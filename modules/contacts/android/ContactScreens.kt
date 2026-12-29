@@ -123,7 +123,7 @@ internal class ContactScreens(private val reader: ContactReader) {
             try {
                 launcher.launch(intent)
             } catch (_: ActivityNotFoundException) {
-                finish(Result.failure(ContactsError.Failed("The device has no contacts app.")))
+                finish(Result.failure(ContactsError.Unavailable()))
             }
         }
     }

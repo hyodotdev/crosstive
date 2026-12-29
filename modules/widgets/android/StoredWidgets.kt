@@ -120,7 +120,7 @@ internal object StoredWidgets {
         } catch (_: SecurityException) {
             null
         }
-        val picture = bytes?.let { decode(it, side) } ?: throw WidgetsError.ImageUnreadable()
+        val picture = bytes?.let { decode(it, side) } ?: throw WidgetsError.Unreadable()
         val base = if (round) picture.height else minOf(picture.width, picture.height)
         val scale = if (round) side.toFloat() / base else minOf(1f, side.toFloat() / base)
         val scaled = Bitmap.createScaledBitmap(
@@ -195,7 +195,7 @@ internal const val DEFAULT_PICTURE = 40.0
 
 private fun WidgetFace.json() = JSONObject()
     .putOpt("sizes", sizes?.let { sizes -> JSONArray(sizes.map { it.name }) })
-    .putOpt("fromMs", fromMs)
+    .putOpt("fromMs", from)
     .put("rows", JSONArray(rows.map { it.json() }))
     .putOpt("background", background)
     .putOpt("backgroundDark", backgroundDark)
@@ -209,10 +209,10 @@ private fun WidgetRow.json() = JSONObject()
 
 private fun WidgetItem.json() = JSONObject()
     .putOpt("text", text)
-    .putOpt("symbol", symbol)
+    .putOpt("symbol", symbolIOS)
     .putOpt("imageUri", imageUri)
-    .putOpt("untilMs", untilMs)
-    .putOpt("sinceMs", sinceMs)
+    .putOpt("untilMs", until)
+    .putOpt("sinceMs", since)
     .putOpt("progress", progress)
     .putOpt("ring", ring)
     .putOpt("size", size)
@@ -227,7 +227,7 @@ private fun face(json: JSONObject) = WidgetFace(
         List(sizes.length()) { index -> sizes.getString(index) }
             .mapNotNull { name -> WidgetSize.entries.find { it.name == name } }
     },
-    fromMs = json.number("fromMs"),
+    from = json.number("fromMs"),
     rows = json.getJSONArray("rows").let { rows -> List(rows.length()) { row(rows.getJSONObject(it)) } },
     background = json.text("background"),
     backgroundDark = json.text("backgroundDark"),
@@ -245,10 +245,10 @@ private fun row(json: JSONObject) = WidgetRow(
 
 private fun item(json: JSONObject) = WidgetItem(
     text = json.text("text"),
-    symbol = json.text("symbol"),
+    symbolIOS = json.text("symbol"),
     imageUri = json.text("imageUri"),
-    untilMs = json.number("untilMs"),
-    sinceMs = json.number("sinceMs"),
+    until = json.number("untilMs"),
+    since = json.number("sinceMs"),
     progress = json.number("progress"),
     ring = json.optBoolean("ring"),
     size = json.number("size"),

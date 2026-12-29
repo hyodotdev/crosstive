@@ -35,7 +35,8 @@ final class NetworkModule: NetworkSpec {
             let radio = info.dataServiceIdentifier.flatMap { radios[$0] } ?? radios.values.first
             guard let radio else { return nil }
             return CellularNetwork(
-                generation: Self.generation(radio), carrier: nil, country: nil, operatorCode: nil)
+                generation: Self.generation(radio), carrierAndroid: nil, countryAndroid: nil,
+                operatorCodeAndroid: nil)
         }
 
         private static func generation(_ radio: String) -> CellularGeneration? {

@@ -121,7 +121,7 @@ class BarcodeScannerView(context: Context) :
             stop()
             return fail(CameraFailureReason.PERMISSION_DENIED, "The app may not use the camera.")
         }
-        if (session?.side == props.side) {
+        if (session?.side == props.wantedSide) {
             useFormats(props.formats.orEmpty())
             return applyTorchAndZoom()
         }
@@ -138,7 +138,7 @@ class BarcodeScannerView(context: Context) :
         // The provider takes a moment, in which the view can pause, go, or change its camera.
         val props = props ?: return
         val owner = owner?.takeIf { wanted() } ?: return
-        val side = props.side
+        val side = props.wantedSide
         if (session?.side == side) return
         stop()
         try {
@@ -164,12 +164,12 @@ class BarcodeScannerView(context: Context) :
             camera.cameraInfo.cameraState.observeForever(stateObserver)
             applyTorchAndZoom()
         } catch (error: ExecutionException) {
-            fail(CameraFailureReason.OTHER, (error.cause ?: error).toString())
+            fail(CameraFailureReason.FAILED, (error.cause ?: error).toString())
         } catch (error: IllegalArgumentException) {
             // The device cannot run this next to what the app already runs.
-            fail(CameraFailureReason.OTHER, error.message ?: error.toString())
+            fail(CameraFailureReason.FAILED, error.message ?: error.toString())
         } catch (error: IllegalStateException) {
-            fail(CameraFailureReason.OTHER, error.message ?: error.toString())
+            fail(CameraFailureReason.FAILED, error.message ?: error.toString())
         }
     }
 
@@ -213,18 +213,18 @@ class BarcodeScannerView(context: Context) :
         when (error.code) {
             // CameraX opens it again when the other app lets go.
             CameraState.ERROR_CAMERA_IN_USE, CameraState.ERROR_MAX_CAMERAS_IN_USE ->
-                fail(CameraFailureReason.IN_USE, message ?: "Another app uses the camera.")
+                fail(CameraFailureReason.BUSY, message ?: "Another app uses the camera.")
 
             // CameraX tries again by itself, and reports another error if that fails.
             CameraState.ERROR_OTHER_RECOVERABLE_ERROR -> Unit
 
             CameraState.ERROR_CAMERA_DISABLED ->
-                fail(CameraFailureReason.OTHER, message ?: "The device's owner turned the camera off.")
+                fail(CameraFailureReason.FAILED, message ?: "The device's owner turned the camera off.")
 
             CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED ->
-                fail(CameraFailureReason.OTHER, message ?: "Do Not Disturb keeps the camera off.")
+                fail(CameraFailureReason.FAILED, message ?: "Do Not Disturb keeps the camera off.")
 
-            else -> fail(CameraFailureReason.OTHER, message ?: "The camera failed (${error.code}).")
+            else -> fail(CameraFailureReason.FAILED, message ?: "The camera failed (${error.code}).")
         }
     }
 
@@ -289,8 +289,8 @@ private val RESOLUTION = ResolutionSelector.Builder()
     )
     .build()
 
-private val BarcodeScannerViewProps.side: CameraSide
-    get() = camera ?: CameraSide.BACK
+private val BarcodeScannerViewProps.wantedSide: CameraSide
+    get() = side ?: CameraSide.BACK
 
 private fun Camera.maxZoom(): Double = maxOf(cameraInfo.zoomState.value?.maxZoomRatio?.toDouble() ?: 1.0, 1.0)
 

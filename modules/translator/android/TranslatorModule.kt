@@ -63,7 +63,7 @@ class TranslatorModule : TranslatorSpec {
     override suspend fun availability(from: String, to: String): TranslatorAvailability {
         val models = listOf(from, to).map { Tongue(it) }
         if (!models[1].canBeWritten || models.any { it.model == null }) {
-            return TranslatorAvailability.UNSUPPORTED
+            return TranslatorAvailability.UNAVAILABLE
         }
         val missing = models.mapNotNull { it.model }.filterNot { isDownloaded(it) }
         return when {
@@ -77,14 +77,14 @@ class TranslatorModule : TranslatorSpec {
         withTranslator(from, to) { download(it, from, to) }
 
     override suspend fun removeAndroid(language: String) {
-        val model = Tongue(language).model ?: throw TranslatorError.UnsupportedLanguages()
+        val model = Tongue(language).model ?: throw TranslatorError.UnsupportedLanguage()
         RemoteModelManager.getInstance().deleteDownloadedModel(remote(model)).result()
     }
 
     private suspend fun <T> withTranslator(from: String, to: String, work: suspend (Translator) -> T): T {
         val source = Tongue(from).model
         val target = Tongue(to).takeIf { it.canBeWritten }?.model
-        if (source == null || target == null) throw TranslatorError.UnsupportedLanguages()
+        if (source == null || target == null) throw TranslatorError.UnsupportedLanguage()
         val options = TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build()
         return Translation.getClient(options).use { work(it) }
     }

@@ -115,11 +115,11 @@ class ComposerModule : ComposerSpec {
             val uri = Uri.parse(value)
             val path = uri.path
             if (uri.scheme != "file" || path.isNullOrEmpty()) {
-                throw ComposerError.InvalidAttachment("$value is not a file:// URI.")
+                throw ComposerError.InvalidInput("$value is not a file:// URI.")
             }
             val file = File(path)
-            if (!file.isFile) throw ComposerError.InvalidAttachment("$value is not a file.")
-            if (!file.canRead()) throw ComposerError.InvalidAttachment("$value cannot be read.")
+            if (!file.isFile) throw ComposerError.InvalidInput("$value is not a file.")
+            if (!file.canRead()) throw ComposerError.InvalidInput("$value cannot be read.")
             file
         }
     }

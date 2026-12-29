@@ -42,26 +42,26 @@ struct EventPlan {
             start = first.start(in: device)
             zone = nil
         }
-        reminders = event.reminders.map { Set($0).sorted() }
+        reminders = event.reminderMinutes.map { Set($0).sorted() }
         // A series that keeps its end must not move past it.
         var until = isMoved && event.repeats == nil ? kept?.until : nil
         if let given = event.repeats?.until { until = try Self.moment(given, "repeats.until") }
         if let until, until < start {
-            throw .invalidEvent(message: "`repeats.until` is before the start.")
+            throw .invalidInput(message: "`repeats.until` is before the start.")
         }
     }
 
     /// Whether an update with `event` writes anything.
     func changes(_ event: EventDetails) -> Bool {
         changesTimes || reminders != nil || event.repeats != nil || event.title != nil
-            || event.location != nil || event.notes != nil || event.url != nil
+            || event.location != nil || event.notes != nil || event.urlIOS != nil
     }
 
     /// The time `options` names, or `nil` for every time.
     static func at(_ options: OccurrenceOptions) throws(CalendarError) -> Date? {
         guard options.at != nil else {
             guard options.following != true else {
-                throw .invalidEvent(message: "`following` needs `at`.")
+                throw .invalidInput(message: "`following` needs `at`.")
             }
             return nil
         }
@@ -71,11 +71,11 @@ struct EventPlan {
     /// Checks a new calendar and returns its color as `0xRRGGBB`, if it has one.
     static func color(_ calendar: NewCalendar) throws(CalendarError) -> UInt32? {
         guard !calendar.title.allSatisfy(\.isWhitespace) else {
-            throw .invalidCalendar(message: "`title` is empty.")
+            throw .invalidInput(message: "`title` is empty.")
         }
         guard let text = calendar.color else { return nil }
         guard text.range(of: "\\A#[0-9A-Fa-f]{6}\\z", options: .regularExpression) != nil else {
-            throw .invalidCalendar(message: "`color` is not a color as #3478F6: \(text)")
+            throw .invalidInput(message: "`color` is not a color as #3478F6: \(text)")
         }
         return UInt32(text.dropFirst(), radix: 16)
     }
@@ -85,22 +85,22 @@ struct EventPlan {
         try check(event)
         guard try at(options) != nil else { return }
         guard event.calendarId == nil else {
-            throw .invalidEvent(message: "`calendarId` moves every time: leave out `at`.")
+            throw .invalidInput(message: "`calendarId` moves every time: leave out `at`.")
         }
         guard event.repeats == nil || options.following == true else {
-            throw .invalidEvent(message: "`repeats` needs `following`, or no `at`.")
+            throw .invalidInput(message: "`repeats` needs `following`, or no `at`.")
         }
     }
 
     private static func check(_ event: EventDetails) throws(CalendarError) {
         if let name = event.timeZone {
             guard isZoneName(name), TimeZone(identifier: name) != nil else {
-                throw .invalidEvent(message: "`timeZone` is not a time zone: \(name)")
+                throw .invalidInput(message: "`timeZone` is not a time zone: \(name)")
             }
         }
         if event.firstDay != nil || event.lastDay != nil {
             guard event.startsAt == nil, event.endsAt == nil else {
-                throw .invalidEvent(
+                throw .invalidInput(
                     message: "An event has `startsAt` and `endsAt`, or `firstDay` and `lastDay`.")
             }
         }
@@ -123,7 +123,7 @@ struct EventPlan {
             let first = try day(event.firstDay, "firstDay", kept: old?.first)
             let last = try day(event.lastDay, "lastDay", kept: old?.last)
             guard first <= last else {
-                throw .invalidEvent(message: "`lastDay` is before `firstDay`.")
+                throw .invalidInput(message: "`lastDay` is before `firstDay`.")
             }
             return .days(first: first, last: last)
         }
@@ -132,7 +132,7 @@ struct EventPlan {
         let start = try moment(event.startsAt, "startsAt", kept: old?.start)
         let end = try moment(event.endsAt, "endsAt", kept: old?.end)
         guard start <= end else {
-            throw .invalidEvent(message: "`endsAt` is before `startsAt`.")
+            throw .invalidInput(message: "`endsAt` is before `startsAt`.")
         }
         return .moments(start: start, end: end)
     }
@@ -140,14 +140,14 @@ struct EventPlan {
     private static func check(_ repeats: RecurrenceDetails) throws(CalendarError) {
         let counts = 1...UInt32(Int32.max)
         guard counts.contains(repeats.interval ?? 1) else {
-            throw .invalidEvent(message: "`repeats.interval` is not a count from 1.")
+            throw .invalidInput(message: "`repeats.interval` is not a count from 1.")
         }
         guard counts.contains(repeats.count ?? 1) else {
-            throw .invalidEvent(message: "`repeats.count` is not a count from 1.")
+            throw .invalidInput(message: "`repeats.count` is not a count from 1.")
         }
         guard repeats.until != nil else { return }
         guard repeats.count == nil else {
-            throw .invalidEvent(message: "`repeats` has `count` or `until`, not both.")
+            throw .invalidInput(message: "`repeats` has `count` or `until`, not both.")
         }
         _ = try moment(repeats.until, "repeats.until")
     }
@@ -156,10 +156,10 @@ struct EventPlan {
     static func range(_ query: EventQuery) throws(CalendarError) -> ClosedRange<Date> {
         let from = try moment(query.from, "from")
         let to = try moment(query.to, "to")
-        guard from <= to else { throw .invalidEvent(message: "`to` is before `from`.") }
+        guard from <= to else { throw .invalidInput(message: "`to` is before `from`.") }
         // Four years with their leap day.
         guard to.timeIntervalSince(from) <= 1461 * 86_400 else {
-            throw .invalidEvent(message: "`from` and `to` are more than four years apart.")
+            throw .invalidInput(message: "`from` and `to` are more than four years apart.")
         }
         return from...to
     }
@@ -173,12 +173,12 @@ struct EventPlan {
         _ value: Double?, _ field: String, kept: Date? = nil
     ) throws(CalendarError) -> Date {
         guard let value else {
-            guard let kept else { throw .invalidEvent(message: "`\(field)` is missing.") }
+            guard let kept else { throw .invalidInput(message: "`\(field)` is missing.") }
             return kept
         }
         // The years 1 to 9999.
         guard value >= -62_135_596_800_000, value <= 253_402_300_799_999 else {
-            throw .invalidEvent(message: "`\(field)` is not a moment in milliseconds.")
+            throw .invalidInput(message: "`\(field)` is not a moment in milliseconds.")
         }
         return Date(timeIntervalSince1970: value.rounded(.down) / 1000)
     }
@@ -187,11 +187,11 @@ struct EventPlan {
         _ text: String?, _ field: String, kept: Day? = nil
     ) throws(CalendarError) -> Day {
         guard let text else {
-            guard let kept else { throw .invalidEvent(message: "`\(field)` is missing.") }
+            guard let kept else { throw .invalidInput(message: "`\(field)` is missing.") }
             return kept
         }
         guard let day = Day(text) else {
-            throw .invalidEvent(message: "`\(field)` is not a day as 2026-12-22: \(text)")
+            throw .invalidInput(message: "`\(field)` is not a day as 2026-12-22: \(text)")
         }
         return day
     }

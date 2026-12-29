@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 
 import {
   BackgroundLocation,
-  type BackgroundLocationAccess,
+  type BackgroundLocationPermission,
   BackgroundLocationError,
 } from "@crosstive/background-location";
 
 import { clearRun, meters, onRun, run } from "../run";
 import { Button, Card, clock, Label, Row, Screen } from "../ui";
 
-const answers: Record<BackgroundLocationAccess, string> = {
+const answers: Record<BackgroundLocationPermission, string> = {
   always: "Always",
   "while-in-use": "While in use",
   denied: "Not allowed",
@@ -18,7 +18,8 @@ const answers: Record<BackgroundLocationAccess, string> = {
 
 /** Records a run, also while the phone is locked, and watches where it began. */
 export function RunTracker() {
-  const [access, setAccess] = useState<BackgroundLocationAccess>("not-asked");
+  const [access, setAccess] =
+    useState<BackgroundLocationPermission>("not-asked");
   const [tracking, setTracking] = useState(false);
   const [watched, setWatched] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -26,7 +27,7 @@ export function RunTracker() {
 
   const refresh = useCallback(async () => {
     setAccess(await BackgroundLocation.permission());
-    setTracking(await BackgroundLocation.tracking());
+    setTracking(await BackgroundLocation.isTracking());
     setWatched((await BackgroundLocation.areas()).length > 0);
   }, []);
   useEffect(() => {
@@ -49,7 +50,7 @@ export function RunTracker() {
   const start = act(async () => {
     clearRun();
     await BackgroundLocation.start({
-      notificationTitle: "Your run is being recorded",
+      notificationAndroid: { title: "Your run is being recorded" },
       accuracy: "high",
     });
   });
@@ -71,7 +72,7 @@ export function RunTracker() {
         <Label kind="title">{`${Math.round(meters(positions))} m`}</Label>
         <Row
           label="Time"
-          value={first && last ? clock((last.time - first.time) / 1000) : "–"}
+          value={first && last ? clock(last.at - first.at) : "–"}
         />
         <Row label="Positions" value={String(positions.length)} />
         <Row label="Location" value={answers[access]} />
@@ -94,10 +95,10 @@ export function RunTracker() {
           title={watched ? "Stop watching it" : "Watch where I am"}
           onPress={watch}
         />
-        {crossings.map(({ time, entered }) => (
+        {crossings.map(({ at, entered }) => (
           <Row
-            key={time}
-            label={new Date(time).toLocaleString()}
+            key={at}
+            label={new Date(at).toLocaleString()}
             value={entered ? "Came" : "Left"}
           />
         ))}

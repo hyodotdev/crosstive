@@ -104,7 +104,7 @@ final class VideoCompressorModule: VideoCompressorSpec {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 250_000_000)
                 guard !Task.isCancelled else { return }
-                progressEvents.send(CompressProgress(fraction: job.fraction))
+                progressEvents.send(CompressProgress(progress: job.fraction))
             }
         }
         var problem: VideoCompressorError?
@@ -120,7 +120,7 @@ final class VideoCompressorModule: VideoCompressorSpec {
         await time.end()
         ticker.cancel()
         await ticker.value
-        if problem == nil { progressEvents.send(CompressProgress(fraction: 1)) }
+        if problem == nil { progressEvents.send(CompressProgress(progress: 1)) }
         await progressEvents.delivered()
         if let problem {
             try? FileManager.default.removeItem(at: file)
@@ -133,7 +133,7 @@ final class VideoCompressorModule: VideoCompressorSpec {
         lock.withLock { job }?.stop(.cancelled)
     }
 
-    func progress() -> AsyncStream<CompressProgress> {
+    func progressed() -> AsyncStream<CompressProgress> {
         progressEvents.stream()
     }
 

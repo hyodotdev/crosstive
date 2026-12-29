@@ -5,9 +5,9 @@ import CrosstiveRuntime
 final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private var session: NFCTagReaderSession?
-    private var waiting: CheckedContinuation<Result<NFCTag, NfcError>, Never>?
+    private var waiting: CheckedContinuation<Result<NFCTag?, NfcError>, Never>?
     /// What came before anybody waited.
-    private var result: Result<NFCTag, NfcError>?
+    private var result: Result<NFCTag?, NfcError>?
     private var tag: NFCTag?
     private let ended: @Sendable (Reader) -> Void
 
@@ -27,7 +27,7 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
             } else {
                 NFCTagReaderSession(pollingOption: kinds, delegate: self)
             }
-        guard let session else { throw .unsupported }
+        guard let session else { throw .unavailable }
         self.session = session
         session.alertMessage = message
         session.begin()
@@ -37,7 +37,7 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
 
     func close(_ message: String?, failed: Bool) {
         let session = lock.withLock { self.session.take() }
-        settle(.failure(.cancelled))
+        settle(.success(nil))
         guard let session else { return }
         if failed {
             session.invalidate(errorMessage: message ?? "")
@@ -47,7 +47,7 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
         }
     }
 
-    private func settle(_ new: Result<NFCTag, NfcError>) {
+    private func settle(_ new: Result<NFCTag?, NfcError>) {
         lock.withLock {
             guard let waiting else {
                 if result == nil { result = new }
@@ -64,7 +64,9 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
 
     func tagReaderSession(_ session: NFCTagReaderSession, didInvalidateWithError error: any Error) {
         lock.withLock { self.session = nil }
-        settle(.failure(NfcError(error)))
+        let isCancelled =
+            (error as? NFCReaderError)?.code == .readerSessionInvalidationErrorUserCanceled
+        settle(isCancelled ? .success(nil) : .failure(NfcError(error)))
         ended(self)
     }
 
@@ -75,8 +77,9 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
 
     // MARK: The tag
 
-    /// Waits for a tag, connects to it, and reads it.
-    func tag() async throws(NfcError) -> NfcTag {
+    /// Waits for a tag, connects to it, and reads it. `nil` when the user or the app closed the
+    /// sheet.
+    func tag() async throws(NfcError) -> NfcTag? {
         let tag = try await withCheckedContinuation { continuation in
             lock.withLock {
                 if let result {
@@ -86,8 +89,8 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
                 }
             }
         }.get()
-        guard let session = lock.withLock({ session }) else { throw .cancelled }
-        guard let content = tag.content else { throw .unsupported }
+        guard let tag, let session = lock.withLock({ session }) else { return nil }
+        guard let content = tag.content else { throw .unavailable }
         do {
             try await session.connect(to: tag)
             lock.withLock { self.tag = tag }
@@ -110,7 +113,7 @@ final class Reader: NSObject, NFCTagReaderSessionDelegate, @unchecked Sendable {
     {
         guard let content = lock.withLock({ tag })?.content else { throw .tagLost }
         guard description.writable else { throw .readOnly }
-        guard message.length <= description.capacity else { throw .tooLong }
+        guard message.length <= description.capacity ?? 0 else { throw .tooLarge }
         do {
             try await content.writeNDEF(message)
             if locks { try await content.writeLock() }
@@ -260,15 +263,14 @@ extension NfcError {
     fileprivate init(_ error: any Error) {
         self =
             switch (error as? NFCReaderError)?.code {
-            case .readerSessionInvalidationErrorUserCanceled: .cancelled
             case .readerSessionInvalidationErrorSessionTimeout: .timedOut
             case .readerSessionInvalidationErrorSystemIsBusy: .busy
-            case .readerErrorUnsupportedFeature: .unsupported
+            case .readerErrorUnsupportedFeature: .unavailable
             case .readerTransceiveErrorTagConnectionLost, .readerTransceiveErrorRetryExceeded,
                 .readerTransceiveErrorTagNotConnected:
                 .tagLost
             case .ndefReaderSessionErrorTagNotWritable: .readOnly
-            case .ndefReaderSessionErrorTagSizeTooSmall: .tooLong
+            case .ndefReaderSessionErrorTagSizeTooSmall: .tooLarge
             default: error as? NfcError ?? .failed(message: error.localizedDescription)
             }
     }

@@ -97,12 +97,12 @@
         {
           "call": "readText",
           "args": ["https://example.com/a.txt"],
-          "throws": { "code": "invalid-uri" }
+          "throws": { "code": "invalid-input" }
         },
         {
           "call": "info",
           "args": ["relative.txt"],
-          "throws": { "code": "invalid-uri" }
+          "throws": { "code": "invalid-input" }
         }
       ]
     },

@@ -36,28 +36,28 @@ class LocationModule : LocationSpec {
     /** The calls of [unwatch], for a [watch] that still begins. */
     private val stops = Stops()
 
-    override suspend fun requestPermission(options: LocationPermissionOptions?): LocationAccess {
+    override suspend fun requestPermission(options: LocationPermissionOptions?): LocationPermission {
         if (options?.precise == true) {
             // Android asks for both in one question, where the user may choose the approximate one.
             Crosstive.requestPermissions(COARSE, FINE)
         } else {
             Crosstive.requestPermissions(COARSE)
         }
-        return if (isAllowed(COARSE)) LocationAccess.GRANTED else LocationAccess.DENIED
+        return if (isAllowed(COARSE)) LocationPermission.GRANTED else LocationPermission.DENIED
     }
 
-    override suspend fun permission(): LocationAccess = when (Crosstive.permissionAccess(COARSE)) {
-        PermissionAccess.GRANTED -> LocationAccess.GRANTED
-        PermissionAccess.DENIED -> LocationAccess.DENIED
-        PermissionAccess.NOT_ASKED -> LocationAccess.NOT_ASKED
+    override suspend fun permission(): LocationPermission = when (Crosstive.permissionAccess(COARSE)) {
+        PermissionAccess.GRANTED -> LocationPermission.GRANTED
+        PermissionAccess.DENIED -> LocationPermission.DENIED
+        PermissionAccess.NOT_ASKED -> LocationPermission.NOT_ASKED
     }
 
-    override suspend fun precise(): Boolean = isAllowed(FINE)
+    override suspend fun isPrecise(): Boolean = isAllowed(FINE)
 
     private fun isAllowed(permission: String) =
         context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-    override suspend fun servicesEnabled(): Boolean = LocationManagerCompat.isLocationEnabled(manager)
+    override suspend fun isTurnedOn(): Boolean = LocationManagerCompat.isLocationEnabled(manager)
 
     override suspend fun current(options: CurrentOptions?): Position {
         val accuracy = options?.accuracy ?: LocationAccuracy.BALANCED
@@ -162,7 +162,7 @@ class LocationModule : LocationSpec {
     /** The calls that replace these need Android 13, and this thread may wait. */
     private suspend fun geocode(look: (Geocoder) -> List<android.location.Address>?) =
         withContext(Dispatchers.IO) {
-            if (!Geocoder.isPresent()) throw LocationError.Failed("This device has no address lookup.")
+            if (!Geocoder.isPresent()) throw LocationError.Unavailable()
             try {
                 look(Geocoder(context, Locale.getDefault())).orEmpty()
             } catch (_: IOException) {

@@ -45,7 +45,7 @@ internal class FullScreenSlot private constructor(
         }
 
         override fun onAdFailedToShowFullScreenContent(fullScreenContentError: FullScreenContentError) {
-            Ads.main.post { end(Result.failure(AdsError.Failed(fullScreenContentError.message))) }
+            Ads.main.post { end(Result.failure(GoogleMobileAdsError.Failed(fullScreenContentError.message))) }
         }
 
         override fun onAdClicked() {

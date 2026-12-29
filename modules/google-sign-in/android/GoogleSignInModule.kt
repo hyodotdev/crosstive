@@ -39,7 +39,7 @@ import org.json.JSONObject
 class GoogleSignInModule : GoogleSignInSpec {
     private val context get() = Crosstive.applicationContext
 
-    /** Keeps the email address `revoke` names the account by. */
+    /** Keeps the email address `unlink` names the account by. */
     private val kept get() =
         context.getSharedPreferences("crosstive-google-sign-in", Context.MODE_PRIVATE)
 
@@ -83,8 +83,8 @@ class GoogleSignInModule : GoogleSignInSpec {
         }
     }
 
-    override suspend fun revoke() {
-        val email = kept.getString(ACCOUNT, null) ?: throw GoogleSignInError.SignedOut()
+    override suspend fun unlink() {
+        val email = kept.getString(ACCOUNT, null) ?: throw GoogleSignInError.NotSignedIn()
         val request = RevokeAccessRequest.builder()
             .setAccount(Account(email, "com.google"))
             .setScopes(listOf("openid", "email", "profile").map(::Scope))
@@ -137,7 +137,7 @@ class GoogleSignInModule : GoogleSignInSpec {
             name = google.displayName,
             givenName = google.givenName,
             familyName = google.familyName,
-            photoUrl = google.profilePictureUri?.toString()
+            profileImageUrl = google.profilePictureUri?.toString()
         )
     }
 

@@ -23,7 +23,7 @@ final class SpeechModule: SpeechSpec {
         await Reader.shared.resume()
     }
 
-    func speaking() async -> Bool {
+    func isSpeaking() async -> Bool {
         await Reader.shared.isSpeaking
     }
 
@@ -91,11 +91,11 @@ private enum Request {
     /// The voice the options name, or `nil` for the system's voice of the device's language.
     static func voice(for options: SpeechOptions) throws(SpeechError) -> AVSpeechSynthesisVoice? {
         if let id = options.voice {
-            guard let voice = AVSpeechSynthesisVoice(identifier: id) else { throw .voiceNotFound }
+            guard let voice = AVSpeechSynthesisVoice(identifier: id) else { throw .notFound }
             return voice
         }
         guard let language = options.language else { return nil }
-        guard let voice = AVSpeechSynthesisVoice(language: language) else { throw .voiceNotFound }
+        guard let voice = AVSpeechSynthesisVoice(language: language) else { throw .notFound }
         return voice
     }
 

@@ -20,7 +20,7 @@ final class MenuArea: UIButton, MenuAreaSpec {
             title: props.title ?? "",
             children: props.items.map { item in
                 var attributes: UIMenuElement.Attributes = []
-                if item.destructive == true { attributes.insert(.destructive) }
+                if item.destructiveIOS == true { attributes.insert(.destructive) }
                 if item.enabled == false { attributes.insert(.disabled) }
                 return UIAction(
                     title: item.title, image: item.iconIOS.flatMap(UIImage.init(systemName:)),

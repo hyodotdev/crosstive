@@ -139,7 +139,7 @@ final class BannerAd: UIView, BannerAdSpec, BannerViewDelegate, StartObserver {
     }
 
     func bannerViewDidRecordImpression(_ bannerView: BannerView) {
-        events.impression(AdUnit(unitId: bannerView.adUnitID ?? ""))
+        events.impressionRecorded(AdUnit(unitId: bannerView.adUnitID ?? ""))
     }
 
     func bannerViewDidRecordClick(_ bannerView: BannerView) {

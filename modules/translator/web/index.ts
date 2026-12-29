@@ -36,7 +36,7 @@ async function failing<T>(work: () => Promise<T>): Promise<T> {
     const {name, message} = reason as DOMException;
     // Before a download the browser waits for a press.
     if (name === 'NotAllowedError' || name === 'NetworkError') throw error('not-downloaded');
-    if (name === 'NotSupportedError') throw error('unsupported-languages');
+    if (name === 'NotSupportedError') throw error('unsupported-language');
     throw error('failed', {message});
   }
 }
@@ -111,12 +111,12 @@ export async function availability(from: string, to: string): Promise<Translator
   }).catch(() => 'unavailable');
   return answer === 'available' || answer === 'downloadable' || answer === 'downloading'
     ? answer
-    : 'unsupported';
+    : 'unavailable';
 }
 
 export async function prepare(from: string, to: string): Promise<void> {
-  if ((await availability(from, to)) === 'unsupported') {
-    throw error(browser.Translator ? 'unsupported-languages' : 'unavailable');
+  if ((await availability(from, to)) === 'unavailable') {
+    throw error(browser.Translator ? 'unsupported-language' : 'unavailable');
   }
   await translator(from, to);
 }

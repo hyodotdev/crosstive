@@ -21,15 +21,15 @@ class CalendarModule : CalendarSpec {
         return null
     }
 
-    override suspend fun requestPermission(): CalendarAccess {
-        if (access() != CalendarAccess.GRANTED) {
+    override suspend fun requestPermission(): CalendarPermission {
+        if (access() != CalendarPermission.GRANTED) {
             if (!Crosstive.canAskPermissions) throw CalendarError.Busy()
             Crosstive.requestPermissions(READ, WRITE)
         }
         return access()
     }
 
-    override suspend fun permission(): CalendarAccess = access()
+    override suspend fun permission(): CalendarPermission = access()
 
     override suspend fun calendars(): List<DeviceCalendar> = allowed { events.calendars() }
 
@@ -48,7 +48,7 @@ class CalendarModule : CalendarSpec {
     }
 
     override suspend fun add(event: EventDetails): String {
-        if (event.title == null) throw CalendarError.InvalidEvent("`title` is missing.")
+        if (event.title == null) throw CalendarError.InvalidInput("`title` is missing.")
         val plan = EventPlan(event, TimeZone.getDefault())
         return allowed { writer.add(event, plan) }
     }
@@ -63,14 +63,14 @@ class CalendarModule : CalendarSpec {
         allowed { writer.remove(id, options, TimeZone.getDefault()) }
     }
 
-    private fun access(): CalendarAccess = when (Crosstive.permissionAccess(READ, WRITE)) {
-        PermissionAccess.GRANTED -> CalendarAccess.GRANTED
-        PermissionAccess.DENIED -> CalendarAccess.DENIED
-        PermissionAccess.NOT_ASKED -> CalendarAccess.NOT_ASKED
+    private fun access(): CalendarPermission = when (Crosstive.permissionAccess(READ, WRITE)) {
+        PermissionAccess.GRANTED -> CalendarPermission.GRANTED
+        PermissionAccess.DENIED -> CalendarPermission.DENIED
+        PermissionAccess.NOT_ASKED -> CalendarPermission.NOT_ASKED
     }
 
     private suspend fun <T> allowed(work: () -> T): T {
-        if (access() != CalendarAccess.GRANTED) throw CalendarError.PermissionDenied()
+        if (access() != CalendarPermission.GRANTED) throw CalendarError.PermissionDenied()
         return withContext(Dispatchers.IO) {
             try {
                 work()

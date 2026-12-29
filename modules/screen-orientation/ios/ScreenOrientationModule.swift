@@ -186,12 +186,12 @@ private final class Screen {
         if UIDevice.current.userInterfaceIdiom == .pad,
             Bundle.main.object(forInfoDictionaryKey: "UIRequiresFullScreen") as? Bool != true
         {
-            throw .unsupported
+            throw .unavailable
         }
         let shown = controllers(of: scene).last?.supportedInterfaceOrientations ?? .all
         let limit = lock.mask.intersection(AppEvents.shared.declaredInterfaceOrientations)
         let mask = limit.intersection(shown)
-        guard !mask.isEmpty else { throw .unsupported }
+        guard !mask.isEmpty else { throw .unavailable }
         return (scene, limit, mask)
     }
 

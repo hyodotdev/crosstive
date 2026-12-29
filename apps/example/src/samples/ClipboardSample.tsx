@@ -12,9 +12,9 @@ import { ImagePicker, ImagePickerError } from "@crosstive/image-picker";
 
 import { Button, Card, Field, Label, Screen, Toggle } from "../ui";
 
-const REASONS: Record<ClipboardErrorCode, string> = {
-  "not-allowed": "You did not let this app paste.",
-  "image-unreadable": "That file holds no picture.",
+const REASONS: Partial<Record<ClipboardErrorCode, string>> = {
+  "permission-denied": "You did not let this app paste.",
+  unreadable: "That file holds no picture.",
   failed: "The clipboard did not take it.",
 };
 
@@ -60,7 +60,7 @@ export function ClipboardSample() {
       if (error instanceof ImagePickerError) {
         setMessage(`Nothing picked: ${error.message}`);
       } else if (error instanceof ClipboardError) {
-        setMessage(REASONS[error.code]);
+        setMessage(REASONS[error.code] ?? error.message);
       } else {
         throw error;
       }
@@ -82,7 +82,7 @@ export function ClipboardSample() {
 
   const copyPhoto = () =>
     attempt(async () => {
-      const [photo] = await ImagePicker.pick("images", 1);
+      const [photo] = await ImagePicker.pick();
       if (!photo) {
         return "No photo picked";
       }

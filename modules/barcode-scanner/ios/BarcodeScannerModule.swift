@@ -9,17 +9,17 @@ final class BarcodeScannerModule: BarcodeScannerSpec {
 
     init() {}
 
-    func available() async -> Bool {
+    func isAvailable() async -> Bool {
         CameraSide.allCases.contains { $0.device != nil }
     }
 
-    func requestPermission() async throws(BarcodeScannerError) -> CameraAccess {
+    func requestPermission() async throws(BarcodeScannerError) -> CameraPermission {
         let access = await permission()
         guard access == .notAsked else { return access }
         return try await Self.ask() ? .granted : .denied
     }
 
-    func permission() async -> CameraAccess {
+    func permission() async -> CameraPermission {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: .granted
         case .notDetermined: .notAsked
@@ -31,10 +31,10 @@ final class BarcodeScannerModule: BarcodeScannerSpec {
     func read(
         uri: String, formats: [BarcodeFormat]?
     ) async throws(BarcodeScannerError) -> [Barcode] {
-        guard let url = URL(string: uri), url.isFileURL else { throw .imageUnreadable }
+        guard let url = URL(string: uri), url.isFileURL else { throw .unreadable }
         // Decoding a large picture takes a while and does not suspend.
         let picture = await Task.detached { Picture(url) }.value
-        guard let picture else { throw .imageUnreadable }
+        guard let picture else { throw .unreadable }
         let wanted = formats ?? []
         do {
             return try await picture.barcodes(wanted.isEmpty ? BarcodeFormat.allCases : wanted)

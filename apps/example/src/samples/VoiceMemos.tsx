@@ -26,12 +26,12 @@ import {
 /** A recording the list keeps. */
 interface Memo {
   uri: string;
-  duration: number;
+  durationMs: number;
   created: number;
 }
 
 /** Kv keeps the list between launches; Audio owns the files. */
-const KEY = "voice-memos";
+const KEY = "recordings";
 
 function readMemos(): Memo[] {
   return JSON.parse(Kv.get(KEY) ?? "[]") as Memo[];
@@ -110,7 +110,7 @@ export function VoiceMemos() {
   };
 
   useEffect(() => {
-    const progressed = Audio.onRecordingProgress((next) =>
+    const progressed = Audio.onRecordingProgressed((next) =>
       setProgress((all) => [...all.slice(-BARS), next]),
     );
     const interrupted = Audio.onRecordingInterrupted(() => {
@@ -150,7 +150,7 @@ export function VoiceMemos() {
   );
 
   const start = async () => {
-    if ((await Audio.requestRecordingPermission()) === "denied") {
+    if ((await Audio.requestPermission()) === "denied") {
       setMessage("Allow the microphone in Settings to record.");
       return;
     }
@@ -185,7 +185,7 @@ export function VoiceMemos() {
       setLoaded({ uri: memo.uri, status: Audio.status(id) });
       Audio.play(id);
     } catch (error) {
-      if (!(error instanceof AudioError) || error.code !== "cannot-load") {
+      if (!(error instanceof AudioError) || error.code !== "unreadable") {
         throw error;
       }
       // The system cleared the cache, or the page that recorded it closed.
@@ -209,7 +209,7 @@ export function VoiceMemos() {
       ListHeaderComponent={
         <Card style={styles.recorder}>
           <Label kind="display" style={styles.time}>
-            {clock(recording ? (progress.at(-1)?.duration ?? 0) : 0)}
+            {clock(recording ? (progress.at(-1)?.durationMs ?? 0) : 0)}
           </Label>
           <Meter levels={recording ? progress.map(({ level }) => level) : []} />
           <Pressable
@@ -251,7 +251,7 @@ export function VoiceMemos() {
       }
       renderItem={({ item }) => {
         const status = loaded?.uri === item.uri ? loaded.status : null;
-        const position = status?.position ?? 0;
+        const position = status?.positionMs ?? 0;
         const playing = status?.playing ?? false;
         return (
           <Card style={styles.memo}>
@@ -266,11 +266,11 @@ export function VoiceMemos() {
                 {new Date(item.created).toLocaleString()}
               </Label>
               <Progress
-                value={item.duration > 0 ? position / item.duration : 0}
+                value={item.durationMs > 0 ? position / item.durationMs : 0}
                 color={colors.accent}
               />
               <Label kind="muted" style={styles.digits}>
-                {clock(position)} / {clock(item.duration)}
+                {clock(position)} / {clock(item.durationMs)}
               </Label>
             </View>
             <IconButton

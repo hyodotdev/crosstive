@@ -303,7 +303,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-step",
+            "code": "invalid-input",
             "message": {
               "$contains": "Step 1"
             }
@@ -330,7 +330,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-step",
+            "code": "invalid-input",
             "message": {
               "$contains": "Step 2"
             }
@@ -353,7 +353,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-step",
+            "code": "invalid-input",
             "message": {
               "$contains": "no pixels"
             }
@@ -372,7 +372,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-step",
+            "code": "invalid-input",
             "message": {
               "$contains": "`width`"
             }
@@ -392,7 +392,7 @@
             ]
           ],
           "throws": {
-            "code": "invalid-step",
+            "code": "invalid-input",
             "message": {
               "$contains": "16384"
             }
@@ -444,7 +444,7 @@
             }
           ],
           "throws": {
-            "code": "unsupported-format"
+            "code": "unavailable"
           }
         }
       ]

@@ -13,7 +13,7 @@
               "$type": "string"
             },
             "idToken": { "$oneOf": [{ "$type": "string" }, null] },
-            "expiresAt": {
+            "accessTokenExpiresAt": {
               "$type": "number"
             }
           }
@@ -56,7 +56,7 @@
                 null
               ]
             },
-            "mobile": {
+            "phoneNumber": {
               "$oneOf": [
                 {
                   "$type": "string"

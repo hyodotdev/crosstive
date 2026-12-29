@@ -37,7 +37,7 @@ enum ContactFields {
             addresses: contact.postalAddresses.map(address),
             birthday: contact.birthday.flatMap(birthday),
             // Reading a key the system's picker left out would stop the app.
-            hasPicture: contact.isKeyAvailable(CNContactImageDataAvailableKey)
+            hasImage: contact.isKeyAvailable(CNContactImageDataAvailableKey)
                 && contact.imageDataAvailable
         )
     }

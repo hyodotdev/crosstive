@@ -43,7 +43,9 @@ class ImagePickerModule : ImagePickerSpec {
     /** What was open when Android ended the process before this one. Guarded by [open]. */
     private var restored = OpenScreen.restored()
 
-    override suspend fun pick(media: PickedMedia, limit: UInt): List<Asset> = whileOpen {
+    override suspend fun pick(options: PickOptions): List<Asset> = whileOpen {
+        val media = options.media ?: PickedMedia.IMAGES
+        val limit = options.limit ?: 1u
         val request = PickVisualMediaRequest.Builder()
             .setMediaType(
                 when (media) {

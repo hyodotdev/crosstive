@@ -69,7 +69,7 @@ final class SpotlightModule: SpotlightSpec {
         }
     }
 
-    func removeAll() async throws(SpotlightError) {
+    func clear() async throws(SpotlightError) {
         try await change { index in
             try await Self.handOver { done in
                 latest.removeAll { index.deleteAllSearchableItems(completionHandler: done) }
@@ -88,7 +88,7 @@ final class SpotlightModule: SpotlightSpec {
         do {
             try await work(.default())
         } catch let error as CSIndexError where error.code == .quotaExceeded {
-            throw .full
+            throw .tooMany
         } catch let error as CSIndexError where error.code == .indexingUnsupported {
             throw .unavailable
         } catch {
@@ -135,12 +135,12 @@ final class SpotlightModule: SpotlightSpec {
         attributes.title = item.title
         attributes.contentDescription = item.text
         attributes.keywords = item.keywords
-        if let uri = item.pictureUri { attributes.thumbnailData = try await picture(uri, item.id) }
+        if let uri = item.imageUri { attributes.thumbnailData = try await picture(uri, item.id) }
         let searchable = CSSearchableItem(
             uniqueIdentifier: item.id, domainIdentifier: item.group, attributeSet: attributes)
         // Without a date, iOS removes it after a month.
         searchable.expirationDate =
-            item.expiresAtMs.map { Date(timeIntervalSince1970: $0 / 1000) } ?? .distantFuture
+            item.expiresAt.map { Date(timeIntervalSince1970: $0 / 1000) } ?? .distantFuture
         return searchable
     }
 

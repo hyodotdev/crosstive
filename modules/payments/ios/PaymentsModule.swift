@@ -69,7 +69,7 @@ final class PaymentsModule: PaymentsSpec, Sendable {
         system.paymentSummaryItems = items
         var contact: Set<PKContactField> = []
         if request.needsEmail == true { contact.insert(.emailAddress) }
-        if request.needsPhone == true { contact.insert(.phoneNumber) }
+        if request.needsPhoneNumber == true { contact.insert(.phoneNumber) }
         if request.needsShippingAddress == true { contact.formUnion([.postalAddress, .name]) }
         system.requiredShippingContactFields = contact
         if request.needsBillingAddress == true {

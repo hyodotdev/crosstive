@@ -29,13 +29,14 @@ class CameraModule : CameraSpec {
         return devices.sortedBy { it.side.ordinal }
     }
 
-    override suspend fun requestPermission(): CameraAccess = ask(Manifest.permission.CAMERA)
+    override suspend fun requestPermission(): CameraPermission = ask(Manifest.permission.CAMERA)
 
-    override suspend fun permission(): CameraAccess = access(Manifest.permission.CAMERA)
+    override suspend fun permission(): CameraPermission = access(Manifest.permission.CAMERA)
 
-    override suspend fun requestMicrophonePermission(): CameraAccess = ask(Manifest.permission.RECORD_AUDIO)
+    override suspend fun requestMicrophonePermission(): CameraPermission =
+        ask(Manifest.permission.RECORD_AUDIO)
 
-    override suspend fun microphonePermission(): CameraAccess = access(Manifest.permission.RECORD_AUDIO)
+    override suspend fun microphonePermission(): CameraPermission = access(Manifest.permission.RECORD_AUDIO)
 
     override suspend fun takePhoto(options: PhotoOptions?): Photo = withContext(Dispatchers.Main) {
         running().takePhoto(options)
@@ -71,7 +72,7 @@ class CameraModule : CameraSpec {
         Crosstive.scope.launch(Dispatchers.Main) { CameraView.current?.let(act) }
     }
 
-    private suspend fun ask(permission: String): CameraAccess {
+    private suspend fun ask(permission: String): CameraPermission {
         if (!context.allows(permission)) {
             if (!Crosstive.canAskPermissions) throw CameraError.Busy()
             Crosstive.requestPermissions(permission)
@@ -79,10 +80,10 @@ class CameraModule : CameraSpec {
         return access(permission)
     }
 
-    private fun access(permission: String): CameraAccess = when (Crosstive.permissionAccess(permission)) {
-        PermissionAccess.GRANTED -> CameraAccess.GRANTED
-        PermissionAccess.DENIED -> CameraAccess.DENIED
-        PermissionAccess.NOT_ASKED -> CameraAccess.NOT_ASKED
+    private fun access(permission: String): CameraPermission = when (Crosstive.permissionAccess(permission)) {
+        PermissionAccess.GRANTED -> CameraPermission.GRANTED
+        PermissionAccess.DENIED -> CameraPermission.DENIED
+        PermissionAccess.NOT_ASKED -> CameraPermission.NOT_ASKED
     }
 }
 

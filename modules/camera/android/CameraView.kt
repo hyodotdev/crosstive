@@ -142,7 +142,7 @@ class CameraView(context: Context) :
 
     override fun update(props: CameraViewProps) {
         this.props = props
-        picture.scaleType = when (props.fit) {
+        picture.scaleType = when (props.contentFit) {
             PreviewFit.CONTAIN -> PreviewView.ScaleType.FIT_CENTER
             PreviewFit.COVER, null -> PreviewView.ScaleType.FILL_CENTER
         }
@@ -219,12 +219,12 @@ class CameraView(context: Context) :
             camera.cameraInfo.cameraState.observeForever(stateObserver)
             adjust()
         } catch (error: ExecutionException) {
-            fail(CameraFailureReason.OTHER, (error.cause ?: error).toString())
+            fail(CameraFailureReason.FAILED, (error.cause ?: error).toString())
         } catch (error: IllegalArgumentException) {
             // The device cannot run this next to what the app already runs.
-            fail(CameraFailureReason.OTHER, error.message ?: error.toString())
+            fail(CameraFailureReason.FAILED, error.message ?: error.toString())
         } catch (error: IllegalStateException) {
-            fail(CameraFailureReason.OTHER, error.message ?: error.toString())
+            fail(CameraFailureReason.FAILED, error.message ?: error.toString())
         }
     }
 
@@ -283,18 +283,18 @@ class CameraView(context: Context) :
         when (error.code) {
             // CameraX opens it again when the other app lets go.
             CameraState.ERROR_CAMERA_IN_USE, CameraState.ERROR_MAX_CAMERAS_IN_USE ->
-                fail(CameraFailureReason.IN_USE, message ?: "Another app uses the camera.")
+                fail(CameraFailureReason.BUSY, message ?: "Another app uses the camera.")
 
             // CameraX tries again by itself, and reports another error if that fails.
             CameraState.ERROR_OTHER_RECOVERABLE_ERROR -> Unit
 
             CameraState.ERROR_CAMERA_DISABLED ->
-                fail(CameraFailureReason.OTHER, message ?: "The device's owner turned the camera off.")
+                fail(CameraFailureReason.FAILED, message ?: "The device's owner turned the camera off.")
 
             CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED ->
-                fail(CameraFailureReason.OTHER, message ?: "Do Not Disturb keeps the camera off.")
+                fail(CameraFailureReason.FAILED, message ?: "Do Not Disturb keeps the camera off.")
 
-            else -> fail(CameraFailureReason.OTHER, message ?: "The camera failed (${error.code}).")
+            else -> fail(CameraFailureReason.FAILED, message ?: "The camera failed (${error.code}).")
         }
     }
 
@@ -352,7 +352,7 @@ class CameraView(context: Context) :
         if (recording != null) throw CameraError.Busy()
         val file = newCapture("mp4")
         val output = FileOutputOptions.Builder(file).apply {
-            options?.maxSeconds?.takeIf { it.isFinite() && it > 0 }?.let {
+            options?.maxDurationMs?.takeIf { it.isFinite() && it > 0 }?.let {
                 setDurationLimitMillis((it * 1000).toLong())
             }
             options?.maxBytes?.takeIf { it.isFinite() && it > 0 }?.let { setFileSizeLimit(it.toLong()) }
@@ -377,8 +377,8 @@ class CameraView(context: Context) :
             file.delete()
             throw CameraError.Failed(end.cause?.message ?: "The recording failed (${end.error}).")
         }
-        val seconds = end.recordingStats.recordedDurationNanos / 1e9
-        return Recording(uri = "file://${file.path}", seconds = seconds)
+        val durationMs = end.recordingStats.recordedDurationNanos / 1e6
+        return Recording(uri = "file://${file.path}", durationMs = durationMs)
     }
 
     fun stopRecording() {

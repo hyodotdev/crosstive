@@ -13,7 +13,7 @@ struct Recording: Sendable {
             let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1),
             let track = try? await asset.loadTracks(withMediaType: .audio).first,
             let reader = try? AVAssetReader(asset: asset)
-        else { throw .fileUnreadable }
+        else { throw .unreadable }
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: format.settings)
         let next: (() async -> AVAudioPCMBuffer?)?
         if #available(iOS 26, *) {
@@ -21,7 +21,7 @@ struct Recording: Sendable {
         } else {
             next = Self.legacyStart(reader, output, format)
         }
-        guard let next else { throw .fileUnreadable }
+        guard let next else { throw .unreadable }
         // One task reads at a time.
         nonisolated(unsafe) let read = next
         self.next = { await read() }

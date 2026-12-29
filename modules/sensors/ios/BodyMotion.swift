@@ -10,7 +10,7 @@ final class MotionPermission: @unchecked Sendable {
     private var waiting: [UUID: () -> Void] = [:]
 
     /// Asks when the user has not answered yet, by reading the sensor once.
-    func request(_ sensor: Sensor) async throws(SensorsError) -> SensorAccess {
+    func request(_ sensor: Sensor) async throws(SensorsError) -> SensorPermission {
         let access = Self.access(sensor)
         guard access == .notAsked else {
             startWaiting()
@@ -27,7 +27,7 @@ final class MotionPermission: @unchecked Sendable {
     }
 
     /// The answer so far. The other sensors need none.
-    static func access(_ sensor: Sensor) -> SensorAccess {
+    static func access(_ sensor: Sensor) -> SensorPermission {
         let status: CMAuthorizationStatus
         switch sensor {
         case .barometer: status = CMAltimeter.authorizationStatus()

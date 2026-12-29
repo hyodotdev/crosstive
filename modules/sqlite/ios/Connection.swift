@@ -174,15 +174,15 @@ final class Connection {
     {
         var script = Script(sql)
         guard let statement = try next(&script) else {
-            throw .failed(message: "The SQL holds no statement.")
+            throw .invalidInput(message: "The SQL holds no statement.")
         }
         do throws(SqliteError) {
             guard isEnd(&script) else {
-                throw .failed(message: "The SQL holds more than one statement.")
+                throw .invalidInput(message: "The SQL holds more than one statement.")
             }
             let expected = Int(sqlite3_bind_parameter_count(statement))
             guard expected == parameters.count else {
-                throw .invalidParameter(
+                throw .invalidInput(
                     message: "\(parameters.count) given, and the SQL takes \(expected).")
             }
             for (index, parameter) in parameters.enumerated() {
@@ -226,11 +226,11 @@ final class Connection {
                 statement, index, value, Int32(clamping: value.utf8.count), Self.copied)
         case .object(let fields):
             guard let text = fields["base64"]?.stringValue else {
-                throw .invalidParameter(
+                throw .invalidInput(
                     message: "Parameter \(index) is an object without `base64`.")
             }
             guard let data = Data(base64Encoded: text) else {
-                throw .invalidParameter(message: "Parameter \(index) is not valid base64.")
+                throw .invalidInput(message: "Parameter \(index) is not valid base64.")
             }
             code = data.withUnsafeBytes { bytes in
                 // An empty buffer has no address, which SQLite would store as NULL.
@@ -241,7 +241,7 @@ final class Connection {
                         Self.copied)
             }
         case .array:
-            throw .invalidParameter(message: "Parameter \(index) is a list.")
+            throw .invalidInput(message: "Parameter \(index) is a list.")
         }
         guard code == SQLITE_OK else { throw failure(code) }
     }
@@ -286,7 +286,7 @@ final class Connection {
         case SQLITE_CONSTRAINT:
             return .constraint(message: String(cString: sqlite3_errmsg(handle)))
         case SQLITE_AUTH:
-            return .failed(message: "A transaction holds no BEGIN, COMMIT, END, or ROLLBACK.")
+            return .invalidInput(message: "A transaction holds no BEGIN, COMMIT, END, or ROLLBACK.")
         default:
             return .failed(message: String(cString: sqlite3_errmsg(handle)))
         }
@@ -299,6 +299,7 @@ extension SqliteError {
         switch self {
         case .constraint(let message): .constraint(message: text + message)
         case .failed(let message): .failed(message: text + message)
+        case .invalidInput(let message): .invalidInput(message: text + message)
         default: self
         }
     }

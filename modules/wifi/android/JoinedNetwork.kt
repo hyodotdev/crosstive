@@ -78,7 +78,7 @@ internal class JoinedNetwork(
         } else {
             setSsid(network.name)
             // Android refuses a hidden network of which it knows only the beginning.
-            setIsHiddenSsid(network.isHidden == true)
+            setIsHiddenSsid(network.hidden == true)
         }
         val password = network.password ?: return@apply
         when (network.securityAndroid) {

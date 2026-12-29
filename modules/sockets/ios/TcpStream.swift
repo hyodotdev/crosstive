@@ -10,7 +10,7 @@ final class TcpStream: OpenSocket, @unchecked Sendable {
 
     init(to host: String, port: UInt16, secure: Bool) throws(SocketsError) {
         guard !host.isEmpty, let port = NWEndpoint.Port(rawValue: port), port != .any else {
-            throw .unreachable(message: "\(host):\(port) is no address.")
+            throw .network(message: "\(host):\(port) is no address.")
         }
         self.secure = secure
         let tcp = NWProtocolTCP.Options()
@@ -48,7 +48,7 @@ final class TcpStream: OpenSocket, @unchecked Sendable {
                     if #available(iOS 14.2, tvOS 14.2, *),
                         connection.currentPath?.unsatisfiedReason == .localNetworkDenied
                     {
-                        late = .notAllowed(message: error.localizedDescription)
+                        late = .permissionDenied(message: error.localizedDescription)
                     } else {
                         answer.give(SocketsError(error))
                     }
@@ -65,7 +65,7 @@ final class TcpStream: OpenSocket, @unchecked Sendable {
         connection.cancel()
         // A server without TLS may also just hang up.
         if secure, case .closed = failure {
-            throw .notTrusted(message: "The server ended the connection during TLS.")
+            throw .untrusted(message: "The server ended the connection during TLS.")
         }
         throw failure
     }
@@ -149,10 +149,10 @@ extension SocketsError {
         switch error {
         case .posix(let code): self = SocketsError(code.rawValue)
         case .dns(let code):
-            self = .unreachable(message: "The name of the device was not found (\(code)).")
+            self = .network(message: "The name of the device was not found (\(code)).")
         case .tls(let status):
             let reason = SecCopyErrorMessageString(status, nil) as String?
-            self = .notTrusted(message: reason ?? "TLS failed with \(status).")
+            self = .untrusted(message: reason ?? "TLS failed with \(status).")
         default: self = .failed(message: error.localizedDescription)
         }
     }
@@ -170,8 +170,8 @@ extension SocketsError {
             case ECONNREFUSED: .refused
             case ETIMEDOUT: .timedOut
             case EADDRINUSE: .portInUse
-            case EACCES, EPERM: .notAllowed(message: message)
-            case EHOSTUNREACH, ENETUNREACH, ENETDOWN, EHOSTDOWN: .unreachable(message: message)
+            case EACCES, EPERM: .permissionDenied(message: message)
+            case EHOSTUNREACH, ENETUNREACH, ENETDOWN, EHOSTDOWN: .network(message: message)
             case ECONNRESET, EPIPE, ENOTCONN, ECANCELED, ECONNABORTED, EBADF: .closed
             default: .failed(message: message)
             }

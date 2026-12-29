@@ -125,7 +125,7 @@ class ScreenOrientationModule : ScreenOrientationSpec {
         val activity = Crosstive.currentActivity ?: throw ScreenOrientationError.Busy()
         // Android turns a window in split screen or a freeform window with the display, whatever it asks.
         if (activity.isInMultiWindowMode || ignoresOrientation(activity)) {
-            throw ScreenOrientationError.Unsupported()
+            throw ScreenOrientationError.Unavailable()
         }
         return activity
     }

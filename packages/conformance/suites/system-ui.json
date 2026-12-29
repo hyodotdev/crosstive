@@ -17,28 +17,28 @@
           "call": "setBackgroundColor",
           "args": ["white"],
           "throws": {
-            "code": "invalid-color"
+            "code": "invalid-input"
           }
         },
         {
           "call": "setBackgroundColor",
           "args": ["#FFF"],
           "throws": {
-            "code": "invalid-color"
+            "code": "invalid-input"
           }
         },
         {
           "call": "setBackgroundColor",
           "args": ["#GGGGGG"],
           "throws": {
-            "code": "invalid-color"
+            "code": "invalid-input"
           }
         },
         {
           "call": "setBackgroundColor",
           "args": [""],
           "throws": {
-            "code": "invalid-color"
+            "code": "invalid-input"
           }
         }
       ]

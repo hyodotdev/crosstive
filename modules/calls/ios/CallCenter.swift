@@ -12,9 +12,11 @@ struct SystemCall: @unchecked Sendable {
     let video: Bool
 
     init(_ call: Call) throws(CallsError) {
-        guard let id = UUID(uuidString: call.id), !call.name.isEmpty, !call.handle.isEmpty else {
-            throw .invalidInput
+        guard let id = UUID(uuidString: call.id) else {
+            throw .invalidInput(message: "`id` is no UUID.")
         }
+        if call.name.isEmpty { throw .invalidInput(message: "`name` is empty.") }
+        if call.handle.isEmpty { throw .invalidInput(message: "`handle` is empty.") }
         self.id = id
         text = call.id
         name = call.name
@@ -178,7 +180,7 @@ final class CallCenter: NSObject, @unchecked Sendable {
             if reason == .hungUp { return try await request(CXEndCallAction(call: call)) }
         } catch {
             // Also one that ended while CallKit was asked.
-            if case .noSuchCall = error { return }
+            if case .notFound = error { return }
             throw error
         }
         let ended: CXCallEndedReason
@@ -223,8 +225,10 @@ final class CallCenter: NSObject, @unchecked Sendable {
     }
 
     private func find(_ id: String) throws(CallsError) -> UUID {
-        guard let id = UUID(uuidString: id) else { throw .invalidInput }
-        guard lock.withLock({ calls.contains { $0.id == id } }) else { throw .noSuchCall }
+        guard let id = UUID(uuidString: id) else {
+            throw .invalidInput(message: "`id` is no UUID.")
+        }
+        guard lock.withLock({ calls.contains { $0.id == id } }) else { throw .notFound }
         return id
     }
 
@@ -348,13 +352,13 @@ extension CallsError {
         case let error as CXErrorCodeIncomingCallError:
             switch error.code {
             case .filteredByBlockList, .filteredByDoNotDisturb: self = .filtered
-            case .unentitled: self = .notAllowed
+            case .unentitled: self = .notConfigured
             default: self = .failed(message: error.localizedDescription)
             }
         case let error as CXErrorCodeRequestTransactionError:
             switch error.code {
-            case .unknownCallUUID: self = .noSuchCall
-            case .unentitled: self = .notAllowed
+            case .unknownCallUUID: self = .notFound
+            case .unentitled: self = .notConfigured
             default: self = .failed(message: error.localizedDescription)
             }
         default: self = .failed(message: error.localizedDescription)

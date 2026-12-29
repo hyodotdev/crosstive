@@ -22,7 +22,7 @@ final class ImageManipulatorModule: ImageManipulatorSpec {
         await Task.yield()
         let format = options.format ?? .jpeg
         // ImageIO reads WebP and does not write it.
-        if format == .webp { throw .unsupportedFormat }
+        if format == .webp { throw .unavailable }
         var image = try Self.read(uri) { _ in 1 }
         for (index, step) in steps.enumerated() {
             image = try Self.apply(step, to: image, number: index + 1)
@@ -62,7 +62,7 @@ final class ImageManipulatorModule: ImageManipulatorSpec {
         throws(ImageManipulatorError) -> CGImage
     {
         func invalid(_ reason: String) -> ImageManipulatorError {
-            .invalidStep(message: "Step \(number): \(reason)")
+            .invalidInput(message: "Step \(number): \(reason)")
         }
         let width = CGFloat(image.width)
         let height = CGFloat(image.height)

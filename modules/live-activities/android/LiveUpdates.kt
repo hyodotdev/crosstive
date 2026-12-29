@@ -76,15 +76,15 @@ internal object LiveUpdates {
         .filter { it.id == NUMBER }
 
     suspend fun show(id: String, content: LiveActivityContent, alert: Boolean, isNew: Boolean) {
-        if (!isNew && id !in running()) throw LiveActivitiesError.NotRunning()
+        if (!isNew && id !in running()) throw LiveActivitiesError.NotFound()
         content.check()
         val call = order.next()
         val picture = content.imageUri?.let { picture(it) }
         // The picture took its time, and the app or the user may have ended it meanwhile.
         if (order.isPassed(id, call)) return
-        if (!isNew && id !in running()) throw LiveActivitiesError.NotRunning()
+        if (!isNew && id !in running()) throw LiveActivitiesError.NotFound()
         val now = System.currentTimeMillis()
-        val endsAt = content.endsAtMs?.toLong()
+        val endsAt = content.endsAt?.toLong()
         val isOver = endsAt != null && endsAt <= now
         if (!post(id, call, build(id, content, picture, alert, runsOut = isOver))) return
         if (endsAt == null || isOver) return
@@ -96,7 +96,7 @@ internal object LiveUpdates {
             }
     }
 
-    suspend fun end(id: String, content: LiveActivityContent?, keepSeconds: Double?) {
+    suspend fun end(id: String, content: LiveActivityContent?, keepMs: Double?) {
         val call = order.next()
         if (content == null || id !in running()) {
             // Also for one that is only about to start.
@@ -113,8 +113,8 @@ internal object LiveUpdates {
         // The user may have swiped it away meanwhile.
         if (id !in running()) return
         val last = builder(id, content, picture, runsOut = true).setAutoCancel(true).setSilent(true)
-        if (keepSeconds != null) {
-            val time = (keepSeconds * 1000).toLong().coerceIn(1, NEVER)
+        if (keepMs != null) {
+            val time = keepMs.toLong().coerceIn(1, NEVER)
             last.setTimeoutAfter(time)
             val now = System.currentTimeMillis()
             keptUntil.edit {
@@ -134,7 +134,7 @@ internal object LiveUpdates {
     // `allowed` confirms that the app may post.
     @SuppressLint("MissingPermission")
     private suspend fun post(id: String, call: Int, notification: Notification): Boolean {
-        if (!allowed()) throw LiveActivitiesError.NotPermitted()
+        if (!allowed()) throw LiveActivitiesError.PermissionDenied()
         manager.createNotificationChannel(
             NotificationChannelCompat
                 .Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT)
@@ -145,7 +145,7 @@ internal object LiveUpdates {
         val isShown = try {
             order.ifNewest(id, call) { manager.notify(id, NUMBER, notification) }
         } catch (error: SecurityException) {
-            throw LiveActivitiesError.NotPermitted()
+            throw LiveActivitiesError.PermissionDenied()
         }
         if (!isShown) return false
         val clock = clocks.remove(id)
@@ -195,8 +195,8 @@ internal object LiveUpdates {
                 .setCategory(NotificationCompat.CATEGORY_PROGRESS)
                 .setContentIntent(opening(id, 0, content.url))
         if (color != null) builder.setColor(color)
-        val endsAt = content.endsAtMs?.toLong().takeUnless { runsOut }
-        val startedAt = content.startedAtMs?.toLong().takeIf { content.endsAtMs == null && !runsOut }
+        val endsAt = content.endsAt?.toLong().takeUnless { runsOut }
+        val startedAt = content.startedAt?.toLong().takeIf { content.endsAt == null && !runsOut }
         val time = endsAt ?: startedAt
         builder.setShowWhen(time != null)
         if (time != null) {
@@ -254,14 +254,14 @@ internal object LiveUpdates {
                 null
             } catch (error: SecurityException) {
                 null
-            } ?: throw LiveActivitiesError.ImageUnreadable()
+            } ?: throw LiveActivitiesError.Unreadable()
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         var sample = 1
         while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= PICTURE_SIDE) sample *= 2
         val scaled = BitmapFactory.Options().apply { inSampleSize = sample }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, scaled)?.upright(bytes)
-            ?: throw LiveActivitiesError.ImageUnreadable()
+            ?: throw LiveActivitiesError.Unreadable()
     }
 
     /** Turns a picture the way the camera was held, which Android leaves to the app. */
@@ -301,7 +301,7 @@ internal object LiveUpdates {
     /** The same rules as `check` in the Swift implementation. */
     private fun LiveActivityContent.check() {
         fun require(holds: Boolean, message: String) {
-            if (!holds) throw LiveActivitiesError.InvalidContent(message)
+            if (!holds) throw LiveActivitiesError.InvalidInput(message)
         }
         require(title.isNotEmpty(), "`title` is empty.")
         require(progress?.let { it in 0.0..1.0 } != false, "`progress` goes from 0 to 1.")

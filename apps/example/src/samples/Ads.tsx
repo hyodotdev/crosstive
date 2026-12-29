@@ -2,8 +2,8 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import {
-  AdsError,
-  type AdsErrorCode,
+  GoogleMobileAdsError,
+  type GoogleMobileAdsErrorCode,
   BannerAd,
   type ConsentState,
   type FullScreenFormat,
@@ -38,7 +38,7 @@ const UNITS = {
 const LAYOUTS: NativeAdLayout[] = ["small", "medium", "row", "card"];
 const KINDS: ("picture" | "video")[] = ["picture", "video"];
 
-const REASONS: Record<AdsErrorCode, string> = {
+const REASONS: Partial<Record<GoogleMobileAdsErrorCode, string>> = {
   "not-configured": "The app sets no AdMob app ID.",
   busy: "Another ad is on the screen.",
   "not-loaded": "The ad is gone. Try again.",
@@ -47,10 +47,10 @@ const REASONS: Record<AdsErrorCode, string> = {
 };
 
 function explain(error: unknown): string {
-  if (!(error instanceof AdsError)) {
+  if (!(error instanceof GoogleMobileAdsError)) {
     throw error;
   }
-  return REASONS[error.code];
+  return REASONS[error.code] ?? error.message;
 }
 
 /** Asks for consent where the law wants it, then starts the SDK. */

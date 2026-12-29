@@ -23,7 +23,7 @@
                 "text": "With mint",
                 "keywords": ["drink"],
                 "group": "conformance.cold",
-                "expiresAtMs": 4102444800000
+                "expiresAt": 4102444800000
               }
             ]
           ]
@@ -77,7 +77,7 @@
               {
                 "id": "conformance-1",
                 "title": "Tea",
-                "pictureUri": "file:///no/such.png"
+                "imageUri": "file:///no/such.png"
               }
             ]
           ],
@@ -93,7 +93,7 @@
       "needs": ["empty-search"],
       "steps": [
         {
-          "call": "removeAll",
+          "call": "clear",
           "args": []
         }
       ]

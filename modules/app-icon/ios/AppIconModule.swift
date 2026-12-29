@@ -19,7 +19,7 @@ final class AppIconModule: AppIconSpec {
         let app = UIApplication.shared
         guard name != app.alternateIconName else { return }
         if let name, !names().contains(name) { throw .notFound }
-        guard await AppScreen.ready() != nil else { throw .notVisible }
+        guard await AppScreen.ready() != nil else { throw .busy }
         do { try await app.setAlternateIconName(name) } catch {
             throw .failed(message: error.localizedDescription)
         }

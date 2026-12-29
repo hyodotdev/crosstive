@@ -47,10 +47,10 @@ class WidgetsModule : WidgetsSpec {
         return try {
             manager.requestPinAppWidget(provider, extras, null)
         } catch (error: IllegalStateException) {
-            throw WidgetsError.Failed("The app is not on the screen.")
+            throw WidgetsError.Busy()
         }
     }
 
     private fun requireWidget(widget: String) =
-        HomeWidget.all(context)[widget] ?: throw WidgetsError.UnknownWidget()
+        HomeWidget.all(context)[widget] ?: throw WidgetsError.NotFound()
 }

@@ -24,7 +24,7 @@ internal object AlarmSound {
         return withContext(Dispatchers.IO) {
             try {
                 val sound = open(context, Crosstive.uri(uri, "raw"))?.use { it.readBytes() }
-                if (sound == null || sound.isEmpty()) throw AlarmsError.SoundUnreadable()
+                if (sound == null || sound.isEmpty()) throw AlarmsError.Unreadable()
                 // The content names the copy, so a sound that changed is another file.
                 val hash = MessageDigest.getInstance("SHA-256").digest(sound).take(8)
                 val name = hash.joinToString("") { "%02x".format(it) }
@@ -32,9 +32,9 @@ internal object AlarmSound {
                 if (!file.exists()) file.writeBytes(sound)
                 name
             } catch (_: IOException) {
-                throw AlarmsError.SoundUnreadable()
+                throw AlarmsError.Unreadable()
             } catch (_: SecurityException) {
-                throw AlarmsError.SoundUnreadable()
+                throw AlarmsError.Unreadable()
             }
         }
     }

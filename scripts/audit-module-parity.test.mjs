@@ -8,6 +8,7 @@ import {
   auditModule,
   auditRepository,
   expectedFiles,
+  strayWords,
 } from "./audit-module-parity.mjs";
 import { memberName } from "../packages/docs/lib/platforms.mjs";
 
@@ -326,5 +327,46 @@ test("a platform module implements every member the web runs", (t) => {
   );
   assert.deepEqual(problems(root, "modules/device"), [
     "modules/device: `batteryChanged` has no implementation in web/",
+  ]);
+});
+
+test("refuses another word for what every module names the same", () => {
+  const problems = strayWords({
+    name: "Radio",
+    members: [
+      { name: "available" },
+      { name: "is_available" },
+      { name: "wait", params: [{ name: "seconds" }] },
+    ],
+    records: [
+      { name: "Song", fields: [{ name: "duration" }, { name: "duration_ms" }] },
+      { name: "Show", fields: [{ name: "starts_at_ms" }, { name: "ends_at" }] },
+    ],
+    enums: [
+      { name: "RadioAccess", variants: ["Granted", "Denied"] },
+      { name: "RadioPermission", variants: ["Granted", "Denied"] },
+    ],
+    errors: [
+      {
+        name: "TunerError",
+        variants: [
+          { name: "Unsupported" },
+          { name: "InvalidStation" },
+          { name: "InvalidInput" },
+          { name: "NoSuchSong" },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(problems, [
+    "`TunerError.Unsupported` is `Unavailable`",
+    "`TunerError.InvalidStation` is `InvalidInput`",
+    "`TunerError.NoSuchSong` is `NotFound`",
+    "error `TunerError` is `RadioError`",
+    "enum `RadioAccess` ends in `Permission`",
+    "member `available` starts with `is_`",
+    "`Song.duration` is a moment that ends in `_at` or a length in `_ms`",
+    "`Show.starts_at_ms` is a moment that ends in `_at` or a length in `_ms`",
+    "`wait.seconds` is a moment that ends in `_at` or a length in `_ms`",
   ]);
 });

@@ -12,7 +12,7 @@ const films = [
 ];
 
 const reasons: Partial<Record<AgeRangeError["code"], string>> = {
-  unsupported: "This needs iOS 26, or Android with Google Play.",
+  unavailable: "This needs iOS 26, or Android with Google Play.",
   "play-unavailable": "Google Play answers only for an app installed from it.",
   "verification-required": "Confirm your age in Google Play first.",
 };

@@ -40,7 +40,7 @@ fn names(module: &Implementation, zip: &str) -> Vec<String> {
 fn locked(password: &str) -> Option<UnpackOptions> {
     Some(UnpackOptions {
         password: Some(password.to_owned()),
-        max_size: None,
+        max_bytes: None,
     })
 }
 
@@ -126,7 +126,7 @@ fn a_password_locks_the_files() {
     };
     ready(module.pack(vec![list], zip.clone(), Some(options))).unwrap();
     let entries = ready(module.list(zip.clone())).unwrap();
-    assert!(entries[0].is_encrypted);
+    assert!(entries[0].encrypted);
     let there = files::uri(&folder.join("there"));
     for options in [None, locked("sesame")] {
         assert!(matches!(
@@ -146,10 +146,10 @@ fn a_limit_stops_what_is_too_large() {
     let zip = files::uri(&folder.join("album.zip"));
     let list = files::uri(&folder.join("album/list.txt"));
     ready(module.pack(vec![list], zip.clone(), None)).unwrap();
-    let limited = |max_size| {
+    let limited = |max_bytes| {
         let options = UnpackOptions {
             password: None,
-            max_size: Some(max_size),
+            max_bytes: Some(max_bytes),
         };
         let there = files::uri(&folder.join("there"));
         ready(module.unpack(zip.clone(), there, Some(options)))
@@ -179,7 +179,7 @@ fn a_file_larger_than_its_size_says_is_not_read() {
     assert_eq!(ready(module.list(zip.clone())).unwrap()[0].size, 100.0);
     assert!(matches!(
         ready(module.read(zip, "list.txt".to_owned(), None)),
-        Err(ZipError::InvalidZip)
+        Err(ZipError::Unreadable)
     ));
 }
 
@@ -194,7 +194,7 @@ fn a_name_that_leads_outside_is_refused() {
     let there = files::uri(&folder.join("there/deep"));
     assert!(matches!(
         ready(module.unpack(files::uri(&zip), there, None)),
-        Err(ZipError::InvalidZip)
+        Err(ZipError::Unreadable)
     ));
     assert!(!folder.join("outside.txt").exists());
 }
@@ -210,11 +210,11 @@ fn failures_are_told_apart_and_leave_the_old_file() {
     ));
     assert!(matches!(
         ready(module.list(list.clone())),
-        Err(ZipError::InvalidZip)
+        Err(ZipError::Unreadable)
     ));
     assert!(matches!(
         ready(module.list("https://example.com/a.zip".into())),
-        Err(ZipError::InvalidUri)
+        Err(ZipError::InvalidInput { .. })
     ));
     let zip = files::uri(&folder.join("album.zip"));
     ready(module.pack(vec![list], zip.clone(), None)).unwrap();
@@ -239,7 +239,7 @@ fn failures_are_told_apart_and_leave_the_old_file() {
     let there = files::uri(&folder.join("there"));
     assert!(matches!(
         ready(module.unpack(zip, there, None)),
-        Err(ZipError::InvalidZip)
+        Err(ZipError::Unreadable)
     ));
 }
 
@@ -247,7 +247,7 @@ fn failures_are_told_apart_and_leave_the_old_file() {
 fn progress_ends_at_the_total() {
     let (module, folder) = open("progress");
     let seen = Arc::new(Mutex::new(Vec::new()));
-    let subscription = module.progress(Emitter::new({
+    let subscription = module.progressed(Emitter::new({
         let seen = Arc::clone(&seen);
         move |progress| seen.lock().unwrap().push(progress)
     }));

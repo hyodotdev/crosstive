@@ -2,18 +2,18 @@
 
 import {moduleError} from 'crosstive/src/web';
 
-import type {Barcode, BarcodeFormat, CameraAccess} from '../src';
+import type {Barcode, BarcodeFormat, CameraPermission} from '../src';
 import {finder, supported} from './detector';
 
 export {BarcodeScannerView} from './view';
 
 /** The question on the screen. A call made meanwhile waits for its answer. */
-let question: Promise<CameraAccess> | null = null;
+let question: Promise<CameraPermission> | null = null;
 
-const fail = (code: 'image-unreadable' | 'unavailable' | 'busy' | 'failed', fields?: {message: string}): Error =>
+const fail = (code: 'unreadable' | 'unavailable' | 'busy' | 'failed', fields?: {message: string}): Error =>
   moduleError('BarcodeScanner', 'BarcodeScannerError', code, fields);
 
-export async function available(): Promise<boolean> {
+export async function isAvailable(): Promise<boolean> {
   // A page that is not served over HTTPS has no `mediaDevices`.
   if (navigator.mediaDevices === undefined || (await supported()).length === 0) {
     return false;
@@ -22,8 +22,8 @@ export async function available(): Promise<boolean> {
   return devices.some((device) => device.kind === 'videoinput');
 }
 
-export async function requestPermission(): Promise<CameraAccess> {
-  if (!(await available())) {
+export async function requestPermission(): Promise<CameraPermission> {
+  if (!(await isAvailable())) {
     throw fail('unavailable');
   }
   if (question === null && document.visibilityState !== 'visible') {
@@ -33,7 +33,7 @@ export async function requestPermission(): Promise<CameraAccess> {
   return question;
 }
 
-export async function permission(): Promise<CameraAccess> {
+export async function permission(): Promise<CameraPermission> {
   try {
     const {state} = await navigator.permissions.query({name: 'camera'});
     return state === 'prompt' ? 'not-asked' : state;
@@ -43,7 +43,7 @@ export async function permission(): Promise<CameraAccess> {
   }
 }
 
-async function ask(): Promise<CameraAccess> {
+async function ask(): Promise<CameraPermission> {
   try {
     // The browser asks only when a page opens the camera.
     const stream = await navigator.mediaDevices.getUserMedia({video: true});
@@ -74,7 +74,7 @@ export async function read(uri: string, formats: BarcodeFormat[] | null): Promis
     }
     picture = await upright(await response.blob());
   } catch {
-    throw fail('image-unreadable');
+    throw fail('unreadable');
   }
   try {
     return await find(picture);

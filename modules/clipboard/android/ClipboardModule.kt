@@ -154,7 +154,7 @@ class ClipboardModule : ClipboardSpec {
         val clip = try {
             manager.primaryClip
         } catch (error: SecurityException) {
-            throw ClipboardError.NotAllowed()
+            throw ClipboardError.PermissionDenied()
         }
         clip?.let(read)
     }
@@ -165,13 +165,13 @@ class ClipboardModule : ClipboardSpec {
      */
     private suspend fun requireFront() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        if (Crosstive.currentActivity == null) throw ClipboardError.NotAllowed()
+        if (Crosstive.currentActivity == null) throw ClipboardError.PermissionDenied()
         withContext(Dispatchers.Main) {
             withTimeoutOrNull(FOCUS_WAIT_MS) {
                 while (WindowInspector.getGlobalWindowViews().none { it.hasWindowFocus() }) delay(16)
                 true
             }
-        } ?: throw ClipboardError.NotAllowed()
+        } ?: throw ClipboardError.PermissionDenied()
     }
 
     private suspend fun copy(clip: ClipData, options: CopyOptions) {
@@ -197,17 +197,17 @@ class ClipboardModule : ClipboardSpec {
             open(source).use { input -> copy.outputStream().use(input::copyTo) }
         } catch (error: IOException) {
             copy.delete()
-            throw ClipboardError.ImageUnreadable()
+            throw ClipboardError.Unreadable()
         } catch (error: SecurityException) {
             copy.delete()
-            throw ClipboardError.ImageUnreadable()
+            throw ClipboardError.Unreadable()
         }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(copy.path, bounds)
         val type = bounds.outMimeType
         if (type == null || bounds.outWidth <= 0 || bounds.outHeight <= 0) {
             copy.delete()
-            throw ClipboardError.ImageUnreadable()
+            throw ClipboardError.Unreadable()
         }
         val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "img"
         val file = File(directory, "${copy.name}.$extension")

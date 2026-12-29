@@ -11,7 +11,7 @@ final class BackgroundTasksModule: BackgroundTasksSpec {
         onMain { scheduler.register() }
     }
 
-    func permission() async -> BackgroundPermission {
+    func permission() async -> BackgroundTasksPermission {
         await UIApplication.shared.backgroundRefreshStatus == .available ? .granted : .denied
     }
 

@@ -171,7 +171,7 @@ class Video(context: Context) :
         player.volume = if (props.muted == true) 0f else (props.volume ?: 1.0).coerceIn(0.0, 1.0).toFloat()
         // A speed the user chose in the controls stays until `rate` or the source changes.
         if (fresh || old?.rate != props.rate) player.setPlaybackSpeed(saved?.speed ?: speed(props))
-        player.repeatMode = if (props.repeat == true) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+        player.repeatMode = if (props.repeats == true) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         player.setWakeMode(if (props.playsInBackground == true) C.WAKE_MODE_NETWORK else C.WAKE_MODE_NONE)
         // The user's pause or play in the controls stays until `paused` or the source changes.
         if (fresh || old?.paused != props.paused) {
@@ -206,7 +206,7 @@ class Video(context: Context) :
         if (details == null || props?.playsInBackground != true) {
             Controls.hide(player)
         } else if (starts || Controls.has(player) || (player.isPlaying && Controls.isFree)) {
-            Controls.show(player, details.skipSeconds)
+            Controls.show(player, details.skipMs)
         }
     }
 
@@ -226,7 +226,7 @@ class Video(context: Context) :
             return
         }
         showPosterIfDue()
-        val start = saved?.positionMs ?: props.startAt?.let { (it * 1000).toLong().coerceAtLeast(0) } ?: 0
+        val start = saved?.positionMs ?: props.startPositionMs?.let { it.toLong().coerceAtLeast(0) } ?: 0
         val item = MediaItem.Builder().setUri(Crosstive.uri(source, "raw")).setMediaMetadata(metadata(props))
         // Without a kind, Media3 tells the format from the URL and the content.
         when (props.kind) {
@@ -319,14 +319,14 @@ class Video(context: Context) :
 
     // Commands
 
-    override fun seek(seconds: Double) {
+    override fun seekTo(positionMs: Double) {
         val player = player
         if (player == null || !ready) {
-            pendingSeek = seconds
+            pendingSeek = positionMs
             return
         }
         seeking = true
-        player.seekTo((seconds * 1000).toLong().coerceAtLeast(0))
+        player.seekTo(positionMs.toLong().coerceAtLeast(0))
     }
 
     override fun enterFullscreen() {
@@ -462,13 +462,13 @@ class Video(context: Context) :
         // The player loads after a seek, so of several quick ones only the last gets here.
         if (canPlay && seeking) {
             seeking = false
-            emit?.seeked(VideoPosition(player.currentPosition / 1000.0))
+            emit?.seeked(VideoPosition(player.currentPosition.toDouble()))
         }
         if (canPlay && !ready) {
             ready = true
             pendingSeek?.let {
                 pendingSeek = null
-                seek(it)
+                seekTo(it)
             }
         }
         if (ended) {
@@ -476,7 +476,7 @@ class Video(context: Context) :
             if (stillEnded) {
                 stillEnded = false
             } else {
-                emit?.ended(VideoPosition(player.currentPosition / 1000.0))
+                emit?.ended(VideoPosition(player.currentPosition.toDouble()))
             }
         }
         sendLoad()
@@ -530,7 +530,7 @@ class Video(context: Context) :
         val live = player.isCurrentMediaItemLive
         emit?.loaded(
             VideoLoad(
-                duration = if (live) 0.0 else seconds(player.duration),
+                durationMs = length(player),
                 width = if (sized) (size.width * size.pixelWidthHeightRatio).toInt().toUInt() else 0u,
                 height = if (sized) size.height.toUInt() else 0u,
                 live = live
@@ -591,9 +591,9 @@ class Video(context: Context) :
         val live = player.isCurrentMediaItemLive
         emit?.progressed(
             VideoProgress(
-                position = player.currentPosition / 1000.0,
-                buffered = player.bufferedPosition / 1000.0,
-                duration = if (live) 0.0 else seconds(player.duration)
+                positionMs = player.currentPosition.toDouble(),
+                bufferedMs = player.bufferedPosition.toDouble(),
+                durationMs = length(player)
             )
         )
         main.postDelayed(ticker, tickMs)
@@ -801,6 +801,9 @@ class Video(context: Context) :
         /** `rate` when it is a speed, otherwise normal speed. */
         fun speed(props: VideoProps): Float = (props.rate?.takeIf { it > 0 } ?: 1.0).toFloat()
 
-        fun seconds(ms: Long) = if (ms == C.TIME_UNSET) 0.0 else ms / 1000.0
+        /** `null` for a live stream. */
+        fun length(player: Player) = player.duration.toDouble().takeUnless {
+            player.isCurrentMediaItemLive || player.duration == C.TIME_UNSET
+        }
     }
 }

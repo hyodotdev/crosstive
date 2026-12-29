@@ -40,7 +40,8 @@ class WebBrowserModule : WebBrowserSpec {
     private var warm: Warm? = null
 
     override suspend fun open(url: String, options: BrowserOptions): Unit = withContext(Dispatchers.Main) {
-        val uri = webUri(url) ?: throw WebBrowserError.InvalidUrl()
+        val uri =
+            webUri(url) ?: throw WebBrowserError.InvalidInput("`$url` is no `https://` or `http://` URL.")
         val toolbar = options.toolbarColor?.let(::color)
         val activity = idleActivity()
         val browser = customTabsBrowser()
@@ -58,7 +59,7 @@ class WebBrowserModule : WebBrowserSpec {
                     )
                 }
                 val tab = builder
-                    .setShowTitle(options.showTitle ?: true)
+                    .setShowTitle(options.showTitleAndroid ?: true)
                     .setUrlBarHidingEnabled(options.barCollapsing ?: true)
                     .build()
                 tab.intent.setPackage(browser)
@@ -84,11 +85,12 @@ class WebBrowserModule : WebBrowserSpec {
 
     override suspend fun authenticate(url: String, redirectUrl: String, options: AuthOptions): String? =
         withContext(Dispatchers.Main) {
-            val uri = webUri(url) ?: throw WebBrowserError.InvalidUrl()
+            val uri =
+                webUri(url) ?: throw WebBrowserError.InvalidInput("`$url` is no `https://` or `http://` URL.")
             val redirect = Uri.parse(redirectUrl).normalizeScheme()
             val scheme = redirect.scheme
             if (scheme == null || scheme == "http" || (scheme == "https" && redirect.host.isNullOrEmpty())) {
-                throw WebBrowserError.InvalidUrl()
+                throw WebBrowserError.InvalidInput("`$redirectUrl` cannot lead back to the app.")
             }
             val activity = idleActivity()
             val ephemeral = options.ephemeral ?: false
@@ -186,7 +188,9 @@ class WebBrowserModule : WebBrowserSpec {
     }
 
     override suspend fun warmUpAndroid(url: String?): Unit = withContext(Dispatchers.Main) {
-        val uri = url?.let { webUri(it) ?: throw WebBrowserError.InvalidUrl() }
+        val uri = url?.let {
+            webUri(it) ?: throw WebBrowserError.InvalidInput("`$url` is no `https://` or `http://` URL.")
+        }
         val browser = customTabsBrowser() ?: return@withContext
         val connection = warm?.takeIf { it.browser == browser } ?: run {
             coolDown()
@@ -347,7 +351,7 @@ private fun Uri.isAt(redirect: Uri): Boolean = scheme.equals(redirect.scheme, ig
 /** `#RRGGBB` as an opaque color. */
 private fun color(text: String): Int {
     if (!Regex("#[0-9a-fA-F]{6}").matches(text)) {
-        throw WebBrowserError.InvalidOption("`$text` is not a color written as #RRGGBB.")
+        throw WebBrowserError.InvalidInput("`$text` is not a color written as #RRGGBB.")
     }
     return 0xFF000000.toInt() or text.substring(1).toInt(16)
 }

@@ -2,11 +2,11 @@
   "module": "GoogleMobileAds",
   "cases": [
     {
-      "name": "loaded is false for a unit that was never loaded",
+      "name": "isLoaded is false for a unit that was never loaded",
       "platforms": ["android", "ios"],
       "steps": [
         {
-          "call": "loaded",
+          "call": "isLoaded",
           "args": ["ca-app-pub-3940256099942544/0000000000"],
           "returns": false
         }
@@ -61,7 +61,7 @@
             }
           ],
           "throws": {
-            "code": "failed"
+            "code": "invalid-input"
           }
         },
         {
@@ -190,7 +190,7 @@
       ]
     },
     {
-      "name": "load keeps a test interstitial that loaded reports (ios)",
+      "name": "load keeps a test interstitial that isLoaded reports (ios)",
       "platforms": ["ios"],
       "needs": ["admob-app-id", "online"],
       "steps": [
@@ -206,7 +206,7 @@
           ]
         },
         {
-          "call": "loaded",
+          "call": "isLoaded",
           "args": ["ca-app-pub-3940256099942544/4411468910"],
           "returns": true
         },
@@ -215,7 +215,7 @@
           "args": ["app-open", "ca-app-pub-3940256099942544/5575463023", {}]
         },
         {
-          "call": "loaded",
+          "call": "isLoaded",
           "args": ["ca-app-pub-3940256099942544/5575463023"],
           "returns": true
         }
@@ -241,7 +241,7 @@
           }
         },
         {
-          "call": "loaded",
+          "call": "isLoaded",
           "args": ["ca-app-pub-3940256099942544/0000000000"],
           "returns": false
         }
@@ -262,7 +262,7 @@
           "returns": null
         },
         {
-          "call": "loaded",
+          "call": "isLoaded",
           "args": ["ca-app-pub-3940256099942544/4411468910"],
           "returns": false
         },
@@ -352,7 +352,7 @@
       ]
     },
     {
-      "name": "load keeps a test interstitial that loaded reports (android)",
+      "name": "load keeps a test interstitial that isLoaded reports (android)",
       "platforms": ["android"],
       "needs": ["admob-app-id", "online"],
       "steps": [
@@ -368,7 +368,7 @@
           ]
         },
         {
-          "call": "loaded",
+          "call": "isLoaded",
           "args": ["ca-app-pub-3940256099942544/1033173712"],
           "returns": true
         },
@@ -377,7 +377,7 @@
           "args": ["app-open", "ca-app-pub-3940256099942544/9257395921", {}]
         },
         {
-          "call": "loaded",
+          "call": "isLoaded",
           "args": ["ca-app-pub-3940256099942544/9257395921"],
           "returns": true
         }
@@ -403,7 +403,7 @@
           }
         },
         {
-          "call": "loaded",
+          "call": "isLoaded",
           "args": ["ca-app-pub-3940256099942544/0000000000"],
           "returns": false
         }
@@ -424,7 +424,7 @@
           "returns": null
         },
         {
-          "call": "loaded",
+          "call": "isLoaded",
           "args": ["ca-app-pub-3940256099942544/1033173712"],
           "returns": false
         },

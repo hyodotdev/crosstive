@@ -10,32 +10,36 @@ final class MediaLibraryModule: MediaLibrarySpec {
     private let thumbnails = FileManager.default.temporaryDirectory
         .appendingPathComponent("crosstive-thumbnails", isDirectory: true)
 
-    func requestPermission() async throws(MediaLibraryError) -> PhotoAccess {
+    func requestPermission() async throws(MediaLibraryError) -> MediaLibraryPermission {
         Self.access(await PHPhotoLibrary.requestAuthorization(for: .readWrite))
     }
 
-    func photos(offset: UInt32, limit: UInt32) async throws(MediaLibraryError) -> [Photo] {
+    func permission() async -> MediaLibraryPermission {
+        Self.access(PHPhotoLibrary.authorizationStatus(for: .readWrite))
+    }
+
+    func photos(options: PageOptions) async throws(MediaLibraryError) -> [Photo] {
         // Later calls of the module do not wait for this work.
         await Task.yield()
-        return try Self.newest(.image, offset: offset, limit: limit).map { asset in
+        return try Self.newest(.image, options).map { asset in
             Photo(
                 id: asset.localIdentifier,
                 width: UInt32(asset.pixelWidth),
                 height: UInt32(asset.pixelHeight),
-                created: asset.creationDate?.timeIntervalSince1970 ?? 0
+                createdAt: (asset.creationDate?.timeIntervalSince1970 ?? 0) * 1000
             )
         }
     }
 
-    func videos(offset: UInt32, limit: UInt32) async throws(MediaLibraryError) -> [LibraryVideo] {
+    func videos(options: PageOptions) async throws(MediaLibraryError) -> [LibraryVideo] {
         // Later calls of the module do not wait for this work.
         await Task.yield()
-        return try Self.newest(.video, offset: offset, limit: limit).map { asset in
+        return try Self.newest(.video, options).map { asset in
             LibraryVideo(
                 id: asset.localIdentifier,
                 width: UInt32(asset.pixelWidth),
                 height: UInt32(asset.pixelHeight),
-                created: asset.creationDate?.timeIntervalSince1970 ?? 0,
+                createdAt: (asset.creationDate?.timeIntervalSince1970 ?? 0) * 1000,
                 durationMs: (asset.duration * 1000).rounded()
             )
         }
@@ -73,7 +77,7 @@ final class MediaLibraryModule: MediaLibrarySpec {
             }
         }
         guard let data = image?.jpegData(compressionQuality: 0.85) else {
-            throw .failed(message: "The file could not be read.")
+            throw .unreadable
         }
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -178,30 +182,30 @@ final class MediaLibraryModule: MediaLibrarySpec {
 
     /// A page of the photos or the videos, newest first.
     private static func newest(
-        _ type: PHAssetMediaType, offset: UInt32, limit: UInt32
+        _ type: PHAssetMediaType, _ page: PageOptions
     ) throws(MediaLibraryError) -> [PHAsset] {
         try requireAccess()
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         let assets = PHAsset.fetchAssets(with: type, options: options)
-        let start = Int(offset)
-        let end = min(assets.count, start + Int(limit))
+        let start = Int(page.offset ?? 0)
+        let end = min(assets.count, start + Int(page.limit ?? 50))
         guard start < end else { return [] }
         return assets.objects(at: IndexSet(start..<end))
     }
 
-    private static func access(_ status: PHAuthorizationStatus) -> PhotoAccess {
+    private static func access(_ status: PHAuthorizationStatus) -> MediaLibraryPermission {
         switch status {
         case .authorized: .granted
         case .limited: .limited
+        case .notDetermined: .notAsked
         default: .denied
         }
     }
 
     private static func requireAccess() throws(MediaLibraryError) {
-        if access(PHPhotoLibrary.authorizationStatus(for: .readWrite)) == .denied {
-            throw .permissionDenied
-        }
+        let access = access(PHPhotoLibrary.authorizationStatus(for: .readWrite))
+        guard access == .granted || access == .limited else { throw .permissionDenied }
     }
 }
 

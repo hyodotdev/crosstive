@@ -168,7 +168,7 @@
             }
           ],
           "throws": {
-            "code": "image-unreadable"
+            "code": "unreadable"
           }
         }
       ]
@@ -217,7 +217,7 @@
             {
               "id": "conformance-channel",
               "title": "Channel",
-              "channelId": "conformance"
+              "channelIdAndroid": "conformance"
             }
           ],
           "returns": "conformance-channel"
@@ -227,7 +227,7 @@
           "args": ["conformance-channel"]
         },
         {
-          "call": "deleteChannelAndroid",
+          "call": "removeChannelAndroid",
           "args": ["conformance"]
         },
         {
@@ -235,21 +235,21 @@
           "args": [
             {
               "title": "Channel",
-              "channelId": "conformance"
+              "channelIdAndroid": "conformance"
             }
           ],
           "throws": {
-            "code": "failed"
+            "code": "not-found"
           }
         }
       ]
     },
     {
-      "name": "deleteChannelAndroid does nothing for an unknown id",
+      "name": "removeChannelAndroid does nothing for an unknown id",
       "platforms": ["android"],
       "steps": [
         {
-          "call": "deleteChannelAndroid",
+          "call": "removeChannelAndroid",
           "args": ["crosstive-unknown"]
         }
       ]
@@ -341,7 +341,7 @@
         {
           "call": "pushTokenIOS",
           "throws": {
-            "code": "push-unavailable",
+            "code": "unavailable",
             "message": {
               "$type": "string"
             }

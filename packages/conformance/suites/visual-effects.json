@@ -2,11 +2,11 @@
   "module": "VisualEffects",
   "cases": [
     {
-      "name": "glassAvailable answers",
+      "name": "isGlassAvailable answers",
       "platforms": ["android", "ios", "tvos", "web"],
       "steps": [
         {
-          "call": "glassAvailable",
+          "call": "isGlassAvailable",
           "returns": {
             "$type": "boolean"
           }
@@ -14,21 +14,21 @@
       ]
     },
     {
-      "name": "glassAvailable is false where the system has no Liquid Glass",
+      "name": "isGlassAvailable is false where the system has no Liquid Glass",
       "platforms": ["android", "web"],
       "steps": [
         {
-          "call": "glassAvailable",
+          "call": "isGlassAvailable",
           "returns": false
         }
       ]
     },
     {
-      "name": "blurAvailable answers",
+      "name": "isBlurAvailable answers",
       "platforms": ["android", "web"],
       "steps": [
         {
-          "call": "blurAvailable",
+          "call": "isBlurAvailable",
           "returns": {
             "$type": "boolean"
           }
@@ -36,11 +36,11 @@
       ]
     },
     {
-      "name": "blurAvailable is true on Apple's systems",
+      "name": "isBlurAvailable is true on Apple's systems",
       "platforms": ["ios", "tvos"],
       "steps": [
         {
-          "call": "blurAvailable",
+          "call": "isBlurAvailable",
           "returns": true
         }
       ]

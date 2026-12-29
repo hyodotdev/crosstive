@@ -12,7 +12,8 @@ final class StoreReviewModule: StoreReviewSpec {
     func openStorePage(options: StorePageOptions) async throws(StoreReviewError) {
         let form = options.writeReview == true ? "?action=write-review" : ""
         // The App Store app opens this link itself; Safari opens it where the App Store is missing.
-        guard let id = options.appStoreId, !id.isEmpty, id.allSatisfy({ ("0"..."9").contains($0) }),
+        guard let id = options.appStoreIdIOS, !id.isEmpty,
+            id.allSatisfy({ ("0"..."9").contains($0) }),
             let url = URL(string: "https://apps.apple.com/app/id\(id)\(form)")
         else { throw .unavailable }
         guard let opened = await Self.open(url) else { throw .busy }

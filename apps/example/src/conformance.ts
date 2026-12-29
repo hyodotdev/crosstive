@@ -210,7 +210,9 @@ export async function runConformance(
       cancelling = undefined;
       if (module === "VideoCompressor" && name.startsWith("cancel fails")) {
         // `video-cancel`: the case's own `compress` is running at a progress.
-        cancelling = VideoCompressor.onProgress(() => VideoCompressor.cancel());
+        cancelling = VideoCompressor.onProgressed(() =>
+          VideoCompressor.cancel(),
+        );
       }
       if (module === "VideoCompressor" && name.startsWith("a running")) {
         // `video-compression`: a compression is running when the case starts.
@@ -223,7 +225,7 @@ export async function runConformance(
       }
       if (module === "OnDeviceAi" && name.startsWith("cancel fails")) {
         // `on-device-cancel`: the case's own answer has begun by then.
-        cancelling = OnDeviceAi.onText(() => OnDeviceAi.cancel());
+        cancelling = OnDeviceAi.onTextChanged(() => OnDeviceAi.cancel());
       }
       if (module === "Clipboard" && name === "onChanged reports a copy") {
         // `clipboard-change`: the copy comes while the case listens.
@@ -379,7 +381,7 @@ async function aiNeeds(): Promise<string[]> {
       return ["on-device-model", ...answers];
     }
     case "turned-off":
-    case "unsupported":
+    case "unavailable":
       return ["on-device-model-missing"];
     default:
       return [];
@@ -412,6 +414,6 @@ async function clearCalendar(): Promise<void> {
 /** A `file://` URI of the newest photo in the library. */
 async function newestPhoto(): Promise<string> {
   await MediaLibrary.requestPermission();
-  const [photo] = await MediaLibrary.photos(0, 1);
+  const [photo] = await MediaLibrary.photos({ limit: 1 });
   return MediaLibrary.thumbnail(photo.id, 64);
 }

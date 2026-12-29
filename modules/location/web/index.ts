@@ -4,7 +4,7 @@ import {moduleError} from 'crosstive/src/web';
 
 import type {
   CurrentOptions,
-  LocationAccess,
+  LocationPermission,
   LocationLoss,
   Position,
   WatchOptions,
@@ -30,14 +30,14 @@ const position = ({coords, timestamp}: GeolocationPosition): Position => ({
   speed: coords.speed,
   // A device that stands still has no direction, which browsers write as NaN.
   course: Number.isNaN(coords.heading) ? null : coords.heading,
-  time: timestamp,
+  at: timestamp,
 });
 
 const refused = (thrown: unknown) =>
   (thrown as GeolocationPositionError).code === GeolocationPositionError.PERMISSION_DENIED;
 
-export async function requestPermission(): Promise<LocationAccess> {
-  if (!(await servicesEnabled())) {
+export async function requestPermission(): Promise<LocationPermission> {
+  if (!(await isTurnedOn())) {
     return 'denied';
   }
   const {state} = await navigator.permissions.query({name: 'geolocation'});
@@ -51,18 +51,18 @@ export async function requestPermission(): Promise<LocationAccess> {
   );
 }
 
-export async function servicesEnabled(): Promise<boolean> {
+export async function isTurnedOn(): Promise<boolean> {
   return isSecureContext && 'geolocation' in navigator;
 }
 
-export async function permission(): Promise<LocationAccess> {
-  if (!(await servicesEnabled())) return 'denied';
+export async function permission(): Promise<LocationPermission> {
+  if (!(await isTurnedOn())) return 'denied';
   const {state} = await navigator.permissions.query({name: 'geolocation'});
   return state === 'prompt' ? 'not-asked' : state;
 }
 
 /** Browsers do not tell whether the user chose an approximate position. */
-export async function precise(): Promise<boolean> {
+export async function isPrecise(): Promise<boolean> {
   return (await permission()) === 'granted';
 }
 
@@ -78,7 +78,7 @@ export async function lastKnown(): Promise<Position | null> {
 }
 
 async function locateOnce(options: PositionOptions): Promise<Position> {
-  if (!(await servicesEnabled())) {
+  if (!(await isTurnedOn())) {
     throw error('unavailable');
   }
   try {

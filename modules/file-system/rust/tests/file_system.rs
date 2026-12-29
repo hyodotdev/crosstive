@@ -150,9 +150,11 @@ fn a_plain_path_works_and_other_uris_do_not() {
         "file://%zz",
         "file://host",
     ] {
-        assert_eq!(
-            ready(files.read_text(bad.into())),
-            Err(FileSystemError::InvalidUri),
+        assert!(
+            matches!(
+                ready(files.read_text(bad.into())),
+                Err(FileSystemError::InvalidInput { .. })
+            ),
             "{bad}"
         );
     }

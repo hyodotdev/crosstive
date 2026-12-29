@@ -253,11 +253,11 @@
       ]
     },
     {
-      "name": "airplaneModeAndroid says whether airplane mode is on",
+      "name": "isAirplaneModeAndroid says whether airplane mode is on",
       "platforms": ["android"],
       "steps": [
         {
-          "call": "airplaneModeAndroid",
+          "call": "isAirplaneModeAndroid",
           "returns": {
             "$type": "boolean"
           }
@@ -265,22 +265,22 @@
       ]
     },
     {
-      "name": "airplaneModeAndroid is true in airplane mode",
+      "name": "isAirplaneModeAndroid is true in airplane mode",
       "platforms": ["android"],
       "needs": ["offline"],
       "steps": [
         {
-          "call": "airplaneModeAndroid",
+          "call": "isAirplaneModeAndroid",
           "returns": true
         }
       ]
     },
     {
-      "name": "airplaneModeAndroid is unavailable outside Android",
+      "name": "isAirplaneModeAndroid is unavailable outside Android",
       "platforms": ["ios", "tvos", "web"],
       "steps": [
         {
-          "call": "airplaneModeAndroid",
+          "call": "isAirplaneModeAndroid",
           "throws": {
             "code": "unavailable"
           }
@@ -300,7 +300,7 @@
                 "generation": {
                   "$oneOf": [null, "second", "third", "fourth", "fifth"]
                 },
-                "carrier": {
+                "carrierAndroid": {
                   "$oneOf": [
                     null,
                     {
@@ -308,7 +308,7 @@
                     }
                   ]
                 },
-                "country": {
+                "countryAndroid": {
                   "$oneOf": [
                     null,
                     {
@@ -316,7 +316,7 @@
                     }
                   ]
                 },
-                "operatorCode": {
+                "operatorCodeAndroid": {
                   "$type": "string"
                 }
               }
@@ -338,9 +338,9 @@
                 "generation": {
                   "$oneOf": [null, "second", "third", "fourth", "fifth"]
                 },
-                "carrier": null,
-                "country": null,
-                "operatorCode": null
+                "carrierAndroid": null,
+                "countryAndroid": null,
+                "operatorCodeAndroid": null
               }
             ]
           }

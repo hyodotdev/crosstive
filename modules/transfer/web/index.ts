@@ -219,7 +219,7 @@ export async function download(
     throw invalid('`resume` sets the `Range` header itself.');
   }
   return transfer(id, options.timeoutMs, async (exchange) => {
-    const unwritable = (error: Error) => failure('file-unwritable', {message: error.message});
+    const unwritable = (error: Error) => failure('unwritable', {message: error.message});
     await exchange.until(
       requireWritable(to).catch((error) => {
         throw unwritable(error);
@@ -259,7 +259,7 @@ export async function upload(
   return transfer(id, options.timeoutMs, async (exchange) => {
     const file = await exchange.until(
       readFile(uri).catch(() => {
-        throw failure('file-unreadable');
+        throw failure('unreadable');
       }),
     );
     const type = options.mimeType ?? file.type;

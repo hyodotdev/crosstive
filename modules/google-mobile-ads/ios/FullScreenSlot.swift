@@ -19,7 +19,7 @@ final class FullScreenSlot: NSObject, FullScreenContentDelegate {
     private let loadedAt = Date()
     /// What the user earned while the ad showed.
     private var earned: AdReward?
-    private var finish: CheckedContinuation<Result<AdReward?, AdsError>, Never>?
+    private var finish: CheckedContinuation<Result<AdReward?, GoogleMobileAdsError>, Never>?
 
     init(unitId: String, order: Int, ad: Ad, request: AdRequest) {
         self.unitId = unitId
@@ -68,7 +68,7 @@ final class FullScreenSlot: NSObject, FullScreenContentDelegate {
     }
 
     /// Shows the ad and waits until the user closes it.
-    func present(from presenter: UIViewController) async throws(AdsError) -> AdReward? {
+    func present(from presenter: UIViewController) async throws(GoogleMobileAdsError) -> AdReward? {
         do {
             switch ad {
             case .interstitial(let ad): try ad.canPresent(from: presenter)
@@ -104,7 +104,7 @@ final class FullScreenSlot: NSObject, FullScreenContentDelegate {
         earned = AdReward(kind: reward.type, amount: reward.amount.doubleValue)
     }
 
-    private func end(_ result: Result<AdReward?, AdsError>) {
+    private func end(_ result: Result<AdReward?, GoogleMobileAdsError>) {
         finish?.resume(returning: result)
         finish = nil
     }

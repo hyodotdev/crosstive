@@ -41,7 +41,7 @@
           "call": "openStorePage",
           "args": [
             {
-              "appStoreId": "id375380948",
+              "appStoreIdIOS": "id375380948",
               "writeReview": true
             }
           ],
@@ -65,7 +65,7 @@
           "call": "openStorePage",
           "args": [
             {
-              "appStoreId": "375380948"
+              "appStoreIdIOS": "375380948"
             }
           ],
           "throws": {
@@ -83,7 +83,7 @@
           "call": "openStorePage",
           "args": [
             {
-              "appStoreId": "375380948",
+              "appStoreIdIOS": "375380948",
               "writeReview": true
             }
           ]

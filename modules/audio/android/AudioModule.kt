@@ -31,18 +31,18 @@ class AudioModule : AudioSpec {
     /** Counts the reloads: nobody could unload a sound that was still loading at one. */
     private var reloads = 0
 
-    override suspend fun requestRecordingPermission(): MicrophoneAccess =
+    override suspend fun requestPermission(): MicrophonePermission =
         if (Crosstive.requestPermissions(Manifest.permission.RECORD_AUDIO)) {
-            MicrophoneAccess.GRANTED
+            MicrophonePermission.GRANTED
         } else {
-            MicrophoneAccess.DENIED
+            MicrophonePermission.DENIED
         }
 
-    override suspend fun recordingPermission(): MicrophoneAccess =
+    override suspend fun permission(): MicrophonePermission =
         when (Crosstive.permissionAccess(Manifest.permission.RECORD_AUDIO)) {
-            PermissionAccess.GRANTED -> MicrophoneAccess.GRANTED
-            PermissionAccess.DENIED -> MicrophoneAccess.DENIED
-            PermissionAccess.NOT_ASKED -> MicrophoneAccess.NOT_ASKED
+            PermissionAccess.GRANTED -> MicrophonePermission.GRANTED
+            PermissionAccess.DENIED -> MicrophonePermission.DENIED
+            PermissionAccess.NOT_ASKED -> MicrophonePermission.NOT_ASKED
         }
 
     private fun requirePermission() {
@@ -95,7 +95,7 @@ class AudioModule : AudioSpec {
         return file ?: throw AudioError.Failed("The recording ended before it held any sound.")
     }
 
-    override fun recordingProgress(): Flow<RecordingProgress> = progress.flow
+    override fun recordingProgressed(): Flow<RecordingProgress> = progress.flow
 
     override fun recordingInterrupted(): Flow<RecordingInterruption> = interruptions.flow
 
@@ -126,7 +126,7 @@ class AudioModule : AudioSpec {
     override suspend fun load(uri: String): Sound = loadTracks(listOf(Track(uri, null, null, null, null)))
 
     override suspend fun loadTracks(tracks: List<Track>): Sound {
-        if (tracks.isEmpty()) throw AudioError.NoSuchTrack()
+        if (tracks.isEmpty()) throw AudioError.InvalidInput("`tracks` is empty.")
         val (sound, reload) = PlayerThread.run {
             LoadedSound(context, nextSound.getAndIncrement().toUInt(), tracks, events) to reloads
         }
@@ -139,21 +139,21 @@ class AudioModule : AudioSpec {
         return PlayerThread.run {
             if (problem != null) {
                 sound.close()
-                throw AudioError.CannotLoad(problem)
+                throw AudioError.Unreadable(problem)
             }
             if (reload != reloads) {
                 sound.close()
-                throw AudioError.CannotLoad("The app reloaded.")
+                throw AudioError.Unreadable("The app reloaded.")
             }
             sound.use(focus.attributes)
             sounds[sound.id] = sound
-            Sound(sound.id, sound.status().duration)
+            Sound(sound.id, sound.status().durationMs)
         }
     }
 
     /** Does [work] with the sound, on the thread of the players. */
     private fun <T> with(sound: UInt, work: LoadedSound.() -> T): T = PlayerThread.run {
-        (sounds[sound] ?: throw AudioError.NotLoaded()).work()
+        (sounds[sound] ?: throw AudioError.NotFound()).work()
     }
 
     override fun addTracks(sound: UInt, tracks: List<Track>, position: UInt?) =
@@ -171,9 +171,9 @@ class AudioModule : AudioSpec {
 
     override fun pause(sound: UInt) = with(sound) { pause() }
 
-    override fun seek(sound: UInt, seconds: Double) = with(sound) {
+    override fun seekTo(sound: UInt, positionMs: Double) = with(sound) {
         checkPlayable()
-        seek(seconds)
+        seekTo(positionMs)
     }
 
     override fun adjust(sound: UInt, options: PlaybackOptions) = with(sound) { adjust(options) }

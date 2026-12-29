@@ -96,7 +96,7 @@ class SpeechModule : SpeechSpec {
             else -> tts.defaultVoice?.let { tts.setVoice(it) == TextToSpeech.SUCCESS }
                 ?: (tts.setLanguage(Locale.getDefault()) >= TextToSpeech.LANG_AVAILABLE)
         }
-        if (!set) throw SpeechError.VoiceNotFound()
+        if (!set) throw SpeechError.NotFound()
         appliedVoice = wanted
     }
 
@@ -116,7 +116,7 @@ class SpeechModule : SpeechSpec {
 
     override suspend fun resume(): Boolean = false
 
-    override suspend fun speaking(): Boolean = synchronized(queue) { queue.isNotEmpty() }
+    override suspend fun isSpeaking(): Boolean = synchronized(queue) { queue.isNotEmpty() }
 
     override suspend fun voices(): List<Voice> = engineLock.withLock {
         val tts = engine() ?: return@withLock emptyList()

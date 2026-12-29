@@ -54,11 +54,11 @@
       ]
     },
     {
-      "name": "recording answers whether the screen is recorded",
+      "name": "isRecording answers whether the screen is recorded",
       "platforms": ["android", "ios"],
       "steps": [
         {
-          "call": "recording",
+          "call": "isRecording",
           "returns": {
             "$type": "boolean"
           }
@@ -94,7 +94,7 @@
           }
         },
         {
-          "call": "recording",
+          "call": "isRecording",
           "returns": true
         }
       ]

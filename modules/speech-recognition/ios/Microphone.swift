@@ -34,7 +34,7 @@ final class Microphone {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0 else {
-            throw SpeechRecognitionError.failed(message: "The device has no microphone.")
+            throw SpeechRecognitionError.unavailable
         }
         // Xcode 26 does not know the names of iOS 27.
         #if compiler(>=6.4)

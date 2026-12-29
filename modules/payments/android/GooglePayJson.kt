@@ -23,7 +23,7 @@ internal object GooglePayJson {
                 .put("billingAddressParameters", JSONObject().put("format", "FULL"))
         }
         // Google has the phone number only with an address.
-        if (request.needsPhone == true && request.needsShippingAddress != true) {
+        if (request.needsPhoneNumber == true && request.needsShippingAddress != true) {
             val address = parameters.optJSONObject("billingAddressParameters") ?: JSONObject()
             parameters.put("billingAddressRequired", true)
                 .put("billingAddressParameters", address.put("phoneNumberRequired", true))
@@ -42,7 +42,7 @@ internal object GooglePayJson {
         if (request.needsShippingAddress == true) {
             result.put("shippingAddressRequired", true).put(
                 "shippingAddressParameters",
-                JSONObject().put("phoneNumberRequired", request.needsPhone == true)
+                JSONObject().put("phoneNumberRequired", request.needsPhoneNumber == true)
             )
         }
         return result.toString()
@@ -59,7 +59,7 @@ internal object GooglePayJson {
             card = method.optString("description"),
             network = info.getString("cardNetwork"),
             email = data.text("email"),
-            phone = shipping?.text("phoneNumber") ?: billing?.text("phoneNumber"),
+            phoneNumber = shipping?.text("phoneNumber") ?: billing?.text("phoneNumber"),
             // It is also there when only the phone number was asked for.
             billingAddress = billing?.takeIf { request.needsBillingAddress == true }?.let(::address),
             shippingAddress = shipping?.let(::address)

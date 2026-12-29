@@ -138,7 +138,7 @@ final class UdpSocket: OpenSocket, @unchecked Sendable {
             if isIPv6 {
                 var request = ipv6_mreq()
                 guard inet_pton(AF_INET6, group, &request.ipv6mr_multiaddr) == 1 else {
-                    throw .unreachable(message: "\(group) is no address.")
+                    throw .network(message: "\(group) is no address.")
                 }
                 status = setsockopt(
                     descriptor, Int32(IPPROTO_IPV6), IPV6_JOIN_GROUP, &request,
@@ -146,7 +146,7 @@ final class UdpSocket: OpenSocket, @unchecked Sendable {
             } else {
                 var request = ip_mreq()
                 guard inet_pton(AF_INET, group, &request.imr_multiaddr) == 1 else {
-                    throw .unreachable(message: "\(group) is no address.")
+                    throw .network(message: "\(group) is no address.")
                 }
                 status = setsockopt(
                     descriptor, Int32(IPPROTO_IP), IP_ADD_MEMBERSHIP, &request,
@@ -193,7 +193,7 @@ struct Address: Sendable {
         let status = getaddrinfo(host, String(port), &hints, &found)
         defer { freeaddrinfo(found) }
         guard status == 0, let first = found?.pointee, let address = first.ai_addr else {
-            throw .unreachable(message: String(cString: gai_strerror(status)))
+            throw .network(message: String(cString: gai_strerror(status)))
         }
         if speaksBoth, first.ai_family == AF_INET {
             self = Self(mapping: address, port)

@@ -32,7 +32,7 @@ class PasskeysModule : PasskeysSpec {
     /** Held while the system's sheet is open. */
     private val open = Mutex()
 
-    override fun supported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+    override fun isAvailable(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
 
     override suspend fun create(options: Json): Json? = try {
         show { activity ->
@@ -76,7 +76,7 @@ class PasskeysModule : PasskeysSpec {
 
     /** Runs [sheet] over the app's screen, one at a time. */
     private suspend fun show(sheet: suspend (Activity) -> Json): Json {
-        if (!supported()) throw PasskeysError.Unavailable()
+        if (!isAvailable()) throw PasskeysError.Unavailable()
         if (!open.tryLock()) throw PasskeysError.Busy()
         try {
             return withContext(Dispatchers.Main) {
@@ -89,10 +89,10 @@ class PasskeysModule : PasskeysSpec {
 
     private fun text(options: Json): String {
         val fields = options.toAny() as? Map<*, *>
-            ?: throw PasskeysError.InvalidOptions("The options are not an object.")
+            ?: throw PasskeysError.InvalidInput("The options are not an object.")
         // Android asks the user before it notices.
         if (fields["challenge"] !is String) {
-            throw PasskeysError.InvalidOptions("The options have no challenge.")
+            throw PasskeysError.InvalidInput("The options have no challenge.")
         }
         return JSONObject(fields).toString()
     }
@@ -101,7 +101,7 @@ class PasskeysModule : PasskeysSpec {
     private fun <T> valid(request: () -> T): T = try {
         request()
     } catch (error: IllegalArgumentException) {
-        throw PasskeysError.InvalidOptions(error.message.orEmpty())
+        throw PasskeysError.InvalidInput(error.message.orEmpty())
     }
 
     private fun json(text: String): Json = Json.from(JSONObject(text))

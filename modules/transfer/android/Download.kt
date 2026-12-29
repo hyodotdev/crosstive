@@ -24,7 +24,7 @@ internal class Download(private val destination: File, private val parts: File, 
             destination.isDirectory -> "$destination is a directory."
             else -> return
         }
-        throw TransferError.FileUnwritable(problem)
+        throw TransferError.Unwritable(problem)
     }
 
     /** Makes [request] ask only for the rest, when a part is there. */
@@ -125,7 +125,7 @@ internal class Download(private val destination: File, private val parts: File, 
     private inline fun <T> writing(work: () -> T): T = try {
         work()
     } catch (error: IOException) {
-        throw TransferError.FileUnwritable(error.message ?: "Android gave no reason.")
+        throw TransferError.Unwritable(error.message ?: "Android gave no reason.")
     }
 }
 

@@ -19,10 +19,10 @@ class BarcodeScannerModule : BarcodeScannerSpec {
     private val context: Context
         get() = Crosstive.applicationContext
 
-    override suspend fun available(): Boolean =
+    override suspend fun isAvailable(): Boolean =
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
 
-    override suspend fun requestPermission(): CameraAccess {
+    override suspend fun requestPermission(): CameraPermission {
         if (!context.mayUseCamera()) {
             if (!Crosstive.canAskPermissions) throw BarcodeScannerError.Busy()
             Crosstive.requestPermissions(Manifest.permission.CAMERA)
@@ -30,11 +30,11 @@ class BarcodeScannerModule : BarcodeScannerSpec {
         return permission()
     }
 
-    override suspend fun permission(): CameraAccess =
+    override suspend fun permission(): CameraPermission =
         when (Crosstive.permissionAccess(Manifest.permission.CAMERA)) {
-            PermissionAccess.GRANTED -> CameraAccess.GRANTED
-            PermissionAccess.DENIED -> CameraAccess.DENIED
-            PermissionAccess.NOT_ASKED -> CameraAccess.NOT_ASKED
+            PermissionAccess.GRANTED -> CameraPermission.GRANTED
+            PermissionAccess.DENIED -> CameraPermission.DENIED
+            PermissionAccess.NOT_ASKED -> CameraPermission.NOT_ASKED
         }
 
     override suspend fun read(uri: String, formats: List<BarcodeFormat>?): List<Barcode> {

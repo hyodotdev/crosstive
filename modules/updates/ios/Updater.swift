@@ -56,7 +56,7 @@ actor Updater {
                     if store.turn != turn { continue }
                     return nil
                 }
-                if store.wants(update).isDownloaded { return update }
+                if store.wants(update).downloaded { return update }
                 try await get(update)
                 if try storing({ try store.accept(update, turn: turn) }) {
                     isNew = true
@@ -93,7 +93,7 @@ actor Updater {
         let wanted = Dictionary(grouping: missing, by: \.sha256)
         let total = wanted.values.reduce(0) { $0 + $1[0].size }
         let downloads = FileDownloads { [report] received in
-            report(UpdateProgress(receivedBytes: Double(received), totalBytes: Double(total)))
+            report(UpdateProgress(bytes: Double(received), total: Double(total)))
         }
         defer { downloads.end() }
         for (sha256, files) in wanted {

@@ -8,7 +8,7 @@
       "steps": [
         {
           "call": "pick",
-          "args": ["images", 1],
+          "args": [{}],
           "returns": [
             {
               "uri": {
@@ -64,7 +64,7 @@
       "steps": [
         {
           "call": "pick",
-          "args": ["images", 1],
+          "args": [{}],
           "throws": {
             "code": "unavailable"
           }
@@ -88,7 +88,7 @@
           "args": [
             {
               "kind": "video",
-              "maxSeconds": 5
+              "maxDurationMs": 5000
             }
           ],
           "throws": {
@@ -107,7 +107,7 @@
           "args": [
             {
               "kind": "video",
-              "maxSeconds": 5
+              "maxDurationMs": 5000
             }
           ],
           "throws": {
@@ -144,7 +144,7 @@
           "args": [
             {
               "kind": "image",
-              "front": true
+              "side": "front"
             }
           ],
           "returns": {
@@ -174,7 +174,7 @@
           "args": [
             {
               "kind": "video",
-              "maxSeconds": 5
+              "maxDurationMs": 5000
             }
           ],
           "returns": {

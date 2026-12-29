@@ -166,7 +166,7 @@ final class UpdateStore: @unchecked Sendable {
     var turn: Int { lock.withLock { channelChanges } }
 
     /// Whether `update` should run after what runs now, and whether it already waits to.
-    func wants(_ update: Manifest) -> (isWanted: Bool, isDownloaded: Bool) {
+    func wants(_ update: Manifest) -> (isWanted: Bool, downloaded: Bool) {
         lock.withLock {
             if state.next == update { return (true, true) }
             let isNew = update.created > state.newest && !state.failed.contains(update.id)

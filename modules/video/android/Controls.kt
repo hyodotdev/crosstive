@@ -46,7 +46,7 @@ internal object Controls {
     var session: MediaSession? = null
         private set
     private var player: Player? = null
-    private var skipSeconds: Double? = null
+    private var skipMs: Double? = null
     private var service: ListenableFuture<MediaController>? = null
 
     /** No video has the controls. */
@@ -54,17 +54,17 @@ internal object Controls {
 
     fun has(player: Player) = player === this.player
 
-    fun show(player: Player, skipSeconds: Double?) {
-        if (player === this.player && skipSeconds == this.skipSeconds) return
+    fun show(player: Player, skipMs: Double?) {
+        if (player === this.player && skipMs == this.skipMs) return
         val context = Crosstive.applicationContext
         if (!mayRunService(context)) return
         this.player?.let(::hide)
         this.player = player
-        this.skipSeconds = skipSeconds
-        val seconds = skipSeconds?.takeIf { it > 0 }
-        session = MediaSession.Builder(context, ControlledPlayer(player, seconds))
+        this.skipMs = skipMs
+        val skipMs = skipMs?.takeIf { it > 0 }
+        session = MediaSession.Builder(context, ControlledPlayer(player, skipMs))
             .setId("crosstive.video")
-            .apply { if (seconds != null) setMediaButtonPreferences(skipButtons(seconds)) }
+            .apply { if (skipMs != null) setMediaButtonPreferences(skipButtons(skipMs)) }
             .apply { launchIntent(context)?.let(::setSessionActivity) }
             .build()
         // The service shows the controls of the sessions that somebody asked it for.
@@ -101,37 +101,38 @@ internal object Controls {
         PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun skipButtons(seconds: Double): List<CommandButton> {
+    private fun skipButtons(skipMs: Double): List<CommandButton> {
+        val seconds = (skipMs / 1000).toInt()
         val (back, ahead) = when (seconds) {
-            5.0 -> CommandButton.ICON_SKIP_BACK_5 to CommandButton.ICON_SKIP_FORWARD_5
-            10.0 -> CommandButton.ICON_SKIP_BACK_10 to CommandButton.ICON_SKIP_FORWARD_10
-            15.0 -> CommandButton.ICON_SKIP_BACK_15 to CommandButton.ICON_SKIP_FORWARD_15
-            30.0 -> CommandButton.ICON_SKIP_BACK_30 to CommandButton.ICON_SKIP_FORWARD_30
+            5 -> CommandButton.ICON_SKIP_BACK_5 to CommandButton.ICON_SKIP_FORWARD_5
+            10 -> CommandButton.ICON_SKIP_BACK_10 to CommandButton.ICON_SKIP_FORWARD_10
+            15 -> CommandButton.ICON_SKIP_BACK_15 to CommandButton.ICON_SKIP_FORWARD_15
+            30 -> CommandButton.ICON_SKIP_BACK_30 to CommandButton.ICON_SKIP_FORWARD_30
             else -> CommandButton.ICON_SKIP_BACK to CommandButton.ICON_SKIP_FORWARD
         }
         return listOf(
             CommandButton.Builder(back)
-                .setDisplayName("-${seconds.toInt()} s")
+                .setDisplayName("-$seconds s")
                 .setPlayerCommand(Player.COMMAND_SEEK_BACK)
                 .setSlots(CommandButton.SLOT_BACK)
                 .build(),
             CommandButton.Builder(ahead)
-                .setDisplayName("+${seconds.toInt()} s")
+                .setDisplayName("+$seconds s")
                 .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
                 .setSlots(CommandButton.SLOT_FORWARD)
                 .build()
         )
     }
 
-    /** The player as the controls see it: it skips by seconds, and has no other video before or after. */
-    private class ControlledPlayer(player: Player, seconds: Double?) : ForwardingPlayer(player) {
-        private val skipMilliseconds = ((seconds ?: 0.0) * 1000).toLong()
+    /** The player as the controls see it: it skips by a time, and has no other video before or after. */
+    private class ControlledPlayer(player: Player, skipMs: Double?) : ForwardingPlayer(player) {
+        private val skipMilliseconds = (skipMs ?: 0.0).toLong()
         private val hidden = listOf(
             COMMAND_SEEK_TO_NEXT,
             COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
             COMMAND_SEEK_TO_PREVIOUS,
             COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
-        ) + if (seconds == null) listOf(COMMAND_SEEK_BACK, COMMAND_SEEK_FORWARD) else emptyList()
+        ) + if (skipMs == null) listOf(COMMAND_SEEK_BACK, COMMAND_SEEK_FORWARD) else emptyList()
 
         override fun getAvailableCommands(): Player.Commands =
             super.getAvailableCommands().buildUpon().removeAll(*hidden.toIntArray()).build()

@@ -51,7 +51,7 @@ export async function startListening(options?: ListeningOptions | null): Promise
   }
   const rate = options?.sampleRate ?? 16_000;
   if (!(rate >= 8_000 && rate <= 48_000)) {
-    throw error('failed', {message: 'sampleRate must be from 8000 to 48000.'});
+    throw error('invalid-input', {message: '`sampleRate` must be from 8000 to 48000.'});
   }
   starting = open(rate, options?.microphone);
   try {

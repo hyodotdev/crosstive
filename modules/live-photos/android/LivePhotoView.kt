@@ -74,7 +74,7 @@ class LivePhotoView(context: Context) :
     override fun update(props: LivePhotoViewProps) {
         val old = this.props
         this.props = props
-        photo.scaleType = when (props.fit) {
+        photo.scaleType = when (props.contentFit) {
             LivePhotoFit.COVER -> ImageView.ScaleType.CENTER_CROP
             else -> ImageView.ScaleType.FIT_CENTER
         }
@@ -150,7 +150,7 @@ class LivePhotoView(context: Context) :
         val (width, height) = player.videoWidth.toFloat() to player.videoHeight.toFloat()
         val (across, down) = this.width.toFloat() to this.height.toFloat()
         if (width == 0f || height == 0f || across == 0f || down == 0f) return
-        val scale = when (props?.fit) {
+        val scale = when (props?.contentFit) {
             LivePhotoFit.COVER -> max(across / width, down / height)
             else -> min(across / width, down / height)
         }

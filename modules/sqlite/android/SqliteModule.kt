@@ -43,7 +43,7 @@ class SqliteModule : SqliteSpec {
 
     private fun file(uri: String): File {
         val path = Uri.parse(uri).takeIf { it.scheme == "file" }?.path
-        return File(path ?: throw SqliteError.InvalidFile("$uri is not a file:// URI."))
+        return File(path ?: throw SqliteError.InvalidInput("$uri is not a file:// URI."))
     }
 
     override suspend fun databases(): List<String> = withContext(Dispatchers.IO) {
@@ -63,7 +63,9 @@ class SqliteModule : SqliteSpec {
 
     private fun named(name: String): Database {
         val isAllowed = name.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in "-_." }
-        if (!isAllowed || name.isEmpty() || name.startsWith('.')) throw SqliteError.InvalidName()
+        if (!isAllowed || name.isEmpty() || name.startsWith('.')) {
+            throw SqliteError.InvalidInput("`$name` cannot name a database.")
+        }
         return opened.getOrPut(name) { Database(File(directory, name + Database.SUFFIX)) }
     }
 }
@@ -98,9 +100,9 @@ private class Database(private val file: File) {
     /** Works on a copy, so only a file that SQLite can read becomes a database. */
     suspend fun importFile(source: File, replaces: Boolean) = withContext(queue) {
         if (!replaces && file.exists()) throw SqliteError.Exists()
-        if (!source.isFile) throw SqliteError.InvalidFile("There is no file $source.")
+        if (!source.isFile) throw SqliteError.Unreadable("There is no file $source.")
         // SQLite would take an empty file for a new database.
-        if (source.length() == 0L) throw SqliteError.InvalidFile("The file is empty.")
+        if (source.length() == 0L) throw SqliteError.Unreadable("The file is empty.")
         val directory = File(Crosstive.applicationContext.cacheDir, "crosstive-sqlite-${UUID.randomUUID()}")
         val copy = File(directory, "copy")
         try {
@@ -130,15 +132,19 @@ private class Database(private val file: File) {
             connection.close()
         }
     } catch (error: IOException) {
-        throw SqliteError.InvalidFile(error.message ?: "Android did not read $source.")
+        throw SqliteError.Unreadable(error.message ?: "Android did not read $source.")
     } catch (error: SqliteError.Failed) {
-        throw SqliteError.InvalidFile(error.message)
+        throw SqliteError.Unreadable(error.message)
     }
 
     suspend fun exportFile(target: File) = use { connection ->
         val directory = target.parentFile
-        if (directory?.isDirectory != true) throw SqliteError.InvalidFile("There is no directory $directory.")
-        if (target.isDirectory) throw SqliteError.InvalidFile("$target is a directory.")
+        if (directory?.isDirectory !=
+            true
+        ) {
+            throw SqliteError.InvalidInput("There is no directory $directory.")
+        }
+        if (target.isDirectory) throw SqliteError.InvalidInput("$target is a directory.")
         // Next to the target, so a rename replaces it once it is complete.
         val part = File(directory, ".${UUID.randomUUID()}")
         try {

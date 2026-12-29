@@ -54,13 +54,13 @@
       "needs": ["updates-new"],
       "steps": [
         {
-          "event": "progress",
+          "event": "progressed",
           "within": 30000,
           "emits": {
-            "receivedBytes": {
+            "bytes": {
               "$type": "number"
             },
-            "totalBytes": {
+            "total": {
               "$type": "number"
             }
           }
@@ -70,7 +70,7 @@
           "within": 30000,
           "emits": {
             "$contains": {
-              "isDownloaded": true
+              "downloaded": true
             }
           }
         }
@@ -86,8 +86,8 @@
           "args": [],
           "returns": {
             "$contains": {
-              "isBuiltIn": false,
-              "isDownloaded": true
+              "builtIn": false,
+              "downloaded": true
             }
           }
         },
@@ -96,7 +96,7 @@
           "args": [],
           "returns": {
             "$contains": {
-              "isDownloaded": true
+              "downloaded": true
             }
           }
         }

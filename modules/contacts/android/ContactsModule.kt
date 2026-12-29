@@ -34,21 +34,21 @@ class ContactsModule : ContactsSpec {
 
     override suspend fun pick(): Contact? = screens.pick(canRead = isGranted(READ))
 
-    override suspend fun requestPermission(): ContactAccess {
-        if (access() != ContactAccess.GRANTED) {
+    override suspend fun requestPermission(): ContactsPermission {
+        if (access() != ContactsPermission.GRANTED) {
             if (!Crosstive.canAskPermissions) throw ContactsError.Busy()
             Crosstive.requestPermissions(READ, WRITE)
         }
         return access()
     }
 
-    override suspend fun permission(): ContactAccess = access()
+    override suspend fun permission(): ContactsPermission = access()
 
     override suspend fun list(options: ContactQuery): List<Contact> = reading { reader.list(options) }
 
     override suspend fun find(id: String): Contact? = reading { reader.find(id) }
 
-    override suspend fun picture(id: String): String? = reading {
+    override suspend fun image(id: String): String? = reading {
         val contact = contactUri(id)
         Contacts.openContactPhotoInputStream(context.contentResolver, contact, true)
             ?.use { it.readBytes() }
@@ -94,12 +94,12 @@ class ContactsModule : ContactsSpec {
         }
     }
 
-    private fun access(): ContactAccess {
+    private fun access(): ContactsPermission {
         readable.value = isGranted(READ)
         return when (Crosstive.permissionAccess(READ, WRITE)) {
-            PermissionAccess.GRANTED -> ContactAccess.GRANTED
-            PermissionAccess.DENIED -> ContactAccess.DENIED
-            PermissionAccess.NOT_ASKED -> ContactAccess.NOT_ASKED
+            PermissionAccess.GRANTED -> ContactsPermission.GRANTED
+            PermissionAccess.DENIED -> ContactsPermission.DENIED
+            PermissionAccess.NOT_ASKED -> ContactsPermission.NOT_ASKED
         }
     }
 
@@ -120,7 +120,7 @@ class ContactsModule : ContactsSpec {
 
     /** A change reads the contact first, so it needs both permissions. */
     private suspend fun <T> writing(work: () -> T): T {
-        if (access() != ContactAccess.GRANTED) throw ContactsError.PermissionDenied()
+        if (access() != ContactsPermission.GRANTED) throw ContactsError.PermissionDenied()
         return withContext(Dispatchers.IO) { reporting(work) }
     }
 

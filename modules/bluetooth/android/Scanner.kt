@@ -32,7 +32,7 @@ internal class Scanner(private val found: Broadcast<FoundDevice>) {
     @Synchronized
     private fun begin(adapter: BluetoothAdapter, services: List<String>?): Results {
         val filters = services?.map { service ->
-            val id = uuidOf(service) ?: throw BluetoothError.Failed("A service is not a UUID.")
+            val id = uuidOf(service) ?: throw BluetoothError.InvalidInput("`$service` is not a UUID.")
             ScanFilter.Builder().setServiceUuid(ParcelUuid(id)).build()
         }
         stop()

@@ -65,7 +65,7 @@ impl Kv for Implementation {
 
     fn clear(&self) -> Result<(), KvError> {
         // Starts a new file without reading the old one, so it also recovers
-        // a store that is `Corrupted`.
+        // a store that is `Unreadable`.
         let mut slot = self.store.lock().unwrap_or_else(PoisonError::into_inner);
         *slot = None;
         *slot = Some(Store::create(&self.path)?);

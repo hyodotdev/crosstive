@@ -159,7 +159,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-size"
+            "code": "invalid-input"
           }
         },
         {
@@ -171,7 +171,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-size"
+            "code": "invalid-input"
           }
         },
         {
@@ -183,7 +183,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-size"
+            "code": "invalid-input"
           }
         },
         {
@@ -195,7 +195,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-size"
+            "code": "invalid-input"
           }
         },
         {
@@ -207,7 +207,7 @@
             }
           ],
           "throws": {
-            "code": "invalid-size"
+            "code": "invalid-input"
           }
         }
       ]

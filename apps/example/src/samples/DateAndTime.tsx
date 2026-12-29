@@ -75,11 +75,11 @@ export function DateAndTime() {
         <Label kind="title">Pick a day</Label>
         <DatePickerView
           mode="date"
-          display="inline"
+          displayIOS="inline"
           value={day}
           minimum={toDay(new Date())}
           accentColor={colors.accent}
-          appearance={dark ? "dark" : "light"}
+          dark={dark}
           onChanged={({ value }) => setDay(value)}
           style={styles.calendar}
         />

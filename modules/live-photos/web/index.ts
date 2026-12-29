@@ -80,7 +80,7 @@ export const LivePhotoView: WebView<LivePhotoViewProps, LivePhotoViewEvents, Liv
   };
   const failed = (reason: 'not-found' | 'unreadable') => latest.current.onFailed?.({reason});
 
-  const objectFit = props.fit ?? 'contain';
+  const objectFit = props.contentFit ?? 'contain';
   return createElement(
     'div',
     {

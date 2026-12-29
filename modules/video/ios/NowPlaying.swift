@@ -8,7 +8,7 @@ protocol NowPlayingSource: AnyObject {
     var nowPlayingStatus: NowPlayingStatus { get }
     func playFromControls()
     func pauseFromControls()
-    func seek(seconds: Double)
+    func seek(to seconds: Double)
 }
 
 /// Where a video is, for the clock in the system's controls.
@@ -59,7 +59,7 @@ final class NowPlaying {
         let old = self.details
         self.details = details
         if old.artwork != details.artwork { loadArtwork() }
-        if old.skipSeconds != details.skipSeconds, !targets.isEmpty { listen() }
+        if old.skipMs != details.skipMs, !targets.isEmpty { listen() }
         update()
     }
 
@@ -126,17 +126,17 @@ final class NowPlaying {
                 }
             },
             on(commands.changePlaybackPositionCommand) { source, position in
-                if let position { source.seek(seconds: position) }
+                if let position { source.seek(to: position) }
             },
         ]
-        guard let seconds = details.skipSeconds, seconds > 0 else { return }
+        guard let seconds = details.skipMs.map({ $0 / 1000 }), seconds > 0 else { return }
         for (command, sign) in [
             (commands.skipBackwardCommand, -1.0), (commands.skipForwardCommand, 1.0),
         ] {
             command.preferredIntervals = [NSNumber(value: seconds)]
             targets.append(
                 on(command) { source, _ in
-                    source.seek(seconds: source.nowPlayingStatus.position + sign * seconds)
+                    source.seek(to: source.nowPlayingStatus.position + sign * seconds)
                 })
         }
     }

@@ -11,11 +11,11 @@ final class SensorsModule: SensorsSpec {
         motion = MotionReader(intervals)
     }
 
-    func available(sensor: Sensor) async -> Bool {
+    func isAvailable(sensor: Sensor) async -> Bool {
         await Self.has(sensor, motion)
     }
 
-    func requestPermission(sensor: Sensor) async throws(SensorsError) -> SensorAccess {
+    func requestPermission(sensor: Sensor) async throws(SensorsError) -> SensorPermission {
         guard await Self.has(sensor, motion) else { throw .unavailable }
         switch sensor {
         case .barometer, .stepCounter:
@@ -26,14 +26,16 @@ final class SensorsModule: SensorsSpec {
         }
     }
 
-    func permission(sensor: Sensor) async throws(SensorsError) -> SensorAccess {
+    func permission(sensor: Sensor) async throws(SensorsError) -> SensorPermission {
         guard await Self.has(sensor, motion) else { throw .unavailable }
         return MotionPermission.access(sensor)
     }
 
-    func setInterval(sensor: Sensor, milliseconds: UInt32) throws(SensorsError) {
-        guard milliseconds >= 10 else { throw .invalidInput }
-        intervals.set(sensor, Double(milliseconds) / 1000)
+    func setInterval(sensor: Sensor, intervalMs: UInt32) throws(SensorsError) {
+        guard intervalMs >= 10 else {
+            throw .invalidInput(message: "An interval is 10 milliseconds or more.")
+        }
+        intervals.set(sensor, Double(intervalMs) / 1000)
         motion.intervalsChanged()
     }
 
@@ -70,7 +72,9 @@ final class SensorsModule: SensorsSpec {
     }
 
     func stepsBetweenIOS(from: Double, to: Double) async throws(SensorsError) -> UInt32 {
-        guard from.isFinite, to.isFinite, from <= to else { throw .invalidInput }
+        guard from.isFinite, to.isFinite, from <= to else {
+            throw .invalidInput(message: "`from` is after `to`.")
+        }
         guard CMPedometer.isStepCountingAvailable() else { throw .unavailable }
         guard CMPedometer.authorizationStatus() == .authorized else { throw .permissionDenied }
         return try await StepReader.count(

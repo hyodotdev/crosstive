@@ -9,7 +9,7 @@ const error = (code: string, fields: Record<string, unknown> = {}) =>
 /** The options in the form TypeScript knows; the browser checks them. */
 const typed = <T>(options: Json): T => options as unknown as T;
 
-export const supported = (): boolean =>
+export const isAvailable = (): boolean =>
   typeof PublicKeyCredential !== 'undefined' && 'parseCreationOptionsFromJSON' in PublicKeyCredential;
 
 let open = false;
@@ -18,13 +18,13 @@ async function ask<T>(
   parse: () => T,
   show: (options: T) => Promise<Credential | null>,
 ): Promise<Json> {
-  if (!supported()) throw error('unavailable');
+  if (!isAvailable()) throw error('unavailable');
   if (open) throw error('busy');
   let parsed: T;
   try {
     parsed = parse();
   } catch (cause) {
-    throw error('invalid-options', {message: String(cause)});
+    throw error('invalid-input', {message: String(cause)});
   }
   open = true;
   try {
@@ -32,7 +32,7 @@ async function ask<T>(
     return (credential?.toJSON() ?? null) as Json;
   } catch (cause) {
     if (!(cause instanceof DOMException)) {
-      throw error('invalid-options', {message: String(cause)});
+      throw error('invalid-input', {message: String(cause)});
     }
     // Browsers do not tell a closed dialog from a passkey they lack.
     if (cause.name === 'NotAllowedError' || cause.name === 'AbortError') return null;

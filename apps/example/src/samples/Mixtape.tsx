@@ -90,7 +90,7 @@ export function Mixtape() {
     );
   if (status === undefined) return null;
 
-  const { sound, track, position, duration, playing } = status;
+  const { sound, track, positionMs, durationMs, playing } = status;
   const last = tape.length - 1;
   const skip = (to: number) => Audio.skipTo(sound, to);
 
@@ -107,15 +107,15 @@ export function Mixtape() {
           <Label kind="muted">{tape[track].artist}</Label>
         </View>
         <Progress
-          value={duration > 0 ? position / duration : 0}
+          value={durationMs ? positionMs / durationMs : 0}
           color={colors.accent}
         />
         <View style={styles.row}>
           <Label kind="muted" style={styles.digits}>
-            {clock(position)}
+            {clock(positionMs)}
           </Label>
           <Label kind="muted" style={styles.digits}>
-            {clock(duration)}
+            {clock(durationMs ?? 0)}
           </Label>
         </View>
         <View style={styles.buttons}>

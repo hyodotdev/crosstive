@@ -46,8 +46,8 @@ export function HeartRate() {
             : [...all, device],
         ),
       ),
-      Bluetooth.onValueChanged(({ device, bytes }) =>
-        setBeats({ device, perMinute: beatsOf(bytes) }),
+      Bluetooth.onValueChanged(({ device, data }) =>
+        setBeats({ device, perMinute: beatsOf(data) }),
       ),
       Bluetooth.onDisconnected(() => {
         setConnected(undefined);
@@ -74,16 +74,16 @@ export function HeartRate() {
       await step();
     } catch (error) {
       if (!(error instanceof BluetoothError)) throw error;
-      if (error.code !== "cancelled") setMessage(error.message);
+      setMessage(error.message);
     }
   };
 
   const search = async () => {
     if (Platform.OS === "web") {
-      const { id } = await Bluetooth.chooseWeb({
+      const chosen = await Bluetooth.chooseWeb({
         optionalServices: ["180d", "180f"],
       });
-      return connect(id);
+      return chosen ? connect(chosen.id) : undefined;
     }
     if (searching) {
       setSearching(false);

@@ -370,7 +370,8 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
             NativeAdContent(
                 headline: ad.headline ?? "", advertiser: ad.advertiser,
                 hasVideo: content.hasVideoContent,
-                mediaAspectRatio: Double(content.aspectRatio), height: Double(height)))
+                mediaAspectRatio: content.aspectRatio > 0 ? Double(content.aspectRatio) : nil,
+                height: Double(height)))
     }
 
     // MARK: Lifecycle
@@ -444,7 +445,7 @@ final class NativeAd: UIView, NativeAdSpec, NativeAdLoaderDelegate, NativeAdDele
     }
 
     func nativeAdDidRecordImpression(_ nativeAd: GoogleMobileAds.NativeAd) {
-        events.impression(AdUnit(unitId: props.unitId ?? ""))
+        events.impressionRecorded(AdUnit(unitId: props.unitId ?? ""))
     }
 
     func nativeAdDidRecordClick(_ nativeAd: GoogleMobileAds.NativeAd) {

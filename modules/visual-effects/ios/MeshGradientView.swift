@@ -40,7 +40,7 @@ final class MeshGradientView: UIView, MeshGradientViewSpec {
         let moves =
             old != nil && old?.columns == new?.columns && old?.points.count == new?.points.count
             && !UIAccessibility.isReduceMotionEnabled
-        let seconds = moves ? Double(props.transition ?? 0) / 1000 : 0
+        let seconds = moves ? Double(props.transitionMs ?? 0) / 1000 : 0
         withAnimation(seconds > 0 ? .easeInOut(duration: seconds) : nil) { model.mesh = new }
     }
 }

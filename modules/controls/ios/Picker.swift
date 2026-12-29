@@ -25,9 +25,9 @@ final class Picker: UIView, PickerSpec {
     }
 
     func update(_ props: PickerProps) {
-        if (props.display ?? .menu) != (self.props?.display ?? .menu) {
+        if (props.displayIOS ?? .menu) != (self.props?.displayIOS ?? .menu) {
             control.removeFromSuperview()
-            control = props.display == .wheel ? WheelPicker() : MenuPicker()
+            control = props.displayIOS == .wheel ? WheelPicker() : MenuPicker()
             install()
             self.props = nil
         }

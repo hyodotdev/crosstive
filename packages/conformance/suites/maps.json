@@ -8,12 +8,12 @@
         {
           "call": "openDirections",
           "args": [{ "latitude": 91, "longitude": 0 }],
-          "throws": { "code": "invalid-place" }
+          "throws": { "code": "invalid-input" }
         },
         {
           "call": "openDirections",
           "args": [{ "latitude": 0, "longitude": -180.5, "by": "walking" }],
-          "throws": { "code": "invalid-place" }
+          "throws": { "code": "invalid-input" }
         }
       ]
     }

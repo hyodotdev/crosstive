@@ -41,7 +41,7 @@ class NaverLoginModule : NaverLoginSpec {
             return NaverToken(
                 accessToken = result.accessToken,
                 idToken = result.idToken?.rawValue,
-                expiresAt = expiresAt(result.accessToken)
+                accessTokenExpiresAt = expiresAt(result.accessToken)
             )
         } finally {
             NidOAuth.oauthLoginCallback = null
@@ -70,7 +70,7 @@ class NaverLoginModule : NaverLoginSpec {
             nickname = profile.nickname.orNull(),
             email = profile.email.orNull(),
             profileImageUrl = profile.profileImage.orNull(),
-            mobile = profile.mobile.orNull(),
+            phoneNumber = profile.mobile.orNull(),
             gender = profile.gender.orNull(),
             age = profile.age.orNull(),
             birthyear = profile.birthYear.orNull(),

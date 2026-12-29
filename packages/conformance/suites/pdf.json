@@ -81,7 +81,7 @@
         {
           "call": "render",
           "args": [{ "$saved": "pdf-file" }, 5, null],
-          "throws": { "code": "no-such-page" }
+          "throws": { "code": "invalid-input" }
         },
         {
           "call": "info",

@@ -2,9 +2,9 @@
   "module": "Passkeys",
   "cases": [
     {
-      "name": "supported answers",
+      "name": "isAvailable answers",
       "platforms": ["ios", "android", "web"],
-      "steps": [{ "call": "supported", "returns": { "$type": "boolean" } }]
+      "steps": [{ "call": "isAvailable", "returns": { "$type": "boolean" } }]
     },
     {
       "name": "create and get refuse options that lack something",
@@ -14,9 +14,9 @@
         {
           "call": "create",
           "args": [{}],
-          "throws": { "code": "invalid-options" }
+          "throws": { "code": "invalid-input" }
         },
-        { "call": "get", "args": [{}], "throws": { "code": "invalid-options" } }
+        { "call": "get", "args": [{}], "throws": { "code": "invalid-input" } }
       ]
     },
     {

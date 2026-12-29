@@ -7,11 +7,13 @@ use crosstive_crypto::spec::{Crypto, CryptoError, DigestAlgorithm};
 
 fn error(error: CryptoError) -> Value {
     match error {
-        CryptoError::LengthTooLarge { max } => json!({"code": "length-too-large", "max": max}),
-        CryptoError::InvalidKey => json!({"code": "invalid-key"}),
+        CryptoError::TooLarge { max } => json!({"code": "too-large", "max": max}),
+        CryptoError::InvalidInput { message } => {
+            json!({"code": "invalid-input", "message": message})
+        }
         CryptoError::DecryptionFailed => json!({"code": "decryption-failed"}),
-        CryptoError::RandomUnavailable { message } => {
-            json!({"code": "random-unavailable", "message": message})
+        CryptoError::Failed { message } => {
+            json!({"code": "failed", "message": message})
         }
     }
 }

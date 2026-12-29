@@ -54,17 +54,17 @@ class OnDeviceAiModule : OnDeviceAiSpec {
             FeatureStatus.AVAILABLE -> AiAvailability.AVAILABLE
             FeatureStatus.DOWNLOADABLE -> AiAvailability.DOWNLOADABLE
             FeatureStatus.DOWNLOADING -> AiAvailability.DOWNLOADING
-            else -> AiAvailability.UNSUPPORTED
+            else -> AiAvailability.UNAVAILABLE
         }
     } catch (_: GenAiException) {
         // Thrown where the system has no AICore, or one that is too old.
-        AiAvailability.UNSUPPORTED
+        AiAvailability.UNAVAILABLE
     }
 
     override suspend fun prepare() {
         val status = availability()
         val model = client
-        if (model == null || status == AiAvailability.UNSUPPORTED) throw OnDeviceAiError.Unavailable()
+        if (model == null || status == AiAvailability.UNAVAILABLE) throw OnDeviceAiError.Unavailable()
         failing {
             if (status != AiAvailability.AVAILABLE) download(model)
             model.warmup()
@@ -97,7 +97,7 @@ class OnDeviceAiModule : OnDeviceAiSpec {
         downloads.delivered()
     }
 
-    override fun downloadProgress(): Flow<AiDownloadProgress> = downloads.flow
+    override fun downloadProgressed(): Flow<AiDownloadProgress> = downloads.flow
 
     override suspend fun generate(prompt: String, options: GenerateOptions): String {
         val call = CallOrder.current()
@@ -118,7 +118,7 @@ class OnDeviceAiModule : OnDeviceAiSpec {
         }
     }
 
-    override fun text(): Flow<AiText> = texts.flow
+    override fun textChanged(): Flow<AiText> = texts.flow
 
     override suspend fun generateJson(prompt: String, schema: Json, options: GenerateOptions): Json {
         val call = CallOrder.current()
@@ -189,7 +189,7 @@ class OnDeviceAiModule : OnDeviceAiSpec {
             val answer = model.generateContent(request(model, Editor.prompt(task, text), options))
                 .candidates.firstOrNull()
             // Otherwise the first part would pass for the whole text.
-            if (answer?.finishReason == Candidate.FinishReason.MAX_TOKENS) throw OnDeviceAiError.TooLong()
+            if (answer?.finishReason == Candidate.FinishReason.MAX_TOKENS) throw OnDeviceAiError.TooLarge()
             Editor.edited(answer?.text.orEmpty())
         }
     }
@@ -272,7 +272,7 @@ class OnDeviceAiModule : OnDeviceAiSpec {
             GenAiException.ErrorCode.AICORE_INCOMPATIBLE,
             GenAiException.ErrorCode.NEEDS_SYSTEM_UPDATE -> OnDeviceAiError.Unavailable()
 
-            GenAiException.ErrorCode.REQUEST_TOO_LARGE -> OnDeviceAiError.TooLong()
+            GenAiException.ErrorCode.REQUEST_TOO_LARGE -> OnDeviceAiError.TooLarge()
 
             GenAiException.ErrorCode.REQUEST_TOO_SMALL,
             GenAiException.ErrorCode.INVALID_INPUT_IMAGE -> OnDeviceAiError.InvalidInput(message)
@@ -283,7 +283,7 @@ class OnDeviceAiModule : OnDeviceAiSpec {
             GenAiException.ErrorCode.BUSY,
             GenAiException.ErrorCode.PER_APP_BATTERY_USE_QUOTA_EXCEEDED -> OnDeviceAiError.RateLimited()
 
-            GenAiException.ErrorCode.BACKGROUND_USE_BLOCKED -> OnDeviceAiError.InBackground()
+            GenAiException.ErrorCode.BACKGROUND_USE_BLOCKED -> OnDeviceAiError.Busy()
 
             else -> OnDeviceAiError.Failed(message)
         }

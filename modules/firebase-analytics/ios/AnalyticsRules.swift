@@ -74,10 +74,11 @@ enum AnalyticsRules {
         return parameters
     }
 
-    static func sessionTimeout(_ seconds: Double) throws(FirebaseAnalyticsError) {
-        if !seconds.isFinite || seconds <= 0 {
+    static func sessionTimeout(_ timeoutMs: Double) throws(FirebaseAnalyticsError) {
+        if !timeoutMs.isFinite || timeoutMs <= 0 {
             throw .invalidInput(
-                message: "The session timeout must be a positive number of seconds, not \(seconds)."
+                message:
+                    "The session timeout must be a positive number of milliseconds, not \(timeoutMs)."
             )
         }
     }

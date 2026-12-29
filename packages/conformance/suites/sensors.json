@@ -2,53 +2,53 @@
   "module": "Sensors",
   "cases": [
     {
-      "name": "available answers for every sensor",
+      "name": "isAvailable answers for every sensor",
       "platforms": ["ios", "android", "web"],
       "steps": [
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["accelerometer"],
           "returns": {
             "$type": "boolean"
           }
         },
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["linear-acceleration"],
           "returns": {
             "$type": "boolean"
           }
         },
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["gyroscope"],
           "returns": {
             "$type": "boolean"
           }
         },
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["magnetometer"],
           "returns": {
             "$type": "boolean"
           }
         },
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["attitude"],
           "returns": {
             "$type": "boolean"
           }
         },
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["barometer"],
           "returns": {
             "$type": "boolean"
           }
         },
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["step-counter"],
           "returns": {
             "$type": "boolean"
@@ -61,17 +61,17 @@
       "platforms": ["web"],
       "steps": [
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["magnetometer"],
           "returns": false
         },
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["barometer"],
           "returns": false
         },
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["step-counter"],
           "returns": false
         },
@@ -434,7 +434,7 @@
       "platforms": ["ios", "web"],
       "steps": [
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["light"],
           "returns": false
         },
@@ -453,7 +453,7 @@
       "needs": ["light-sensor"],
       "steps": [
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["light"],
           "returns": true
         },
@@ -476,7 +476,7 @@
       "platforms": ["web"],
       "steps": [
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["proximity"],
           "returns": false
         }
@@ -488,7 +488,7 @@
       "needs": ["proximity-sensor"],
       "steps": [
         {
-          "call": "available",
+          "call": "isAvailable",
           "args": ["proximity"],
           "returns": true
         },
@@ -501,7 +501,7 @@
           "event": "proximityChanged",
           "within": 5000,
           "emits": {
-            "isNear": {
+            "near": {
               "$type": "boolean"
             },
             "at": {

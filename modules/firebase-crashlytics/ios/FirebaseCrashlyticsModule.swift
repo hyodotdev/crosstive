@@ -21,8 +21,8 @@ final class FirebaseCrashlyticsModule: FirebaseCrashlyticsSpec {
         reporter.lines.log(message)
     }
 
-    func setUserId(id: String) async throws(FirebaseCrashlyticsError) {
-        try await reporter.use { $0.setUserID(id.isEmpty ? nil : id) }
+    func setUserId(id: String?) async throws(FirebaseCrashlyticsError) {
+        try await reporter.use { $0.setUserID(id) }
     }
 
     func setAttributes(attributes: [String: String]) async throws(FirebaseCrashlyticsError) {
@@ -33,11 +33,11 @@ final class FirebaseCrashlyticsModule: FirebaseCrashlyticsSpec {
         try await reporter.use { $0.setCrashlyticsCollectionEnabled(enabled) }
     }
 
-    func collectionEnabled() async throws(FirebaseCrashlyticsError) -> Bool {
+    func isCollectionEnabled() async throws(FirebaseCrashlyticsError) -> Bool {
         try await reporter.use { $0.isCrashlyticsCollectionEnabled() }
     }
 
-    func crashedLastRun() async throws(FirebaseCrashlyticsError) -> Bool {
+    func didCrashLastRun() async throws(FirebaseCrashlyticsError) -> Bool {
         try await reporter.use { $0.didCrashDuringPreviousExecution() }
     }
 
@@ -49,7 +49,7 @@ final class FirebaseCrashlyticsModule: FirebaseCrashlyticsSpec {
         try await reporter.handleUnsentReports { $0.sendUnsentReports() }
     }
 
-    func deleteUnsentReports() async throws(FirebaseCrashlyticsError) {
+    func removeUnsentReports() async throws(FirebaseCrashlyticsError) {
         try await reporter.handleUnsentReports { $0.deleteUnsentReports() }
     }
 

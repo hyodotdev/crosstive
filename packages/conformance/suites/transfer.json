@@ -257,7 +257,7 @@
             {}
           ],
           "throws": {
-            "code": "file-unwritable",
+            "code": "unwritable",
             "message": {
               "$type": "string"
             }
@@ -272,7 +272,7 @@
             {}
           ],
           "throws": {
-            "code": "file-unwritable"
+            "code": "unwritable"
           }
         }
       ]
@@ -289,7 +289,7 @@
             {}
           ],
           "throws": {
-            "code": "file-unreadable"
+            "code": "unreadable"
           }
         },
         {
@@ -303,7 +303,7 @@
             }
           ],
           "throws": {
-            "code": "file-unreadable"
+            "code": "unreadable"
           }
         },
         {
@@ -315,7 +315,7 @@
             {}
           ],
           "throws": {
-            "code": "file-unreadable"
+            "code": "unreadable"
           }
         }
       ]

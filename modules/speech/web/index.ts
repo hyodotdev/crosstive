@@ -119,7 +119,7 @@ async function useVoice(
   if (id != null) {
     const voice = (await loadVoices(synthesis)).find((each) => each.voiceURI === id);
     if (voice === undefined) {
-      throw error('voice-not-found');
+      throw error('not-found');
     }
     utterance.voice = voice;
     utterance.lang = voice.lang;
@@ -137,7 +137,7 @@ async function useVoice(
   }
   const voice = forLanguage(voices, language);
   if (voice === undefined) {
-    throw error('voice-not-found');
+    throw error('not-found');
   }
   utterance.voice = voice;
 }
@@ -308,7 +308,7 @@ export function resume(): Promise<boolean> {
   });
 }
 
-export function speaking(): Promise<boolean> {
+export function isSpeaking(): Promise<boolean> {
   return inOrder(() => queue.length > 0);
 }
 

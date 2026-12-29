@@ -7,15 +7,15 @@ final class UpdatesModule: UpdatesSpec {
     private let settings = UpdateSettings()
     private let store: UpdateStore
     private let updater: Updater?
-    private let progressed = Broadcast<UpdateProgress>()
+    private let progress = Broadcast<UpdateProgress>()
     private let ready = Broadcast<Update>()
 
     /// Runs while the app launches, before JavaScript starts.
     init() {
         let store = UpdateStore(runtime: settings?.runtime ?? "")
         self.store = store
-        updater = settings.map { [progressed] settings in
-            Updater(settings: settings, store: store) { progressed.send($0) }
+        updater = settings.map { [progress] settings in
+            Updater(settings: settings, store: store) { progress.send($0) }
         }
         guard let settings else { return }
         onMain {
@@ -33,7 +33,7 @@ final class UpdatesModule: UpdatesSpec {
         let update = store.running
         return RunningUpdate(
             source: update == nil ? Self.ownSource : .update,
-            update: update.map { Update($0, isDownloaded: true) },
+            update: update.map { Update($0, downloaded: true) },
             channel: settings.map { store.channel ?? $0.channel }, runtime: settings?.runtime,
             failedId: store.failedID)
     }
@@ -51,7 +51,7 @@ final class UpdatesModule: UpdatesSpec {
         let updater = try configured()
         return try await reporting {
             try await updater.newest().map {
-                Update($0, isDownloaded: self.store.wants($0).isDownloaded)
+                Update($0, downloaded: self.store.wants($0).downloaded)
             }
         }
     }
@@ -80,14 +80,14 @@ final class UpdatesModule: UpdatesSpec {
         store.setChannel(channel == settings?.channel ? nil : channel)
     }
 
-    func progress() -> AsyncStream<UpdateProgress> { progressed.stream() }
+    func progressed() -> AsyncStream<UpdateProgress> { progress.stream() }
 
     func downloaded() -> AsyncStream<Update> { ready.stream() }
 
     private func get(with updater: Updater) async throws -> Update? {
         guard let (manifest, isNew) = try await updater.downloadNewest() else { return nil }
-        let update = Update(manifest, isDownloaded: true)
-        await progressed.delivered()
+        let update = Update(manifest, downloaded: true)
+        await progress.delivered()
         if isNew { ready.send(update) }
         return update
     }
@@ -124,11 +124,11 @@ final class UpdatesModule: UpdatesSpec {
 }
 
 extension Update {
-    init(_ manifest: Manifest, isDownloaded: Bool) {
+    init(_ manifest: Manifest, downloaded: Bool) {
         self.init(
-            id: manifest.id, createdMs: manifest.created, message: manifest.message,
-            sizeBytes: Double(manifest.files.reduce(0) { $0 + $1.size }),
-            isBuiltIn: manifest.bundle == nil, isDownloaded: isDownloaded)
+            id: manifest.id, createdAt: manifest.created, message: manifest.message,
+            size: Double(manifest.files.reduce(0) { $0 + $1.size }),
+            builtIn: manifest.bundle == nil, downloaded: downloaded)
     }
 }
 

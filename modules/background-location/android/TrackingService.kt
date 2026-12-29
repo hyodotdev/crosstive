@@ -96,7 +96,7 @@ class TrackingService :
         super.onDestroy()
     }
 
-    /** Nothing follows the device from here on, and `tracking` tells so. */
+    /** Nothing follows the device from here on, and `isTracking` tells so. */
     private fun giveUp(error: Exception? = null): Int {
         Log.w(TAG, "The device is no longer followed.", error)
         Plan.clear(this)

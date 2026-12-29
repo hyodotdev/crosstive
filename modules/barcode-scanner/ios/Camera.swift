@@ -92,7 +92,7 @@ final class Camera: NSObject, @unchecked Sendable {
             }
         } catch {
             stop()
-            return fail(.other, error.localizedDescription)
+            return fail(.failed, error.localizedDescription)
         }
         if !session.isRunning {
             session.startRunning()
@@ -170,11 +170,11 @@ final class Camera: NSObject, @unchecked Sendable {
         let value = notification.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int
         switch value.flatMap(AVCaptureSession.InterruptionReason.init) {
         case .videoDeviceInUseByAnotherClient:
-            fail(.inUse, "Another app or view uses the camera.")
+            fail(.busy, "Another app or view uses the camera.")
         case .videoDeviceNotAvailableWithMultipleForegroundApps:
-            fail(.inUse, "The camera does not run while several apps share the screen.")
+            fail(.busy, "The camera does not run while several apps share the screen.")
         case .videoDeviceNotAvailableDueToSystemPressure:
-            fail(.other, "The device is too hot for the camera.")
+            fail(.failed, "The device is too hot for the camera.")
         default:
             // The view stops the camera in the background itself, and the session has no sound.
             break
@@ -194,7 +194,7 @@ final class Camera: NSObject, @unchecked Sendable {
             if error?.code == .mediaServicesWereReset {
                 run()
             } else {
-                fail(.other, error?.localizedDescription ?? "The camera stopped.")
+                fail(.failed, error?.localizedDescription ?? "The camera stopped.")
             }
         }
     }

@@ -98,7 +98,7 @@
           "call": "stop"
         },
         {
-          "call": "speaking",
+          "call": "isSpeaking",
           "returns": false
         },
         {
@@ -132,7 +132,7 @@
             }
           ],
           "throws": {
-            "code": "voice-not-found"
+            "code": "not-found"
           }
         },
         {
@@ -144,11 +144,11 @@
             }
           ],
           "throws": {
-            "code": "voice-not-found"
+            "code": "not-found"
           }
         },
         {
-          "call": "speaking",
+          "call": "isSpeaking",
           "returns": false
         }
       ]
@@ -180,7 +180,7 @@
           }
         },
         {
-          "call": "speaking",
+          "call": "isSpeaking",
           "returns": true
         },
         {
@@ -193,7 +193,7 @@
           }
         },
         {
-          "call": "speaking",
+          "call": "isSpeaking",
           "returns": false
         }
       ]
@@ -269,7 +269,7 @@
           }
         },
         {
-          "call": "speaking",
+          "call": "isSpeaking",
           "returns": false
         }
       ]
@@ -299,7 +299,7 @@
           }
         },
         {
-          "call": "speaking",
+          "call": "isSpeaking",
           "returns": false
         }
       ]
@@ -327,7 +327,7 @@
           "returns": true
         },
         {
-          "call": "speaking",
+          "call": "isSpeaking",
           "returns": true
         },
         {
@@ -366,7 +366,7 @@
           "returns": false
         },
         {
-          "call": "speaking",
+          "call": "isSpeaking",
           "returns": false
         },
         {

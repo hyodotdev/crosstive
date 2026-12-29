@@ -19,7 +19,9 @@ import {isPlace, Overlays, type Shown} from './overlays';
 export async function openDirections(to: MapDestination): Promise<void> {
   const {latitude, longitude, by} = to;
   if (!isPlace(to)) {
-    throw moduleError('Maps', 'MapsError', 'invalid-place');
+    throw moduleError('Maps', 'MapsError', 'invalid-input', {
+      message: `There is no place at ${latitude}, ${longitude}.`,
+    });
   }
   const address = new URL('https://www.google.com/maps/dir/?api=1');
   address.searchParams.set('destination', `${latitude},${longitude}`);
@@ -73,9 +75,9 @@ export const MapView: WebView<MapViewProps, MapViewEvents, MapViewHandle> = ({re
     const run = (command: (map: DrawnMap) => void) =>
       drawn ? command(drawn) : void waiting.current.push(command);
     return {
-      moveTo: (camera, seconds) => run((map) => map.moveTo(camera, seconds)),
-      showPoints: (points, padding, seconds) =>
-        run((map) => map.showPoints(points, padding, seconds)),
+      moveTo: (camera, durationMs) => run((map) => map.moveTo(camera, durationMs)),
+      showPoints: (points, padding, durationMs) =>
+        run((map) => map.showPoints(points, padding, durationMs)),
     };
   }, [drawn]);
 
@@ -281,13 +283,13 @@ class DrawnMap {
 
   // Moving.
 
-  moveTo(to: MapCamera, seconds?: number | null): void {
+  moveTo(to: MapCamera, durationMs?: number | null): void {
     if (isPlace(to)) {
-      this.whenLoaded(() => this.move(camera(to), seconds));
+      this.whenLoaded(() => this.move(camera(to), durationMs));
     }
   }
 
-  showPoints(points: readonly MapPoint[], padding?: number | null, seconds?: number | null): void {
+  showPoints(points: readonly MapPoint[], padding?: number | null, durationMs?: number | null): void {
     this.whenLoaded(() => {
       const bounds = around(points.filter(isPlace));
       if (!bounds) {
@@ -300,7 +302,7 @@ class DrawnMap {
         maxZoom: 15,
       });
       if (fitted) {
-        this.move(fitted, seconds);
+        this.move(fitted, durationMs);
       }
     });
   }
@@ -313,8 +315,8 @@ class DrawnMap {
     }
   }
 
-  private move(to: Parameters<MapLibreMap['jumpTo']>[0], seconds?: number | null): void {
-    const duration = (seconds ?? 0.5) * 1000;
+  private move(to: Parameters<MapLibreMap['jumpTo']>[0], durationMs?: number | null): void {
+    const duration = durationMs ?? 500;
     if (duration > 0) {
       this.map.easeTo({...to, duration});
     } else {

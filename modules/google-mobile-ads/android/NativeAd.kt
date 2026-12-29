@@ -147,7 +147,7 @@ class NativeAd(context: Context) :
         val unitId = props.unitId.orEmpty()
         nativeAd.adEventCallback = object : NativeAdEventCallback {
             override fun onAdImpression() {
-                Ads.main.post { events.impression(AdUnit(unitId)) }
+                Ads.main.post { events.impressionRecorded(AdUnit(unitId)) }
             }
 
             override fun onAdClicked() {
@@ -442,7 +442,7 @@ class NativeAd(context: Context) :
                 headline = ad.headline.orEmpty(),
                 advertiser = ad.advertiser,
                 hasVideo = content.hasVideoContent,
-                mediaAspectRatio = content.aspectRatio.toDouble(),
+                mediaAspectRatio = content.aspectRatio.toDouble().takeIf { it > 0 },
                 height = adView.measuredHeight / resources.displayMetrics.density.toDouble()
             )
         )

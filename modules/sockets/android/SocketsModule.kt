@@ -180,7 +180,7 @@ class SocketsModule : SocketsSpec {
             // Once the connection is open, the same errors mean that it broke. A server without TLS
             // may also just hang up.
             throw if (!error.isLate && (error is SSLException || reason(error) is SocketsError.Closed)) {
-                SocketsError.NotTrusted(error.message ?: error.toString())
+                SocketsError.Untrusted(error.message ?: error.toString())
             } else {
                 error
             }
@@ -200,7 +200,7 @@ class SocketsModule : SocketsSpec {
         } catch (error: IOException) {
             throw reason(error)
         } catch (error: SecurityException) {
-            throw SocketsError.NotAllowed(error.message ?: error.toString())
+            throw SocketsError.PermissionDenied(error.message ?: error.toString())
         }
     }
 

@@ -30,8 +30,8 @@ internal class Plan(val title: String, val text: String?, val quality: Int, val 
             context.getSharedPreferences("crosstive.background-location.plan", Context.MODE_PRIVATE)
 
         fun of(options: TrackingOptions) = Plan(
-            title = options.notificationTitle,
-            text = options.notificationText,
+            title = options.notificationAndroid.title,
+            text = options.notificationAndroid.text,
             quality = when (options.accuracy ?: TrackingAccuracy.BALANCED) {
                 TrackingAccuracy.LOW -> LocationRequestCompat.QUALITY_LOW_POWER
                 TrackingAccuracy.BALANCED -> LocationRequestCompat.QUALITY_BALANCED_POWER_ACCURACY
@@ -73,5 +73,5 @@ internal fun Location.toPosition() = TrackedPosition(
     altitude = if (hasAltitude()) altitude else null,
     speed = if (hasSpeed()) speed.toDouble() else null,
     course = if (hasBearing()) bearing.toDouble() else null,
-    time = time.toDouble()
+    at = time.toDouble()
 )

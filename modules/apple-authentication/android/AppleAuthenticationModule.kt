@@ -87,9 +87,9 @@ class AppleAuthenticationModule : AppleAuthenticationSpec {
         val shared = field("user")?.let(::json)
         val name = shared?.optJSONObject("name")
         return AppleCredential(
-            user = claims.text("sub")
+            id = claims.text("sub")
                 ?: throw AppleAuthenticationError.Failed("The `id_token` from the server names no user."),
-            identityToken = token,
+            idToken = token,
             authorizationCode = field("code"),
             email = shared?.text("email"),
             givenName = name?.text("firstName"),

@@ -52,7 +52,7 @@
                 null
               ]
             },
-            "photoUrl": {
+            "profileImageUrl": {
               "$oneOf": [
                 {
                   "$type": "string"
@@ -77,16 +77,16 @@
       ]
     },
     {
-      "name": "revoke needs a user who signed in",
+      "name": "unlink needs a user who signed in",
       "platforms": ["android", "ios"],
       "steps": [
         {
           "call": "signOut"
         },
         {
-          "call": "revoke",
+          "call": "unlink",
           "throws": {
-            "code": "signed-out"
+            "code": "not-signed-in"
           }
         }
       ]
@@ -105,7 +105,7 @@
       ]
     },
     {
-      "name": "signIn, signOut, and revoke are unavailable elsewhere",
+      "name": "signIn, signOut, and unlink are unavailable elsewhere",
       "platforms": ["web", "tvos"],
       "steps": [
         {
@@ -122,7 +122,7 @@
           }
         },
         {
-          "call": "revoke",
+          "call": "unlink",
           "throws": {
             "code": "unavailable"
           }

@@ -11,7 +11,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** What an error number of [NsdManager] means. */
 internal fun reason(code: Int): LocalDiscoveryError = when (code) {
-    NsdManager.FAILURE_PERMISSION_DENIED -> LocalDiscoveryError.NotAllowed()
+    NsdManager.FAILURE_PERMISSION_DENIED -> LocalDiscoveryError.PermissionDenied()
     NsdManager.FAILURE_MAX_LIMIT -> LocalDiscoveryError.Failed("Android runs too many searches already.")
     else -> LocalDiscoveryError.Failed("Android's service discovery failed with $code.")
 }
@@ -20,7 +20,7 @@ internal fun reason(code: Int): LocalDiscoveryError = when (code) {
 internal inline fun <T> allowed(work: () -> T): T = try {
     work()
 } catch (_: SecurityException) {
-    throw LocalDiscoveryError.NotAllowed()
+    throw LocalDiscoveryError.PermissionDenied()
 }
 
 /** Looks for the services of one type. */

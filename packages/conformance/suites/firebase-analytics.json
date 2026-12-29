@@ -114,7 +114,7 @@
         },
         {
           "call": "setSessionTimeout",
-          "args": [1800]
+          "args": [1800000]
         }
       ]
     },
@@ -470,7 +470,7 @@
         },
         {
           "call": "setSessionTimeout",
-          "args": [-5],
+          "args": [-5000],
           "throws": {
             "code": "invalid-input"
           }
@@ -534,7 +534,7 @@
         },
         {
           "call": "setSessionTimeout",
-          "args": [1800],
+          "args": [1800000],
           "throws": {
             "code": "not-configured"
           }
@@ -626,7 +626,7 @@
         },
         {
           "call": "setSessionTimeout",
-          "args": [1800],
+          "args": [1800000],
           "throws": {
             "code": "unavailable"
           }

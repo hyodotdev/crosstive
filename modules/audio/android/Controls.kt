@@ -53,10 +53,10 @@ internal class Controls(private val context: Context, private val mayPlay: () ->
         requirePermission()
         hide()
         shown = sound
-        val seconds = options?.skipSeconds?.takeIf { it > 0 }
-        val session = MediaSession.Builder(context, ControlledPlayer(sound, seconds))
+        val skipMs = options?.skipMs?.takeIf { it > 0 }
+        val session = MediaSession.Builder(context, ControlledPlayer(sound, skipMs))
             .setId("crosstive.audio")
-            .apply { if (seconds != null) setMediaButtonPreferences(skipButtons(seconds)) }
+            .apply { if (skipMs != null) setMediaButtonPreferences(skipButtons(skipMs)) }
             .apply { launchIntent()?.let(::setSessionActivity) }
             .build()
         PlaybackService.session = session
@@ -88,22 +88,23 @@ internal class Controls(private val context: Context, private val mayPlay: () ->
         PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun skipButtons(seconds: Double): List<CommandButton> {
+    private fun skipButtons(skipMs: Double): List<CommandButton> {
+        val seconds = (skipMs / 1000).toInt()
         val (back, ahead) = when (seconds) {
-            5.0 -> CommandButton.ICON_SKIP_BACK_5 to CommandButton.ICON_SKIP_FORWARD_5
-            10.0 -> CommandButton.ICON_SKIP_BACK_10 to CommandButton.ICON_SKIP_FORWARD_10
-            15.0 -> CommandButton.ICON_SKIP_BACK_15 to CommandButton.ICON_SKIP_FORWARD_15
-            30.0 -> CommandButton.ICON_SKIP_BACK_30 to CommandButton.ICON_SKIP_FORWARD_30
+            5 -> CommandButton.ICON_SKIP_BACK_5 to CommandButton.ICON_SKIP_FORWARD_5
+            10 -> CommandButton.ICON_SKIP_BACK_10 to CommandButton.ICON_SKIP_FORWARD_10
+            15 -> CommandButton.ICON_SKIP_BACK_15 to CommandButton.ICON_SKIP_FORWARD_15
+            30 -> CommandButton.ICON_SKIP_BACK_30 to CommandButton.ICON_SKIP_FORWARD_30
             else -> CommandButton.ICON_SKIP_BACK to CommandButton.ICON_SKIP_FORWARD
         }
         return listOf(
             CommandButton.Builder(back)
-                .setDisplayName("-${seconds.toInt()} s")
+                .setDisplayName("-$seconds s")
                 .setPlayerCommand(Player.COMMAND_SEEK_BACK)
                 .setSlots(CommandButton.SLOT_BACK)
                 .build(),
             CommandButton.Builder(ahead)
-                .setDisplayName("+${seconds.toInt()} s")
+                .setDisplayName("+$seconds s")
                 .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
                 .setSlots(CommandButton.SLOT_FORWARD)
                 .build()
@@ -111,11 +112,11 @@ internal class Controls(private val context: Context, private val mayPlay: () ->
     }
 
     /** The player as the controls see it. What they do goes through the sound, which keeps its own state. */
-    private inner class ControlledPlayer(private val sound: LoadedSound, private val seconds: Double?) :
+    private inner class ControlledPlayer(private val sound: LoadedSound, private val skipMs: Double?) :
         ForwardingPlayer(sound.player) {
         // With the first two, a play button starts a sound that failed, and one that ended at its last track.
         private val hidden = listOf(COMMAND_PREPARE, COMMAND_SEEK_TO_DEFAULT_POSITION) +
-            if (seconds == null) {
+            if (skipMs == null) {
                 listOf(COMMAND_SEEK_BACK, COMMAND_SEEK_FORWARD)
             } else {
                 listOf(
@@ -143,7 +144,7 @@ internal class Controls(private val context: Context, private val mayPlay: () ->
         override fun setPlayWhenReady(playWhenReady: Boolean) =
             PlayerThread.run { if (playWhenReady) play() else pause() }
 
-        override fun seekTo(positionMs: Long) = sound.seek(positionMs / 1000.0)
+        override fun seekTo(positionMs: Long) = sound.seekTo(positionMs.toDouble())
 
         override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
             if (mediaItemIndex != currentMediaItemIndex) seekToDefaultPosition(mediaItemIndex)
@@ -173,6 +174,6 @@ internal class Controls(private val context: Context, private val mayPlay: () ->
             seekTo((currentPosition + skipMilliseconds).coerceAtMost(end))
         }
 
-        private val skipMilliseconds get() = ((seconds ?: 0.0) * 1000).toLong()
+        private val skipMilliseconds get() = (skipMs ?: 0.0).toLong()
     }
 }

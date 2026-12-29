@@ -16,12 +16,12 @@ final class TextRecognitionModule: TextRecognitionSpec {
         var languages = Tongues.matching(
             asked.isEmpty ? Locale.preferredLanguages : asked, in: known)
         if languages.isEmpty {
-            guard asked.isEmpty else { throw .unknownLanguage }
+            guard asked.isEmpty else { throw .unsupportedLanguage }
             // None of the device's languages, so whatever the system starts with.
             languages = Array(known.prefix(1))
         }
         guard let url = URL(string: uri), url.isFileURL, let picture = Picture(url) else {
-            throw .imageUnreadable
+            throw .unreadable
         }
         do {
             let lines = try await Reader.read(picture, languages: languages)

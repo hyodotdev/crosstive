@@ -9,8 +9,10 @@ import UniformTypeIdentifiers
 final class ImagePickerModule: ImagePickerSpec {
     init() {}
 
-    func pick(media: PickedMedia, limit: UInt32) async throws(ImagePickerError) -> [Asset] {
-        let results = try await PhotoPicker.results(filter: media.filter, limit: Int(limit))
+    func pick(options: PickOptions) async throws(ImagePickerError) -> [Asset] {
+        let media = options.media ?? .images
+        let results = try await PhotoPicker.results(
+            filter: media.filter, limit: Int(options.limit ?? 1))
         return try await Self.reporting {
             // Copying at once, so a slow download from iCloud does not hold up the others.
             try await withThrowingTaskGroup(of: (Int, Asset).self) { group in
@@ -60,8 +62,8 @@ final class ImagePickerModule: ImagePickerSpec {
 
     func capture(options: CaptureOptions) async throws(ImagePickerError) -> Asset? {
         let shot = try await Camera.shot(
-            kind: options.kind ?? .image, front: options.front == true,
-            seconds: options.maxSeconds.flatMap { $0 == 0 ? nil : TimeInterval($0) })
+            kind: options.kind ?? .image, front: options.side == .front,
+            seconds: options.maxDurationMs.flatMap { $0 > 0 ? $0 / 1000 : nil })
         guard let shot else { return nil }
         return try await Self.reporting {
             switch shot {

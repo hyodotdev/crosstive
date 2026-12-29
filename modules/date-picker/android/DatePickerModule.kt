@@ -35,14 +35,14 @@ class DatePickerModule : DatePickerSpec {
             options.minimum,
             options.maximum,
             options.locale,
-            options.minuteInterval
+            options.minuteIntervalIOS
         )
         if (!open.tryLock()) throw DatePickerError.Busy()
         try {
             return withContext(Dispatchers.Main) {
                 val activity = Crosstive.currentActivity?.takeUnless { it.isFinishing || it.isDestroyed }
                     ?: throw DatePickerError.Busy()
-                val context = PickerSetup.styled(activity, options.appearance, setup.locale)
+                val context = PickerSetup.styled(activity, options.dark, setup.locale)
                 val hour24 = options.hour24 ?: DateFormat.is24HourFormat(activity)
                 val shown = setup.value
                 val chosen = when (setup.mode) {

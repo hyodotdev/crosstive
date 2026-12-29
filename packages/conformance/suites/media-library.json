@@ -13,8 +13,12 @@
           }
         },
         {
+          "call": "permission",
+          "returns": { "$oneOf": ["granted", "limited"] }
+        },
+        {
           "call": "photos",
-          "args": [0, 1],
+          "args": [{ "limit": 1 }],
           "saves": "page",
           "returns": [
             {
@@ -27,7 +31,7 @@
               "height": {
                 "$type": "number"
               },
-              "created": {
+              "createdAt": {
                 "$type": "number"
               }
             }
@@ -54,7 +58,7 @@
       "steps": [
         {
           "call": "photos",
-          "args": [100000000, 5],
+          "args": [{ "offset": 100000000 }],
           "returns": []
         }
       ]
@@ -72,7 +76,7 @@
         },
         {
           "call": "videos",
-          "args": [100000000, 5],
+          "args": [{ "offset": 100000000 }],
           "returns": []
         }
       ]
@@ -103,14 +107,14 @@
         },
         {
           "call": "photos",
-          "args": [0, 1],
+          "args": [{ "limit": 1 }],
           "throws": {
             "code": "unavailable"
           }
         },
         {
           "call": "videos",
-          "args": [0, 1],
+          "args": [{ "limit": 1 }],
           "throws": {
             "code": "unavailable"
           }
@@ -199,7 +203,7 @@
         },
         {
           "call": "photos",
-          "args": [0, 1],
+          "args": [{ "limit": 1 }],
           "saves": "page",
           "returns": [
             {
@@ -212,7 +216,7 @@
               "height": {
                 "$type": "number"
               },
-              "created": {
+              "createdAt": {
                 "$type": "number"
               }
             }
@@ -299,7 +303,7 @@
         },
         {
           "call": "videos",
-          "args": [0, 1],
+          "args": [{ "limit": 1 }],
           "returns": [
             {
               "id": {
@@ -311,7 +315,7 @@
               "height": {
                 "$type": "number"
               },
-              "created": {
+              "createdAt": {
                 "$type": "number"
               },
               "durationMs": {

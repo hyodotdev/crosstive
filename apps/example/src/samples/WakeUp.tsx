@@ -29,11 +29,11 @@ const WORKDAYS: Weekday[] = [
   "friday",
 ];
 
-function when({ state, ringsAtMs }: SetAlarm): string {
+function when({ state, ringsAt }: SetAlarm): string {
   if (state === "ringing") return "Rings now";
   if (state === "paused") return "Paused";
-  if (ringsAtMs === null) return "Runs";
-  const at = new Date(ringsAtMs);
+  if (ringsAt === null) return "Runs";
+  const at = new Date(ringsAt);
   const time = at.toLocaleTimeString([], {
     hour: "numeric",
     minute: "2-digit",
@@ -117,9 +117,9 @@ export function WakeUp() {
           title="Steep for 1 minute"
           onPress={() =>
             act(() =>
-              Alarms.startTimer(
+              Alarms.setTimer(
                 { id: "tea", title: "Tea is ready", color: "#0A7A4B" },
-                60,
+                60_000,
               ),
             )
           }

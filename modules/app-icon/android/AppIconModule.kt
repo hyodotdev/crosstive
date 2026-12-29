@@ -57,7 +57,7 @@ class AppIconModule : AppIconSpec {
         val entry = entries.find(name) ?: throw AppIconError.NotFound()
         withContext(Dispatchers.Main) {
             // It started before the first call created this module.
-            started += Crosstive.currentActivity ?: throw AppIconError.NotVisible()
+            started += Crosstive.currentActivity ?: throw AppIconError.Busy()
             next = entry
         }
     }

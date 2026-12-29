@@ -91,7 +91,7 @@
           "call": "runNow",
           "args": ["conformance-missing"],
           "throws": {
-            "code": "not-scheduled"
+            "code": "not-found"
           }
         }
       ]

@@ -25,7 +25,7 @@
           "returns": true
         },
         {
-          "event": "progress",
+          "event": "progressed",
           "within": 120000,
           "emits": "downloaded"
         },

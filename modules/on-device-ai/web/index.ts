@@ -71,8 +71,8 @@ function listeners<T>() {
 const downloads = listeners<AiDownloadProgress>();
 const texts = listeners<AiText>();
 
-export const onDownloadProgress = downloads.add;
-export const onText = texts.add;
+export const onDownloadProgressed = downloads.add;
+export const onTextChanged = texts.add;
 
 /** The answer that is being written. */
 let running: AbortController | null = null;
@@ -83,7 +83,7 @@ export async function availability(): Promise<AiAvailability> {
   const answer = await model()?.availability();
   return answer === 'available' || answer === 'downloadable' || answer === 'downloading'
     ? answer
-    : 'unsupported';
+    : 'unavailable';
 }
 
 export async function supportsImages(): Promise<boolean> {
@@ -92,12 +92,12 @@ export async function supportsImages(): Promise<boolean> {
 
 export async function prepare(): Promise<void> {
   const languageModel = model();
-  if (!languageModel || (await availability()) === 'unsupported') throw error('unavailable');
+  if (!languageModel || (await availability()) === 'unavailable') throw error('unavailable');
   const session = await failing(() =>
     languageModel.create({
       monitor(monitor) {
         monitor.addEventListener('downloadprogress', (event) => {
-          downloads.emit({bytes: null, fraction: (event as ProgressEvent).loaded});
+          downloads.emit({bytes: null, progress: (event as ProgressEvent).loaded});
         });
       },
     }),
@@ -200,7 +200,7 @@ async function edit(text: string, task: string): Promise<string> {
 async function requireModel(): Promise<LanguageModel> {
   const languageModel = model();
   const status = await availability();
-  if (!languageModel || status === 'unsupported') throw error('unavailable');
+  if (!languageModel || status === 'unavailable') throw error('unavailable');
   if (status !== 'available') throw error('not-ready');
   return languageModel;
 }
@@ -289,7 +289,7 @@ async function failing<T>(work: () => Promise<T>): Promise<T> {
     const {name, message} = cause as DOMException;
     switch (name) {
       case 'QuotaExceededError':
-        throw error('too-long');
+        throw error('too-large');
       case 'NotSupportedError':
         throw error('unsupported-language');
       case 'SyntaxError':

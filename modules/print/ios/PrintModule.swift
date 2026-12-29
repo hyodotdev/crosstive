@@ -32,7 +32,7 @@ final class PrintModule: PrintSpec {
             // `paper.width` of a negative width is positive.
             paper.size.width > 0, paper.size.height > 0,
             paper.width <= Self.longestSide, paper.height <= Self.longestSide
-        else { throw .invalidSize }
+        else { throw .invalidInput(message: "The margins leave no room on the page.") }
         let page = try await Page.load(html, size: content.size)
         // A directory of its own, so a name can repeat.
         let directory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

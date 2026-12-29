@@ -19,7 +19,7 @@ final class LiveActivitiesModule: LiveActivitiesSpec {
     }
 
     func permission() async throws(LiveActivitiesError) -> LiveActivityPermission {
-        guard #available(iOS 16.2, *) else { throw .unsupported }
+        guard #available(iOS 16.2, *) else { throw .unavailable }
         return ActivityAuthorizationInfo().areActivitiesEnabled ? .granted : .denied
     }
 
@@ -31,30 +31,30 @@ final class LiveActivitiesModule: LiveActivitiesSpec {
     func start(content: LiveActivityContent, options: StartOptions)
         async throws(LiveActivitiesError) -> String
     {
-        guard #available(iOS 16.2, *), let store = store as? Activities else { throw .unsupported }
+        guard #available(iOS 16.2, *), let store = store as? Activities else { throw .unavailable }
         return try await store.start(content, options)
     }
 
     func update(id: String, content: LiveActivityContent, options: UpdateOptions)
         async throws(LiveActivitiesError)
     {
-        guard #available(iOS 16.2, *), let store = store as? Activities else { throw .unsupported }
+        guard #available(iOS 16.2, *), let store = store as? Activities else { throw .unavailable }
         try await store.update(id, content, alert: options.alert == true)
     }
 
     func end(id: String, options: EndOptions) async throws(LiveActivitiesError) {
-        guard #available(iOS 16.2, *), let store = store as? Activities else { throw .unsupported }
+        guard #available(iOS 16.2, *), let store = store as? Activities else { throw .unavailable }
         try await store.end(id, options)
     }
 
     func running() async throws(LiveActivitiesError) -> [String] {
-        guard #available(iOS 16.2, *), let store = store as? Activities else { throw .unsupported }
+        guard #available(iOS 16.2, *), let store = store as? Activities else { throw .unavailable }
         return store.running().map(\.attributes.id)
     }
 
     func removed() -> AsyncStream<RemovedLiveActivity> { removals.stream() }
 
-    func pushTokenIOS() -> AsyncStream<LiveActivityToken> {
+    func pushTokenChangedIOS() -> AsyncStream<LiveActivityToken> {
         if #available(iOS 17.2, *), let store = store as? Activities { store.watchStartToken() }
         return tokens.stream()
     }

@@ -44,7 +44,7 @@ function explain(error: unknown): string {
       return "Not done: this device has no push service.";
     case "invalid-input":
       return `Not done: Firebase takes no such event. ${error.message}`;
-    case "throttled":
+    case "rate-limited":
       return "Not done: the app asked too often. Try again later.";
     case "network":
       return "Not done: Firebase could not be reached.";
@@ -86,7 +86,7 @@ function Status() {
   /** `null` until Firebase answers; a text when it cannot. */
   const [crashed, setCrashed] = useState<boolean | string | null>(null);
   useEffect(() => {
-    FirebaseCrashlytics.crashedLastRun().then(setCrashed, (error) =>
+    FirebaseCrashlytics.didCrashLastRun().then(setCrashed, (error) =>
       setCrashed(explain(error)),
     );
   }, []);
@@ -118,7 +118,7 @@ function Status() {
 export function Firebase() {
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
-    const arrived = FirebaseMessaging.onMessage(({ title, body }) =>
+    const arrived = FirebaseMessaging.onReceived(({ title, body }) =>
       setMessage([title, body].filter(Boolean).join(": ") || "Only data"),
     );
     return () => arrived.remove();

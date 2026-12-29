@@ -92,7 +92,7 @@ export function RateThisApp() {
           attempt(
             () =>
               StoreReview.openStorePage({
-                appStoreId: APP_STORE_ID,
+                appStoreIdIOS: APP_STORE_ID,
                 writeReview: true,
               }),
             "Opened the store",

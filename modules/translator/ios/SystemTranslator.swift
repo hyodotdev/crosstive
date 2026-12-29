@@ -18,7 +18,7 @@ enum SystemTranslator {
         switch await status(from, to) {
         case .installed: .available
         case .supported: .downloadable
-        default: .unsupported
+        default: .unavailable
         }
     }
 
@@ -26,7 +26,7 @@ enum SystemTranslator {
         switch await status(from, to) {
         case .installed: return
         case .supported: break
-        default: throw .unsupportedLanguages
+        default: throw .unsupportedLanguage
         }
         _ = try await onScreen(from, to) { session in
             try await session.prepareTranslation()
@@ -38,7 +38,7 @@ enum SystemTranslator {
         async throws(TranslatorError) -> [String]
     {
         let status = await status(from, to)
-        guard status != .unsupported else { throw .unsupportedLanguages }
+        guard status != .unsupported else { throw .unsupportedLanguage }
         if #available(iOS 26.0, *), status == .installed {
             do {
                 let session = TranslationSession(
@@ -78,7 +78,7 @@ enum SystemTranslator {
         let task = Task { () -> Result<[String], any Error> in
             await before?.value
             guard let top = await AppScreen.ready(), !reloads.came(after: call) else {
-                return .failure(NoScreen())
+                return .failure(TranslatorError.busy)
             }
             return await withCheckedContinuation { continuation in
                 SessionView.show(from, to, on: top, work) { continuation.resume(returning: $0) }
@@ -95,10 +95,6 @@ enum SystemTranslator {
             throw .failed(message: error.localizedDescription)
         }
     }
-}
-
-private struct NoScreen: LocalizedError {
-    var errorDescription: String? { "The system translates only while the app is on screen." }
 }
 
 /// A view that shows nothing and gets a session from the system.
@@ -142,7 +138,7 @@ private struct SessionView: View {
         // No session comes when `top` goes away first.
         Task {
             try? await Task.sleep(nanoseconds: 10_000_000_000)
-            if !holder.hasBegun { holder.finish(.failure(NoScreen())) }
+            if !holder.hasBegun { holder.finish(.failure(TranslatorError.busy)) }
         }
     }
 

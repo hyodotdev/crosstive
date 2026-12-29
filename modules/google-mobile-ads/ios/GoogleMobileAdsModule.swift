@@ -4,23 +4,23 @@ import CrosstiveRuntime
 final class GoogleMobileAdsModule: GoogleMobileAdsSpec {
     init() throws {}
 
-    func start() async throws(AdsError) {
+    func start() async throws(GoogleMobileAdsError) {
         try await Ads.shared.start()
     }
 
-    func configure(settings: AdSettings) async throws(AdsError) {
+    func configure(settings: AdSettings) async throws(GoogleMobileAdsError) {
         try await Ads.shared.configure(settings)
     }
 
-    func updateConsent(options: ConsentOptions) async throws(AdsError) -> ConsentState {
+    func updateConsent(options: ConsentOptions) async throws(GoogleMobileAdsError) -> ConsentState {
         try await Ads.shared.updateConsent(options)
     }
 
-    func showConsentForm() async throws(AdsError) -> ConsentState {
+    func showConsentForm() async throws(GoogleMobileAdsError) -> ConsentState {
         try await Ads.shared.showConsentForm()
     }
 
-    func showPrivacyOptions() async throws(AdsError) -> ConsentState {
+    func showPrivacyOptions() async throws(GoogleMobileAdsError) -> ConsentState {
         try await Ads.shared.showPrivacyOptions()
     }
 
@@ -32,19 +32,21 @@ final class GoogleMobileAdsModule: GoogleMobileAdsSpec {
         await Ads.shared.resetConsent()
     }
 
-    func load(format: FullScreenFormat, unitId: String, options: AdRequest) async throws(AdsError) {
+    func load(format: FullScreenFormat, unitId: String, options: AdRequest)
+        async throws(GoogleMobileAdsError)
+    {
         try await Ads.shared.load(format, unitId: unitId, request: options)
     }
 
-    func loaded(unitId: String) async -> Bool {
-        await Ads.shared.loaded(unitId)
+    func isLoaded(unitId: String) async -> Bool {
+        await Ads.shared.isLoaded(unitId)
     }
 
-    func show(unitId: String) async throws(AdsError) -> AdReward? {
+    func show(unitId: String) async throws(GoogleMobileAdsError) -> AdReward? {
         try await Ads.shared.show(unitId)
     }
 
-    func openAdInspector() async throws(AdsError) {
+    func openAdInspector() async throws(GoogleMobileAdsError) {
         try await Ads.shared.openAdInspector()
     }
 

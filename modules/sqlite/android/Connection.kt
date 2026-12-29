@@ -86,6 +86,8 @@ internal class Connection(file: File) {
                     throw SqliteError.Constraint("Step ${index + 1}: ${error.message}")
                 } catch (error: SqliteError.Failed) {
                     throw SqliteError.Failed("Step ${index + 1}: ${error.message}")
+                } catch (error: SqliteError.InvalidInput) {
+                    throw SqliteError.InvalidInput("Step ${index + 1}: ${error.message}")
                 }
             }
             execute("PRAGMA user_version = ${steps.size}")
@@ -115,7 +117,7 @@ internal class Connection(file: File) {
     /** Refuses a statement that would end the transaction half way. */
     private fun inTransaction(statement: Script): Script {
         if (statement.controlsTransaction) {
-            throw SqliteError.Failed("A transaction holds no BEGIN, COMMIT, END, or ROLLBACK.")
+            throw SqliteError.InvalidInput("A transaction holds no BEGIN, COMMIT, END, or ROLLBACK.")
         }
         return statement
     }
@@ -123,9 +125,9 @@ internal class Connection(file: File) {
     private fun single(sql: String): Script {
         val statements = scripts(sql)
         return when (statements.size) {
-            0 -> throw SqliteError.Failed("The SQL holds no statement.")
+            0 -> throw SqliteError.InvalidInput("The SQL holds no statement.")
             1 -> statements[0]
-            else -> throw SqliteError.Failed("The SQL holds more than one statement.")
+            else -> throw SqliteError.InvalidInput("The SQL holds more than one statement.")
         }
     }
 
@@ -137,7 +139,7 @@ internal class Connection(file: File) {
             sqlite.prepare(script.sql).use { statement ->
                 if (parameters != null) {
                     if (parameters.size != script.parameters) {
-                        throw SqliteError.InvalidParameter(
+                        throw SqliteError.InvalidInput(
                             "${parameters.size} given, and the SQL takes ${script.parameters}."
                         )
                     }
@@ -165,16 +167,16 @@ private fun SQLiteStatement.bind(index: Int, value: Json) {
 
         is Json.Object -> {
             val text = (value.entries["base64"] as? Json.String)?.value
-                ?: throw SqliteError.InvalidParameter("Parameter $index is an object without `base64`.")
+                ?: throw SqliteError.InvalidInput("Parameter $index is an object without `base64`.")
             val bytes = try {
                 Base64.decode(text)
             } catch (_: IllegalArgumentException) {
-                throw SqliteError.InvalidParameter("Parameter $index is not valid base64.")
+                throw SqliteError.InvalidInput("Parameter $index is not valid base64.")
             }
             bindBlob(index, bytes)
         }
 
-        is Json.Array -> throw SqliteError.InvalidParameter("Parameter $index is a list.")
+        is Json.Array -> throw SqliteError.InvalidInput("Parameter $index is a list.")
     }
 }
 

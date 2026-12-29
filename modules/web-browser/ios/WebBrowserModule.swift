@@ -11,7 +11,7 @@ final class WebBrowserModule: WebBrowserSpec {
     init() {}
 
     func open(url: String, options: BrowserOptions) async throws(WebBrowserError) {
-        guard let page = URL(string: url), page.isWeb else { throw .invalidUrl }
+        guard let page = URL(string: url), page.isWeb else { throw notWeb(url) }
         try await Page.show(page, options: options, unless: stops, after: CallOrder.current)
     }
 
@@ -24,9 +24,10 @@ final class WebBrowserModule: WebBrowserSpec {
     func authenticate(url: String, redirectUrl: String, options: AuthOptions)
         async throws(WebBrowserError) -> String?
     {
-        guard let page = URL(string: url), page.isWeb,
-            let redirect = URL(string: redirectUrl), redirect.returnsToApp
-        else { throw .invalidUrl }
+        guard let page = URL(string: url), page.isWeb else { throw notWeb(url) }
+        guard let redirect = URL(string: redirectUrl), redirect.returnsToApp else {
+            throw .invalidInput(message: "`\(redirectUrl)` cannot lead back to the app.")
+        }
         let returned = try await SignIn.run(
             page, redirect: redirect, ephemeral: options.ephemeral ?? false, unless: stops,
             after: CallOrder.current)
@@ -62,6 +63,10 @@ extension URL {
     }
 }
 
+private func notWeb(_ url: String) -> WebBrowserError {
+    .invalidInput(message: "`\(url)` is no `https://` or `http://` URL.")
+}
+
 /// `#RRGGBB` as a color, or `nil` when it is not set.
 @MainActor
 private func color(_ text: String?) throws(WebBrowserError) -> UIColor? {
@@ -69,7 +74,7 @@ private func color(_ text: String?) throws(WebBrowserError) -> UIColor? {
     let digits = text.dropFirst()
     guard text.first == "#", digits.count == 6, digits.allSatisfy(\.isHexDigit),
         let value = UInt32(digits, radix: 16)
-    else { throw .invalidOption(message: "`\(text)` is not a color written as #RRGGBB.") }
+    else { throw .invalidInput(message: "`\(text)` is not a color written as #RRGGBB.") }
     func channel(_ shift: UInt32) -> CGFloat { CGFloat(value >> shift & 0xFF) / 255 }
     return UIColor(red: channel(16), green: channel(8), blue: channel(0), alpha: 1)
 }
@@ -97,12 +102,12 @@ private final class Page: NSObject, SFSafariViewControllerDelegate,
         _ url: URL, options: BrowserOptions, unless stops: Stops, after call: Int
     ) async throws(WebBrowserError) {
         let bars = try color(options.toolbarColor)
-        let controls = try color(options.controlsColor)
+        let controls = try color(options.controlsColorIOS)
         let screen = await AppScreen.ready()
         guard !stops.came(after: call) else { return }
         guard let host = screen, current == nil, SignIn.current == nil else { throw .busy }
         let configuration = SFSafariViewController.Configuration()
-        configuration.entersReaderIfAvailable = options.readerMode ?? false
+        configuration.entersReaderIfAvailable = options.readerModeIOS ?? false
         configuration.barCollapsingEnabled = options.barCollapsing ?? true
         let controller = SafariPage(url: url, configuration: configuration)
         // From iOS 26 the bars are glass, and Safari no longer tints them.
@@ -111,7 +116,7 @@ private final class Page: NSObject, SFSafariViewControllerDelegate,
             controller.preferredControlTintColor = controls
         }
         controller.modalPresentationStyle =
-            options.presentation == .fullScreen ? .fullScreen : .pageSheet
+            options.presentationIOS == .fullScreen ? .fullScreen : .pageSheet
         let page = Page(controller)
         controller.delegate = page
         controller.presentationController?.delegate = page
